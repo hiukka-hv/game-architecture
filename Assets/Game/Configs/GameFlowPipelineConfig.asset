@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 21d69d873e674569bcfe15427173e18f, type: 3}
   m_Name: GameFlowPipelineConfig
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Flow.GameFlowPipelineConfig
+  m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.GameFlow.GameFlowPipelineConfig
   phases:
   - name: Splash
     executionMode: 0

@@ -245,7 +245,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6b20d8bca6a49e3498d05d3be92ee353, type: 3}
   m_Name:
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Flow.GameFlowRunner
+  m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.GameFlow.GameFlowRunner
 --- !u!114 &1312616092
 MonoBehaviour:
   m_ObjectHideFlags: 0

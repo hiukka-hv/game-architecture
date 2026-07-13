@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d7222222222242228222222222222222, type: 3}
   m_Name: LoadingScene
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Scene.GameScene
+  m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.GameFlow.Scene.GameScene
   id: loading
   address: Scenes/Loading
   persistent: 0

@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d7666666666646668666666666666666, type: 3}
   m_Name: LoadMenuSceneStep
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Flow.LoadSceneGameFlowStep
+  m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.GameFlow.LoadSceneGameFlowStep
   scene: {fileID: 11400000, guid: e3333333333343338333333333333333, type: 2}
   activateOnLoad: 0
   setAsActiveScene: 0
