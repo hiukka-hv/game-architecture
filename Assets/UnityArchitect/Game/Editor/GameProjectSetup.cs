@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Game.Bootstrap;
 using Game.Flow;
@@ -19,6 +20,8 @@ using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.Transition;
 using PackageManagerInfo = UnityEditor.PackageManager.PackageInfo;
+using GameScene = Game.Scene.GameScene;
+using UnityScene = UnityEngine.SceneManagement.Scene;
 
 namespace Game.Editor
 {
@@ -31,6 +34,12 @@ namespace Game.Editor
 
         private const string ConfigDirectory =
             "Assets/Game/Configs";
+
+        private const string FlowStepDirectory =
+            "Assets/Game/Configs/FlowSteps";
+
+        private const string SceneConfigDirectory =
+            "Assets/Game/Configs/Scenes";
 
         private const string BootstrapScenePath =
             "Assets/Scenes/Bootstrap.unity";
@@ -104,7 +113,7 @@ namespace Game.Editor
                 return;
             }
 
-            Scene activeScene =
+            UnityScene activeScene =
                 SceneManager.GetActiveScene();
 
             if (activeScene.IsValid() && activeScene.isDirty)
@@ -131,6 +140,8 @@ namespace Game.Editor
         {
             EnsureFolder("Assets/Game");
             EnsureFolder(ConfigDirectory);
+            EnsureFolder(FlowStepDirectory);
+            EnsureFolder(SceneConfigDirectory);
             EnsureFolder("Assets/Scenes");
 
             TMP_FontAsset font = EnsureTmpResources();
@@ -138,6 +149,58 @@ namespace Game.Editor
             SceneCatalog sceneCatalog =
                 GetOrCreateAsset<SceneCatalog>(
                     $"{ConfigDirectory}/SceneCatalog.asset");
+
+            GameScene splashScene =
+                GetOrCreateAsset<GameScene>(
+                    $"{SceneConfigDirectory}/SplashScene.asset");
+
+            GameScene loadingScene =
+                GetOrCreateAsset<GameScene>(
+                    $"{SceneConfigDirectory}/LoadingScene.asset");
+
+            GameScene menuScene =
+                GetOrCreateAsset<GameScene>(
+                    $"{SceneConfigDirectory}/MenuScene.asset");
+
+            GameScene persistentScene =
+                GetOrCreateAsset<GameScene>(
+                    $"{SceneConfigDirectory}/PersistentScene.asset");
+
+            GameFlowPipelineConfig flowPipelineConfig =
+                GetOrCreateAsset<GameFlowPipelineConfig>(
+                    $"{ConfigDirectory}/GameFlowPipelineConfig.asset");
+
+            EnterSplashGameFlowStep enterSplashStep =
+                GetOrCreateAsset<EnterSplashGameFlowStep>(
+                    $"{FlowStepDirectory}/EnterSplashStep.asset");
+
+            PlaySplashEnterGameFlowStep playSplashEnterStep =
+                GetOrCreateAsset<PlaySplashEnterGameFlowStep>(
+                    $"{FlowStepDirectory}/PlaySplashEnterStep.asset");
+
+            InitializeCoreGameFlowStep initializeCoreStep =
+                GetOrCreateAsset<InitializeCoreGameFlowStep>(
+                    $"{FlowStepDirectory}/InitializeCoreStep.asset");
+
+            EnterLoadingGameFlowStep enterLoadingStep =
+                GetOrCreateAsset<EnterLoadingGameFlowStep>(
+                    $"{FlowStepDirectory}/EnterLoadingStep.asset");
+
+            InitializeGameGameFlowStep initializeGameStep =
+                GetOrCreateAsset<InitializeGameGameFlowStep>(
+                    $"{FlowStepDirectory}/InitializeGameStep.asset");
+
+            LoadSceneGameFlowStep loadMenuSceneStep =
+                GetOrCreateAsset<LoadSceneGameFlowStep>(
+                    $"{FlowStepDirectory}/LoadMenuSceneStep.asset");
+
+            WaitForLoadingGameFlowStep waitForLoadingStep =
+                GetOrCreateAsset<WaitForLoadingGameFlowStep>(
+                    $"{FlowStepDirectory}/WaitForLoadingStep.asset");
+
+            EnterMenuGameFlowStep enterMenuStep =
+                GetOrCreateAsset<EnterMenuGameFlowStep>(
+                    $"{FlowStepDirectory}/EnterMenuStep.asset");
 
             GameStartupConfig startupConfig =
                 GetOrCreateAsset<GameStartupConfig>(
@@ -161,6 +224,19 @@ namespace Game.Editor
 
             ConfigureAssets(
                 sceneCatalog,
+                splashScene,
+                loadingScene,
+                menuScene,
+                persistentScene,
+                flowPipelineConfig,
+                enterSplashStep,
+                playSplashEnterStep,
+                initializeCoreStep,
+                enterLoadingStep,
+                initializeGameStep,
+                loadMenuSceneStep,
+                waitForLoadingStep,
+                enterMenuStep,
                 startupConfig,
                 splashConfig,
                 loadingConfig,
@@ -175,6 +251,10 @@ namespace Game.Editor
             sceneCatalog =
                 LoadRequiredAsset<SceneCatalog>(
                     $"{ConfigDirectory}/SceneCatalog.asset");
+
+            flowPipelineConfig =
+                LoadRequiredAsset<GameFlowPipelineConfig>(
+                    $"{ConfigDirectory}/GameFlowPipelineConfig.asset");
 
             startupConfig =
                 LoadRequiredAsset<GameStartupConfig>(
@@ -202,6 +282,7 @@ namespace Game.Editor
             CreatePersistentScene();
             CreateBootstrapScene(
                 sceneCatalog,
+                flowPipelineConfig,
                 startupConfig,
                 splashConfig,
                 loadingConfig,
@@ -275,19 +356,85 @@ namespace Game.Editor
 
         private static void ConfigureAssets(
             SceneCatalog sceneCatalog,
+            GameScene splashScene,
+            GameScene loadingScene,
+            GameScene menuScene,
+            GameScene persistentScene,
+            GameFlowPipelineConfig flowPipelineConfig,
+            EnterSplashGameFlowStep enterSplashStep,
+            PlaySplashEnterGameFlowStep playSplashEnterStep,
+            InitializeCoreGameFlowStep initializeCoreStep,
+            EnterLoadingGameFlowStep enterLoadingStep,
+            InitializeGameGameFlowStep initializeGameStep,
+            LoadSceneGameFlowStep loadMenuSceneStep,
+            WaitForLoadingGameFlowStep waitForLoadingStep,
+            EnterMenuGameFlowStep enterMenuStep,
             GameStartupConfig startup,
             SplashConfig splash,
             LoadingConfig loading,
             TransitionConfig transition,
             GameSettingsDefaults settings)
         {
-            ConfigureSceneCatalog(sceneCatalog);
+            ConfigureGameScene(
+                splashScene,
+                "splash",
+                SplashAddress,
+                false,
+                false);
+
+            ConfigureGameScene(
+                loadingScene,
+                "loading",
+                LoadingAddress,
+                false,
+                false);
+
+            ConfigureGameScene(
+                menuScene,
+                "menu",
+                MenuAddress,
+                false,
+                false);
+
+            ConfigureGameScene(
+                persistentScene,
+                "persistent",
+                PersistentAddress,
+                true,
+                true);
+
+            ConfigureSceneCatalog(
+                sceneCatalog,
+                splashScene,
+                loadingScene,
+                menuScene,
+                persistentScene);
+
+            ConfigureSceneFlowSteps(
+                enterSplashStep,
+                enterLoadingStep,
+                loadMenuSceneStep,
+                enterMenuStep,
+                splashScene,
+                loadingScene,
+                menuScene);
+
+            ConfigureGameFlowPipeline(
+                flowPipelineConfig,
+                enterSplashStep,
+                playSplashEnterStep,
+                initializeCoreStep,
+                enterLoadingStep,
+                initializeGameStep,
+                loadMenuSceneStep,
+                waitForLoadingStep,
+                enterMenuStep);
 
             Edit(startup, serializedObject =>
             {
                 Set(serializedObject, "settingsSaveKey", "settings");
                 Set(serializedObject, "loadSettingsOrder", 0);
-                Set(serializedObject, "loadPersistentSceneOrder", 100);
+                Set(serializedObject, "loadStartupScenesOrder", 100);
             });
 
             Edit(splash, serializedObject =>
@@ -314,67 +461,149 @@ namespace Game.Editor
         }
 
         private static void ConfigureSceneCatalog(
-            SceneCatalog sceneCatalog)
+            SceneCatalog sceneCatalog,
+            params GameScene[] scenes)
         {
             Edit(sceneCatalog, serializedObject =>
-            {
-                SerializedProperty scenes =
-                    Get(serializedObject, "scenes");
-
-                scenes.arraySize = 4;
-
-                SetSceneCatalogEntry(
-                    scenes.GetArrayElementAtIndex(0),
-                    "splash",
-                    SplashAddress,
-                    false,
-                    GameSceneRole.Splash);
-
-                SetSceneCatalogEntry(
-                    scenes.GetArrayElementAtIndex(1),
-                    "loading",
-                    LoadingAddress,
-                    false,
-                    GameSceneRole.Loading);
-
-                SetSceneCatalogEntry(
-                    scenes.GetArrayElementAtIndex(2),
-                    "menu",
-                    MenuAddress,
-                    false,
-                    GameSceneRole.Menu);
-
-                SetSceneCatalogEntry(
-                    scenes.GetArrayElementAtIndex(3),
-                    "persistent",
-                    PersistentAddress,
-                    true,
-                    GameSceneRole.Persistent);
-            });
+                SetArray(serializedObject, "scenes", scenes));
         }
 
-        private static void SetSceneCatalogEntry(
-            SerializedProperty entry,
+        private static void ConfigureGameScene(
+            GameScene scene,
             string id,
             string address,
             bool persistent,
-            GameSceneRole role)
+            bool loadAtStartup)
         {
-            entry.FindPropertyRelative("id").stringValue = id;
-            entry.FindPropertyRelative("address").stringValue = address;
-            entry.FindPropertyRelative("persistent").boolValue = persistent;
-            entry.FindPropertyRelative("role").enumValueIndex = (int)role;
+            Edit(scene, serializedObject =>
+            {
+                Set(serializedObject, "id", id);
+                Set(serializedObject, "address", address);
+                Set(serializedObject, "persistent", persistent);
+                Set(serializedObject, "loadAtStartup", loadAtStartup);
+            });
+        }
+
+        private static void ConfigureSceneFlowSteps(
+            EnterSplashGameFlowStep enterSplashStep,
+            EnterLoadingGameFlowStep enterLoadingStep,
+            LoadSceneGameFlowStep loadMenuSceneStep,
+            EnterMenuGameFlowStep enterMenuStep,
+            GameScene splashScene,
+            GameScene loadingScene,
+            GameScene menuScene)
+        {
+            Edit(enterSplashStep, serializedObject =>
+                Set(serializedObject, "splashScene", splashScene));
+
+            Edit(enterLoadingStep, serializedObject =>
+            {
+                Set(serializedObject, "splashScene", splashScene);
+                Set(serializedObject, "loadingScene", loadingScene);
+            });
+
+            Edit(loadMenuSceneStep, serializedObject =>
+            {
+                Set(serializedObject, "scene", menuScene);
+                Set(serializedObject, "activateOnLoad", false);
+                Set(serializedObject, "setAsActiveScene", false);
+            });
+
+            Edit(enterMenuStep, serializedObject =>
+            {
+                Set(serializedObject, "loadingScene", loadingScene);
+                Set(serializedObject, "menuScene", menuScene);
+            });
+        }
+
+        private static void ConfigureGameFlowPipeline(
+            GameFlowPipelineConfig pipelineConfig,
+            EnterSplashGameFlowStep enterSplashStep,
+            PlaySplashEnterGameFlowStep playSplashEnterStep,
+            InitializeCoreGameFlowStep initializeCoreStep,
+            EnterLoadingGameFlowStep enterLoadingStep,
+            InitializeGameGameFlowStep initializeGameStep,
+            LoadSceneGameFlowStep loadMenuSceneStep,
+            WaitForLoadingGameFlowStep waitForLoadingStep,
+            EnterMenuGameFlowStep enterMenuStep)
+        {
+            Edit(pipelineConfig, serializedObject =>
+            {
+                SerializedProperty phases =
+                    Get(serializedObject, "phases");
+
+                phases.arraySize = 5;
+
+                SetGameFlowPhase(
+                    phases.GetArrayElementAtIndex(0),
+                    "Splash",
+                    GameFlowExecutionMode.Sequential,
+                    enterSplashStep,
+                    playSplashEnterStep);
+
+                SetGameFlowPhase(
+                    phases.GetArrayElementAtIndex(1),
+                    "Core Startup",
+                    GameFlowExecutionMode.Sequential,
+                    initializeCoreStep);
+
+                SetGameFlowPhase(
+                    phases.GetArrayElementAtIndex(2),
+                    "Enter Loading",
+                    GameFlowExecutionMode.Sequential,
+                    enterLoadingStep);
+
+                SetGameFlowPhase(
+                    phases.GetArrayElementAtIndex(3),
+                    "Loading Work",
+                    GameFlowExecutionMode.Sequential,
+                    initializeGameStep,
+                    loadMenuSceneStep,
+                    waitForLoadingStep);
+
+                SetGameFlowPhase(
+                    phases.GetArrayElementAtIndex(4),
+                    "Enter Menu",
+                    GameFlowExecutionMode.Sequential,
+                    enterMenuStep);
+            });
+        }
+
+        private static void SetGameFlowPhase(
+            SerializedProperty phase,
+            string phaseName,
+            GameFlowExecutionMode executionMode,
+            params GameFlowStep[] steps)
+        {
+            phase.FindPropertyRelative("name").stringValue = phaseName;
+            phase.FindPropertyRelative("executionMode").enumValueIndex =
+                (int)executionMode;
+
+            SerializedProperty serializedSteps =
+                phase.FindPropertyRelative("steps");
+
+            serializedSteps.arraySize = steps.Length;
+
+            for (int index = 0;
+                 index < steps.Length;
+                 index++)
+            {
+                serializedSteps
+                    .GetArrayElementAtIndex(index)
+                    .objectReferenceValue = steps[index];
+            }
         }
 
         private static void CreateBootstrapScene(
             SceneCatalog sceneCatalog,
+            GameFlowPipelineConfig flowPipelineConfig,
             GameStartupConfig startup,
             SplashConfig splash,
             LoadingConfig loading,
             TransitionConfig transition,
             GameSettingsDefaults settings)
         {
-            Scene scene = NewScene();
+            UnityScene scene = NewScene();
 
             GameObject application =
                 new GameObject("Application");
@@ -400,7 +629,8 @@ namespace Game.Editor
             TransitionFeatureInstaller transitionInstaller =
                 application.AddComponent<TransitionFeatureInstaller>();
 
-            application.AddComponent<GameFlowFeatureInstaller>();
+            GameFlowFeatureInstaller flowInstaller =
+                application.AddComponent<GameFlowFeatureInstaller>();
 
             application.AddComponent<GameFlowRunner>();
 
@@ -438,6 +668,14 @@ namespace Game.Editor
                 Set(serializedObject, "transitionView", transitionView);
             });
 
+            Edit(flowInstaller, serializedObject =>
+                Set(
+                    serializedObject,
+                    "pipelineConfig",
+                    flowPipelineConfig));
+
+            ConfigureSetupContributors(application);
+
             Edit(bootstrap, serializedObject =>
             {
                 Set(serializedObject, "dontDestroyOnLoad", true);
@@ -447,10 +685,62 @@ namespace Game.Editor
             SaveScene(scene, BootstrapScenePath);
         }
 
+        private static void ConfigureSetupContributors(
+            GameObject application)
+        {
+            List<IGameProjectSetupContributor> contributors =
+                new List<IGameProjectSetupContributor>();
+
+            foreach (Type contributorType in
+                     TypeCache.GetTypesDerivedFrom<
+                         IGameProjectSetupContributor>())
+            {
+                if (contributorType.IsAbstract ||
+                    contributorType.IsInterface)
+                {
+                    continue;
+                }
+
+                if (!(Activator.CreateInstance(contributorType) is
+                        IGameProjectSetupContributor contributor))
+                {
+                    throw new InvalidOperationException(
+                        $"Unable to create project setup contributor " +
+                        $"'{contributorType.FullName}'.");
+                }
+
+                contributors.Add(contributor);
+            }
+
+            contributors.Sort(
+                (left, right) =>
+                {
+                    int orderComparison =
+                        left.Order.CompareTo(right.Order);
+
+                    return orderComparison != 0
+                        ? orderComparison
+                        : string.Compare(
+                            left.GetType().FullName,
+                            right.GetType().FullName,
+                            StringComparison.Ordinal);
+                });
+
+            GameProjectSetupContext context =
+                new GameProjectSetupContext(application);
+
+            for (int index = 0;
+                 index < contributors.Count;
+                 index++)
+            {
+                contributors[index].Configure(context);
+            }
+        }
+
         private static void CreateSplashScene(
             TMP_FontAsset font)
         {
-            Scene scene = NewScene();
+            UnityScene scene = NewScene();
 
             UnitySceneRoot sceneRoot =
                 CreateSceneRoot("SplashSceneRoot");
@@ -532,7 +822,7 @@ namespace Game.Editor
         private static void CreateLoadingScene(
             TMP_FontAsset font)
         {
-            Scene scene = NewScene();
+            UnityScene scene = NewScene();
 
             UnitySceneRoot sceneRoot =
                 CreateSceneRoot("LoadingSceneRoot");
@@ -603,7 +893,7 @@ namespace Game.Editor
         private static void CreateMenuScene(
             TMP_FontAsset font)
         {
-            Scene scene = NewScene();
+            UnityScene scene = NewScene();
 
             UnitySceneRoot sceneRoot =
                 CreateSceneRoot("MenuSceneRoot");
@@ -631,7 +921,7 @@ namespace Game.Editor
 
         private static void CreatePersistentScene()
         {
-            Scene scene = NewScene();
+            UnityScene scene = NewScene();
 
             UnitySceneRoot sceneRoot =
                 CreateSceneRoot("PersistentSceneRoot");
@@ -835,7 +1125,7 @@ namespace Game.Editor
             target.offsetMax = Vector2.zero;
         }
 
-        private static Scene NewScene()
+        private static UnityScene NewScene()
         {
             return EditorSceneManager.NewScene(
                 NewSceneSetup.EmptyScene,
@@ -843,7 +1133,7 @@ namespace Game.Editor
         }
 
         private static void SaveScene(
-            Scene scene,
+            UnityScene scene,
             string path)
         {
             if (!EditorSceneManager.SaveScene(scene, path))

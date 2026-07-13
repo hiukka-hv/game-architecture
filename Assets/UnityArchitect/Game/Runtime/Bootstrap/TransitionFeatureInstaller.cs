@@ -30,6 +30,7 @@ namespace Game.Bootstrap
             UnityApplicationContext context)
         {
             builder.Services.AddSingleton(transitionConfig);
+
             builder.Modules.Add(
                 new UnityTransitionModule(
                     context,

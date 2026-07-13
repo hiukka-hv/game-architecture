@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Game.Startup
 {
@@ -17,7 +18,8 @@ namespace Game.Startup
         private int loadSettingsOrder;
 
         [SerializeField]
-        private int loadPersistentSceneOrder;
+        [FormerlySerializedAs("loadPersistentSceneOrder")]
+        private int loadStartupScenesOrder;
 
         public string SettingsSaveKey =>
             settingsSaveKey;
@@ -25,8 +27,8 @@ namespace Game.Startup
         public int LoadSettingsOrder =>
             loadSettingsOrder;
 
-        public int LoadPersistentSceneOrder =>
-            loadPersistentSceneOrder;
+        public int LoadStartupScenesOrder =>
+            loadStartupScenesOrder;
 
         public void Validate()
         {

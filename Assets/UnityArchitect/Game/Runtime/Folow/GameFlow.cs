@@ -1,11 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using Game.Loading;
-using Game.Splash;
-using UnityArchitect.Platforms.Unity.Transition;
-using UnityArchitect.Systems.Scene;
-using UnityArchitect.Systems.Startup;
 
 namespace Game.Flow
 {
@@ -13,78 +9,29 @@ namespace Game.Flow
         IGameFlow,
         IDisposable
     {
-        private enum FlowStage
-        {
-            EnterSplash,
-            RunSplashAndCoreStartup,
-            EnterLoading,
-            InitializeGameAndPrepareMenu,
-            EnterMenu,
-            Completed
-        }
-
-        private readonly GameSceneMap _sceneMap;
-        private readonly TransitionConfig _transitionConfig;
-
-        private readonly ISceneService _sceneService;
-        private readonly ITransitionService _transitionService;
-
-        private readonly ICoreStartupService _coreStartupService;
-        private readonly IGameStartupService _gameStartupService;
-
-        private readonly ISplashFlow _splashFlow;
-        private readonly ILoadingFlow _loadingFlow;
-
+        private readonly IReadOnlyList<RuntimePhase> _phases;
+        private readonly GameFlowContext _context;
         private readonly CancellationTokenSource _shutdownSource;
 
-        private FlowStage _nextStage;
+        private int _nextPhaseIndex;
         private int _isRunning;
         private int _disposed;
 
         public GameFlow(
-            GameSceneMap sceneMap,
-            TransitionConfig transitionConfig,
-            ISceneService sceneService,
-            ITransitionService transitionService,
-            ICoreStartupService coreStartupService,
-            IGameStartupService gameStartupService,
-            ISplashFlow splashFlow,
-            ILoadingFlow loadingFlow)
+            GameFlowPipelineConfig pipelineConfig,
+            IServiceProvider serviceProvider)
         {
-            _sceneMap = sceneMap
-                ?? throw new ArgumentNullException(
-                    nameof(sceneMap));
+            if (pipelineConfig == null)
+            {
+                throw new ArgumentNullException(
+                    nameof(pipelineConfig));
+            }
 
-            _transitionConfig = transitionConfig
-                ?? throw new ArgumentNullException(
-                    nameof(transitionConfig));
+            _context =
+                new GameFlowContext(
+                    serviceProvider);
 
-            _sceneService = sceneService
-                ?? throw new ArgumentNullException(
-                    nameof(sceneService));
-
-            _transitionService = transitionService
-                ?? throw new ArgumentNullException(
-                    nameof(transitionService));
-
-            _coreStartupService = coreStartupService
-                ?? throw new ArgumentNullException(
-                    nameof(coreStartupService));
-
-            _gameStartupService = gameStartupService
-                ?? throw new ArgumentNullException(
-                    nameof(gameStartupService));
-
-            _splashFlow = splashFlow
-                ?? throw new ArgumentNullException(
-                    nameof(splashFlow));
-
-            _loadingFlow = loadingFlow
-                ?? throw new ArgumentNullException(
-                    nameof(loadingFlow));
-
-            _transitionConfig.Validate();
-
+            _phases = BuildPhases(pipelineConfig);
             _shutdownSource =
                 new CancellationTokenSource();
         }
@@ -94,7 +41,7 @@ namespace Game.Flow
         {
             ThrowIfDisposed();
 
-            if (_nextStage == FlowStage.Completed)
+            if (_nextPhaseIndex >= _phases.Count)
             {
                 return;
             }
@@ -115,7 +62,7 @@ namespace Game.Flow
                            cancellationToken,
                            _shutdownSource.Token))
                 {
-                    await RunRemainingStagesAsync(
+                    await RunRemainingPhasesAsync(
                         operationSource.Token);
                 }
             }
@@ -127,224 +74,43 @@ namespace Game.Flow
             }
         }
 
-        private async UniTask RunRemainingStagesAsync(
+        private async UniTask RunRemainingPhasesAsync(
             CancellationToken cancellationToken)
         {
-            while (_nextStage != FlowStage.Completed)
+            while (_nextPhaseIndex < _phases.Count)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 ThrowIfDisposed();
 
-                switch (_nextStage)
-                {
-                    case FlowStage.EnterSplash:
-                        await EnterSplashAsync(cancellationToken);
-                        _nextStage = FlowStage.RunSplashAndCoreStartup;
-                        break;
+                await _phases[_nextPhaseIndex]
+                    .ExecuteAsync(
+                        _context,
+                        cancellationToken);
 
-                    case FlowStage.RunSplashAndCoreStartup:
-                        await RunSplashAndCoreStartupAsync(cancellationToken);
-                        _nextStage = FlowStage.EnterLoading;
-                        break;
-
-                    case FlowStage.EnterLoading:
-                        await EnterLoadingAsync(cancellationToken);
-                        _nextStage = FlowStage.InitializeGameAndPrepareMenu;
-                        break;
-
-                    case FlowStage.InitializeGameAndPrepareMenu:
-                        await _loadingFlow.RunAsync(
-                            InitializeGameAndPrepareMenuAsync,
-                            cancellationToken);
-                        _nextStage = FlowStage.EnterMenu;
-                        break;
-
-                    case FlowStage.EnterMenu:
-                        await EnterMenuAsync(cancellationToken);
-                        _nextStage = FlowStage.Completed;
-                        break;
-
-                    default:
-                        throw new InvalidOperationException(
-                            $"Unsupported game flow stage '{_nextStage}'.");
-                }
+                _nextPhaseIndex++;
             }
         }
 
-        private async UniTask EnterSplashAsync(
-            CancellationToken cancellationToken)
+        private static IReadOnlyList<RuntimePhase> BuildPhases(
+            GameFlowPipelineConfig pipelineConfig)
         {
-            if (!_sceneService.IsLoaded(
-                    _sceneMap.SplashSceneId))
+            pipelineConfig.Validate();
+
+            IReadOnlyList<GameFlowPhase> configuredPhases =
+                pipelineConfig.Phases;
+
+            RuntimePhase[] phases =
+                new RuntimePhase[configuredPhases.Count];
+
+            for (int index = 0;
+                 index < configuredPhases.Count;
+                 index++)
             {
-                SceneRequest request =
-                    new SceneRequestBuilder(
-                            _sceneMap.SplashSceneId)
-                        .ActivateOnLoad()
-                        .SetActiveScene()
-                        .Build();
-
-                await _sceneService
-                    .LoadAsync(
-                        request,
-                        cancellationToken)
-                    .AsUniTask();
-
-                return;
+                phases[index] =
+                    new RuntimePhase(configuredPhases[index]);
             }
 
-            await _sceneService
-                .PrepareAsync(
-                    _sceneMap.SplashSceneId,
-                    true,
-                    cancellationToken)
-                .AsUniTask();
-        }
-
-        private UniTask RunSplashAndCoreStartupAsync(
-            CancellationToken cancellationToken)
-        {
-            UniTask splashEnterTask =
-                _splashFlow.PlayEnterAsync(
-                    cancellationToken);
-
-            UniTask coreStartupTask =
-                _coreStartupService
-                    .InitializeAsync(
-                        cancellationToken)
-                    .AsUniTask();
-
-            return UniTask.WhenAll(
-                splashEnterTask,
-                coreStartupTask);
-        }
-
-        private async UniTask EnterLoadingAsync(
-            CancellationToken cancellationToken)
-        {
-            await LoadLoadingSceneAsync(
-                cancellationToken);
-
-            await _sceneService
-                .PrepareAsync(
-                    _sceneMap.LoadingSceneId,
-                    true,
-                    cancellationToken)
-                .AsUniTask();
-
-            await _loadingFlow.WaitUntilReadyAsync(
-                cancellationToken);
-
-            await UniTask.NextFrame(
-                cancellationToken);
-
-            await UniTask.WhenAll(
-                _splashFlow.PlayExitAsync(
-                    cancellationToken),
-                _loadingFlow.ShowAsync(
-                    cancellationToken));
-
-            await UniTask.NextFrame(
-                cancellationToken);
-
-            if (_sceneService.IsLoaded(
-                    _sceneMap.SplashSceneId))
-            {
-                await _sceneService
-                    .UnloadAsync(
-                        _sceneMap.SplashSceneId,
-                        cancellationToken)
-                    .AsUniTask();
-            }
-        }
-
-        private async UniTask LoadLoadingSceneAsync(
-            CancellationToken cancellationToken)
-        {
-            if (_sceneService.IsLoaded(
-                    _sceneMap.LoadingSceneId))
-            {
-                return;
-            }
-
-            SceneRequest request =
-                new SceneRequestBuilder(
-                        _sceneMap.LoadingSceneId)
-                    .Build();
-
-            await _sceneService
-                .LoadAsync(
-                    request,
-                    cancellationToken)
-                .AsUniTask();
-        }
-
-        private UniTask InitializeGameAndPrepareMenuAsync(
-            CancellationToken cancellationToken)
-        {
-            UniTask gameStartupTask =
-                _gameStartupService
-                    .InitializeAsync(
-                        cancellationToken)
-                    .AsUniTask();
-
-            UniTask prepareMenuTask =
-                PrepareMenuAsync(
-                    cancellationToken);
-
-            return UniTask.WhenAll(
-                gameStartupTask,
-                prepareMenuTask);
-        }
-
-        private async UniTask PrepareMenuAsync(
-            CancellationToken cancellationToken)
-        {
-            if (_sceneService.IsLoaded(
-                    _sceneMap.MenuSceneId))
-            {
-                return;
-            }
-
-            SceneRequest request =
-                new SceneRequestBuilder(
-                        _sceneMap.MenuSceneId)
-                    .Build();
-
-            await _sceneService
-                .LoadAsync(
-                    request,
-                    cancellationToken)
-                .AsUniTask();
-        }
-
-        private async UniTask EnterMenuAsync(
-            CancellationToken cancellationToken)
-        {
-            await _transitionService.CoverAsync(
-                _transitionConfig.CoverDuration,
-                cancellationToken);
-
-            await _sceneService
-                .PrepareAsync(
-                    _sceneMap.MenuSceneId,
-                    true,
-                    cancellationToken)
-                .AsUniTask();
-
-            if (_sceneService.IsLoaded(
-                    _sceneMap.LoadingSceneId))
-            {
-                await _sceneService
-                    .UnloadAsync(
-                        _sceneMap.LoadingSceneId,
-                        cancellationToken)
-                    .AsUniTask();
-            }
-
-            await _transitionService.RevealAsync(
-                _transitionConfig.RevealDuration,
-                cancellationToken);
+            return phases;
         }
 
         private void ThrowIfDisposed()
@@ -366,6 +132,101 @@ namespace Game.Flow
             }
 
             _shutdownSource.Cancel();
+            _shutdownSource.Dispose();
+        }
+
+        private sealed class RuntimePhase
+        {
+            private readonly string _name;
+            private readonly GameFlowExecutionMode _executionMode;
+            private readonly GameFlowStep[] _steps;
+
+            private int _nextStepIndex;
+
+            public RuntimePhase(
+                GameFlowPhase phase)
+            {
+                if (phase == null)
+                {
+                    throw new ArgumentNullException(nameof(phase));
+                }
+
+                _name = phase.Name;
+                _executionMode = phase.ExecutionMode;
+
+                IReadOnlyList<GameFlowStep> configuredSteps =
+                    phase.Steps;
+
+                _steps =
+                    new GameFlowStep[configuredSteps.Count];
+
+                for (int index = 0;
+                     index < configuredSteps.Count;
+                     index++)
+                {
+                    _steps[index] = configuredSteps[index];
+                }
+            }
+
+            public UniTask ExecuteAsync(
+                GameFlowContext context,
+                CancellationToken cancellationToken)
+            {
+                switch (_executionMode)
+                {
+                    case GameFlowExecutionMode.Sequential:
+                        return ExecuteSequentialAsync(
+                            context,
+                            cancellationToken);
+
+                    case GameFlowExecutionMode.Parallel:
+                        return ExecuteParallelAsync(
+                            context,
+                            cancellationToken);
+
+                    default:
+                        throw new InvalidOperationException(
+                            $"Game flow phase '{_name}' has unsupported " +
+                            $"execution mode '{_executionMode}'.");
+                }
+            }
+
+            private async UniTask ExecuteSequentialAsync(
+                GameFlowContext context,
+                CancellationToken cancellationToken)
+            {
+                while (_nextStepIndex < _steps.Length)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    await _steps[_nextStepIndex]
+                        .ExecuteAsync(
+                            context,
+                            cancellationToken);
+
+                    _nextStepIndex++;
+                }
+            }
+
+            private async UniTask ExecuteParallelAsync(
+                GameFlowContext context,
+                CancellationToken cancellationToken)
+            {
+                UniTask[] tasks =
+                    new UniTask[_steps.Length];
+
+                for (int index = 0;
+                     index < _steps.Length;
+                     index++)
+                {
+                    tasks[index] =
+                        _steps[index].ExecuteAsync(
+                            context,
+                            cancellationToken);
+                }
+
+                await UniTask.WhenAll(tasks);
+            }
         }
     }
 }

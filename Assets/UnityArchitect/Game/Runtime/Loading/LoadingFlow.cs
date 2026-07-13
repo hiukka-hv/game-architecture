@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Stopwatch = System.Diagnostics.Stopwatch;
 
 namespace Game.Loading
 {
@@ -21,6 +22,7 @@ namespace Game.Loading
 
         private volatile bool _disposed;
         private bool _shown;
+        private long _shownAtTimestamp;
 
         public LoadingFlow(
             LoadingConfig config)
@@ -93,6 +95,7 @@ namespace Game.Loading
 
                 _presentation = null;
                 _shown = false;
+                _shownAtTimestamp = 0;
 
                 _presentationSource =
                     CreatePresentationSource();
@@ -155,6 +158,9 @@ namespace Game.Loading
                                 "Loading presentation was detached while it was being shown.");
                         }
 
+                        _shownAtTimestamp =
+                            Stopwatch.GetTimestamp();
+
                         _shown = true;
                     }
                 }
@@ -162,6 +168,19 @@ namespace Game.Loading
                 {
                     _operationGate.Release();
                 }
+            }
+        }
+
+        public async UniTask WaitForMinimumDisplayDurationAsync(
+            CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+
+            using (CancellationTokenSource operationSource =
+                   CreateOperationSource(cancellationToken))
+            {
+                await WaitForMinimumDisplayDurationCoreAsync(
+                    operationSource.Token);
             }
         }
 
@@ -204,7 +223,7 @@ namespace Game.Loading
                         operation(operationToken);
 
                     UniTask minimumDurationTask =
-                        WaitMinimumDurationAsync(
+                        WaitForMinimumDisplayDurationCoreAsync(
                             operationToken);
 
                     await UniTask.WhenAll(
@@ -226,7 +245,7 @@ namespace Game.Loading
                 _shutdownSource.Token);
         }
 
-        private UniTask WaitMinimumDurationAsync(
+        private UniTask WaitForMinimumDisplayDurationCoreAsync(
             CancellationToken cancellationToken)
         {
             float duration =
@@ -237,8 +256,36 @@ namespace Game.Loading
                 return UniTask.CompletedTask;
             }
 
+            long shownAtTimestamp;
+
+            lock (_stateLock)
+            {
+                if (!_shown ||
+                    _presentation == null ||
+                    _shownAtTimestamp == 0)
+                {
+                    throw new InvalidOperationException(
+                        "Loading presentation must be shown before waiting " +
+                        "for its minimum display duration.");
+                }
+
+                shownAtTimestamp = _shownAtTimestamp;
+            }
+
+            double elapsedSeconds =
+                (Stopwatch.GetTimestamp() - shownAtTimestamp) /
+                (double)Stopwatch.Frequency;
+
+            double remainingSeconds =
+                duration - elapsedSeconds;
+
+            if (remainingSeconds <= 0d)
+            {
+                return UniTask.CompletedTask;
+            }
+
             return UniTask.Delay(
-                TimeSpan.FromSeconds(duration),
+                TimeSpan.FromSeconds(remainingSeconds),
                 DelayType.UnscaledDeltaTime,
                 PlayerLoopTiming.Update,
                 cancellationToken);

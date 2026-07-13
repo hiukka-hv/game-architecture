@@ -1,8 +1,10 @@
 using Game.Settings;
+using Game.Startup;
 using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Systems.Startup;
 
 namespace Game.Bootstrap
 {
@@ -27,6 +29,10 @@ namespace Game.Bootstrap
             builder.Services.AddSingleton(settingsDefaults);
             builder.Services.AddSingleton(
                 new GameSettings(settingsDefaults));
+
+            builder.Services.AddSingletonToCollection<
+                ICoreStartupTaskContributor,
+                LoadSettingsStartupContributor>();
         }
     }
 }

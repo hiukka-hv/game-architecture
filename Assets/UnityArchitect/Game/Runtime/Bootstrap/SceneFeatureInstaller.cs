@@ -1,8 +1,10 @@
+using Game.Startup;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Scene;
+using UnityArchitect.Systems.Startup;
 
 namespace Game.Bootstrap
 {
@@ -24,8 +26,11 @@ namespace Game.Bootstrap
             ApplicationBuilder builder,
             UnityApplicationContext context)
         {
-            builder.Services.AddSingleton(
-                sceneCatalog.CreateGameSceneMap());
+            builder.Services.AddSingleton(sceneCatalog);
+
+            builder.Services.AddSingletonToCollection<
+                ICoreStartupTaskContributor,
+                LoadStartupScenesStartupContributor>();
 
             builder.Modules.Add(
                 new SceneModule(

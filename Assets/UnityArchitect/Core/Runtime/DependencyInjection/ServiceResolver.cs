@@ -77,6 +77,12 @@ namespace UnityArchitect.Core.DependencyInjection
             Type serviceType,
             ResolutionContext context)
         {
+            if (serviceType == typeof(IServiceProvider) ||
+                serviceType == typeof(IServiceResolver))
+            {
+                return this;
+            }
+
             if (_descriptors.TryGetValue(
                     serviceType,
                     out ServiceDescriptor descriptor))

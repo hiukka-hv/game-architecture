@@ -25,6 +25,7 @@ namespace Game.Bootstrap
             UnityApplicationContext context)
         {
             builder.Services.AddSingleton(loadingConfig);
+
             builder.Modules.Add(
                 new LoadingFlowModule(loadingConfig));
         }

@@ -13,19 +13,7 @@ MonoBehaviour:
   m_Name: SceneCatalog
   m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.SceneCatalog
   scenes:
-  - id: splash
-    address: Scenes/Splash
-    persistent: 0
-    role: 1
-  - id: loading
-    address: Scenes/Loading
-    persistent: 0
-    role: 2
-  - id: menu
-    address: Scenes/Menu
-    persistent: 0
-    role: 3
-  - id: persistent
-    address: Scenes/Persistent
-    persistent: 1
-    role: 4
+  - {fileID: 11400000, guid: e1111111111141118111111111111111, type: 2}
+  - {fileID: 11400000, guid: e2222222222242228222222222222222, type: 2}
+  - {fileID: 11400000, guid: e3333333333343338333333333333333, type: 2}
+  - {fileID: 11400000, guid: e4444444444444448444444444444444, type: 2}

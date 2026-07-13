@@ -25,6 +25,7 @@ namespace Game.Bootstrap
             UnityApplicationContext context)
         {
             builder.Services.AddSingleton(splashConfig);
+
             builder.Modules.Add(new SplashFlowModule());
         }
     }

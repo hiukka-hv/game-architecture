@@ -350,6 +350,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a2a2407c24f647f0bf422662a2b2992a, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.GameFlowFeatureInstaller
+  pipelineConfig: {fileID: 11400000, guid: d397834d4b1640b8aeb6f19aad369a96, type: 2}
 --- !u!4 &1312616093
 Transform:
   m_ObjectHideFlags: 0

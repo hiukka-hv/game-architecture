@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Startup.GameStartupConfig
   settingsSaveKey: settings
   loadSettingsOrder: 0
-  loadPersistentSceneOrder: 100
+  loadStartupScenesOrder: 100

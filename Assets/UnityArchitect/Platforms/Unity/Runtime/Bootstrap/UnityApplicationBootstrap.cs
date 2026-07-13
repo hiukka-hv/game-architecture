@@ -174,7 +174,37 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 context,
                 installers);
 
-            return builder.Build();
+            IApplication application = null;
+
+            try
+            {
+                application = builder.Build();
+
+                ValidateApplicationComposition(
+                    application.Services);
+
+                return application;
+            }
+            catch
+            {
+                application?.Dispose();
+                throw;
+            }
+        }
+
+        private static void ValidateApplicationComposition(
+            IServiceProvider serviceProvider)
+        {
+            IReadOnlyList<IApplicationCompositionValidator> validators =
+                serviceProvider.GetServices<
+                    IApplicationCompositionValidator>();
+
+            for (int index = 0;
+                 index < validators.Count;
+                 index++)
+            {
+                validators[index].Validate();
+            }
         }
 
         private void Install(

@@ -26,14 +26,6 @@ namespace Game.Bootstrap
             UnityApplicationContext context)
         {
             builder.Services.AddSingleton(startupConfig);
-            builder.Services.AddSingletonToCollection<
-                ICoreStartupTaskContributor,
-                LoadSettingsStartupContributor>();
-
-            builder.Services.AddSingletonToCollection<
-                ICoreStartupTaskContributor,
-                LoadPersistentSceneStartupContributor>();
-
             builder.Modules.Add(
                 new StartupModule());
         }

@@ -1,6 +1,7 @@
 using Game.Flow;
 using UnityEngine;
 using UnityArchitect.Core.Application;
+using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 
 namespace Game.Bootstrap
@@ -10,10 +11,21 @@ namespace Game.Bootstrap
     public sealed class GameFlowFeatureInstaller :
         GameFeatureInstaller
     {
+        [SerializeField]
+        private GameFlowPipelineConfig pipelineConfig;
+
+        protected override void ValidateFeature()
+        {
+            Require(pipelineConfig, nameof(pipelineConfig))
+                .Validate();
+        }
+
         protected override void InstallFeature(
             ApplicationBuilder builder,
             UnityApplicationContext context)
         {
+            builder.Services.AddSingleton(pipelineConfig);
+
             builder.Modules.Add(
                 new GameFlowModule());
         }
