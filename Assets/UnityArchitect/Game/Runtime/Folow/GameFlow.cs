@@ -23,7 +23,7 @@ namespace Game.Flow
             Completed
         }
 
-        private readonly GameFlowConfig _flowConfig;
+        private readonly GameSceneMap _sceneMap;
         private readonly TransitionConfig _transitionConfig;
 
         private readonly ISceneService _sceneService;
@@ -42,7 +42,7 @@ namespace Game.Flow
         private int _disposed;
 
         public GameFlow(
-            GameFlowConfig flowConfig,
+            GameSceneMap sceneMap,
             TransitionConfig transitionConfig,
             ISceneService sceneService,
             ITransitionService transitionService,
@@ -51,9 +51,9 @@ namespace Game.Flow
             ISplashFlow splashFlow,
             ILoadingFlow loadingFlow)
         {
-            _flowConfig = flowConfig
+            _sceneMap = sceneMap
                 ?? throw new ArgumentNullException(
-                    nameof(flowConfig));
+                    nameof(sceneMap));
 
             _transitionConfig = transitionConfig
                 ?? throw new ArgumentNullException(
@@ -83,7 +83,6 @@ namespace Game.Flow
                 ?? throw new ArgumentNullException(
                     nameof(loadingFlow));
 
-            _flowConfig.Validate();
             _transitionConfig.Validate();
 
             _shutdownSource =
@@ -176,11 +175,11 @@ namespace Game.Flow
             CancellationToken cancellationToken)
         {
             if (!_sceneService.IsLoaded(
-                    _flowConfig.SplashSceneId))
+                    _sceneMap.SplashSceneId))
             {
                 SceneRequest request =
                     new SceneRequestBuilder(
-                            _flowConfig.SplashSceneId)
+                            _sceneMap.SplashSceneId)
                         .ActivateOnLoad()
                         .SetActiveScene()
                         .Build();
@@ -196,7 +195,7 @@ namespace Game.Flow
 
             await _sceneService
                 .PrepareAsync(
-                    _flowConfig.SplashSceneId,
+                    _sceneMap.SplashSceneId,
                     true,
                     cancellationToken)
                 .AsUniTask();
@@ -228,7 +227,7 @@ namespace Game.Flow
 
             await _sceneService
                 .PrepareAsync(
-                    _flowConfig.LoadingSceneId,
+                    _sceneMap.LoadingSceneId,
                     true,
                     cancellationToken)
                 .AsUniTask();
@@ -249,11 +248,11 @@ namespace Game.Flow
                 cancellationToken);
 
             if (_sceneService.IsLoaded(
-                    _flowConfig.SplashSceneId))
+                    _sceneMap.SplashSceneId))
             {
                 await _sceneService
                     .UnloadAsync(
-                        _flowConfig.SplashSceneId,
+                        _sceneMap.SplashSceneId,
                         cancellationToken)
                     .AsUniTask();
             }
@@ -263,14 +262,14 @@ namespace Game.Flow
             CancellationToken cancellationToken)
         {
             if (_sceneService.IsLoaded(
-                    _flowConfig.LoadingSceneId))
+                    _sceneMap.LoadingSceneId))
             {
                 return;
             }
 
             SceneRequest request =
                 new SceneRequestBuilder(
-                        _flowConfig.LoadingSceneId)
+                        _sceneMap.LoadingSceneId)
                     .Build();
 
             await _sceneService
@@ -302,14 +301,14 @@ namespace Game.Flow
             CancellationToken cancellationToken)
         {
             if (_sceneService.IsLoaded(
-                    _flowConfig.MenuSceneId))
+                    _sceneMap.MenuSceneId))
             {
                 return;
             }
 
             SceneRequest request =
                 new SceneRequestBuilder(
-                        _flowConfig.MenuSceneId)
+                        _sceneMap.MenuSceneId)
                     .Build();
 
             await _sceneService
@@ -328,17 +327,17 @@ namespace Game.Flow
 
             await _sceneService
                 .PrepareAsync(
-                    _flowConfig.MenuSceneId,
+                    _sceneMap.MenuSceneId,
                     true,
                     cancellationToken)
                 .AsUniTask();
 
             if (_sceneService.IsLoaded(
-                    _flowConfig.LoadingSceneId))
+                    _sceneMap.LoadingSceneId))
             {
                 await _sceneService
                     .UnloadAsync(
-                        _flowConfig.LoadingSceneId,
+                        _sceneMap.LoadingSceneId,
                         cancellationToken)
                     .AsUniTask();
             }

@@ -14,10 +14,13 @@ namespace UnityArchitect.Core.DependencyInjection
 
         public ServiceLifetime Lifetime { get; }
 
+        public bool IsCollection { get; }
+
         public ServiceDescriptor(
             Type serviceType,
             Type implementationType,
-            ServiceLifetime lifetime)
+            ServiceLifetime lifetime,
+            bool isCollection = false)
         {
             ServiceType = serviceType
                 ?? throw new ArgumentNullException(nameof(serviceType));
@@ -26,12 +29,14 @@ namespace UnityArchitect.Core.DependencyInjection
                 ?? throw new ArgumentNullException(nameof(implementationType));
 
             Lifetime = lifetime;
+            IsCollection = isCollection;
         }
 
         public ServiceDescriptor(
             Type serviceType,
             Func<IServiceProvider, object> factory,
-            ServiceLifetime lifetime)
+            ServiceLifetime lifetime,
+            bool isCollection = false)
         {
             ServiceType = serviceType
                 ?? throw new ArgumentNullException(nameof(serviceType));
@@ -40,11 +45,13 @@ namespace UnityArchitect.Core.DependencyInjection
                 ?? throw new ArgumentNullException(nameof(factory));
 
             Lifetime = lifetime;
+            IsCollection = isCollection;
         }
 
         public ServiceDescriptor(
             Type serviceType,
-            object instance)
+            object instance,
+            bool isCollection = false)
         {
             ServiceType = serviceType
                 ?? throw new ArgumentNullException(nameof(serviceType));
@@ -53,6 +60,7 @@ namespace UnityArchitect.Core.DependencyInjection
                 ?? throw new ArgumentNullException(nameof(instance));
 
             Lifetime = ServiceLifetime.Singleton;
+            IsCollection = isCollection;
         }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityArchitect.Core.Application;
@@ -19,8 +20,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
         [SerializeField]
         private Transform applicationRoot;
 
-        [SerializeField]
-        private UnityApplicationInstaller[] installers;
+        private UnityApplicationInstaller[] _installers;
 
         public IApplication Application { get; private set; }
 
@@ -37,7 +37,11 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 
             try
             {
-                ValidateConfiguration();
+                _installers =
+                    DiscoverInstallers();
+
+                ValidateConfiguration(
+                    _installers);
                 BuildApplication();
 
                 SceneManager.sceneLoaded += OnSceneLoaded;
@@ -112,6 +116,45 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 DontDestroyOnLoad(gameObject);
             }
 
+            Application =
+                CreateApplication(
+                    _installers);
+        }
+
+        public void ValidateComposition()
+        {
+            if (Application != null)
+            {
+                throw new InvalidOperationException(
+                    "Cannot validate composition after the application has been built.");
+            }
+
+            UnityApplicationInstaller[] installers =
+                DiscoverInstallers();
+
+            ValidateConfiguration(installers);
+
+            IApplication validationApplication = null;
+
+            try
+            {
+                validationApplication =
+                    CreateApplication(installers);
+            }
+            finally
+            {
+                validationApplication?.Dispose();
+            }
+        }
+
+        private IApplication CreateApplication(
+            UnityApplicationInstaller[] installers)
+        {
+            if (installers == null)
+            {
+                throw new ArgumentNullException(nameof(installers));
+            }
+
             Transform root = applicationRoot != null
                 ? applicationRoot
                 : transform;
@@ -128,20 +171,17 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 
             Install(
                 builder,
-                context);
+                context,
+                installers);
 
-            Application = builder.Build();
+            return builder.Build();
         }
 
         private void Install(
             ApplicationBuilder builder,
-            UnityApplicationContext context)
+            UnityApplicationContext context,
+            UnityApplicationInstaller[] installers)
         {
-            if (installers == null)
-            {
-                return;
-            }
-
             foreach (UnityApplicationInstaller installer in installers)
             {
                 installer.Install(
@@ -234,8 +274,14 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             }
         }
 
-        private void ValidateConfiguration()
+        private void ValidateConfiguration(
+            UnityApplicationInstaller[] installers)
         {
+            if (installers == null)
+            {
+                throw new ArgumentNullException(nameof(installers));
+            }
+
             if (dontDestroyOnLoad &&
                 transform.parent != null)
             {
@@ -252,12 +298,14 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                     "Application root must be the bootstrap transform or one of its children.");
             }
 
-            if (installers == null ||
-                installers.Length == 0)
+            if (installers.Length == 0)
             {
                 throw new InvalidOperationException(
                     "Bootstrap must contain at least one application installer.");
             }
+
+            HashSet<Type> installerTypes =
+                new HashSet<Type>();
 
             for (int index = 0;
                  index < installers.Length;
@@ -282,7 +330,24 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                         $"Installer '{installer.GetType().FullName}' " +
                         "must belong to the bootstrap hierarchy.");
                 }
+
+                Type installerType =
+                    installer.GetType();
+
+                if (!installerTypes.Add(installerType))
+                {
+                    throw new InvalidOperationException(
+                        $"Bootstrap contains more than one installer of type " +
+                        $"'{installerType.FullName}'.");
+                }
             }
+        }
+
+        private UnityApplicationInstaller[] DiscoverInstallers()
+        {
+            return transform.GetComponentsInChildren<
+                UnityApplicationInstaller>(
+                    true);
         }
     }
 }

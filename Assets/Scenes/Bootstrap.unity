@@ -166,7 +166,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0, g: 0, b: 0, a: 1}
@@ -206,6 +206,13 @@ GameObject:
   - component: {fileID: 1312616092}
   - component: {fileID: 1312616091}
   - component: {fileID: 1312616090}
+  - component: {fileID: 1312616094}
+  - component: {fileID: 1312616095}
+  - component: {fileID: 1312616096}
+  - component: {fileID: 1312616097}
+  - component: {fileID: 1312616098}
+  - component: {fileID: 1312616099}
+  - component: {fileID: 1312616100}
   m_Layer: 0
   m_Name: Application
   m_TagString: Untagged
@@ -223,12 +230,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f45e6b38613ac3e4db3d13299d114cd1, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.Platforms.Unity.Bootstrap.UnityApplicationBootstrap
   dontDestroyOnLoad: 1
   applicationRoot: {fileID: 1312616093}
-  installers:
-  - {fileID: 1312616092}
 --- !u!114 &1312616091
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -239,7 +244,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 6b20d8bca6a49e3498d05d3be92ee353, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Flow.GameFlowRunner
 --- !u!114 &1312616092
 MonoBehaviour:
@@ -250,17 +255,101 @@ MonoBehaviour:
   m_GameObject: {fileID: 1312616089}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d3fe3f644130a1f4ca16798874544948, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.GameApplicationInstaller
-  flowConfig: {fileID: 11400000, guid: 489ee40d766ab8140b9bb6b5a2af18b1, type: 2}
+  m_Script: {fileID: 11500000, guid: 3b3bc905bd8f4089a8dbbffb3bab2203, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.SceneFeatureInstaller
+  sceneCatalog: {fileID: 11400000, guid: b3b3518d35074801c0533773b3c3aa3b, type: 2}
+--- !u!114 &1312616094
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1312616089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4c4cda16ce90419ab9ecc00c4cbc3304, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.SaveFeatureInstaller
+  saveDirectoryName: Saves
+--- !u!114 &1312616095
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1312616089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5d5deb27dfa142abcafdd11d5dcd4405, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.SettingsFeatureInstaller
+  settingsDefaults: {fileID: 11400000, guid: 1053990c780d55642a00ec02f81dc5c8, type: 2}
+--- !u!114 &1312616096
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1312616089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e6efc38e0b243bcdb0ee22e6ede5506, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.StartupFeatureInstaller
   startupConfig: {fileID: 11400000, guid: aa5085eab61df0944919ddfca74c6ea2, type: 2}
+--- !u!114 &1312616097
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1312616089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7f7f0d49f1c344cdec1ff33f7fef6607, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.SplashFeatureInstaller
   splashConfig: {fileID: 11400000, guid: 6c90a81c0798a36438c6ec16f525b55c, type: 2}
+--- !u!114 &1312616098
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1312616089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 80801e5a02d445defd20044080f07708, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.LoadingFeatureInstaller
   loadingConfig: {fileID: 11400000, guid: 4114bcfb5937e5c4d8922df6e6b63b15, type: 2}
+--- !u!114 &1312616099
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1312616089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91912f6b13e546efae31155191a18819, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.TransitionFeatureInstaller
   transitionConfig: {fileID: 11400000, guid: 0fa2484cceb8cff4cbd02f67b1baf4ca, type: 2}
   transitionView: {fileID: 1571885080}
-  settingsDefaults: {fileID: 11400000, guid: 1053990c780d55642a00ec02f81dc5c8, type: 2}
-  saveDirectoryName: Saves
+--- !u!114 &1312616100
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1312616089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a2a2407c24f647f0bf422662a2b2992a, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.GameFlowFeatureInstaller
 --- !u!4 &1312616093
 Transform:
   m_ObjectHideFlags: 0

@@ -22,7 +22,7 @@ namespace Game.Bootstrap
     {
         [Header("Flow")]
         [SerializeField]
-        private GameFlowConfig flowConfig;
+        private SceneCatalog sceneCatalog;
 
         [SerializeField]
         private GameStartupConfig startupConfig;
@@ -76,7 +76,7 @@ namespace Game.Bootstrap
             ApplicationBuilder builder)
         {
             builder.Services.AddSingleton(
-                flowConfig);
+                sceneCatalog.CreateGameSceneMap());
 
             builder.Services.AddSingleton(
                 startupConfig);
@@ -111,7 +111,7 @@ namespace Game.Bootstrap
         {
             builder.Modules.Add(
                 new SceneModule(
-                    CreateSceneRegistry()));
+                    sceneCatalog.CreateRegistry()));
 
             builder.Modules.Add(
                 new UnitySceneModule());
@@ -145,28 +145,6 @@ namespace Game.Bootstrap
                 new GameFlowModule());
         }
 
-        private SceneRegistry CreateSceneRegistry()
-        {
-            return new SceneRegistry()
-                .Add(
-                    new SceneDefinition(
-                        flowConfig.SplashSceneId,
-                        flowConfig.SplashSceneAsset))
-                .Add(
-                    new SceneDefinition(
-                        flowConfig.LoadingSceneId,
-                        flowConfig.LoadingSceneAsset))
-                .Add(
-                    new SceneDefinition(
-                        flowConfig.MenuSceneId,
-                        flowConfig.MenuSceneAsset))
-                .Add(
-                    new SceneDefinition(
-                        flowConfig.PersistentSceneId,
-                        flowConfig.PersistentSceneAsset,
-                        true));
-        }
-
         private StartupTaskCollection CreateCoreStartupTasks(
             IServiceProvider serviceProvider)
         {
@@ -188,6 +166,10 @@ namespace Game.Bootstrap
                 serviceProvider
                     .GetRequiredService<GameSettings>();
 
+            GameSceneMap sceneMap =
+                serviceProvider
+                    .GetRequiredService<GameSceneMap>();
+
             return new StartupTaskCollection()
                 .Add(
                     new LoadSettingsStartupTask(
@@ -198,7 +180,7 @@ namespace Game.Bootstrap
                 .Add(
                     new LoadPersistentSceneStartupTask(
                         sceneService,
-                        flowConfig.PersistentSceneId,
+                        sceneMap.PersistentSceneId,
                         startupConfig.LoadPersistentSceneOrder));
         }
 
@@ -217,8 +199,8 @@ namespace Game.Bootstrap
         private void ValidateReferences()
         {
             ValidateReference(
-                flowConfig,
-                nameof(flowConfig));
+                sceneCatalog,
+                nameof(sceneCatalog));
 
             ValidateReference(
                 startupConfig,
@@ -247,7 +229,7 @@ namespace Game.Bootstrap
 
         private void ValidateConfigurations()
         {
-            flowConfig.Validate();
+            sceneCatalog.Validate();
             startupConfig.Validate();
             splashConfig.Validate();
             loadingConfig.Validate();

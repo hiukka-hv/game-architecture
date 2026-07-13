@@ -7,7 +7,11 @@ namespace UnityArchitect.Core.DependencyInjection
     internal sealed class ServiceResolver : IServiceResolver
     {
         private readonly Dictionary<Type, ServiceDescriptor> _descriptors;
-        private readonly Dictionary<Type, object> _singletons;
+        private readonly Dictionary<
+            Type,
+            IReadOnlyList<ServiceDescriptor>>
+            _collectionDescriptors;
+        private readonly Dictionary<ServiceDescriptor, object> _singletons;
         private readonly List<IDisposable> _ownedDisposables;
         private readonly ConstructorCache _constructorCache;
         private readonly ConstructorActivator _constructorActivator;
@@ -24,6 +28,8 @@ namespace UnityArchitect.Core.DependencyInjection
             }
 
             _descriptors = CreateDescriptorMap(descriptors);
+            _collectionDescriptors =
+                CreateCollectionDescriptorMap(descriptors);
             _singletons = CreateSingletonMap(descriptors);
             _ownedDisposables = new List<IDisposable>();
             _constructorCache = new ConstructorCache();
@@ -71,22 +77,43 @@ namespace UnityArchitect.Core.DependencyInjection
             Type serviceType,
             ResolutionContext context)
         {
-            if (!_descriptors.TryGetValue(
+            if (_descriptors.TryGetValue(
                     serviceType,
-                    out var descriptor))
+                    out ServiceDescriptor descriptor))
             {
-                return null;
+                return ResolveDescriptor(
+                    descriptor,
+                    serviceType,
+                    context);
             }
 
+            if (TryGetCollectionElementType(
+                    serviceType,
+                    out Type elementType))
+            {
+                return ResolveCollection(
+                    serviceType,
+                    elementType,
+                    context);
+            }
+
+            return null;
+        }
+
+        private object ResolveDescriptor(
+            ServiceDescriptor descriptor,
+            Type resolutionType,
+            ResolutionContext context)
+        {
             if (descriptor.Lifetime == ServiceLifetime.Singleton &&
                 _singletons.TryGetValue(
-                    serviceType,
+                    descriptor,
                     out var singleton))
             {
                 return singleton;
             }
 
-            context.Enter(serviceType);
+            context.Enter(resolutionType);
 
             try
             {
@@ -97,7 +124,7 @@ namespace UnityArchitect.Core.DependencyInjection
                 if (descriptor.Lifetime == ServiceLifetime.Singleton)
                 {
                     _singletons.Add(
-                        serviceType,
+                        descriptor,
                         instance);
 
                     TrackOwnedDisposable(instance);
@@ -107,7 +134,53 @@ namespace UnityArchitect.Core.DependencyInjection
             }
             finally
             {
-                context.Exit(serviceType);
+                context.Exit(resolutionType);
+            }
+        }
+
+        private object ResolveCollection(
+            Type collectionType,
+            Type elementType,
+            ResolutionContext context)
+        {
+            context.Enter(collectionType);
+
+            try
+            {
+                if (!_collectionDescriptors.TryGetValue(
+                        elementType,
+                        out IReadOnlyList<ServiceDescriptor> descriptors))
+                {
+                    return Array.CreateInstance(
+                        elementType,
+                        0);
+                }
+
+                Array result =
+                    Array.CreateInstance(
+                        elementType,
+                        descriptors.Count);
+
+                for (int index = 0;
+                     index < descriptors.Count;
+                     index++)
+                {
+                    object instance =
+                        ResolveDescriptor(
+                            descriptors[index],
+                            elementType,
+                            context);
+
+                    result.SetValue(
+                        instance,
+                        index);
+                }
+
+                return result;
+            }
+            finally
+            {
+                context.Exit(collectionType);
             }
         }
 
@@ -234,6 +307,11 @@ namespace UnityArchitect.Core.DependencyInjection
 
             foreach (var descriptor in descriptors)
             {
+                if (descriptor.IsCollection)
+                {
+                    continue;
+                }
+
                 result.Add(
                     descriptor.ServiceType,
                     descriptor);
@@ -242,10 +320,60 @@ namespace UnityArchitect.Core.DependencyInjection
             return result;
         }
 
-        private static Dictionary<Type, object> CreateSingletonMap(
+        private static Dictionary<
+            Type,
+            IReadOnlyList<ServiceDescriptor>>
+            CreateCollectionDescriptorMap(
+                IReadOnlyList<ServiceDescriptor> descriptors)
+        {
+            Dictionary<Type, List<ServiceDescriptor>> groups =
+                new Dictionary<Type, List<ServiceDescriptor>>();
+
+            foreach (ServiceDescriptor descriptor in descriptors)
+            {
+                if (!descriptor.IsCollection)
+                {
+                    continue;
+                }
+
+                if (!groups.TryGetValue(
+                        descriptor.ServiceType,
+                        out List<ServiceDescriptor> group))
+                {
+                    group = new List<ServiceDescriptor>();
+                    groups.Add(
+                        descriptor.ServiceType,
+                        group);
+                }
+
+                group.Add(descriptor);
+            }
+
+            Dictionary<
+                Type,
+                IReadOnlyList<ServiceDescriptor>> result =
+                new Dictionary<
+                    Type,
+                    IReadOnlyList<ServiceDescriptor>>(
+                        groups.Count);
+
+            foreach (KeyValuePair<Type, List<ServiceDescriptor>> pair
+                     in groups)
+            {
+                result.Add(
+                    pair.Key,
+                    pair.Value);
+            }
+
+            return result;
+        }
+
+        private static Dictionary<ServiceDescriptor, object>
+            CreateSingletonMap(
             IReadOnlyList<ServiceDescriptor> descriptors)
         {
-            var result = new Dictionary<Type, object>();
+            var result =
+                new Dictionary<ServiceDescriptor, object>();
 
             foreach (var descriptor in descriptors)
             {
@@ -255,11 +383,38 @@ namespace UnityArchitect.Core.DependencyInjection
                 }
 
                 result.Add(
-                    descriptor.ServiceType,
+                    descriptor,
                     descriptor.Instance);
             }
 
             return result;
+        }
+
+        private static bool TryGetCollectionElementType(
+            Type serviceType,
+            out Type elementType)
+        {
+            elementType = null;
+
+            if (!serviceType.IsGenericType)
+            {
+                return false;
+            }
+
+            Type definition =
+                serviceType.GetGenericTypeDefinition();
+
+            if (definition != typeof(IEnumerable<>) &&
+                definition != typeof(IReadOnlyCollection<>) &&
+                definition != typeof(IReadOnlyList<>))
+            {
+                return false;
+            }
+
+            elementType =
+                serviceType.GetGenericArguments()[0];
+
+            return true;
         }
 
         private void TrackOwnedDisposable(
@@ -320,6 +475,7 @@ namespace UnityArchitect.Core.DependencyInjection
                 _ownedDisposables.Clear();
                 _singletons.Clear();
                 _descriptors.Clear();
+                _collectionDescriptors.Clear();
             }
 
             if (exceptions != null)

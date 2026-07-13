@@ -24,6 +24,10 @@ namespace UnityArchitect.Systems.Startup
         public IReadOnlyList<Type> Dependencies =>
             EmptyDependencies;
 
+        public StartupModule()
+        {
+        }
+
         public StartupModule(
             Func<IServiceProvider, StartupTaskCollection>
                 coreTasksFactory,
@@ -52,10 +56,15 @@ namespace UnityArchitect.Systems.Startup
                 serviceProvider =>
                 {
                     IReadOnlyList<IStartupTask> tasks =
-                        BuildTasks(
-                            _coreTasksFactory,
-                            serviceProvider,
-                            "Core");
+                        _coreTasksFactory != null
+                            ? BuildTasks(
+                                _coreTasksFactory,
+                                serviceProvider,
+                                "Core")
+                            : BuildContributorTasks<
+                                ICoreStartupTaskContributor>(
+                                serviceProvider,
+                                "Core");
 
                     return new CoreStartupService(
                         tasks);
@@ -65,10 +74,15 @@ namespace UnityArchitect.Systems.Startup
                 serviceProvider =>
                 {
                     IReadOnlyList<IStartupTask> tasks =
-                        BuildTasks(
-                            _gameTasksFactory,
-                            serviceProvider,
-                            "Game");
+                        _gameTasksFactory != null
+                            ? BuildTasks(
+                                _gameTasksFactory,
+                                serviceProvider,
+                                "Game")
+                            : BuildContributorTasks<
+                                IGameStartupTaskContributor>(
+                                serviceProvider,
+                                "Game");
 
                     return new GameStartupService(
                         tasks);
@@ -100,6 +114,43 @@ namespace UnityArchitect.Systems.Startup
             {
                 throw new InvalidOperationException(
                     $"{pipelineName} startup task factory returned null.");
+            }
+
+            return collection.Build();
+        }
+
+        private static IReadOnlyList<IStartupTask>
+            BuildContributorTasks<TContributor>(
+                IServiceProvider serviceProvider,
+                string pipelineName)
+            where TContributor : class, IStartupTaskContributor
+        {
+            if (serviceProvider == null)
+            {
+                throw new ArgumentNullException(
+                    nameof(serviceProvider));
+            }
+
+            IReadOnlyList<TContributor> contributors =
+                serviceProvider.GetServices<TContributor>();
+
+            StartupTaskCollection collection =
+                new StartupTaskCollection();
+
+            for (int index = 0;
+                 index < contributors.Count;
+                 index++)
+            {
+                TContributor contributor = contributors[index];
+
+                if (contributor == null)
+                {
+                    throw new InvalidOperationException(
+                        $"{pipelineName} startup contributor at index " +
+                        $"{index} is null.");
+                }
+
+                contributor.AddTasks(collection);
             }
 
             return collection.Build();

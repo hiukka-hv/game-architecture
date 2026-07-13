@@ -105,6 +105,94 @@ namespace UnityArchitect.Core.DependencyInjection
                 ServiceLifetime.Transient);
         }
 
+        public static ServiceCollection AddSingletonToCollection<
+            TService,
+            TImplementation>(
+            this ServiceCollection services)
+            where TImplementation : class, TService
+        {
+            return AddType(
+                services,
+                typeof(TService),
+                typeof(TImplementation),
+                ServiceLifetime.Singleton,
+                true);
+        }
+
+        public static ServiceCollection AddSingletonToCollection<TService>(
+            this ServiceCollection services,
+            TService instance)
+            where TService : class
+        {
+            if (services == null)
+            {
+                throw new ArgumentNullException(nameof(services));
+            }
+
+            if (instance == null)
+            {
+                throw new ArgumentNullException(nameof(instance));
+            }
+
+            services.AddCollection(
+                new ServiceDescriptor(
+                    typeof(TService),
+                    instance,
+                    true));
+
+            return services;
+        }
+
+        public static ServiceCollection AddSingletonToCollection<TService>(
+            this ServiceCollection services,
+            Func<IServiceProvider, TService> factory)
+            where TService : class
+        {
+            if (factory == null)
+            {
+                throw new ArgumentNullException(nameof(factory));
+            }
+
+            return AddFactory(
+                services,
+                typeof(TService),
+                provider => factory(provider),
+                ServiceLifetime.Singleton,
+                true);
+        }
+
+        public static ServiceCollection AddTransientToCollection<
+            TService,
+            TImplementation>(
+            this ServiceCollection services)
+            where TImplementation : class, TService
+        {
+            return AddType(
+                services,
+                typeof(TService),
+                typeof(TImplementation),
+                ServiceLifetime.Transient,
+                true);
+        }
+
+        public static ServiceCollection AddTransientToCollection<TService>(
+            this ServiceCollection services,
+            Func<IServiceProvider, TService> factory)
+            where TService : class
+        {
+            if (factory == null)
+            {
+                throw new ArgumentNullException(nameof(factory));
+            }
+
+            return AddFactory(
+                services,
+                typeof(TService),
+                provider => factory(provider),
+                ServiceLifetime.Transient,
+                true);
+        }
+
         internal static ServiceCollection AddSingleton(
             this ServiceCollection services,
             Type serviceType,
@@ -121,7 +209,8 @@ namespace UnityArchitect.Core.DependencyInjection
             ServiceCollection services,
             Type serviceType,
             Type implementationType,
-            ServiceLifetime lifetime)
+            ServiceLifetime lifetime,
+            bool isCollection = false)
         {
             if (services == null)
             {
@@ -154,11 +243,21 @@ namespace UnityArchitect.Core.DependencyInjection
                     nameof(implementationType));
             }
 
-            services.Add(
+            ServiceDescriptor descriptor =
                 new ServiceDescriptor(
                     serviceType,
                     implementationType,
-                    lifetime));
+                    lifetime,
+                    isCollection);
+
+            if (isCollection)
+            {
+                services.AddCollection(descriptor);
+            }
+            else
+            {
+                services.Add(descriptor);
+            }
 
             return services;
         }
@@ -167,7 +266,8 @@ namespace UnityArchitect.Core.DependencyInjection
             ServiceCollection services,
             Type serviceType,
             Func<IServiceProvider, object> factory,
-            ServiceLifetime lifetime)
+            ServiceLifetime lifetime,
+            bool isCollection = false)
         {
             if (services == null)
             {
@@ -184,11 +284,21 @@ namespace UnityArchitect.Core.DependencyInjection
                 throw new ArgumentNullException(nameof(factory));
             }
 
-            services.Add(
+            ServiceDescriptor descriptor =
                 new ServiceDescriptor(
                     serviceType,
                     factory,
-                    lifetime));
+                    lifetime,
+                    isCollection);
+
+            if (isCollection)
+            {
+                services.AddCollection(descriptor);
+            }
+            else
+            {
+                services.Add(descriptor);
+            }
 
             return services;
         }

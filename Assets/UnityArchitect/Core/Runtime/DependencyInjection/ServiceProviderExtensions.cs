@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace UnityArchitect.Core.DependencyInjection
 {
@@ -60,6 +61,23 @@ namespace UnityArchitect.Core.DependencyInjection
             }
 
             return service;
+        }
+
+        public static IReadOnlyList<TService> GetServices<TService>(
+            this IServiceProvider provider)
+            where TService : class
+        {
+            if (provider == null)
+            {
+                throw new ArgumentNullException(nameof(provider));
+            }
+
+            object services =
+                provider.GetService(
+                    typeof(IReadOnlyList<TService>));
+
+            return services as IReadOnlyList<TService>
+                   ?? Array.Empty<TService>();
         }
     }
 }
