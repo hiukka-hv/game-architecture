@@ -1,0 +1,388 @@
+﻿using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using UnityEngine;
+using UnityEngine.AddressableAssets;
+using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityEngine.ResourceManagement.ResourceProviders;
+using UnityEngine.SceneManagement;
+using UnityArchitect.Systems.Scene;
+using UnityScene = UnityEngine.SceneManagement.Scene;
+
+namespace UnityArchitect.Platforms.Unity.Scene
+{
+    internal sealed class UnitySceneOperation :
+        ISceneOperation
+    {
+        private readonly AsyncOperationHandle<SceneInstance> _loadHandle;
+        private readonly SceneInstance _sceneInstance;
+        private readonly IServiceProvider _serviceProvider;
+        private readonly SemaphoreSlim _gate;
+
+        private ISceneRoot _sceneRoot;
+
+        private bool _isContentActivated;
+        private bool _isUnloaded;
+
+        public string SceneId { get; }
+
+        public bool IsContentActivated =>
+            _isContentActivated &&
+            !_isUnloaded;
+
+        public bool IsInitialized =>
+            !_isUnloaded &&
+            _sceneRoot != null &&
+            _sceneRoot.IsInitialized;
+
+        public UnitySceneOperation(
+            string sceneId,
+            AsyncOperationHandle<SceneInstance> loadHandle,
+            IServiceProvider serviceProvider)
+        {
+            if (string.IsNullOrWhiteSpace(sceneId))
+            {
+                throw new ArgumentException(
+                    "Scene id cannot be null or whitespace.",
+                    nameof(sceneId));
+            }
+
+            if (!loadHandle.IsValid())
+            {
+                throw new ArgumentException(
+                    $"Load handle for scene '{sceneId}' is invalid.",
+                    nameof(loadHandle));
+            }
+
+            if (loadHandle.Status !=
+                AsyncOperationStatus.Succeeded)
+            {
+                throw new ArgumentException(
+                    $"Load handle for scene '{sceneId}' has not completed successfully.",
+                    nameof(loadHandle));
+            }
+
+            SceneId = sceneId;
+            _loadHandle = loadHandle;
+            _sceneInstance = loadHandle.Result;
+
+            _serviceProvider = serviceProvider
+                ?? throw new ArgumentNullException(
+                    nameof(serviceProvider));
+
+            _gate = new SemaphoreSlim(1, 1);
+        }
+
+        public Task ActivateContentAsync(
+            CancellationToken cancellationToken = default)
+        {
+            return ActivateContentInternalAsync(
+                    cancellationToken)
+                .AsTask();
+        }
+
+        public Task SetAsActiveSceneAsync(
+            CancellationToken cancellationToken = default)
+        {
+            return SetAsActiveSceneInternalAsync(
+                    cancellationToken)
+                .AsTask();
+        }
+
+        public Task UnloadAsync(
+            CancellationToken cancellationToken = default)
+        {
+            return UnloadInternalAsync(
+                    cancellationToken)
+                .AsTask();
+        }
+
+        private async UniTask ActivateContentInternalAsync(
+            CancellationToken cancellationToken)
+        {
+            ThrowIfUnloaded();
+
+            await _gate
+                .WaitAsync(cancellationToken)
+                .AsUniTask();
+
+            try
+            {
+                ThrowIfUnloaded();
+
+                if (IsInitialized)
+                {
+                    return;
+                }
+
+                await UniTask.SwitchToMainThread(
+                    cancellationToken);
+
+                if (!_isContentActivated)
+                {
+                    await ActivateUnityContentAsync(
+                        cancellationToken);
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (_sceneRoot == null)
+                {
+                    _sceneRoot =
+                        FindRequiredSceneRoot(
+                            _sceneInstance.Scene);
+                }
+
+                await _sceneRoot.InitializeAsync(
+                    _serviceProvider,
+                    cancellationToken);
+
+                if (!_sceneRoot.IsInitialized)
+                {
+                    throw new InvalidOperationException(
+                        $"Scene root for scene '{SceneId}' " +
+                        "did not complete initialization.");
+                }
+            }
+            catch
+            {
+                await CleanupFailedInitializationAsync();
+
+                throw;
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
+        private async UniTask ActivateUnityContentAsync(
+            CancellationToken cancellationToken)
+        {
+            AsyncOperation activationOperation =
+                _sceneInstance.ActivateAsync();
+
+            if (activationOperation == null)
+            {
+                throw new InvalidOperationException(
+                    $"Unity returned no activation operation " +
+                    $"for scene '{SceneId}'.");
+            }
+
+            await activationOperation.ToUniTask();
+
+            _isContentActivated = true;
+
+            ValidateScene();
+
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
+        private async UniTask SetAsActiveSceneInternalAsync(
+            CancellationToken cancellationToken)
+        {
+            ThrowIfUnloaded();
+
+            await _gate
+                .WaitAsync(cancellationToken)
+                .AsUniTask();
+
+            try
+            {
+                ThrowIfUnloaded();
+
+                if (!_isContentActivated)
+                {
+                    throw new InvalidOperationException(
+                        $"Scene '{SceneId}' content has not been activated.");
+                }
+
+                if (!IsInitialized)
+                {
+                    throw new InvalidOperationException(
+                        $"Scene '{SceneId}' root has not been initialized.");
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                await UniTask.SwitchToMainThread(
+                    cancellationToken);
+
+                ValidateScene();
+
+                bool succeeded =
+                    SceneManager.SetActiveScene(
+                        _sceneInstance.Scene);
+
+                if (!succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Unity failed to set scene '{SceneId}' " +
+                        "as the active scene.");
+                }
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
+        private async UniTask UnloadInternalAsync(
+            CancellationToken cancellationToken)
+        {
+            if (_isUnloaded)
+            {
+                return;
+            }
+
+            await _gate
+                .WaitAsync(cancellationToken)
+                .AsUniTask();
+
+            try
+            {
+                if (_isUnloaded)
+                {
+                    return;
+                }
+
+                if (_sceneRoot != null)
+                {
+                    await _sceneRoot.ShutdownAsync(
+                        cancellationToken);
+
+                    _sceneRoot = null;
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                await UniTask.SwitchToMainThread(
+                    cancellationToken);
+
+                AsyncOperationHandle<SceneInstance> unloadHandle =
+                    Addressables.UnloadSceneAsync(
+                        _loadHandle,
+                        true);
+
+                await unloadHandle.ToUniTask();
+
+                if (unloadHandle.Status !=
+                    AsyncOperationStatus.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Addressables failed to unload scene '{SceneId}'.",
+                        unloadHandle.OperationException);
+                }
+
+                _isContentActivated = false;
+                _isUnloaded = true;
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
+        private async UniTask CleanupFailedInitializationAsync()
+        {
+            if (_sceneRoot == null)
+            {
+                return;
+            }
+
+            try
+            {
+                if (_sceneRoot.IsInitialized)
+                {
+                    await _sceneRoot.ShutdownAsync(
+                        CancellationToken.None);
+                }
+            }
+            catch
+            {
+                // Preserve the original initialization exception.
+            }
+            finally
+            {
+                _sceneRoot = null;
+            }
+        }
+
+        private ISceneRoot FindRequiredSceneRoot(
+            UnityScene scene)
+        {
+            ValidateScene();
+
+            GameObject[] rootObjects =
+                scene.GetRootGameObjects();
+
+            ISceneRoot result = null;
+
+            for (int rootIndex = 0;
+                 rootIndex < rootObjects.Length;
+                 rootIndex++)
+            {
+                MonoBehaviour[] behaviours =
+                    rootObjects[rootIndex]
+                        .GetComponentsInChildren<MonoBehaviour>(
+                            true);
+
+                for (int behaviourIndex = 0;
+                     behaviourIndex < behaviours.Length;
+                     behaviourIndex++)
+                {
+                    if (!(behaviours[behaviourIndex] is
+                            ISceneRoot sceneRoot))
+                    {
+                        continue;
+                    }
+
+                    if (result != null)
+                    {
+                        throw new InvalidOperationException(
+                            $"Scene '{SceneId}' contains more than one ISceneRoot.");
+                    }
+
+                    result = sceneRoot;
+                }
+            }
+
+            if (result == null)
+            {
+                throw new InvalidOperationException(
+                    $"Scene '{SceneId}' does not contain an ISceneRoot.");
+            }
+
+            return result;
+        }
+
+        private void ValidateScene()
+        {
+            UnityScene scene =
+                _sceneInstance.Scene;
+
+            if (!scene.IsValid())
+            {
+                throw new InvalidOperationException(
+                    $"Unity scene for id '{SceneId}' is invalid.");
+            }
+
+            if (!scene.isLoaded)
+            {
+                throw new InvalidOperationException(
+                    $"Unity scene for id '{SceneId}' is not loaded.");
+            }
+        }
+
+        private void ThrowIfUnloaded()
+        {
+            if (_isUnloaded)
+            {
+                throw new ObjectDisposedException(
+                    nameof(UnitySceneOperation),
+                    $"Scene '{SceneId}' has already been unloaded.");
+            }
+        }
+    }
+}

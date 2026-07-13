@@ -1,0 +1,76 @@
+using System;
+using System.Collections.Generic;
+using UnityArchitect.Core.DependencyInjection;
+
+namespace UnityArchitect.Core.Modules
+{
+    public sealed class ModuleCollection
+    {
+        private static readonly ModuleDependencyResolver Resolver =
+            new ModuleDependencyResolver();
+
+        private readonly List<IModule> _modules;
+        private readonly HashSet<Type> _moduleTypes;
+
+        private bool _built;
+
+        public ModuleCollection()
+        {
+            _modules = new List<IModule>();
+            _moduleTypes = new HashSet<Type>();
+        }
+
+        public ModuleCollection Add(
+            IModule module)
+        {
+            EnsureNotBuilt();
+
+            if (module == null)
+            {
+                throw new ArgumentNullException(nameof(module));
+            }
+
+            Type moduleType = module.GetType();
+
+            if (!_moduleTypes.Add(moduleType))
+            {
+                throw new InvalidOperationException(
+                    $"Module '{moduleType.FullName}' is already registered.");
+            }
+
+            _modules.Add(module);
+
+            return this;
+        }
+
+        internal void Build(
+            ServiceCollection services)
+        {
+            EnsureNotBuilt();
+
+            if (services == null)
+            {
+                throw new ArgumentNullException(nameof(services));
+            }
+
+            IReadOnlyList<IModule> orderedModules =
+                Resolver.Resolve(_modules);
+
+            foreach (IModule module in orderedModules)
+            {
+                module.ConfigureServices(services);
+            }
+
+            _built = true;
+        }
+
+        private void EnsureNotBuilt()
+        {
+            if (_built)
+            {
+                throw new InvalidOperationException(
+                    "Module collection has already been built.");
+            }
+        }
+    }
+}

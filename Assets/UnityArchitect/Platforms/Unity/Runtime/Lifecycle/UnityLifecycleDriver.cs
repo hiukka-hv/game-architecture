@@ -1,0 +1,48 @@
+using UnityEngine;
+
+namespace UnityArchitect.Platforms.Unity.Lifecycle
+{
+    [DisallowMultipleComponent]
+    internal sealed class UnityLifecycleDriver : MonoBehaviour
+    {
+        private UnityLifecycle _lifecycle;
+
+        public void Initialize(
+            UnityLifecycle lifecycle)
+        {
+            _lifecycle = lifecycle;
+        }
+
+        private void Update()
+        {
+            _lifecycle?.RaiseUpdate();
+        }
+
+        private void LateUpdate()
+        {
+            _lifecycle?.RaiseLateUpdate();
+        }
+
+        private void FixedUpdate()
+        {
+            _lifecycle?.RaiseFixedUpdate();
+        }
+
+        private void OnApplicationFocus(
+            bool hasFocus)
+        {
+            _lifecycle?.RaiseFocusChanged(hasFocus);
+        }
+
+        private void OnApplicationPause(
+            bool paused)
+        {
+            _lifecycle?.RaisePauseChanged(paused);
+        }
+
+        private void OnApplicationQuit()
+        {
+            _lifecycle?.RaiseQuitting();
+        }
+    }
+}

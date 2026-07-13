@@ -1,0 +1,161 @@
+using System;
+using UnityEngine;
+
+namespace UnityArchitect.Platforms.Unity.MVP
+{
+    [DisallowMultipleComponent]
+    public sealed class ViewRoot :
+        MonoBehaviour,
+        IDisposable
+    {
+        [SerializeField]
+        private PresenterBinder[] binders;
+
+        private PresenterCollection _presenters;
+        private bool _initialized;
+        private bool _disposed;
+
+        public bool IsInitialized =>
+            _initialized;
+
+        public bool IsDisposed =>
+            _disposed;
+
+        public void Initialize(
+            IServiceProvider serviceProvider)
+        {
+            ThrowIfDisposed();
+
+            if (_initialized)
+            {
+                return;
+            }
+
+            if (serviceProvider == null)
+            {
+                throw new ArgumentNullException(
+                    nameof(serviceProvider));
+            }
+
+            ValidateBinders();
+
+            PresenterCollection presenters =
+                new PresenterCollection();
+
+            try
+            {
+                if (binders != null)
+                {
+                    foreach (PresenterBinder binder in binders)
+                    {
+                        IPresenter presenter =
+                            binder.Build(
+                                serviceProvider);
+
+                        presenters.Add(
+                            presenter);
+                    }
+                }
+
+                presenters.Initialize();
+
+                _presenters = presenters;
+                _initialized = true;
+
+                if (isActiveAndEnabled)
+                {
+                    _presenters.Activate();
+                }
+            }
+            catch
+            {
+                presenters.Dispose();
+                throw;
+            }
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            try
+            {
+                _presenters?.Dispose();
+            }
+            finally
+            {
+                _presenters = null;
+                _initialized = false;
+                _disposed = true;
+            }
+        }
+
+        private void OnEnable()
+        {
+            if (!_initialized || _disposed)
+            {
+                return;
+            }
+
+            _presenters.Activate();
+        }
+
+        private void OnDisable()
+        {
+            if (!_initialized || _disposed)
+            {
+                return;
+            }
+
+            _presenters.Deactivate();
+        }
+
+        private void OnDestroy()
+        {
+            Dispose();
+        }
+
+        private void ValidateBinders()
+        {
+            if (binders == null)
+            {
+                return;
+            }
+
+            for (int index = 0;
+                 index < binders.Length;
+                 index++)
+            {
+                PresenterBinder binder =
+                    binders[index];
+
+                if (binder == null)
+                {
+                    throw new InvalidOperationException(
+                        $"View root '{name}' contains a null " +
+                        $"presenter binder at index {index}.");
+                }
+
+                if (!binder.transform.IsChildOf(transform) &&
+                    binder.gameObject != gameObject)
+                {
+                    throw new InvalidOperationException(
+                        $"Presenter binder '{binder.GetType().FullName}' " +
+                        $"does not belong to view root '{name}'.");
+                }
+            }
+        }
+
+        private void ThrowIfDisposed()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(
+                    name);
+            }
+        }
+    }
+}
