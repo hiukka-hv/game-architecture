@@ -236,11 +236,17 @@ namespace Game.Flow
             await _loadingFlow.WaitUntilReadyAsync(
                 cancellationToken);
 
+            await UniTask.NextFrame(
+                cancellationToken);
+
             await UniTask.WhenAll(
                 _splashFlow.PlayExitAsync(
                     cancellationToken),
                 _loadingFlow.ShowAsync(
                     cancellationToken));
+
+            await UniTask.NextFrame(
+                cancellationToken);
 
             if (_sceneService.IsLoaded(
                     _flowConfig.SplashSceneId))

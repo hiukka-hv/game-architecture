@@ -54,6 +54,9 @@ namespace Game.Loading
             ValidateReferences();
             ValidateConfiguration();
 
+            messageText.text =
+                loadingMessage;
+
             Hide();
         }
 
@@ -62,9 +65,6 @@ namespace Game.Loading
             CancelRotation();
 
             gameObject.SetActive(true);
-
-            messageText.text =
-                loadingMessage;
 
             canvasGroup.alpha = 1f;
             canvasGroup.interactable = false;
@@ -90,9 +90,6 @@ namespace Game.Loading
             CancelRotation();
 
             gameObject.SetActive(true);
-
-            messageText.text =
-                loadingMessage;
 
             canvasGroup.interactable = false;
             canvasGroup.blocksRaycasts = true;
