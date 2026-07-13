@@ -9,6 +9,7 @@ namespace UnityArchitect.GameFlow
     public sealed class GameFlowContext
     {
         private readonly IServiceProvider _serviceProvider;
+        private readonly ISharedServiceProvider _sharedServices;
 
         public GameFlowContext(
             IServiceProvider serviceProvider)
@@ -16,13 +17,22 @@ namespace UnityArchitect.GameFlow
             _serviceProvider = serviceProvider
                 ?? throw new ArgumentNullException(
                     nameof(serviceProvider));
+
+            _sharedServices =
+                serviceProvider.GetService<
+                    ISharedServiceProvider>();
         }
 
         public TService GetRequiredService<TService>()
             where TService : class
         {
-            return _serviceProvider
-                .GetRequiredService<TService>();
+            TService sharedService =
+                _sharedServices?.GetService(
+                    typeof(TService)) as TService;
+
+            return sharedService ??
+                   _serviceProvider
+                       .GetRequiredService<TService>();
         }
     }
 

@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 
@@ -10,14 +12,19 @@ namespace UnityArchitect.Platforms.Unity.Scene
         MonoBehaviour
     {
         private IServiceResolver _resolver;
+        private ISceneServiceLifetime[] _lifetimes =
+            Array.Empty<ISceneServiceLifetime>();
+
         private IDisposable _sharedRegistration;
+        private int _initializedLifetimeCount;
         private bool _disposed;
 
         internal abstract bool IsShared { get; }
 
-        internal IServiceProvider Initialize(
+        internal async UniTask<IServiceProvider> InitializeAsync(
             IServiceProvider parentProvider,
-            UnitySceneServiceRegistry registry)
+            UnitySceneServiceRegistry registry,
+            CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
 
@@ -55,6 +62,23 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 }
 
                 _resolver = services.Build(parentProvider);
+                _lifetimes = CopyLifetimes(
+                    _resolver.GetServices<
+                        ISceneServiceLifetime>());
+
+                for (int index = 0;
+                     index < _lifetimes.Length;
+                     index++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    await _lifetimes[index]
+                        .InitializeAsync(cancellationToken);
+
+                    _initializedLifetimeCount++;
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
 
                 if (IsShared)
                 {
@@ -66,53 +90,31 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
             catch
             {
-                Release(true);
+                await ReleaseAsync(
+                    true,
+                    CancellationToken.None);
+
                 throw;
             }
         }
 
-        internal void Shutdown()
+        internal async UniTask ShutdownAsync(
+            CancellationToken cancellationToken = default)
         {
             if (_disposed)
             {
                 return;
             }
 
-            List<Exception> exceptions = null;
-
             try
             {
-                _sharedRegistration?.Dispose();
-            }
-            catch (Exception exception)
-            {
-                AddException(ref exceptions, exception);
+                await ReleaseAsync(
+                    false,
+                    cancellationToken);
             }
             finally
             {
-                _sharedRegistration = null;
-            }
-
-            try
-            {
-                _resolver?.Dispose();
-            }
-            catch (Exception exception)
-            {
-                AddException(ref exceptions, exception);
-            }
-            finally
-            {
-                _resolver = null;
-            }
-
-            _disposed = true;
-
-            if (exceptions != null)
-            {
-                throw new AggregateException(
-                    $"Scene service scope '{name}' failed during shutdown.",
-                    exceptions);
+                _disposed = true;
             }
         }
 
@@ -148,38 +150,101 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
         }
 
-        private void Release(
-            bool preserveOriginalException)
+        private async UniTask ReleaseAsync(
+            bool preserveOriginalException,
+            CancellationToken cancellationToken)
         {
+            List<Exception> exceptions = null;
+
             try
             {
                 _sharedRegistration?.Dispose();
             }
-            catch when (preserveOriginalException)
+            catch (Exception exception)
             {
+                HandleReleaseException(
+                    preserveOriginalException,
+                    ref exceptions,
+                    exception);
             }
             finally
             {
                 _sharedRegistration = null;
             }
 
+            for (int index = _initializedLifetimeCount - 1;
+                 index >= 0;
+                 index--)
+            {
+                try
+                {
+                    await _lifetimes[index]
+                        .ShutdownAsync(cancellationToken);
+                }
+                catch (Exception exception)
+                {
+                    HandleReleaseException(
+                        preserveOriginalException,
+                        ref exceptions,
+                        exception);
+                }
+            }
+
+            _initializedLifetimeCount = 0;
+            _lifetimes = Array.Empty<ISceneServiceLifetime>();
+
             try
             {
                 _resolver?.Dispose();
             }
-            catch when (preserveOriginalException)
+            catch (Exception exception)
             {
+                HandleReleaseException(
+                    preserveOriginalException,
+                    ref exceptions,
+                    exception);
             }
             finally
             {
                 _resolver = null;
             }
+
+            if (exceptions != null)
+            {
+                throw new AggregateException(
+                    $"Scene service scope '{name}' failed during shutdown.",
+                    exceptions);
+            }
         }
 
-        private static void AddException(
+        private static ISceneServiceLifetime[] CopyLifetimes(
+            IReadOnlyList<ISceneServiceLifetime> lifetimes)
+        {
+            ISceneServiceLifetime[] result =
+                new ISceneServiceLifetime[lifetimes.Count];
+
+            for (int index = 0;
+                 index < lifetimes.Count;
+                 index++)
+            {
+                result[index] = lifetimes[index]
+                    ?? throw new InvalidOperationException(
+                        $"Scene service lifetime at index {index} is null.");
+            }
+
+            return result;
+        }
+
+        private static void HandleReleaseException(
+            bool preserveOriginalException,
             ref List<Exception> exceptions,
             Exception exception)
         {
+            if (preserveOriginalException)
+            {
+                return;
+            }
+
             if (exceptions == null)
             {
                 exceptions = new List<Exception>();

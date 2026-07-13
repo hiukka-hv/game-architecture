@@ -139,6 +139,7 @@ namespace UnityArchitect.GameFlow
         {
             private readonly string _name;
             private readonly GameFlowExecutionMode _executionMode;
+            private readonly GameFlowPhaseScope _scope;
             private readonly GameFlowStep[] _steps;
 
             private int _nextStepIndex;
@@ -153,6 +154,7 @@ namespace UnityArchitect.GameFlow
 
                 _name = phase.Name;
                 _executionMode = phase.ExecutionMode;
+                _scope = phase.Scope;
 
                 IReadOnlyList<GameFlowStep> configuredSteps =
                     phase.Steps;
@@ -169,6 +171,20 @@ namespace UnityArchitect.GameFlow
             }
 
             public UniTask ExecuteAsync(
+                GameFlowContext context,
+                CancellationToken cancellationToken)
+            {
+                return _scope == null
+                    ? ExecuteStepsAsync(
+                        context,
+                        cancellationToken)
+                    : _scope.ExecuteAsync(
+                        token => ExecuteStepsAsync(context, token),
+                        context,
+                        cancellationToken);
+            }
+
+            private UniTask ExecuteStepsAsync(
                 GameFlowContext context,
                 CancellationToken cancellationToken)
             {

@@ -27,6 +27,11 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             services.AddSingleton<UnitySceneServiceRegistry>();
 
+            services.AddSingleton<ISharedServiceProvider>(
+                serviceProvider =>
+                    serviceProvider.GetRequiredService<
+                        UnitySceneServiceRegistry>());
+
             services.AddSingleton<ISceneLoader>(
                 serviceProvider =>
                     new UnityAddressableSceneLoader(

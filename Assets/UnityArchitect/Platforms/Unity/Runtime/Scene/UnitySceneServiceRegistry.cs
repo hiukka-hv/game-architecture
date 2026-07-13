@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using UnityArchitect.Core.DependencyInjection;
 
 namespace UnityArchitect.Platforms.Unity.Scene
 {
-    internal sealed class UnitySceneServiceRegistry
+    internal sealed class UnitySceneServiceRegistry :
+        ISharedServiceProvider
     {
         private readonly List<IServiceProvider> _providers =
             new List<IServiceProvider>();
@@ -59,6 +61,37 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
 
             return new Registration(this, provider);
+        }
+
+        public object GetService(
+            Type serviceType)
+        {
+            if (serviceType == null)
+            {
+                throw new ArgumentNullException(nameof(serviceType));
+            }
+
+            IServiceProvider[] providers;
+
+            lock (_syncRoot)
+            {
+                providers = _providers.ToArray();
+            }
+
+            for (int index = providers.Length - 1;
+                 index >= 0;
+                 index--)
+            {
+                object service =
+                    providers[index].GetService(serviceType);
+
+                if (service != null)
+                {
+                    return service;
+                }
+            }
+
+            return null;
         }
 
         private void Remove(

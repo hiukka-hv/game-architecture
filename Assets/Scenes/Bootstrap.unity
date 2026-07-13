@@ -206,6 +206,7 @@ GameObject:
   - component: {fileID: 1312616092}
   - component: {fileID: 1312616091}
   - component: {fileID: 1312616090}
+  - component: {fileID: 1312616101}
   - component: {fileID: 1312616094}
   - component: {fileID: 1312616095}
   - component: {fileID: 1312616096}
@@ -259,6 +260,18 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.SceneFeatureInstaller
   sceneCatalog: {fileID: 11400000, guid: b3b3518d35074801c0533773b3c3aa3b, type: 2}
+--- !u!114 &1312616101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1312616089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e35d973cad6e40c099846203d7b83d62, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.CoreInfrastructureFeatureInstaller
 --- !u!114 &1312616094
 MonoBehaviour:
   m_ObjectHideFlags: 0

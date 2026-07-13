@@ -50,9 +50,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
             try
             {
                 IServiceProvider sceneProvider =
-                    CreateSceneProvider(
+                    await CreateSceneProviderAsync(
                         serviceProvider,
-                        _serviceScope);
+                        _serviceScope,
+                        cancellationToken);
 
                 for (int index = 0;
                      index < viewRoots.Length;
@@ -77,18 +78,20 @@ namespace UnityArchitect.Platforms.Unity.Scene
             catch
             {
                 DisposeViewRange(initializedViewCount);
-                ReleaseServiceScope(true);
+                await ReleaseServiceScopeAsync(
+                    true,
+                    CancellationToken.None);
 
                 throw;
             }
         }
 
-        public UniTask ShutdownAsync(
+        public async UniTask ShutdownAsync(
             CancellationToken cancellationToken = default)
         {
             if (_disposed)
             {
-                return UniTask.CompletedTask;
+                return;
             }
 
             cancellationToken.ThrowIfCancellationRequested();
@@ -122,7 +125,9 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             try
             {
-                ReleaseServiceScope(false);
+                await ReleaseServiceScopeAsync(
+                    false,
+                    cancellationToken);
             }
             catch (Exception exception)
             {
@@ -142,12 +147,13 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     exceptions);
             }
 
-            return UniTask.CompletedTask;
         }
 
-        private static IServiceProvider CreateSceneProvider(
+        private static async UniTask<IServiceProvider>
+            CreateSceneProviderAsync(
             IServiceProvider applicationProvider,
-            UnitySceneServiceScope serviceScope)
+            UnitySceneServiceScope serviceScope,
+            CancellationToken cancellationToken)
         {
             UnitySceneServiceRegistry registry =
                 applicationProvider.GetRequiredService<
@@ -157,11 +163,15 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 registry.CreateParentProvider(
                     applicationProvider);
 
-            return serviceScope != null
-                ? serviceScope.Initialize(
-                    parentProvider,
-                    registry)
-                : parentProvider;
+            if (serviceScope == null)
+            {
+                return parentProvider;
+            }
+
+            return await serviceScope.InitializeAsync(
+                parentProvider,
+                registry,
+                cancellationToken);
         }
 
         private UnitySceneServiceScope DiscoverServiceScope()
@@ -212,8 +222,9 @@ namespace UnityArchitect.Platforms.Unity.Scene
             _initialized = false;
         }
 
-        private void ReleaseServiceScope(
-            bool preserveOriginalException)
+        private async UniTask ReleaseServiceScopeAsync(
+            bool preserveOriginalException,
+            CancellationToken cancellationToken)
         {
             UnitySceneServiceScope scope =
                 _serviceScope;
@@ -222,7 +233,11 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             try
             {
-                scope?.Shutdown();
+                if (scope != null)
+                {
+                    await scope.ShutdownAsync(
+                        cancellationToken);
+                }
             }
             catch when (preserveOriginalException)
             {

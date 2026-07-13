@@ -20,11 +20,15 @@ namespace UnityArchitect.GameFlow
         private GameFlowExecutionMode executionMode;
 
         [SerializeField]
+        private GameFlowPhaseScope scope;
+
+        [SerializeField]
         private GameFlowStep[] steps =
             Array.Empty<GameFlowStep>();
 
         public string Name => name;
         public GameFlowExecutionMode ExecutionMode => executionMode;
+        public GameFlowPhaseScope Scope => scope;
         public IReadOnlyList<GameFlowStep> Steps => steps;
 
         public void Validate(
@@ -50,6 +54,8 @@ namespace UnityArchitect.GameFlow
                 throw new InvalidOperationException(
                     $"Game flow phase '{name}' must contain at least one step.");
             }
+
+            scope?.Validate();
 
             HashSet<GameFlowStep> uniqueParallelSteps =
                 executionMode == GameFlowExecutionMode.Parallel

@@ -32,6 +32,15 @@ namespace Game.Persistent
             services
                 .AddAudioServices()
                 .AddUnityAudio(host);
+
+            services.AddSingleton<
+                AudioSettingsSynchronizer>();
+
+            services.AddSingletonToCollection<
+                ISceneServiceLifetime>(
+                    serviceProvider =>
+                        serviceProvider.GetRequiredService<
+                            AudioSettingsSynchronizer>());
         }
     }
 }
