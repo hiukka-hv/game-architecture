@@ -133,13 +133,16 @@ namespace UnityArchitect.Core.DependencyInjection
             return false;
         }
 
-        internal IServiceResolver Build()
+        internal IServiceResolver Build(
+            IServiceProvider parentProvider = null)
         {
             EnsureNotBuilt();
 
             _built = true;
 
-            return new ServiceResolver(_descriptors);
+            return new ServiceResolver(
+                _descriptors,
+                parentProvider);
         }
 
         internal void Seal()

@@ -13,6 +13,7 @@ namespace UnityArchitect.Core.DependencyInjection
             _collectionDescriptors;
         private readonly Dictionary<ServiceDescriptor, object> _singletons;
         private readonly List<IDisposable> _ownedDisposables;
+        private readonly IServiceProvider _parentProvider;
         private readonly ConstructorCache _constructorCache;
         private readonly ConstructorActivator _constructorActivator;
         private readonly object _syncRoot;
@@ -20,7 +21,8 @@ namespace UnityArchitect.Core.DependencyInjection
         private bool _disposed;
 
         internal ServiceResolver(
-            IReadOnlyList<ServiceDescriptor> descriptors)
+            IReadOnlyList<ServiceDescriptor> descriptors,
+            IServiceProvider parentProvider = null)
         {
             if (descriptors == null)
             {
@@ -32,6 +34,7 @@ namespace UnityArchitect.Core.DependencyInjection
                 CreateCollectionDescriptorMap(descriptors);
             _singletons = CreateSingletonMap(descriptors);
             _ownedDisposables = new List<IDisposable>();
+            _parentProvider = parentProvider;
             _constructorCache = new ConstructorCache();
             _constructorActivator = new ConstructorActivator();
             _syncRoot = new object();
@@ -95,7 +98,8 @@ namespace UnityArchitect.Core.DependencyInjection
 
             if (TryGetCollectionElementType(
                     serviceType,
-                    out Type elementType))
+                    out Type elementType) &&
+                _collectionDescriptors.ContainsKey(elementType))
             {
                 return ResolveCollection(
                     serviceType,
@@ -103,7 +107,7 @@ namespace UnityArchitect.Core.DependencyInjection
                     context);
             }
 
-            return null;
+            return _parentProvider?.GetService(serviceType);
         }
 
         private object ResolveDescriptor(

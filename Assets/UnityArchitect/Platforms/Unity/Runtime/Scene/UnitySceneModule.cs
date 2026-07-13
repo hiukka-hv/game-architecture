@@ -25,6 +25,8 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 throw new ArgumentNullException(nameof(services));
             }
 
+            services.AddSingleton<UnitySceneServiceRegistry>();
+
             services.AddSingleton<ISceneLoader>(
                 serviceProvider =>
                     new UnityAddressableSceneLoader(

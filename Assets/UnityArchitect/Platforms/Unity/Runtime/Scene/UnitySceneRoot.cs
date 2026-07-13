@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.MVP;
 
 namespace UnityArchitect.Platforms.Unity.Scene
@@ -13,8 +14,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
         ISceneRoot
     {
         [SerializeField]
-        private ViewRoot[] viewRoots;
+        private ViewRoot[] viewRoots =
+            Array.Empty<ViewRoot>();
 
+        private UnitySceneServiceScope _serviceScope;
         private bool _initialized;
         private bool _disposed;
 
@@ -38,12 +41,19 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     nameof(serviceProvider));
             }
 
-            ValidateConfiguration();
+            _serviceScope = DiscoverServiceScope();
 
-            int initializedCount = 0;
+            ValidateConfiguration(_serviceScope);
+
+            int initializedViewCount = 0;
 
             try
             {
+                IServiceProvider sceneProvider =
+                    CreateSceneProvider(
+                        serviceProvider,
+                        _serviceScope);
+
                 for (int index = 0;
                      index < viewRoots.Length;
                      index++)
@@ -51,9 +61,9 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     cancellationToken.ThrowIfCancellationRequested();
 
                     viewRoots[index].Initialize(
-                        serviceProvider);
+                        sceneProvider);
 
-                    initializedCount++;
+                    initializedViewCount++;
                 }
 
                 await UniTask.Yield(
@@ -66,8 +76,8 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
             catch
             {
-                DisposeRange(
-                    initializedCount);
+                DisposeViewRange(initializedViewCount);
+                ReleaseServiceScope(true);
 
                 throw;
             }
@@ -104,15 +114,21 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 }
                 catch (Exception exception)
                 {
-                    if (exceptions == null)
-                    {
-                        exceptions =
-                            new List<Exception>();
-                    }
-
-                    exceptions.Add(
+                    AddException(
+                        ref exceptions,
                         exception);
                 }
+            }
+
+            try
+            {
+                ReleaseServiceScope(false);
+            }
+            catch (Exception exception)
+            {
+                AddException(
+                    ref exceptions,
+                    exception);
             }
 
             _initialized = false;
@@ -121,7 +137,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             if (exceptions != null)
             {
                 throw new AggregateException(
-                    $"One or more ViewRoots in scene root '{name}' " +
+                    $"One or more objects in scene root '{name}' " +
                     "failed during shutdown.",
                     exceptions);
             }
@@ -129,7 +145,45 @@ namespace UnityArchitect.Platforms.Unity.Scene
             return UniTask.CompletedTask;
         }
 
-        private void DisposeRange(
+        private static IServiceProvider CreateSceneProvider(
+            IServiceProvider applicationProvider,
+            UnitySceneServiceScope serviceScope)
+        {
+            UnitySceneServiceRegistry registry =
+                applicationProvider.GetRequiredService<
+                    UnitySceneServiceRegistry>();
+
+            IServiceProvider parentProvider =
+                registry.CreateParentProvider(
+                    applicationProvider);
+
+            return serviceScope != null
+                ? serviceScope.Initialize(
+                    parentProvider,
+                    registry)
+                : parentProvider;
+        }
+
+        private UnitySceneServiceScope DiscoverServiceScope()
+        {
+            UnitySceneServiceScope[] scopes =
+                transform.GetComponentsInChildren<
+                    UnitySceneServiceScope>(
+                        true);
+
+            if (scopes.Length > 1)
+            {
+                throw new InvalidOperationException(
+                    $"Scene root '{name}' contains more than one " +
+                    $"{nameof(UnitySceneServiceScope)}.");
+            }
+
+            return scopes.Length == 1
+                ? scopes[0]
+                : null;
+        }
+
+        private void DisposeViewRange(
             int count)
         {
             for (int index = count - 1;
@@ -158,13 +212,33 @@ namespace UnityArchitect.Platforms.Unity.Scene
             _initialized = false;
         }
 
-        private void ValidateConfiguration()
+        private void ReleaseServiceScope(
+            bool preserveOriginalException)
+        {
+            UnitySceneServiceScope scope =
+                _serviceScope;
+
+            _serviceScope = null;
+
+            try
+            {
+                scope?.Shutdown();
+            }
+            catch when (preserveOriginalException)
+            {
+            }
+        }
+
+        private void ValidateConfiguration(
+            UnitySceneServiceScope serviceScope)
         {
             if (viewRoots == null)
             {
                 throw new InvalidOperationException(
                     $"Scene root '{name}' ViewRoot collection is null.");
             }
+
+            ValidateServiceInstallers(serviceScope);
 
             for (int index = 0;
                  index < viewRoots.Length;
@@ -190,12 +264,61 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
         }
 
+        private void ValidateServiceInstallers(
+            UnitySceneServiceScope serviceScope)
+        {
+            UnitySceneServiceInstaller[] installers =
+                transform.GetComponentsInChildren<
+                    UnitySceneServiceInstaller>(
+                        true);
+
+            if (installers.Length == 0)
+            {
+                return;
+            }
+
+            if (serviceScope == null)
+            {
+                throw new InvalidOperationException(
+                    $"Scene root '{name}' contains service installers but " +
+                    "does not contain a scene service scope.");
+            }
+
+            for (int index = 0;
+                 index < installers.Length;
+                 index++)
+            {
+                Transform installerTransform =
+                    installers[index].transform;
+
+                if (installerTransform != serviceScope.transform &&
+                    !installerTransform.IsChildOf(
+                        serviceScope.transform))
+                {
+                    throw new InvalidOperationException(
+                        $"Scene service installer '{installers[index].GetType().FullName}' " +
+                        $"must be placed under service scope '{serviceScope.name}'.");
+                }
+            }
+        }
+
+        private static void AddException(
+            ref List<Exception> exceptions,
+            Exception exception)
+        {
+            if (exceptions == null)
+            {
+                exceptions = new List<Exception>();
+            }
+
+            exceptions.Add(exception);
+        }
+
         private void ThrowIfDisposed()
         {
             if (_disposed)
             {
-                throw new ObjectDisposedException(
-                    name);
+                throw new ObjectDisposedException(name);
             }
         }
     }

@@ -1,0 +1,50 @@
+using System;
+using UnityEngine;
+using UnityArchitect.Core.DependencyInjection;
+
+namespace UnityArchitect.Platforms.Unity.Scene
+{
+    public abstract class UnitySceneServiceInstaller :
+        MonoBehaviour
+    {
+        internal void Install(
+            ServiceCollection services)
+        {
+            if (services == null)
+            {
+                throw new ArgumentNullException(nameof(services));
+            }
+
+            if (!isActiveAndEnabled)
+            {
+                throw new InvalidOperationException(
+                    $"Scene service installer '{GetType().FullName}' " +
+                    "must be active and enabled.");
+            }
+
+            ValidateConfiguration();
+            ConfigureServices(services);
+        }
+
+        protected virtual void ValidateConfiguration()
+        {
+        }
+
+        protected abstract void ConfigureServices(
+            ServiceCollection services);
+
+        protected static T Require<T>(
+            T value,
+            string fieldName)
+            where T : UnityEngine.Object
+        {
+            if (value == null)
+            {
+                throw new InvalidOperationException(
+                    $"Required scene service reference '{fieldName}' is missing.");
+            }
+
+            return value;
+        }
+    }
+}

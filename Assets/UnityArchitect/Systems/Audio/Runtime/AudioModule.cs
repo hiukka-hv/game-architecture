@@ -21,7 +21,7 @@ namespace UnityArchitect.Systems.Audio
                 throw new ArgumentNullException(nameof(services));
             }
 
-            services.AddSingleton<IAudioService, AudioService>();
+            services.AddAudioServices();
         }
     }
 }

@@ -4,7 +4,7 @@ using UnityEngine;
 namespace UnityArchitect.Platforms.Unity.Audio
 {
     [DisallowMultipleComponent]
-    internal sealed class UnityAudioHost : MonoBehaviour
+    public sealed class UnityAudioHost : MonoBehaviour
     {
         private AudioSource _musicSource;
         private bool _initialized;
@@ -23,8 +23,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
         {
             if (_initialized)
             {
-                throw new InvalidOperationException(
-                    "Unity audio host has already been initialized.");
+                return;
             }
 
             _musicSource =
