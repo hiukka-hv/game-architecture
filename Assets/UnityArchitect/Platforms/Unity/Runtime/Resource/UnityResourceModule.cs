@@ -2,17 +2,22 @@ using System;
 using System.Collections.Generic;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
+using UnityArchitect.Platforms.Unity.Threading;
 using UnityArchitect.Systems.Resource;
 
 namespace UnityArchitect.Platforms.Unity.Resource
 {
     public sealed class UnityResourceModule : IModule
     {
-        private static readonly IReadOnlyList<Type> EmptyDependencies =
-            Array.Empty<Type>();
+        private static readonly IReadOnlyList<Type> ModuleDependencies =
+            new[]
+            {
+                typeof(ResourceModule),
+                typeof(UnityMainThreadModule)
+            };
 
         public IReadOnlyList<Type> Dependencies =>
-            EmptyDependencies;
+            ModuleDependencies;
 
         public void ConfigureServices(
             ServiceCollection services)
@@ -22,11 +27,13 @@ namespace UnityArchitect.Platforms.Unity.Resource
                 throw new ArgumentNullException(nameof(services));
             }
 
-            services.AddSingleton<IResourceLoader>(
-                new UnityAddressableResourceLoader());
+            services.AddSingleton<
+                IResourceLoader,
+                UnityAddressableResourceLoader>();
 
-            services.AddSingleton<IUnityResourceService>(
-                new UnityResourceService());
+            services.AddSingleton<
+                IUnityResourceService,
+                UnityResourceService>();
         }
     }
 }

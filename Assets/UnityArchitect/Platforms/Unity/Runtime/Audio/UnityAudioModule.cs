@@ -7,6 +7,7 @@ using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Threading;
 using UnityArchitect.Systems.Audio;
 using UnityArchitect.Systems.Resource;
+using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.Audio
 {
@@ -41,6 +42,25 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 throw new ArgumentNullException(nameof(services));
             }
 
+            services.AddSingleton<UnityAudioHost>(
+                CreateAudioHost);
+
+            services.AddSingleton<IAudioBackend, UnityAudioBackend>();
+        }
+
+        private UnityAudioHost CreateAudioHost(
+            IServiceProvider serviceProvider)
+        {
+            IMainThreadDispatcher dispatcher =
+                serviceProvider
+                    .GetRequiredService<IMainThreadDispatcher>();
+
+            if (!dispatcher.IsMainThread)
+            {
+                throw new InvalidOperationException(
+                    "Unity audio host must be created on the Unity main thread.");
+            }
+
             UnityAudioHost existingHost =
                 _context.Host.GetComponent<UnityAudioHost>();
 
@@ -56,8 +76,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
             host.Initialize();
 
-            services.AddSingleton(host);
-            services.AddSingleton<IAudioBackend, UnityAudioBackend>();
+            return host;
         }
     }
 }

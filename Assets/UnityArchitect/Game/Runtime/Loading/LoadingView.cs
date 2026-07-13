@@ -247,12 +247,29 @@ namespace Game.Loading
                     "Loading message is not configured.");
             }
 
-            if (showDuration < 0f ||
-                hideDuration < 0f ||
-                rotationSpeed < 0f)
+            ValidateFiniteNonNegative(
+                showDuration,
+                nameof(showDuration));
+
+            ValidateFiniteNonNegative(
+                hideDuration,
+                nameof(hideDuration));
+
+            ValidateFiniteNonNegative(
+                rotationSpeed,
+                nameof(rotationSpeed));
+        }
+
+        private static void ValidateFiniteNonNegative(
+            float value,
+            string fieldName)
+        {
+            if (float.IsNaN(value) ||
+                float.IsInfinity(value) ||
+                value < 0f)
             {
                 throw new InvalidOperationException(
-                    "Loading animation configuration cannot be negative.");
+                    $"Loading field '{fieldName}' must be a finite, non-negative value.");
             }
         }
 

@@ -6,12 +6,20 @@ using UnityArchitect.Systems.Input;
 namespace UnityArchitect.Platforms.Unity.Input
 {
     internal sealed class UnityInputSource :
-        IInputSource
+        IInputSource,
+        IDisposable
     {
         private readonly IReadOnlyList<IInputMap> _maps;
+        private bool _disposed;
 
-        public IReadOnlyList<IInputMap> Maps =>
-            _maps;
+        public IReadOnlyList<IInputMap> Maps
+        {
+            get
+            {
+                ThrowIfDisposed();
+                return _maps;
+            }
+        }
 
         public UnityInputSource(
             InputActionAsset asset)
@@ -43,6 +51,53 @@ namespace UnityArchitect.Platforms.Unity.Input
             }
 
             _maps = maps.AsReadOnly();
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            List<Exception> exceptions = null;
+
+            for (int index = _maps.Count - 1;
+                 index >= 0;
+                 index--)
+            {
+                try
+                {
+                    (_maps[index] as IDisposable)?.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    if (exceptions == null)
+                    {
+                        exceptions = new List<Exception>();
+                    }
+
+                    exceptions.Add(exception);
+                }
+            }
+
+            _disposed = true;
+
+            if (exceptions != null)
+            {
+                throw new AggregateException(
+                    "One or more Unity input maps failed during disposal.",
+                    exceptions);
+            }
+        }
+
+        private void ThrowIfDisposed()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(
+                    nameof(UnityInputSource));
+            }
         }
     }
 }

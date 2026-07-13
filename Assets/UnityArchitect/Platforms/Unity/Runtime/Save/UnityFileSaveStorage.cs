@@ -7,7 +7,8 @@ using UnityArchitect.Systems.Save;
 namespace UnityArchitect.Platforms.Unity.Save
 {
     internal sealed class UnityFileSaveStorage :
-        ISaveStorage
+        ISaveStorage,
+        IDisposable
     {
         private const string FileExtension = ".save";
         private const string TemporaryExtension = ".tmp";
@@ -15,6 +16,9 @@ namespace UnityArchitect.Platforms.Unity.Save
 
         private readonly string _directoryPath;
         private readonly SemaphoreSlim _gate;
+        private readonly CancellationTokenSource _shutdownSource;
+
+        private volatile bool _disposed;
 
         public UnityFileSaveStorage(
             string directoryPath)
@@ -30,6 +34,7 @@ namespace UnityArchitect.Platforms.Unity.Save
                 Path.GetFullPath(directoryPath);
 
             _gate = new SemaphoreSlim(1, 1);
+            _shutdownSource = new CancellationTokenSource();
         }
 
         public async Task WriteAsync(
@@ -51,22 +56,14 @@ namespace UnityArchitect.Platforms.Unity.Save
                     nameof(data));
             }
 
-            await _gate.WaitAsync(
-                cancellationToken);
-
-            try
-            {
-                await Task.Run(
+            await ExecuteLockedAsync(
+                operationToken => Task.Run(
                     () => WriteFile(
                         key,
                         data,
-                        cancellationToken),
-                    cancellationToken);
-            }
-            finally
-            {
-                _gate.Release();
-            }
+                        operationToken),
+                    operationToken),
+                cancellationToken);
         }
 
         public async Task<byte[]> ReadAsync(
@@ -75,22 +72,14 @@ namespace UnityArchitect.Platforms.Unity.Save
         {
             ValidateKey(key);
 
-            await _gate.WaitAsync(
-                cancellationToken);
-
-            try
-            {
-                return await Task.Run(
+            return await ExecuteLockedAsync(
+                operationToken => Task.Run(
                     () => ReadFile(
                         key,
                         false,
-                        cancellationToken),
-                    cancellationToken);
-            }
-            finally
-            {
-                _gate.Release();
-            }
+                        operationToken),
+                    operationToken),
+                cancellationToken);
         }
 
         public async Task<byte[]> TryReadAsync(
@@ -99,22 +88,14 @@ namespace UnityArchitect.Platforms.Unity.Save
         {
             ValidateKey(key);
 
-            await _gate.WaitAsync(
-                cancellationToken);
-
-            try
-            {
-                return await Task.Run(
+            return await ExecuteLockedAsync(
+                operationToken => Task.Run(
                     () => ReadFile(
                         key,
                         true,
-                        cancellationToken),
-                    cancellationToken);
-            }
-            finally
-            {
-                _gate.Release();
-            }
+                        operationToken),
+                    operationToken),
+                cancellationToken);
         }
 
         public async Task<bool> ExistsAsync(
@@ -123,20 +104,17 @@ namespace UnityArchitect.Platforms.Unity.Save
         {
             ValidateKey(key);
 
-            await _gate.WaitAsync(
+            return await ExecuteLockedAsync(
+                operationToken => Task.Run(
+                    () =>
+                    {
+                        operationToken.ThrowIfCancellationRequested();
+
+                        return File.Exists(
+                            GetFilePath(key));
+                    },
+                    operationToken),
                 cancellationToken);
-
-            try
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-
-                return File.Exists(
-                    GetFilePath(key));
-            }
-            finally
-            {
-                _gate.Release();
-            }
         }
 
         public async Task DeleteAsync(
@@ -145,40 +123,102 @@ namespace UnityArchitect.Platforms.Unity.Save
         {
             ValidateKey(key);
 
-            await _gate.WaitAsync(
-                cancellationToken);
-
-            try
-            {
-                await Task.Run(
+            await ExecuteLockedAsync(
+                operationToken => Task.Run(
                     () => DeleteFile(
                         key,
-                        cancellationToken),
-                    cancellationToken);
-            }
-            finally
-            {
-                _gate.Release();
-            }
+                        operationToken),
+                    operationToken),
+                cancellationToken);
         }
 
         public async Task DeleteAllAsync(
             CancellationToken cancellationToken = default)
         {
-            await _gate.WaitAsync(
-                cancellationToken);
-
-            try
-            {
-                await Task.Run(
+            await ExecuteLockedAsync(
+                operationToken => Task.Run(
                     () => DeleteAllFiles(
-                        cancellationToken),
-                    cancellationToken);
-            }
-            finally
+                        operationToken),
+                    operationToken),
+                cancellationToken);
+        }
+
+        private async Task ExecuteLockedAsync(
+            Func<CancellationToken, Task> operation,
+            CancellationToken cancellationToken)
+        {
+            using (CancellationTokenSource operationSource =
+                   CreateOperationSource(cancellationToken))
             {
-                _gate.Release();
+                CancellationToken operationToken =
+                    operationSource.Token;
+
+                await _gate.WaitAsync(operationToken);
+
+                try
+                {
+                    ThrowIfDisposed();
+                    await operation(operationToken);
+                }
+                finally
+                {
+                    _gate.Release();
+                }
             }
+        }
+
+        private async Task<TResult> ExecuteLockedAsync<TResult>(
+            Func<CancellationToken, Task<TResult>> operation,
+            CancellationToken cancellationToken)
+        {
+            using (CancellationTokenSource operationSource =
+                   CreateOperationSource(cancellationToken))
+            {
+                CancellationToken operationToken =
+                    operationSource.Token;
+
+                await _gate.WaitAsync(operationToken);
+
+                try
+                {
+                    ThrowIfDisposed();
+                    return await operation(operationToken);
+                }
+                finally
+                {
+                    _gate.Release();
+                }
+            }
+        }
+
+        private CancellationTokenSource CreateOperationSource(
+            CancellationToken cancellationToken)
+        {
+            ThrowIfDisposed();
+
+            return CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken,
+                _shutdownSource.Token);
+        }
+
+        private void ThrowIfDisposed()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(
+                    nameof(UnityFileSaveStorage));
+            }
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            _shutdownSource.Cancel();
         }
 
         private void WriteFile(

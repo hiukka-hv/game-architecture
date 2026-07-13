@@ -46,7 +46,9 @@ namespace UnityArchitect.Platforms.Unity.Transition
             float duration,
             string fieldName)
         {
-            if (duration < 0f)
+            if (float.IsNaN(duration) ||
+                float.IsInfinity(duration) ||
+                duration < 0f)
             {
                 throw new InvalidOperationException(
                     $"Transition duration '{fieldName}' cannot be negative.");

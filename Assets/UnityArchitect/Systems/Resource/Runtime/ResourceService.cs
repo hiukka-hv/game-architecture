@@ -15,7 +15,7 @@ namespace UnityArchitect.Systems.Resource
                 ?? throw new ArgumentNullException(nameof(loader));
         }
 
-        public Task<IResourceHandle<TResource>> LoadAsync<TResource>(
+        public async Task<IResourceHandle<TResource>> LoadAsync<TResource>(
             string key,
             CancellationToken cancellationToken = default)
         {
@@ -26,9 +26,30 @@ namespace UnityArchitect.Systems.Resource
                     nameof(key));
             }
 
-            return _loader.LoadAsync<TResource>(
-                key,
-                cancellationToken);
+            IResourceHandle<TResource> handle =
+                await _loader.LoadAsync<TResource>(
+                    key,
+                    cancellationToken);
+
+            if (handle == null)
+            {
+                throw new InvalidOperationException(
+                    $"Resource loader returned null for '{key}'.");
+            }
+
+            if (cancellationToken.IsCancellationRequested)
+            {
+                handle.Release();
+                cancellationToken.ThrowIfCancellationRequested();
+            }
+
+            if (handle.IsReleased)
+            {
+                throw new InvalidOperationException(
+                    $"Resource loader returned a released handle for '{key}'.");
+            }
+
+            return handle;
         }
     }
 }

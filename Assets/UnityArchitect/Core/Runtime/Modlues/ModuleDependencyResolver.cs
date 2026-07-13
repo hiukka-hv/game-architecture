@@ -49,7 +49,9 @@ namespace UnityArchitect.Core.Modules
             if (result.Count != modules.Count)
             {
                 throw new InvalidOperationException(
-                    "Circular module dependency detected.");
+                    BuildCircularDependencyMessage(
+                        modules,
+                        moduleMap));
             }
 
             return result;
@@ -197,6 +199,110 @@ namespace UnityArchitect.Core.Modules
             }
 
             return dependencies;
+        }
+
+        private static string BuildCircularDependencyMessage(
+            IReadOnlyList<IModule> modules,
+            Dictionary<Type, IModule> moduleMap)
+        {
+            Dictionary<Type, int> states =
+                new Dictionary<Type, int>(modules.Count);
+
+            List<Type> path =
+                new List<Type>();
+
+            foreach (IModule module in modules)
+            {
+                Type moduleType = module.GetType();
+
+                if (states.TryGetValue(
+                        moduleType,
+                        out int state) &&
+                    state != 0)
+                {
+                    continue;
+                }
+
+                if (TryFindCycle(
+                        moduleType,
+                        moduleMap,
+                        states,
+                        path,
+                        out string cycle))
+                {
+                    return $"Circular module dependency detected: {cycle}.";
+                }
+            }
+
+            return "Circular module dependency detected.";
+        }
+
+        private static bool TryFindCycle(
+            Type moduleType,
+            Dictionary<Type, IModule> moduleMap,
+            Dictionary<Type, int> states,
+            List<Type> path,
+            out string cycle)
+        {
+            states[moduleType] = 1;
+            path.Add(moduleType);
+
+            foreach (Type dependencyType in
+                     moduleMap[moduleType].Dependencies)
+            {
+                if (!states.TryGetValue(
+                        dependencyType,
+                        out int dependencyState))
+                {
+                    dependencyState = 0;
+                }
+
+                if (dependencyState == 0)
+                {
+                    if (TryFindCycle(
+                            dependencyType,
+                            moduleMap,
+                            states,
+                            path,
+                            out cycle))
+                    {
+                        return true;
+                    }
+
+                    continue;
+                }
+
+                if (dependencyState != 1)
+                {
+                    continue;
+                }
+
+                int cycleStart =
+                    path.IndexOf(dependencyType);
+
+                List<string> names =
+                    new List<string>(
+                        path.Count - cycleStart + 1);
+
+                for (int index = cycleStart;
+                     index < path.Count;
+                     index++)
+                {
+                    names.Add(path[index].Name);
+                }
+
+                names.Add(dependencyType.Name);
+
+                cycle = string.Join(" -> ", names);
+
+                return true;
+            }
+
+            path.RemoveAt(path.Count - 1);
+            states[moduleType] = 2;
+            cycle = null;
+
+            return false;
         }
     }
 }

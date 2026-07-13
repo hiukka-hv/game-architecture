@@ -22,8 +22,8 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
         private ISceneRoot _sceneRoot;
 
-        private bool _isContentActivated;
-        private bool _isUnloaded;
+        private volatile bool _isContentActivated;
+        private volatile bool _isUnloaded;
 
         public string SceneId { get; }
 
@@ -249,16 +249,24 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
                 if (_sceneRoot != null)
                 {
-                    await _sceneRoot.ShutdownAsync(
-                        cancellationToken);
+                    try
+                    {
+                        await _sceneRoot.ShutdownAsync(
+                            cancellationToken);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw;
+                    }
+                    catch (Exception exception)
+                    {
+                        Debug.LogException(exception);
+                    }
 
                     _sceneRoot = null;
                 }
 
-                cancellationToken.ThrowIfCancellationRequested();
-
-                await UniTask.SwitchToMainThread(
-                    cancellationToken);
+                await UniTask.SwitchToMainThread();
 
                 AsyncOperationHandle<SceneInstance> unloadHandle =
                     Addressables.UnloadSceneAsync(

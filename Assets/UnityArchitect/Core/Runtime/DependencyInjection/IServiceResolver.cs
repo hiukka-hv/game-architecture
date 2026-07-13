@@ -2,12 +2,10 @@ using System;
 
 namespace UnityArchitect.Core.DependencyInjection
 {
-    public interface IServiceResolver :
+    internal interface IServiceResolver :
+        IServiceProvider,
         IDisposable
     {
-        object GetService(
-            Type serviceType);
-
         bool TryGetService(
             Type serviceType,
             out object service);

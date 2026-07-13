@@ -35,13 +35,18 @@ namespace UnityArchitect.Core.DependencyInjection
             _descriptors.Add(descriptor);
         }
 
-        internal IServiceProvider Build()
+        internal IServiceResolver Build()
         {
             EnsureNotBuilt();
 
             _built = true;
 
             return new ServiceResolver(_descriptors);
+        }
+
+        internal void Seal()
+        {
+            _built = true;
         }
 
         private void EnsureNotBuilt()

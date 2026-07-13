@@ -6,7 +6,7 @@ namespace UnityArchitect.Core.Application
 {
     public sealed class ApplicationBuilder
     {
-        private bool _built;
+        private bool _buildAttempted;
 
         public ServiceCollection Services { get; }
 
@@ -20,20 +20,28 @@ namespace UnityArchitect.Core.Application
 
         public IApplication Build()
         {
-            if (_built)
+            if (_buildAttempted)
             {
                 throw new InvalidOperationException(
-                    "Application builder has already built an application.");
+                    "Application builder has already attempted to build an application.");
             }
 
-            Modules.Build(Services);
+            _buildAttempted = true;
 
-            IServiceProvider serviceProvider =
-                Services.Build();
+            try
+            {
+                Modules.Build(Services);
 
-            _built = true;
+                IServiceResolver serviceResolver =
+                    Services.Build();
 
-            return new Application(serviceProvider);
+                return new Application(serviceResolver);
+            }
+            catch
+            {
+                Services.Seal();
+                throw;
+            }
         }
     }
 }

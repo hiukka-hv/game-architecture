@@ -8,21 +8,42 @@ using UnityInputActionPhase =
 namespace UnityArchitect.Platforms.Unity.Input
 {
     internal sealed class UnityInputAction :
-        Systems.Input.IInputAction
+        Systems.Input.IInputAction,
+        IDisposable
     {
         private readonly InputAction _action;
+        private readonly string _id;
+        private bool _disposed;
 
         public string Id =>
-            _action.name;
+            _id;
 
-        public bool IsEnabled =>
-            _action.enabled;
+        public bool IsEnabled
+        {
+            get
+            {
+                ThrowIfDisposed();
+                return _action.enabled;
+            }
+        }
 
-        public SystemInputActionPhase Phase =>
-            ConvertPhase(_action.phase);
+        public SystemInputActionPhase Phase
+        {
+            get
+            {
+                ThrowIfDisposed();
+                return ConvertPhase(_action.phase);
+            }
+        }
 
-        internal InputAction UnityAction =>
-            _action;
+        internal InputAction UnityAction
+        {
+            get
+            {
+                ThrowIfDisposed();
+                return _action;
+            }
+        }
 
         public event Action Started;
 
@@ -35,6 +56,8 @@ namespace UnityArchitect.Platforms.Unity.Input
         {
             _action = action
                 ?? throw new ArgumentNullException(nameof(action));
+
+            _id = action.name;
 
             _action.started += OnStarted;
             _action.performed += OnPerformed;
@@ -57,6 +80,32 @@ namespace UnityArchitect.Platforms.Unity.Input
             InputAction.CallbackContext context)
         {
             Canceled?.Invoke();
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _action.started -= OnStarted;
+            _action.performed -= OnPerformed;
+            _action.canceled -= OnCanceled;
+
+            Started = null;
+            Performed = null;
+            Canceled = null;
+            _disposed = true;
+        }
+
+        private void ThrowIfDisposed()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(
+                    nameof(UnityInputAction));
+            }
         }
 
         private static SystemInputActionPhase ConvertPhase(

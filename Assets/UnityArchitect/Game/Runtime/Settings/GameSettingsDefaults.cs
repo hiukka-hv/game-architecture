@@ -44,11 +44,37 @@ namespace Game.Settings
 
         public void Validate()
         {
+            ValidateVolume(
+                masterVolume,
+                nameof(masterVolume));
+
+            ValidateVolume(
+                musicVolume,
+                nameof(musicVolume));
+
+            ValidateVolume(
+                soundVolume,
+                nameof(soundVolume));
+
             if (string.IsNullOrWhiteSpace(
                     languageCode))
             {
                 throw new InvalidOperationException(
                     "Default language code is not configured.");
+            }
+        }
+
+        private static void ValidateVolume(
+            float value,
+            string fieldName)
+        {
+            if (float.IsNaN(value) ||
+                float.IsInfinity(value) ||
+                value < 0f ||
+                value > 1f)
+            {
+                throw new InvalidOperationException(
+                    $"Default volume '{fieldName}' must be between 0 and 1.");
             }
         }
     }

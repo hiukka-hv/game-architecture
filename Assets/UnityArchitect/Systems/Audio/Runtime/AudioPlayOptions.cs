@@ -15,7 +15,10 @@ namespace UnityArchitect.Systems.Audio
             float fadeDuration = 0f,
             bool loop = false)
         {
-            if (volume < 0f || volume > 1f)
+            if (float.IsNaN(volume) ||
+                float.IsInfinity(volume) ||
+                volume < 0f ||
+                volume > 1f)
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(volume),
@@ -23,7 +26,9 @@ namespace UnityArchitect.Systems.Audio
                     "Volume must be between 0 and 1.");
             }
 
-            if (fadeDuration < 0f)
+            if (float.IsNaN(fadeDuration) ||
+                float.IsInfinity(fadeDuration) ||
+                fadeDuration < 0f)
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(fadeDuration),

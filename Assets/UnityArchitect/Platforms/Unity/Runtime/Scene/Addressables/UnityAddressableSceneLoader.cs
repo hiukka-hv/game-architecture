@@ -61,6 +61,8 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     LoadSceneMode.Additive,
                     false);
 
+            UnitySceneOperation operation = null;
+
             try
             {
                 await loadHandle.ToUniTask();
@@ -73,7 +75,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                         loadHandle.OperationException);
                 }
 
-                UnitySceneOperation operation =
+                operation =
                     new UnitySceneOperation(
                         definition.Id,
                         loadHandle,
@@ -93,7 +95,21 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
             catch
             {
-                if (loadHandle.IsValid())
+                if (operation != null)
+                {
+                    try
+                    {
+                        await operation
+                            .UnloadAsync(
+                                CancellationToken.None)
+                            .AsUniTask();
+                    }
+                    catch
+                    {
+                        // Preserve the original load exception.
+                    }
+                }
+                else if (loadHandle.IsValid())
                 {
                     Addressables.Release(
                         loadHandle);

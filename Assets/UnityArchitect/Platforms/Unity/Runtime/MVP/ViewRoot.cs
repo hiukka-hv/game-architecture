@@ -69,7 +69,18 @@ namespace UnityArchitect.Platforms.Unity.MVP
             }
             catch
             {
-                presenters.Dispose();
+                _presenters = null;
+                _initialized = false;
+
+                try
+                {
+                    presenters.Dispose();
+                }
+                catch
+                {
+                    // Preserve the original initialization exception.
+                }
+
                 throw;
             }
         }

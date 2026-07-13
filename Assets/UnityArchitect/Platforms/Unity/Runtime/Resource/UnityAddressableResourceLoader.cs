@@ -1,18 +1,40 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityArchitect.Systems.Resource;
+using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.Resource
 {
     internal sealed class UnityAddressableResourceLoader :
         IResourceLoader
     {
-        public async Task<IResourceHandle<TResource>> LoadAsync<TResource>(
+        private readonly IMainThreadDispatcher _dispatcher;
+
+        public UnityAddressableResourceLoader(
+            IMainThreadDispatcher dispatcher)
+        {
+            _dispatcher = dispatcher
+                ?? throw new ArgumentNullException(nameof(dispatcher));
+        }
+
+        public Task<IResourceHandle<TResource>> LoadAsync<TResource>(
             string key,
             CancellationToken cancellationToken = default)
+        {
+            return LoadInternalAsync<TResource>(
+                    key,
+                    cancellationToken)
+                .AsTask();
+        }
+
+        private async UniTask<IResourceHandle<TResource>>
+            LoadInternalAsync<TResource>(
+                string key,
+                CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(key))
             {
@@ -23,13 +45,17 @@ namespace UnityArchitect.Platforms.Unity.Resource
 
             cancellationToken.ThrowIfCancellationRequested();
 
+            await UniTask.SwitchToMainThread(
+                cancellationToken);
+
             AsyncOperationHandle<TResource> handle =
                 Addressables.LoadAssetAsync<TResource>(key);
 
+            bool ownershipTransferred = false;
+
             try
             {
-                await AddressableOperationAwaiter.WaitAsync(
-                    handle);
+                await handle.ToUniTask();
 
                 if (handle.Status !=
                     AsyncOperationStatus.Succeeded)
@@ -42,27 +68,26 @@ namespace UnityArchitect.Platforms.Unity.Resource
 
                 if (handle.Result == null)
                 {
-                    Addressables.Release(handle);
-
                     throw new InvalidOperationException(
                         $"Addressables returned a null resource for '{key}'.");
                 }
 
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    Addressables.Release(handle);
+                cancellationToken.ThrowIfCancellationRequested();
 
-                    cancellationToken.ThrowIfCancellationRequested();
-                }
+                UnityResourceHandle<TResource> resourceHandle =
+                    new UnityResourceHandle<TResource>(
+                        key,
+                        handle,
+                        _dispatcher);
 
-                return new UnityResourceHandle<TResource>(
-                    key,
-                    handle);
+                ownershipTransferred = true;
+
+                return resourceHandle;
             }
             catch
             {
-                if (handle.IsValid() &&
-                    handle.Status == AsyncOperationStatus.Failed)
+                if (!ownershipTransferred &&
+                    handle.IsValid())
                 {
                     Addressables.Release(handle);
                 }

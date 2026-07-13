@@ -4,9 +4,11 @@ using UnityArchitect.Systems.Input;
 namespace UnityArchitect.Platforms.Unity.Input
 {
     internal sealed class UnityInputValueAction<TValue> :
-        IInputValueAction<TValue>
+        IInputValueAction<TValue>,
+        IDisposable
     {
         private readonly UnityInputAction _action;
+        private bool _disposed;
 
         public string Id =>
             _action.Id;
@@ -23,20 +25,50 @@ namespace UnityArchitect.Platforms.Unity.Input
 
         public event Action Started
         {
-            add => _action.Started += value;
-            remove => _action.Started -= value;
+            add
+            {
+                ThrowIfDisposed();
+                _action.Started += value;
+            }
+            remove
+            {
+                if (!_disposed)
+                {
+                    _action.Started -= value;
+                }
+            }
         }
 
         public event Action Performed
         {
-            add => _action.Performed += value;
-            remove => _action.Performed -= value;
+            add
+            {
+                ThrowIfDisposed();
+                _action.Performed += value;
+            }
+            remove
+            {
+                if (!_disposed)
+                {
+                    _action.Performed -= value;
+                }
+            }
         }
 
         public event Action Canceled
         {
-            add => _action.Canceled += value;
-            remove => _action.Canceled -= value;
+            add
+            {
+                ThrowIfDisposed();
+                _action.Canceled += value;
+            }
+            remove
+            {
+                if (!_disposed)
+                {
+                    _action.Canceled -= value;
+                }
+            }
         }
 
         public event Action<TValue> ValueChanged;
@@ -55,6 +87,30 @@ namespace UnityArchitect.Platforms.Unity.Input
         private void OnValueChanged()
         {
             ValueChanged?.Invoke(Value);
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _action.Started -= OnValueChanged;
+            _action.Performed -= OnValueChanged;
+            _action.Canceled -= OnValueChanged;
+
+            ValueChanged = null;
+            _disposed = true;
+        }
+
+        private void ThrowIfDisposed()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(
+                    GetType().FullName);
+            }
         }
     }
 }

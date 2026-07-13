@@ -4,12 +4,16 @@ using System.Reflection;
 
 namespace UnityArchitect.Core.DependencyInjection
 {
-    internal sealed class ServiceResolver : IServiceProvider
+    internal sealed class ServiceResolver : IServiceResolver
     {
         private readonly Dictionary<Type, ServiceDescriptor> _descriptors;
         private readonly Dictionary<Type, object> _singletons;
+        private readonly List<IDisposable> _ownedDisposables;
         private readonly ConstructorCache _constructorCache;
         private readonly ConstructorActivator _constructorActivator;
+        private readonly object _syncRoot;
+
+        private bool _disposed;
 
         internal ServiceResolver(
             IReadOnlyList<ServiceDescriptor> descriptors)
@@ -21,23 +25,46 @@ namespace UnityArchitect.Core.DependencyInjection
 
             _descriptors = CreateDescriptorMap(descriptors);
             _singletons = CreateSingletonMap(descriptors);
+            _ownedDisposables = new List<IDisposable>();
             _constructorCache = new ConstructorCache();
             _constructorActivator = new ConstructorActivator();
+            _syncRoot = new object();
         }
 
         public object GetService(
             Type serviceType)
+        {
+            return ResolveWithContext(
+                serviceType,
+                new ResolutionContext());
+        }
+
+        public bool TryGetService(
+            Type serviceType,
+            out object service)
+        {
+            service = GetService(serviceType);
+
+            return service != null;
+        }
+
+        private object ResolveWithContext(
+            Type serviceType,
+            ResolutionContext context)
         {
             if (serviceType == null)
             {
                 throw new ArgumentNullException(nameof(serviceType));
             }
 
-            var context = new ResolutionContext();
+            lock (_syncRoot)
+            {
+                ThrowIfDisposed();
 
-            return TryResolve(
-                serviceType,
-                context);
+                return TryResolve(
+                    serviceType,
+                    context);
+            }
         }
 
         private object TryResolve(
@@ -72,6 +99,8 @@ namespace UnityArchitect.Core.DependencyInjection
                     _singletons.Add(
                         serviceType,
                         instance);
+
+                    TrackOwnedDisposable(instance);
                 }
 
                 return instance;
@@ -233,6 +262,83 @@ namespace UnityArchitect.Core.DependencyInjection
             return result;
         }
 
+        private void TrackOwnedDisposable(
+            object instance)
+        {
+            if (!(instance is IDisposable disposable))
+            {
+                return;
+            }
+
+            for (int index = 0;
+                 index < _ownedDisposables.Count;
+                 index++)
+            {
+                if (ReferenceEquals(
+                        _ownedDisposables[index],
+                        disposable))
+                {
+                    return;
+                }
+            }
+
+            _ownedDisposables.Add(disposable);
+        }
+
+        public void Dispose()
+        {
+            List<Exception> exceptions = null;
+
+            lock (_syncRoot)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
+
+                for (int index = _ownedDisposables.Count - 1;
+                     index >= 0;
+                     index--)
+                {
+                    try
+                    {
+                        _ownedDisposables[index].Dispose();
+                    }
+                    catch (Exception exception)
+                    {
+                        if (exceptions == null)
+                        {
+                            exceptions = new List<Exception>();
+                        }
+
+                        exceptions.Add(exception);
+                    }
+                }
+
+                _ownedDisposables.Clear();
+                _singletons.Clear();
+                _descriptors.Clear();
+            }
+
+            if (exceptions != null)
+            {
+                throw new AggregateException(
+                    "One or more application services failed during disposal.",
+                    exceptions);
+            }
+        }
+
+        private void ThrowIfDisposed()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(
+                    nameof(ServiceResolver));
+            }
+        }
+
         private sealed class ContextualServiceProvider : IServiceProvider
         {
             private readonly ServiceResolver _provider;
@@ -257,7 +363,7 @@ namespace UnityArchitect.Core.DependencyInjection
                     throw new ArgumentNullException(nameof(serviceType));
                 }
 
-                return _provider.TryResolve(
+                return _provider.ResolveWithContext(
                     serviceType,
                     _context);
             }

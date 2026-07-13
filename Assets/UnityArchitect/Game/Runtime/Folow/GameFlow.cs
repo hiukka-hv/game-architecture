@@ -10,8 +10,19 @@ using UnityArchitect.Systems.Startup;
 namespace Game.Flow
 {
     internal sealed class GameFlow :
-        IGameFlow
+        IGameFlow,
+        IDisposable
     {
+        private enum FlowStage
+        {
+            EnterSplash,
+            RunSplashAndCoreStartup,
+            EnterLoading,
+            InitializeGameAndPrepareMenu,
+            EnterMenu,
+            Completed
+        }
+
         private readonly GameFlowConfig _flowConfig;
         private readonly TransitionConfig _transitionConfig;
 
@@ -24,8 +35,11 @@ namespace Game.Flow
         private readonly ISplashFlow _splashFlow;
         private readonly ILoadingFlow _loadingFlow;
 
-        private bool _isRunning;
-        private bool _isCompleted;
+        private readonly CancellationTokenSource _shutdownSource;
+
+        private FlowStage _nextStage;
+        private int _isRunning;
+        private int _disposed;
 
         public GameFlow(
             GameFlowConfig flowConfig,
@@ -71,47 +85,90 @@ namespace Game.Flow
 
             _flowConfig.Validate();
             _transitionConfig.Validate();
+
+            _shutdownSource =
+                new CancellationTokenSource();
         }
 
         public async UniTask RunAsync(
             CancellationToken cancellationToken = default)
         {
-            if (_isCompleted)
+            ThrowIfDisposed();
+
+            if (_nextStage == FlowStage.Completed)
             {
                 return;
             }
 
-            if (_isRunning)
+            if (Interlocked.CompareExchange(
+                    ref _isRunning,
+                    1,
+                    0) != 0)
             {
                 throw new InvalidOperationException(
                     "Game flow is already running.");
             }
 
-            _isRunning = true;
-
             try
             {
-                await EnterSplashAsync(
-                    cancellationToken);
-
-                await RunSplashAndCoreStartupAsync(
-                    cancellationToken);
-
-                await EnterLoadingAsync(
-                    cancellationToken);
-
-                await _loadingFlow.RunAsync(
-                    InitializeGameAndPrepareMenuAsync,
-                    cancellationToken);
-
-                await EnterMenuAsync(
-                    cancellationToken);
-
-                _isCompleted = true;
+                using (CancellationTokenSource operationSource =
+                       CancellationTokenSource.CreateLinkedTokenSource(
+                           cancellationToken,
+                           _shutdownSource.Token))
+                {
+                    await RunRemainingStagesAsync(
+                        operationSource.Token);
+                }
             }
             finally
             {
-                _isRunning = false;
+                Volatile.Write(
+                    ref _isRunning,
+                    0);
+            }
+        }
+
+        private async UniTask RunRemainingStagesAsync(
+            CancellationToken cancellationToken)
+        {
+            while (_nextStage != FlowStage.Completed)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                ThrowIfDisposed();
+
+                switch (_nextStage)
+                {
+                    case FlowStage.EnterSplash:
+                        await EnterSplashAsync(cancellationToken);
+                        _nextStage = FlowStage.RunSplashAndCoreStartup;
+                        break;
+
+                    case FlowStage.RunSplashAndCoreStartup:
+                        await RunSplashAndCoreStartupAsync(cancellationToken);
+                        _nextStage = FlowStage.EnterLoading;
+                        break;
+
+                    case FlowStage.EnterLoading:
+                        await EnterLoadingAsync(cancellationToken);
+                        _nextStage = FlowStage.InitializeGameAndPrepareMenu;
+                        break;
+
+                    case FlowStage.InitializeGameAndPrepareMenu:
+                        await _loadingFlow.RunAsync(
+                            InitializeGameAndPrepareMenuAsync,
+                            cancellationToken);
+                        _nextStage = FlowStage.EnterMenu;
+                        break;
+
+                    case FlowStage.EnterMenu:
+                        await EnterMenuAsync(cancellationToken);
+                        _nextStage = FlowStage.Completed;
+                        break;
+
+                    default:
+                        throw new InvalidOperationException(
+                            $"Unsupported game flow stage '{_nextStage}'.");
+                }
             }
         }
 
@@ -283,6 +340,27 @@ namespace Game.Flow
             await _transitionService.RevealAsync(
                 _transitionConfig.RevealDuration,
                 cancellationToken);
+        }
+
+        private void ThrowIfDisposed()
+        {
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                throw new ObjectDisposedException(
+                    nameof(GameFlow));
+            }
+        }
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(
+                    ref _disposed,
+                    1) != 0)
+            {
+                return;
+            }
+
+            _shutdownSource.Cancel();
         }
     }
 }

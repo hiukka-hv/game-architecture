@@ -30,6 +30,8 @@ namespace UnityArchitect.Systems.Scene
                 throw new ArgumentNullException(nameof(services));
             }
 
+            _registry.Seal();
+
             services.AddSingleton(_registry);
             services.AddSingleton<ISceneService, SceneService>();
         }

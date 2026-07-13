@@ -485,10 +485,12 @@ namespace Game.Splash
             float value,
             string fieldName)
         {
-            if (value < 0f)
+            if (float.IsNaN(value) ||
+                float.IsInfinity(value) ||
+                value < 0f)
             {
                 throw new InvalidOperationException(
-                    $"Splash field '{fieldName}' cannot be negative.");
+                    $"Splash field '{fieldName}' must be a finite, non-negative value.");
             }
         }
 

@@ -36,12 +36,15 @@ namespace UnityArchitect.Platforms.Unity.Input
                 throw new ArgumentNullException(nameof(services));
             }
 
-            UnityInputSource source =
-                new UnityInputSource(
-                    _inputActions);
+            services.AddSingleton<UnityInputSource>(
+                serviceProvider =>
+                    new UnityInputSource(
+                        _inputActions));
 
             services.AddSingleton<IInputSource>(
-                source);
+                serviceProvider =>
+                    serviceProvider
+                        .GetRequiredService<UnityInputSource>());
         }
     }
 }

@@ -8,11 +8,14 @@ namespace UnityArchitect.Platforms.Unity.Scene
 {
     public sealed class UnitySceneModule : IModule
     {
-        private static readonly IReadOnlyList<Type> EmptyDependencies =
-            Array.Empty<Type>();
+        private static readonly IReadOnlyList<Type> ModuleDependencies =
+            new[]
+            {
+                typeof(SceneModule)
+            };
 
         public IReadOnlyList<Type> Dependencies =>
-            EmptyDependencies;
+            ModuleDependencies;
 
         public void ConfigureServices(
             ServiceCollection services)
@@ -22,9 +25,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 throw new ArgumentNullException(nameof(services));
             }
 
-            services.AddSingleton<
-                ISceneLoader,
-                UnityAddressableSceneLoader>();
+            services.AddSingleton<ISceneLoader>(
+                serviceProvider =>
+                    new UnityAddressableSceneLoader(
+                        serviceProvider));
         }
     }
 }

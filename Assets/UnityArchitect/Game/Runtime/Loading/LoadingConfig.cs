@@ -18,10 +18,12 @@ namespace Game.Loading
 
         public void Validate()
         {
-            if (minimumDisplayDuration < 0f)
+            if (float.IsNaN(minimumDisplayDuration) ||
+                float.IsInfinity(minimumDisplayDuration) ||
+                minimumDisplayDuration < 0f)
             {
                 throw new InvalidOperationException(
-                    "Minimum loading duration cannot be negative.");
+                    "Minimum loading duration must be a finite, non-negative value.");
             }
         }
     }

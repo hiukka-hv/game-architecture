@@ -43,19 +43,13 @@ namespace UnityArchitect.Platforms.Unity.Transition
             }
 
             ValidateViewHierarchy();
+            _config.Validate();
 
-            _view.Initialize(
-                _config.StartCovered);
-
-            services.AddSingleton(
-                _config);
-
-            services.AddSingleton(
-                _view);
-
-            services.AddSingleton<
-                ITransitionService,
-                UnityTransitionService>();
+            services.AddSingleton<ITransitionService>(
+                serviceProvider =>
+                    new UnityTransitionService(
+                        _view,
+                        _config));
         }
 
         private void ValidateViewHierarchy()

@@ -11,6 +11,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
     [DisallowMultipleComponent]
     public sealed class UnityApplicationBootstrap : MonoBehaviour
     {
+        private static UnityApplicationBootstrap _instance;
+
         [SerializeField]
         private bool dontDestroyOnLoad = true;
 
@@ -24,17 +26,77 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 
         private void Awake()
         {
-            ValidateConfiguration();
-            BuildApplication();
+            if (_instance != null &&
+                _instance != this)
+            {
+                throw new InvalidOperationException(
+                    "Only one Unity application bootstrap may be active.");
+            }
 
-            SceneManager.sceneLoaded += OnSceneLoaded;
+            _instance = this;
 
-            InitializeLoadedScenes();
+            try
+            {
+                ValidateConfiguration();
+                BuildApplication();
+
+                SceneManager.sceneLoaded += OnSceneLoaded;
+
+                if (dontDestroyOnLoad)
+                {
+                    InitializeHierarchyConsumers(
+                        gameObject);
+                }
+
+                InitializeLoadedScenes();
+            }
+            catch
+            {
+                SceneManager.sceneLoaded -= OnSceneLoaded;
+
+                try
+                {
+                    Application?.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogException(exception);
+                }
+                finally
+                {
+                    Application = null;
+                }
+
+                if (_instance == this)
+                {
+                    _instance = null;
+                }
+
+                throw;
+            }
         }
 
         private void OnDestroy()
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
+
+            try
+            {
+                Application?.Dispose();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+            finally
+            {
+                Application = null;
+
+                if (_instance == this)
+                {
+                    _instance = null;
+                }
+            }
         }
 
         private void BuildApplication()
@@ -125,23 +187,50 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 
             foreach (GameObject rootObject in rootObjects)
             {
-                MonoBehaviour[] behaviours =
-                    rootObject.GetComponentsInChildren<MonoBehaviour>(
-                        true);
+                InitializeHierarchyConsumers(
+                    rootObject,
+                    serviceProvider);
+            }
+        }
 
-                foreach (MonoBehaviour behaviour in behaviours)
+        private void InitializeHierarchyConsumers(
+            GameObject rootObject)
+        {
+            InitializeHierarchyConsumers(
+                rootObject,
+                Application.Services);
+        }
+
+        private static void InitializeHierarchyConsumers(
+            GameObject rootObject,
+            IServiceProvider serviceProvider)
+        {
+            if (rootObject == null)
+            {
+                throw new ArgumentNullException(
+                    nameof(rootObject));
+            }
+
+            if (serviceProvider == null)
+            {
+                throw new ArgumentNullException(
+                    nameof(serviceProvider));
+            }
+
+            MonoBehaviour[] behaviours =
+                rootObject.GetComponentsInChildren<MonoBehaviour>(
+                    true);
+
+            foreach (MonoBehaviour behaviour in behaviours)
+            {
+                if (!(behaviour is
+                        IUnityApplicationConsumer consumer))
                 {
-                    IUnityApplicationConsumer consumer =
-                        behaviour as IUnityApplicationConsumer;
-
-                    if (consumer == null)
-                    {
-                        continue;
-                    }
-
-                    consumer.Initialize(
-                        serviceProvider);
+                    continue;
                 }
+
+                consumer.Initialize(
+                    serviceProvider);
             }
         }
 
@@ -155,9 +244,19 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                     "on a root GameObject when persistence is enabled.");
             }
 
-            if (installers == null)
+            if (applicationRoot != null &&
+                applicationRoot != transform &&
+                !applicationRoot.IsChildOf(transform))
             {
-                return;
+                throw new InvalidOperationException(
+                    "Application root must be the bootstrap transform or one of its children.");
+            }
+
+            if (installers == null ||
+                installers.Length == 0)
+            {
+                throw new InvalidOperationException(
+                    "Bootstrap must contain at least one application installer.");
             }
 
             for (int index = 0;
@@ -173,11 +272,15 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                         $"Bootstrap contains a null installer at index {index}.");
                 }
 
-                if (!installer.isActiveAndEnabled)
+                Transform installerTransform =
+                    installer.transform;
+
+                if (installerTransform != transform &&
+                    !installerTransform.IsChildOf(transform))
                 {
                     throw new InvalidOperationException(
                         $"Installer '{installer.GetType().FullName}' " +
-                        "is not active and enabled.");
+                        "must belong to the bootstrap hierarchy.");
                 }
             }
         }

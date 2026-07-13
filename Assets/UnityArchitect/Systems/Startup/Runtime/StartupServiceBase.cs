@@ -11,10 +11,12 @@ namespace UnityArchitect.Systems.Startup
     {
         private readonly IReadOnlyList<IStartupTask> _tasks;
         private readonly SemaphoreSlim _gate;
+        private readonly CancellationTokenSource _shutdownSource;
 
-        private bool _isRunning;
-        private bool _isCompleted;
-        private bool _isDisposed;
+        private volatile bool _isRunning;
+        private volatile bool _isCompleted;
+        private volatile bool _isDisposed;
+        private int _nextTaskIndex;
 
         public bool IsRunning =>
             _isRunning;
@@ -31,6 +33,9 @@ namespace UnityArchitect.Systems.Startup
 
             _gate =
                 new SemaphoreSlim(1, 1);
+
+            _shutdownSource =
+                new CancellationTokenSource();
         }
 
         public async Task InitializeAsync(
@@ -43,45 +48,54 @@ namespace UnityArchitect.Systems.Startup
                 return;
             }
 
-            await _gate.WaitAsync(
-                cancellationToken);
-
-            try
+            using (CancellationTokenSource operationSource =
+                   CancellationTokenSource.CreateLinkedTokenSource(
+                       cancellationToken,
+                       _shutdownSource.Token))
             {
-                ThrowIfDisposed();
+                CancellationToken operationToken =
+                    operationSource.Token;
 
-                if (_isCompleted)
+                await _gate.WaitAsync(
+                    operationToken);
+
+                try
                 {
-                    return;
-                }
+                    ThrowIfDisposed();
 
-                _isRunning = true;
-
-                for (int index = 0;
-                     index < _tasks.Count;
-                     index++)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-
-                    IStartupTask task =
-                        _tasks[index];
-
-                    if (task == null)
+                    if (_isCompleted)
                     {
-                        throw new InvalidOperationException(
-                            $"Startup task at index {index} is null.");
+                        return;
                     }
 
-                    await task.ExecuteAsync(
-                        cancellationToken);
-                }
+                    _isRunning = true;
 
-                _isCompleted = true;
-            }
-            finally
-            {
-                _isRunning = false;
-                _gate.Release();
+                    while (_nextTaskIndex < _tasks.Count)
+                    {
+                        operationToken.ThrowIfCancellationRequested();
+
+                        IStartupTask task =
+                            _tasks[_nextTaskIndex];
+
+                        if (task == null)
+                        {
+                            throw new InvalidOperationException(
+                                $"Startup task at index {_nextTaskIndex} is null.");
+                        }
+
+                        await task.ExecuteAsync(
+                            operationToken);
+
+                        _nextTaskIndex++;
+                    }
+
+                    _isCompleted = true;
+                }
+                finally
+                {
+                    _isRunning = false;
+                    _gate.Release();
+                }
             }
         }
 
@@ -93,7 +107,7 @@ namespace UnityArchitect.Systems.Startup
             }
 
             _isDisposed = true;
-            _gate.Dispose();
+            _shutdownSource.Cancel();
         }
 
         private void ThrowIfDisposed()

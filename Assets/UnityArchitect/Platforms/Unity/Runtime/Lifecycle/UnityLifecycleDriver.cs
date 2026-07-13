@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Lifecycle
@@ -10,7 +11,14 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
         public void Initialize(
             UnityLifecycle lifecycle)
         {
-            _lifecycle = lifecycle;
+            if (_lifecycle != null)
+            {
+                throw new InvalidOperationException(
+                    "Unity lifecycle driver has already been initialized.");
+            }
+
+            _lifecycle = lifecycle
+                ?? throw new ArgumentNullException(nameof(lifecycle));
         }
 
         private void Update()
@@ -43,6 +51,12 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
         private void OnApplicationQuit()
         {
             _lifecycle?.RaiseQuitting();
+        }
+
+        private void OnDestroy()
+        {
+            _lifecycle?.Dispose();
+            _lifecycle = null;
         }
     }
 }

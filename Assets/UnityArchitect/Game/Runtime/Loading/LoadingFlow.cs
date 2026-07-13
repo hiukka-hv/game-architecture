@@ -12,13 +12,14 @@ namespace Game.Loading
         private readonly LoadingConfig _config;
         private readonly object _stateLock;
         private readonly SemaphoreSlim _operationGate;
+        private readonly CancellationTokenSource _shutdownSource;
 
         private ILoadingPresentation _presentation;
 
         private UniTaskCompletionSource<ILoadingPresentation>
             _presentationSource;
 
-        private bool _disposed;
+        private volatile bool _disposed;
         private bool _shown;
 
         public LoadingFlow(
@@ -33,6 +34,9 @@ namespace Game.Loading
 
             _operationGate =
                 new SemaphoreSlim(1, 1);
+
+            _shutdownSource =
+                new CancellationTokenSource();
 
             _presentationSource =
                 CreatePresentationSource();
@@ -51,6 +55,8 @@ namespace Game.Loading
 
             lock (_stateLock)
             {
+                ThrowIfDisposed();
+
                 if (_presentation != null &&
                     !ReferenceEquals(
                         _presentation,
@@ -98,8 +104,12 @@ namespace Game.Loading
         {
             ThrowIfDisposed();
 
-            await WaitForPresentationAsync(
-                cancellationToken);
+            using (CancellationTokenSource operationSource =
+                   CreateOperationSource(cancellationToken))
+            {
+                await WaitForPresentationAsync(
+                    operationSource.Token);
+            }
         }
 
         public async UniTask ShowAsync(
@@ -107,19 +117,52 @@ namespace Game.Loading
         {
             ThrowIfDisposed();
 
-            ILoadingPresentation presentation =
-                await WaitForPresentationAsync(
-                    cancellationToken);
-
-            if (_shown)
+            using (CancellationTokenSource operationSource =
+                   CreateOperationSource(cancellationToken))
             {
-                return;
+                CancellationToken operationToken =
+                    operationSource.Token;
+
+                await _operationGate.WaitAsync(
+                    operationToken);
+
+                try
+                {
+                    ThrowIfDisposed();
+
+                    ILoadingPresentation presentation =
+                        await WaitForPresentationAsync(
+                            operationToken);
+
+                    lock (_stateLock)
+                    {
+                        if (_shown)
+                        {
+                            return;
+                        }
+                    }
+
+                    await presentation.ShowAsync(
+                        operationToken);
+
+                    lock (_stateLock)
+                    {
+                        if (!ReferenceEquals(
+                                _presentation,
+                                presentation))
+                        {
+                            throw new InvalidOperationException(
+                                "Loading presentation was detached while it was being shown.");
+                        }
+
+                        _shown = true;
+                    }
+                }
+                finally
+                {
+                    _operationGate.Release();
+                }
             }
-
-            await presentation.ShowAsync(
-                cancellationToken);
-
-            _shown = true;
         }
 
         public async UniTask RunAsync(
@@ -134,32 +177,53 @@ namespace Game.Loading
                     nameof(operation));
             }
 
-            if (!_shown)
+            using (CancellationTokenSource operationSource =
+                   CreateOperationSource(cancellationToken))
             {
-                throw new InvalidOperationException(
-                    "Loading presentation must be shown before running a loading operation.");
+                CancellationToken operationToken =
+                    operationSource.Token;
+
+                await _operationGate.WaitAsync(
+                    operationToken);
+
+                try
+                {
+                    ThrowIfDisposed();
+
+                    lock (_stateLock)
+                    {
+                        if (!_shown ||
+                            _presentation == null)
+                        {
+                            throw new InvalidOperationException(
+                                "Loading presentation must be shown before running a loading operation.");
+                        }
+                    }
+
+                    UniTask operationTask =
+                        operation(operationToken);
+
+                    UniTask minimumDurationTask =
+                        WaitMinimumDurationAsync(
+                            operationToken);
+
+                    await UniTask.WhenAll(
+                        operationTask,
+                        minimumDurationTask);
+                }
+                finally
+                {
+                    _operationGate.Release();
+                }
             }
+        }
 
-            await _operationGate.WaitAsync(
-                cancellationToken);
-
-            try
-            {
-                UniTask operationTask =
-                    operation(cancellationToken);
-
-                UniTask minimumDurationTask =
-                    WaitMinimumDurationAsync(
-                        cancellationToken);
-
-                await UniTask.WhenAll(
-                    operationTask,
-                    minimumDurationTask);
-            }
-            finally
-            {
-                _operationGate.Release();
-            }
+        private CancellationTokenSource CreateOperationSource(
+            CancellationToken cancellationToken)
+        {
+            return CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken,
+                _shutdownSource.Token);
         }
 
         private UniTask WaitMinimumDurationAsync(
@@ -217,14 +281,17 @@ namespace Game.Loading
 
         public void Dispose()
         {
-            if (_disposed)
+            lock (_stateLock)
             {
-                return;
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
             }
 
-            _disposed = true;
-
-            _operationGate.Dispose();
+            _shutdownSource.Cancel();
         }
     }
 }

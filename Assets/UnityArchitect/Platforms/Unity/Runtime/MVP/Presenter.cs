@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.ExceptionServices;
 
 namespace UnityArchitect.Platforms.Unity.MVP
 {
@@ -30,9 +31,37 @@ namespace UnityArchitect.Platforms.Unity.MVP
                 return;
             }
 
-            OnInitialize();
+            try
+            {
+                OnInitialize();
+                IsInitialized = true;
+            }
+            catch (Exception initializationException)
+            {
+                try
+                {
+                    OnDispose();
+                }
+                catch (Exception cleanupException)
+                {
+                    throw new AggregateException(
+                        $"Presenter '{GetType().FullName}' failed during initialization and cleanup.",
+                        initializationException,
+                        cleanupException);
+                }
+                finally
+                {
+                    IsInitialized = false;
+                    IsActive = false;
+                    IsDisposed = true;
+                }
 
-            IsInitialized = true;
+                ExceptionDispatchInfo
+                    .Capture(initializationException)
+                    .Throw();
+
+                throw;
+            }
         }
 
         public void Activate()
@@ -51,9 +80,35 @@ namespace UnityArchitect.Platforms.Unity.MVP
                 return;
             }
 
-            OnActivate();
+            try
+            {
+                OnActivate();
+                IsActive = true;
+            }
+            catch (Exception activationException)
+            {
+                try
+                {
+                    OnDeactivate();
+                }
+                catch (Exception rollbackException)
+                {
+                    throw new AggregateException(
+                        $"Presenter '{GetType().FullName}' failed during activation and rollback.",
+                        activationException,
+                        rollbackException);
+                }
+                finally
+                {
+                    IsActive = false;
+                }
 
-            IsActive = true;
+                ExceptionDispatchInfo
+                    .Capture(activationException)
+                    .Throw();
+
+                throw;
+            }
         }
 
         public void Deactivate()

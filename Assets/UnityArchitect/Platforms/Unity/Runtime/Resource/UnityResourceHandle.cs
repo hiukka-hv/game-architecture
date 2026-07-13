@@ -1,7 +1,9 @@
 using System;
+using System.Threading;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityArchitect.Systems.Resource;
+using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.Resource
 {
@@ -9,7 +11,8 @@ namespace UnityArchitect.Platforms.Unity.Resource
         IResourceHandle<TResource>
     {
         private AsyncOperationHandle<TResource> _handle;
-        private bool _isReleased;
+        private readonly IMainThreadDispatcher _dispatcher;
+        private int _releaseState;
 
         public string Key { get; }
 
@@ -17,7 +20,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
             typeof(TResource);
 
         public bool IsReleased =>
-            _isReleased;
+            Volatile.Read(ref _releaseState) != 0;
 
         public TResource Value
         {
@@ -34,7 +37,8 @@ namespace UnityArchitect.Platforms.Unity.Resource
 
         public UnityResourceHandle(
             string key,
-            AsyncOperationHandle<TResource> handle)
+            AsyncOperationHandle<TResource> handle,
+            IMainThreadDispatcher dispatcher)
         {
             if (string.IsNullOrWhiteSpace(key))
             {
@@ -52,21 +56,48 @@ namespace UnityArchitect.Platforms.Unity.Resource
 
             Key = key;
             _handle = handle;
+            _dispatcher = dispatcher
+                ?? throw new ArgumentNullException(nameof(dispatcher));
         }
 
         public void Release()
         {
-            if (_isReleased)
+            if (Interlocked.Exchange(
+                    ref _releaseState,
+                    1) != 0)
             {
                 return;
             }
 
+            if (_dispatcher.IsMainThread)
+            {
+                ReleaseHandle();
+                return;
+            }
+
+            try
+            {
+                _dispatcher.Post(
+                    ReleaseHandle);
+            }
+            catch
+            {
+                Volatile.Write(
+                    ref _releaseState,
+                    0);
+
+                throw;
+            }
+        }
+
+        private void ReleaseHandle()
+        {
             if (_handle.IsValid())
             {
                 Addressables.Release(_handle);
             }
 
-            _isReleased = true;
+            _handle = default;
         }
 
         public void Dispose()
@@ -76,7 +107,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
 
         private void ThrowIfReleased()
         {
-            if (_isReleased)
+            if (IsReleased)
             {
                 throw new ObjectDisposedException(
                     GetType().FullName,

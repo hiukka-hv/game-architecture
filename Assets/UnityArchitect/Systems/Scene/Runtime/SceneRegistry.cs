@@ -6,6 +6,7 @@ namespace UnityArchitect.Systems.Scene
     public sealed class SceneRegistry
     {
         private readonly Dictionary<string, SceneDefinition> _definitions;
+        private bool _sealed;
 
         public SceneRegistry()
         {
@@ -17,6 +18,12 @@ namespace UnityArchitect.Systems.Scene
         public SceneRegistry Add(
             SceneDefinition definition)
         {
+            if (_sealed)
+            {
+                throw new InvalidOperationException(
+                    "Scene registry has already been sealed.");
+            }
+
             if (definition == null)
             {
                 throw new ArgumentNullException(nameof(definition));
@@ -65,6 +72,11 @@ namespace UnityArchitect.Systems.Scene
             }
 
             return definition;
+        }
+
+        internal void Seal()
+        {
+            _sealed = true;
         }
     }
 }

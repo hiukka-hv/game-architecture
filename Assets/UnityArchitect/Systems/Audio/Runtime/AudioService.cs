@@ -130,7 +130,10 @@ namespace UnityArchitect.Systems.Audio
         private static void ValidateVolume(
             float volume)
         {
-            if (volume < 0f || volume > 1f)
+            if (float.IsNaN(volume) ||
+                float.IsInfinity(volume) ||
+                volume < 0f ||
+                volume > 1f)
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(volume),
@@ -142,7 +145,9 @@ namespace UnityArchitect.Systems.Audio
         private static void ValidateFadeDuration(
             float fadeDuration)
         {
-            if (fadeDuration < 0f)
+            if (float.IsNaN(fadeDuration) ||
+                float.IsInfinity(fadeDuration) ||
+                fadeDuration < 0f)
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(fadeDuration),

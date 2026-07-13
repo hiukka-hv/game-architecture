@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using Game.Flow;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 
@@ -23,14 +22,19 @@ namespace Game.Splash
                 throw new ArgumentNullException(nameof(services));
             }
 
-            SplashFlow flow =
-                new SplashFlow();
+            services.AddSingleton<SplashFlow>(
+                serviceProvider =>
+                    new SplashFlow());
 
             services.AddSingleton<ISplashFlow>(
-                flow);
+                serviceProvider =>
+                    serviceProvider
+                        .GetRequiredService<SplashFlow>());
 
             services.AddSingleton<ISplashFlowHost>(
-                flow);
+                serviceProvider =>
+                    serviceProvider
+                        .GetRequiredService<SplashFlow>());
         }
     }
 }

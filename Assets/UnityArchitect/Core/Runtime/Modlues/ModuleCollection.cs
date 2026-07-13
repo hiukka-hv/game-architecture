@@ -53,6 +53,8 @@ namespace UnityArchitect.Core.Modules
                 throw new ArgumentNullException(nameof(services));
             }
 
+            _built = true;
+
             IReadOnlyList<IModule> orderedModules =
                 Resolver.Resolve(_modules);
 
@@ -60,8 +62,6 @@ namespace UnityArchitect.Core.Modules
             {
                 module.ConfigureServices(services);
             }
-
-            _built = true;
         }
 
         private void EnsureNotBuilt()

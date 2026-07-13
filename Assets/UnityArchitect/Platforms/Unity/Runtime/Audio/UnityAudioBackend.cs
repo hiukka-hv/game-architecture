@@ -9,13 +9,16 @@ using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.Audio
 {
-    internal sealed class UnityAudioBackend : IAudioBackend
+    internal sealed class UnityAudioBackend :
+        IAudioBackend,
+        IDisposable
     {
         private readonly UnityAudioHost _host;
         private readonly IResourceService _resources;
         private readonly IMainThreadDispatcher _dispatcher;
         private readonly SemaphoreSlim _musicGate;
         private readonly List<SfxPlayback> _sfxPlaybacks;
+        private readonly CancellationTokenSource _shutdownSource;
 
         private IResourceHandle<AudioClip> _musicHandle;
 
@@ -28,6 +31,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
         private bool _masterMuted;
         private bool _musicMuted;
         private bool _sfxMuted;
+        private volatile bool _disposed;
 
         public UnityAudioBackend(
             UnityAudioHost host,
@@ -45,6 +49,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
             _musicGate = new SemaphoreSlim(1, 1);
             _sfxPlaybacks = new List<SfxPlayback>();
+            _shutdownSource = new CancellationTokenSource();
 
             _masterVolume = 1f;
             _musicVolume = 1f;
@@ -53,10 +58,24 @@ namespace UnityArchitect.Platforms.Unity.Audio
             _musicFadeFactor = 1f;
         }
 
-        public async Task PlayMusicAsync(
+        public Task PlayMusicAsync(
             string key,
             AudioPlayOptions options,
             CancellationToken cancellationToken = default)
+        {
+            return ExecuteWithShutdownAsync(
+                operationToken =>
+                    PlayMusicInternalAsync(
+                        key,
+                        options,
+                        operationToken),
+                cancellationToken);
+        }
+
+        private async Task PlayMusicInternalAsync(
+            string key,
+            AudioPlayOptions options,
+            CancellationToken cancellationToken)
         {
             ValidateKey(key);
 
@@ -124,18 +143,39 @@ namespace UnityArchitect.Platforms.Unity.Audio
                     0f,
                     1f,
                     options.FadeDuration,
-                    CancellationToken.None);
+                    cancellationToken);
             }
             finally
             {
-                newHandle?.Release();
+                IResourceHandle<AudioClip> cleanupHandle =
+                    newHandle;
+
+                if (cleanupHandle != null)
+                {
+                    await _dispatcher.InvokeAsync(
+                        cleanupHandle.Release,
+                        CancellationToken.None);
+                }
+
                 _musicGate.Release();
             }
         }
 
-        public async Task StopMusicAsync(
+        public Task StopMusicAsync(
             float fadeDuration,
             CancellationToken cancellationToken = default)
+        {
+            return ExecuteWithShutdownAsync(
+                operationToken =>
+                    StopMusicInternalAsync(
+                        fadeDuration,
+                        operationToken),
+                cancellationToken);
+        }
+
+        private async Task StopMusicInternalAsync(
+            float fadeDuration,
+            CancellationToken cancellationToken)
         {
             ValidateFadeDuration(fadeDuration);
 
@@ -154,10 +194,24 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
         }
 
-        public async Task PlaySfxAsync(
+        public Task PlaySfxAsync(
             string key,
             AudioPlayOptions options,
             CancellationToken cancellationToken = default)
+        {
+            return ExecuteWithShutdownAsync(
+                operationToken =>
+                    PlaySfxInternalAsync(
+                        key,
+                        options,
+                        operationToken),
+                cancellationToken);
+        }
+
+        private async Task PlaySfxInternalAsync(
+            string key,
+            AudioPlayOptions options,
+            CancellationToken cancellationToken)
         {
             ValidateKey(key);
 
@@ -247,6 +301,8 @@ namespace UnityArchitect.Platforms.Unity.Audio
         public float GetVolume(
             AudioChannel channel)
         {
+            ThrowIfDisposed();
+
             switch (channel)
             {
                 case AudioChannel.Master:
@@ -270,6 +326,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
             AudioChannel channel,
             float volume)
         {
+            ThrowIfDisposed();
             ValidateVolume(volume);
 
             switch (channel)
@@ -299,6 +356,8 @@ namespace UnityArchitect.Platforms.Unity.Audio
         public bool IsMuted(
             AudioChannel channel)
         {
+            ThrowIfDisposed();
+
             switch (channel)
             {
                 case AudioChannel.Master:
@@ -322,6 +381,8 @@ namespace UnityArchitect.Platforms.Unity.Audio
             AudioChannel channel,
             bool muted)
         {
+            ThrowIfDisposed();
+
             switch (channel)
             {
                 case AudioChannel.Master:
@@ -498,6 +559,21 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 ApplyAllVolumes);
         }
 
+        private async Task ExecuteWithShutdownAsync(
+            Func<CancellationToken, Task> operation,
+            CancellationToken cancellationToken)
+        {
+            ThrowIfDisposed();
+
+            using (CancellationTokenSource operationSource =
+                   CancellationTokenSource.CreateLinkedTokenSource(
+                       cancellationToken,
+                       _shutdownSource.Token))
+            {
+                await operation(operationSource.Token);
+            }
+        }
+
         private void ApplyAllVolumes()
         {
             ApplyMusicVolume();
@@ -584,7 +660,10 @@ namespace UnityArchitect.Platforms.Unity.Audio
         private static void ValidateVolume(
             float volume)
         {
-            if (volume < 0f || volume > 1f)
+            if (float.IsNaN(volume) ||
+                float.IsInfinity(volume) ||
+                volume < 0f ||
+                volume > 1f)
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(volume),
@@ -596,13 +675,75 @@ namespace UnityArchitect.Platforms.Unity.Audio
         private static void ValidateFadeDuration(
             float fadeDuration)
         {
-            if (fadeDuration < 0f)
+            if (float.IsNaN(fadeDuration) ||
+                float.IsInfinity(fadeDuration) ||
+                fadeDuration < 0f)
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(fadeDuration),
                     fadeDuration,
                     "Fade duration cannot be negative.");
             }
+        }
+
+        private void ThrowIfDisposed()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(
+                    nameof(UnityAudioBackend));
+            }
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            _shutdownSource.Cancel();
+
+            if (_dispatcher.IsMainThread)
+            {
+                CleanupAudioResources();
+                return;
+            }
+
+            _dispatcher.Post(
+                CleanupAudioResources);
+        }
+
+        private void CleanupAudioResources()
+        {
+            AudioSource musicSource =
+                _host.MusicSource;
+
+            musicSource.Stop();
+            musicSource.clip = null;
+
+            _musicHandle?.Release();
+            _musicHandle = null;
+
+            for (int index = _sfxPlaybacks.Count - 1;
+                 index >= 0;
+                 index--)
+            {
+                SfxPlayback playback =
+                    _sfxPlaybacks[index];
+
+                playback.Handle.Release();
+
+                if (playback.Source != null)
+                {
+                    playback.Source.Stop();
+                    _host.DestroySfxSource(
+                        playback.Source);
+                }
+            }
+
+            _sfxPlaybacks.Clear();
         }
 
         private sealed class SfxPlayback

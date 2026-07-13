@@ -1,20 +1,45 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
+using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.Resource
 {
     internal sealed class UnityResourceService :
         IUnityResourceService
     {
-        public async Task<GameObject> InstantiateAsync(
+        private readonly IMainThreadDispatcher _dispatcher;
+
+        public UnityResourceService(
+            IMainThreadDispatcher dispatcher)
+        {
+            _dispatcher = dispatcher
+                ?? throw new ArgumentNullException(nameof(dispatcher));
+        }
+
+        public Task<GameObject> InstantiateAsync(
             string key,
             Transform parent = null,
             bool instantiateInWorldSpace = false,
             CancellationToken cancellationToken = default)
+        {
+            return InstantiateInternalAsync(
+                    key,
+                    parent,
+                    instantiateInWorldSpace,
+                    cancellationToken)
+                .AsTask();
+        }
+
+        private async UniTask<GameObject> InstantiateInternalAsync(
+            string key,
+            Transform parent,
+            bool instantiateInWorldSpace,
+            CancellationToken cancellationToken)
         {
             if (string.IsNullOrWhiteSpace(key))
             {
@@ -25,6 +50,9 @@ namespace UnityArchitect.Platforms.Unity.Resource
 
             cancellationToken.ThrowIfCancellationRequested();
 
+            await UniTask.SwitchToMainThread(
+                cancellationToken);
+
             AsyncOperationHandle<GameObject> handle =
                 Addressables.InstantiateAsync(
                     key,
@@ -32,10 +60,11 @@ namespace UnityArchitect.Platforms.Unity.Resource
                     instantiateInWorldSpace,
                     true);
 
+            GameObject instance = null;
+
             try
             {
-                await AddressableOperationAwaiter.WaitAsync(
-                    handle);
+                await handle.ToUniTask();
 
                 if (handle.Status !=
                     AsyncOperationStatus.Succeeded)
@@ -45,7 +74,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
                         handle.OperationException);
                 }
 
-                GameObject instance = handle.Result;
+                instance = handle.Result;
 
                 if (instance == null)
                 {
@@ -53,19 +82,17 @@ namespace UnityArchitect.Platforms.Unity.Resource
                         $"Addressables returned a null instance for '{key}'.");
                 }
 
-                if (cancellationToken.IsCancellationRequested)
-                {
-                    Addressables.ReleaseInstance(instance);
-
-                    cancellationToken.ThrowIfCancellationRequested();
-                }
+                cancellationToken.ThrowIfCancellationRequested();
 
                 return instance;
             }
             catch
             {
-                if (handle.IsValid() &&
-                    handle.Status == AsyncOperationStatus.Failed)
+                if (instance != null)
+                {
+                    Addressables.ReleaseInstance(instance);
+                }
+                else if (handle.IsValid())
                 {
                     Addressables.Release(handle);
                 }
@@ -79,6 +106,14 @@ namespace UnityArchitect.Platforms.Unity.Resource
         {
             if (instance == null)
             {
+                return;
+            }
+
+            if (!_dispatcher.IsMainThread)
+            {
+                _dispatcher.Post(
+                    () => ReleaseInstance(instance));
+
                 return;
             }
 

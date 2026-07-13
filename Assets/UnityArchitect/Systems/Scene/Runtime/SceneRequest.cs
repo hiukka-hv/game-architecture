@@ -1,3 +1,5 @@
+using System;
+
 namespace UnityArchitect.Systems.Scene
 {
     public sealed class SceneRequest
@@ -13,6 +15,20 @@ namespace UnityArchitect.Systems.Scene
             bool activateOnLoad,
             bool setActiveScene)
         {
+            if (string.IsNullOrWhiteSpace(sceneId))
+            {
+                throw new ArgumentException(
+                    "Scene id cannot be null or whitespace.",
+                    nameof(sceneId));
+            }
+
+            if (setActiveScene && !activateOnLoad)
+            {
+                throw new ArgumentException(
+                    "A scene must be activated on load before it can become the active scene.",
+                    nameof(setActiveScene));
+            }
+
             SceneId = sceneId;
             ActivateOnLoad = activateOnLoad;
             SetActiveScene = setActiveScene;

@@ -8,6 +8,8 @@ using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Platforms.Unity.Save;
+using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Save;
 using UnityArchitect.Systems.Scene;
@@ -43,6 +45,10 @@ namespace Game.Bootstrap
         [Header("Settings")]
         [SerializeField]
         private GameSettingsDefaults settingsDefaults;
+
+        [Header("Save")]
+        [SerializeField]
+        private string saveDirectoryName = "Saves";
 
         public override void Install(
             ApplicationBuilder builder,
@@ -104,6 +110,20 @@ namespace Game.Bootstrap
             UnityApplicationContext context)
         {
             builder.Modules.Add(
+                new SceneModule(
+                    CreateSceneRegistry()));
+
+            builder.Modules.Add(
+                new UnitySceneModule());
+
+            builder.Modules.Add(
+                new SaveModule());
+
+            builder.Modules.Add(
+                new UnitySaveModule(
+                    saveDirectoryName));
+
+            builder.Modules.Add(
                 new UnityTransitionModule(
                     context,
                     transitionView,
@@ -123,6 +143,28 @@ namespace Game.Bootstrap
 
             builder.Modules.Add(
                 new GameFlowModule());
+        }
+
+        private SceneRegistry CreateSceneRegistry()
+        {
+            return new SceneRegistry()
+                .Add(
+                    new SceneDefinition(
+                        flowConfig.SplashSceneId,
+                        flowConfig.SplashSceneAsset))
+                .Add(
+                    new SceneDefinition(
+                        flowConfig.LoadingSceneId,
+                        flowConfig.LoadingSceneAsset))
+                .Add(
+                    new SceneDefinition(
+                        flowConfig.MenuSceneId,
+                        flowConfig.MenuSceneAsset))
+                .Add(
+                    new SceneDefinition(
+                        flowConfig.PersistentSceneId,
+                        flowConfig.PersistentSceneAsset,
+                        true));
         }
 
         private StartupTaskCollection CreateCoreStartupTasks(
@@ -211,6 +253,13 @@ namespace Game.Bootstrap
             loadingConfig.Validate();
             transitionConfig.Validate();
             settingsDefaults.Validate();
+
+            if (string.IsNullOrWhiteSpace(
+                    saveDirectoryName))
+            {
+                throw new InvalidOperationException(
+                    "Save directory name is not configured.");
+            }
         }
 
         private static void ValidateReference(

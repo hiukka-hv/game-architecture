@@ -12,13 +12,16 @@ namespace UnityArchitect.Platforms.Unity.Save
     {
         private const string DefaultDirectoryName = "Saves";
 
-        private static readonly IReadOnlyList<Type> EmptyDependencies =
-            Array.Empty<Type>();
+        private static readonly IReadOnlyList<Type> ModuleDependencies =
+            new[]
+            {
+                typeof(SaveModule)
+            };
 
         private readonly string _directoryName;
 
         public IReadOnlyList<Type> Dependencies =>
-            EmptyDependencies;
+            ModuleDependencies;
 
         public UnitySaveModule(
             string directoryName = DefaultDirectoryName)
@@ -41,12 +44,24 @@ namespace UnityArchitect.Platforms.Unity.Save
                     Application.persistentDataPath,
                     _directoryName);
 
+            services.AddSingleton<UnityJsonSaveSerializer>(
+                serviceProvider =>
+                    new UnityJsonSaveSerializer());
+
             services.AddSingleton<ISaveSerializer>(
-                new UnityJsonSaveSerializer());
+                serviceProvider =>
+                    serviceProvider
+                        .GetRequiredService<UnityJsonSaveSerializer>());
+
+            services.AddSingleton<UnityFileSaveStorage>(
+                serviceProvider =>
+                    new UnityFileSaveStorage(
+                        directoryPath));
 
             services.AddSingleton<ISaveStorage>(
-                new UnityFileSaveStorage(
-                    directoryPath));
+                serviceProvider =>
+                    serviceProvider
+                        .GetRequiredService<UnityFileSaveStorage>());
         }
 
         private static void ValidateDirectoryName(

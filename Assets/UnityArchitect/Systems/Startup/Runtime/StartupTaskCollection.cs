@@ -33,7 +33,7 @@ namespace UnityArchitect.Systems.Startup
             if (_tasks.Contains(task))
             {
                 throw new InvalidOperationException(
-                    $"Startup task '{task.GetType().FullName}' " +
+                    $"Startup task instance '{task.GetType().FullName}' " +
                     "is already registered.");
             }
 

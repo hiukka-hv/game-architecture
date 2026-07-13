@@ -4,18 +4,23 @@ using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Platforms.Unity.Threading;
+using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.Lifecycle
 {
     public sealed class UnityLifecycleModule : IModule
     {
-        private static readonly IReadOnlyList<Type> EmptyDependencies =
-            Array.Empty<Type>();
+        private static readonly IReadOnlyList<Type> ModuleDependencies =
+            new[]
+            {
+                typeof(UnityMainThreadModule)
+            };
 
         private readonly UnityApplicationContext _context;
 
         public IReadOnlyList<Type> Dependencies =>
-            EmptyDependencies;
+            ModuleDependencies;
 
         public UnityLifecycleModule(
             UnityApplicationContext context)
@@ -30,6 +35,28 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             if (services == null)
             {
                 throw new ArgumentNullException(nameof(services));
+            }
+
+            services.AddSingleton<UnityLifecycle>(
+                CreateLifecycle);
+
+            services.AddSingleton<IUnityLifecycle>(
+                serviceProvider =>
+                    serviceProvider
+                        .GetRequiredService<UnityLifecycle>());
+        }
+
+        private UnityLifecycle CreateLifecycle(
+            IServiceProvider serviceProvider)
+        {
+            IMainThreadDispatcher dispatcher =
+                serviceProvider
+                    .GetRequiredService<IMainThreadDispatcher>();
+
+            if (!dispatcher.IsMainThread)
+            {
+                throw new InvalidOperationException(
+                    "Unity lifecycle must be created on the Unity main thread.");
             }
 
             UnityLifecycleDriver existingDriver =
@@ -50,8 +77,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
 
             driver.Initialize(lifecycle);
 
-            services.AddSingleton<IUnityLifecycle>(
-                lifecycle);
+            return lifecycle;
         }
     }
 }

@@ -15,13 +15,16 @@ namespace Game.Splash
         private readonly SemaphoreSlim _gate =
             new SemaphoreSlim(1, 1);
 
+        private readonly CancellationTokenSource _shutdownSource =
+            new CancellationTokenSource();
+
         private ISplashPresentation _presentation;
 
         private UniTaskCompletionSource<ISplashPresentation>
             _presentationSource =
                 CreatePresentationSource();
 
-        private bool _disposed;
+        private volatile bool _disposed;
 
         public void Attach(
             ISplashPresentation presentation)
@@ -35,6 +38,8 @@ namespace Game.Splash
 
             lock (_stateLock)
             {
+                ThrowIfDisposed();
+
                 if (_presentation != null &&
                     !ReferenceEquals(_presentation, presentation))
                 {
@@ -74,9 +79,9 @@ namespace Game.Splash
             CancellationToken cancellationToken = default)
         {
             return ExecuteAsync(
-                presentation =>
+                (presentation, operationToken) =>
                     presentation.PlayEnterAsync(
-                        cancellationToken),
+                        operationToken),
                 cancellationToken);
         }
 
@@ -84,33 +89,46 @@ namespace Game.Splash
             CancellationToken cancellationToken = default)
         {
             return ExecuteAsync(
-                presentation =>
+                (presentation, operationToken) =>
                     presentation.PlayExitAsync(
-                        cancellationToken),
+                        operationToken),
                 cancellationToken);
         }
 
         private async UniTask ExecuteAsync(
-            Func<ISplashPresentation, UniTask> action,
+            Func<ISplashPresentation, CancellationToken, UniTask> action,
             CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
 
-            await _gate
-                .WaitAsync(cancellationToken)
-                .AsUniTask();
-
-            try
+            using (CancellationTokenSource operationSource =
+                   CancellationTokenSource.CreateLinkedTokenSource(
+                       cancellationToken,
+                       _shutdownSource.Token))
             {
-                ISplashPresentation presentation =
-                    await WaitForPresentationAsync(
-                        cancellationToken);
+                CancellationToken operationToken =
+                    operationSource.Token;
 
-                await action(presentation);
-            }
-            finally
-            {
-                _gate.Release();
+                await _gate
+                    .WaitAsync(operationToken)
+                    .AsUniTask();
+
+                try
+                {
+                    ThrowIfDisposed();
+
+                    ISplashPresentation presentation =
+                        await WaitForPresentationAsync(
+                            operationToken);
+
+                    await action(
+                        presentation,
+                        operationToken);
+                }
+                finally
+                {
+                    _gate.Release();
+                }
             }
         }
 
@@ -150,13 +168,17 @@ namespace Game.Splash
 
         public void Dispose()
         {
-            if (_disposed)
+            lock (_stateLock)
             {
-                return;
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
             }
 
-            _disposed = true;
-            _gate.Dispose();
+            _shutdownSource.Cancel();
         }
     }
 }

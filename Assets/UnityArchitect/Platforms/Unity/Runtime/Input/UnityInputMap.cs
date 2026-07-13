@@ -6,28 +6,45 @@ using UnityArchitect.Systems.Input;
 namespace UnityArchitect.Platforms.Unity.Input
 {
     internal sealed class UnityInputMap :
-        IInputMap
+        IInputMap,
+        IDisposable
     {
         private readonly InputActionMap _map;
+        private readonly string _id;
         private readonly IReadOnlyList<IInputAction> _actions;
         private readonly Dictionary<string, UnityInputAction> _actionLookup;
         private readonly Dictionary<string, ValueActionRegistration>
             _valueActionLookup;
+        private bool _disposed;
 
         public string Id =>
-            _map.name;
+            _id;
 
-        public bool IsEnabled =>
-            _map.enabled;
+        public bool IsEnabled
+        {
+            get
+            {
+                ThrowIfDisposed();
+                return _map.enabled;
+            }
+        }
 
-        public IReadOnlyList<IInputAction> Actions =>
-            _actions;
+        public IReadOnlyList<IInputAction> Actions
+        {
+            get
+            {
+                ThrowIfDisposed();
+                return _actions;
+            }
+        }
 
         public UnityInputMap(
             InputActionMap map)
         {
             _map = map
                 ?? throw new ArgumentNullException(nameof(map));
+
+            _id = map.name;
 
             _actionLookup =
                 new Dictionary<string, UnityInputAction>(
@@ -53,17 +70,21 @@ namespace UnityArchitect.Platforms.Unity.Input
 
         public void Enable()
         {
+            ThrowIfDisposed();
             _map.Enable();
         }
 
         public void Disable()
         {
+            ThrowIfDisposed();
             _map.Disable();
         }
 
         public bool ContainsAction(
             string actionId)
         {
+            ThrowIfDisposed();
+
             if (string.IsNullOrWhiteSpace(actionId))
             {
                 return false;
@@ -75,12 +96,15 @@ namespace UnityArchitect.Platforms.Unity.Input
         public IInputAction GetAction(
             string actionId)
         {
+            ThrowIfDisposed();
             return GetRequiredAction(actionId);
         }
 
         public IInputValueAction<TValue> GetValueAction<TValue>(
             string actionId)
         {
+            ThrowIfDisposed();
+
             UnityInputAction action =
                 GetRequiredAction(actionId);
 
@@ -112,6 +136,68 @@ namespace UnityArchitect.Platforms.Unity.Input
                     valueAction));
 
             return valueAction;
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            Exception disposeException = null;
+
+            try
+            {
+                _map.Disable();
+            }
+            catch (Exception exception)
+            {
+                disposeException = exception;
+            }
+
+            foreach (ValueActionRegistration registration in
+                     _valueActionLookup.Values)
+            {
+                try
+                {
+                    (registration.Action as IDisposable)?.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    disposeException = disposeException == null
+                        ? exception
+                        : new AggregateException(
+                            disposeException,
+                            exception);
+                }
+            }
+
+            foreach (UnityInputAction action in
+                     _actionLookup.Values)
+            {
+                try
+                {
+                    action.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    disposeException = disposeException == null
+                        ? exception
+                        : new AggregateException(
+                            disposeException,
+                            exception);
+                }
+            }
+
+            _valueActionLookup.Clear();
+            _actionLookup.Clear();
+            _disposed = true;
+
+            if (disposeException != null)
+            {
+                throw disposeException;
+            }
         }
 
         private void AddAction(
@@ -172,6 +258,15 @@ namespace UnityArchitect.Platforms.Unity.Input
                 throw new ArgumentException(
                     "Input action id cannot be null or whitespace.",
                     nameof(actionId));
+            }
+        }
+
+        private void ThrowIfDisposed()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(
+                    nameof(UnityInputMap));
             }
         }
 

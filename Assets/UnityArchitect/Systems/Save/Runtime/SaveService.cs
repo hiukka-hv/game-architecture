@@ -66,6 +66,8 @@ namespace UnityArchitect.Systems.Save
                     key,
                     cancellationToken);
 
+            cancellationToken.ThrowIfCancellationRequested();
+
             return Deserialize<TValue>(
                 key,
                 data);
@@ -86,6 +88,8 @@ namespace UnityArchitect.Systems.Save
             {
                 return SaveLoadResult<TValue>.Failed();
             }
+
+            cancellationToken.ThrowIfCancellationRequested();
 
             TValue value =
                 Deserialize<TValue>(
@@ -141,8 +145,17 @@ namespace UnityArchitect.Systems.Save
                     $"Save '{key}' contains no data.");
             }
 
-            return _serializer.Deserialize<TValue>(
-                data);
+            TValue value =
+                _serializer.Deserialize<TValue>(
+                    data);
+
+            if (ReferenceEquals(value, null))
+            {
+                throw new InvalidOperationException(
+                    $"Serializer returned null while loading '{key}'.");
+            }
+
+            return value;
         }
 
         private static void ValidateKey(

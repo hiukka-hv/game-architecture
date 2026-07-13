@@ -4,6 +4,8 @@ namespace Game.Settings
 {
     public sealed class GameSettings
     {
+        private const float VolumeComparisonTolerance = 0.000001f;
+
         private readonly GameSettingsDefaults _defaults;
 
         public float MasterVolume { get; private set; }
@@ -23,6 +25,8 @@ namespace Game.Settings
         {
             _defaults = defaults
                 ?? throw new ArgumentNullException(nameof(defaults));
+
+            _defaults.Validate();
 
             ApplyDefaults();
         }
@@ -60,16 +64,19 @@ namespace Game.Settings
             }
 
             MasterVolume =
-                NormalizeVolume(
-                    data.MasterVolume);
+                NormalizeLoadedVolume(
+                    data.MasterVolume,
+                    _defaults.MasterVolume);
 
             MusicVolume =
-                NormalizeVolume(
-                    data.MusicVolume);
+                NormalizeLoadedVolume(
+                    data.MusicVolume,
+                    _defaults.MusicVolume);
 
             SoundVolume =
-                NormalizeVolume(
-                    data.SoundVolume);
+                NormalizeLoadedVolume(
+                    data.SoundVolume,
+                    _defaults.SoundVolume);
 
             VibrationEnabled =
                 data.VibrationEnabled;
@@ -200,6 +207,15 @@ namespace Game.Settings
         private static float NormalizeVolume(
             float value)
         {
+            if (float.IsNaN(value) ||
+                float.IsInfinity(value))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(value),
+                    value,
+                    "Volume must be a finite value.");
+            }
+
             if (value < 0f)
             {
                 return 0f;
@@ -213,13 +229,23 @@ namespace Game.Settings
             return value;
         }
 
+        private static float NormalizeLoadedVolume(
+            float value,
+            float fallback)
+        {
+            return float.IsNaN(value) ||
+                   float.IsInfinity(value)
+                ? NormalizeVolume(fallback)
+                : NormalizeVolume(value);
+        }
+
         private static bool ApproximatelyEqual(
             float left,
             float right)
         {
             return Math.Abs(
                        left - right) <=
-                   float.Epsilon;
+                   VolumeComparisonTolerance;
         }
 
         private static string ValidateLanguageCode(
@@ -233,7 +259,7 @@ namespace Game.Settings
                     nameof(languageCode));
             }
 
-            return languageCode;
+            return languageCode.Trim();
         }
     }
 }
