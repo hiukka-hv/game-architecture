@@ -13,14 +13,14 @@ namespace Game.Bootstrap
         GameFeatureInstaller
     {
         [SerializeField]
-        private string saveDirectoryName = "Saves";
+        private SaveConfig saveConfig;
 
         protected override void ValidateFeature()
         {
-            if (string.IsNullOrWhiteSpace(saveDirectoryName))
+            if (saveConfig == null)
             {
                 throw new InvalidOperationException(
-                    "Save directory name is not configured.");
+                    "Save config is not assigned.");
             }
         }
 
@@ -30,7 +30,7 @@ namespace Game.Bootstrap
         {
             builder.Modules.Add(new SaveModule());
             builder.Modules.Add(
-                new UnitySaveModule(saveDirectoryName));
+                new UnitySaveModule(saveConfig));
         }
     }
 }
