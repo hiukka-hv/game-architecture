@@ -65,7 +65,8 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             try
             {
-                await loadHandle.ToUniTask();
+                await loadHandle.ToUniTask(
+                    cancellationToken: cancellationToken);
 
                 if (loadHandle.Status !=
                     AsyncOperationStatus.Succeeded)

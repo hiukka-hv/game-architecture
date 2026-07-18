@@ -19,10 +19,14 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
         private UnitySceneServiceScope _serviceScope;
         private bool _initialized;
+        private bool _entered;
         private bool _disposed;
 
         public bool IsInitialized =>
             _initialized;
+
+        public bool IsEntered =>
+            _entered;
 
         public async UniTask InitializeAsync(
             IServiceProvider serviceProvider,
@@ -86,6 +90,98 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
         }
 
+        public UniTask EnterAsync(
+            CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (!_initialized)
+            {
+                throw new InvalidOperationException(
+                    $"Scene root '{name}' must be initialized before entering.");
+            }
+
+            if (_entered)
+            {
+                return UniTask.CompletedTask;
+            }
+
+            int enteredViewCount = 0;
+
+            try
+            {
+                for (int index = 0;
+                     index < viewRoots.Length;
+                     index++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    viewRoots[index].Enter();
+                    enteredViewCount++;
+                }
+
+                _entered = true;
+                return UniTask.CompletedTask;
+            }
+            catch
+            {
+                for (int index = enteredViewCount - 1;
+                     index >= 0;
+                     index--)
+                {
+                    try
+                    {
+                        viewRoots[index].Exit();
+                    }
+                    catch
+                    {
+                    }
+                }
+
+                throw;
+            }
+        }
+
+        public UniTask ExitAsync(
+            CancellationToken cancellationToken = default)
+        {
+            if (_disposed || !_entered)
+            {
+                return UniTask.CompletedTask;
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            List<Exception> exceptions = null;
+
+            for (int index = viewRoots.Length - 1;
+                 index >= 0;
+                 index--)
+            {
+                try
+                {
+                    viewRoots[index].Exit();
+                }
+                catch (Exception exception)
+                {
+                    AddException(
+                        ref exceptions,
+                        exception);
+                }
+            }
+
+            _entered = false;
+
+            if (exceptions != null)
+            {
+                throw new AggregateException(
+                    $"One or more views in scene root '{name}' failed while exiting.",
+                    exceptions);
+            }
+
+            return UniTask.CompletedTask;
+        }
+
         public async UniTask ShutdownAsync(
             CancellationToken cancellationToken = default)
         {
@@ -97,6 +193,17 @@ namespace UnityArchitect.Platforms.Unity.Scene
             cancellationToken.ThrowIfCancellationRequested();
 
             List<Exception> exceptions = null;
+
+            try
+            {
+                await ExitAsync(cancellationToken);
+            }
+            catch (Exception exception)
+            {
+                AddException(
+                    ref exceptions,
+                    exception);
+            }
 
             for (int index = viewRoots.Length - 1;
                  index >= 0;
@@ -137,6 +244,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
 
             _initialized = false;
+            _entered = false;
             _disposed = true;
 
             if (exceptions != null)

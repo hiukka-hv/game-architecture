@@ -9,9 +9,15 @@ namespace Game.Splash
     public sealed class SplashConfig :
         ScriptableObject
     {
+        [SerializeField]
+        private bool enabled = true;
+
         [Min(0f)]
         [SerializeField]
         private float minimumDisplayDuration;
+
+        public bool Enabled =>
+            enabled;
 
         public float MinimumDisplayDuration =>
             minimumDisplayDuration;

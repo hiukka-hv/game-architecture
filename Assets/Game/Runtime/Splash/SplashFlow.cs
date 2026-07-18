@@ -179,6 +179,7 @@ namespace Game.Splash
             }
 
             _shutdownSource.Cancel();
+            _shutdownSource.Dispose();
         }
     }
 }

@@ -14,6 +14,9 @@ namespace UnityArchitect.Systems.Scene
         bool IsInitialized(
             string sceneId);
 
+        bool IsEntered(
+            string sceneId);
+
         Task LoadAsync(
             SceneRequest request,
             CancellationToken cancellationToken = default);

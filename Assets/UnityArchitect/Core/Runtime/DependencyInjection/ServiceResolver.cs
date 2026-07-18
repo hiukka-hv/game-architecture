@@ -136,9 +136,9 @@ namespace UnityArchitect.Core.DependencyInjection
                     _singletons.Add(
                         descriptor,
                         instance);
-
-                    TrackOwnedDisposable(instance);
                 }
+
+                TrackOwnedDisposable(instance);
 
                 return instance;
             }

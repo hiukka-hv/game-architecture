@@ -13,71 +13,7 @@ MonoBehaviour:
   m_Name: SceneCatalog
   m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.SceneCatalog
   scenes:
-  - {fileID: 11400001}
-  - {fileID: 11400002}
-  - {fileID: 11400003}
-  - {fileID: 11400004}
---- !u!114 &11400001
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d7222222222242228222222222222222, type: 3}
-  m_Name: SplashScene
-  m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.GameFlow.Scene.GameScene
-  id: splash
-  address: Scenes/Splash
-  persistent: 0
-  loadAtStartup: 0
---- !u!114 &11400002
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d7222222222242228222222222222222, type: 3}
-  m_Name: LoadingScene
-  m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.GameFlow.Scene.GameScene
-  id: loading
-  address: Scenes/Loading
-  persistent: 0
-  loadAtStartup: 0
---- !u!114 &11400003
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d7222222222242228222222222222222, type: 3}
-  m_Name: MenuScene
-  m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.GameFlow.Scene.GameScene
-  id: menu
-  address: Scenes/Menu
-  persistent: 0
-  loadAtStartup: 0
---- !u!114 &11400004
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d7222222222242228222222222222222, type: 3}
-  m_Name: PersistentScene
-  m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.GameFlow.Scene.GameScene
-  id: persistent
-  address: Scenes/Persistent
-  persistent: 1
-  loadAtStartup: 1
+  - {fileID: 11400000, guid: 3c237b4f81f6cd14d8a330b09ea45ef7, type: 2}
+  - {fileID: 11400000, guid: c3520becd9fbb004591d8334325c84fa, type: 2}
+  - {fileID: 11400000, guid: 9b9e29055611fd8418c5d07b12a60818, type: 2}
+  - {fileID: 11400000, guid: 0b26fca420137994bab35061347169d1, type: 2}

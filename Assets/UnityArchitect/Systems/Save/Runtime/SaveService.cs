@@ -86,15 +86,28 @@ namespace UnityArchitect.Systems.Save
 
             if (data == null)
             {
-                return SaveLoadResult<TValue>.Failed();
+                return SaveLoadResult<TValue>.NotFound();
             }
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            TValue value =
-                Deserialize<TValue>(
-                    key,
-                    data);
+            TValue value;
+
+            try
+            {
+                value =
+                    Deserialize<TValue>(
+                        key,
+                        data);
+            }
+            catch (InvalidOperationException)
+            {
+                return SaveLoadResult<TValue>.Corrupted();
+            }
+            catch (ArgumentException)
+            {
+                return SaveLoadResult<TValue>.Corrupted();
+            }
 
             return SaveLoadResult<TValue>.Succeeded(
                 value);

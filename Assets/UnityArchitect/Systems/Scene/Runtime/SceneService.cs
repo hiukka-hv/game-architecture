@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using UnityArchitect.Core.Application;
 
 namespace UnityArchitect.Systems.Scene
 {
     internal sealed class SceneService :
         ISceneService,
+        IApplicationShutdownHandler,
         IDisposable
     {
         private readonly SceneRegistry _registry;
@@ -14,12 +16,15 @@ namespace UnityArchitect.Systems.Scene
 
         private readonly Dictionary<string, ISceneOperation>
             _operations;
+        private readonly List<string> _loadOrder;
 
         private readonly SemaphoreSlim _gate;
         private readonly CancellationTokenSource _shutdownSource;
         private readonly object _stateLock;
 
         private volatile bool _disposed;
+        private Task _shutdownTask;
+        private string _activeSceneId;
 
         public SceneService(
             SceneRegistry registry,
@@ -36,6 +41,8 @@ namespace UnityArchitect.Systems.Scene
             _operations =
                 new Dictionary<string, ISceneOperation>(
                     StringComparer.Ordinal);
+
+            _loadOrder = new List<string>();
 
             _gate =
                 new SemaphoreSlim(1, 1);
@@ -86,6 +93,21 @@ namespace UnityArchitect.Systems.Scene
                            sceneId,
                            out ISceneOperation operation) &&
                        operation.IsInitialized;
+            }
+        }
+
+        public bool IsEntered(
+            string sceneId)
+        {
+            ThrowIfDisposed();
+            ValidateSceneId(sceneId);
+
+            lock (_stateLock)
+            {
+                return _operations.TryGetValue(
+                           sceneId,
+                           out ISceneOperation operation) &&
+                       operation.IsEntered;
             }
         }
 
@@ -151,6 +173,8 @@ namespace UnityArchitect.Systems.Scene
                         _operations.Add(
                             request.SceneId,
                             operation);
+
+                        _loadOrder.Add(request.SceneId);
                     }
 
                     cleanupOperationOnFailure = true;
@@ -243,7 +267,9 @@ namespace UnityArchitect.Systems.Scene
                     ValidateReadyForActiveScene(
                         operation);
 
-                    await operation.SetAsActiveSceneAsync(
+                    await SetActiveOperationAsync(
+                        sceneId,
+                        operation,
                         operationToken);
                 }
                 finally
@@ -333,6 +359,16 @@ namespace UnityArchitect.Systems.Scene
                     {
                         _operations.Remove(
                             sceneId);
+
+                        _loadOrder.Remove(sceneId);
+
+                        if (string.Equals(
+                                _activeSceneId,
+                                sceneId,
+                                StringComparison.Ordinal))
+                        {
+                            _activeSceneId = null;
+                        }
                     }
                 }
                 finally
@@ -342,7 +378,7 @@ namespace UnityArchitect.Systems.Scene
             }
         }
 
-        private static async Task PrepareOperationAsync(
+        private async Task PrepareOperationAsync(
             ISceneOperation operation,
             bool setAsActiveScene,
             CancellationToken cancellationToken)
@@ -358,8 +394,86 @@ namespace UnityArchitect.Systems.Scene
 
             if (setAsActiveScene)
             {
+                await SetActiveOperationAsync(
+                    operation.SceneId,
+                    operation,
+                    cancellationToken);
+            }
+        }
+
+        private async Task SetActiveOperationAsync(
+            string sceneId,
+            ISceneOperation operation,
+            CancellationToken cancellationToken)
+        {
+            ISceneOperation previousOperation = null;
+            string previousSceneId = null;
+
+            lock (_stateLock)
+            {
+                if (!string.IsNullOrEmpty(_activeSceneId) &&
+                    !string.Equals(
+                        _activeSceneId,
+                        sceneId,
+                        StringComparison.Ordinal) &&
+                    _operations.TryGetValue(
+                        _activeSceneId,
+                        out ISceneOperation activeOperation))
+                {
+                    previousSceneId = _activeSceneId;
+                    previousOperation = activeOperation;
+                }
+            }
+
+            if (previousOperation != null)
+            {
+                await previousOperation.ExitAsync(
+                    cancellationToken);
+            }
+
+            try
+            {
                 await operation.SetAsActiveSceneAsync(
                     cancellationToken);
+
+                await operation.EnterAsync(
+                    cancellationToken);
+
+                lock (_stateLock)
+                {
+                    _activeSceneId = sceneId;
+                }
+            }
+            catch (Exception activationException)
+            {
+                if (previousOperation == null)
+                {
+                    throw;
+                }
+
+                try
+                {
+                    await previousOperation.SetAsActiveSceneAsync(
+                        CancellationToken.None);
+
+                    await previousOperation.EnterAsync(
+                        CancellationToken.None);
+
+                    lock (_stateLock)
+                    {
+                        _activeSceneId = previousSceneId;
+                    }
+                }
+                catch (Exception rollbackException)
+                {
+                    throw new AggregateException(
+                        $"Scene '{sceneId}' failed to enter and active scene " +
+                        $"'{previousSceneId}' failed to recover.",
+                        activationException,
+                        rollbackException);
+                }
+
+                throw;
             }
         }
 
@@ -415,6 +529,8 @@ namespace UnityArchitect.Systems.Scene
                 {
                     _operations.Remove(
                         sceneId);
+
+                    _loadOrder.Remove(sceneId);
                 }
             }
             catch
@@ -479,6 +595,114 @@ namespace UnityArchitect.Systems.Scene
                 _shutdownSource.Token);
         }
 
+        public Task ShutdownAsync(
+            CancellationToken cancellationToken = default)
+        {
+            lock (_stateLock)
+            {
+                if (_shutdownTask == null)
+                {
+                    _shutdownTask =
+                        ShutdownOperationsAsync(cancellationToken);
+                }
+
+                return _shutdownTask;
+            }
+        }
+
+        private async Task ShutdownOperationsAsync(
+            CancellationToken cancellationToken)
+        {
+            _shutdownSource.Cancel();
+
+            await _gate.WaitAsync(cancellationToken);
+
+            try
+            {
+                List<KeyValuePair<string, ISceneOperation>> operations;
+
+                lock (_stateLock)
+                {
+                    operations =
+                        new List<KeyValuePair<string, ISceneOperation>>(
+                            _loadOrder.Count);
+
+                    for (int index = 0;
+                         index < _loadOrder.Count;
+                         index++)
+                    {
+                        string sceneId = _loadOrder[index];
+
+                        if (_operations.TryGetValue(
+                                sceneId,
+                                out ISceneOperation operation))
+                        {
+                            operations.Add(
+                                new KeyValuePair<string, ISceneOperation>(
+                                    sceneId,
+                                    operation));
+                        }
+                    }
+                }
+
+                List<Exception> exceptions = null;
+
+                for (int index = operations.Count - 1;
+                     index >= 0;
+                     index--)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    KeyValuePair<string, ISceneOperation> entry =
+                        operations[index];
+
+                    try
+                    {
+                        await entry.Value.UnloadAsync(
+                            cancellationToken);
+
+                        lock (_stateLock)
+                        {
+                            _operations.Remove(entry.Key);
+                            _loadOrder.Remove(entry.Key);
+
+                            if (string.Equals(
+                                    _activeSceneId,
+                                    entry.Key,
+                                    StringComparison.Ordinal))
+                            {
+                                _activeSceneId = null;
+                            }
+                        }
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw;
+                    }
+                    catch (Exception exception)
+                    {
+                        if (exceptions == null)
+                        {
+                            exceptions = new List<Exception>();
+                        }
+
+                        exceptions.Add(exception);
+                    }
+                }
+
+                if (exceptions != null)
+                {
+                    throw new AggregateException(
+                        "One or more scenes failed to unload during application shutdown.",
+                        exceptions);
+                }
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
         private static void ValidateSceneId(
             string sceneId)
         {
@@ -509,6 +733,15 @@ namespace UnityArchitect.Systems.Scene
 
             _disposed = true;
             _shutdownSource.Cancel();
+            _shutdownSource.Dispose();
+            _gate.Dispose();
+
+            lock (_stateLock)
+            {
+                _operations.Clear();
+                _loadOrder.Clear();
+                _activeSceneId = null;
+            }
         }
     }
 }

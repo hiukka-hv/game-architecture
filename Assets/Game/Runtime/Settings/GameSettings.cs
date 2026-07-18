@@ -86,7 +86,8 @@ namespace Game.Settings
                     data.LanguageCode)
                     ? ValidateLanguageCode(
                         _defaults.LanguageCode)
-                    : data.LanguageCode;
+                    : ValidateLanguageCode(
+                        data.LanguageCode);
 
             Changed?.Invoke();
         }

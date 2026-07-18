@@ -704,6 +704,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
             _disposed = true;
             _shutdownSource.Cancel();
+            _shutdownSource.Dispose();
 
             if (_dispatcher.IsMainThread)
             {

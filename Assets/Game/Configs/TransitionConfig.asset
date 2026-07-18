@@ -12,6 +12,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 95e00f4f355e52947a6f951c397a5343, type: 3}
   m_Name: TransitionConfig
   m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.Platforms.Unity.Transition.TransitionConfig
-  startCovered: 0
+  startCovered: 1
   coverDuration: 0.25
   revealDuration: 0.35

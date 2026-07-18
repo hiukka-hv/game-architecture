@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 
@@ -33,7 +34,14 @@ namespace UnityArchitect.Systems.Scene
             _registry.Seal();
 
             services.AddSingleton(_registry);
-            services.AddSingleton<ISceneService, SceneService>();
+            services.AddSingleton<SceneService>();
+            services.AddSingleton<ISceneService>(
+                serviceProvider =>
+                    serviceProvider.GetRequiredService<SceneService>());
+            services.AddSingletonToCollection<
+                IApplicationShutdownHandler>(
+                    serviceProvider =>
+                        serviceProvider.GetRequiredService<SceneService>());
         }
     }
 }

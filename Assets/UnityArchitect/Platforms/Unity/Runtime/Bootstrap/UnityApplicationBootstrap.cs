@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityArchitect.Core.Application;
@@ -84,22 +85,33 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
         {
             SceneManager.sceneLoaded -= OnSceneLoaded;
 
+            IApplication application = Application;
+            Application = null;
+
+            if (_instance == this)
+            {
+                _instance = null;
+            }
+
+            if (application != null)
+            {
+                ShutdownApplicationAsync(application)
+                    .Forget(Debug.LogException);
+            }
+        }
+
+        private static async UniTask ShutdownApplicationAsync(
+            IApplication application)
+        {
             try
             {
-                Application?.Dispose();
-            }
-            catch (Exception exception)
-            {
-                Debug.LogException(exception);
+                await application
+                    .ShutdownAsync()
+                    .AsUniTask();
             }
             finally
             {
-                Application = null;
-
-                if (_instance == this)
-                {
-                    _instance = null;
-                }
+                application.Dispose();
             }
         }
 

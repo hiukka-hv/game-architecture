@@ -31,12 +31,6 @@ namespace UnityArchitect.Platforms.Unity.Transition
         internal void Initialize(
             bool startCovered)
         {
-            if (_initialized)
-            {
-                throw new InvalidOperationException(
-                    "Unity transition view has already been initialized.");
-            }
-
             if (canvasGroup == null)
             {
                 throw new InvalidOperationException(

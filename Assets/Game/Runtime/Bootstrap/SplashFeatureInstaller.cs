@@ -26,7 +26,10 @@ namespace Game.Bootstrap
         {
             builder.Services.AddSingleton(splashConfig);
 
-            builder.Modules.Add(new SplashFlowModule());
+            if (splashConfig.Enabled)
+            {
+                builder.Modules.Add(new SplashFlowModule());
+            }
         }
     }
 }

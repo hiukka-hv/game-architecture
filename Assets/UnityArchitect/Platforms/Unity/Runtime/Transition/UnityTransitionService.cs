@@ -256,6 +256,7 @@ namespace UnityArchitect.Platforms.Unity.Transition
 
             _disposed = true;
             _shutdownSource.Cancel();
+            _shutdownSource.Dispose();
         }
     }
 }

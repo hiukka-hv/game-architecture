@@ -26,6 +26,14 @@ namespace Game.Bootstrap
         {
             builder.Services.AddSingleton(pipelineConfig);
 
+            builder.Services.AddSingletonToCollection<
+                IGameFlowFailureHandler>(
+                serviceProvider =>
+                    new UnityBootFailureHandler(
+                        context,
+                        serviceProvider.GetRequiredService<
+                            UnityArchitect.Platforms.Unity.Transition.ITransitionService>()));
+
             builder.Modules.Add(
                 new GameFlowModule());
         }

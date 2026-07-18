@@ -11,10 +11,18 @@ namespace UnityArchitect.Systems.Scene
 
         bool IsInitialized { get; }
 
+        bool IsEntered { get; }
+
         Task ActivateContentAsync(
             CancellationToken cancellationToken = default);
 
         Task SetAsActiveSceneAsync(
+            CancellationToken cancellationToken = default);
+
+        Task EnterAsync(
+            CancellationToken cancellationToken = default);
+
+        Task ExitAsync(
             CancellationToken cancellationToken = default);
 
         Task UnloadAsync(

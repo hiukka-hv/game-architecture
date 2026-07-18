@@ -18,13 +18,9 @@ namespace UnityArchitect.GameFlow.Scene
         [SerializeField]
         private bool persistent;
 
-        [SerializeField]
-        private bool loadAtStartup;
-
         public string Id => id;
         public string Address => address;
         public bool Persistent => persistent;
-        public bool LoadAtStartup => loadAtStartup;
 
         public SceneDefinition CreateDefinition()
         {
@@ -41,12 +37,6 @@ namespace UnityArchitect.GameFlow.Scene
             ValidateValue(id, nameof(id));
             ValidateValue(address, nameof(address));
 
-            if (loadAtStartup && !persistent)
-            {
-                throw new InvalidOperationException(
-                    $"Scene '{name}' is loaded at startup, so it must be " +
-                    "marked persistent.");
-            }
         }
 
         private static void ValidateValue(

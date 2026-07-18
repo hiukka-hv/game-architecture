@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
@@ -36,6 +37,26 @@ namespace Game.Bootstrap
                     context,
                     transitionView,
                     transitionConfig));
+
+            builder.Services.AddSingletonToCollection<
+                IApplicationCompositionValidator,
+                TransitionCompositionValidator>();
+        }
+    }
+
+    internal sealed class TransitionCompositionValidator :
+        IApplicationCompositionValidator
+    {
+        public TransitionCompositionValidator(
+            ITransitionService transitionService)
+        {
+            _ = transitionService
+                ?? throw new ArgumentNullException(
+                    nameof(transitionService));
+        }
+
+        public void Validate()
+        {
         }
     }
 }

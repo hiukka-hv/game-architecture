@@ -20,6 +20,9 @@ namespace UnityArchitect.GameFlow
         private GameFlowExecutionMode executionMode;
 
         [SerializeField]
+        private GameFlowCondition condition;
+
+        [SerializeField]
         private GameFlowPhaseScope scope;
 
         [SerializeField]
@@ -28,6 +31,7 @@ namespace UnityArchitect.GameFlow
 
         public string Name => name;
         public GameFlowExecutionMode ExecutionMode => executionMode;
+        public GameFlowCondition Condition => condition;
         public GameFlowPhaseScope Scope => scope;
         public IReadOnlyList<GameFlowStep> Steps => steps;
 
@@ -55,6 +59,7 @@ namespace UnityArchitect.GameFlow
                     $"Game flow phase '{name}' must contain at least one step.");
             }
 
+            condition?.Validate();
             scope?.Validate();
 
             HashSet<GameFlowStep> uniqueParallelSteps =
@@ -83,7 +88,7 @@ namespace UnityArchitect.GameFlow
                         $"'{step.name}' more than once.");
                 }
 
-                step.Validate();
+                step.ValidateForPipeline();
             }
         }
     }

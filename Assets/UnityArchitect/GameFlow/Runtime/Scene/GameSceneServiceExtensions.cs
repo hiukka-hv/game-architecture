@@ -15,6 +15,14 @@ namespace UnityArchitect.GameFlow.Scene
                 .IsLoaded(RequireScene(scene).Id);
         }
 
+        public static bool IsInitialized(
+            this ISceneService sceneService,
+            GameScene scene)
+        {
+            return RequireService(sceneService)
+                .IsInitialized(RequireScene(scene).Id);
+        }
+
         public static Task LoadAsync(
             this ISceneService sceneService,
             GameScene scene,
@@ -63,6 +71,17 @@ namespace UnityArchitect.GameFlow.Scene
         {
             return RequireService(sceneService)
                 .UnloadAsync(
+                    RequireScene(scene).Id,
+                cancellationToken);
+        }
+
+        public static Task SetAsActiveSceneAsync(
+            this ISceneService sceneService,
+            GameScene scene,
+            CancellationToken cancellationToken = default)
+        {
+            return RequireService(sceneService)
+                .SetAsActiveSceneAsync(
                     RequireScene(scene).Id,
                     cancellationToken);
         }

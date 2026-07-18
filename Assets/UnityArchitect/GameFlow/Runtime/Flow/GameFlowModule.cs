@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using Cysharp.Threading.Tasks;
+using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
@@ -28,8 +30,37 @@ namespace UnityArchitect.GameFlow
                 GameFlow>();
 
             services.AddSingletonToCollection<
+                IGameFlowFailureHandler,
+                GameFlowFailureLogger>();
+
+            services.AddSingletonToCollection<
                 IApplicationCompositionValidator,
                 GameFlowCompositionValidator>();
+        }
+    }
+
+    internal sealed class GameFlowFailureLogger :
+        IGameFlowFailureHandler
+    {
+        public UniTask HandleAsync(
+            GameFlowFailure failure,
+            System.Threading.CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            string action = failure.WillRetry
+                ? "retry"
+                : failure.WillContinue
+                    ? "continue"
+                    : "abort";
+
+            Debug.LogWarning(
+                $"Game flow phase '{failure.PhaseName}', step " +
+                $"'{failure.Step.name}' failed on attempt " +
+                $"{failure.Attempt}/{failure.MaximumAttempts}; " +
+                $"action: {action}.\n{failure.Exception}");
+
+            return UniTask.CompletedTask;
         }
     }
 

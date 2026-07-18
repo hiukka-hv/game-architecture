@@ -1,15 +1,18 @@
+using System;
+
 namespace Game.Settings
 {
+    [Serializable]
     public sealed class GameSettingsData
     {
-        public float MasterVolume { get; set; }
+        public float MasterVolume;
 
-        public float MusicVolume { get; set; }
+        public float MusicVolume;
 
-        public float SoundVolume { get; set; }
+        public float SoundVolume;
 
-        public bool VibrationEnabled { get; set; }
+        public bool VibrationEnabled;
 
-        public string LanguageCode { get; set; }
+        public string LanguageCode;
     }
 }

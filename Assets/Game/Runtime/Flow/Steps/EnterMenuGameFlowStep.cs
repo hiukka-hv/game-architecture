@@ -46,10 +46,16 @@ namespace Game.Flow
                 transitionConfig.CoverDuration,
                 cancellationToken);
 
+            if (!sceneService.IsInitialized(menuScene))
+            {
+                throw new System.InvalidOperationException(
+                    $"Menu scene '{menuScene.Id}' must be prepared during " +
+                    "the loading phase before entering the menu.");
+            }
+
             await sceneService
-                .PrepareAsync(
+                .SetAsActiveSceneAsync(
                     menuScene,
-                    true,
                     cancellationToken)
                 .AsUniTask();
 

@@ -339,6 +339,7 @@ namespace Game.Loading
             }
 
             _shutdownSource.Cancel();
+            _shutdownSource.Dispose();
         }
     }
 }

@@ -15,132 +15,35 @@ MonoBehaviour:
   phases:
   - name: Splash
     executionMode: 0
+    condition: {fileID: 11400000, guid: 13d7acfc59b747fc95891ed3dca56466, type: 2}
     scope: {fileID: 0}
     steps:
-    - {fileID: 11400001}
-    - {fileID: 11400002}
-  - name: Core Startup
+    - {fileID: 11400000, guid: 61550ced69f6b774bb863444865744db, type: 2}
+    - {fileID: 11400000, guid: 9babc44ce4400694f9168d029bdde99d, type: 2}
+  - name: Prepare Loading
     executionMode: 0
+    condition: {fileID: 0}
     scope: {fileID: 0}
     steps:
-    - {fileID: 11400003}
+    - {fileID: 11400000, guid: a03f9fa67f096f44095586e72c4be620, type: 2}
+    - {fileID: 11400000, guid: 73d735c93b6b4d31ac7d264fd3d34823, type: 2}
+    - {fileID: 11400000, guid: 0cc8ce3022a33f34a834ecc20ee54ad9, type: 2}
   - name: Enter Loading
     executionMode: 0
+    condition: {fileID: 0}
     scope: {fileID: 0}
     steps:
-    - {fileID: 11400004}
+    - {fileID: 11400000, guid: d5b3fc9330256f8438b4395eb4f1dd87, type: 2}
   - name: Loading Work
     executionMode: 0
-    scope: {fileID: 11400007}
+    condition: {fileID: 0}
+    scope: {fileID: 11400000, guid: b98026432ca94fb43a0a2d4d4147e595, type: 2}
     steps:
-    - {fileID: 11400005}
-    - {fileID: 11400006}
+    - {fileID: 11400000, guid: 4be0af19ba88d8143a91821d23b14144, type: 2}
+    - {fileID: 11400000, guid: 7b30c225a8414c35b6f94573ec2c9ec1, type: 2}
   - name: Enter Menu
     executionMode: 0
+    condition: {fileID: 0}
     scope: {fileID: 0}
     steps:
-    - {fileID: 11400008}
---- !u!114 &11400001
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 3c1b2634fc3e45248c6d1e20372af138, type: 3}
-  m_Name: EnterSplashStep
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Flow.EnterSplashGameFlowStep
-  splashScene: {fileID: 11400001, guid: b3b3518d35074801c0533773b3c3aa3b, type: 2}
---- !u!114 &11400002
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4d2c37450d4f46359d7e2f31483b0249, type: 3}
-  m_Name: PlaySplashEnterStep
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Flow.PlaySplashEnterGameFlowStep
---- !u!114 &11400003
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5e3d48561e504746ae8f3042594c135a, type: 3}
-  m_Name: InitializeCoreStep
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Flow.InitializeCoreGameFlowStep
---- !u!114 &11400004
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6f4e59672f614857bf9041536a5d246b, type: 3}
-  m_Name: EnterLoadingStep
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Flow.EnterLoadingGameFlowStep
-  splashScene: {fileID: 11400001, guid: b3b3518d35074801c0533773b3c3aa3b, type: 2}
-  loadingScene: {fileID: 11400002, guid: b3b3518d35074801c0533773b3c3aa3b, type: 2}
---- !u!114 &11400005
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 705f6a7830724968c0a152647b6e357c, type: 3}
-  m_Name: InitializeGameStep
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Flow.InitializeGameGameFlowStep
---- !u!114 &11400006
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d7666666666646668666666666666666, type: 3}
-  m_Name: LoadMenuSceneStep
-  m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.GameFlow.LoadSceneGameFlowStep
-  scene: {fileID: 11400003, guid: b3b3518d35074801c0533773b3c3aa3b, type: 2}
-  activateOnLoad: 0
-  setAsActiveScene: 0
---- !u!114 &11400007
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c0333333333343338333333333333333, type: 3}
-  m_Name: LoadingPhaseScope
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Flow.LoadingGameFlowPhaseScope
---- !u!114 &11400008
-MonoBehaviour:
-  m_ObjectHideFlags: 1
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 81607b8941834a79d1b263758c7f468d, type: 3}
-  m_Name: EnterMenuStep
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Flow.EnterMenuGameFlowStep
-  loadingScene: {fileID: 11400002, guid: b3b3518d35074801c0533773b3c3aa3b, type: 2}
-  menuScene: {fileID: 11400003, guid: b3b3518d35074801c0533773b3c3aa3b, type: 2}
+    - {fileID: 11400000, guid: a2c34f8ac90c6884787e078cda19bcfb, type: 2}

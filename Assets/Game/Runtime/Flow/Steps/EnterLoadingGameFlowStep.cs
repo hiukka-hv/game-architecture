@@ -5,6 +5,7 @@ using Game.Splash;
 using UnityEngine;
 using UnityArchitect.GameFlow;
 using UnityArchitect.GameFlow.Scene;
+using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Scene;
 
 namespace Game.Flow
@@ -23,8 +24,7 @@ namespace Game.Flow
 
         public override void Validate()
         {
-            Require(splashScene, nameof(splashScene))
-                .Validate();
+            splashScene?.Validate();
 
             Require(loadingScene, nameof(loadingScene))
                 .Validate();
@@ -37,44 +37,58 @@ namespace Game.Flow
             ISceneService sceneService =
                 context.GetRequiredService<ISceneService>();
 
-            ISplashFlow splashFlow =
-                context.GetRequiredService<ISplashFlow>();
-
             ILoadingFlow loadingFlow =
                 context.GetRequiredService<ILoadingFlow>();
 
-            if (!sceneService.IsLoaded(loadingScene))
-            {
-                await sceneService
-                    .LoadAsync(
-                        loadingScene,
-                        cancellationToken: cancellationToken)
-                    .AsUniTask();
-            }
+            ITransitionService transitionService =
+                context.GetRequiredService<ITransitionService>();
 
-            await sceneService
-                .PrepareAsync(
-                    loadingScene,
-                    true,
-                    cancellationToken)
-                .AsUniTask();
+            TransitionConfig transitionConfig =
+                context.GetRequiredService<TransitionConfig>();
+
+            bool hasSplash =
+                splashScene != null &&
+                sceneService.IsLoaded(splashScene);
+
+            if (!sceneService.IsInitialized(loadingScene))
+            {
+                throw new System.InvalidOperationException(
+                    $"Loading scene '{loadingScene.Id}' must be prepared " +
+                    "before entering the Loading phase.");
+            }
 
             await loadingFlow.WaitUntilReadyAsync(
                 cancellationToken);
 
-            await UniTask.NextFrame(
+            if (hasSplash)
+            {
+                ISplashFlow splashFlow =
+                    context.GetRequiredService<ISplashFlow>();
+
+                await UniTask.WhenAll(
+                    splashFlow.PlayExitAsync(
+                        cancellationToken),
+                    transitionService.CoverAsync(
+                        transitionConfig.CoverDuration,
+                        cancellationToken));
+            }
+            else
+            {
+                await transitionService.CoverAsync(
+                    transitionConfig.CoverDuration,
+                    cancellationToken);
+            }
+
+            await sceneService
+                .SetAsActiveSceneAsync(
+                    loadingScene,
+                    cancellationToken);
+
+            await loadingFlow.ShowAsync(
                 cancellationToken);
 
-            await UniTask.WhenAll(
-                splashFlow.PlayExitAsync(
-                    cancellationToken),
-                loadingFlow.ShowAsync(
-                    cancellationToken));
-
-            await UniTask.NextFrame(
-                cancellationToken);
-
-            if (sceneService.IsLoaded(splashScene))
+            if (hasSplash &&
+                sceneService.IsLoaded(splashScene))
             {
                 await sceneService
                     .UnloadAsync(
@@ -82,6 +96,13 @@ namespace Game.Flow
                         cancellationToken)
                     .AsUniTask();
             }
+
+            await UniTask.NextFrame(
+                cancellationToken);
+
+            await transitionService.RevealAsync(
+                transitionConfig.RevealDuration,
+                cancellationToken);
         }
     }
 }

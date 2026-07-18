@@ -36,6 +36,11 @@ namespace UnityArchitect.Platforms.Unity.Scene
             _sceneRoot != null &&
             _sceneRoot.IsInitialized;
 
+        public bool IsEntered =>
+            !_isUnloaded &&
+            _sceneRoot != null &&
+            _sceneRoot.IsEntered;
+
         public UnitySceneOperation(
             string sceneId,
             AsyncOperationHandle<SceneInstance> loadHandle,
@@ -98,6 +103,20 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 .AsTask();
         }
 
+        public Task EnterAsync(
+            CancellationToken cancellationToken = default)
+        {
+            return EnterInternalAsync(cancellationToken)
+                .AsTask();
+        }
+
+        public Task ExitAsync(
+            CancellationToken cancellationToken = default)
+        {
+            return ExitInternalAsync(cancellationToken)
+                .AsTask();
+        }
+
         private async UniTask ActivateContentInternalAsync(
             CancellationToken cancellationToken)
         {
@@ -134,8 +153,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                             _sceneInstance.Scene);
                 }
 
-                await _sceneRoot.InitializeAsync(
-                    _serviceProvider,
+                await InitializeSceneRootAsync(
                     cancellationToken);
 
                 if (!_sceneRoot.IsInitialized)
@@ -157,6 +175,100 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
         }
 
+        private async UniTask InitializeSceneRootAsync(
+            CancellationToken cancellationToken)
+        {
+            UnityScene targetScene =
+                _sceneInstance.Scene;
+
+            UnityScene previousScene =
+                SceneManager.GetActiveScene();
+
+            bool restorePreviousScene =
+                previousScene.IsValid() &&
+                previousScene.isLoaded &&
+                previousScene != targetScene;
+
+            if (restorePreviousScene &&
+                !SceneManager.SetActiveScene(targetScene))
+            {
+                throw new InvalidOperationException(
+                    $"Unity failed to make scene '{SceneId}' active " +
+                    "temporarily during initialization.");
+            }
+
+            try
+            {
+                await _sceneRoot.InitializeAsync(
+                    _serviceProvider,
+                    cancellationToken);
+            }
+            finally
+            {
+                if (restorePreviousScene &&
+                    previousScene.IsValid() &&
+                    previousScene.isLoaded &&
+                    !SceneManager.SetActiveScene(previousScene))
+                {
+                    Debug.LogError(
+                        $"Unity failed to restore active scene " +
+                        $"'{previousScene.name}' after initializing '{SceneId}'.");
+                }
+            }
+        }
+
+        private async UniTask EnterInternalAsync(
+            CancellationToken cancellationToken)
+        {
+            ThrowIfUnloaded();
+
+            await _gate
+                .WaitAsync(cancellationToken)
+                .AsUniTask();
+
+            try
+            {
+                ThrowIfUnloaded();
+
+                if (!IsInitialized)
+                {
+                    throw new InvalidOperationException(
+                        $"Scene '{SceneId}' must be initialized before entering.");
+                }
+
+                await _sceneRoot.EnterAsync(cancellationToken);
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
+        private async UniTask ExitInternalAsync(
+            CancellationToken cancellationToken)
+        {
+            if (_isUnloaded || _sceneRoot == null)
+            {
+                return;
+            }
+
+            await _gate
+                .WaitAsync(cancellationToken)
+                .AsUniTask();
+
+            try
+            {
+                if (!_isUnloaded && _sceneRoot != null)
+                {
+                    await _sceneRoot.ExitAsync(cancellationToken);
+                }
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
         private async UniTask ActivateUnityContentAsync(
             CancellationToken cancellationToken)
         {
@@ -170,7 +282,8 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     $"for scene '{SceneId}'.");
             }
 
-            await activationOperation.ToUniTask();
+            await activationOperation.ToUniTask(
+                cancellationToken: cancellationToken);
 
             _isContentActivated = true;
 

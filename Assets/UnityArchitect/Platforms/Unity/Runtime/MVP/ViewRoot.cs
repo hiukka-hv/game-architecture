@@ -13,6 +13,7 @@ namespace UnityArchitect.Platforms.Unity.MVP
 
         private PresenterCollection _presenters;
         private bool _initialized;
+        private bool _entered;
         private bool _disposed;
 
         public bool IsInitialized =>
@@ -62,10 +63,6 @@ namespace UnityArchitect.Platforms.Unity.MVP
                 _presenters = presenters;
                 _initialized = true;
 
-                if (isActiveAndEnabled)
-                {
-                    _presenters.Activate();
-                }
             }
             catch
             {
@@ -85,6 +82,46 @@ namespace UnityArchitect.Platforms.Unity.MVP
             }
         }
 
+        public void Enter()
+        {
+            ThrowIfDisposed();
+
+            if (!_initialized)
+            {
+                throw new InvalidOperationException(
+                    $"View root '{name}' must be initialized before entering.");
+            }
+
+            if (_entered)
+            {
+                return;
+            }
+
+            _entered = true;
+
+            if (isActiveAndEnabled)
+            {
+                _presenters.Activate();
+            }
+        }
+
+        public void Exit()
+        {
+            if (_disposed || !_entered)
+            {
+                return;
+            }
+
+            try
+            {
+                _presenters?.Deactivate();
+            }
+            finally
+            {
+                _entered = false;
+            }
+        }
+
         public void Dispose()
         {
             if (_disposed)
@@ -94,19 +131,21 @@ namespace UnityArchitect.Platforms.Unity.MVP
 
             try
             {
+                Exit();
                 _presenters?.Dispose();
             }
             finally
             {
                 _presenters = null;
                 _initialized = false;
+                _entered = false;
                 _disposed = true;
             }
         }
 
         private void OnEnable()
         {
-            if (!_initialized || _disposed)
+            if (!_initialized || _disposed || !_entered)
             {
                 return;
             }
@@ -116,7 +155,7 @@ namespace UnityArchitect.Platforms.Unity.MVP
 
         private void OnDisable()
         {
-            if (!_initialized || _disposed)
+            if (!_initialized || _disposed || !_entered)
             {
                 return;
             }

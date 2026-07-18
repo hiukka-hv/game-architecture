@@ -219,6 +219,7 @@ namespace UnityArchitect.Platforms.Unity.Save
 
             _disposed = true;
             _shutdownSource.Cancel();
+            _shutdownSource.Dispose();
         }
 
         private void WriteFile(

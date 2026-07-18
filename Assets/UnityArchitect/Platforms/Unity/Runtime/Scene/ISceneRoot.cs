@@ -8,8 +8,16 @@ namespace UnityArchitect.Platforms.Unity.Scene
     {
         bool IsInitialized { get; }
 
+        bool IsEntered { get; }
+
         UniTask InitializeAsync(
             IServiceProvider serviceProvider,
+            CancellationToken cancellationToken = default);
+
+        UniTask EnterAsync(
+            CancellationToken cancellationToken = default);
+
+        UniTask ExitAsync(
             CancellationToken cancellationToken = default);
 
         UniTask ShutdownAsync(
