@@ -2,8 +2,11 @@ using System;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Platforms.Unity.Lifecycle;
+using UnityArchitect.Platforms.Unity.Logging;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Threading;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Resource;
 using UnityArchitect.Systems.Threading;
 
@@ -23,6 +26,12 @@ namespace Game.Bootstrap
                 new UnityMainThreadModule());
 
             builder.Modules.Add(
+                new UnityLoggingModule());
+
+            builder.Modules.Add(
+                new UnityLifecycleModule(context));
+
+            builder.Modules.Add(
                 new ResourceModule());
 
             builder.Modules.Add(
@@ -40,7 +49,9 @@ namespace Game.Bootstrap
         public CoreInfrastructureCompositionValidator(
             IResourceService resourceService,
             IUnityResourceService unityResourceService,
-            IMainThreadDispatcher mainThreadDispatcher)
+            IMainThreadDispatcher mainThreadDispatcher,
+            ILogger logger,
+            IUnityLifecycle lifecycle)
         {
             _ = resourceService
                 ?? throw new ArgumentNullException(
@@ -53,6 +64,14 @@ namespace Game.Bootstrap
             _ = mainThreadDispatcher
                 ?? throw new ArgumentNullException(
                     nameof(mainThreadDispatcher));
+
+            _ = logger
+                ?? throw new ArgumentNullException(
+                    nameof(logger));
+
+            _ = lifecycle
+                ?? throw new ArgumentNullException(
+                    nameof(lifecycle));
         }
 
         public void Validate()

@@ -16,6 +16,18 @@ consumes the framework.
 - `Platforms`: Unity implementations and adapters.
 - `GameFlow`: reusable pipeline runtime, scene assets, and generic scene steps.
 
+## Assembly graph
+
+Runtime assemblies keep a one-way dependency graph:
+
+`UnityArchitect.Core` -> `UnityArchitect.Systems` ->
+`UnityArchitect.Platforms.Unity` -> `UnityArchitect.GameFlow` ->
+`UnityArchitect.Game`.
+
+`Core` and `Systems` compile without UnityEngine references. Unity-specific
+implementations belong to `Platforms/Unity`. Editor code is isolated in
+Editor-only assemblies so it cannot enter a player build.
+
 Game startup orchestration belongs to `GameFlow`. New initialization work should
 be represented by a `GameFlowStep` so its ordering remains visible and editable
 in the pipeline asset.
@@ -41,3 +53,16 @@ work cannot be skipped silently.
 New game behavior should extend these APIs from `Assets/Game` instead of editing
 the framework. This boundary is intentionally suitable for moving to a UPM
 package later.
+
+## Diagnostics
+
+`Core/Runtime/Diagnostics` contains engine-independent debug page contracts and
+controls. A game registers one or more `IDebugPageProvider` implementations;
+the Unity platform renders them through `UnityRuntimeDebugHost`. Available
+controls include live values, buttons, confirmed destructive actions, toggles,
+sliders, and text fields.
+
+The host respects the device safe area, scales from DPI, uses touch-sized rows,
+and caches read-only values at the interval configured by `RuntimeDebugConfig`.
+Runtime diagnostics are enabled for Editor/development builds by default and
+disabled in release builds unless explicitly opted in.

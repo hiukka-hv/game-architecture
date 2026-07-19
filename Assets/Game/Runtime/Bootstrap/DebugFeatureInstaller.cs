@@ -1,0 +1,57 @@
+using Game.Debugging;
+using UnityEngine;
+using UnityArchitect.Core.Application;
+using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Core.Diagnostics;
+using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Platforms.Unity.Diagnostics;
+
+namespace Game.Bootstrap
+{
+    [AddComponentMenu("Unity Architect/Features/Runtime Debug")]
+    [DisallowMultipleComponent]
+    public sealed class DebugFeatureInstaller : GameFeatureInstaller
+    {
+        [SerializeField]
+        private RuntimeDebugConfig debugConfig;
+
+        protected override void ValidateFeature()
+        {
+            Require(debugConfig, nameof(debugConfig)).Validate();
+        }
+
+        protected override void InstallFeature(
+            ApplicationBuilder builder,
+            UnityApplicationContext context)
+        {
+            builder.Services.AddSingleton(debugConfig);
+
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new ApplicationDebugPageProvider(provider));
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new SceneDebugPageProvider(
+                    provider,
+                    provider.GetRequiredService<SceneCatalog>()));
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new SaveDebugPageProvider(provider));
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new AudioDebugPageProvider(provider));
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new ResourceDebugPageProvider(provider));
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new InputDebugPageProvider(provider));
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new LoggingDebugPageProvider(provider));
+
+            UnityRuntimeDebugHost host =
+                context.Host.GetComponent<UnityRuntimeDebugHost>();
+
+            if (host == null)
+            {
+                host = context.Host.AddComponent<UnityRuntimeDebugHost>();
+            }
+
+            host.Configure(debugConfig);
+        }
+    }
+}

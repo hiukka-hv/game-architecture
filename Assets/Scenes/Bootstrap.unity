@@ -166,7 +166,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
-  m_Name: 
+  m_Name:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.035, g: 0.055, b: 0.11, a: 1}
@@ -213,6 +213,7 @@ GameObject:
   - component: {fileID: 1312616098}
   - component: {fileID: 1312616099}
   - component: {fileID: 1312616100}
+  - component: {fileID: 1312616102}
   m_Layer: 0
   m_Name: Application
   m_TagString: Untagged
@@ -230,10 +231,22 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f45e6b38613ac3e4db3d13299d114cd1, type: 3}
-  m_Name: 
+  m_Name: Runtime Debug
   m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.Platforms.Unity.Bootstrap.UnityApplicationBootstrap
   dontDestroyOnLoad: 1
   applicationRoot: {fileID: 1312616093}
+--- !u!114 &1312616102
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1312616089}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 136b776c2c8a44839c1731da7efb8d0c, type: 3}
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Bootstrap.DebugFeatureInstaller
+  debugConfig: {fileID: 11400000, guid: 5d2175733f714b8ea8c7f2bf81d34e32, type: 2}
 --- !u!114 &1312616091
 MonoBehaviour:
   m_ObjectHideFlags: 0
