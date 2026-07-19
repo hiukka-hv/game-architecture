@@ -249,6 +249,11 @@ namespace Game.Persistent
         private void ApplyLoadResult(
             VersionedSaveLoadResult<GameSettingsData> result)
         {
+            lock (_stateGate)
+            {
+                _lastError = result.Error ?? string.Empty;
+            }
+
             switch (result.Status)
             {
                 case VersionedSaveLoadStatus.Succeeded:

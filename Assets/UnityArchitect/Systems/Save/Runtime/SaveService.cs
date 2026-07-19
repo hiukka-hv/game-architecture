@@ -25,7 +25,7 @@ namespace UnityArchitect.Systems.Save
             TValue value,
             CancellationToken cancellationToken = default)
         {
-            ValidateKey(key);
+            SaveKeyValidator.Validate(key);
 
             if (ReferenceEquals(value, null))
             {
@@ -59,7 +59,7 @@ namespace UnityArchitect.Systems.Save
             string key,
             CancellationToken cancellationToken = default)
         {
-            ValidateKey(key);
+            SaveKeyValidator.Validate(key);
 
             byte[] data =
                 await _storage.ReadAsync(
@@ -77,7 +77,7 @@ namespace UnityArchitect.Systems.Save
             string key,
             CancellationToken cancellationToken = default)
         {
-            ValidateKey(key);
+            SaveKeyValidator.Validate(key);
 
             byte[] data =
                 await _storage.TryReadAsync(
@@ -100,13 +100,15 @@ namespace UnityArchitect.Systems.Save
                         key,
                         data);
             }
-            catch (InvalidOperationException)
+            catch (InvalidOperationException exception)
             {
-                return SaveLoadResult<TValue>.Corrupted();
+                return SaveLoadResult<TValue>.Corrupted(
+                    exception.Message);
             }
-            catch (ArgumentException)
+            catch (ArgumentException exception)
             {
-                return SaveLoadResult<TValue>.Corrupted();
+                return SaveLoadResult<TValue>.Corrupted(
+                    exception.Message);
             }
 
             return SaveLoadResult<TValue>.Succeeded(
@@ -117,7 +119,7 @@ namespace UnityArchitect.Systems.Save
             string key,
             CancellationToken cancellationToken = default)
         {
-            ValidateKey(key);
+            SaveKeyValidator.Validate(key);
 
             return _storage.ExistsAsync(
                 key,
@@ -128,7 +130,7 @@ namespace UnityArchitect.Systems.Save
             string key,
             CancellationToken cancellationToken = default)
         {
-            ValidateKey(key);
+            SaveKeyValidator.Validate(key);
 
             return _storage.DeleteAsync(
                 key,
@@ -171,15 +173,5 @@ namespace UnityArchitect.Systems.Save
             return value;
         }
 
-        private static void ValidateKey(
-            string key)
-        {
-            if (string.IsNullOrWhiteSpace(key))
-            {
-                throw new ArgumentException(
-                    "Save key cannot be null or whitespace.",
-                    nameof(key));
-            }
-        }
     }
 }

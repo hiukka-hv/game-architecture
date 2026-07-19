@@ -10,7 +10,6 @@ namespace UnityArchitect.Platforms.Unity.Save
         ISaveStorage,
         IDisposable
     {
-        private const string FileExtension = ".save";
         private const string TemporaryExtension = ".tmp";
         private const string BackupExtension = ".backup";
 
@@ -42,7 +41,7 @@ namespace UnityArchitect.Platforms.Unity.Save
             byte[] data,
             CancellationToken cancellationToken = default)
         {
-            ValidateKey(key);
+            SaveKeyValidator.Validate(key);
 
             if (data == null)
             {
@@ -70,7 +69,7 @@ namespace UnityArchitect.Platforms.Unity.Save
             string key,
             CancellationToken cancellationToken = default)
         {
-            ValidateKey(key);
+            SaveKeyValidator.Validate(key);
 
             return await ExecuteLockedAsync(
                 operationToken => Task.Run(
@@ -86,7 +85,7 @@ namespace UnityArchitect.Platforms.Unity.Save
             string key,
             CancellationToken cancellationToken = default)
         {
-            ValidateKey(key);
+            SaveKeyValidator.Validate(key);
 
             return await ExecuteLockedAsync(
                 operationToken => Task.Run(
@@ -102,7 +101,7 @@ namespace UnityArchitect.Platforms.Unity.Save
             string key,
             CancellationToken cancellationToken = default)
         {
-            ValidateKey(key);
+            SaveKeyValidator.Validate(key);
 
             return await ExecuteLockedAsync(
                 operationToken => Task.Run(
@@ -121,7 +120,7 @@ namespace UnityArchitect.Platforms.Unity.Save
             string key,
             CancellationToken cancellationToken = default)
         {
-            ValidateKey(key);
+            SaveKeyValidator.Validate(key);
 
             await ExecuteLockedAsync(
                 operationToken => Task.Run(
@@ -336,7 +335,7 @@ namespace UnityArchitect.Platforms.Unity.Save
         {
             return Path.Combine(
                 _directoryPath,
-                key + FileExtension);
+                key + SaveConfig.FileExtension);
         }
 
         private static void ReplaceFile(
@@ -407,13 +406,13 @@ namespace UnityArchitect.Platforms.Unity.Save
             string filePath)
         {
             return filePath.EndsWith(
-                       FileExtension,
+                       SaveConfig.FileExtension,
                        StringComparison.OrdinalIgnoreCase) ||
                    filePath.EndsWith(
-                       FileExtension + TemporaryExtension,
+                       SaveConfig.FileExtension + TemporaryExtension,
                        StringComparison.OrdinalIgnoreCase) ||
                    filePath.EndsWith(
-                       FileExtension + BackupExtension,
+                       SaveConfig.FileExtension + BackupExtension,
                        StringComparison.OrdinalIgnoreCase);
         }
 
@@ -426,31 +425,5 @@ namespace UnityArchitect.Platforms.Unity.Save
             }
         }
 
-        private static void ValidateKey(
-            string key)
-        {
-            if (string.IsNullOrWhiteSpace(key))
-            {
-                throw new ArgumentException(
-                    "Save key cannot be null or whitespace.",
-                    nameof(key));
-            }
-
-            foreach (char character in key)
-            {
-                bool isValid =
-                    char.IsLetterOrDigit(character) ||
-                    character == '-' ||
-                    character == '_';
-
-                if (!isValid)
-                {
-                    throw new ArgumentException(
-                        "Save key may only contain letters, numbers, " +
-                        "hyphens and underscores.",
-                        nameof(key));
-                }
-            }
-        }
     }
 }

@@ -39,6 +39,8 @@ namespace UnityArchitect.Systems.Save
             }
 
             byte[] payload = _serializer.Serialize(value);
+            ValidateSerializedData(payload, key, "payload");
+
             SaveEnvelope envelope = new SaveEnvelope
             {
                 FormatVersion = CurrentEnvelopeFormat,
@@ -46,9 +48,12 @@ namespace UnityArchitect.Systems.Save
                 Payload = Convert.ToBase64String(payload)
             };
 
+            byte[] envelopeData = _serializer.Serialize(envelope);
+            ValidateSerializedData(envelopeData, key, "envelope");
+
             await _storage.WriteAsync(
                 key,
-                _serializer.Serialize(envelope),
+                envelopeData,
                 cancellationToken);
         }
 
@@ -86,7 +91,9 @@ namespace UnityArchitect.Systems.Save
                         VersionedSaveLoadStatus.NewerSchema,
                         default,
                         storedSchemaVersion,
-                        targetSchemaVersion);
+                        targetSchemaVersion,
+                        $"Stored schema {storedSchemaVersion} is newer than " +
+                        $"supported schema {targetSchemaVersion}.");
                 }
 
                 TValue value = _serializer.Deserialize<TValue>(payload);
@@ -100,13 +107,14 @@ namespace UnityArchitect.Systems.Save
                             storedSchemaVersion,
                             targetSchemaVersion);
                     }
-                    catch (SaveMigrationMissingException)
+                    catch (SaveMigrationMissingException exception)
                     {
                         return Result<TValue>(
                             VersionedSaveLoadStatus.MigrationMissing,
                             default,
                             storedSchemaVersion,
-                            targetSchemaVersion);
+                            targetSchemaVersion,
+                            exception.Message);
                     }
                 }
 
@@ -120,29 +128,32 @@ namespace UnityArchitect.Systems.Save
             {
                 throw;
             }
-            catch (InvalidOperationException)
+            catch (InvalidOperationException exception)
             {
                 return Result<TValue>(
                     VersionedSaveLoadStatus.Corrupted,
                     default,
                     0,
-                    targetSchemaVersion);
+                    targetSchemaVersion,
+                    exception.Message);
             }
-            catch (ArgumentException)
+            catch (ArgumentException exception)
             {
                 return Result<TValue>(
                     VersionedSaveLoadStatus.Corrupted,
                     default,
                     0,
-                    targetSchemaVersion);
+                    targetSchemaVersion,
+                    exception.Message);
             }
-            catch (FormatException)
+            catch (FormatException exception)
             {
                 return Result<TValue>(
                     VersionedSaveLoadStatus.Corrupted,
                     default,
                     0,
-                    targetSchemaVersion);
+                    targetSchemaVersion,
+                    exception.Message);
             }
         }
 
@@ -176,29 +187,38 @@ namespace UnityArchitect.Systems.Save
             VersionedSaveLoadStatus status,
             TValue value,
             int storedSchemaVersion,
-            int targetSchemaVersion)
+            int targetSchemaVersion,
+            string error = null)
         {
             return new VersionedSaveLoadResult<TValue>(
                 status,
                 value,
                 storedSchemaVersion,
-                targetSchemaVersion);
+                targetSchemaVersion,
+                error);
         }
 
         private static void ValidateKeyAndVersion(
             string key,
             int schemaVersion)
         {
-            if (string.IsNullOrWhiteSpace(key))
-            {
-                throw new ArgumentException(
-                    "Save key cannot be empty.",
-                    nameof(key));
-            }
+            SaveKeyValidator.Validate(key);
 
             if (schemaVersion < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(schemaVersion));
+            }
+        }
+
+        private static void ValidateSerializedData(
+            byte[] data,
+            string key,
+            string contentName)
+        {
+            if (data == null || data.Length == 0)
+            {
+                throw new InvalidOperationException(
+                    $"Serializer returned empty {contentName} while saving '{key}'.");
             }
         }
 

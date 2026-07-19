@@ -4,6 +4,7 @@ using Cysharp.Threading.Tasks;
 using Game.Settings;
 using UnityEngine;
 using UnityArchitect.GameFlow;
+using UnityArchitect.Systems.Save;
 
 namespace Game.Flow
 {
@@ -18,20 +19,16 @@ namespace Game.Flow
 
         public override void Validate()
         {
-            if (string.IsNullOrWhiteSpace(saveKey))
+            try
             {
-                throw new InvalidOperationException(
-                    $"Game flow step '{name}' requires a settings save key.");
+                SaveKeyValidator.Validate(saveKey);
             }
-
-            if (!string.Equals(
-                    saveKey,
-                    saveKey.Trim(),
-                    StringComparison.Ordinal))
+            catch (ArgumentException exception)
             {
                 throw new InvalidOperationException(
-                    $"Settings save key in game flow step '{name}' cannot " +
-                    "contain leading or trailing whitespace.");
+                    $"Settings save key in game flow step '{name}' is invalid: " +
+                    exception.Message,
+                    exception);
             }
         }
 

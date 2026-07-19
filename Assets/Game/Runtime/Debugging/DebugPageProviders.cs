@@ -1112,7 +1112,7 @@ namespace Game.Debugging
 
             _result = result.Status == SaveLoadStatus.Succeeded
                 ? $"Loaded #{result.Value.Sequence}: {result.Value.Message}"
-                : result.Status.ToString();
+                : FormatSaveFailure(result.Status.ToString(), result.Error);
         }
 
         private async Task WriteVersionedAsync(CancellationToken token)
@@ -1149,7 +1149,9 @@ namespace Game.Debugging
             _result = result.Status == VersionedSaveLoadStatus.Succeeded
                 ? $"Loaded #{result.Value.Sequence}, stored schema " +
                   $"{result.StoredSchemaVersion}, migrated={result.WasMigrated}"
-                : $"{result.Status} (stored {result.StoredSchemaVersion})";
+                : FormatSaveFailure(
+                    $"{result.Status} (stored {result.StoredSchemaVersion})",
+                    result.Error);
         }
 
         private async Task DeleteAsync(CancellationToken token)
@@ -1239,12 +1241,26 @@ namespace Game.Debugging
 
         private string RequireKey()
         {
-            if (string.IsNullOrWhiteSpace(_key))
+            try
             {
-                throw new InvalidOperationException("Save key is empty.");
+                SaveKeyValidator.Validate(_key);
+                return _key;
             }
+            catch (ArgumentException exception)
+            {
+                throw new InvalidOperationException(
+                    exception.Message,
+                    exception);
+            }
+        }
 
-            return _key;
+        private static string FormatSaveFailure(
+            string status,
+            string error)
+        {
+            return string.IsNullOrWhiteSpace(error)
+                ? status
+                : status + ": " + error;
         }
 
         private static string NormalizeKey(string value)

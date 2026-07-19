@@ -107,6 +107,14 @@ shutdown. Newer or unmigratable schemas put persistence into read-only mode for
 the session. The Save debug page exposes state, dirty/write flags, explicit
 save, and flush operations.
 
+Open `Tools > Unity Architect > Save > Save Manager` to inspect Editor-local
+save slots. It shows file size, modification time, envelope/schema metadata and
+the decoded JSON payload. Slots can be exported, imported through an atomic
+replace, copied as JSON, or deleted with confirmation. Mutating actions are
+disabled in Play Mode so the editor cannot race the runtime storage. The same
+window is available from `SaveConfig` and Architecture Dashboard inspectors;
+device data remains managed through the Runtime Debug Hub.
+
 Loading text is driven by `IGameFlowProgress`, not by individual views. Current
 boot weights exclude Splash, service preparation, and transitions; loading the
 Menu contributes 75% and preparing its scene services/presenters contributes

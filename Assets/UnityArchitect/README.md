@@ -121,7 +121,9 @@ The framework provides reusable engine-independent primitives in `Systems`:
 - `SaveModule` provides both the legacy-compatible `ISaveService` and
   `IVersionedSaveService`. Versioned saves use an envelope, treat unwrapped
   data as schema zero, reject newer schemas, and migrate one registered schema
-  step at a time through `ISaveMigrationRegistry`.
+  step at a time through `ISaveMigrationRegistry`. `SaveKeyValidator` enforces
+  one cross-platform key policy before any storage adapter is invoked. Failed
+  non-throwing loads retain a diagnostic error alongside their status.
 - `LocalizationModule` provides locale switching, fallback lookup, formatting,
   duplicate validation, and an engine-independent string catalog.
 - `UnityGameObjectPoolModule` pools Addressable prefab instances, enforces key

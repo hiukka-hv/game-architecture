@@ -10,6 +10,7 @@ namespace UnityArchitect.Platforms.Unity.Save
     public sealed class SaveConfig : ScriptableObject
     {
         private const string DefaultDirectoryName = "Saves";
+        public const string FileExtension = ".save";
 
         [SerializeField]
         [Tooltip("Directory name under Application.persistentDataPath where saves are stored.")]

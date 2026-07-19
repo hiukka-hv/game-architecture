@@ -19,6 +19,7 @@ namespace UnityArchitect.Systems.Save
         public TValue Value { get; }
         public int StoredSchemaVersion { get; }
         public int TargetSchemaVersion { get; }
+        public string Error { get; }
         public bool WasMigrated =>
             Status == VersionedSaveLoadStatus.Succeeded &&
             StoredSchemaVersion != TargetSchemaVersion;
@@ -27,12 +28,14 @@ namespace UnityArchitect.Systems.Save
             VersionedSaveLoadStatus status,
             TValue value,
             int storedSchemaVersion,
-            int targetSchemaVersion)
+            int targetSchemaVersion,
+            string error)
         {
             Status = status;
             Value = value;
             StoredSchemaVersion = storedSchemaVersion;
             TargetSchemaVersion = targetSchemaVersion;
+            Error = error;
         }
     }
 

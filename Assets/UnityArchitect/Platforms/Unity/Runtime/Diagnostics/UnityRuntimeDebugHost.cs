@@ -580,7 +580,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 return;
             }
 
-            ExecuteAsync(
+            _ = ExecuteAsync(
                 operationName,
                 operation,
                 _shutdownSource.Token);

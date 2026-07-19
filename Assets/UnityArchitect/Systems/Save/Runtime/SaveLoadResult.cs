@@ -16,6 +16,8 @@ namespace UnityArchitect.Systems.Save
 
         public TValue Value { get; }
 
+        public string Error { get; }
+
         public SaveLoadResult(
             bool success,
             TValue value)
@@ -23,16 +25,19 @@ namespace UnityArchitect.Systems.Save
                 success
                     ? SaveLoadStatus.Succeeded
                     : SaveLoadStatus.Corrupted,
-                value)
+                value,
+                null)
         {
         }
 
         private SaveLoadResult(
             SaveLoadStatus status,
-            TValue value)
+            TValue value,
+            string error)
         {
             Status = status;
             Value = value;
+            Error = error;
         }
 
         public static SaveLoadResult<TValue> Succeeded(
@@ -40,21 +45,25 @@ namespace UnityArchitect.Systems.Save
         {
             return new SaveLoadResult<TValue>(
                 SaveLoadStatus.Succeeded,
-                value);
+                value,
+                null);
         }
 
         public static SaveLoadResult<TValue> NotFound()
         {
             return new SaveLoadResult<TValue>(
                 SaveLoadStatus.NotFound,
-                default);
+                default,
+                null);
         }
 
-        public static SaveLoadResult<TValue> Corrupted()
+        public static SaveLoadResult<TValue> Corrupted(
+            string error = null)
         {
             return new SaveLoadResult<TValue>(
                 SaveLoadStatus.Corrupted,
-                default);
+                default,
+                error);
         }
     }
 }
