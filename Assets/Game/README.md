@@ -115,6 +115,19 @@ disabled in Play Mode so the editor cannot race the runtime storage. The same
 window is available from `SaveConfig` and Architecture Dashboard inspectors;
 device data remains managed through the Runtime Debug Hub.
 
+Open `Tools > Unity Architect > Settings > Settings Manager` to edit and
+validate the settings defaults together with the localization catalog. The
+window previews effective audio levels, provides locale-aware language
+selection, and can import or export a defaults preset. Runtime mutations stay
+in the Runtime Debug Hub: the Settings page exposes every value, available
+languages, reset-to-defaults, and persistence save/flush state on device.
+
+`GameSettings.Apply` validates a complete snapshot before publishing it, so an
+invalid value cannot leave partially applied state. Detailed change flags let
+audio and localization synchronizers update only the affected channels while
+the legacy `Changed` event remains available to persistence and existing
+consumers. Invalid values loaded from storage fall back to configured defaults.
+
 Loading text is driven by `IGameFlowProgress`, not by individual views. Current
 boot weights exclude Splash, service preparation, and transitions; loading the
 Menu contributes 75% and preparing its scene services/presenters contributes

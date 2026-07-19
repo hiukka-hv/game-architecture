@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Game.Settings
 {
@@ -19,6 +20,7 @@ namespace Game.Settings
         public string LanguageCode { get; private set; }
 
         public event Action Changed;
+        public event Action<GameSettingsChange> ChangedDetailed;
 
         public GameSettings(
             GameSettingsDefaults defaults)
@@ -33,26 +35,16 @@ namespace Game.Settings
 
         public void ApplyDefaults()
         {
-            MasterVolume =
-                NormalizeVolume(
-                    _defaults.MasterVolume);
-
-            MusicVolume =
-                NormalizeVolume(
-                    _defaults.MusicVolume);
-
-            SoundVolume =
-                NormalizeVolume(
-                    _defaults.SoundVolume);
-
-            VibrationEnabled =
-                _defaults.VibrationEnabled;
-
-            LanguageCode =
-                ValidateLanguageCode(
-                    _defaults.LanguageCode);
-
-            Changed?.Invoke();
+            ApplyValues(
+                GameSettingsValueValidator.NormalizeVolume(
+                    _defaults.MasterVolume),
+                GameSettingsValueValidator.NormalizeVolume(
+                    _defaults.MusicVolume),
+                GameSettingsValueValidator.NormalizeVolume(
+                    _defaults.SoundVolume),
+                _defaults.VibrationEnabled,
+                GameSettingsValueValidator.NormalizeLanguageCode(
+                    _defaults.LanguageCode));
         }
 
         public void Apply(
@@ -63,40 +55,36 @@ namespace Game.Settings
                 throw new ArgumentNullException(nameof(data));
             }
 
-            MasterVolume =
-                NormalizeLoadedVolume(
+            float masterVolume =
+                GameSettingsValueValidator.NormalizeLoadedVolume(
                     data.MasterVolume,
                     _defaults.MasterVolume);
-
-            MusicVolume =
-                NormalizeLoadedVolume(
+            float musicVolume =
+                GameSettingsValueValidator.NormalizeLoadedVolume(
                     data.MusicVolume,
                     _defaults.MusicVolume);
-
-            SoundVolume =
-                NormalizeLoadedVolume(
+            float soundVolume =
+                GameSettingsValueValidator.NormalizeLoadedVolume(
                     data.SoundVolume,
                     _defaults.SoundVolume);
+            string languageCode =
+                GameSettingsValueValidator.NormalizeLoadedLanguageCode(
+                    data.LanguageCode,
+                    _defaults.LanguageCode);
 
-            VibrationEnabled =
-                data.VibrationEnabled;
-
-            LanguageCode =
-                string.IsNullOrWhiteSpace(
-                    data.LanguageCode)
-                    ? ValidateLanguageCode(
-                        _defaults.LanguageCode)
-                    : ValidateLanguageCode(
-                        data.LanguageCode);
-
-            Changed?.Invoke();
+            ApplyValues(
+                masterVolume,
+                musicVolume,
+                soundVolume,
+                data.VibrationEnabled,
+                languageCode);
         }
 
         public void SetMasterVolume(
             float value)
         {
             float normalizedValue =
-                NormalizeVolume(value);
+                GameSettingsValueValidator.NormalizeVolume(value);
 
             if (ApproximatelyEqual(
                     MasterVolume,
@@ -108,14 +96,14 @@ namespace Game.Settings
             MasterVolume =
                 normalizedValue;
 
-            Changed?.Invoke();
+            NotifyChanged(GameSettingsChange.MasterVolume);
         }
 
         public void SetMusicVolume(
             float value)
         {
             float normalizedValue =
-                NormalizeVolume(value);
+                GameSettingsValueValidator.NormalizeVolume(value);
 
             if (ApproximatelyEqual(
                     MusicVolume,
@@ -127,14 +115,14 @@ namespace Game.Settings
             MusicVolume =
                 normalizedValue;
 
-            Changed?.Invoke();
+            NotifyChanged(GameSettingsChange.MusicVolume);
         }
 
         public void SetSoundVolume(
             float value)
         {
             float normalizedValue =
-                NormalizeVolume(value);
+                GameSettingsValueValidator.NormalizeVolume(value);
 
             if (ApproximatelyEqual(
                     SoundVolume,
@@ -146,7 +134,7 @@ namespace Game.Settings
             SoundVolume =
                 normalizedValue;
 
-            Changed?.Invoke();
+            NotifyChanged(GameSettingsChange.SoundVolume);
         }
 
         public void SetVibrationEnabled(
@@ -160,14 +148,14 @@ namespace Game.Settings
             VibrationEnabled =
                 enabled;
 
-            Changed?.Invoke();
+            NotifyChanged(GameSettingsChange.Vibration);
         }
 
         public void SetLanguageCode(
             string languageCode)
         {
             string validLanguageCode =
-                ValidateLanguageCode(
+                GameSettingsValueValidator.NormalizeLanguageCode(
                     languageCode);
 
             if (string.Equals(
@@ -181,7 +169,7 @@ namespace Game.Settings
             LanguageCode =
                 validLanguageCode;
 
-            Changed?.Invoke();
+            NotifyChanged(GameSettingsChange.Language);
         }
 
         public GameSettingsData CreateData()
@@ -205,39 +193,55 @@ namespace Game.Settings
             };
         }
 
-        private static float NormalizeVolume(
-            float value)
+        private void ApplyValues(
+            float masterVolume,
+            float musicVolume,
+            float soundVolume,
+            bool vibrationEnabled,
+            string languageCode)
         {
-            if (float.IsNaN(value) ||
-                float.IsInfinity(value))
+            GameSettingsChange changes = GameSettingsChange.None;
+
+            if (!ApproximatelyEqual(MasterVolume, masterVolume))
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(value),
-                    value,
-                    "Volume must be a finite value.");
+                changes |= GameSettingsChange.MasterVolume;
             }
 
-            if (value < 0f)
+            if (!ApproximatelyEqual(MusicVolume, musicVolume))
             {
-                return 0f;
+                changes |= GameSettingsChange.MusicVolume;
             }
 
-            if (value > 1f)
+            if (!ApproximatelyEqual(SoundVolume, soundVolume))
             {
-                return 1f;
+                changes |= GameSettingsChange.SoundVolume;
             }
 
-            return value;
-        }
+            if (VibrationEnabled != vibrationEnabled)
+            {
+                changes |= GameSettingsChange.Vibration;
+            }
 
-        private static float NormalizeLoadedVolume(
-            float value,
-            float fallback)
-        {
-            return float.IsNaN(value) ||
-                   float.IsInfinity(value)
-                ? NormalizeVolume(fallback)
-                : NormalizeVolume(value);
+            if (!string.Equals(
+                    LanguageCode,
+                    languageCode,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                changes |= GameSettingsChange.Language;
+            }
+
+            if (changes == GameSettingsChange.None)
+            {
+                return;
+            }
+
+            MasterVolume = masterVolume;
+            MusicVolume = musicVolume;
+            SoundVolume = soundVolume;
+            VibrationEnabled = vibrationEnabled;
+            LanguageCode = languageCode;
+
+            NotifyChanged(changes);
         }
 
         private static bool ApproximatelyEqual(
@@ -249,18 +253,61 @@ namespace Game.Settings
                    VolumeComparisonTolerance;
         }
 
-        private static string ValidateLanguageCode(
-            string languageCode)
+        private void NotifyChanged(GameSettingsChange changes)
         {
-            if (string.IsNullOrWhiteSpace(
-                    languageCode))
+            List<Exception> exceptions = null;
+            Action<GameSettingsChange> detailed = ChangedDetailed;
+            if (detailed != null)
             {
-                throw new ArgumentException(
-                    "Language code cannot be empty.",
-                    nameof(languageCode));
+                Delegate[] handlers = detailed.GetInvocationList();
+                for (int index = 0; index < handlers.Length; index++)
+                {
+                    try
+                    {
+                        ((Action<GameSettingsChange>)handlers[index])(changes);
+                    }
+                    catch (Exception exception)
+                    {
+                        AddException(ref exceptions, exception);
+                    }
+                }
             }
 
-            return languageCode.Trim();
+            Action changed = Changed;
+            if (changed != null)
+            {
+                Delegate[] handlers = changed.GetInvocationList();
+                for (int index = 0; index < handlers.Length; index++)
+                {
+                    try
+                    {
+                        ((Action)handlers[index])();
+                    }
+                    catch (Exception exception)
+                    {
+                        AddException(ref exceptions, exception);
+                    }
+                }
+            }
+
+            if (exceptions != null)
+            {
+                throw new AggregateException(
+                    "One or more settings change handlers failed.",
+                    exceptions);
+            }
+        }
+
+        private static void AddException(
+            ref List<Exception> exceptions,
+            Exception exception)
+        {
+            if (exceptions == null)
+            {
+                exceptions = new List<Exception>();
+            }
+
+            exceptions.Add(exception);
         }
     }
 }

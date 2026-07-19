@@ -36,7 +36,7 @@ namespace Game.Persistent
             }
 
             ApplySettings();
-            _settings.Changed += ApplySettings;
+            _settings.ChangedDetailed += OnSettingsChanged;
             _initialized = true;
             return UniTask.CompletedTask;
         }
@@ -46,11 +46,19 @@ namespace Game.Persistent
         {
             if (_initialized)
             {
-                _settings.Changed -= ApplySettings;
+                _settings.ChangedDetailed -= OnSettingsChanged;
                 _initialized = false;
             }
 
             return UniTask.CompletedTask;
+        }
+
+        private void OnSettingsChanged(GameSettingsChange changes)
+        {
+            if ((changes & GameSettingsChange.Language) != 0)
+            {
+                ApplySettings();
+            }
         }
 
         private void ApplySettings()

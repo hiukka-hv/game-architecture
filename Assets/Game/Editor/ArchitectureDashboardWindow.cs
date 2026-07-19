@@ -121,6 +121,11 @@ namespace Game.Editor
                 SaveManagerWindow.Open();
             }
 
+            if (GUILayout.Button("Open Settings Manager", GUILayout.Height(30f)))
+            {
+                SettingsManagerWindow.Open();
+            }
+
             if (GUILayout.Button("Select Localization Config", GUILayout.Height(30f)))
             {
                 SelectFirstAsset("t:LocalizationConfig");
@@ -308,6 +313,7 @@ namespace Game.Editor
 
             ValidateAllAssetsWithMethod("Validate");
             ValidateSceneCatalogEntries();
+            ValidateSettingsComposition();
             ValidateBuildScenes();
             ValidateAssemblyDefinitions();
             ValidateCoreModules();
@@ -463,6 +469,36 @@ namespace Game.Editor
                         ? "Bootstrap is the first enabled build scene."
                         : "Bootstrap must be the first enabled build scene.",
                     bootstrapFirst ? scenes[0].path : null));
+        }
+
+        private void ValidateSettingsComposition()
+        {
+            Game.Settings.GameSettingsDefaults defaults =
+                SettingsEditorUtility.FindDefaults();
+            UnityArchitect.Platforms.Unity.Localization.LocalizationConfig localization =
+                SettingsEditorUtility.FindLocalization();
+
+            try
+            {
+                SettingsEditorUtility.Validate(defaults, localization);
+                _results.Add(
+                    new ValidationResult(
+                        true,
+                        "Settings Composition",
+                        $"Defaults locale '{defaults.LanguageCode}' is registered.",
+                        AssetDatabase.GetAssetPath(defaults)));
+            }
+            catch (Exception exception)
+            {
+                _results.Add(
+                    new ValidationResult(
+                        false,
+                        "Settings Composition",
+                        exception.Message,
+                        defaults == null
+                            ? null
+                            : AssetDatabase.GetAssetPath(defaults)));
+            }
         }
 
         private void ValidateSceneCatalogEntries()

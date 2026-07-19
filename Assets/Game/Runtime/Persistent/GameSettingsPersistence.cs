@@ -484,14 +484,8 @@ namespace Game.Persistent
 
         private static string RequireKey(string key)
         {
-            if (string.IsNullOrWhiteSpace(key))
-            {
-                throw new ArgumentException(
-                    "Settings save key cannot be empty.",
-                    nameof(key));
-            }
-
-            return key.Trim();
+            SaveKeyValidator.Validate(key);
+            return key;
         }
 
         private void ThrowIfDisposed()

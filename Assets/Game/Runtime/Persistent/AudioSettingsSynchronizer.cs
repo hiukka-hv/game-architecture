@@ -36,9 +36,9 @@ namespace Game.Persistent
                 return UniTask.CompletedTask;
             }
 
-            ApplySettings();
+            ApplySettings(GameSettingsChange.Audio);
 
-            _settings.Changed += OnSettingsChanged;
+            _settings.ChangedDetailed += OnSettingsChanged;
             _initialized = true;
 
             return UniTask.CompletedTask;
@@ -52,30 +52,42 @@ namespace Game.Persistent
                 return UniTask.CompletedTask;
             }
 
-            _settings.Changed -= OnSettingsChanged;
+            _settings.ChangedDetailed -= OnSettingsChanged;
             _initialized = false;
 
             return UniTask.CompletedTask;
         }
 
-        private void OnSettingsChanged()
+        private void OnSettingsChanged(GameSettingsChange changes)
         {
-            ApplySettings();
+            if ((changes & GameSettingsChange.Audio) != 0)
+            {
+                ApplySettings(changes);
+            }
         }
 
-        private void ApplySettings()
+        private void ApplySettings(GameSettingsChange changes)
         {
-            _audio.SetVolume(
-                AudioChannel.Master,
-                _settings.MasterVolume);
+            if ((changes & GameSettingsChange.MasterVolume) != 0)
+            {
+                _audio.SetVolume(
+                    AudioChannel.Master,
+                    _settings.MasterVolume);
+            }
 
-            _audio.SetVolume(
-                AudioChannel.Music,
-                _settings.MusicVolume);
+            if ((changes & GameSettingsChange.MusicVolume) != 0)
+            {
+                _audio.SetVolume(
+                    AudioChannel.Music,
+                    _settings.MusicVolume);
+            }
 
-            _audio.SetVolume(
-                AudioChannel.Sfx,
-                _settings.SoundVolume);
+            if ((changes & GameSettingsChange.SoundVolume) != 0)
+            {
+                _audio.SetVolume(
+                    AudioChannel.Sfx,
+                    _settings.SoundVolume);
+            }
         }
     }
 }

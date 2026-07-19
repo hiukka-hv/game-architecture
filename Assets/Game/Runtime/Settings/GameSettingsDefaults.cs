@@ -42,6 +42,22 @@ namespace Game.Settings
         public string LanguageCode =>
             languageCode;
 
+        /// <summary>
+        /// Creates a validated snapshot that can be applied atomically at runtime.
+        /// </summary>
+        public GameSettingsData CreateData()
+        {
+            Validate();
+            return new GameSettingsData
+            {
+                MasterVolume = masterVolume,
+                MusicVolume = musicVolume,
+                SoundVolume = soundVolume,
+                VibrationEnabled = vibrationEnabled,
+                LanguageCode = languageCode
+            };
+        }
+
         public void Validate()
         {
             ValidateVolume(
@@ -61,6 +77,19 @@ namespace Game.Settings
             {
                 throw new InvalidOperationException(
                     "Default language code is not configured.");
+            }
+
+            string normalizedLanguage =
+                GameSettingsValueValidator.NormalizeLanguageCode(
+                    languageCode);
+            if (!string.Equals(
+                    languageCode,
+                    normalizedLanguage,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "Default language code cannot contain leading or " +
+                    "trailing whitespace.");
             }
         }
 
