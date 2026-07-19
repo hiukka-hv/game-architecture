@@ -6,10 +6,23 @@ namespace UnityArchitect.Platforms.Unity.Logging
 {
     internal sealed class UnityLogger : ILogger
     {
+        private readonly LogConfig _config;
+
+        public UnityLogger(
+            LogConfig config = null)
+        {
+            _config = config;
+        }
+
         public void Log(
             LogLevel level,
             string message)
         {
+            if (!IsEnabled(level))
+            {
+                return;
+            }
+
             Write(
                 level,
                 message);
@@ -20,6 +33,11 @@ namespace UnityArchitect.Platforms.Unity.Logging
             string message,
             Exception exception)
         {
+            if (!IsEnabled(level))
+            {
+                return;
+            }
+
             if (exception == null)
             {
                 Write(
@@ -37,6 +55,13 @@ namespace UnityArchitect.Platforms.Unity.Logging
             Write(
                 level,
                 formattedMessage);
+        }
+
+        private bool IsEnabled(
+            LogLevel level)
+        {
+            return _config == null ||
+                   _config.IsEnabled(level);
         }
 
         private static void Write(

@@ -352,6 +352,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e35d973cad6e40c099846203d7b83d62, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.CoreInfrastructureFeatureInstaller
+  logConfig: {fileID: 11400000, guid: f11c459628ed4dce858da496ea03ea06, type: 2}
 --- !u!1 &1571885079
 GameObject:
   m_ObjectHideFlags: 0

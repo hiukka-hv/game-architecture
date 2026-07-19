@@ -11,6 +11,18 @@ namespace UnityArchitect.Platforms.Unity.Logging
         private static readonly IReadOnlyList<Type> EmptyDependencies =
             Array.Empty<Type>();
 
+        private readonly LogConfig _config;
+
+        public UnityLoggingModule()
+        {
+        }
+
+        public UnityLoggingModule(
+            LogConfig config)
+        {
+            _config = config;
+        }
+
         public IReadOnlyList<Type> Dependencies =>
             EmptyDependencies;
 
@@ -23,7 +35,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
             }
 
             services.AddSingleton<ILogger>(
-                new UnityLogger());
+                new UnityLogger(_config));
         }
     }
 }

@@ -22,6 +22,9 @@ namespace Game.Bootstrap
     public sealed class CoreInfrastructureFeatureInstaller :
         GameFeatureInstaller
     {
+        [UnityEngine.SerializeField]
+        private LogConfig logConfig;
+
         protected override void InstallFeature(
             ApplicationBuilder builder,
             UnityApplicationContext context)
@@ -30,7 +33,7 @@ namespace Game.Bootstrap
                 new UnityMainThreadModule());
 
             builder.Modules.Add(
-                new UnityLoggingModule());
+                new UnityLoggingModule(logConfig));
 
             builder.Modules.Add(
                 new UnityLifecycleModule(context));
