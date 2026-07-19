@@ -2,13 +2,13 @@
   "name": "UnityArchitect.Game",
   "rootNamespace": "Game",
   "references": [
-    "UnityArchitect.Systems",
     "UnityArchitect.Core",
+    "UnityArchitect.Systems",
     "UnityArchitect.Platforms.Unity",
     "UnityArchitect.GameFlow",
     "UniTask",
-    "UnityEngine.UI",
-    "Unity.TextMeshPro"
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

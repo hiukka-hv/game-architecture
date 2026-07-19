@@ -1,0 +1,60 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace UnityArchitect.Systems.Save
+{
+    public enum VersionedSaveLoadStatus
+    {
+        Succeeded = 0,
+        NotFound = 1,
+        Corrupted = 2,
+        NewerSchema = 3,
+        MigrationMissing = 4
+    }
+
+    public sealed class VersionedSaveLoadResult<TValue>
+    {
+        public VersionedSaveLoadStatus Status { get; }
+        public TValue Value { get; }
+        public int StoredSchemaVersion { get; }
+        public int TargetSchemaVersion { get; }
+        public bool WasMigrated =>
+            Status == VersionedSaveLoadStatus.Succeeded &&
+            StoredSchemaVersion != TargetSchemaVersion;
+
+        internal VersionedSaveLoadResult(
+            VersionedSaveLoadStatus status,
+            TValue value,
+            int storedSchemaVersion,
+            int targetSchemaVersion)
+        {
+            Status = status;
+            Value = value;
+            StoredSchemaVersion = storedSchemaVersion;
+            TargetSchemaVersion = targetSchemaVersion;
+        }
+    }
+
+    public interface IVersionedSaveService
+    {
+        Task SaveAsync<TValue>(
+            string key,
+            TValue value,
+            int schemaVersion,
+            CancellationToken cancellationToken = default);
+
+        Task<VersionedSaveLoadResult<TValue>> TryLoadAsync<TValue>(
+            string key,
+            int targetSchemaVersion,
+            CancellationToken cancellationToken = default);
+    }
+
+    public interface ISaveMigrationRegistry
+    {
+        void Register<TValue>(
+            int fromSchemaVersion,
+            int toSchemaVersion,
+            Func<TValue, TValue> migration);
+    }
+}

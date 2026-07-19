@@ -22,6 +22,13 @@ namespace UnityArchitect.Systems.Save
             }
 
             services.AddSingleton<ISaveService, SaveService>();
+            services.AddSingleton<SaveMigrationRegistry>();
+            services.AddSingleton<ISaveMigrationRegistry>(
+                provider => provider.GetRequiredService<
+                    SaveMigrationRegistry>());
+            services.AddSingleton<
+                IVersionedSaveService,
+                VersionedSaveService>();
         }
     }
 }

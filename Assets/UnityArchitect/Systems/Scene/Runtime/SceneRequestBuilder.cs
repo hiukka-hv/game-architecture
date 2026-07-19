@@ -8,6 +8,7 @@ namespace UnityArchitect.Systems.Scene
 
         private bool _activateOnLoad;
         private bool _setActiveScene;
+        private IProgress<float> _progress;
 
         public SceneRequestBuilder(
             string sceneId)
@@ -38,12 +39,22 @@ namespace UnityArchitect.Systems.Scene
             return this;
         }
 
+        public SceneRequestBuilder WithProgress(
+            IProgress<float> progress)
+        {
+            _progress = progress
+                ?? throw new ArgumentNullException(nameof(progress));
+
+            return this;
+        }
+
         public SceneRequest Build()
         {
             return new SceneRequest(
                 _sceneId,
                 _activateOnLoad,
-                _setActiveScene);
+                _setActiveScene,
+                _progress);
         }
     }
 }

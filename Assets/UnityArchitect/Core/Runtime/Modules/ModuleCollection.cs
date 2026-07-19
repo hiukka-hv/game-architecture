@@ -58,6 +58,9 @@ namespace UnityArchitect.Core.Modules
             IReadOnlyList<IModule> orderedModules =
                 Resolver.Resolve(_modules);
 
+            services.AddSingleton<IModuleCatalog>(
+                new ModuleCatalog(orderedModules));
+
             foreach (IModule module in orderedModules)
             {
                 module.ConfigureServices(services);

@@ -30,6 +30,23 @@ namespace UnityArchitect.GameFlow.Scene
             bool setAsActiveScene = false,
             CancellationToken cancellationToken = default)
         {
+            return LoadAsync(
+                sceneService,
+                scene,
+                activateOnLoad,
+                setAsActiveScene,
+                null,
+                cancellationToken);
+        }
+
+        public static Task LoadAsync(
+            this ISceneService sceneService,
+            GameScene scene,
+            bool activateOnLoad,
+            bool setAsActiveScene,
+            IProgress<float> progress,
+            CancellationToken cancellationToken = default)
+        {
             RequireService(sceneService);
             RequireScene(scene);
 
@@ -44,6 +61,11 @@ namespace UnityArchitect.GameFlow.Scene
             if (setAsActiveScene)
             {
                 builder.SetActiveScene();
+            }
+
+            if (progress != null)
+            {
+                builder.WithProgress(progress);
             }
 
             return sceneService.LoadAsync(

@@ -18,9 +18,17 @@ namespace UnityArchitect.GameFlow
     {
         private readonly IServiceProvider _serviceProvider;
         private readonly ISharedServiceProvider _sharedServices;
+        private readonly Action<float, string> _reportProgress;
 
         public GameFlowContext(
             IServiceProvider serviceProvider)
+            : this(serviceProvider, null)
+        {
+        }
+
+        private GameFlowContext(
+            IServiceProvider serviceProvider,
+            Action<float, string> reportProgress)
         {
             _serviceProvider = serviceProvider
                 ?? throw new ArgumentNullException(
@@ -29,6 +37,32 @@ namespace UnityArchitect.GameFlow
             _sharedServices =
                 serviceProvider.GetService<
                     ISharedServiceProvider>();
+            _reportProgress = reportProgress;
+        }
+
+        public void ReportProgress(
+            float progress,
+            string message = null)
+        {
+            if (float.IsNaN(progress) ||
+                float.IsInfinity(progress) ||
+                progress < 0f ||
+                progress > 1f)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(progress),
+                    "Progress must be finite and between zero and one.");
+            }
+
+            _reportProgress?.Invoke(progress, message);
+        }
+
+        internal GameFlowContext WithProgressReporter(
+            Action<float, string> reportProgress)
+        {
+            return new GameFlowContext(
+                _serviceProvider,
+                reportProgress);
         }
 
         public TService GetRequiredService<TService>()
@@ -65,6 +99,12 @@ namespace UnityArchitect.GameFlow
         [SerializeField]
         private float timeoutSeconds;
 
+        [Header("Progress")]
+        [Tooltip("Relative contribution of this step to overall startup progress. Zero excludes it.")]
+        [Min(0f)]
+        [SerializeField]
+        private float progressWeight = 1f;
+
         internal GameFlowFailureMode FailureMode =>
             failureMode;
 
@@ -76,6 +116,9 @@ namespace UnityArchitect.GameFlow
 
         internal float TimeoutSeconds =>
             timeoutSeconds;
+
+        internal float ProgressWeight =>
+            progressWeight;
 
         public virtual void Validate()
         {
@@ -114,6 +157,15 @@ namespace UnityArchitect.GameFlow
                 throw new InvalidOperationException(
                     $"Game flow step '{name}' timeout must be finite " +
                     "and non-negative.");
+            }
+
+            if (float.IsNaN(progressWeight) ||
+                float.IsInfinity(progressWeight) ||
+                progressWeight < 0f)
+            {
+                throw new InvalidOperationException(
+                    $"Game flow step '{name}' progress weight must be " +
+                    "finite and non-negative.");
             }
 
             bool retries =

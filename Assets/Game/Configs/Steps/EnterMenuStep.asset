@@ -16,5 +16,6 @@ MonoBehaviour:
   maxRetryCount: 0
   retryDelaySeconds: 0
   timeoutSeconds: 20
+  progressWeight: 0
   loadingScene: {fileID: 11400000, guid: 9b9e29055611fd8418c5d07b12a60818, type: 2}
   menuScene: {fileID: 11400000, guid: 3c237b4f81f6cd14d8a330b09ea45ef7, type: 2}

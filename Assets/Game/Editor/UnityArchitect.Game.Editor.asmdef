@@ -2,6 +2,8 @@
   "name": "UnityArchitect.Game.Editor",
   "rootNamespace": "Game.Editor",
   "references": [
+    "UnityArchitect.Systems",
+    "UnityArchitect.Core",
     "UnityArchitect.Game",
     "UnityArchitect.GameFlow",
     "UnityArchitect.GameFlow.Editor",

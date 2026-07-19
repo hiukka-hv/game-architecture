@@ -4,7 +4,6 @@ using Cysharp.Threading.Tasks;
 using Game.Settings;
 using UnityEngine;
 using UnityArchitect.GameFlow;
-using UnityArchitect.Systems.Save;
 
 namespace Game.Flow
 {
@@ -45,48 +44,12 @@ namespace Game.Flow
                 throw new ArgumentNullException(nameof(context));
             }
 
-            ISaveService saveService =
-                context.GetRequiredService<ISaveService>();
-
-            GameSettings settings =
-                context.GetRequiredService<GameSettings>();
-
-            SaveLoadResult<GameSettingsData> result =
-                await saveService
-                    .TryLoadAsync<GameSettingsData>(
-                        saveKey,
-                        cancellationToken)
-                    .AsUniTask();
-
-            switch (result.Status)
-            {
-                case SaveLoadStatus.Succeeded:
-                    if (result.Value == null)
-                    {
-                        throw new InvalidOperationException(
-                            "Settings load succeeded without a value.");
-                    }
-
-                    settings.Apply(result.Value);
-                    return;
-
-                case SaveLoadStatus.NotFound:
-                    settings.ApplyDefaults();
-                    return;
-
-                case SaveLoadStatus.Corrupted:
-                    Debug.LogWarning(
-                        $"Settings save '{saveKey}' is corrupted; " +
-                        "using defaults.");
-
-                    settings.ApplyDefaults();
-                    return;
-
-                default:
-                    throw new InvalidOperationException(
-                        $"Unsupported settings load status " +
-                        $"'{result.Status}'.");
-            }
+            await context
+                .GetRequiredService<IGameSettingsPersistence>()
+                .LoadAsync(
+                    saveKey,
+                    cancellationToken)
+                .AsUniTask();
         }
     }
 }

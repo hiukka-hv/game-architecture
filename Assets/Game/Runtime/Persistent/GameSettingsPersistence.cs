@@ -1,0 +1,516 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using Game.Settings;
+using UnityEngine;
+using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Systems.Save;
+
+namespace Game.Persistent
+{
+    internal sealed class GameSettingsPersistence :
+        IGameSettingsPersistence,
+        ISceneServiceLifetime,
+        IDisposable
+    {
+        private static readonly TimeSpan SaveDebounce =
+            TimeSpan.FromMilliseconds(500);
+
+        private readonly object _stateGate = new object();
+        private readonly SemaphoreSlim _operationGate =
+            new SemaphoreSlim(1, 1);
+        private readonly CancellationTokenSource _shutdownSource =
+            new CancellationTokenSource();
+        private readonly GameSettings _settings;
+        private readonly IVersionedSaveService _saveService;
+
+        private CancellationTokenSource _debounceSource;
+        private GameSettingsPersistenceState _state;
+        private VersionedSaveLoadStatus? _lastLoadStatus;
+        private DateTimeOffset? _lastSavedAtUtc;
+        private string _lastError = string.Empty;
+        private string _key;
+        private int _revision;
+        private bool _dirty;
+        private bool _suppressChanges;
+        private bool _initialized;
+        private bool _disposed;
+
+        public GameSettingsPersistenceState State
+        {
+            get { lock (_stateGate) { return _state; } }
+        }
+
+        public VersionedSaveLoadStatus? LastLoadStatus
+        {
+            get { lock (_stateGate) { return _lastLoadStatus; } }
+        }
+
+        public bool IsDirty
+        {
+            get { lock (_stateGate) { return _dirty; } }
+        }
+
+        public bool CanWrite => State == GameSettingsPersistenceState.Ready;
+
+        public DateTimeOffset? LastSavedAtUtc
+        {
+            get { lock (_stateGate) { return _lastSavedAtUtc; } }
+        }
+
+        public string LastError
+        {
+            get { lock (_stateGate) { return _lastError; } }
+        }
+
+        public GameSettingsPersistence(
+            GameSettings settings,
+            IVersionedSaveService saveService)
+        {
+            _settings = settings
+                ?? throw new ArgumentNullException(nameof(settings));
+            _saveService = saveService
+                ?? throw new ArgumentNullException(nameof(saveService));
+        }
+
+        public UniTask InitializeAsync(
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            ThrowIfDisposed();
+
+            if (_initialized)
+            {
+                return UniTask.CompletedTask;
+            }
+
+            _settings.Changed += OnSettingsChanged;
+            _initialized = true;
+            return UniTask.CompletedTask;
+        }
+
+        public async Task<VersionedSaveLoadStatus> LoadAsync(
+            string key,
+            CancellationToken cancellationToken = default)
+        {
+            key = RequireKey(key);
+            ThrowIfDisposed();
+
+            using (CancellationTokenSource operationSource =
+                   CreateOperationSource(cancellationToken))
+            {
+                await _operationGate.WaitAsync(operationSource.Token);
+
+                try
+                {
+                    ThrowIfDisposed();
+                    ValidateOrAssignKey(key);
+                    CancelDebounce();
+
+                    lock (_stateGate)
+                    {
+                        if (_lastLoadStatus.HasValue)
+                        {
+                            return _lastLoadStatus.Value;
+                        }
+
+                        _suppressChanges = true;
+                        _lastError = string.Empty;
+                    }
+
+                    VersionedSaveLoadResult<GameSettingsData> result;
+
+                    try
+                    {
+                        result = await _saveService
+                            .TryLoadAsync<GameSettingsData>(
+                                key,
+                                GameSettingsSaveSchema.CurrentVersion,
+                                operationSource.Token);
+                    }
+                    catch (Exception exception)
+                    {
+                        lock (_stateGate)
+                        {
+                            _state = GameSettingsPersistenceState.Failed;
+                            _lastError = exception.ToString();
+                        }
+
+                        throw;
+                    }
+
+                    ApplyLoadResult(result);
+
+                    lock (_stateGate)
+                    {
+                        _lastLoadStatus = result.Status;
+                        _suppressChanges = false;
+
+                        if (result.WasMigrated &&
+                            _state == GameSettingsPersistenceState.Ready)
+                        {
+                            _dirty = true;
+                            _revision++;
+                        }
+                    }
+
+                    if (result.WasMigrated && CanWrite)
+                    {
+                        ScheduleSave();
+                    }
+
+                    return result.Status;
+                }
+                finally
+                {
+                    lock (_stateGate)
+                    {
+                        _suppressChanges = false;
+                    }
+
+                    _operationGate.Release();
+                }
+            }
+        }
+
+        public Task SaveNowAsync(
+            CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+
+            lock (_stateGate)
+            {
+                if (_state != GameSettingsPersistenceState.Ready)
+                {
+                    throw new InvalidOperationException(
+                        "Settings cannot be saved before a writable load " +
+                        "state has been established.");
+                }
+
+                _dirty = true;
+                _revision++;
+            }
+
+            CancelDebounce();
+            return FlushAsync(cancellationToken);
+        }
+
+        public async Task FlushAsync(
+            CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+            CancelDebounce();
+
+            using (CancellationTokenSource operationSource =
+                   CreateOperationSource(cancellationToken))
+            {
+                await _operationGate.WaitAsync(operationSource.Token);
+
+                try
+                {
+                    await FlushCoreAsync(operationSource.Token);
+                }
+                finally
+                {
+                    _operationGate.Release();
+                }
+            }
+        }
+
+        public async UniTask ShutdownAsync(
+            CancellationToken cancellationToken = default)
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            if (_initialized)
+            {
+                _settings.Changed -= OnSettingsChanged;
+                _initialized = false;
+            }
+
+            CancelDebounce();
+
+            await _operationGate.WaitAsync(cancellationToken);
+
+            try
+            {
+                await FlushCoreAsync(cancellationToken);
+            }
+            finally
+            {
+                _operationGate.Release();
+            }
+        }
+
+        private void ApplyLoadResult(
+            VersionedSaveLoadResult<GameSettingsData> result)
+        {
+            switch (result.Status)
+            {
+                case VersionedSaveLoadStatus.Succeeded:
+                    if (result.Value == null)
+                    {
+                        throw new InvalidOperationException(
+                            "Settings load succeeded without a value.");
+                    }
+
+                    _settings.Apply(result.Value);
+                    SetState(GameSettingsPersistenceState.Ready);
+                    return;
+
+                case VersionedSaveLoadStatus.NotFound:
+                    _settings.ApplyDefaults();
+                    SetState(GameSettingsPersistenceState.Ready);
+                    return;
+
+                case VersionedSaveLoadStatus.Corrupted:
+                    Debug.LogWarning(
+                        "Settings save is corrupted; using defaults. " +
+                        "It will only be replaced after settings change.");
+                    _settings.ApplyDefaults();
+                    SetState(GameSettingsPersistenceState.Ready);
+                    return;
+
+                case VersionedSaveLoadStatus.NewerSchema:
+                    Debug.LogWarning(
+                        $"Settings use newer schema " +
+                        $"{result.StoredSchemaVersion}; persistence is " +
+                        "read-only for this session.");
+                    _settings.ApplyDefaults();
+                    SetState(
+                        GameSettingsPersistenceState.ReadOnlyNewerSchema);
+                    return;
+
+                case VersionedSaveLoadStatus.MigrationMissing:
+                    Debug.LogWarning(
+                        $"Settings cannot migrate from schema " +
+                        $"{result.StoredSchemaVersion} to " +
+                        $"{result.TargetSchemaVersion}; persistence is " +
+                        "read-only for this session.");
+                    _settings.ApplyDefaults();
+                    SetState(
+                        GameSettingsPersistenceState.ReadOnlyMigrationMissing);
+                    return;
+
+                default:
+                    throw new InvalidOperationException(
+                        $"Unsupported settings load status '{result.Status}'.");
+            }
+        }
+
+        private async Task FlushCoreAsync(
+            CancellationToken cancellationToken)
+        {
+            string key;
+            int revision;
+            GameSettingsData data;
+
+            lock (_stateGate)
+            {
+                if (_state != GameSettingsPersistenceState.Ready ||
+                    !_dirty ||
+                    string.IsNullOrEmpty(_key))
+                {
+                    return;
+                }
+
+                key = _key;
+                revision = _revision;
+                data = _settings.CreateData();
+            }
+
+            try
+            {
+                await _saveService.SaveAsync(
+                    key,
+                    data,
+                    GameSettingsSaveSchema.CurrentVersion,
+                    cancellationToken);
+
+                lock (_stateGate)
+                {
+                    if (_revision == revision)
+                    {
+                        _dirty = false;
+                    }
+
+                    _lastSavedAtUtc = DateTimeOffset.UtcNow;
+                    _lastError = string.Empty;
+                }
+            }
+            catch (Exception exception)
+            {
+                lock (_stateGate)
+                {
+                    _lastError = exception.ToString();
+                }
+
+                throw;
+            }
+        }
+
+        private void OnSettingsChanged()
+        {
+            lock (_stateGate)
+            {
+                if (_suppressChanges ||
+                    _state != GameSettingsPersistenceState.Ready)
+                {
+                    return;
+                }
+
+                _dirty = true;
+                _revision++;
+            }
+
+            ScheduleSave();
+        }
+
+        private void ScheduleSave()
+        {
+            CancellationTokenSource debounceSource;
+
+            lock (_stateGate)
+            {
+                CancelDebounceLocked();
+                _debounceSource =
+                    CancellationTokenSource.CreateLinkedTokenSource(
+                        _shutdownSource.Token);
+                debounceSource = _debounceSource;
+            }
+
+            SaveAfterDelayAsync(debounceSource).Forget();
+        }
+
+        private async UniTaskVoid SaveAfterDelayAsync(
+            CancellationTokenSource debounceSource)
+        {
+            try
+            {
+                await UniTask.Delay(
+                    SaveDebounce,
+                    DelayType.UnscaledDeltaTime,
+                    PlayerLoopTiming.Update,
+                    debounceSource.Token);
+
+                lock (_stateGate)
+                {
+                    if (ReferenceEquals(_debounceSource, debounceSource))
+                    {
+                        _debounceSource = null;
+                    }
+                }
+
+                await FlushAsync(debounceSource.Token);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+            finally
+            {
+                lock (_stateGate)
+                {
+                    if (ReferenceEquals(_debounceSource, debounceSource))
+                    {
+                        _debounceSource = null;
+                    }
+                }
+
+                debounceSource.Dispose();
+            }
+        }
+
+        private void ValidateOrAssignKey(string key)
+        {
+            lock (_stateGate)
+            {
+                if (_key == null)
+                {
+                    _key = key;
+                    return;
+                }
+
+                if (!string.Equals(_key, key, StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException(
+                        $"Settings persistence already owns key '{_key}' " +
+                        $"and cannot load '{key}'.");
+                }
+            }
+        }
+
+        private void SetState(GameSettingsPersistenceState state)
+        {
+            lock (_stateGate)
+            {
+                _state = state;
+                _dirty = false;
+            }
+        }
+
+        private CancellationTokenSource CreateOperationSource(
+            CancellationToken cancellationToken)
+        {
+            return CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken,
+                _shutdownSource.Token);
+        }
+
+        private void CancelDebounce()
+        {
+            lock (_stateGate)
+            {
+                CancelDebounceLocked();
+            }
+        }
+
+        private void CancelDebounceLocked()
+        {
+            _debounceSource?.Cancel();
+        }
+
+        private static string RequireKey(string key)
+        {
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                throw new ArgumentException(
+                    "Settings save key cannot be empty.",
+                    nameof(key));
+            }
+
+            return key.Trim();
+        }
+
+        private void ThrowIfDisposed()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(
+                    nameof(GameSettingsPersistence));
+            }
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            _settings.Changed -= OnSettingsChanged;
+            CancelDebounce();
+            _shutdownSource.Cancel();
+            _shutdownSource.Dispose();
+            _operationGate.Dispose();
+        }
+    }
+}

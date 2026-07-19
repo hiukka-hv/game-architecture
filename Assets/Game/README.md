@@ -55,7 +55,74 @@ scene, save, audio, resource, input, and logging services. Destructive actions
 require a second tap within three seconds. Resource instances and handles can
 be released from the same page after probing them.
 
+The `Startup` page shows the current/last GameFlow state, total duration,
+attempt counts, recent step durations, retry/continue actions, and the last
+error. It also shows weighted progress and the active operation. Use this
+timeline for cold-start comparison on real devices before
+tuning splash, loading minimum time, or transition duration.
+
+The `Core` debug page exercises the shared event bus, wall/game clocks, pause
+and time scale, and bounded object pooling. Use it to verify module composition
+on a device without writing a temporary test scene. The editor dashboard's
+`Modules` tab lists every compiled `IModule` and its architecture layer.
+
+The `Services` page covers feature flag defaults/overrides, scaled and unscaled
+scheduling, network reachability, exponential retry, locale switching, and
+localized lookup. The `Resources` page can preload, rent, return, and clear
+inactive Addressable prefab pools. Debug controls only cancel or return the
+probe resources they own.
+
+Localization content is configured in `Configs/LocalizationConfig.asset` and
+installed by `Persistent/LocalizationServiceInstaller` inside the Persistent scene.
+Keep stable localization keys in code; tables may later move to Addressables or
+a remote source without changing `ILocalizationService` consumers.
+
+Bootstrap contains only services required to construct the application and load
+the first flow scenes. Save, Settings, feature flags, scheduler, network
+status/retry, localization, Addressable GameObject pooling, and audio live in
+the Persistent shared scene scope. `LoadSettingsStep` runs after
+`LoadPersistentServicesStep`, so it resolves Save and Settings from that scope.
+Settings reads through `IVersionedSaveService`: existing raw JSON is schema
+zero and migrates to schema one in memory. Corrupt, unsupported-newer, or
+unmigratable settings fall back safely without overwriting a newer save.
+
+`IGameSettingsPersistence` owns the settings key after the boot load. Writable
+sessions debounce changes for 500 ms and flush dirty state during Persistent
+shutdown. Newer or unmigratable schemas put persistence into read-only mode for
+the session. The Save debug page exposes state, dirty/write flags, explicit
+save, and flush operations.
+
+Loading text is driven by `IGameFlowProgress`, not by individual views. Current
+boot weights exclude Splash, service preparation, and transitions; loading the
+Menu contributes 75% and preparing its scene services/presenters contributes
+25%. Future long-running steps should report intermediate progress through
+their `GameFlowContext`.
+
+`LoadSceneGameFlowStep` forwards Addressables scene progress automatically.
+The Loading scene renders it as text plus a safe-area-scaled horizontal bar;
+the fill uses `RectTransform` anchors so no sprite asset is required.
+
+Persistent follows a one-module/one-GameObject/one-installer convention. A Unity
+host, when required, stays on the same GameObject as its installer; pure C#
+services have no dummy host. See `Runtime/Persistent/README.md` for the complete
+hierarchy, lifetime, naming, and Bootstrap-boundary rules.
+
+Persistent installer order is topologically sorted from each installer's
+`Dependencies`; scene hierarchy order is presentation only. Lifetimes initialize
+in dependency order and shut down in reverse order.
+
 Tune availability, initial visibility, UI scale, and value refresh rate in
 `Configs/RuntimeDebugConfig.asset`. Release builds keep the hub disabled by
 default. Add a project-specific page by implementing `IDebugPageProvider` and
 registering it in `DebugFeatureInstaller`; no renderer changes are required.
+
+On device, the hub supports search by control name or live value, compact
+portrait layout, explicit refresh, and copying the selected page as a text
+snapshot. The footer can expose lightweight FPS and allocated-memory context.
+In Editor, `Tools/Unity Architect/Architecture Dashboard` can filter modules and
+assemblies, show validation issues only, and copy a validation report.
+
+The `Health` runtime page probes Core, Persistent, and Presentation services
+independently and reports `READY`, `MISSING`, or `ERROR`. The `Modules` page
+reads `IModuleCatalog` to show the dependency-resolved Bootstrap composition;
+scene hierarchy order is never treated as the module initialization order.

@@ -25,9 +25,9 @@ MonoBehaviour:
     condition: {fileID: 0}
     scope: {fileID: 0}
     steps:
-    - {fileID: 11400000, guid: a03f9fa67f096f44095586e72c4be620, type: 2}
     - {fileID: 11400000, guid: 73d735c93b6b4d31ac7d264fd3d34823, type: 2}
     - {fileID: 11400000, guid: 0cc8ce3022a33f34a834ecc20ee54ad9, type: 2}
+    - {fileID: 11400000, guid: a03f9fa67f096f44095586e72c4be620, type: 2}
   - name: Enter Loading
     executionMode: 0
     condition: {fileID: 0}

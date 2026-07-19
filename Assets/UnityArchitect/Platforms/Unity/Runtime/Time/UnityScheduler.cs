@@ -1,0 +1,339 @@
+using System;
+using System.Collections.Generic;
+using UnityArchitect.Platforms.Unity.Lifecycle;
+using UnityArchitect.Systems.Logging;
+using UnityArchitect.Systems.Scheduling;
+
+namespace UnityArchitect.Platforms.Unity.Timing
+{
+    internal sealed class UnityScheduler : IScheduler, IDisposable
+    {
+        private readonly object _gate = new object();
+        private readonly IUnityLifecycle _lifecycle;
+        private readonly ILogger _logger;
+        private readonly List<ScheduledEntry> _scaledEntries =
+            new List<ScheduledEntry>();
+        private readonly List<ScheduledEntry> _unscaledEntries =
+            new List<ScheduledEntry>();
+
+        private double _scaledTime;
+        private double _unscaledTime;
+        private bool _disposed;
+
+        public int ScheduledCount
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return _scaledEntries.Count + _unscaledEntries.Count;
+                }
+            }
+        }
+
+        public UnityScheduler(
+            IUnityLifecycle lifecycle,
+            ILogger logger)
+        {
+            _lifecycle = lifecycle
+                ?? throw new ArgumentNullException(nameof(lifecycle));
+            _logger = logger
+                ?? throw new ArgumentNullException(nameof(logger));
+            _lifecycle.Updated += Tick;
+        }
+
+        public IScheduledTask Schedule(
+            TimeSpan delay,
+            Action action,
+            ScheduleTimeMode timeMode = ScheduleTimeMode.Unscaled)
+        {
+            return Add(delay, TimeSpan.Zero, action, timeMode);
+        }
+
+        public IScheduledTask ScheduleRepeating(
+            TimeSpan initialDelay,
+            TimeSpan interval,
+            Action action,
+            ScheduleTimeMode timeMode = ScheduleTimeMode.Unscaled)
+        {
+            if (interval <= TimeSpan.Zero)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(interval),
+                    "Repeat interval must be positive.");
+            }
+
+            return Add(initialDelay, interval, action, timeMode);
+        }
+
+        public void CancelAll()
+        {
+            ScheduledEntry[] entries;
+
+            lock (_gate)
+            {
+                ThrowIfDisposed();
+                entries = CopyAllEntries();
+                _scaledEntries.Clear();
+                _unscaledEntries.Clear();
+            }
+
+            for (int index = 0; index < entries.Length; index++)
+            {
+                entries[index].Deactivate();
+            }
+        }
+
+        public void Dispose()
+        {
+            ScheduledEntry[] entries;
+
+            lock (_gate)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
+                entries = CopyAllEntries();
+                _scaledEntries.Clear();
+                _unscaledEntries.Clear();
+            }
+
+            _lifecycle.Updated -= Tick;
+
+            for (int index = 0; index < entries.Length; index++)
+            {
+                entries[index].Deactivate();
+            }
+        }
+
+        private IScheduledTask Add(
+            TimeSpan delay,
+            TimeSpan interval,
+            Action action,
+            ScheduleTimeMode timeMode)
+        {
+            if (delay < TimeSpan.Zero)
+            {
+                throw new ArgumentOutOfRangeException(nameof(delay));
+            }
+
+            if (action == null)
+            {
+                throw new ArgumentNullException(nameof(action));
+            }
+
+            if (!Enum.IsDefined(typeof(ScheduleTimeMode), timeMode))
+            {
+                throw new ArgumentOutOfRangeException(nameof(timeMode));
+            }
+
+            lock (_gate)
+            {
+                ThrowIfDisposed();
+                double now = timeMode == ScheduleTimeMode.Scaled
+                    ? _scaledTime
+                    : _unscaledTime;
+                ScheduledEntry entry = new ScheduledEntry(
+                    this,
+                    action,
+                    timeMode,
+                    now + delay.TotalSeconds,
+                    interval.TotalSeconds);
+                InsertSorted(GetQueue(timeMode), entry);
+                return entry;
+            }
+        }
+
+        private void Tick()
+        {
+            List<ScheduledEntry> due = null;
+
+            lock (_gate)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _scaledTime += UnityEngine.Time.deltaTime;
+                _unscaledTime += UnityEngine.Time.unscaledDeltaTime;
+
+                CollectDue(_scaledEntries, _scaledTime, ref due);
+                CollectDue(_unscaledEntries, _unscaledTime, ref due);
+            }
+
+            if (due == null)
+            {
+                return;
+            }
+
+            for (int index = 0; index < due.Count; index++)
+            {
+                ScheduledEntry entry = due[index];
+
+                if (!entry.ShouldInvoke)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    entry.Invoke();
+                }
+                catch (Exception exception)
+                {
+                    _logger.Log(
+                        LogLevel.Error,
+                        "A scheduled callback failed.",
+                        exception);
+                }
+            }
+        }
+
+        private void Cancel(ScheduledEntry entry)
+        {
+            lock (_gate)
+            {
+                GetQueue(entry.TimeMode).Remove(entry);
+            }
+        }
+
+        private List<ScheduledEntry> GetQueue(ScheduleTimeMode timeMode)
+        {
+            return timeMode == ScheduleTimeMode.Scaled
+                ? _scaledEntries
+                : _unscaledEntries;
+        }
+
+        private ScheduledEntry[] CopyAllEntries()
+        {
+            ScheduledEntry[] result = new ScheduledEntry[
+                _scaledEntries.Count + _unscaledEntries.Count];
+            _scaledEntries.CopyTo(result, 0);
+            _unscaledEntries.CopyTo(result, _scaledEntries.Count);
+            return result;
+        }
+
+        private static void CollectDue(
+            List<ScheduledEntry> queue,
+            double now,
+            ref List<ScheduledEntry> due)
+        {
+            while (queue.Count > 0)
+            {
+                int lastIndex = queue.Count - 1;
+                ScheduledEntry entry = queue[lastIndex];
+
+                if (entry.NextRun > now)
+                {
+                    return;
+                }
+
+                queue.RemoveAt(lastIndex);
+
+                if (due == null)
+                {
+                    due = new List<ScheduledEntry>();
+                }
+
+                due.Add(entry);
+
+                if (entry.Interval > 0d && entry.IsActive)
+                {
+                    entry.NextRun = now + entry.Interval;
+                    InsertSorted(queue, entry);
+                }
+                else
+                {
+                    entry.Deactivate();
+                }
+            }
+        }
+
+        private static void InsertSorted(
+            List<ScheduledEntry> queue,
+            ScheduledEntry entry)
+        {
+            int low = 0;
+            int high = queue.Count;
+
+            while (low < high)
+            {
+                int middle = low + (high - low) / 2;
+
+                if (queue[middle].NextRun > entry.NextRun)
+                {
+                    low = middle + 1;
+                }
+                else
+                {
+                    high = middle;
+                }
+            }
+
+            queue.Insert(low, entry);
+        }
+
+        private void ThrowIfDisposed()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(nameof(UnityScheduler));
+            }
+        }
+
+        private sealed class ScheduledEntry : IScheduledTask
+        {
+            private UnityScheduler _owner;
+            private readonly Action _action;
+            private bool _active = true;
+
+            public ScheduleTimeMode TimeMode { get; }
+            public double Interval { get; }
+            public double NextRun { get; set; }
+            public bool IsActive => _active;
+            public bool ShouldInvoke => _active || Interval <= 0d;
+
+            public ScheduledEntry(
+                UnityScheduler owner,
+                Action action,
+                ScheduleTimeMode timeMode,
+                double nextRun,
+                double interval)
+            {
+                _owner = owner;
+                _action = action;
+                TimeMode = timeMode;
+                NextRun = nextRun;
+                Interval = interval;
+            }
+
+            public void Invoke()
+            {
+                _action();
+            }
+
+            public void Dispose()
+            {
+                if (!_active)
+                {
+                    return;
+                }
+
+                _active = false;
+                UnityScheduler owner = _owner;
+                _owner = null;
+                owner?.Cancel(this);
+            }
+
+            public void Deactivate()
+            {
+                _active = false;
+                _owner = null;
+            }
+        }
+    }
+}

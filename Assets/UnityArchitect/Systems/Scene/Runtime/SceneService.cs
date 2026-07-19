@@ -159,10 +159,22 @@ namespace UnityArchitect.Systems.Scene
                         _registry.Get(
                             request.SceneId);
 
-                    ISceneOperation operation =
-                        await _loader.LoadAsync(
+                    ISceneOperation operation;
+
+                    if (request.Progress != null &&
+                        _loader is IProgressSceneLoader progressLoader)
+                    {
+                        operation = await progressLoader.LoadAsync(
+                            definition,
+                            request.Progress,
+                            operationToken);
+                    }
+                    else
+                    {
+                        operation = await _loader.LoadAsync(
                             definition,
                             operationToken);
+                    }
 
                     await ValidateLoadedOperationAsync(
                         request.SceneId,

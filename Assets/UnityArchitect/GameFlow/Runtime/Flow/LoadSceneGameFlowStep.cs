@@ -1,3 +1,4 @@
+using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityArchitect.GameFlow.Scene;
@@ -44,8 +45,28 @@ namespace UnityArchitect.GameFlow
                     scene,
                     activateOnLoad,
                     setAsActiveScene,
+                    new SceneLoadProgress(
+                        value => context.ReportProgress(
+                            value,
+                            $"Loading {scene.Id}")),
                     cancellationToken)
                 .AsUniTask();
+        }
+
+        private sealed class SceneLoadProgress : IProgress<float>
+        {
+            private readonly Action<float> _report;
+
+            public SceneLoadProgress(Action<float> report)
+            {
+                _report = report
+                    ?? throw new ArgumentNullException(nameof(report));
+            }
+
+            public void Report(float value)
+            {
+                _report(value);
+            }
         }
     }
 }

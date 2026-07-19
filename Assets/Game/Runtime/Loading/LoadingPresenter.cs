@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using UnityArchitect.GameFlow;
 using UnityArchitect.Platforms.Unity.MVP;
 
 namespace Game.Loading
@@ -10,26 +11,43 @@ namespace Game.Loading
         ILoadingPresentation
     {
         private readonly ILoadingFlowHost _flowHost;
+        private readonly IGameFlowProgress _progress;
 
         public LoadingPresenter(
             LoadingView view,
-            ILoadingFlowHost flowHost)
+            ILoadingFlowHost flowHost,
+            IGameFlowProgress progress)
             : base(view)
         {
             _flowHost = flowHost
                 ?? throw new ArgumentNullException(
                     nameof(flowHost));
+            _progress = progress
+                ?? throw new ArgumentNullException(nameof(progress));
         }
 
         protected override void OnInitialize()
         {
             View.Hide();
+            _progress.Changed += OnProgressChanged;
+            OnProgressChanged();
             _flowHost.Attach(this);
         }
 
         protected override void OnDispose()
         {
             _flowHost.Detach(this);
+            _progress.Changed -= OnProgressChanged;
+        }
+
+        private void OnProgressChanged()
+        {
+            GameFlowProgressSnapshot snapshot =
+                _progress.GetSnapshot();
+
+            View.SetProgress(
+                snapshot.OverallProgress,
+                snapshot.CurrentMessage);
         }
 
         public UniTask ShowAsync(

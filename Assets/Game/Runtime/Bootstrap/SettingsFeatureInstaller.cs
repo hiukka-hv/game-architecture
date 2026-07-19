@@ -6,9 +6,9 @@ using UnityArchitect.Platforms.Unity.Bootstrap;
 
 namespace Game.Bootstrap
 {
-    [AddComponentMenu("Unity Architect/Features/Settings")]
+    [System.Obsolete("Settings are installed by Persistent.SettingsServiceInstaller.")]
     [DisallowMultipleComponent]
-    public sealed class SettingsFeatureInstaller :
+    internal sealed class SettingsFeatureInstaller :
         GameFeatureInstaller
     {
         [SerializeField]

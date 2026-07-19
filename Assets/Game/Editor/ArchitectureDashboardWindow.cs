@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using UnityEditor;
 using UnityEditor.Compilation;
 using UnityEngine;
+using UnityArchitect.Core.Modules;
 
 namespace Game.Editor
 {
@@ -14,6 +16,9 @@ namespace Game.Editor
 
         private Vector2 _scroll;
         private int _tab;
+        private string _moduleSearch = string.Empty;
+        private string _assemblySearch = string.Empty;
+        private bool _onlyValidationIssues;
 
         [MenuItem("Tools/Unity Architect/Architecture Dashboard")]
         public static void Open()
@@ -46,7 +51,7 @@ namespace Game.Editor
 
             _tab = GUILayout.Toolbar(
                 _tab,
-                new[] { "Overview", "Validation", "Assemblies" },
+                new[] { "Overview", "Modules", "Validation", "Assemblies" },
                 GUILayout.Height(30f));
 
             EditorGUILayout.Space(8f);
@@ -58,9 +63,12 @@ namespace Game.Editor
                     DrawOverview();
                     break;
                 case 1:
-                    DrawValidation();
+                    DrawModules();
                     break;
                 case 2:
+                    DrawValidation();
+                    break;
+                case 3:
                     DrawAssemblies();
                     break;
             }
@@ -83,6 +91,7 @@ namespace Game.Editor
             DrawMetric("Scenes in Build", EditorBuildSettings.scenes.Length.ToString());
             DrawMetric("Runtime Assemblies", CountAssemblies(false).ToString());
             DrawMetric("Editor Assemblies", CountAssemblies(true).ToString());
+            DrawMetric("Modules", TypeCache.GetTypesDerivedFrom<IModule>().Count.ToString());
 
             EditorGUILayout.Space(8f);
             DrawSection("Quick Actions");
@@ -101,6 +110,69 @@ namespace Game.Editor
             {
                 SelectFirstAsset("t:RuntimeDebugConfig");
             }
+
+            if (GUILayout.Button("Select Localization Config", GUILayout.Height(30f)))
+            {
+                SelectFirstAsset("t:LocalizationConfig");
+            }
+
+            if (GUILayout.Button("Select Persistent Services Scene", GUILayout.Height(30f)))
+            {
+                Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(
+                    "Assets/Scenes/Persistent.unity");
+            }
+        }
+
+        private void DrawModules()
+        {
+            DrawSection("Discovered Modules");
+            EditorGUILayout.HelpBox(
+                "Modules are discovered from compiled assemblies. Systems modules must stay engine-independent; Unity adapters belong to Platforms.Unity.",
+                MessageType.None);
+
+            DrawSearchField(ref _moduleSearch, "Filter by type, namespace, layer or assembly");
+
+            List<Type> moduleTypes =
+                new List<Type>(TypeCache.GetTypesDerivedFrom<IModule>());
+
+            moduleTypes.Sort(
+                (left, right) => string.Compare(
+                    left.FullName,
+                    right.FullName,
+                    StringComparison.Ordinal));
+
+            for (int index = 0; index < moduleTypes.Count; index++)
+            {
+                Type moduleType = moduleTypes[index];
+
+                if (moduleType.IsAbstract || moduleType.IsInterface)
+                {
+                    continue;
+                }
+
+                string layer = GetModuleLayer(moduleType);
+                string assemblyName = moduleType.Assembly.GetName().Name;
+                if (!MatchesSearch(
+                        _moduleSearch,
+                        moduleType.Name,
+                        moduleType.FullName,
+                        layer,
+                        assemblyName))
+                {
+                    continue;
+                }
+
+                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                {
+                    EditorGUILayout.LabelField(moduleType.Name, EditorStyles.boldLabel);
+                    DrawMetric("Layer", layer);
+                    DrawMetric("Assembly", assemblyName);
+                    EditorGUILayout.SelectableLabel(
+                        moduleType.FullName,
+                        EditorStyles.miniLabel,
+                        GUILayout.Height(18f));
+                }
+            }
         }
 
         private void DrawValidation()
@@ -116,7 +188,18 @@ namespace Game.Editor
                 {
                     _results.Clear();
                 }
+
+                GUI.enabled = _results.Count > 0;
+                if (GUILayout.Button("Copy Report", GUILayout.Width(120f), GUILayout.Height(34f)))
+                {
+                    CopyValidationReport();
+                }
+                GUI.enabled = true;
             }
+
+            _onlyValidationIssues = EditorGUILayout.ToggleLeft(
+                "Show issues only",
+                _onlyValidationIssues);
 
             EditorGUILayout.Space(8f);
 
@@ -131,6 +214,10 @@ namespace Game.Editor
             for (int index = 0; index < _results.Count; index++)
             {
                 ValidationResult result = _results[index];
+                if (_onlyValidationIssues && result.Success)
+                {
+                    continue;
+                }
 
                 using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                 {
@@ -151,8 +238,10 @@ namespace Game.Editor
             }
         }
 
-        private static void DrawAssemblies()
+        private void DrawAssemblies()
         {
+            DrawSearchField(ref _assemblySearch, "Filter assembly or reference");
+
             Assembly[] assemblies = CompilationPipeline.GetAssemblies();
             Array.Sort(
                 assemblies,
@@ -166,6 +255,21 @@ namespace Game.Editor
                 Assembly assembly = assemblies[index];
 
                 if (!assembly.name.StartsWith("UnityArchitect.", StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                bool matches = MatchesSearch(_assemblySearch, assembly.name);
+                for (int referenceIndex = 0;
+                     !matches && referenceIndex < assembly.assemblyReferences.Length;
+                     referenceIndex++)
+                {
+                    matches = MatchesSearch(
+                        _assemblySearch,
+                        assembly.assemblyReferences[referenceIndex].name);
+                }
+
+                if (!matches)
                 {
                     continue;
                 }
@@ -195,6 +299,8 @@ namespace Game.Editor
             ValidateAllAssetsWithMethod("Validate");
             ValidateBuildScenes();
             ValidateAssemblyDefinitions();
+            ValidateCoreModules();
+            ValidatePersistentServiceLayout();
 
             int failures = 0;
             for (int index = 0; index < _results.Count; index++)
@@ -211,6 +317,87 @@ namespace Game.Editor
                         ? $"Validation passed ({_results.Count} checks)."
                         : $"Validation found {failures} issue(s).",
                     null));
+        }
+
+        private void ValidatePersistentServiceLayout()
+        {
+            const string scenePath = "Assets/Scenes/Persistent.unity";
+
+            if (!File.Exists(scenePath))
+            {
+                _results.Add(
+                    new ValidationResult(
+                        false,
+                        "Persistent Services",
+                        "Persistent scene is missing.",
+                        null));
+                return;
+            }
+
+            string yaml = File.ReadAllText(scenePath);
+            string[,] installers =
+            {
+                { "b8124c33b7d440c0ad852596dcfdadca", "Shared Service Scope" },
+                { "0253eb34d136438385b5771a1adfa51c", "Save" },
+                { "7a0030419afc4330844e814be0184e2b", "Settings" },
+                { "a725525924f64debbd9964fd3943e0ca", "Feature Flags" },
+                { "7bb1eea47ff443cc8f29d122e073ec4a", "Scheduler" },
+                { "88ecee3d77af48078f6949cc09bd7243", "Network" },
+                { "737183eb791a4256b8e654bdb3a68684", "Localization" },
+                { "3df4ce3c66f34104aa4796677d27fdc0", "GameObject Pool" },
+                { "30cbe9cfac2f4c47876aaf745a395438", "Audio" }
+            };
+
+            for (int index = 0; index < installers.GetLength(0); index++)
+            {
+                string guid = installers[index, 0];
+                string displayName = installers[index, 1];
+                int count = CountOccurrences(yaml, "guid: " + guid);
+                bool valid = count == 1;
+                _results.Add(
+                    new ValidationResult(
+                        valid,
+                        "Persistent: " + displayName,
+                        valid
+                            ? "Exactly one installer is present."
+                            : $"Expected one installer, found {count}.",
+                        scenePath));
+            }
+        }
+
+        private void ValidateCoreModules()
+        {
+            string[] requiredModules =
+            {
+                "UnityArchitect.Systems.Events.EventModule",
+                "UnityArchitect.Systems.Time.TimeModule",
+                "UnityArchitect.Systems.Pooling.PoolingModule",
+                "UnityArchitect.Platforms.Unity.Timing.UnityTimeModule",
+                "UnityArchitect.Systems.FeatureFlags.FeatureFlagModule",
+                "UnityArchitect.Platforms.Unity.Timing.UnitySchedulerModule",
+                "UnityArchitect.Systems.Network.NetworkModule",
+                "UnityArchitect.Platforms.Unity.Network.UnityNetworkModule",
+                "UnityArchitect.Systems.Localization.LocalizationModule",
+                "UnityArchitect.Platforms.Unity.Resource.UnityGameObjectPoolModule"
+            };
+
+            HashSet<string> discovered = new HashSet<string>();
+            foreach (Type type in TypeCache.GetTypesDerivedFrom<IModule>())
+            {
+                discovered.Add(type.FullName);
+            }
+
+            for (int index = 0; index < requiredModules.Length; index++)
+            {
+                string moduleName = requiredModules[index];
+                bool found = discovered.Contains(moduleName);
+                _results.Add(
+                    new ValidationResult(
+                        found,
+                        "Core Module: " + moduleName.Substring(moduleName.LastIndexOf('.') + 1),
+                        found ? "Compiled and discoverable." : "Module is missing from compiled assemblies.",
+                        null));
+            }
         }
 
         private void ValidateAllAssetsWithMethod(string methodName)
@@ -328,6 +515,137 @@ namespace Game.Editor
                 EditorGUILayout.LabelField(label, GUILayout.Width(180f));
                 EditorGUILayout.SelectableLabel(value, GUILayout.Height(18f));
             }
+        }
+
+        private static void DrawSearchField(
+            ref string value,
+            string placeholder)
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                value = EditorGUILayout.TextField(
+                    GUIContent.none,
+                    value ?? string.Empty,
+                    EditorStyles.toolbarSearchField,
+                    GUILayout.Height(24f));
+
+                if (string.IsNullOrEmpty(value))
+                {
+                    Rect rect = GUILayoutUtility.GetLastRect();
+                    rect.x += 18f;
+                    EditorGUI.LabelField(
+                        rect,
+                        placeholder,
+                        EditorStyles.miniLabel);
+                }
+
+                if (GUILayout.Button(
+                        "Clear",
+                        EditorStyles.toolbarButton,
+                        GUILayout.Width(52f),
+                        GUILayout.Height(24f)))
+                {
+                    value = string.Empty;
+                    GUI.FocusControl(null);
+                }
+            }
+
+            EditorGUILayout.Space(6f);
+        }
+
+        private static bool MatchesSearch(
+            string query,
+            params string[] values)
+        {
+            if (string.IsNullOrWhiteSpace(query))
+            {
+                return true;
+            }
+
+            string trimmed = query.Trim();
+            for (int index = 0; index < values.Length; index++)
+            {
+                if (!string.IsNullOrEmpty(values[index]) &&
+                    values[index].IndexOf(
+                        trimmed,
+                        StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private void CopyValidationReport()
+        {
+            StringBuilder builder = new StringBuilder(1024);
+            builder.AppendLine("Unity Architect Validation");
+            builder.AppendLine(DateTime.Now.ToString("O"));
+
+            for (int index = 0; index < _results.Count; index++)
+            {
+                ValidationResult result = _results[index];
+                builder.Append(result.Success ? "[OK] " : "[ISSUE] ");
+                builder.Append(result.Title);
+                builder.Append(": ");
+                builder.AppendLine(result.Message);
+
+                if (!string.IsNullOrEmpty(result.AssetPath))
+                {
+                    builder.AppendLine("  " + result.AssetPath);
+                }
+            }
+
+            EditorGUIUtility.systemCopyBuffer = builder.ToString();
+            ShowNotification(new GUIContent("Validation report copied"));
+        }
+
+        private static string GetModuleLayer(Type moduleType)
+        {
+            string namespaceName = moduleType.Namespace ?? string.Empty;
+
+            if (namespaceName.StartsWith(
+                    "UnityArchitect.Platforms.Unity",
+                    StringComparison.Ordinal))
+            {
+                return "Unity Adapter";
+            }
+
+            if (namespaceName.StartsWith(
+                    "UnityArchitect.Systems",
+                    StringComparison.Ordinal))
+            {
+                return "Engine Independent";
+            }
+
+            if (namespaceName.StartsWith(
+                    "UnityArchitect.GameFlow",
+                    StringComparison.Ordinal))
+            {
+                return "Game Flow";
+            }
+
+            return "Project";
+        }
+
+        private static int CountOccurrences(
+            string value,
+            string search)
+        {
+            int count = 0;
+            int index = 0;
+
+            while ((index = value.IndexOf(
+                       search,
+                       index,
+                       StringComparison.Ordinal)) >= 0)
+            {
+                count++;
+                index += search.Length;
+            }
+
+            return count;
         }
 
         [Serializable]

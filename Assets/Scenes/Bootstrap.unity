@@ -207,8 +207,6 @@ GameObject:
   - component: {fileID: 1312616091}
   - component: {fileID: 1312616090}
   - component: {fileID: 1312616101}
-  - component: {fileID: 1312616094}
-  - component: {fileID: 1312616095}
   - component: {fileID: 1312616097}
   - component: {fileID: 1312616098}
   - component: {fileID: 1312616099}
@@ -289,32 +287,6 @@ Transform:
   - {fileID: 1571885085}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!114 &1312616094
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1312616089}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 4c4cda16ce90419ab9ecc00c4cbc3304, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.SaveFeatureInstaller
-  saveConfig: {fileID: 11400000, guid: e3e99eedf7b1a65409e629d59cf8c1ec, type: 2}
---- !u!114 &1312616095
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1312616089}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 5d5deb27dfa142abcafdd11d5dcd4405, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.SettingsFeatureInstaller
-  settingsDefaults: {fileID: 11400000, guid: 1053990c780d55642a00ec02f81dc5c8, type: 2}
 --- !u!114 &1312616097
 MonoBehaviour:
   m_ObjectHideFlags: 0

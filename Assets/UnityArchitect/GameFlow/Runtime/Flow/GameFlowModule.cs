@@ -25,6 +25,16 @@ namespace UnityArchitect.GameFlow
                 throw new ArgumentNullException(nameof(services));
             }
 
+            services.AddSingleton<GameFlowDiagnostics>();
+            services.AddSingleton<IGameFlowDiagnostics>(
+                provider => provider.GetRequiredService<
+                    GameFlowDiagnostics>());
+
+            services.AddSingleton<GameFlowProgress>();
+            services.AddSingleton<IGameFlowProgress>(
+                provider => provider.GetRequiredService<
+                    GameFlowProgress>());
+
             services.AddSingleton<
                 IGameFlow,
                 GameFlow>();

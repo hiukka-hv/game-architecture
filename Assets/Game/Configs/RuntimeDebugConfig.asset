@@ -15,5 +15,6 @@ MonoBehaviour:
   enabledInDevelopmentBuild: 1
   enabledInReleaseBuild: 0
   startOpen: 0
-  uiScale: 1
+  uiScale: 2
   refreshInterval: 0.25
+  showPerformanceSummary: 1

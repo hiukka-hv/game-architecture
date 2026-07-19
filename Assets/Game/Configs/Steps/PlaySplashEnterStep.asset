@@ -16,3 +16,4 @@ MonoBehaviour:
   maxRetryCount: 0
   retryDelaySeconds: 0
   timeoutSeconds: 15
+  progressWeight: 0

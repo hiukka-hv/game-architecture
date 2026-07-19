@@ -1,12 +1,21 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Core.Modules;
 
 namespace UnityArchitect.Platforms.Unity.Scene
 {
     public abstract class UnitySceneServiceInstaller :
-        MonoBehaviour
+        MonoBehaviour,
+        IModule
     {
+        private static readonly IReadOnlyList<Type> EmptyDependencies =
+            Array.Empty<Type>();
+
+        public virtual IReadOnlyList<Type> Dependencies =>
+            EmptyDependencies;
+
         internal void Install(
             ServiceCollection services)
         {
@@ -24,6 +33,11 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             ValidateConfiguration();
             ConfigureServices(services);
+        }
+
+        void IModule.ConfigureServices(ServiceCollection services)
+        {
+            Install(services);
         }
 
         protected virtual void ValidateConfiguration()

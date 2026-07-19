@@ -16,5 +16,6 @@ MonoBehaviour:
   maxRetryCount: 0
   retryDelaySeconds: 0
   timeoutSeconds: 20
+  progressWeight: 0
   splashScene: {fileID: 11400000, guid: c3520becd9fbb004591d8334325c84fa, type: 2}
   loadingScene: {fileID: 11400000, guid: 9b9e29055611fd8418c5d07b12a60818, type: 2}

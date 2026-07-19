@@ -26,6 +26,9 @@ namespace Game.Loading
         [SerializeField]
         private TextMeshProUGUI messageText;
 
+        [SerializeField]
+        private Image progressFill;
+
         [Header("Content")]
         [SerializeField]
         private string loadingMessage;
@@ -49,13 +52,37 @@ namespace Game.Loading
             gameObject.activeSelf &&
             canvasGroup.alpha > 0.001f;
 
+        public void SetProgress(
+            float progress,
+            string message = null)
+        {
+            float normalized = Mathf.Clamp01(progress);
+            string content = string.IsNullOrWhiteSpace(message)
+                ? loadingMessage
+                : message.Trim();
+
+            messageText.text =
+                $"{content}\n{Mathf.RoundToInt(normalized * 100f)}%";
+
+            if (progressFill != null)
+            {
+                progressFill.fillAmount = normalized;
+
+                RectTransform fillTransform =
+                    progressFill.rectTransform;
+                Vector2 maximumAnchor =
+                    fillTransform.anchorMax;
+                maximumAnchor.x = normalized;
+                fillTransform.anchorMax = maximumAnchor;
+            }
+        }
+
         private void Awake()
         {
             ValidateReferences();
             ValidateConfiguration();
 
-            messageText.text =
-                loadingMessage;
+            SetProgress(0f);
 
             Hide();
         }

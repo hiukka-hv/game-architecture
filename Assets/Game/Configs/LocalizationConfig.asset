@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5cce80e3ee104d54a65d03f7a976fb46, type: 3}
+  m_Name: LocalizationConfig
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity::UnityArchitect.Platforms.Unity.Localization.LocalizationConfig
+  defaultLocale: en
+  fallbackLocale: en
+  tables:
+  - locale: en
+    entries:
+    - key: debug.greeting
+      value: Hello from Unity Architect
+    - key: debug.items
+      value: You have {0} items
+  - locale: vi
+    entries:
+    - key: debug.greeting
+      value: Xin chao tu Unity Architect
+    - key: debug.items
+      value: Ban co {0} vat pham

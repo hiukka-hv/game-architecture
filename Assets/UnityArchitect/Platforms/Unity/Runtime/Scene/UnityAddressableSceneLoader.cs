@@ -2,6 +2,7 @@
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using UnityEngine;
 using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.ResourceManagement.ResourceProviders;
@@ -11,7 +12,7 @@ using UnityArchitect.Systems.Scene;
 namespace UnityArchitect.Platforms.Unity.Scene
 {
     internal sealed class UnityAddressableSceneLoader :
-        ISceneLoader
+        IProgressSceneLoader
     {
         private readonly IServiceProvider _serviceProvider;
 
@@ -29,12 +30,26 @@ namespace UnityArchitect.Platforms.Unity.Scene
         {
             return LoadInternalAsync(
                     definition,
+                    null,
+                    cancellationToken)
+                .AsTask();
+        }
+
+        public Task<ISceneOperation> LoadAsync(
+            SceneDefinition definition,
+            IProgress<float> progress,
+            CancellationToken cancellationToken = default)
+        {
+            return LoadInternalAsync(
+                    definition,
+                    progress,
                     cancellationToken)
                 .AsTask();
         }
 
         private async UniTask<ISceneOperation> LoadInternalAsync(
             SceneDefinition definition,
+            IProgress<float> progress,
             CancellationToken cancellationToken)
         {
             if (definition == null)
@@ -65,6 +80,20 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             try
             {
+                ReportProgress(progress, 0f);
+
+                while (!loadHandle.IsDone)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    ReportProgress(
+                        progress,
+                        loadHandle.PercentComplete);
+
+                    await UniTask.Yield(
+                        PlayerLoopTiming.Update,
+                        cancellationToken);
+                }
+
                 await loadHandle.ToUniTask(
                     cancellationToken: cancellationToken);
 
@@ -81,6 +110,8 @@ namespace UnityArchitect.Platforms.Unity.Scene
                         definition.Id,
                         loadHandle,
                         _serviceProvider);
+
+                ReportProgress(progress, 1f);
 
                 if (cancellationToken.IsCancellationRequested)
                 {
@@ -117,6 +148,25 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 }
 
                 throw;
+            }
+        }
+
+        private static void ReportProgress(
+            IProgress<float> progress,
+            float value)
+        {
+            if (progress == null)
+            {
+                return;
+            }
+
+            try
+            {
+                progress.Report(Mathf.Clamp01(value));
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
             }
         }
     }

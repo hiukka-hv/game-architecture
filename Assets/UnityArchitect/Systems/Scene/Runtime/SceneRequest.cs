@@ -10,10 +10,13 @@ namespace UnityArchitect.Systems.Scene
 
         public bool SetActiveScene { get; }
 
+        public IProgress<float> Progress { get; }
+
         public SceneRequest(
             string sceneId,
             bool activateOnLoad,
-            bool setActiveScene)
+            bool setActiveScene,
+            IProgress<float> progress = null)
         {
             if (string.IsNullOrWhiteSpace(sceneId))
             {
@@ -32,6 +35,7 @@ namespace UnityArchitect.Systems.Scene
             SceneId = sceneId;
             ActivateOnLoad = activateOnLoad;
             SetActiveScene = setActiveScene;
+            Progress = progress;
         }
     }
 }

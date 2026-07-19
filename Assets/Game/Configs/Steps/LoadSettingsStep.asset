@@ -16,4 +16,5 @@ MonoBehaviour:
   maxRetryCount: 1
   retryDelaySeconds: 0.25
   timeoutSeconds: 5
+  progressWeight: 0
   saveKey: settings

@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Profiling;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Platforms.Unity.Bootstrap;
@@ -17,6 +20,8 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private const float ReferenceDpi = 160f;
         private const float ToolbarHeight = 64f;
         private const float RowHeight = 56f;
+        private const float CompactRowHeight = 96f;
+        private const float CompactWidth = 640f;
 
         private RuntimeDebugConfig _config;
         private DebugPage[] _pages = Array.Empty<DebugPage>();
@@ -31,9 +36,11 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private bool _initialized;
         private bool _busy;
         private string _status = "Ready";
+        private string _search = string.Empty;
         private DebugButton _pendingDestructiveAction;
         private float _pendingDestructiveUntil;
         private float _nextValueRefresh;
+        private float _smoothedDeltaTime;
 
         private GUIStyle _panelStyle;
         private GUIStyle _titleStyle;
@@ -45,6 +52,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private GUIStyle _tabStyle;
         private GUIStyle _selectedTabStyle;
         private GUIStyle _textFieldStyle;
+        private GUIStyle _placeholderStyle;
 
         public void Configure(RuntimeDebugConfig config)
         {
@@ -98,21 +106,69 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 });
 
             _pages = new DebugPage[sortedProviders.Count];
+            HashSet<string> pageIds = new HashSet<string>(
+                StringComparer.OrdinalIgnoreCase);
 
             for (int index = 0;
                  index < sortedProviders.Count;
                  index++)
             {
-                _pages[index] =
-                    sortedProviders[index].CreatePage()
-                    ?? throw new InvalidOperationException(
-                        $"Debug provider '{sortedProviders[index].Id}' returned null.");
+                IDebugPageProvider provider = sortedProviders[index];
+                DebugPage page = CreatePageSafely(provider, index);
+
+                if (!pageIds.Add(page.Id))
+                {
+                    page = CreateErrorPage(
+                        $"provider-error-{index}",
+                        provider.DisplayName,
+                        $"Duplicate debug page id '{page.Id}'.");
+                    pageIds.Add(page.Id);
+                }
+
+                _pages[index] = page;
             }
 
             _shutdownSource = new CancellationTokenSource();
             _open = _config.StartOpen;
             _initialized = true;
             enabled = _config.ShouldEnable();
+        }
+
+        private static DebugPage CreatePageSafely(
+            IDebugPageProvider provider,
+            int index)
+        {
+            try
+            {
+                return provider.CreatePage()
+                       ?? throw new InvalidOperationException(
+                           $"Debug provider '{provider.Id}' returned null.");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                return CreateErrorPage(
+                    $"provider-error-{index}",
+                    string.IsNullOrWhiteSpace(provider.DisplayName)
+                        ? $"Provider {index + 1}"
+                        : provider.DisplayName,
+                    exception.ToString());
+            }
+        }
+
+        private static DebugPage CreateErrorPage(
+            string id,
+            string displayName,
+            string error)
+        {
+            string capturedError = string.IsNullOrWhiteSpace(error)
+                ? "Unknown provider error."
+                : error;
+
+            return new DebugPageBuilder(id, displayName)
+                .Header("Debug Provider Error")
+                .Value("Error", () => capturedError)
+                .Build();
         }
 
         private void Awake()
@@ -125,6 +181,25 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             _shutdownSource?.Cancel();
             _shutdownSource?.Dispose();
             _shutdownSource = null;
+        }
+
+        private void Update()
+        {
+            float deltaTime = Time.unscaledDeltaTime;
+            if (deltaTime > 0f)
+            {
+                _smoothedDeltaTime = _smoothedDeltaTime <= 0f
+                    ? deltaTime
+                    : Mathf.Lerp(_smoothedDeltaTime, deltaTime, 0.08f);
+            }
+
+            if (_open &&
+                Keyboard.current != null &&
+                Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                _open = false;
+                GUI.FocusControl(null);
+            }
         }
 
         private void OnGUI()
@@ -215,13 +290,78 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
             DrawTabs(tabsRect);
 
+            Rect toolsRect = new Rect(
+                panelRect.x + 16f,
+                tabsRect.yMax + 4f,
+                panelRect.width - 32f,
+                52f);
+
+            DrawTools(toolsRect);
+
             Rect contentRect = new Rect(
                 panelRect.x + 16f,
-                tabsRect.yMax + 8f,
+                toolsRect.yMax + 8f,
                 panelRect.width - 32f,
-                panelRect.height - ToolbarHeight - 100f);
+                panelRect.yMax - toolsRect.yMax - 24f);
 
             DrawContent(contentRect);
+        }
+
+        private void DrawTools(Rect rect)
+        {
+            const float buttonGap = 6f;
+            float copyWidth = rect.width < CompactWidth ? 72f : 92f;
+            float refreshWidth = rect.width < CompactWidth ? 78f : 104f;
+            float searchWidth = Mathf.Max(
+                120f,
+                rect.width - copyWidth - refreshWidth - buttonGap * 2f);
+
+            Rect searchRect = new Rect(
+                rect.x,
+                rect.y,
+                searchWidth,
+                rect.height);
+
+            GUI.SetNextControlName("UnityArchitectDebugSearch");
+            string nextSearch = GUI.TextField(
+                searchRect,
+                _search,
+                _textFieldStyle);
+
+            if (string.IsNullOrEmpty(nextSearch))
+            {
+                GUI.Label(searchRect, "Search this page…", _placeholderStyle);
+            }
+
+            if (!string.Equals(_search, nextSearch, StringComparison.Ordinal))
+            {
+                _search = nextSearch;
+                _contentScroll = Vector2.zero;
+            }
+
+            Rect copyRect = new Rect(
+                searchRect.xMax + buttonGap,
+                rect.y,
+                copyWidth,
+                rect.height);
+
+            if (GUI.Button(copyRect, "COPY", _buttonStyle))
+            {
+                CopySelectedPageSnapshot();
+            }
+
+            Rect refreshRect = new Rect(
+                copyRect.xMax + buttonGap,
+                rect.y,
+                refreshWidth,
+                rect.height);
+
+            if (GUI.Button(refreshRect, "REFRESH", _buttonStyle))
+            {
+                _valueCache.Clear();
+                _nextValueRefresh = 0f;
+                _status = "Values refreshed";
+            }
         }
 
         private void DrawTabs(Rect rect)
@@ -267,7 +407,8 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             DebugPage page =
                 _pages[Mathf.Clamp(_selectedPage, 0, _pages.Length - 1)];
 
-            float contentHeight = CalculateContentHeight(page);
+            bool compact = rect.width < CompactWidth;
+            float contentHeight = CalculateContentHeight(page, compact);
             Rect viewRect = new Rect(0f, 0f, rect.width - 22f, contentHeight);
 
             _contentScroll = GUI.BeginScrollView(
@@ -276,23 +417,39 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 viewRect);
 
             float y = 0f;
+            int visibleControlCount = 0;
 
             for (int index = 0;
                  index < page.Controls.Count;
                  index++)
             {
-                DrawControl(
-                    page.Controls[index],
-                    new Rect(0f, y, viewRect.width, RowHeight));
+                DebugControl control = page.Controls[index];
+                if (!ControlMatches(control))
+                {
+                    continue;
+                }
 
-                y += page.Controls[index] is DebugHeader
-                    ? 52f
-                    : RowHeight + 8f;
+                float controlHeight = GetControlHeight(control, compact);
+                DrawControl(
+                    control,
+                    new Rect(0f, y, viewRect.width, controlHeight));
+
+                y += controlHeight + 8f;
+                visibleControlCount++;
+            }
+
+            if (visibleControlCount == 0)
+            {
+                GUI.Label(
+                    new Rect(0f, y, viewRect.width, RowHeight),
+                    "No controls match the current search.",
+                    _labelStyle);
+                y += RowHeight;
             }
 
             GUI.Label(
                 new Rect(0f, y + 8f, viewRect.width, 40f),
-                _busy ? "Working…" : _status,
+                BuildFooterStatus(),
                 _valueStyle);
 
             GUI.EndScrollView();
@@ -308,13 +465,18 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                     return;
                 }
 
+                bool compact = rect.width < CompactWidth;
                 float labelWidth = Mathf.Min(300f, rect.width * 0.42f);
-                Rect labelRect = new Rect(rect.x, rect.y, labelWidth, rect.height);
-                Rect fieldRect = new Rect(
-                    rect.x + labelWidth + 12f,
-                    rect.y,
-                    rect.width - labelWidth - 12f,
-                    rect.height);
+                Rect labelRect = compact
+                    ? new Rect(rect.x, rect.y, rect.width, 34f)
+                    : new Rect(rect.x, rect.y, labelWidth, rect.height);
+                Rect fieldRect = compact
+                    ? new Rect(rect.x, rect.y + 38f, rect.width, rect.height - 38f)
+                    : new Rect(
+                        rect.x + labelWidth + 12f,
+                        rect.y,
+                        rect.width - labelWidth - 12f,
+                        rect.height);
 
                 if (control is DebugValue value)
                 {
@@ -452,7 +614,9 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             }
         }
 
-        private static float CalculateContentHeight(DebugPage page)
+        private float CalculateContentHeight(
+            DebugPage page,
+            bool compact)
         {
             float height = 56f;
 
@@ -460,12 +624,117 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                  index < page.Controls.Count;
                  index++)
             {
-                height += page.Controls[index] is DebugHeader
-                    ? 52f
-                    : RowHeight + 8f;
+                DebugControl control = page.Controls[index];
+                if (ControlMatches(control))
+                {
+                    height += GetControlHeight(control, compact) + 8f;
+                }
             }
 
             return height;
+        }
+
+        private static float GetControlHeight(
+            DebugControl control,
+            bool compact)
+        {
+            if (control is DebugHeader)
+            {
+                return 52f;
+            }
+
+            return compact && !(control is DebugButton)
+                ? CompactRowHeight
+                : RowHeight;
+        }
+
+        private bool ControlMatches(DebugControl control)
+        {
+            string query = _search?.Trim();
+            if (string.IsNullOrEmpty(query))
+            {
+                return true;
+            }
+
+            if (control.Label.IndexOf(
+                    query,
+                    StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return true;
+            }
+
+            return control is DebugValue value &&
+                   GetCachedValue(value).IndexOf(
+                       query,
+                       StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private string BuildFooterStatus()
+        {
+            string status = _busy ? "Working…" : _status;
+            if (!_config.ShowPerformanceSummary)
+            {
+                return status;
+            }
+
+            float framesPerSecond = _smoothedDeltaTime > 0f
+                ? 1f / _smoothedDeltaTime
+                : 0f;
+            long memoryMb = Profiler.GetTotalAllocatedMemoryLong() /
+                            (1024L * 1024L);
+
+            return $"{status}  •  {framesPerSecond:0} FPS  •  {memoryMb} MB";
+        }
+
+        private void CopySelectedPageSnapshot()
+        {
+            if (_pages.Length == 0)
+            {
+                _status = "No debug page to copy";
+                return;
+            }
+
+            DebugPage page =
+                _pages[Mathf.Clamp(_selectedPage, 0, _pages.Length - 1)];
+            StringBuilder builder = new StringBuilder(1024);
+            builder.AppendLine($"[{page.DisplayName}]");
+
+            for (int index = 0; index < page.Controls.Count; index++)
+            {
+                DebugControl control = page.Controls[index];
+
+                try
+                {
+                    if (control is DebugHeader header)
+                    {
+                        builder.AppendLine();
+                        builder.AppendLine(header.Label);
+                    }
+                    else if (control is DebugValue value)
+                    {
+                        builder.AppendLine($"{value.Label}: {GetCachedValue(value)}");
+                    }
+                    else if (control is DebugToggle toggle)
+                    {
+                        builder.AppendLine($"{toggle.Label}: {toggle.GetValue()}");
+                    }
+                    else if (control is DebugSlider slider)
+                    {
+                        builder.AppendLine($"{slider.Label}: {slider.GetValue():0.###}");
+                    }
+                    else if (control is DebugTextField textField)
+                    {
+                        builder.AppendLine($"{textField.Label}: {textField.GetValue()}");
+                    }
+                }
+                catch (Exception exception)
+                {
+                    builder.AppendLine($"{control.Label}: <error: {exception.Message}>");
+                }
+            }
+
+            GUIUtility.systemCopyBuffer = builder.ToString();
+            _status = $"Copied {page.DisplayName} snapshot";
         }
 
         private float CalculateScale()
@@ -580,6 +849,14 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 fontSize = 17,
                 alignment = TextAnchor.MiddleLeft,
                 padding = new RectOffset(12, 12, 8, 8)
+            };
+
+            _placeholderStyle = new GUIStyle(_textFieldStyle)
+            {
+                normal =
+                {
+                    textColor = new Color(1f, 1f, 1f, 0.45f)
+                }
             };
         }
     }

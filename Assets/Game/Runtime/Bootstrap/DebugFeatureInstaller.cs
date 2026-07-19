@@ -3,11 +3,13 @@ using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Diagnostics;
+using UnityArchitect.GameFlow;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Diagnostics;
 
 namespace Game.Bootstrap
 {
+    // Composes the mobile-friendly runtime diagnostics pages.
     [AddComponentMenu("Unity Architect/Features/Runtime Debug")]
     [DisallowMultipleComponent]
     public sealed class DebugFeatureInstaller : GameFeatureInstaller
@@ -28,6 +30,18 @@ namespace Game.Bootstrap
 
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new ApplicationDebugPageProvider(provider));
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new ServiceHealthDebugPageProvider(provider));
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new StartupDebugPageProvider(
+                    provider.GetRequiredService<IGameFlowDiagnostics>(),
+                    provider.GetRequiredService<IGameFlowProgress>()));
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new ModuleDebugPageProvider(provider));
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new CoreServicesDebugPageProvider(provider));
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new RuntimeServicesDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new SceneDebugPageProvider(
                     provider,

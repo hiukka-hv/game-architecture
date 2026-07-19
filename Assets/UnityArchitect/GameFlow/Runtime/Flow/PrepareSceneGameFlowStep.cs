@@ -28,6 +28,10 @@ namespace UnityArchitect.GameFlow
             GameFlowContext context,
             CancellationToken cancellationToken = default)
         {
+            context.ReportProgress(
+                0f,
+                $"Preparing {scene.Id}");
+
             await context
                 .GetRequiredService<ISceneService>()
                 .PrepareAsync(

@@ -7,9 +7,9 @@ using UnityArchitect.Systems.Save;
 
 namespace Game.Bootstrap
 {
-    [AddComponentMenu("Unity Architect/Features/Save")]
+    [Obsolete("Save is installed by Persistent.SaveServiceInstaller.")]
     [DisallowMultipleComponent]
-    public sealed class SaveFeatureInstaller :
+    internal sealed class SaveFeatureInstaller :
         GameFeatureInstaller
     {
         [SerializeField]

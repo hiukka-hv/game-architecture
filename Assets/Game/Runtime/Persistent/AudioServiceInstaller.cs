@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Audio;
@@ -12,8 +13,14 @@ namespace Game.Persistent
     public sealed class AudioServiceInstaller :
         UnitySceneServiceInstaller
     {
+        private static readonly IReadOnlyList<Type> ModuleDependencies =
+            new[] { typeof(SettingsServiceInstaller) };
+
         [SerializeField]
         private UnityAudioHost host;
+
+        public override IReadOnlyList<Type> Dependencies =>
+            ModuleDependencies;
 
         protected override void ValidateConfiguration()
         {

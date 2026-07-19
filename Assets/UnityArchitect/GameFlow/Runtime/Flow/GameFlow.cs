@@ -12,6 +12,8 @@ namespace UnityArchitect.GameFlow
     {
         private readonly IReadOnlyList<RuntimePhase> _phases;
         private readonly GameFlowContext _context;
+        private readonly GameFlowDiagnostics _diagnostics;
+        private readonly GameFlowProgress _progress;
         private readonly CancellationTokenSource _shutdownSource;
 
         private int _isRunning;
@@ -23,7 +25,9 @@ namespace UnityArchitect.GameFlow
 
         public GameFlow(
             GameFlowPipelineConfig pipelineConfig,
-            IServiceProvider serviceProvider)
+            IServiceProvider serviceProvider,
+            GameFlowDiagnostics diagnostics,
+            GameFlowProgress progress)
         {
             if (pipelineConfig == null)
             {
@@ -34,6 +38,10 @@ namespace UnityArchitect.GameFlow
             _context =
                 new GameFlowContext(
                     serviceProvider);
+            _diagnostics = diagnostics
+                ?? throw new ArgumentNullException(nameof(diagnostics));
+            _progress = progress
+                ?? throw new ArgumentNullException(nameof(progress));
 
             IReadOnlyList<IGameFlowFailureHandler> failureHandlers =
                 serviceProvider
@@ -41,7 +49,8 @@ namespace UnityArchitect.GameFlow
 
             _phases = BuildPhases(
                 pipelineConfig,
-                failureHandlers);
+                failureHandlers,
+                _progress);
             _shutdownSource =
                 new CancellationTokenSource();
         }
@@ -68,6 +77,9 @@ namespace UnityArchitect.GameFlow
 
             try
             {
+                _diagnostics.BeginRun();
+                _progress.BeginRun();
+
                 using (CancellationTokenSource operationSource =
                        CancellationTokenSource.CreateLinkedTokenSource(
                            cancellationToken,
@@ -80,6 +92,23 @@ namespace UnityArchitect.GameFlow
                 Volatile.Write(
                     ref _isCompleted,
                     1);
+
+                _diagnostics.CompleteRun(
+                    GameFlowRunState.Succeeded);
+            }
+            catch (OperationCanceledException exception)
+            {
+                _diagnostics.CompleteRun(
+                    GameFlowRunState.Cancelled,
+                    exception);
+                throw;
+            }
+            catch (Exception exception)
+            {
+                _diagnostics.CompleteRun(
+                    GameFlowRunState.Failed,
+                    exception);
+                throw;
             }
             finally
             {
@@ -99,16 +128,19 @@ namespace UnityArchitect.GameFlow
                 cancellationToken.ThrowIfCancellationRequested();
                 ThrowIfDisposed();
 
-                await _phases[phaseIndex]
+                        await _phases[phaseIndex]
                     .ExecuteAsync(
                         _context,
+                        _diagnostics,
+                        _progress,
                         cancellationToken);
             }
         }
 
         private static IReadOnlyList<RuntimePhase> BuildPhases(
             GameFlowPipelineConfig pipelineConfig,
-            IReadOnlyList<IGameFlowFailureHandler> failureHandlers)
+            IReadOnlyList<IGameFlowFailureHandler> failureHandlers,
+            GameFlowProgress progress)
         {
             pipelineConfig.Validate();
 
@@ -125,7 +157,8 @@ namespace UnityArchitect.GameFlow
                 phases[index] =
                     new RuntimePhase(
                         configuredPhases[index],
-                        failureHandlers);
+                        failureHandlers,
+                        progress);
             }
 
             return phases;
@@ -160,12 +193,14 @@ namespace UnityArchitect.GameFlow
             private readonly GameFlowCondition _condition;
             private readonly GameFlowPhaseScope _scope;
             private readonly GameFlowStep[] _steps;
+            private readonly int[] _progressIds;
             private readonly IReadOnlyList<IGameFlowFailureHandler>
                 _failureHandlers;
 
             public RuntimePhase(
                 GameFlowPhase phase,
-                IReadOnlyList<IGameFlowFailureHandler> failureHandlers)
+                IReadOnlyList<IGameFlowFailureHandler> failureHandlers,
+                GameFlowProgress progress)
             {
                 if (phase == null)
                 {
@@ -185,17 +220,24 @@ namespace UnityArchitect.GameFlow
 
                 _steps =
                     new GameFlowStep[configuredSteps.Count];
+                _progressIds = new int[configuredSteps.Count];
 
                 for (int index = 0;
                      index < configuredSteps.Count;
                      index++)
                 {
                     _steps[index] = configuredSteps[index];
+                    _progressIds[index] = progress.Register(
+                        _name,
+                        configuredSteps[index].name,
+                        configuredSteps[index].ProgressWeight);
                 }
             }
 
             public async UniTask ExecuteAsync(
                 GameFlowContext context,
+                GameFlowDiagnostics diagnostics,
+                GameFlowProgress progress,
                 CancellationToken cancellationToken)
             {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -226,6 +268,13 @@ namespace UnityArchitect.GameFlow
 
                     if (!shouldExecute)
                     {
+                        for (int index = 0;
+                             index < _progressIds.Length;
+                             index++)
+                        {
+                            progress.Skip(_progressIds[index]);
+                        }
+
                         return;
                     }
                 }
@@ -234,19 +283,27 @@ namespace UnityArchitect.GameFlow
                 {
                     await ExecuteStepsAsync(
                         context,
+                        diagnostics,
+                        progress,
                         cancellationToken);
 
                     return;
                 }
 
                 await _scope.ExecuteAsync(
-                        token => ExecuteStepsAsync(context, token),
+                        token => ExecuteStepsAsync(
+                            context,
+                            diagnostics,
+                            progress,
+                            token),
                         context,
                         cancellationToken);
             }
 
             private UniTask ExecuteStepsAsync(
                 GameFlowContext context,
+                GameFlowDiagnostics diagnostics,
+                GameFlowProgress progress,
                 CancellationToken cancellationToken)
             {
                 switch (_executionMode)
@@ -254,11 +311,15 @@ namespace UnityArchitect.GameFlow
                     case GameFlowExecutionMode.Sequential:
                         return ExecuteSequentialAsync(
                             context,
+                            diagnostics,
+                            progress,
                             cancellationToken);
 
                     case GameFlowExecutionMode.Parallel:
                         return ExecuteParallelAsync(
                             context,
+                            diagnostics,
+                            progress,
                             cancellationToken);
 
                     default:
@@ -270,6 +331,8 @@ namespace UnityArchitect.GameFlow
 
             private async UniTask ExecuteSequentialAsync(
                 GameFlowContext context,
+                GameFlowDiagnostics diagnostics,
+                GameFlowProgress progress,
                 CancellationToken cancellationToken)
             {
                 for (int index = 0;
@@ -280,13 +343,18 @@ namespace UnityArchitect.GameFlow
 
                     await ExecuteStepAsync(
                         _steps[index],
+                        _progressIds[index],
                         context,
+                        diagnostics,
+                        progress,
                         cancellationToken);
                 }
             }
 
             private async UniTask ExecuteParallelAsync(
                 GameFlowContext context,
+                GameFlowDiagnostics diagnostics,
+                GameFlowProgress progress,
                 CancellationToken cancellationToken)
             {
                 UniTask[] tasks =
@@ -299,7 +367,10 @@ namespace UnityArchitect.GameFlow
                     tasks[index] =
                         ExecuteStepAsync(
                             _steps[index],
+                            _progressIds[index],
                             context,
+                            diagnostics,
+                            progress,
                             cancellationToken);
                 }
 
@@ -308,7 +379,10 @@ namespace UnityArchitect.GameFlow
 
             private async UniTask ExecuteStepAsync(
                 GameFlowStep step,
+                int progressId,
                 GameFlowContext context,
+                GameFlowDiagnostics diagnostics,
+                GameFlowProgress progress,
                 CancellationToken cancellationToken)
             {
                 bool retries =
@@ -328,18 +402,49 @@ namespace UnityArchitect.GameFlow
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
+                    progress.Begin(progressId);
+
+                    GameFlowContext stepContext =
+                        context.WithProgressReporter(
+                            (value, message) =>
+                                progress.Report(
+                                    progressId,
+                                    value,
+                                    message));
+
+                    long diagnosticSequence = diagnostics.BeginStep(
+                        _name,
+                        step.name,
+                        attempt,
+                        maximumAttempts);
+
                     try
                     {
                         await ExecuteAttemptAsync(
                             step,
-                            context,
+                            stepContext,
                             cancellationToken);
+
+                        diagnostics.CompleteStep(
+                            diagnosticSequence,
+                            GameFlowStepState.Succeeded,
+                            "complete");
+
+                        progress.Complete(progressId);
 
                         return;
                     }
-                    catch (OperationCanceledException)
+                    catch (OperationCanceledException exception)
                         when (cancellationToken.IsCancellationRequested)
                     {
+                        diagnostics.CompleteStep(
+                            diagnosticSequence,
+                            GameFlowStepState.Cancelled,
+                            "cancel",
+                            exception);
+                        progress.Fail(
+                            progressId,
+                            exception.Message);
                         throw;
                     }
                     catch (Exception exception)
@@ -352,8 +457,32 @@ namespace UnityArchitect.GameFlow
                             !willRetry &&
                             (step.FailureMode ==
                                  GameFlowFailureMode.Continue ||
-                             step.FailureMode ==
-                                 GameFlowFailureMode.RetryThenContinue);
+                                 step.FailureMode ==
+                                     GameFlowFailureMode.RetryThenContinue);
+
+                        diagnostics.CompleteStep(
+                            diagnosticSequence,
+                            GameFlowStepState.Failed,
+                            willRetry
+                                ? "retry"
+                                : willContinue
+                                    ? "continue"
+                                    : "abort",
+                            exception);
+
+                        if (!willRetry)
+                        {
+                            if (willContinue)
+                            {
+                                progress.Complete(progressId);
+                            }
+                            else
+                            {
+                                progress.Fail(
+                                    progressId,
+                                    exception.Message);
+                            }
+                        }
 
                         await NotifyFailureAsync(
                             new GameFlowFailure(

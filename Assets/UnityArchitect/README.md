@@ -42,6 +42,20 @@ retry then abort, or retry then continue. Retry delays use unscaled time.
 `IGameFlowFailureHandler` is the extension point for logging, telemetry, or a
 project-specific recovery screen.
 
+`IGameFlowDiagnostics` exposes a thread-safe snapshot of the current or most
+recent run. It records every step attempt, duration, result, retry action, and
+terminal error without making a project-specific telemetry SDK mandatory.
+
+`IGameFlowProgress` aggregates the serialized weight of every step. Completion,
+skip, continue, and retry state are handled by the runner; a long-running step
+may call `GameFlowContext.ReportProgress(0..1, message)` for intermediate
+updates without referencing a loading view.
+
+Scene requests optionally carry `IProgress<float>`. `SceneService` preserves
+compatibility with ordinary `ISceneLoader` implementations and uses
+`IProgressSceneLoader` when available. The Unity Addressables loader reports
+monotonic handle progress every frame while scene content is loading.
+
 Steps may define a per-attempt timeout. A timeout cancels that attempt and then
 passes through the same retry/continue/abort policy as any other failure.
 
@@ -63,6 +77,56 @@ controls include live values, buttons, confirmed destructive actions, toggles,
 sliders, and text fields.
 
 The host respects the device safe area, scales from DPI, uses touch-sized rows,
-and caches read-only values at the interval configured by `RuntimeDebugConfig`.
-Runtime diagnostics are enabled for Editor/development builds by default and
-disabled in release builds unless explicitly opted in.
+and switches value controls to a stacked layout on narrow displays. It supports
+page-local search, manual refresh, clipboard snapshots for QA reports, and an
+optional live FPS/memory footer. Read-only values are cached at the interval
+configured by `RuntimeDebugConfig`. Runtime diagnostics are enabled for
+Editor/development builds by default and disabled in release builds unless
+explicitly opted in.
+
+`ModuleCollection` registers an immutable `IModuleCatalog` after dependency
+resolution. The catalog exposes the actual resolved order and declared edges
+without exposing mutable module instances. Debug page creation is isolated per
+provider, so a broken provider becomes an error page instead of disabling the
+whole hub.
+
+## Core systems
+
+The framework provides reusable engine-independent primitives in `Systems`:
+
+- `EventModule` registers a thread-safe `IEventBus`. Subscribers run by priority
+  and registration order. Publishing invokes every active subscriber and
+  aggregates handler failures so one bad handler does not hide later failures.
+- `TimeModule` registers `IClock` for UTC and monotonic elapsed time.
+  `UnityTimeModule` adds `IGameClock` for delta time, time scale, pause, and
+  resume without making Systems depend on UnityEngine.
+- `PoolingModule` registers `IObjectPoolFactory`. Pools support preload,
+  maximum size, lifecycle callbacks, reference ownership checks, double-return
+  protection, deterministic clear, and disposal.
+- `FeatureFlagModule` registers runtime defaults and nullable overrides with
+  immutable snapshots and change notifications. It is ready for a later remote
+  source without coupling gameplay to a vendor SDK.
+- `UnitySchedulerModule` runs one-shot or repeating callbacks on the Unity main
+  thread with scaled or unscaled time. Scheduled handles are independently
+  cancellable and callback failures are sent to the framework logger.
+- `NetworkModule` provides bounded exponential retry with optional exception
+  predicates and jitter. `UnityNetworkModule` exposes coarse connection
+  reachability and change notifications; reachability is not a server health
+  check.
+- `SaveModule` provides both the legacy-compatible `ISaveService` and
+  `IVersionedSaveService`. Versioned saves use an envelope, treat unwrapped
+  data as schema zero, reject newer schemas, and migrate one registered schema
+  step at a time through `ISaveMigrationRegistry`.
+- `LocalizationModule` provides locale switching, fallback lookup, formatting,
+  duplicate validation, and an engine-independent string catalog.
+- `UnityGameObjectPoolModule` pools Addressable prefab instances, enforces key
+  ownership and capacity, and releases every tracked instance during shutdown.
+
+Add modules through `ApplicationBuilder.Modules`; module dependencies determine
+configuration order. Keep event subscriptions and rented objects owned by the
+feature that creates them, then dispose or return them during feature shutdown.
+
+Modules required before scene loading belong to the root application. Long-lived
+game services that are only needed after boot should use the public
+`Add...Services` extensions from a `UnitySharedSceneServiceScope`. This keeps the
+Bootstrap scene small while preserving access through `ISharedServiceProvider`.

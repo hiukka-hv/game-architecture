@@ -25,9 +25,13 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         [SerializeField]
         private float refreshInterval = 0.25f;
 
+        [SerializeField]
+        private bool showPerformanceSummary = true;
+
         public bool StartOpen => startOpen;
         public float UiScale => uiScale;
         public float RefreshInterval => refreshInterval;
+        public bool ShowPerformanceSummary => showPerformanceSummary;
 
         public bool ShouldEnable()
         {

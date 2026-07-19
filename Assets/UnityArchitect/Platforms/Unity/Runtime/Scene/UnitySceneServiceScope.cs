@@ -4,6 +4,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Core.Modules;
 
 namespace UnityArchitect.Platforms.Unity.Scene
 {
@@ -54,12 +55,14 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             try
             {
-                for (int index = 0;
-                     index < installers.Length;
-                     index++)
+                ModuleCollection modules = new ModuleCollection();
+
+                for (int index = 0; index < installers.Length; index++)
                 {
-                    installers[index].Install(services);
+                    modules.Add(installers[index]);
                 }
+
+                modules.Build(services);
 
                 _resolver = services.Build(parentProvider);
                 _lifetimes = CopyLifetimes(

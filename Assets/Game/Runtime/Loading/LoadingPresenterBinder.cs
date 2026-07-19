@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.MVP;
+using UnityArchitect.GameFlow;
 
 namespace Game.Loading
 {
@@ -32,7 +33,9 @@ namespace Game.Loading
 
             return new LoadingPresenter(
                 view,
-                flowHost);
+                flowHost,
+                serviceProvider.GetRequiredService<
+                    IGameFlowProgress>());
         }
     }
 }
