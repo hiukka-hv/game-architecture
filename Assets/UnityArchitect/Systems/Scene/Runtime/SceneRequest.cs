@@ -32,6 +32,16 @@ namespace UnityArchitect.Systems.Scene
                     nameof(setActiveScene));
             }
 
+            if (!string.Equals(
+                    sceneId,
+                    sceneId.Trim(),
+                    StringComparison.Ordinal))
+            {
+                throw new ArgumentException(
+                    "Scene id cannot contain leading or trailing whitespace.",
+                    nameof(sceneId));
+            }
+
             SceneId = sceneId;
             ActivateOnLoad = activateOnLoad;
             SetActiveScene = setActiveScene;

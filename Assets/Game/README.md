@@ -43,6 +43,21 @@ scene lifecycle exit Splash and enter Loading. Required scene steps use bounded
 timeouts and retries. A terminal boot failure keeps the screen covered and
 shows the emergency quit overlay.
 
+## Scene catalog editor
+
+Open `Tools > Unity Architect > Scenes > Scene Catalog` to search catalog
+entries and open, ping, or play their Addressable `SceneAsset`. The editor
+resolves the catalog address through Addressables settings, reports missing or
+duplicate addresses, and exposes the same actions in `SceneCatalog` and
+`GameScene` inspectors.
+
+Playing while a catalog scene is open automatically uses the enabled
+`Bootstrap` scene from Build Settings as Unity's temporary Play Mode start
+scene. Bootstrap and the normal GameFlow therefore remain the only startup
+path; exiting Play Mode restores the user's previous start-scene setting. This
+behavior can be toggled from the Scene Catalog window or
+`Tools > Unity Architect > Scenes > Play Catalog Scenes Through Bootstrap`.
+
 ## Debugging and validation
 
 Open `Tools > Unity Architect > Architecture Dashboard` to inspect the assembly

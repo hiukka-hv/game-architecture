@@ -106,6 +106,11 @@ namespace Game.Editor
                 SelectFirstAsset("t:SceneCatalog");
             }
 
+            if (GUILayout.Button("Open Scene Catalog", GUILayout.Height(30f)))
+            {
+                SceneCatalogWindow.Open();
+            }
+
             if (GUILayout.Button("Select Runtime Debug Config", GUILayout.Height(30f)))
             {
                 SelectFirstAsset("t:RuntimeDebugConfig");
@@ -297,6 +302,7 @@ namespace Game.Editor
             _results.Clear();
 
             ValidateAllAssetsWithMethod("Validate");
+            ValidateSceneCatalogEntries();
             ValidateBuildScenes();
             ValidateAssemblyDefinitions();
             ValidateCoreModules();
@@ -452,6 +458,61 @@ namespace Game.Editor
                         ? "Bootstrap is the first enabled build scene."
                         : "Bootstrap must be the first enabled build scene.",
                     bootstrapFirst ? scenes[0].path : null));
+        }
+
+        private void ValidateSceneCatalogEntries()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:SceneCatalog");
+            if (guids.Length == 0)
+            {
+                _results.Add(
+                    new ValidationResult(
+                        false,
+                        "Scene Catalog",
+                        "No SceneCatalog asset was found.",
+                        null));
+                return;
+            }
+
+            for (int catalogIndex = 0;
+                 catalogIndex < guids.Length;
+                 catalogIndex++)
+            {
+                string catalogPath =
+                    AssetDatabase.GUIDToAssetPath(guids[catalogIndex]);
+                Game.Bootstrap.SceneCatalog catalog =
+                    AssetDatabase.LoadAssetAtPath<
+                        Game.Bootstrap.SceneCatalog>(catalogPath);
+                if (catalog == null)
+                {
+                    continue;
+                }
+
+                for (int sceneIndex = 0;
+                     sceneIndex < catalog.Scenes.Count;
+                     sceneIndex++)
+                {
+                    UnityArchitect.GameFlow.Scene.GameScene scene =
+                        catalog.Scenes[sceneIndex];
+                    bool valid =
+                        SceneCatalogEditorUtility.TryResolveScene(
+                            scene,
+                            out SceneAsset _,
+                            out string scenePath,
+                            out string groupName,
+                            out string error);
+
+                    _results.Add(
+                        new ValidationResult(
+                            valid,
+                            "Catalog Scene: " +
+                            (scene == null ? $"Entry {sceneIndex}" : scene.Id),
+                            valid
+                                ? $"{groupName} · {scenePath}"
+                                : error,
+                            valid ? scenePath : catalogPath));
+                }
+            }
         }
 
         private void ValidateAssemblyDefinitions()

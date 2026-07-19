@@ -56,6 +56,11 @@ compatibility with ordinary `ISceneLoader` implementations and uses
 `IProgressSceneLoader` when available. The Unity Addressables loader reports
 monotonic handle progress every frame while scene content is loading.
 
+`SceneRegistry` preserves registration order for diagnostics, rejects duplicate
+ids and asset addresses, and becomes immutable when `SceneModule` is installed.
+Scene ids and addresses reject hidden leading/trailing whitespace at the
+framework boundary.
+
 Steps may define a per-attempt timeout. A timeout cancels that attempt and then
 passes through the same retry/continue/abort policy as any other failure.
 

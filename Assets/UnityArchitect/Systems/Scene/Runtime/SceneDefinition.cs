@@ -29,6 +29,23 @@ namespace UnityArchitect.Systems.Scene
                     nameof(asset));
             }
 
+            if (!string.Equals(id, id.Trim(), StringComparison.Ordinal))
+            {
+                throw new ArgumentException(
+                    "Scene id cannot contain leading or trailing whitespace.",
+                    nameof(id));
+            }
+
+            if (!string.Equals(
+                    asset,
+                    asset.Trim(),
+                    StringComparison.Ordinal))
+            {
+                throw new ArgumentException(
+                    "Scene asset cannot contain leading or trailing whitespace.",
+                    nameof(asset));
+            }
+
             Id = id;
             Asset = asset;
             Persistent = persistent;

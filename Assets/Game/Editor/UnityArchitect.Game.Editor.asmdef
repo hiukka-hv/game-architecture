@@ -7,7 +7,8 @@
     "UnityArchitect.Game",
     "UnityArchitect.GameFlow",
     "UnityArchitect.GameFlow.Editor",
-    "UnityArchitect.Platforms.Unity"
+    "UnityArchitect.Platforms.Unity",
+    "Unity.Addressables.Editor"
   ],
   "includePlatforms": [
     "Editor"

@@ -21,6 +21,16 @@ namespace UnityArchitect.Systems.Scene
                     nameof(sceneId));
             }
 
+            if (!string.Equals(
+                    sceneId,
+                    sceneId.Trim(),
+                    StringComparison.Ordinal))
+            {
+                throw new ArgumentException(
+                    "Scene id cannot contain leading or trailing whitespace.",
+                    nameof(sceneId));
+            }
+
             _sceneId = sceneId;
         }
 
