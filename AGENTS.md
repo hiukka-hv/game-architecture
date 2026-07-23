@@ -1,0 +1,204 @@
+# Repository Agent Guide
+
+## Mission
+
+Develop this repository as a reusable, production-oriented Unity architecture.
+Improve both the product code and the verified engineering knowledge used to
+build it. Prefer solutions that can be transferred to future game projects
+without coupling them to one scene, feature, or title.
+
+## Instruction Scope
+
+- Read this file before modifying the repository.
+- Also read the nearest nested `AGENTS.md` when one exists; the nearest file
+  owns local conventions.
+- User instructions override repository preferences.
+- Preserve unrelated user changes in a dirty worktree.
+- Do not edit generated Unity files such as `Library`, `Temp`, `Logs`, IDE
+  projects, or solution files.
+
+## Working Loop
+
+1. Inspect the relevant runtime, editor, configuration, scene composition, and
+   assembly boundaries before proposing a change.
+2. State the invariant being protected and the failure being fixed.
+3. Implement the smallest complete change that leaves a clear extension point.
+4. Validate in proportion to risk:
+   - run source and diff hygiene checks;
+   - compile every affected Unity assembly;
+   - run focused tests when they exist or when the user requests them;
+   - use Play Mode or a device when lifecycle, rendering, input, timing, or
+     platform behavior cannot be established by compilation.
+5. Update nearby documentation only when behavior or operational workflow
+   changed.
+6. Capture reusable knowledge using the learning process below.
+
+Do not report a task as complete while the current source has compiler errors,
+missing Unity `.meta` files, duplicate GUIDs, broken registrations, or known
+partial state.
+
+## Architecture Invariants
+
+These invariants describe this architecture family. When copying this file to a
+project with different layers, replace this section explicitly instead of
+forcing incompatible dependency rules onto that project.
+
+- Keep dependency direction:
+  `Core -> Systems -> Platforms.Unity -> GameFlow -> Game`.
+- Keep engine-independent contracts and policies out of Unity platform code.
+- Keep Unity adapters, `MonoBehaviour` hosts, Addressables, and main-thread
+  behavior inside the Unity platform layer.
+- Keep project composition, feature installers, presenters, and content
+  configuration inside `Game`.
+- Bootstrap constructs the application and starts GameFlow. Do not let feature
+  initialization bypass GameFlow.
+- Persistent contains shared services that must survive scene navigation.
+- Presentation contains presentation-scoped services and UI infrastructure.
+- Use declared installer/module dependencies for ordering; do not depend on
+  hierarchy or Inspector component order.
+- Keep installers thin. Move behavior into services, steps, synchronizers, and
+  presenters.
+- Keep startup extensible through explicit ordered steps with cancellation,
+  progress, failure policy, and cleanup.
+- Avoid visible gaps during startup and scene changes. A valid visual owner
+  must remain active until the next screen is ready and its transition commits.
+
+## Runtime Quality Rules
+
+- Validate complete input before mutating observable state.
+- Make cancellation and failure cleanup explicit, especially after ownership of
+  a resource has been committed.
+- Release Addressable handles exactly once.
+- Treat shutdown, cancellation, repeated initialization, and repeated disposal
+  as normal lifecycle paths.
+- Avoid unnecessary work when a value did not change.
+- Do not block the Unity main thread with synchronous waits.
+- Marshal Unity object access to the main thread.
+- Preserve backward-compatible defaults when an optional configuration asset
+  is absent, unless the configuration is required for correctness.
+- Prefer narrow interfaces and immutable snapshots over exposing mutable
+  implementation state.
+
+## Module Completion Standard
+
+A mature module should normally provide:
+
+- clear runtime contracts and ownership;
+- validation and actionable failure messages;
+- explicit composition and dependencies;
+- lifecycle-safe initialization and shutdown;
+- an Editor workflow for configuration, discovery, and validation when useful;
+- a mobile-friendly Runtime Debug page for meaningful operations and state;
+- Architecture Dashboard integration for project-wide validation when useful;
+- concise operational documentation.
+
+Keep each Runtime Debug provider in its own file under
+`Assets/Game/Runtime/Debugging/Pages`. Shared debug helpers belong in the parent
+`Debugging` directory. Do not recreate a single provider god file.
+
+## Editor Tool Rules
+
+- Editor tools must improve a real authoring or diagnostic workflow.
+- Disable mutating Editor operations during Play Mode when they could race
+  runtime storage or scene state.
+- Use `SerializedObject`, `SerializedProperty`, and Undo for asset edits.
+- Validate cross-asset relationships, not only individual fields.
+- Make errors actionable and identify the affected asset or address.
+- Keep touch/device operations in Runtime Debug; keep asset authoring in Editor
+  windows and inspectors.
+
+## Evidence-Driven Learning
+
+Treat knowledge as one of three states:
+
+1. **Project fact** — verified directly from code, assets, configuration, or a
+   successful build.
+2. **Reusable pattern** — verified by implementation and validation, with
+   project-specific assumptions separated from the general rule.
+3. **Hypothesis** — plausible but not yet validated.
+
+Never present or store a hypothesis as a reusable rule. Mark uncertainty and
+identify the validation needed to promote it.
+
+Capture knowledge when at least one condition applies:
+
+- a non-obvious failure was diagnosed;
+- a workflow has been repeated or is likely to recur;
+- an architectural invariant was clarified;
+- a fragile tool/API sequence required discovery;
+- a solution has value across modules or projects;
+- the user explicitly asks the agent to learn it.
+
+Before writing new knowledge, search existing repository guidance and installed
+skills. Update the canonical source instead of duplicating it.
+
+Useful knowledge records should state:
+
+- problem and context;
+- invariant or decision;
+- reusable procedure;
+- failure modes and boundaries;
+- validation evidence;
+- project-specific assumptions that must not be generalized.
+
+Do not store secrets, credentials, personal paths, transient logs, generated
+artifacts, or unverified conclusions as knowledge.
+
+## Skill Development Lifecycle
+
+When knowledge becomes procedural and reusable, develop it as a skill:
+
+1. Collect concrete successful and failed examples from real work.
+2. Separate reusable workflow from project-specific reference material.
+3. Define clear trigger language: what the skill does and when it should load.
+4. Keep `SKILL.md` concise and imperative.
+5. Put deterministic repeated operations in `scripts/`.
+6. Put detailed domain knowledge in `references/` and load it only when needed.
+7. Include assets only when the skill produces or consumes them.
+8. Validate scripts by running them and validate the skill structure with the
+   available skill validation tooling.
+9. Forward-test complex skills on realistic tasks without leaking the expected
+   answer.
+10. Promote a skill for cross-project use only after its assumptions and
+    limitations are explicit.
+
+Use these locations:
+
+- `.agents/knowledge/` for verified project knowledge that does not yet justify
+  a skill;
+- `.agents/skills/` for repository-owned skill candidates and project-specific
+  skills;
+- the personal Codex skills directory for reusable cross-project skills, only
+  when the user authorizes installation or promotion outside this repository.
+
+Do not create a skill for a one-off fact, generic programming knowledge, or a
+procedure that is shorter and clearer as normal project documentation.
+
+## Skill Improvement
+
+After a skill is used:
+
+- compare expected and actual behavior;
+- record where the skill lacked context, chose a fragile path, or required
+  manual recovery;
+- improve the smallest relevant instruction, script, or reference;
+- rerun validation;
+- avoid adding broad rules from a single unexplained failure.
+
+Prefer a small set of strong, composable skills over many overlapping skills.
+Remove stale guidance when the architecture or toolchain makes it incorrect.
+
+## Change Review Checklist
+
+Before handing off:
+
+- affected layers and dependencies remain valid;
+- initialization and shutdown remain deterministic;
+- cancellation cannot leave partial state or leaked ownership;
+- scene and service composition still has one clear owner;
+- Debug and Editor tools remain usable and scoped;
+- new C# files have unique Unity `.meta` files;
+- affected assemblies compile;
+- documentation and learned knowledge match the implemented behavior;
+- the final report distinguishes verified results from work intentionally
+  deferred.
