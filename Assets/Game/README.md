@@ -163,6 +163,9 @@ Tune availability, initial visibility, UI scale, and value refresh rate in
 `Configs/RuntimeDebugConfig.asset`. Release builds keep the hub disabled by
 default. Add a project-specific page by implementing `IDebugPageProvider` and
 registering it in `DebugFeatureInstaller`; no renderer changes are required.
+Keep each provider in its own file under `Runtime/Debugging/Pages`; shared
+resolution helpers stay in `Runtime/Debugging`. This keeps feature diagnostics
+independent and avoids a single debug-provider file growing with every module.
 
 On device, the hub supports search by control name or live value, compact
 portrait layout, explicit refresh, and copying the selected page as a text
