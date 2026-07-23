@@ -118,9 +118,10 @@ The framework provides reusable engine-independent primitives in `Systems`:
   tasks coalesce missed intervals instead of invoking a burst, and callback
   failures are sent to the framework logger.
 - `NetworkModule` provides bounded exponential retry with optional exception
-  predicates and jitter. `UnityNetworkModule` exposes coarse connection
-  reachability and change notifications; reachability is not a server health
-  check.
+  predicates and capped jitter. Caller cancellation stops immediately, while
+  operation-local cancellation can be evaluated by the retry policy.
+  `UnityNetworkModule` exposes conservative coarse connection reachability and
+  change notifications; reachability is not a server health check.
 - `SaveModule` provides both the legacy-compatible `ISaveService` and
   `IVersionedSaveService`. Versioned saves use an envelope, treat unwrapped
   data as schema zero, reject newer schemas, and migrate one registered schema

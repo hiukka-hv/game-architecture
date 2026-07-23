@@ -41,13 +41,13 @@ namespace Game.Bootstrap
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new CoreServicesDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new RuntimeServicesDebugPageProvider(provider));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new FeatureFlagsDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new SchedulerDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new LocalizationDebugPageProvider(provider));
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new NetworkDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new SceneDebugPageProvider(
                     provider,

@@ -57,6 +57,7 @@ namespace UnityArchitect.Systems.Network
                     return await operation(cancellationToken);
                 }
                 catch (OperationCanceledException)
+                    when (cancellationToken.IsCancellationRequested)
                 {
                     throw;
                 }
@@ -72,7 +73,10 @@ namespace UnityArchitect.Systems.Network
                     }
 
                     TimeSpan actualDelay =
-                        ApplyJitter(delay, options.JitterFactor);
+                        ApplyJitter(
+                            delay,
+                            options.JitterFactor,
+                            options.MaximumDelay);
 
                     if (actualDelay > TimeSpan.Zero)
                     {
@@ -89,7 +93,8 @@ namespace UnityArchitect.Systems.Network
 
         private static TimeSpan ApplyJitter(
             TimeSpan delay,
-            double jitterFactor)
+            double jitterFactor,
+            TimeSpan maximumDelay)
         {
             if (delay <= TimeSpan.Zero || jitterFactor <= 0d)
             {
@@ -107,10 +112,13 @@ namespace UnityArchitect.Systems.Network
                 1d - jitterFactor +
                 sample * jitterFactor * 2d;
 
+            double milliseconds = Math.Max(
+                0d,
+                delay.TotalMilliseconds * multiplier);
             return TimeSpan.FromMilliseconds(
-                Math.Max(
-                    0d,
-                    delay.TotalMilliseconds * multiplier));
+                Math.Min(
+                    maximumDelay.TotalMilliseconds,
+                    milliseconds));
         }
     }
 }

@@ -93,17 +93,16 @@ and time scale, and bounded object pooling. Use it to verify module composition
 on a device without writing a temporary test scene. The editor dashboard's
 `Modules` tab lists every compiled `IModule` and its architecture layer.
 
-The `Services` page covers network reachability and exponential retry. The
-dedicated `Scheduler` page exercises scaled/unscaled one-shot and repeating
-tasks, owned cancellation, callback errors, and live task counts. The dedicated
-`Feature Flags` page shows the complete registry and can exercise default,
-remote, and override values.
-The dedicated
-`Localization` page shows current/fallback locales, switches locale, checks
-key resolution, and previews composite formatting. The `Resources` page can
-preload, rent, return, and clear
-inactive Addressable prefab pools. Debug controls only cancel or return the
-probe resources they own. Pool preload/rent operations use commit-or-rollback
+The dedicated `Network` page shows transport reachability and exercises retry
+success, exception filtering, and operation-local timeout handling without
+making a real request. The `Scheduler` page exercises scaled/unscaled one-shot
+and repeating tasks, owned cancellation, callback errors, and live task counts.
+The `Feature Flags` page shows the complete registry and can exercise default,
+remote, and override values. The `Localization` page shows current/fallback
+locales, switches locale, checks key resolution, and previews composite
+formatting. The `Resources` page can preload, rent, return, and clear inactive
+Addressable prefab pools. Debug controls only cancel or return the probe
+resources they own. Pool preload/rent operations use commit-or-rollback
 ownership so cancellation after instantiation cannot orphan an Addressable
 instance or lose an inactive pooled object.
 

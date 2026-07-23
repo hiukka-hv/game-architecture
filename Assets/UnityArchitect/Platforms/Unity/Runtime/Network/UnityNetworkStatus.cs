@@ -8,12 +8,13 @@ namespace UnityArchitect.Platforms.Unity.Network
     {
         private const float PollInterval = 0.5f;
         private readonly IUnityLifecycle _lifecycle;
-        private float _nextPoll;
+        private double _nextPoll;
         private bool _disposed;
 
         public NetworkConnectionType ConnectionType { get; private set; }
         public bool IsReachable =>
-            ConnectionType != NetworkConnectionType.Unavailable;
+            ConnectionType == NetworkConnectionType.Carrier ||
+            ConnectionType == NetworkConnectionType.LocalAreaNetwork;
 
         public event Action<NetworkConnectionType> Changed;
 
@@ -39,12 +40,13 @@ namespace UnityArchitect.Platforms.Unity.Network
 
         private void Poll()
         {
-            if (_disposed || UnityEngine.Time.unscaledTime < _nextPoll)
+            double now = UnityEngine.Time.unscaledTimeAsDouble;
+            if (_disposed || now < _nextPoll)
             {
                 return;
             }
 
-            _nextPoll = UnityEngine.Time.unscaledTime + PollInterval;
+            _nextPoll = now + PollInterval;
             NetworkConnectionType current = ReadConnectionType();
 
             if (current == ConnectionType)
