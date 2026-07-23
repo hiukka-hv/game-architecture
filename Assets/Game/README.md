@@ -70,6 +70,12 @@ scene, save, audio, resource, input, and logging services. Destructive actions
 require a second tap within three seconds. Resource instances and handles can
 be released from the same page after probing them.
 
+The reusable Input adapters are available, but this game currently has no
+project `InputActionAsset` and does not install `UnityInputModule`. Define the
+game-specific maps/actions before composing it; do not invent gameplay action
+names in infrastructure. Once installed, the Input debug page exposes every
+map plus each action's phase and enabled state.
+
 The `Startup` page shows the current/last GameFlow state, total duration,
 attempt counts, recent step durations, retry/continue actions, and the last
 error. It also shows weighted progress and the active operation. Use this

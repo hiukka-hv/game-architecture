@@ -54,6 +54,24 @@ namespace Game.Debugging
                                 return Task.CompletedTask;
                             })
                         .Value("Actions", () => capturedMap.Actions.Count.ToString());
+
+                    for (int actionIndex = 0;
+                         actionIndex < map.Actions.Count;
+                         actionIndex++)
+                    {
+                        IInputAction action =
+                            map.Actions[actionIndex];
+                        IInputAction capturedAction =
+                            action;
+
+                        builder.Value(
+                            action.Id,
+                            () =>
+                                $"{capturedAction.Phase} · " +
+                                (capturedAction.IsEnabled
+                                    ? "Enabled"
+                                    : "Disabled"));
+                    }
                 }
             }
 
