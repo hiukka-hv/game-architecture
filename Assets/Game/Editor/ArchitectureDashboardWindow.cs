@@ -131,6 +131,12 @@ namespace Game.Editor
                 AudioManagerWindow.Open();
             }
 
+            if (GUILayout.Button("Open Addressables Groups", GUILayout.Height(30f)))
+            {
+                EditorApplication.ExecuteMenuItem(
+                    "Window/Asset Management/Addressables/Groups");
+            }
+
             if (GUILayout.Button("Select Localization Config", GUILayout.Height(30f)))
             {
                 SelectFirstAsset("t:LocalizationConfig");

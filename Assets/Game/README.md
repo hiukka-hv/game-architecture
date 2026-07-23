@@ -85,7 +85,9 @@ The `Services` page covers feature flag defaults/overrides, scaled and unscaled
 scheduling, network reachability, exponential retry, locale switching, and
 localized lookup. The `Resources` page can preload, rent, return, and clear
 inactive Addressable prefab pools. Debug controls only cancel or return the
-probe resources they own.
+probe resources they own. Pool preload/rent operations use commit-or-rollback
+ownership so cancellation after instantiation cannot orphan an Addressable
+instance or lose an inactive pooled object.
 
 Localization content is configured in `Configs/LocalizationConfig.asset` and
 installed by `Persistent/LocalizationServiceInstaller` inside the Persistent scene.

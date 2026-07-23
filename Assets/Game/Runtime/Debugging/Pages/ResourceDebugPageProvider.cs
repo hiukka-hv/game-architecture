@@ -32,10 +32,17 @@ namespace Game.Debugging
         {
             return new DebugPageBuilder(Id, DisplayName)
                 .Header("Addressables")
-                .TextField("Key", () => _key, value => _key = value.Trim())
+                .TextField(
+                    "Key",
+                    () => _key,
+                    value => _key = (value ?? string.Empty).Trim())
                 .Value("Result", () => _result)
                 .Value("Held Handles", () => _handles.Count.ToString())
                 .Value("Instances", () => _instances.Count.ToString())
+                .Value(
+                    "Pool Count",
+                    () => _services.Get<IUnityGameObjectPoolService>()
+                        .PoolCount.ToString())
                 .Value(
                     "Pool Service Instances",
                     () => _services.Get<IUnityGameObjectPoolService>()
@@ -126,9 +133,9 @@ namespace Game.Debugging
 
             int lastIndex = _pooledInstances.Count - 1;
             GameObject instance = _pooledInstances[lastIndex];
-            _pooledInstances.RemoveAt(lastIndex);
             await _services.Get<IUnityGameObjectPoolService>()
                 .ReturnAsync(instance, token);
+            _pooledInstances.RemoveAt(lastIndex);
             _result = "Returned pooled instance";
         }
 

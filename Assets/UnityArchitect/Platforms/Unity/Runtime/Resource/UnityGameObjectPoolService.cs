@@ -81,17 +81,42 @@ namespace UnityArchitect.Platforms.Unity.Resource
                 while (bucket.Inactive.Count < count)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    GameObject instance = await _resources.InstantiateAsync(
-                        key,
-                        _poolRoot,
-                        false,
-                        cancellationToken);
-                    await _dispatcher.InvokeAsync(
-                        () => instance.SetActive(false),
-                        cancellationToken);
-                    bucket.Inactive.Push(instance);
-                    bucket.All.Add(instance);
-                    _owners.Add(instance, bucket);
+                    GameObject instance = null;
+                    bool committed = false;
+
+                    try
+                    {
+                        instance = await _resources.InstantiateAsync(
+                            key,
+                            _poolRoot,
+                            false,
+                            cancellationToken);
+
+                        cancellationToken.ThrowIfCancellationRequested();
+
+                        await _dispatcher.InvokeAsync(
+                            () => instance.SetActive(false),
+                            CancellationToken.None);
+
+                        if (!bucket.All.Add(instance))
+                        {
+                            throw new InvalidOperationException(
+                                $"Pool '{key}' already tracks the preloaded instance.");
+                        }
+
+                        _owners.Add(instance, bucket);
+                        bucket.Inactive.Push(instance);
+                        committed = true;
+                    }
+                    finally
+                    {
+                        if (!committed && instance != null)
+                        {
+                            bucket.All.Remove(instance);
+                            _owners.Remove(instance);
+                            _resources.ReleaseInstance(instance);
+                        }
+                    }
                 }
             }
             finally
@@ -114,10 +139,12 @@ namespace UnityArchitect.Platforms.Unity.Resource
                 ThrowIfDisposed();
                 PoolBucket bucket = GetOrCreateBucket(key, maximumRetained);
                 GameObject instance;
+                bool rentedFromInactive;
 
                 if (bucket.Inactive.Count > 0)
                 {
                     instance = bucket.Inactive.Pop();
+                    rentedFromInactive = true;
                 }
                 else
                 {
@@ -126,18 +153,59 @@ namespace UnityArchitect.Platforms.Unity.Resource
                         parent,
                         false,
                         cancellationToken);
-                    bucket.All.Add(instance);
-                    _owners.Add(instance, bucket);
+                    rentedFromInactive = false;
                 }
 
-                await _dispatcher.InvokeAsync(
-                    () =>
+                try
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    await _dispatcher.InvokeAsync(
+                        () =>
+                        {
+                            instance.transform.SetParent(parent, false);
+                            instance.SetActive(true);
+                        },
+                        CancellationToken.None);
+
+                    if (!rentedFromInactive)
                     {
-                        instance.transform.SetParent(parent, false);
-                        instance.SetActive(true);
-                    },
-                    cancellationToken);
-                return instance;
+                        if (!bucket.All.Add(instance))
+                        {
+                            throw new InvalidOperationException(
+                                $"Pool '{key}' already tracks the rented instance.");
+                        }
+
+                        _owners.Add(instance, bucket);
+                    }
+
+                    return instance;
+                }
+                catch
+                {
+                    if (rentedFromInactive)
+                    {
+                        await _dispatcher.InvokeAsync(
+                            () =>
+                            {
+                                instance.SetActive(false);
+                                instance.transform.SetParent(
+                                    _poolRoot,
+                                    false);
+                            },
+                            CancellationToken.None);
+
+                        bucket.Inactive.Push(instance);
+                    }
+                    else
+                    {
+                        bucket.All.Remove(instance);
+                        _owners.Remove(instance);
+                        _resources.ReleaseInstance(instance);
+                    }
+
+                    throw;
+                }
             }
             finally
             {
