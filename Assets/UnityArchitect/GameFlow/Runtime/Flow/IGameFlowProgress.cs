@@ -10,7 +10,8 @@ namespace UnityArchitect.GameFlow
         Running = 1,
         Completed = 2,
         Skipped = 3,
-        Failed = 4
+        Failed = 4,
+        Cancelled = 5
     }
 
     public sealed class GameFlowProgressEntry
@@ -107,11 +108,14 @@ namespace UnityArchitect.GameFlow
 
         public void Begin(int id)
         {
-            Update(
-                id,
-                0f,
-                GameFlowProgressState.Running,
-                string.Empty);
+            lock (_gate)
+            {
+                MutableEntry entry = GetRequiredEntry(id);
+                entry.State = GameFlowProgressState.Running;
+                entry.Message = string.Empty;
+            }
+
+            NotifyChanged();
         }
 
         public void Report(
@@ -167,6 +171,18 @@ namespace UnityArchitect.GameFlow
             NotifyChanged();
         }
 
+        public void Cancel(int id, string message)
+        {
+            lock (_gate)
+            {
+                MutableEntry entry = GetRequiredEntry(id);
+                entry.State = GameFlowProgressState.Cancelled;
+                entry.Message = message ?? string.Empty;
+            }
+
+            NotifyChanged();
+        }
+
         public GameFlowProgressSnapshot GetSnapshot()
         {
             lock (_gate)
@@ -209,7 +225,7 @@ namespace UnityArchitect.GameFlow
                         ? string.Empty
                         : current.PhaseName + " / " + current.StepName,
                     current?.Message,
-                    entries);
+                    Array.AsReadOnly(entries));
             }
         }
 

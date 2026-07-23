@@ -15,10 +15,14 @@ namespace UnityArchitect.GameFlow
         private readonly GameFlowDiagnostics _diagnostics;
         private readonly GameFlowProgress _progress;
         private readonly CancellationTokenSource _shutdownSource;
+        private readonly object _lifecycleGate = new object();
 
-        private int _isRunning;
+        private bool _runStarted;
+        private bool _runActive;
+        private bool _disposed;
+        private bool _shutdownCancellationIssued;
+        private bool _shutdownDisposed;
         private int _isCompleted;
-        private int _disposed;
 
         public bool IsCompleted =>
             Volatile.Read(ref _isCompleted) != 0;
@@ -58,21 +62,34 @@ namespace UnityArchitect.GameFlow
         public async UniTask RunAsync(
             CancellationToken cancellationToken = default)
         {
-            ThrowIfDisposed();
+            CancellationTokenSource operationSource;
 
-            if (IsCompleted)
+            lock (_lifecycleGate)
             {
-                throw new InvalidOperationException(
-                    "Game flow has already completed.");
-            }
+                ThrowIfDisposedLocked();
 
-            if (Interlocked.CompareExchange(
-                    ref _isRunning,
-                    1,
-                    0) != 0)
-            {
-                throw new InvalidOperationException(
-                    "Game flow is already running.");
+                if (_runStarted)
+                {
+                    throw new InvalidOperationException(
+                        "Game flow has already started and cannot be run again.");
+                }
+
+                _runStarted = true;
+                _runActive = true;
+
+                try
+                {
+                    operationSource =
+                        CancellationTokenSource.CreateLinkedTokenSource(
+                            cancellationToken,
+                            _shutdownSource.Token);
+                }
+                catch
+                {
+                    _runStarted = false;
+                    _runActive = false;
+                    throw;
+                }
             }
 
             try
@@ -80,14 +97,8 @@ namespace UnityArchitect.GameFlow
                 _diagnostics.BeginRun();
                 _progress.BeginRun();
 
-                using (CancellationTokenSource operationSource =
-                       CancellationTokenSource.CreateLinkedTokenSource(
-                           cancellationToken,
-                           _shutdownSource.Token))
-                {
-                    await RunPhasesAsync(
-                        operationSource.Token);
-                }
+                await RunPhasesAsync(
+                    operationSource.Token);
 
                 Volatile.Write(
                     ref _isCompleted,
@@ -112,9 +123,8 @@ namespace UnityArchitect.GameFlow
             }
             finally
             {
-                Volatile.Write(
-                    ref _isRunning,
-                    0);
+                operationSource.Dispose();
+                CompleteRunLifecycle();
             }
         }
 
@@ -126,9 +136,8 @@ namespace UnityArchitect.GameFlow
                  phaseIndex++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                ThrowIfDisposed();
 
-                        await _phases[phaseIndex]
+                await _phases[phaseIndex]
                     .ExecuteAsync(
                         _context,
                         _diagnostics,
@@ -164,9 +173,9 @@ namespace UnityArchitect.GameFlow
             return phases;
         }
 
-        private void ThrowIfDisposed()
+        private void ThrowIfDisposedLocked()
         {
-            if (Volatile.Read(ref _disposed) != 0)
+            if (_disposed)
             {
                 throw new ObjectDisposedException(
                     nameof(GameFlow));
@@ -175,15 +184,66 @@ namespace UnityArchitect.GameFlow
 
         public void Dispose()
         {
-            if (Interlocked.Exchange(
-                    ref _disposed,
-                    1) != 0)
+            lock (_lifecycleGate)
             {
-                return;
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
             }
 
-            _shutdownSource.Cancel();
-            _shutdownSource.Dispose();
+            try
+            {
+                _shutdownSource.Cancel();
+            }
+            finally
+            {
+                bool disposeSource;
+
+                lock (_lifecycleGate)
+                {
+                    _shutdownCancellationIssued = true;
+                    disposeSource =
+                        !_runActive &&
+                        !_shutdownDisposed;
+
+                    if (disposeSource)
+                    {
+                        _shutdownDisposed = true;
+                    }
+                }
+
+                if (disposeSource)
+                {
+                    _shutdownSource.Dispose();
+                }
+            }
+        }
+
+        private void CompleteRunLifecycle()
+        {
+            bool disposeSource;
+
+            lock (_lifecycleGate)
+            {
+                _runActive = false;
+                disposeSource =
+                    _disposed &&
+                    _shutdownCancellationIssued &&
+                    !_shutdownDisposed;
+
+                if (disposeSource)
+                {
+                    _shutdownDisposed = true;
+                }
+            }
+
+            if (disposeSource)
+            {
+                _shutdownSource.Dispose();
+            }
         }
 
         private sealed class RuntimePhase
@@ -357,24 +417,84 @@ namespace UnityArchitect.GameFlow
                 GameFlowProgress progress,
                 CancellationToken cancellationToken)
             {
-                UniTask[] tasks =
-                    new UniTask[_steps.Length];
-
-                for (int index = 0;
-                     index < _steps.Length;
-                     index++)
+                using (CancellationTokenSource phaseSource =
+                       CancellationTokenSource.CreateLinkedTokenSource(
+                           cancellationToken))
                 {
-                    tasks[index] =
-                        ExecuteStepAsync(
-                            _steps[index],
-                            _progressIds[index],
+                    Exception[] failures =
+                        new Exception[_steps.Length];
+                    UniTask[] tasks =
+                        new UniTask[_steps.Length];
+
+                    for (int index = 0;
+                         index < _steps.Length;
+                         index++)
+                    {
+                        int stepIndex = index;
+                        tasks[index] =
+                            ExecuteParallelStepAsync(
+                                stepIndex,
+                                failures,
+                                phaseSource,
+                                context,
+                                diagnostics,
+                                progress);
+                    }
+
+                    await UniTask.WhenAll(tasks);
+
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    for (int index = 0;
+                         index < failures.Length;
+                         index++)
+                    {
+                        if (failures[index] != null &&
+                            !(failures[index] is OperationCanceledException))
+                        {
+                            throw failures[index];
+                        }
+                    }
+
+                    for (int index = 0;
+                         index < failures.Length;
+                         index++)
+                    {
+                        if (failures[index] != null)
+                        {
+                            throw failures[index];
+                        }
+                    }
+                }
+            }
+
+            private async UniTask ExecuteParallelStepAsync(
+                int stepIndex,
+                Exception[] failures,
+                CancellationTokenSource phaseSource,
+                GameFlowContext context,
+                GameFlowDiagnostics diagnostics,
+                GameFlowProgress progress)
+            {
+                try
+                {
+                    await ExecuteStepAsync(
+                            _steps[stepIndex],
+                            _progressIds[stepIndex],
                             context,
                             diagnostics,
                             progress,
-                            cancellationToken);
+                            phaseSource.Token);
                 }
+                catch (Exception exception)
+                {
+                    failures[stepIndex] = exception;
 
-                await UniTask.WhenAll(tasks);
+                    if (!phaseSource.IsCancellationRequested)
+                    {
+                        phaseSource.Cancel();
+                    }
+                }
             }
 
             private async UniTask ExecuteStepAsync(
@@ -442,7 +562,7 @@ namespace UnityArchitect.GameFlow
                             GameFlowStepState.Cancelled,
                             "cancel",
                             exception);
-                        progress.Fail(
+                        progress.Cancel(
                             progressId,
                             exception.Message);
                         throw;
@@ -474,7 +594,7 @@ namespace UnityArchitect.GameFlow
                         {
                             if (willContinue)
                             {
-                                progress.Complete(progressId);
+                                progress.Skip(progressId);
                             }
                             else
                             {
@@ -530,6 +650,7 @@ namespace UnityArchitect.GameFlow
                     await step.ExecuteAsync(
                         context,
                         cancellationToken);
+                    cancellationToken.ThrowIfCancellationRequested();
 
                     return;
                 }
@@ -546,6 +667,7 @@ namespace UnityArchitect.GameFlow
                         await step.ExecuteAsync(
                             context,
                             attemptSource.Token);
+                        attemptSource.Token.ThrowIfCancellationRequested();
                     }
                     catch (OperationCanceledException exception)
                         when (!cancellationToken.IsCancellationRequested &&
@@ -567,10 +689,30 @@ namespace UnityArchitect.GameFlow
                      index < _failureHandlers.Count;
                      index++)
                 {
-                    await _failureHandlers[index]
-                        .HandleAsync(
-                            failure,
-                            cancellationToken);
+                    try
+                    {
+                        await _failureHandlers[index]
+                            .HandleAsync(
+                                failure,
+                                cancellationToken);
+                    }
+                    catch (OperationCanceledException)
+                        when (cancellationToken.IsCancellationRequested)
+                    {
+                        throw;
+                    }
+                    catch (Exception exception)
+                    {
+                        UnityEngine.Debug.LogException(
+                            new InvalidOperationException(
+                                "Game flow failure handler '" +
+                                _failureHandlers[index].GetType().FullName +
+                                "' failed while handling step '" +
+                                failure.Step.name + "' in phase '" +
+                                failure.PhaseName +
+                                "'. The original step failure remains active.",
+                                exception));
+                    }
                 }
             }
 

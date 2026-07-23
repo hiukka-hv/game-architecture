@@ -190,7 +190,7 @@ namespace UnityArchitect.GameFlow
                     _startedAtUtc,
                     duration,
                     _error,
-                    steps);
+                    Array.AsReadOnly(steps));
             }
         }
 
