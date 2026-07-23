@@ -100,8 +100,10 @@ whole hub.
 The framework provides reusable engine-independent primitives in `Systems`:
 
 - `EventModule` registers a thread-safe `IEventBus`. Subscribers run by priority
-  and registration order. Publishing invokes every active subscriber and
-  aggregates handler failures so one bad handler does not hide later failures.
+  and registration order. Copy-on-write subscription snapshots keep normal
+  publishing allocation-free, including struct events without boxing.
+  Publishing invokes every active subscriber and aggregates handler failures
+  so one bad handler does not hide later failures.
 - `TimeModule` registers `IClock` for UTC and monotonic elapsed time.
   `UnityTimeModule` adds `IGameClock` for delta time, time scale, pause, and
   resume without making Systems depend on UnityEngine.

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityArchitect.Core.Diagnostics;
-using UnityArchitect.Systems.Events;
 using UnityArchitect.Systems.Pooling;
 using UnityArchitect.Systems.Time;
 
@@ -15,9 +14,6 @@ namespace Game.Debugging
         private readonly DebugServiceAccessor _services;
         private readonly IObjectPool<PoolProbe> _pool;
         private readonly List<PoolProbe> _rented = new List<PoolProbe>();
-        private IDisposable _eventSubscription;
-        private int _publishedEvents;
-        private int _receivedEvents;
         private int _createdObjects;
         private int _destroyedObjects;
 
@@ -38,15 +34,6 @@ namespace Game.Debugging
         public DebugPage CreatePage()
         {
             return new DebugPageBuilder(Id, DisplayName)
-                .Header("Event Bus")
-                .Value(
-                    "All Subscribers",
-                    () => _services.Get<IEventBus>().SubscriberCount.ToString())
-                .Value("Published Probes", () => _publishedEvents.ToString())
-                .Value("Received Probes", () => _receivedEvents.ToString())
-                .Button("Subscribe Probe", SubscribeProbeAsync)
-                .Button("Publish Probe", PublishProbeAsync)
-                .Button("Unsubscribe Probe", UnsubscribeProbeAsync)
                 .Header("Clock")
                 .Value("UTC", () => _services.Get<IClock>().UtcNow.ToString("O"))
                 .Value(
@@ -93,31 +80,6 @@ namespace Game.Debugging
                 .Build();
         }
 
-        private Task SubscribeProbeAsync(CancellationToken token)
-        {
-            if (_eventSubscription == null)
-            {
-                _eventSubscription = _services.Get<IEventBus>()
-                    .Subscribe<DebugProbeEvent>(message => _receivedEvents++);
-            }
-
-            return Task.CompletedTask;
-        }
-
-        private Task PublishProbeAsync(CancellationToken token)
-        {
-            int sequence = ++_publishedEvents;
-            _services.Get<IEventBus>().Publish(new DebugProbeEvent(sequence));
-            return Task.CompletedTask;
-        }
-
-        private Task UnsubscribeProbeAsync(CancellationToken token)
-        {
-            _eventSubscription?.Dispose();
-            _eventSubscription = null;
-            return Task.CompletedTask;
-        }
-
         private Task RentObjectAsync(CancellationToken token)
         {
             _rented.Add(_pool.Rent());
@@ -154,15 +116,6 @@ namespace Game.Debugging
             }
         }
 
-        private readonly struct DebugProbeEvent
-        {
-            public int Sequence { get; }
-
-            public DebugProbeEvent(int sequence)
-            {
-                Sequence = sequence;
-            }
-        }
     }
 
 }

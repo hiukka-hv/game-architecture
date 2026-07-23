@@ -7,8 +7,8 @@ namespace UnityArchitect.Systems.Events
     internal sealed class EventBus : IEventBus, IDisposable
     {
         private readonly object _gate = new object();
-        private readonly Dictionary<Type, List<Subscription>> _subscriptions =
-            new Dictionary<Type, List<Subscription>>();
+        private readonly Dictionary<Type, Subscription[]> _subscriptions =
+            new Dictionary<Type, Subscription[]>();
 
         private long _nextOrder;
         private int _subscriberCount;
@@ -40,23 +40,27 @@ namespace UnityArchitect.Systems.Events
 
                 Type eventType = typeof(TEvent);
 
-                if (!_subscriptions.TryGetValue(
-                        eventType,
-                        out List<Subscription> entries))
-                {
-                    entries = new List<Subscription>();
-                    _subscriptions.Add(eventType, entries);
-                }
+                _subscriptions.TryGetValue(
+                    eventType,
+                    out Subscription[] entries);
 
-                Subscription subscription = new Subscription(
+                Subscription subscription = new Subscription<TEvent>(
                     this,
                     eventType,
-                    value => handler((TEvent)value),
+                    handler,
                     priority,
                     _nextOrder++);
 
-                entries.Add(subscription);
-                entries.Sort(CompareSubscriptions);
+                Subscription[] updated = new Subscription[
+                    (entries?.Length ?? 0) + 1];
+                if (entries != null)
+                {
+                    Array.Copy(entries, updated, entries.Length);
+                }
+
+                updated[updated.Length - 1] = subscription;
+                Array.Sort(updated, CompareSubscriptions);
+                _subscriptions[eventType] = updated;
                 _subscriberCount++;
                 return subscription;
             }
@@ -72,13 +76,11 @@ namespace UnityArchitect.Systems.Events
 
                 if (!_subscriptions.TryGetValue(
                         typeof(TEvent),
-                        out List<Subscription> entries) ||
-                    entries.Count == 0)
+                        out snapshot) ||
+                    snapshot.Length == 0)
                 {
                     return;
                 }
-
-                snapshot = entries.ToArray();
             }
 
             List<Exception> exceptions = null;
@@ -87,7 +89,7 @@ namespace UnityArchitect.Systems.Events
             {
                 try
                 {
-                    snapshot[index].Invoke(message);
+                    ((Subscription<TEvent>)snapshot[index]).Invoke(message);
                 }
                 catch (Exception exception)
                 {
@@ -116,8 +118,8 @@ namespace UnityArchitect.Systems.Events
 
                 return _subscriptions.TryGetValue(
                     typeof(TEvent),
-                    out List<Subscription> entries)
-                    ? entries.Count
+                    out Subscription[] entries)
+                    ? entries.Length
                     : 0;
             }
         }
@@ -151,26 +153,43 @@ namespace UnityArchitect.Systems.Events
             {
                 if (!_subscriptions.TryGetValue(
                         subscription.EventType,
-                        out List<Subscription> entries) ||
-                    !entries.Remove(subscription))
+                        out Subscription[] entries))
+                {
+                    return;
+                }
+
+                int removedIndex = Array.IndexOf(entries, subscription);
+                if (removedIndex < 0)
                 {
                     return;
                 }
 
                 _subscriberCount--;
 
-                if (entries.Count == 0)
+                if (entries.Length == 1)
                 {
                     _subscriptions.Remove(subscription.EventType);
+                    return;
                 }
+
+                Subscription[] updated =
+                    new Subscription[entries.Length - 1];
+                Array.Copy(entries, 0, updated, 0, removedIndex);
+                Array.Copy(
+                    entries,
+                    removedIndex + 1,
+                    updated,
+                    removedIndex,
+                    entries.Length - removedIndex - 1);
+                _subscriptions[subscription.EventType] = updated;
             }
         }
 
         private void ClearCore()
         {
-            foreach (List<Subscription> entries in _subscriptions.Values)
+            foreach (Subscription[] entries in _subscriptions.Values)
             {
-                for (int index = 0; index < entries.Count; index++)
+                for (int index = 0; index < entries.Length; index++)
                 {
                     entries[index].Deactivate();
                 }
@@ -198,10 +217,9 @@ namespace UnityArchitect.Systems.Events
                 : left.Order.CompareTo(right.Order);
         }
 
-        private sealed class Subscription : IDisposable
+        private abstract class Subscription : IDisposable
         {
             private EventBus _owner;
-            private readonly Action<object> _handler;
             private int _active = 1;
 
             public Type EventType { get; }
@@ -211,24 +229,17 @@ namespace UnityArchitect.Systems.Events
             public Subscription(
                 EventBus owner,
                 Type eventType,
-                Action<object> handler,
                 int priority,
                 long order)
             {
                 _owner = owner;
                 EventType = eventType;
-                _handler = handler;
                 Priority = priority;
                 Order = order;
             }
 
-            public void Invoke(object message)
-            {
-                if (Volatile.Read(ref _active) != 0)
-                {
-                    _handler(message);
-                }
-            }
+            protected bool IsActive =>
+                Volatile.Read(ref _active) != 0;
 
             public void Dispose()
             {
@@ -245,6 +256,30 @@ namespace UnityArchitect.Systems.Events
             {
                 Interlocked.Exchange(ref _active, 0);
                 Interlocked.Exchange(ref _owner, null);
+            }
+        }
+
+        private sealed class Subscription<TEvent> : Subscription
+        {
+            private readonly Action<TEvent> _handler;
+
+            public Subscription(
+                EventBus owner,
+                Type eventType,
+                Action<TEvent> handler,
+                int priority,
+                long order)
+                : base(owner, eventType, priority, order)
+            {
+                _handler = handler;
+            }
+
+            public void Invoke(TEvent message)
+            {
+                if (IsActive)
+                {
+                    _handler(message);
+                }
             }
         }
     }
