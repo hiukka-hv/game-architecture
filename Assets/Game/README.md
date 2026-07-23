@@ -91,7 +91,9 @@ tuning splash, loading minimum time, or transition duration.
 The dedicated `Pooling` debug page exercises capacity, lifecycle callbacks,
 ownership guards, duplicate factories, and failed-rent cleanup. The `Time` page
 shows wall, monotonic, scaled, unscaled, and fixed timing and safely controls
-pause/time scale. The `Event Bus` page verifies priority order,
+pause/time scale. The `Lifecycle` page reports Unity callback counts, pending
+main-thread invocations, worker dispatch, cancellation, and logged `Post`
+failures. The `Event Bus` page verifies priority order,
 unsubscribe-during-publish behavior, and exception continuation without
 touching feature subscriptions. Use these pages to verify module composition on
 a device without writing a temporary test scene. The editor dashboard's

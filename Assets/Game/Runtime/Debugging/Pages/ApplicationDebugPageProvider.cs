@@ -7,11 +7,14 @@ using UnityArchitect.Platforms.Unity.Lifecycle;
 namespace Game.Debugging
 {
     internal sealed class ApplicationDebugPageProvider :
-        IDebugPageProvider
+        IDebugPageProvider,
+        IDisposable
     {
         private readonly DebugServiceAccessor _services;
+        private readonly IUnityLifecycle _lifecycle;
         private bool _hasFocus = Application.isFocused;
         private bool _isPaused;
+        private bool _disposed;
 
         public string Id => "application";
         public string DisplayName => "App";
@@ -21,12 +24,12 @@ namespace Game.Debugging
         {
             _services = new DebugServiceAccessor(services);
 
-            IUnityLifecycle lifecycle = _services.TryGet<IUnityLifecycle>();
+            _lifecycle = _services.TryGet<IUnityLifecycle>();
 
-            if (lifecycle != null)
+            if (_lifecycle != null)
             {
-                lifecycle.FocusChanged += hasFocus => _hasFocus = hasFocus;
-                lifecycle.PauseChanged += isPaused => _isPaused = isPaused;
+                _lifecycle.FocusChanged += OnFocusChanged;
+                _lifecycle.PauseChanged += OnPauseChanged;
             }
         }
 
@@ -55,6 +58,32 @@ namespace Game.Debugging
                     () => _services.TryGet<IGameFlow>()?.IsCompleted.ToString()
                           ?? "Unavailable")
                 .Build();
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+
+            if (_lifecycle != null)
+            {
+                _lifecycle.FocusChanged -= OnFocusChanged;
+                _lifecycle.PauseChanged -= OnPauseChanged;
+            }
+        }
+
+        private void OnFocusChanged(bool hasFocus)
+        {
+            _hasFocus = hasFocus;
+        }
+
+        private void OnPauseChanged(bool isPaused)
+        {
+            _isPaused = isPaused;
         }
     }
 

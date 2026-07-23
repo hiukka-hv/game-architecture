@@ -2,17 +2,19 @@ using System;
 using System.Collections.Generic;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
+using UnityArchitect.Platforms.Unity.Logging;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.Threading
 {
     public sealed class UnityMainThreadModule : IModule
     {
-        private static readonly IReadOnlyList<Type> EmptyDependencies =
-            Array.Empty<Type>();
+        private static readonly IReadOnlyList<Type> ModuleDependencies =
+            new[] { typeof(UnityLoggingModule) };
 
         public IReadOnlyList<Type> Dependencies =>
-            EmptyDependencies;
+            ModuleDependencies;
 
         public void ConfigureServices(
             ServiceCollection services)
@@ -22,11 +24,12 @@ namespace UnityArchitect.Platforms.Unity.Threading
                 throw new ArgumentNullException(nameof(services));
             }
 
-            UnityMainThreadDispatcher dispatcher =
-                new UnityMainThreadDispatcher();
-
+            services.AddSingleton<UnityMainThreadDispatcher>(
+                provider => new UnityMainThreadDispatcher(
+                    provider.GetRequiredService<ILogger>()));
             services.AddSingleton<IMainThreadDispatcher>(
-                dispatcher);
+                provider => provider.GetRequiredService<
+                    UnityMainThreadDispatcher>());
         }
     }
 }

@@ -1,41 +1,61 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.Threading
 {
     internal sealed class UnityMainThreadDispatcher :
-        IMainThreadDispatcher
+        IMainThreadDispatcher,
+        IDisposable
     {
+        private readonly object _gate = new object();
         private readonly SynchronizationContext _context;
         private readonly int _mainThreadId;
+        private readonly ILogger _logger;
+        private readonly HashSet<PendingInvocation> _pending =
+            new HashSet<PendingInvocation>();
+        private bool _disposed;
 
         public bool IsMainThread =>
             Thread.CurrentThread.ManagedThreadId == _mainThreadId;
 
-        public UnityMainThreadDispatcher()
+        public int PendingCount
         {
+            get
+            {
+                lock (_gate)
+                {
+                    return _pending.Count;
+                }
+            }
+        }
+
+        public UnityMainThreadDispatcher(ILogger logger)
+        {
+            _logger = logger
+                ?? throw new ArgumentNullException(nameof(logger));
             _context = SynchronizationContext.Current
                 ?? throw new InvalidOperationException(
                     "Unity SynchronizationContext is not available. " +
                     "The dispatcher must be created on the Unity main thread.");
-
-            _mainThreadId =
-                Thread.CurrentThread.ManagedThreadId;
+            _mainThreadId = Thread.CurrentThread.ManagedThreadId;
         }
 
-        public void Post(
-            Action action)
+        public void Post(Action action)
         {
             if (action == null)
             {
                 throw new ArgumentNullException(nameof(action));
             }
 
-            _context.Post(
-                ExecutePostedAction,
-                action);
+            lock (_gate)
+            {
+                ThrowIfDisposed();
+                _context.Post(ExecutePostedAction, action);
+            }
         }
 
         public Task InvokeAsync(
@@ -49,44 +69,28 @@ namespace UnityArchitect.Platforms.Unity.Threading
 
             if (cancellationToken.IsCancellationRequested)
             {
-                return Task.FromCanceled(
-                    cancellationToken);
+                return Task.FromCanceled(cancellationToken);
             }
 
             if (IsMainThread)
             {
-                return ExecuteImmediately(action);
+                return IsDisposed
+                    ? Task.FromException(
+                        new ObjectDisposedException(
+                            nameof(UnityMainThreadDispatcher)))
+                    : ExecuteImmediately(action);
             }
 
-            TaskCompletionSource<bool> completionSource =
-                new TaskCompletionSource<bool>(
-                    TaskCreationOptions.RunContinuationsAsynchronously);
-
-            CancellationTokenRegistration registration =
-                cancellationToken.Register(
-                    () => completionSource.TrySetCanceled(
-                        cancellationToken));
-
-            ActionInvocationState state =
-                new ActionInvocationState(
+            ActionInvocation invocation =
+                new ActionInvocation(
+                    this,
                     action,
-                    cancellationToken,
-                    completionSource,
-                    registration);
-
-            try
-            {
-                _context.Post(
-                    ExecuteActionInvocation,
-                    state);
-            }
-            catch (Exception exception)
-            {
-                registration.Dispose();
-                completionSource.TrySetException(exception);
-            }
-
-            return completionSource.Task;
+                    cancellationToken);
+            return PostInvocation(invocation)
+                ? invocation.Task
+                : Task.FromException(
+                    new ObjectDisposedException(
+                        nameof(UnityMainThreadDispatcher)));
         }
 
         public Task<TResult> InvokeAsync<TResult>(
@@ -100,53 +104,137 @@ namespace UnityArchitect.Platforms.Unity.Threading
 
             if (cancellationToken.IsCancellationRequested)
             {
-                return Task.FromCanceled<TResult>(
-                    cancellationToken);
+                return Task.FromCanceled<TResult>(cancellationToken);
             }
 
             if (IsMainThread)
             {
-                return ExecuteImmediately(function);
+                return IsDisposed
+                    ? Task.FromException<TResult>(
+                        new ObjectDisposedException(
+                            nameof(UnityMainThreadDispatcher)))
+                    : ExecuteImmediately(function);
             }
 
-            TaskCompletionSource<TResult> completionSource =
-                new TaskCompletionSource<TResult>(
-                    TaskCreationOptions.RunContinuationsAsynchronously);
-
-            CancellationTokenRegistration registration =
-                cancellationToken.Register(
-                    () => completionSource.TrySetCanceled(
-                        cancellationToken));
-
-            FunctionInvocationState<TResult> state =
-                new FunctionInvocationState<TResult>(
+            FunctionInvocation<TResult> invocation =
+                new FunctionInvocation<TResult>(
+                    this,
                     function,
-                    cancellationToken,
-                    completionSource,
-                    registration);
+                    cancellationToken);
+            return PostInvocation(invocation)
+                ? invocation.Task
+                : Task.FromException<TResult>(
+                    new ObjectDisposedException(
+                        nameof(UnityMainThreadDispatcher)));
+        }
+
+        public void Dispose()
+        {
+            PendingInvocation[] pending;
+
+            lock (_gate)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
+                pending = new PendingInvocation[_pending.Count];
+                _pending.CopyTo(pending);
+                _pending.Clear();
+            }
+
+            for (int index = 0; index < pending.Length; index++)
+            {
+                pending[index].FailForDisposal();
+            }
+        }
+
+        private bool PostInvocation(PendingInvocation invocation)
+        {
+            lock (_gate)
+            {
+                if (_disposed)
+                {
+                    return false;
+                }
+
+                _pending.Add(invocation);
+            }
+
+            invocation.RegisterCancellation();
 
             try
             {
-                _context.Post(
-                    ExecuteFunctionInvocation<TResult>,
-                    state);
+                _context.Post(ExecuteInvocation, invocation);
+                return true;
             }
             catch (Exception exception)
             {
-                registration.Dispose();
-                completionSource.TrySetException(exception);
+                invocation.Fail(exception);
+                return true;
             }
-
-            return completionSource.Task;
         }
 
-        private static Task ExecuteImmediately(
-            Action action)
+        private void ExecutePostedAction(object state)
+        {
+            if (IsDisposed)
+            {
+                return;
+            }
+
+            try
+            {
+                ((Action)state)();
+            }
+            catch (Exception exception)
+            {
+                _logger.Log(
+                    LogLevel.Error,
+                    "A posted main-thread action failed.",
+                    exception);
+            }
+        }
+
+        private static void ExecuteInvocation(object state)
+        {
+            ((PendingInvocation)state).Execute();
+        }
+
+        private void Remove(PendingInvocation invocation)
+        {
+            lock (_gate)
+            {
+                _pending.Remove(invocation);
+            }
+        }
+
+        private bool IsDisposed
+        {
+            get
+            {
+                lock (_gate)
+                {
+                    return _disposed;
+                }
+            }
+        }
+
+        private void ThrowIfDisposed()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(
+                    nameof(UnityMainThreadDispatcher));
+            }
+        }
+
+        private static Task ExecuteImmediately(Action action)
         {
             try
             {
                 action();
-
                 return Task.CompletedTask;
             }
             catch (Exception exception)
@@ -160,131 +248,220 @@ namespace UnityArchitect.Platforms.Unity.Threading
         {
             try
             {
-                return Task.FromResult(
-                    function());
+                return Task.FromResult(function());
             }
             catch (Exception exception)
             {
-                return Task.FromException<TResult>(
-                    exception);
+                return Task.FromException<TResult>(exception);
             }
         }
 
-        private static void ExecutePostedAction(
-            object state)
+        private abstract class PendingInvocation
         {
-            Action action = (Action)state;
+            private readonly object _registrationGate = new object();
+            private readonly UnityMainThreadDispatcher _owner;
+            private CancellationTokenRegistration _registration;
+            private bool _registrationAssigned;
+            private int _claimed;
 
-            action();
-        }
+            protected CancellationToken CancellationToken { get; }
 
-        private static void ExecuteActionInvocation(
-            object state)
-        {
-            ActionInvocationState invocation =
-                (ActionInvocationState)state;
-
-            try
+            protected PendingInvocation(
+                UnityMainThreadDispatcher owner,
+                CancellationToken cancellationToken)
             {
-                if (invocation.CancellationToken.IsCancellationRequested)
-                {
-                    invocation.CompletionSource.TrySetCanceled(
-                        invocation.CancellationToken);
+                _owner = owner;
+                CancellationToken = cancellationToken;
+            }
 
+            public void RegisterCancellation()
+            {
+                if (!CancellationToken.CanBeCanceled)
+                {
                     return;
                 }
 
-                invocation.Action();
+                CancellationTokenRegistration registration =
+                    CancellationToken.Register(Cancel);
 
-                invocation.CompletionSource.TrySetResult(true);
-            }
-            catch (Exception exception)
-            {
-                invocation.CompletionSource.TrySetException(
-                    exception);
-            }
-            finally
-            {
-                invocation.Registration.Dispose();
-            }
-        }
-
-        private static void ExecuteFunctionInvocation<TResult>(
-            object state)
-        {
-            FunctionInvocationState<TResult> invocation =
-                (FunctionInvocationState<TResult>)state;
-
-            try
-            {
-                if (invocation.CancellationToken.IsCancellationRequested)
+                lock (_registrationGate)
                 {
-                    invocation.CompletionSource.TrySetCanceled(
-                        invocation.CancellationToken);
+                    if (Volatile.Read(ref _claimed) != 0)
+                    {
+                        registration.Dispose();
+                        return;
+                    }
 
+                    _registration = registration;
+                    _registrationAssigned = true;
+                }
+            }
+
+            public abstract void Execute();
+
+            public void Fail(Exception exception)
+            {
+                if (!TryClaim())
+                {
                     return;
                 }
 
-                TResult result =
-                    invocation.Function();
+                SetException(exception);
+                Finish();
+            }
 
-                invocation.CompletionSource.TrySetResult(
-                    result);
-            }
-            catch (Exception exception)
+            public void FailForDisposal()
             {
-                invocation.CompletionSource.TrySetException(
-                    exception);
+                Fail(
+                    new ObjectDisposedException(
+                        nameof(UnityMainThreadDispatcher),
+                        "The dispatcher was disposed before the " +
+                        "invocation reached the main thread."));
             }
-            finally
+
+            protected bool TryClaim()
             {
-                invocation.Registration.Dispose();
+                return Interlocked.CompareExchange(
+                           ref _claimed,
+                           1,
+                           0) == 0;
+            }
+
+            protected void Finish()
+            {
+                _owner.Remove(this);
+
+                CancellationTokenRegistration registration = default;
+                bool disposeRegistration;
+
+                lock (_registrationGate)
+                {
+                    disposeRegistration = _registrationAssigned;
+                    registration = _registration;
+                    _registrationAssigned = false;
+                }
+
+                if (disposeRegistration)
+                {
+                    registration.Dispose();
+                }
+            }
+
+            protected abstract void SetCanceled();
+
+            protected abstract void SetException(Exception exception);
+
+            private void Cancel()
+            {
+                if (!TryClaim())
+                {
+                    return;
+                }
+
+                SetCanceled();
+                Finish();
             }
         }
 
-        private sealed class ActionInvocationState
+        private sealed class ActionInvocation : PendingInvocation
         {
-            public Action Action { get; }
+            private readonly Action _action;
+            private readonly TaskCompletionSource<bool> _completion =
+                new TaskCompletionSource<bool>(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
 
-            public CancellationToken CancellationToken { get; }
+            public Task Task => _completion.Task;
 
-            public TaskCompletionSource<bool> CompletionSource { get; }
-
-            public CancellationTokenRegistration Registration { get; }
-
-            public ActionInvocationState(
+            public ActionInvocation(
+                UnityMainThreadDispatcher owner,
                 Action action,
-                CancellationToken cancellationToken,
-                TaskCompletionSource<bool> completionSource,
-                CancellationTokenRegistration registration)
+                CancellationToken cancellationToken)
+                : base(owner, cancellationToken)
             {
-                Action = action;
-                CancellationToken = cancellationToken;
-                CompletionSource = completionSource;
-                Registration = registration;
+                _action = action;
+            }
+
+            public override void Execute()
+            {
+                if (!TryClaim())
+                {
+                    return;
+                }
+
+                try
+                {
+                    _action();
+                    _completion.TrySetResult(true);
+                }
+                catch (Exception exception)
+                {
+                    _completion.TrySetException(exception);
+                }
+                finally
+                {
+                    Finish();
+                }
+            }
+
+            protected override void SetCanceled()
+            {
+                _completion.TrySetCanceled(CancellationToken);
+            }
+
+            protected override void SetException(Exception exception)
+            {
+                _completion.TrySetException(exception);
             }
         }
 
-        private sealed class FunctionInvocationState<TResult>
+        private sealed class FunctionInvocation<TResult> :
+            PendingInvocation
         {
-            public Func<TResult> Function { get; }
+            private readonly Func<TResult> _function;
+            private readonly TaskCompletionSource<TResult> _completion =
+                new TaskCompletionSource<TResult>(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
 
-            public CancellationToken CancellationToken { get; }
+            public Task<TResult> Task => _completion.Task;
 
-            public TaskCompletionSource<TResult> CompletionSource { get; }
-
-            public CancellationTokenRegistration Registration { get; }
-
-            public FunctionInvocationState(
+            public FunctionInvocation(
+                UnityMainThreadDispatcher owner,
                 Func<TResult> function,
-                CancellationToken cancellationToken,
-                TaskCompletionSource<TResult> completionSource,
-                CancellationTokenRegistration registration)
+                CancellationToken cancellationToken)
+                : base(owner, cancellationToken)
             {
-                Function = function;
-                CancellationToken = cancellationToken;
-                CompletionSource = completionSource;
-                Registration = registration;
+                _function = function;
+            }
+
+            public override void Execute()
+            {
+                if (!TryClaim())
+                {
+                    return;
+                }
+
+                try
+                {
+                    _completion.TrySetResult(_function());
+                }
+                catch (Exception exception)
+                {
+                    _completion.TrySetException(exception);
+                }
+                finally
+                {
+                    Finish();
+                }
+            }
+
+            protected override void SetCanceled()
+            {
+                _completion.TrySetCanceled(CancellationToken);
+            }
+
+            protected override void SetException(Exception exception)
+            {
+                _completion.TrySetException(exception);
             }
         }
     }

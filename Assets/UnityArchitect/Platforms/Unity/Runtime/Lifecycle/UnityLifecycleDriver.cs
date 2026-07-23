@@ -8,6 +8,8 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
     {
         private UnityLifecycle _lifecycle;
 
+        public bool IsInitialized => _lifecycle != null;
+
         public void Initialize(
             UnityLifecycle lifecycle)
         {
@@ -19,6 +21,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
 
             _lifecycle = lifecycle
                 ?? throw new ArgumentNullException(nameof(lifecycle));
+            _lifecycle.Disposed += OnLifecycleDisposed;
         }
 
         private void Update()
@@ -55,7 +58,13 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
 
         private void OnDestroy()
         {
-            _lifecycle?.Dispose();
+            UnityLifecycle lifecycle = _lifecycle;
+            _lifecycle = null;
+            lifecycle?.Dispose();
+        }
+
+        private void OnLifecycleDisposed()
+        {
             _lifecycle = null;
         }
     }

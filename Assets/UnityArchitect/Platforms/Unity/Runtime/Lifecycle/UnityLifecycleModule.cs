@@ -6,6 +6,7 @@ using UnityArchitect.Core.Modules;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Threading;
 using UnityArchitect.Systems.Threading;
+using FrameworkLogger = UnityArchitect.Systems.Logging.ILogger;
 
 namespace UnityArchitect.Platforms.Unity.Lifecycle
 {
@@ -62,7 +63,8 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             UnityLifecycleDriver existingDriver =
                 _context.Host.GetComponent<UnityLifecycleDriver>();
 
-            if (existingDriver != null)
+            if (existingDriver != null &&
+                existingDriver.IsInitialized)
             {
                 throw new InvalidOperationException(
                     $"GameObject '{_context.Host.name}' already contains a " +
@@ -70,10 +72,13 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             }
 
             UnityLifecycle lifecycle =
-                new UnityLifecycle();
+                new UnityLifecycle(
+                    serviceProvider.GetRequiredService<FrameworkLogger>());
 
             UnityLifecycleDriver driver =
-                _context.Host.AddComponent<UnityLifecycleDriver>();
+                existingDriver != null
+                    ? existingDriver
+                    : _context.Host.AddComponent<UnityLifecycleDriver>();
 
             driver.Initialize(lifecycle);
 
