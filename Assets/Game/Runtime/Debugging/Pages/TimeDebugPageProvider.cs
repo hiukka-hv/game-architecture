@@ -1,0 +1,108 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using UnityArchitect.Core.Diagnostics;
+using UnityArchitect.Systems.Time;
+
+namespace Game.Debugging
+{
+    internal sealed class TimeDebugPageProvider :
+        IDebugPageProvider
+    {
+        private readonly DebugServiceAccessor _services;
+        private readonly float _entryScale;
+        private string _lastAction = "None";
+
+        public string Id => "time";
+        public string DisplayName => "Time";
+        public int Order => 7;
+
+        public TimeDebugPageProvider(IServiceProvider services)
+        {
+            _services = new DebugServiceAccessor(services);
+            _entryScale = GetGameClock().TimeScale;
+        }
+
+        public DebugPage CreatePage()
+        {
+            return new DebugPageBuilder(Id, DisplayName)
+                .Header("Wall and Monotonic Clock")
+                .Value("UTC", () => GetClock().UtcNow.ToString("O"))
+                .Value(
+                    "Unix Milliseconds",
+                    () => GetClock().UnixTimeMilliseconds.ToString())
+                .Value(
+                    "Monotonic Elapsed",
+                    () => $"{GetClock().Elapsed.TotalSeconds:0.000}s")
+                .Header("Unity Game Time")
+                .Value("Paused", () => GetGameClock().IsPaused.ToString())
+                .Value(
+                    "Delta",
+                    () => GetGameClock().DeltaTime.ToString("0.000000"))
+                .Value(
+                    "Unscaled Delta",
+                    () => GetGameClock().UnscaledDeltaTime.ToString("0.000000"))
+                .Value(
+                    "Fixed Delta",
+                    () => GetGameClock().FixedDeltaTime.ToString("0.000000"))
+                .Value("Last Action", () => _lastAction)
+                .Slider(
+                    "Time Scale",
+                    0f,
+                    2f,
+                    () => GetGameClock().TimeScale,
+                    SetScale)
+                .Button("Pause", PauseAsync)
+                .Button("Resume", ResumeAsync)
+                .Button("Set 0.25x", token => SetScaleAsync(0.25f, token))
+                .Button("Set 1x", token => SetScaleAsync(1f, token))
+                .Button("Set 2x", token => SetScaleAsync(2f, token))
+                .Button(
+                    $"Restore Entry Scale ({_entryScale:0.###}x)",
+                    token => SetScaleAsync(_entryScale, token),
+                    true)
+                .Build();
+        }
+
+        private Task PauseAsync(CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            GetGameClock().Pause();
+            _lastAction = "Paused";
+            return Task.CompletedTask;
+        }
+
+        private Task ResumeAsync(CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            GetGameClock().Resume();
+            _lastAction = $"Resumed at {GetGameClock().TimeScale:0.###}x";
+            return Task.CompletedTask;
+        }
+
+        private Task SetScaleAsync(
+            float value,
+            CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            SetScale(value);
+            return Task.CompletedTask;
+        }
+
+        private void SetScale(float value)
+        {
+            GetGameClock().SetTimeScale(value);
+            _lastAction = $"Scale set to {value:0.###}x";
+        }
+
+        private IClock GetClock()
+        {
+            return _services.Get<IClock>();
+        }
+
+        private IGameClock GetGameClock()
+        {
+            return _services.Get<IGameClock>();
+        }
+    }
+}

@@ -88,11 +88,12 @@ error. It also shows weighted progress and the active operation. Use this
 timeline for cold-start comparison on real devices before
 tuning splash, loading minimum time, or transition duration.
 
-The `Core` debug page exercises wall/game clocks, pause/time scale, and bounded
-object pooling. The dedicated `Event Bus` page verifies priority order,
+The `Core` debug page exercises bounded object pooling. The dedicated `Time`
+page shows wall, monotonic, scaled, unscaled, and fixed timing and safely
+controls pause/time scale. The `Event Bus` page verifies priority order,
 unsubscribe-during-publish behavior, and exception continuation without
-touching feature subscriptions. Use these pages to verify module composition
-on a device without writing a temporary test scene. The editor dashboard's
+touching feature subscriptions. Use these pages to verify module composition on
+a device without writing a temporary test scene. The editor dashboard's
 `Modules` tab lists every compiled `IModule` and its architecture layer.
 
 The dedicated `Network` page shows transport reachability and exercises retry

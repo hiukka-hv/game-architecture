@@ -4,7 +4,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Systems.Pooling;
-using UnityArchitect.Systems.Time;
 
 namespace Game.Debugging
 {
@@ -34,36 +33,6 @@ namespace Game.Debugging
         public DebugPage CreatePage()
         {
             return new DebugPageBuilder(Id, DisplayName)
-                .Header("Clock")
-                .Value("UTC", () => _services.Get<IClock>().UtcNow.ToString("O"))
-                .Value(
-                    "Monotonic Elapsed",
-                    () => $"{_services.Get<IClock>().Elapsed.TotalSeconds:0.000}s")
-                .Value(
-                    "Delta / Unscaled",
-                    () =>
-                        $"{_services.Get<IGameClock>().DeltaTime:0.0000} / " +
-                        $"{_services.Get<IGameClock>().UnscaledDeltaTime:0.0000}")
-                .Slider(
-                    "Time Scale",
-                    0f,
-                    2f,
-                    () => _services.Get<IGameClock>().TimeScale,
-                    value => _services.Get<IGameClock>().SetTimeScale(value))
-                .Button(
-                    "Pause Game Time",
-                    token =>
-                    {
-                        _services.Get<IGameClock>().Pause();
-                        return Task.CompletedTask;
-                    })
-                .Button(
-                    "Resume Game Time",
-                    token =>
-                    {
-                        _services.Get<IGameClock>().Resume();
-                        return Task.CompletedTask;
-                    })
                 .Header("Object Pool")
                 .Value("Created / Destroyed", () => $"{_createdObjects} / {_destroyedObjects}")
                 .Value("All", () => _pool.CountAll.ToString())

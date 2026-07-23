@@ -106,7 +106,9 @@ The framework provides reusable engine-independent primitives in `Systems`:
   so one bad handler does not hide later failures.
 - `TimeModule` registers `IClock` for UTC and monotonic elapsed time.
   `UnityTimeModule` adds `IGameClock` for delta time, time scale, pause, and
-  resume without making Systems depend on UnityEngine.
+  resume without making Systems depend on UnityEngine. Positive scales,
+  including very small values, survive pause/resume, and application disposal
+  restores the initial global scale only while the clock still owns it.
 - `PoolingModule` registers `IObjectPoolFactory`. Pools support preload,
   maximum size, lifecycle callbacks, reference ownership checks, double-return
   protection, deterministic clear, and disposal.
