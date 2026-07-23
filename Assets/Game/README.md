@@ -88,9 +88,10 @@ error. It also shows weighted progress and the active operation. Use this
 timeline for cold-start comparison on real devices before
 tuning splash, loading minimum time, or transition duration.
 
-The `Core` debug page exercises bounded object pooling. The dedicated `Time`
-page shows wall, monotonic, scaled, unscaled, and fixed timing and safely
-controls pause/time scale. The `Event Bus` page verifies priority order,
+The dedicated `Pooling` debug page exercises capacity, lifecycle callbacks,
+ownership guards, duplicate factories, and failed-rent cleanup. The `Time` page
+shows wall, monotonic, scaled, unscaled, and fixed timing and safely controls
+pause/time scale. The `Event Bus` page verifies priority order,
 unsubscribe-during-publish behavior, and exception continuation without
 touching feature subscriptions. Use these pages to verify module composition on
 a device without writing a temporary test scene. The editor dashboard's

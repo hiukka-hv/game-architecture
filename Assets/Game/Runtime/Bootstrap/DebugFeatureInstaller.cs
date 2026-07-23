@@ -39,7 +39,7 @@ namespace Game.Bootstrap
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new ModuleDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new CoreServicesDebugPageProvider(provider));
+                provider => new PoolingDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new EventBusDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(

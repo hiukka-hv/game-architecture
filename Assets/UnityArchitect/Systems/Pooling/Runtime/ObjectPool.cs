@@ -15,6 +15,7 @@ namespace UnityArchitect.Systems.Pooling
         private readonly Stack<T> _inactive;
         private readonly HashSet<T> _inactiveLookup;
         private readonly HashSet<T> _owned;
+        private readonly HashSet<T> _renting;
         private readonly HashSet<T> _returning;
 
         private int _countAll;
@@ -83,13 +84,39 @@ namespace UnityArchitect.Systems.Pooling
             _inactive = new Stack<T>(initialCapacity);
             _inactiveLookup = new HashSet<T>(ReferenceComparer.Instance);
             _owned = new HashSet<T>(ReferenceComparer.Instance);
+            _renting = new HashSet<T>(ReferenceComparer.Instance);
             _returning = new HashSet<T>(ReferenceComparer.Instance);
 
-            for (int index = 0; index < initialCapacity; index++)
+            try
             {
-                T item = CreateItem();
-                _inactive.Push(item);
-                _inactiveLookup.Add(item);
+                for (int index = 0; index < initialCapacity; index++)
+                {
+                    T item = CreateItem();
+                    _inactive.Push(item);
+                    _inactiveLookup.Add(item);
+                }
+            }
+            catch (Exception creationException)
+            {
+                T[] createdItems = _inactive.ToArray();
+                _inactive.Clear();
+                _inactiveLookup.Clear();
+                _owned.Clear();
+                _countAll = 0;
+
+                try
+                {
+                    DestroyItems(createdItems);
+                }
+                catch (Exception cleanupException)
+                {
+                    throw new AggregateException(
+                        "Object pool preload and rollback both failed.",
+                        creationException,
+                        cleanupException);
+                }
+
+                throw;
             }
         }
 
@@ -110,16 +137,35 @@ namespace UnityArchitect.Systems.Pooling
                 {
                     item = CreateItem();
                 }
+
+                _renting.Add(item);
             }
 
             try
             {
                 _onRent?.Invoke(item);
+
+                lock (_gate)
+                {
+                    _renting.Remove(item);
+                }
+
                 return item;
             }
-            catch
+            catch (Exception rentException)
             {
-                DestroyRentedAfterFailure(item);
+                try
+                {
+                    DestroyRentedAfterFailure(item);
+                }
+                catch (Exception destroyException)
+                {
+                    throw new AggregateException(
+                        "Object pool rent and cleanup both failed.",
+                        rentException,
+                        destroyException);
+                }
+
                 throw;
             }
         }
@@ -145,6 +191,12 @@ namespace UnityArchitect.Systems.Pooling
                 {
                     throw new InvalidOperationException(
                         "The object has already been returned to this pool.");
+                }
+
+                if (_renting.Contains(item))
+                {
+                    throw new InvalidOperationException(
+                        "The object is still being rented from this pool.");
                 }
 
                 if (!_returning.Add(item))
@@ -173,7 +225,7 @@ namespace UnityArchitect.Systems.Pooling
             {
                 _onReturn?.Invoke(item);
             }
-            catch
+            catch (Exception returnException)
             {
                 lock (_gate)
                 {
@@ -182,7 +234,18 @@ namespace UnityArchitect.Systems.Pooling
                     _countAll = Math.Max(0, _countAll - 1);
                 }
 
-                DestroyItem(item);
+                try
+                {
+                    DestroyItem(item);
+                }
+                catch (Exception destroyException)
+                {
+                    throw new AggregateException(
+                        "Object pool return and cleanup both failed.",
+                        returnException,
+                        destroyException);
+                }
+
                 throw;
             }
 
@@ -228,10 +291,7 @@ namespace UnityArchitect.Systems.Pooling
                 _countAll -= items.Length;
             }
 
-            for (int index = 0; index < items.Length; index++)
-            {
-                DestroyItem(items[index]);
-            }
+            DestroyItems(items);
         }
 
         public void Dispose()
@@ -256,10 +316,7 @@ namespace UnityArchitect.Systems.Pooling
                 _countAll -= items.Length;
             }
 
-            for (int index = 0; index < items.Length; index++)
-            {
-                DestroyItem(items[index]);
-            }
+            DestroyItems(items);
         }
 
         private T CreateItem()
@@ -272,8 +329,14 @@ namespace UnityArchitect.Systems.Pooling
                     "Object pool factory returned null.");
             }
 
+            if (!_owned.Add(item))
+            {
+                throw new InvalidOperationException(
+                    "Object pool factory returned an instance that is " +
+                    "already owned by this pool.");
+            }
+
             _countAll++;
-            _owned.Add(item);
             return item;
         }
 
@@ -281,6 +344,7 @@ namespace UnityArchitect.Systems.Pooling
         {
             lock (_gate)
             {
+                _renting.Remove(item);
                 _owned.Remove(item);
                 _countAll = Math.Max(0, _countAll - 1);
             }
@@ -291,6 +355,35 @@ namespace UnityArchitect.Systems.Pooling
         private void DestroyItem(T item)
         {
             _onDestroy?.Invoke(item);
+        }
+
+        private void DestroyItems(T[] items)
+        {
+            List<Exception> exceptions = null;
+
+            for (int index = 0; index < items.Length; index++)
+            {
+                try
+                {
+                    DestroyItem(items[index]);
+                }
+                catch (Exception exception)
+                {
+                    if (exceptions == null)
+                    {
+                        exceptions = new List<Exception>();
+                    }
+
+                    exceptions.Add(exception);
+                }
+            }
+
+            if (exceptions != null)
+            {
+                throw new AggregateException(
+                    "One or more pooled objects failed during destruction.",
+                    exceptions);
+            }
         }
 
         private void ThrowIfDisposed()

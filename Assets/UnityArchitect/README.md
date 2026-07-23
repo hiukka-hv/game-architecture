@@ -111,7 +111,9 @@ The framework provides reusable engine-independent primitives in `Systems`:
   restores the initial global scale only while the clock still owns it.
 - `PoolingModule` registers `IObjectPoolFactory`. Pools support preload,
   maximum size, lifecycle callbacks, reference ownership checks, double-return
-  protection, deterministic clear, and disposal.
+  and reentrant-return protection, deterministic clear, and disposal. Factory
+  duplicates are rejected, failed lifecycle callbacks roll ownership back, and
+  cleanup attempts every affected object before aggregating errors.
 - `FeatureFlagModule` registers catalog defaults, transactional remote
   snapshots, nullable local overrides, immutable sorted snapshots, and change
   notifications. It stays independent from the vendor SDK supplying remote
