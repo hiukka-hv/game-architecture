@@ -24,19 +24,38 @@ namespace UnityArchitect.Core.Modules
             Order = order;
             ModuleType = moduleType
                 ?? throw new ArgumentNullException(nameof(moduleType));
-            Dependencies = dependencies
-                ?? throw new ArgumentNullException(nameof(dependencies));
+
+            if (dependencies == null)
+            {
+                throw new ArgumentNullException(nameof(dependencies));
+            }
+
+            Type[] dependencySnapshot =
+                new Type[dependencies.Count];
+
+            for (int index = 0;
+                 index < dependencies.Count;
+                 index++)
+            {
+                dependencySnapshot[index] = dependencies[index];
+            }
+
+            Dependencies = Array.AsReadOnly(dependencySnapshot);
         }
     }
 
     internal sealed class ModuleCatalog : IModuleCatalog
     {
         private readonly ModuleRegistration[] _modules;
+        private readonly IReadOnlyList<ModuleRegistration>
+            _readOnlyModules;
         private readonly HashSet<Type> _moduleTypes;
 
-        public IReadOnlyList<ModuleRegistration> Modules => _modules;
+        public IReadOnlyList<ModuleRegistration> Modules =>
+            _readOnlyModules;
 
-        public ModuleCatalog(IReadOnlyList<IModule> orderedModules)
+        public ModuleCatalog(
+            IReadOnlyList<ResolvedModule> orderedModules)
         {
             if (orderedModules == null)
             {
@@ -44,15 +63,17 @@ namespace UnityArchitect.Core.Modules
             }
 
             _modules = new ModuleRegistration[orderedModules.Count];
+            _readOnlyModules = Array.AsReadOnly(_modules);
             _moduleTypes = new HashSet<Type>();
 
             for (int index = 0; index < orderedModules.Count; index++)
             {
-                IModule module = orderedModules[index]
+                ResolvedModule module = orderedModules[index]
                     ?? throw new InvalidOperationException(
                         "Ordered module collection contains a null module.");
-                Type moduleType = module.GetType();
-                IReadOnlyList<Type> sourceDependencies = module.Dependencies;
+                Type moduleType = module.ModuleType;
+                IReadOnlyList<Type> sourceDependencies =
+                    module.Dependencies;
                 Type[] dependencies =
                     new Type[sourceDependencies.Count];
 

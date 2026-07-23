@@ -3,9 +3,29 @@ using System.Collections.Generic;
 
 namespace UnityArchitect.Core.Modules
 {
+    internal sealed class ResolvedModule
+    {
+        public IModule Module { get; }
+        public Type ModuleType { get; }
+        public IReadOnlyList<Type> Dependencies { get; }
+
+        public ResolvedModule(
+            IModule module,
+            Type moduleType,
+            Type[] dependencies)
+        {
+            Module = module
+                ?? throw new ArgumentNullException(nameof(module));
+            ModuleType = moduleType
+                ?? throw new ArgumentNullException(nameof(moduleType));
+            Dependencies = dependencies
+                ?? throw new ArgumentNullException(nameof(dependencies));
+        }
+    }
+
     internal sealed class ModuleDependencyResolver
     {
-        public IReadOnlyList<IModule> Resolve(
+        public IReadOnlyList<ResolvedModule> Resolve(
             IReadOnlyList<IModule> modules)
         {
             if (modules == null)
@@ -13,29 +33,29 @@ namespace UnityArchitect.Core.Modules
                 throw new ArgumentNullException(nameof(modules));
             }
 
-            Dictionary<Type, IModule> moduleMap =
-                CreateModuleMap(modules);
+            List<ResolvedModule> snapshots =
+                CaptureModules(modules);
+            Dictionary<Type, ResolvedModule> moduleMap =
+                CreateModuleMap(snapshots);
+
+            ValidateDependencies(snapshots, moduleMap);
 
             Dictionary<Type, int> inDegrees =
-                CreateInDegrees(modules, moduleMap);
-
+                CreateInDegrees(snapshots);
             Dictionary<Type, List<Type>> dependents =
-                CreateDependents(modules);
-
-            Queue<IModule> queue =
-                CreateQueue(modules, inDegrees);
-
-            List<IModule> result =
-                new List<IModule>(modules.Count);
+                CreateDependents(snapshots);
+            Queue<ResolvedModule> queue =
+                CreateQueue(snapshots, inDegrees);
+            List<ResolvedModule> result =
+                new List<ResolvedModule>(snapshots.Count);
 
             while (queue.Count > 0)
             {
-                IModule module = queue.Dequeue();
-                Type moduleType = module.GetType();
-
+                ResolvedModule module = queue.Dequeue();
                 result.Add(module);
 
-                foreach (Type dependentType in dependents[moduleType])
+                foreach (Type dependentType in
+                         dependents[module.ModuleType])
                 {
                     inDegrees[dependentType]--;
 
@@ -46,111 +66,203 @@ namespace UnityArchitect.Core.Modules
                 }
             }
 
-            if (result.Count != modules.Count)
+            if (result.Count != snapshots.Count)
             {
                 throw new InvalidOperationException(
                     BuildCircularDependencyMessage(
-                        modules,
+                        snapshots,
                         moduleMap));
             }
 
             return result;
         }
 
-        private static Dictionary<Type, IModule> CreateModuleMap(
+        private static List<ResolvedModule> CaptureModules(
             IReadOnlyList<IModule> modules)
         {
-            Dictionary<Type, IModule> result =
-                new Dictionary<Type, IModule>(modules.Count);
+            List<ResolvedModule> result =
+                new List<ResolvedModule>(modules.Count);
+            HashSet<Type> moduleTypes = new HashSet<Type>();
 
-            foreach (IModule module in modules)
+            for (int index = 0; index < modules.Count; index++)
             {
-                if (module == null)
-                {
-                    throw new InvalidOperationException(
-                        "Module collection contains a null module.");
-                }
-
+                IModule module = modules[index]
+                    ?? throw new InvalidOperationException(
+                        $"Module collection contains a null module at " +
+                        $"index {index}.");
                 Type moduleType = module.GetType();
 
-                if (result.ContainsKey(moduleType))
+                if (!moduleTypes.Add(moduleType))
                 {
                     throw new InvalidOperationException(
-                        $"Module '{moduleType.FullName}' is registered more than once.");
+                        $"Module '{moduleType.FullName}' is registered " +
+                        "more than once.");
+                }
+
+                IReadOnlyList<Type> sourceDependencies;
+
+                try
+                {
+                    sourceDependencies = module.Dependencies;
+                }
+                catch (Exception exception)
+                {
+                    throw new InvalidOperationException(
+                        $"Module '{moduleType.FullName}' failed to provide " +
+                        "its dependency collection.",
+                        exception);
+                }
+
+                if (sourceDependencies == null)
+                {
+                    throw new InvalidOperationException(
+                        $"Module '{moduleType.FullName}' does not provide " +
+                        "a dependency collection.");
+                }
+
+                Type[] dependencies =
+                    new Type[sourceDependencies.Count];
+                HashSet<Type> uniqueDependencies =
+                    new HashSet<Type>();
+
+                for (int dependencyIndex = 0;
+                     dependencyIndex < sourceDependencies.Count;
+                     dependencyIndex++)
+                {
+                    Type dependencyType =
+                        sourceDependencies[dependencyIndex];
+
+                    if (dependencyType == null)
+                    {
+                        throw new InvalidOperationException(
+                            $"Module '{moduleType.FullName}' contains a " +
+                            $"null dependency at index {dependencyIndex}.");
+                    }
+
+                    if (!uniqueDependencies.Add(dependencyType))
+                    {
+                        throw new InvalidOperationException(
+                            $"Module '{moduleType.FullName}' declares " +
+                            $"dependency '{dependencyType.FullName}' more " +
+                            "than once.");
+                    }
+
+                    dependencies[dependencyIndex] = dependencyType;
                 }
 
                 result.Add(
-                    moduleType,
-                    module);
+                    new ResolvedModule(
+                        module,
+                        moduleType,
+                        dependencies));
             }
 
             return result;
         }
 
+        private static Dictionary<Type, ResolvedModule> CreateModuleMap(
+            IReadOnlyList<ResolvedModule> modules)
+        {
+            Dictionary<Type, ResolvedModule> result =
+                new Dictionary<Type, ResolvedModule>(modules.Count);
+
+            for (int index = 0; index < modules.Count; index++)
+            {
+                result.Add(
+                    modules[index].ModuleType,
+                    modules[index]);
+            }
+
+            return result;
+        }
+
+        private static void ValidateDependencies(
+            IReadOnlyList<ResolvedModule> modules,
+            Dictionary<Type, ResolvedModule> moduleMap)
+        {
+            for (int moduleIndex = 0;
+                 moduleIndex < modules.Count;
+                 moduleIndex++)
+            {
+                ResolvedModule module = modules[moduleIndex];
+
+                for (int dependencyIndex = 0;
+                     dependencyIndex < module.Dependencies.Count;
+                     dependencyIndex++)
+                {
+                    Type dependencyType =
+                        module.Dependencies[dependencyIndex];
+
+                    if (!moduleMap.ContainsKey(dependencyType))
+                    {
+                        throw new InvalidOperationException(
+                            $"Module '{module.ModuleType.FullName}' depends " +
+                            $"on missing module " +
+                            $"'{dependencyType.FullName}'.");
+                    }
+                }
+            }
+        }
+
         private static Dictionary<Type, int> CreateInDegrees(
-            IReadOnlyList<IModule> modules,
-            Dictionary<Type, IModule> moduleMap)
+            IReadOnlyList<ResolvedModule> modules)
         {
             Dictionary<Type, int> result =
                 new Dictionary<Type, int>(modules.Count);
 
-            foreach (IModule module in modules)
+            for (int index = 0; index < modules.Count; index++)
             {
                 result.Add(
-                    module.GetType(),
-                    0);
-            }
-
-            foreach (IModule module in modules)
-            {
-                Type moduleType = module.GetType();
-
-                IReadOnlyList<Type> dependencies =
-                    ValidateDependencies(
-                        module,
-                        moduleMap);
-
-                result[moduleType] = dependencies.Count;
+                    modules[index].ModuleType,
+                    modules[index].Dependencies.Count);
             }
 
             return result;
         }
 
         private static Dictionary<Type, List<Type>> CreateDependents(
-            IReadOnlyList<IModule> modules)
+            IReadOnlyList<ResolvedModule> modules)
         {
             Dictionary<Type, List<Type>> result =
                 new Dictionary<Type, List<Type>>(modules.Count);
 
-            foreach (IModule module in modules)
+            for (int index = 0; index < modules.Count; index++)
             {
                 result.Add(
-                    module.GetType(),
+                    modules[index].ModuleType,
                     new List<Type>());
             }
 
-            foreach (IModule module in modules)
+            for (int moduleIndex = 0;
+                 moduleIndex < modules.Count;
+                 moduleIndex++)
             {
-                foreach (Type dependencyType in module.Dependencies)
+                ResolvedModule module = modules[moduleIndex];
+
+                for (int dependencyIndex = 0;
+                     dependencyIndex < module.Dependencies.Count;
+                     dependencyIndex++)
                 {
-                    result[dependencyType].Add(
-                        module.GetType());
+                    result[module.Dependencies[dependencyIndex]]
+                        .Add(module.ModuleType);
                 }
             }
 
             return result;
         }
 
-        private static Queue<IModule> CreateQueue(
-            IReadOnlyList<IModule> modules,
+        private static Queue<ResolvedModule> CreateQueue(
+            IReadOnlyList<ResolvedModule> modules,
             Dictionary<Type, int> inDegrees)
         {
-            Queue<IModule> result =
-                new Queue<IModule>();
+            Queue<ResolvedModule> result =
+                new Queue<ResolvedModule>();
 
-            foreach (IModule module in modules)
+            for (int index = 0; index < modules.Count; index++)
             {
-                if (inDegrees[module.GetType()] == 0)
+                ResolvedModule module = modules[index];
+
+                if (inDegrees[module.ModuleType] == 0)
                 {
                     result.Enqueue(module);
                 }
@@ -159,65 +271,19 @@ namespace UnityArchitect.Core.Modules
             return result;
         }
 
-        private static IReadOnlyList<Type> ValidateDependencies(
-            IModule module,
-            Dictionary<Type, IModule> moduleMap)
-        {
-            Type moduleType = module.GetType();
-            IReadOnlyList<Type> dependencies = module.Dependencies;
-
-            if (dependencies == null)
-            {
-                throw new InvalidOperationException(
-                    $"Module '{moduleType.FullName}' does not provide a dependency collection.");
-            }
-
-            HashSet<Type> uniqueDependencies =
-                new HashSet<Type>();
-
-            foreach (Type dependencyType in dependencies)
-            {
-                if (dependencyType == null)
-                {
-                    throw new InvalidOperationException(
-                        $"Module '{moduleType.FullName}' contains a null dependency.");
-                }
-
-                if (!uniqueDependencies.Add(dependencyType))
-                {
-                    throw new InvalidOperationException(
-                        $"Module '{moduleType.FullName}' declares dependency " +
-                        $"'{dependencyType.FullName}' more than once.");
-                }
-
-                if (!moduleMap.ContainsKey(dependencyType))
-                {
-                    throw new InvalidOperationException(
-                        $"Module '{moduleType.FullName}' depends on missing module " +
-                        $"'{dependencyType.FullName}'.");
-                }
-            }
-
-            return dependencies;
-        }
-
         private static string BuildCircularDependencyMessage(
-            IReadOnlyList<IModule> modules,
-            Dictionary<Type, IModule> moduleMap)
+            IReadOnlyList<ResolvedModule> modules,
+            Dictionary<Type, ResolvedModule> moduleMap)
         {
             Dictionary<Type, int> states =
                 new Dictionary<Type, int>(modules.Count);
+            List<Type> path = new List<Type>();
 
-            List<Type> path =
-                new List<Type>();
-
-            foreach (IModule module in modules)
+            for (int index = 0; index < modules.Count; index++)
             {
-                Type moduleType = module.GetType();
+                Type moduleType = modules[index].ModuleType;
 
-                if (states.TryGetValue(
-                        moduleType,
-                        out int state) &&
+                if (states.TryGetValue(moduleType, out int state) &&
                     state != 0)
                 {
                     continue;
@@ -230,7 +296,8 @@ namespace UnityArchitect.Core.Modules
                         path,
                         out string cycle))
                 {
-                    return $"Circular module dependency detected: {cycle}.";
+                    return $"Circular module dependency detected: " +
+                           $"{cycle}.";
                 }
             }
 
@@ -239,7 +306,7 @@ namespace UnityArchitect.Core.Modules
 
         private static bool TryFindCycle(
             Type moduleType,
-            Dictionary<Type, IModule> moduleMap,
+            Dictionary<Type, ResolvedModule> moduleMap,
             Dictionary<Type, int> states,
             List<Type> path,
             out string cycle)
@@ -247,9 +314,15 @@ namespace UnityArchitect.Core.Modules
             states[moduleType] = 1;
             path.Add(moduleType);
 
-            foreach (Type dependencyType in
-                     moduleMap[moduleType].Dependencies)
+            IReadOnlyList<Type> dependencies =
+                moduleMap[moduleType].Dependencies;
+
+            for (int index = 0;
+                 index < dependencies.Count;
+                 index++)
             {
+                Type dependencyType = dependencies[index];
+
                 if (!states.TryGetValue(
                         dependencyType,
                         out int dependencyState))
@@ -277,31 +350,26 @@ namespace UnityArchitect.Core.Modules
                     continue;
                 }
 
-                int cycleStart =
-                    path.IndexOf(dependencyType);
-
+                int cycleStart = path.IndexOf(dependencyType);
                 List<string> names =
                     new List<string>(
                         path.Count - cycleStart + 1);
 
-                for (int index = cycleStart;
-                     index < path.Count;
-                     index++)
+                for (int pathIndex = cycleStart;
+                     pathIndex < path.Count;
+                     pathIndex++)
                 {
-                    names.Add(path[index].Name);
+                    names.Add(path[pathIndex].Name);
                 }
 
                 names.Add(dependencyType.Name);
-
                 cycle = string.Join(" -> ", names);
-
                 return true;
             }
 
             path.RemoveAt(path.Count - 1);
             states[moduleType] = 2;
             cycle = null;
-
             return false;
         }
     }

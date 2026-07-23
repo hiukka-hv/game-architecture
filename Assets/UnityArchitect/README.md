@@ -89,11 +89,27 @@ configured by `RuntimeDebugConfig`. Runtime diagnostics are enabled for
 Editor/development builds by default and disabled in release builds unless
 explicitly opted in.
 
-`ModuleCollection` registers an immutable `IModuleCatalog` after dependency
-resolution. The catalog exposes the actual resolved order and declared edges
-without exposing mutable module instances. Debug page creation is isolated per
-provider, so a broken provider becomes an error page instead of disabling the
-whole hub.
+`ModuleCollection` snapshots each module dependency list once, resolves the
+snapshot, and registers an immutable `IModuleCatalog`. The catalog exposes the
+actual resolved order and declared edges without exposing mutable module
+instances. A configuration failure identifies the responsible module. Debug
+page creation is isolated per provider, so a broken provider becomes an error
+page instead of disabling the whole hub.
+
+## Core composition
+
+Factory resolution shares a cycle-detection context only while that factory is
+running. If the created service retains its `IServiceProvider`, later calls use
+a fresh resolution context and remain safe across threads. Type- and
+factory-created `IDisposable` services are owned by their resolver and released
+once in reverse creation order; disposal callbacks run after the resolver is
+atomically closed so user cleanup cannot deadlock the DI lock. Instances passed
+directly to `AddSingleton` remain caller-owned.
+
+Application shutdown starts once and continues through every registered handler
+in reverse order. A caller cancellation token cancels only that caller's wait;
+it cannot leave the shared application teardown partially executed. Dispose
+after starting shutdown is valid only once the shutdown task has completed.
 
 ## Core systems
 

@@ -12,6 +12,7 @@ namespace UnityArchitect.Core.Application
         private readonly object _shutdownLock = new object();
 
         private Task _shutdownTask;
+        private bool _disposed;
 
         public IServiceProvider Services { get; }
 
@@ -28,20 +29,27 @@ namespace UnityArchitect.Core.Application
         public Task ShutdownAsync(
             CancellationToken cancellationToken = default)
         {
+            Task shutdownTask;
+
             lock (_shutdownLock)
             {
+                ThrowIfDisposed();
+
                 if (_shutdownTask == null)
                 {
                     _shutdownTask =
-                        ShutdownHandlersAsync(cancellationToken);
+                        ShutdownHandlersAsync();
                 }
 
-                return _shutdownTask;
+                shutdownTask = _shutdownTask;
             }
+
+            return AwaitWithCancellationAsync(
+                shutdownTask,
+                cancellationToken);
         }
 
-        private async Task ShutdownHandlersAsync(
-            CancellationToken cancellationToken)
+        private async Task ShutdownHandlersAsync()
         {
             IReadOnlyList<IApplicationShutdownHandler> handlers =
                 Services.GetServices<IApplicationShutdownHandler>();
@@ -52,16 +60,10 @@ namespace UnityArchitect.Core.Application
                  index >= 0;
                  index--)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-
                 try
                 {
                     await handlers[index]
-                        .ShutdownAsync(cancellationToken);
-                }
-                catch (OperationCanceledException)
-                {
-                    throw;
+                        .ShutdownAsync(CancellationToken.None);
                 }
                 catch (Exception exception)
                 {
@@ -82,9 +84,72 @@ namespace UnityArchitect.Core.Application
             }
         }
 
+        private static async Task AwaitWithCancellationAsync(
+            Task task,
+            CancellationToken cancellationToken)
+        {
+            if (!cancellationToken.CanBeCanceled ||
+                task.IsCompleted)
+            {
+                await task;
+                return;
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            TaskCompletionSource<bool> cancellation =
+                new TaskCompletionSource<bool>(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
+
+            using (cancellationToken.Register(
+                       state =>
+                           ((TaskCompletionSource<bool>)state)
+                           .TrySetResult(true),
+                       cancellation))
+            {
+                Task completed = await Task.WhenAny(
+                    task,
+                    cancellation.Task);
+
+                if (!ReferenceEquals(completed, task))
+                {
+                    throw new OperationCanceledException(
+                        cancellationToken);
+                }
+            }
+
+            await task;
+        }
+
         public void Dispose()
         {
+            lock (_shutdownLock)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                if (_shutdownTask != null &&
+                    !_shutdownTask.IsCompleted)
+                {
+                    throw new InvalidOperationException(
+                        "Application shutdown is still running. Await " +
+                        "ShutdownAsync before disposing the application.");
+                }
+
+                _disposed = true;
+            }
+
             _serviceResolver.Dispose();
+        }
+
+        private void ThrowIfDisposed()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(nameof(Application));
+            }
         }
     }
 }

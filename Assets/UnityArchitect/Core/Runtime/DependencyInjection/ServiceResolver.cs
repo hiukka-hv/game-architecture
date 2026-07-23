@@ -236,26 +236,59 @@ namespace UnityArchitect.Core.DependencyInjection
             ServiceDescriptor descriptor,
             ResolutionContext context)
         {
-            var provider = new ContextualServiceProvider(
+            ContextualServiceProvider provider =
+                new ContextualServiceProvider(
                 this,
                 context);
 
-            var instance = descriptor.Factory(provider);
+            object instance;
 
+            try
+            {
+                instance = descriptor.Factory(provider);
+            }
+            catch (Exception exception)
+            {
+                throw new InvalidOperationException(
+                    $"Factory for service " +
+                    $"'{descriptor.ServiceType.FullName}' failed.",
+                    exception);
+            }
+            finally
+            {
+                provider.ReleaseResolutionContext();
+            }
+
+            ValidateFactoryResult(descriptor, instance);
+
+            return instance;
+        }
+
+        private static void ValidateFactoryResult(
+            ServiceDescriptor descriptor,
+            object instance)
+        {
             if (instance == null)
             {
                 throw new InvalidOperationException(
-                    $"Factory for service '{descriptor.ServiceType.FullName}' returned null.");
+                    $"Factory for service " +
+                    $"'{descriptor.ServiceType.FullName}' returned null.");
             }
 
-            if (!descriptor.ServiceType.IsInstanceOfType(instance))
+            if (descriptor.ServiceType.IsInstanceOfType(instance))
             {
-                throw new InvalidOperationException(
-                    $"Factory for service '{descriptor.ServiceType.FullName}' returned " +
-                    $"an incompatible instance of type '{instance.GetType().FullName}'.");
+                return;
             }
 
-            return instance;
+            if (instance is IDisposable disposable)
+            {
+                disposable.Dispose();
+            }
+
+            throw new InvalidOperationException(
+                $"Factory for service '{descriptor.ServiceType.FullName}' " +
+                $"returned an incompatible instance of type " +
+                $"'{instance.GetType().FullName}'.");
         }
 
         private object CreateFromImplementation(
@@ -452,7 +485,7 @@ namespace UnityArchitect.Core.DependencyInjection
 
         public void Dispose()
         {
-            List<Exception> exceptions = null;
+            IDisposable[] ownedDisposables;
 
             lock (_syncRoot)
             {
@@ -462,30 +495,32 @@ namespace UnityArchitect.Core.DependencyInjection
                 }
 
                 _disposed = true;
-
-                for (int index = _ownedDisposables.Count - 1;
-                     index >= 0;
-                     index--)
-                {
-                    try
-                    {
-                        _ownedDisposables[index].Dispose();
-                    }
-                    catch (Exception exception)
-                    {
-                        if (exceptions == null)
-                        {
-                            exceptions = new List<Exception>();
-                        }
-
-                        exceptions.Add(exception);
-                    }
-                }
-
+                ownedDisposables = _ownedDisposables.ToArray();
                 _ownedDisposables.Clear();
                 _singletons.Clear();
                 _descriptors.Clear();
                 _collectionDescriptors.Clear();
+            }
+
+            List<Exception> exceptions = null;
+
+            for (int index = ownedDisposables.Length - 1;
+                 index >= 0;
+                 index--)
+            {
+                try
+                {
+                    ownedDisposables[index].Dispose();
+                }
+                catch (Exception exception)
+                {
+                    if (exceptions == null)
+                    {
+                        exceptions = new List<Exception>();
+                    }
+
+                    exceptions.Add(exception);
+                }
             }
 
             if (exceptions != null)
@@ -508,7 +543,7 @@ namespace UnityArchitect.Core.DependencyInjection
         private sealed class ContextualServiceProvider : IServiceProvider
         {
             private readonly ServiceResolver _provider;
-            private readonly ResolutionContext _context;
+            private ResolutionContext _context;
 
             public ContextualServiceProvider(
                 ServiceResolver provider,
@@ -521,6 +556,13 @@ namespace UnityArchitect.Core.DependencyInjection
                     ?? throw new ArgumentNullException(nameof(context));
             }
 
+            public void ReleaseResolutionContext()
+            {
+                System.Threading.Interlocked.Exchange(
+                    ref _context,
+                    null);
+            }
+
             public object GetService(
                 Type serviceType)
             {
@@ -529,9 +571,14 @@ namespace UnityArchitect.Core.DependencyInjection
                     throw new ArgumentNullException(nameof(serviceType));
                 }
 
-                return _provider.ResolveWithContext(
-                    serviceType,
-                    _context);
+                ResolutionContext context =
+                    System.Threading.Volatile.Read(ref _context);
+
+                return context == null
+                    ? _provider.GetService(serviceType)
+                    : _provider.ResolveWithContext(
+                        serviceType,
+                        context);
             }
         }
     }

@@ -55,15 +55,25 @@ namespace UnityArchitect.Core.Modules
 
             _built = true;
 
-            IReadOnlyList<IModule> orderedModules =
+            IReadOnlyList<ResolvedModule> orderedModules =
                 Resolver.Resolve(_modules);
 
             services.AddSingleton<IModuleCatalog>(
                 new ModuleCatalog(orderedModules));
 
-            foreach (IModule module in orderedModules)
+            foreach (ResolvedModule resolvedModule in orderedModules)
             {
-                module.ConfigureServices(services);
+                try
+                {
+                    resolvedModule.Module.ConfigureServices(services);
+                }
+                catch (Exception exception)
+                {
+                    throw new InvalidOperationException(
+                        $"Module '{resolvedModule.ModuleType.FullName}' " +
+                        "failed to configure services.",
+                        exception);
+                }
             }
         }
 
