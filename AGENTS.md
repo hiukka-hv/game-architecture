@@ -99,6 +99,12 @@ Keep each Runtime Debug provider in its own file under
 ## Editor Tool Rules
 
 - Editor tools must improve a real authoring or diagnostic workflow.
+- Do not create an Editor tool merely because a module exists. Prioritize
+  Systems/content modules with meaningful app-level configuration, discovery,
+  batch editing, or cross-asset validation.
+- Infrastructure modules with only a few direct fields should use Unity's
+  default Inspector. Put operational state and device-safe probes in Runtime
+  Debug instead of adding a custom Editor surface.
 - Disable mutating Editor operations during Play Mode when they could race
   runtime storage or scene state.
 - Use `SerializedObject`, `SerializedProperty`, and Undo for asset edits.

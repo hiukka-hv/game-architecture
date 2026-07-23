@@ -121,11 +121,6 @@ namespace Game.Editor
                 SelectFirstAsset("t:LogConfig");
             }
 
-            if (GUILayout.Button("Select Transition Config", GUILayout.Height(30f)))
-            {
-                SelectFirstAsset("t:TransitionConfig");
-            }
-
             if (GUILayout.Button("Open Save Manager", GUILayout.Height(30f)))
             {
                 SaveManagerWindow.Open();
