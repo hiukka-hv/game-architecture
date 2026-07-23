@@ -8,9 +8,10 @@ namespace UnityArchitect.Systems.Localization
     {
         private readonly Dictionary<string, IReadOnlyDictionary<string, string>> _tables;
         private readonly string _fallbackLocale;
-        private readonly string[] _availableLocales;
+        private readonly IReadOnlyList<string> _availableLocales;
 
         public string CurrentLocale { get; private set; }
+        public string FallbackLocale => _fallbackLocale;
         public IReadOnlyList<string> AvailableLocales => _availableLocales;
 
         public event Action<string> LocaleChanged;
@@ -40,7 +41,7 @@ namespace UnityArchitect.Systems.Localization
                         $"Locale '{table.Locale}' is registered more than once.");
                 }
 
-                _tables.Add(table.Locale, CopyEntries(table));
+                _tables.Add(table.Locale, table.Entries);
             }
 
             if (_tables.Count == 0)
@@ -56,9 +57,10 @@ namespace UnityArchitect.Systems.Localization
                     : fallbackLocale,
                 nameof(fallbackLocale));
 
-            _availableLocales = new string[_tables.Count];
-            _tables.Keys.CopyTo(_availableLocales, 0);
-            Array.Sort(_availableLocales, StringComparer.OrdinalIgnoreCase);
+            string[] availableLocales = new string[_tables.Count];
+            _tables.Keys.CopyTo(availableLocales, 0);
+            Array.Sort(availableLocales, StringComparer.OrdinalIgnoreCase);
+            _availableLocales = Array.AsReadOnly(availableLocales);
         }
 
         public void SetLocale(string locale)
@@ -120,10 +122,20 @@ namespace UnityArchitect.Systems.Localization
                 culture = CultureInfo.InvariantCulture;
             }
 
-            return string.Format(
-                culture,
-                value,
-                arguments ?? Array.Empty<object>());
+            try
+            {
+                return string.Format(
+                    culture,
+                    value,
+                    arguments ?? Array.Empty<object>());
+            }
+            catch (FormatException exception)
+            {
+                throw new FormatException(
+                    $"Localization value for key '{key}' in locale " +
+                    $"'{CurrentLocale}' has an invalid composite format.",
+                    exception);
+            }
         }
 
         private string RequireKnownLocale(
@@ -150,28 +162,6 @@ namespace UnityArchitect.Systems.Localization
             }
 
             throw new InvalidOperationException("Locale lookup failed unexpectedly.");
-        }
-
-        private static IReadOnlyDictionary<string, string> CopyEntries(
-            LocalizationTable table)
-        {
-            Dictionary<string, string> result =
-                new Dictionary<string, string>(StringComparer.Ordinal);
-
-            foreach (KeyValuePair<string, string> entry in table.Entries)
-            {
-                string key = RequireKey(entry.Key);
-
-                if (result.ContainsKey(key))
-                {
-                    throw new InvalidOperationException(
-                        $"Locale '{table.Locale}' contains duplicate key '{key}'.");
-                }
-
-                result.Add(key, entry.Value ?? string.Empty);
-            }
-
-            return result;
         }
 
         private static string RequireKey(string key)

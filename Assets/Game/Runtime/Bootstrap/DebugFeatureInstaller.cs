@@ -43,6 +43,8 @@ namespace Game.Bootstrap
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new RuntimeServicesDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new LocalizationDebugPageProvider(provider));
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new SceneDebugPageProvider(
                     provider,
                     provider.GetRequiredService<SceneCatalog>()));

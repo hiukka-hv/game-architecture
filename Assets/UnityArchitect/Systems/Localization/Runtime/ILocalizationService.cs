@@ -7,6 +7,8 @@ namespace UnityArchitect.Systems.Localization
     {
         string CurrentLocale { get; }
 
+        string FallbackLocale { get; }
+
         IReadOnlyList<string> AvailableLocales { get; }
 
         event Action<string> LocaleChanged;

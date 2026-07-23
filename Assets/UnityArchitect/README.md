@@ -124,8 +124,9 @@ The framework provides reusable engine-independent primitives in `Systems`:
   step at a time through `ISaveMigrationRegistry`. `SaveKeyValidator` enforces
   one cross-platform key policy before any storage adapter is invoked. Failed
   non-throwing loads retain a diagnostic error alongside their status.
-- `LocalizationModule` provides locale switching, fallback lookup, formatting,
-  duplicate validation, and an engine-independent string catalog.
+- `LocalizationModule` provides locale switching, fallback lookup,
+  culture-aware formatting with actionable format errors, immutable catalog
+  snapshots, duplicate validation, and an engine-independent string catalog.
 - `UnityGameObjectPoolModule` pools Addressable prefab instances, enforces key
   ownership and capacity, and releases every tracked instance during shutdown.
 

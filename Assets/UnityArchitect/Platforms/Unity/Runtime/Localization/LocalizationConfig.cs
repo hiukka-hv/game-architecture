@@ -72,6 +72,9 @@ namespace UnityArchitect.Platforms.Unity.Localization
 
             HashSet<string> locales =
                 new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            HashSet<string> allKeys =
+                new HashSet<string>(StringComparer.Ordinal);
+            HashSet<string> fallbackKeys = null;
 
             for (int tableIndex = 0; tableIndex < tables.Length; tableIndex++)
             {
@@ -110,6 +113,16 @@ namespace UnityArchitect.Platforms.Unity.Localization
                         throw new InvalidOperationException(
                             $"Locale '{table.locale}' contains an empty or duplicate key at index {entryIndex}.");
                     }
+
+                    allKeys.Add(key.Trim());
+                }
+
+                if (string.Equals(
+                        table.locale.Trim(),
+                        fallbackLocale?.Trim(),
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    fallbackKeys = keys;
                 }
             }
 
@@ -123,6 +136,16 @@ namespace UnityArchitect.Platforms.Unity.Localization
             {
                 throw new InvalidOperationException(
                     $"Fallback locale '{fallbackLocale}' is not registered.");
+            }
+
+            foreach (string key in allKeys)
+            {
+                if (fallbackKeys == null || !fallbackKeys.Contains(key))
+                {
+                    throw new InvalidOperationException(
+                        $"Fallback locale '{fallbackLocale}' is missing key " +
+                        $"'{key}'. Every catalog key must have a fallback value.");
+                }
             }
         }
 

@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.Localization;
+using UnityArchitect.Systems.Localization;
 
 namespace Game.Editor
 {
@@ -11,6 +13,7 @@ namespace Game.Editor
         private SerializedProperty _defaultLocale;
         private SerializedProperty _fallbackLocale;
         private SerializedProperty _tables;
+        private string _filter = string.Empty;
 
         private void OnEnable()
         {
@@ -24,99 +27,182 @@ namespace Game.Editor
             serializedObject.Update();
 
             EditorGUILayout.HelpBox(
-                "Keys should remain stable. Missing values fall back to the configured fallback locale.",
+                "Keys should remain stable. Every key must exist in the " +
+                "fallback locale; other locales may use fallback values.",
                 MessageType.Info);
+            _filter = EditorGUILayout.TextField("Filter Entries", _filter);
 
-            EditorGUILayout.PropertyField(_defaultLocale);
-            EditorGUILayout.PropertyField(_fallbackLocale);
-            EditorGUILayout.Space(8f);
-
-            for (int tableIndex = 0; tableIndex < _tables.arraySize; tableIndex++)
+            using (new EditorGUI.DisabledScope(
+                       EditorApplication.isPlayingOrWillChangePlaymode))
             {
-                SerializedProperty table =
-                    _tables.GetArrayElementAtIndex(tableIndex);
-                SerializedProperty locale =
-                    table.FindPropertyRelative("locale");
-                SerializedProperty entries =
-                    table.FindPropertyRelative("entries");
+                EditorGUILayout.PropertyField(_defaultLocale);
+                EditorGUILayout.PropertyField(_fallbackLocale);
+                EditorGUILayout.Space(8f);
 
-                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                for (int tableIndex = 0;
+                     tableIndex < _tables.arraySize;
+                     tableIndex++)
                 {
-                    using (new EditorGUILayout.HorizontalScope())
+                    SerializedProperty table =
+                        _tables.GetArrayElementAtIndex(tableIndex);
+                    SerializedProperty locale =
+                        table.FindPropertyRelative("locale");
+                    SerializedProperty entries =
+                        table.FindPropertyRelative("entries");
+
+                    using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
                     {
-                        locale.stringValue = EditorGUILayout.TextField(
-                            "Locale",
-                            locale.stringValue);
-
-                        if (GUILayout.Button("Remove", GUILayout.Width(72f)))
+                        using (new EditorGUILayout.HorizontalScope())
                         {
-                            _tables.DeleteArrayElementAtIndex(tableIndex);
-                            break;
-                        }
-                    }
+                            locale.stringValue = EditorGUILayout.TextField(
+                                "Locale",
+                                locale.stringValue);
 
-                    EditorGUILayout.LabelField(
-                        $"Entries ({entries.arraySize})",
-                        EditorStyles.boldLabel);
-
-                    for (int entryIndex = 0;
-                         entryIndex < entries.arraySize;
-                         entryIndex++)
-                    {
-                        SerializedProperty entry =
-                            entries.GetArrayElementAtIndex(entryIndex);
-                        SerializedProperty key =
-                            entry.FindPropertyRelative("key");
-                        SerializedProperty value =
-                            entry.FindPropertyRelative("value");
-
-                        using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-                        {
-                            using (new EditorGUILayout.HorizontalScope())
+                            if (GUILayout.Button("Remove", GUILayout.Width(72f)))
                             {
-                                key.stringValue = EditorGUILayout.TextField(
-                                    "Key",
-                                    key.stringValue);
+                                _tables.DeleteArrayElementAtIndex(tableIndex);
+                                break;
+                            }
+                        }
 
-                                if (GUILayout.Button("×", GUILayout.Width(28f)))
-                                {
-                                    entries.DeleteArrayElementAtIndex(entryIndex);
-                                    break;
-                                }
+                        EditorGUILayout.LabelField(
+                            $"Entries ({entries.arraySize})",
+                            EditorStyles.boldLabel);
+
+                        for (int entryIndex = 0;
+                             entryIndex < entries.arraySize;
+                             entryIndex++)
+                        {
+                            SerializedProperty entry =
+                                entries.GetArrayElementAtIndex(entryIndex);
+                            SerializedProperty key =
+                                entry.FindPropertyRelative("key");
+                            SerializedProperty value =
+                                entry.FindPropertyRelative("value");
+
+                            if (!MatchesFilter(
+                                    key.stringValue,
+                                    value.stringValue))
+                            {
+                                continue;
                             }
 
-                            EditorGUILayout.PropertyField(value);
+                            using (new EditorGUILayout.VerticalScope(
+                                       EditorStyles.helpBox))
+                            {
+                                using (new EditorGUILayout.HorizontalScope())
+                                {
+                                    key.stringValue = EditorGUILayout.TextField(
+                                        "Key",
+                                        key.stringValue);
+
+                                    if (GUILayout.Button("×", GUILayout.Width(28f)))
+                                    {
+                                        entries.DeleteArrayElementAtIndex(
+                                            entryIndex);
+                                        break;
+                                    }
+                                }
+
+                                EditorGUILayout.PropertyField(value);
+                            }
+                        }
+
+                        if (GUILayout.Button("Add Entry", GUILayout.Height(26f)))
+                        {
+                            int newIndex = entries.arraySize;
+                            entries.InsertArrayElementAtIndex(newIndex);
+                            SerializedProperty newEntry =
+                                entries.GetArrayElementAtIndex(newIndex);
+                            newEntry.FindPropertyRelative("key").stringValue =
+                                string.Empty;
+                            newEntry.FindPropertyRelative("value").stringValue =
+                                string.Empty;
                         }
                     }
+                }
 
-                    if (GUILayout.Button("Add Entry", GUILayout.Height(26f)))
-                    {
-                        int newIndex = entries.arraySize;
-                        entries.InsertArrayElementAtIndex(newIndex);
-                        SerializedProperty newEntry =
-                            entries.GetArrayElementAtIndex(newIndex);
-                        newEntry.FindPropertyRelative("key").stringValue = string.Empty;
-                        newEntry.FindPropertyRelative("value").stringValue = string.Empty;
-                    }
+                if (GUILayout.Button("Add Locale", GUILayout.Height(30f)))
+                {
+                    int newIndex = _tables.arraySize;
+                    _tables.InsertArrayElementAtIndex(newIndex);
+                    SerializedProperty newTable =
+                        _tables.GetArrayElementAtIndex(newIndex);
+                    newTable.FindPropertyRelative("locale").stringValue =
+                        "new-locale";
+                    newTable.FindPropertyRelative("entries").arraySize = 0;
                 }
             }
 
-            if (GUILayout.Button("Add Locale", GUILayout.Height(30f)))
-            {
-                int newIndex = _tables.arraySize;
-                _tables.InsertArrayElementAtIndex(newIndex);
-                SerializedProperty newTable =
-                    _tables.GetArrayElementAtIndex(newIndex);
-                newTable.FindPropertyRelative("locale").stringValue = "new-locale";
-                newTable.FindPropertyRelative("entries").arraySize = 0;
-            }
-
             serializedObject.ApplyModifiedProperties();
+            DrawCoverage();
             EditorGUILayout.Space(8f);
 
             if (GUILayout.Button("Validate Localization", GUILayout.Height(34f)))
             {
                 ValidateConfig();
+            }
+        }
+
+        private bool MatchesFilter(string key, string value)
+        {
+            if (string.IsNullOrWhiteSpace(_filter))
+            {
+                return true;
+            }
+
+            return (key?.IndexOf(
+                        _filter,
+                        StringComparison.OrdinalIgnoreCase) ?? -1) >= 0 ||
+                   (value?.IndexOf(
+                        _filter,
+                        StringComparison.OrdinalIgnoreCase) ?? -1) >= 0;
+        }
+
+        private void DrawCoverage()
+        {
+            try
+            {
+                LocalizationConfig config = (LocalizationConfig)target;
+                IReadOnlyList<LocalizationTable> tables =
+                    config.CreateTables();
+                HashSet<string> allKeys =
+                    new HashSet<string>(StringComparer.Ordinal);
+
+                for (int tableIndex = 0;
+                     tableIndex < tables.Count;
+                     tableIndex++)
+                {
+                    foreach (string key in tables[tableIndex].Entries.Keys)
+                    {
+                        allKeys.Add(key);
+                    }
+                }
+
+                EditorGUILayout.Space(6f);
+                EditorGUILayout.LabelField(
+                    $"Coverage · {tables.Count} locales · {allKeys.Count} keys",
+                    EditorStyles.boldLabel);
+
+                for (int tableIndex = 0;
+                     tableIndex < tables.Count;
+                     tableIndex++)
+                {
+                    LocalizationTable table = tables[tableIndex];
+                    int missing = allKeys.Count - table.Entries.Count;
+                    EditorGUILayout.LabelField(
+                        table.Locale,
+                        missing == 0
+                            ? $"{table.Entries.Count}/{allKeys.Count}"
+                            : $"{table.Entries.Count}/{allKeys.Count} · " +
+                              $"{missing} using fallback");
+                }
+            }
+            catch (Exception exception)
+            {
+                EditorGUILayout.HelpBox(
+                    exception.Message,
+                    MessageType.Error);
             }
         }
 

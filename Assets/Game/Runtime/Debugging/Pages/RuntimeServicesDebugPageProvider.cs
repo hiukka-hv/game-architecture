@@ -4,7 +4,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Systems.FeatureFlags;
-using UnityArchitect.Systems.Localization;
 using UnityArchitect.Systems.Network;
 using UnityArchitect.Systems.Scheduling;
 
@@ -17,7 +16,6 @@ namespace Game.Debugging
         private readonly List<IScheduledTask> _scheduledTasks =
             new List<IScheduledTask>();
         private string _flagKey = "debug.feature";
-        private string _localizationKey = "debug.greeting";
         private int _scheduledCallbacks;
         private int _retryAttempts;
         private string _retryResult = "Not executed";
@@ -72,19 +70,6 @@ namespace Game.Debugging
                 .Value("Retry Attempts", () => _retryAttempts.ToString())
                 .Value("Retry Result", () => _retryResult)
                 .Button("Retry Probe (Succeeds on 3rd)", RunRetryProbeAsync)
-                .Header("Localization")
-                .Value(
-                    "Current Locale",
-                    () => _services.TryGet<ILocalizationService>()?.CurrentLocale
-                          ?? "Unavailable")
-                .Value("Available Locales", GetAvailableLocales)
-                .TextField(
-                    "Localization Key",
-                    () => _localizationKey,
-                    value => _localizationKey = value.Trim(),
-                    "debug.greeting")
-                .Value("Localized Value", GetLocalizedValue)
-                .Button("Next Locale", SelectNextLocaleAsync)
                 .Build();
         }
 
@@ -229,53 +214,6 @@ namespace Game.Debugging
                 token);
 
             _retryResult = "Succeeded";
-        }
-
-        private string GetAvailableLocales()
-        {
-            ILocalizationService localization =
-                _services.TryGet<ILocalizationService>();
-            return localization == null
-                ? "Unavailable"
-                : string.Join(", ", localization.AvailableLocales);
-        }
-
-        private string GetLocalizedValue()
-        {
-            ILocalizationService localization =
-                _services.TryGet<ILocalizationService>();
-
-            if (localization == null)
-            {
-                return "Unavailable";
-            }
-
-            return string.IsNullOrWhiteSpace(_localizationKey)
-                ? "Key is empty"
-                : localization.Get(_localizationKey);
-        }
-
-        private Task SelectNextLocaleAsync(CancellationToken token)
-        {
-            ILocalizationService localization =
-                _services.Get<ILocalizationService>();
-            int current = -1;
-
-            for (int index = 0; index < localization.AvailableLocales.Count; index++)
-            {
-                if (string.Equals(
-                        localization.AvailableLocales[index],
-                        localization.CurrentLocale,
-                        StringComparison.OrdinalIgnoreCase))
-                {
-                    current = index;
-                    break;
-                }
-            }
-
-            int next = (current + 1) % localization.AvailableLocales.Count;
-            localization.SetLocale(localization.AvailableLocales[next]);
-            return Task.CompletedTask;
         }
 
         private string RequireFlagKey()

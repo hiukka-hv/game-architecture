@@ -94,8 +94,10 @@ on a device without writing a temporary test scene. The editor dashboard's
 `Modules` tab lists every compiled `IModule` and its architecture layer.
 
 The `Services` page covers feature flag defaults/overrides, scaled and unscaled
-scheduling, network reachability, exponential retry, locale switching, and
-localized lookup. The `Resources` page can preload, rent, return, and clear
+scheduling, network reachability, and exponential retry. The dedicated
+`Localization` page shows current/fallback locales, switches locale, checks
+key resolution, and previews composite formatting. The `Resources` page can
+preload, rent, return, and clear
 inactive Addressable prefab pools. Debug controls only cancel or return the
 probe resources they own. Pool preload/rent operations use commit-or-rollback
 ownership so cancellation after instantiation cannot orphan an Addressable
@@ -103,8 +105,10 @@ instance or lose an inactive pooled object.
 
 Localization content is configured in `Configs/LocalizationConfig.asset` and
 installed by `Persistent/LocalizationServiceInstaller` inside the Persistent scene.
-Keep stable localization keys in code; tables may later move to Addressables or
-a remote source without changing `ILocalizationService` consumers.
+Keep stable localization keys in code. The custom inspector supports key/value
+filtering and shows locale coverage; validation requires the fallback locale to
+contain every catalog key. Tables may later move to Addressables or a remote
+source without changing `ILocalizationService` consumers.
 
 Bootstrap contains only services required to construct the application and load
 the first flow scenes. Save, Settings, feature flags, scheduler, network
