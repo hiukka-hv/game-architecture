@@ -76,6 +76,12 @@ game-specific maps/actions before composing it; do not invent gameplay action
 names in infrastructure. Once installed, the Input debug page exposes every
 map plus each action's phase and enabled state.
 
+Logging is configured by `Configs/LogConfig.asset`. The master switch disables
+all output, while each level can be filtered independently. Its custom
+inspector provides bulk level controls, and the Runtime Debug Logs page shows
+the effective state before emitting probes. Bootstrap requires and registers
+the config so diagnostics observe the same filter used by `ILogger`.
+
 The `Startup` page shows the current/last GameFlow state, total duration,
 attempt counts, recent step durations, retry/continue actions, and the last
 error. It also shows weighted progress and the active operation. Use this

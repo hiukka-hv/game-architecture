@@ -35,25 +35,20 @@ namespace UnityArchitect.Platforms.Unity.Logging
 
         public bool IsEnabled(LogLevel level)
         {
-            if (!enableAllLogs)
-            {
-                return false;
-            }
-
             switch (level)
             {
                 case LogLevel.Trace:
-                    return enableTrace;
+                    return enableAllLogs && enableTrace;
                 case LogLevel.Debug:
-                    return enableDebug;
+                    return enableAllLogs && enableDebug;
                 case LogLevel.Information:
-                    return enableInformation;
+                    return enableAllLogs && enableInformation;
                 case LogLevel.Warning:
-                    return enableWarning;
+                    return enableAllLogs && enableWarning;
                 case LogLevel.Error:
-                    return enableError;
+                    return enableAllLogs && enableError;
                 case LogLevel.Critical:
-                    return enableCritical;
+                    return enableAllLogs && enableCritical;
                 default:
                     throw new ArgumentOutOfRangeException(
                         nameof(level),

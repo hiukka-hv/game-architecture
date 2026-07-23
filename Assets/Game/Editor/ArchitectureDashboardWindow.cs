@@ -116,6 +116,11 @@ namespace Game.Editor
                 SelectFirstAsset("t:RuntimeDebugConfig");
             }
 
+            if (GUILayout.Button("Select Log Config", GUILayout.Height(30f)))
+            {
+                SelectFirstAsset("t:LogConfig");
+            }
+
             if (GUILayout.Button("Open Save Manager", GUILayout.Height(30f)))
             {
                 SaveManagerWindow.Open();

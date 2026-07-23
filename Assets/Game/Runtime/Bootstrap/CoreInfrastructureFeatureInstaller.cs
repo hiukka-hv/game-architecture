@@ -25,10 +25,17 @@ namespace Game.Bootstrap
         [UnityEngine.SerializeField]
         private LogConfig logConfig;
 
+        protected override void ValidateFeature()
+        {
+            Require(logConfig, nameof(logConfig));
+        }
+
         protected override void InstallFeature(
             ApplicationBuilder builder,
             UnityApplicationContext context)
         {
+            builder.Services.AddSingleton(logConfig);
+
             builder.Modules.Add(
                 new UnityMainThreadModule());
 
