@@ -11,6 +11,29 @@ namespace UnityArchitect.Systems.FeatureFlags
 
         public event Action<FeatureFlagChanged> Changed;
 
+        public FeatureFlagService()
+            : this(null)
+        {
+        }
+
+        public FeatureFlagService(
+            IReadOnlyDictionary<string, bool> defaults)
+        {
+            if (defaults == null)
+            {
+                return;
+            }
+
+            Dictionary<string, bool> normalized =
+                Normalize(defaults, nameof(defaults));
+            foreach (KeyValuePair<string, bool> pair in normalized)
+            {
+                _entries.Add(
+                    pair.Key,
+                    new Entry(true, pair.Value, null, null));
+            }
+        }
+
         public bool IsEnabled(string key, bool fallback = false)
         {
             key = RequireKey(key);
@@ -32,22 +55,29 @@ namespace UnityArchitect.Systems.FeatureFlags
             {
                 if (_entries.TryGetValue(key, out Entry entry))
                 {
-                    if (entry.DefaultValue == enabled)
+                    if (entry.HasDefaultValue &&
+                        entry.DefaultValue == enabled)
                     {
                         return;
                     }
 
                     FeatureFlagSnapshot previous = entry.Snapshot(key);
+                    entry.HasDefaultValue = true;
                     entry.DefaultValue = enabled;
                     change = new FeatureFlagChanged(previous, entry.Snapshot(key));
                 }
                 else
                 {
-                    Entry created = new Entry(enabled, null, null);
+                    Entry created = new Entry(true, enabled, null, null);
                     _entries.Add(key, created);
                     FeatureFlagSnapshot snapshot = created.Snapshot(key);
                     change = new FeatureFlagChanged(
-                        new FeatureFlagSnapshot(key, false, null, null),
+                        new FeatureFlagSnapshot(
+                            key,
+                            false,
+                            false,
+                            null,
+                            null),
                         snapshot);
                 }
             }
@@ -64,7 +94,12 @@ namespace UnityArchitect.Systems.FeatureFlags
             {
                 if (!_entries.TryGetValue(key, out Entry entry))
                 {
-                    entry = new Entry(false, null, null);
+                    if (!enabled.HasValue)
+                    {
+                        return;
+                    }
+
+                    entry = new Entry(false, false, null, null);
                     _entries.Add(key, entry);
                 }
 
@@ -76,6 +111,11 @@ namespace UnityArchitect.Systems.FeatureFlags
                 FeatureFlagSnapshot previous = entry.Snapshot(key);
                 entry.OverrideValue = enabled;
                 change = new FeatureFlagChanged(previous, entry.Snapshot(key));
+
+                if (!entry.IsDefined)
+                {
+                    _entries.Remove(key);
+                }
             }
 
             Changed?.Invoke(change.Value);
@@ -107,7 +147,12 @@ namespace UnityArchitect.Systems.FeatureFlags
             {
                 if (!_entries.TryGetValue(key, out Entry entry))
                 {
-                    entry = new Entry(false, null, null);
+                    if (!enabled.HasValue)
+                    {
+                        return;
+                    }
+
+                    entry = new Entry(false, false, null, null);
                     _entries.Add(key, entry);
                 }
 
@@ -119,6 +164,11 @@ namespace UnityArchitect.Systems.FeatureFlags
                 FeatureFlagSnapshot previous = entry.Snapshot(key);
                 entry.RemoteValue = enabled;
                 change = new FeatureFlagChanged(previous, entry.Snapshot(key));
+
+                if (!entry.IsDefined)
+                {
+                    _entries.Remove(key);
+                }
             }
 
             Changed?.Invoke(change.Value);
@@ -134,14 +184,10 @@ namespace UnityArchitect.Systems.FeatureFlags
             }
 
             Dictionary<string, bool> normalized =
-                new Dictionary<string, bool>(StringComparer.Ordinal);
-
-            foreach (KeyValuePair<string, bool> pair in values)
-            {
-                normalized.Add(RequireKey(pair.Key), pair.Value);
-            }
+                Normalize(values, nameof(values));
 
             List<FeatureFlagChanged> changes = new List<FeatureFlagChanged>();
+            List<string> removedKeys = null;
 
             lock (_gate)
             {
@@ -161,6 +207,26 @@ namespace UnityArchitect.Systems.FeatureFlags
                             new FeatureFlagChanged(
                                 previous,
                                 pair.Value.Snapshot(pair.Key)));
+
+                        if (!pair.Value.IsDefined)
+                        {
+                            if (removedKeys == null)
+                            {
+                                removedKeys = new List<string>();
+                            }
+
+                            removedKeys.Add(pair.Key);
+                        }
+                    }
+
+                    if (removedKeys != null)
+                    {
+                        for (int index = 0;
+                             index < removedKeys.Count;
+                             index++)
+                        {
+                            _entries.Remove(removedKeys[index]);
+                        }
                     }
                 }
 
@@ -168,7 +234,7 @@ namespace UnityArchitect.Systems.FeatureFlags
                 {
                     if (!_entries.TryGetValue(pair.Key, out Entry entry))
                     {
-                        entry = new Entry(false, null, null);
+                        entry = new Entry(false, false, null, null);
                         _entries.Add(pair.Key, entry);
                     }
 
@@ -219,12 +285,13 @@ namespace UnityArchitect.Systems.FeatureFlags
                     right.Key,
                     StringComparison.Ordinal));
 
-            return snapshots;
+            return snapshots.AsReadOnly();
         }
 
         public void ClearOverrides()
         {
             List<FeatureFlagChanged> changes = null;
+            List<string> removedKeys = null;
 
             lock (_gate)
             {
@@ -246,6 +313,26 @@ namespace UnityArchitect.Systems.FeatureFlags
                         new FeatureFlagChanged(
                             previous,
                             pair.Value.Snapshot(pair.Key)));
+
+                    if (!pair.Value.IsDefined)
+                    {
+                        if (removedKeys == null)
+                        {
+                            removedKeys = new List<string>();
+                        }
+
+                        removedKeys.Add(pair.Key);
+                    }
+                }
+
+                if (removedKeys != null)
+                {
+                    for (int index = 0;
+                         index < removedKeys.Count;
+                         index++)
+                    {
+                        _entries.Remove(removedKeys[index]);
+                    }
                 }
             }
 
@@ -272,17 +359,48 @@ namespace UnityArchitect.Systems.FeatureFlags
             return key.Trim();
         }
 
+        private static Dictionary<string, bool> Normalize(
+            IReadOnlyDictionary<string, bool> values,
+            string parameterName)
+        {
+            Dictionary<string, bool> normalized =
+                new Dictionary<string, bool>(StringComparer.Ordinal);
+
+            foreach (KeyValuePair<string, bool> pair in values)
+            {
+                string key = RequireKey(pair.Key);
+
+                if (normalized.ContainsKey(key))
+                {
+                    throw new ArgumentException(
+                        $"Feature flag key '{key}' is registered more than once.",
+                        parameterName);
+                }
+
+                normalized.Add(key, pair.Value);
+            }
+
+            return normalized;
+        }
+
         private sealed class Entry
         {
+            public bool HasDefaultValue;
             public bool DefaultValue;
             public bool? RemoteValue;
             public bool? OverrideValue;
+            public bool IsDefined =>
+                HasDefaultValue ||
+                RemoteValue.HasValue ||
+                OverrideValue.HasValue;
 
             public Entry(
+                bool hasDefaultValue,
                 bool defaultValue,
                 bool? remoteValue,
                 bool? overrideValue)
             {
+                HasDefaultValue = hasDefaultValue;
                 DefaultValue = defaultValue;
                 RemoteValue = remoteValue;
                 OverrideValue = overrideValue;
@@ -292,6 +410,7 @@ namespace UnityArchitect.Systems.FeatureFlags
             {
                 return new FeatureFlagSnapshot(
                     key,
+                    HasDefaultValue,
                     DefaultValue,
                     RemoteValue,
                     OverrideValue);

@@ -147,6 +147,11 @@ namespace Game.Editor
                 SelectFirstAsset("t:LocalizationConfig");
             }
 
+            if (GUILayout.Button("Select Feature Flags Config", GUILayout.Height(30f)))
+            {
+                SelectFirstAsset("t:FeatureFlagConfig");
+            }
+
             if (GUILayout.Button("Select Persistent Services Scene", GUILayout.Height(30f)))
             {
                 Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(

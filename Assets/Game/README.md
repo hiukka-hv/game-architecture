@@ -93,8 +93,10 @@ and time scale, and bounded object pooling. Use it to verify module composition
 on a device without writing a temporary test scene. The editor dashboard's
 `Modules` tab lists every compiled `IModule` and its architecture layer.
 
-The `Services` page covers feature flag defaults/overrides, scaled and unscaled
-scheduling, network reachability, and exponential retry. The dedicated
+The `Services` page covers scaled and unscaled scheduling, network
+reachability, and exponential retry. The dedicated `Feature Flags` page shows
+the complete registry and can exercise default, remote, and override values.
+The dedicated
 `Localization` page shows current/fallback locales, switches locale, checks
 key resolution, and previews composite formatting. The `Resources` page can
 preload, rent, return, and clear
@@ -109,6 +111,12 @@ Keep stable localization keys in code. The custom inspector supports key/value
 filtering and shows locale coverage; validation requires the fallback locale to
 contain every catalog key. Tables may later move to Addressables or a remote
 source without changing `ILocalizationService` consumers.
+
+Feature flag defaults are configured in `Configs/FeatureFlagConfig.asset` and
+installed by `Persistent/FeatureFlagsServiceInstaller`. Effective values use
+the fixed priority `Override -> Remote -> Default`. Remote snapshots are
+validated completely before the registry changes, so a malformed batch cannot
+leave partially updated state.
 
 Bootstrap contains only services required to construct the application and load
 the first flow scenes. Save, Settings, feature flags, scheduler, network

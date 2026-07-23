@@ -108,9 +108,10 @@ The framework provides reusable engine-independent primitives in `Systems`:
 - `PoolingModule` registers `IObjectPoolFactory`. Pools support preload,
   maximum size, lifecycle callbacks, reference ownership checks, double-return
   protection, deterministic clear, and disposal.
-- `FeatureFlagModule` registers runtime defaults and nullable overrides with
-  immutable snapshots and change notifications. It is ready for a later remote
-  source without coupling gameplay to a vendor SDK.
+- `FeatureFlagModule` registers catalog defaults, transactional remote
+  snapshots, nullable local overrides, immutable sorted snapshots, and change
+  notifications. It stays independent from the vendor SDK supplying remote
+  values.
 - `UnitySchedulerModule` runs one-shot or repeating callbacks on the Unity main
   thread with scaled or unscaled time. Scheduled handles are independently
   cancellable and callback failures are sent to the framework logger.

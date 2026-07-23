@@ -31,9 +31,14 @@ namespace UnityArchitect.Systems.FeatureFlags
     public readonly struct FeatureFlagSnapshot
     {
         public string Key { get; }
+        public bool HasDefaultValue { get; }
         public bool DefaultValue { get; }
         public bool? RemoteValue { get; }
         public bool? OverrideValue { get; }
+        public bool IsDefined =>
+            HasDefaultValue ||
+            RemoteValue.HasValue ||
+            OverrideValue.HasValue;
         public bool IsEnabled => OverrideValue ?? RemoteValue ?? DefaultValue;
 
         public FeatureFlagSnapshot(
@@ -41,8 +46,24 @@ namespace UnityArchitect.Systems.FeatureFlags
             bool defaultValue,
             bool? remoteValue,
             bool? overrideValue)
+            : this(
+                key,
+                true,
+                defaultValue,
+                remoteValue,
+                overrideValue)
+        {
+        }
+
+        public FeatureFlagSnapshot(
+            string key,
+            bool hasDefaultValue,
+            bool defaultValue,
+            bool? remoteValue,
+            bool? overrideValue)
         {
             Key = key;
+            HasDefaultValue = hasDefaultValue;
             DefaultValue = defaultValue;
             RemoteValue = remoteValue;
             OverrideValue = overrideValue;

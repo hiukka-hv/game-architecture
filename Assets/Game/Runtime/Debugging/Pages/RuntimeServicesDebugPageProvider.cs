@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityArchitect.Core.Diagnostics;
-using UnityArchitect.Systems.FeatureFlags;
 using UnityArchitect.Systems.Network;
 using UnityArchitect.Systems.Scheduling;
 
@@ -15,7 +14,6 @@ namespace Game.Debugging
         private readonly DebugServiceAccessor _services;
         private readonly List<IScheduledTask> _scheduledTasks =
             new List<IScheduledTask>();
-        private string _flagKey = "debug.feature";
         private int _scheduledCallbacks;
         private int _retryAttempts;
         private string _retryResult = "Not executed";
@@ -32,20 +30,6 @@ namespace Game.Debugging
         public DebugPage CreatePage()
         {
             return new DebugPageBuilder(Id, DisplayName)
-                .Header("Feature Flags")
-                .TextField(
-                    "Key",
-                    () => _flagKey,
-                    value => _flagKey = value.Trim(),
-                    "debug.feature")
-                .Value("State", GetFeatureFlagState)
-                .Button("Register Default OFF", token => RegisterFlagAsync(false))
-                .Button("Register Default ON", token => RegisterFlagAsync(true))
-                .Button("Apply Remote OFF", token => ApplyRemoteFlagAsync(false))
-                .Button("Apply Remote ON", token => ApplyRemoteFlagAsync(true))
-                .Button("Clear Remote Value", ClearRemoteFlagAsync)
-                .Button("Toggle Override", ToggleFlagOverrideAsync)
-                .Button("Clear Override", ClearFlagOverrideAsync)
                 .Header("Scheduler")
                 .Value(
                     "All Scheduled Tasks",
@@ -71,69 +55,6 @@ namespace Game.Debugging
                 .Value("Retry Result", () => _retryResult)
                 .Button("Retry Probe (Succeeds on 3rd)", RunRetryProbeAsync)
                 .Build();
-        }
-
-        private string GetFeatureFlagState()
-        {
-            if (string.IsNullOrWhiteSpace(_flagKey))
-            {
-                return "Key is empty";
-            }
-
-            IFeatureFlagService flags = _services.Get<IFeatureFlagService>();
-
-            if (!flags.TryGet(_flagKey, out FeatureFlagSnapshot snapshot))
-            {
-                return "Unregistered";
-            }
-
-            string overrideValue = snapshot.OverrideValue.HasValue
-                ? snapshot.OverrideValue.Value.ToString()
-                : "None";
-            string remoteValue = snapshot.RemoteValue.HasValue
-                ? snapshot.RemoteValue.Value.ToString()
-                : "None";
-            return $"Effective={snapshot.IsEnabled}, Default={snapshot.DefaultValue}, Remote={remoteValue}, Override={overrideValue}";
-        }
-
-        private Task RegisterFlagAsync(bool value)
-        {
-            _services.Get<IFeatureFlagService>()
-                .RegisterDefault(RequireFlagKey(), value);
-            return Task.CompletedTask;
-        }
-
-        private Task ToggleFlagOverrideAsync(CancellationToken token)
-        {
-            string key = RequireFlagKey();
-            IFeatureFlagService flags = _services.Get<IFeatureFlagService>();
-            flags.SetOverride(key, !flags.IsEnabled(key));
-            return Task.CompletedTask;
-        }
-
-        private Task ApplyRemoteFlagAsync(bool value)
-        {
-            _services.Get<IFeatureFlagService>().ApplyRemote(
-                new Dictionary<string, bool>
-                {
-                    { RequireFlagKey(), value }
-                },
-                false);
-            return Task.CompletedTask;
-        }
-
-        private Task ClearRemoteFlagAsync(CancellationToken token)
-        {
-            _services.Get<IFeatureFlagService>()
-                .SetRemote(RequireFlagKey(), null);
-            return Task.CompletedTask;
-        }
-
-        private Task ClearFlagOverrideAsync(CancellationToken token)
-        {
-            _services.Get<IFeatureFlagService>()
-                .SetOverride(RequireFlagKey(), null);
-            return Task.CompletedTask;
         }
 
         private Task ScheduleOnceAsync(ScheduleTimeMode mode)
@@ -216,15 +137,6 @@ namespace Game.Debugging
             _retryResult = "Succeeded";
         }
 
-        private string RequireFlagKey()
-        {
-            if (string.IsNullOrWhiteSpace(_flagKey))
-            {
-                throw new InvalidOperationException("Feature flag key is empty.");
-            }
-
-            return _flagKey.Trim();
-        }
     }
 
 }

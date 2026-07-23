@@ -351,6 +351,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a725525924f64debbd9964fd3943e0ca, type: 3}
   m_Name:
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.FeatureFlagsServiceInstaller
+  featureFlagConfig: {fileID: 11400000, guid: b5314dc79f5042b595bc1d98142e7a64, type: 2}
 --- !u!1 &2045631050
 GameObject:
   m_ObjectHideFlags: 0

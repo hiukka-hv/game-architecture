@@ -9,8 +9,20 @@ namespace UnityArchitect.Systems.FeatureFlags
     {
         private static readonly IReadOnlyList<Type> EmptyDependencies =
             Array.Empty<Type>();
+        private readonly IReadOnlyDictionary<string, bool> _defaults;
 
         public IReadOnlyList<Type> Dependencies => EmptyDependencies;
+
+        public FeatureFlagModule()
+            : this(null)
+        {
+        }
+
+        public FeatureFlagModule(
+            IReadOnlyDictionary<string, bool> defaults)
+        {
+            _defaults = defaults;
+        }
 
         public void ConfigureServices(ServiceCollection services)
         {
@@ -19,7 +31,7 @@ namespace UnityArchitect.Systems.FeatureFlags
                 throw new ArgumentNullException(nameof(services));
             }
 
-            services.AddFeatureFlags();
+            services.AddFeatureFlags(_defaults);
         }
     }
 }
