@@ -8,8 +8,6 @@ namespace UnityArchitect.Systems.Threading
     {
         bool IsMainThread { get; }
 
-        int PendingCount { get; }
-
         void Post(
             Action action);
 

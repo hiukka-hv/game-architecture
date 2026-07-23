@@ -22,17 +22,6 @@ namespace UnityArchitect.Platforms.Unity.Threading
         public bool IsMainThread =>
             Thread.CurrentThread.ManagedThreadId == _mainThreadId;
 
-        public int PendingCount
-        {
-            get
-            {
-                lock (_gate)
-                {
-                    return _pending.Count;
-                }
-            }
-        }
-
         public UnityMainThreadDispatcher(ILogger logger)
         {
             _logger = logger

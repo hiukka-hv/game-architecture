@@ -88,7 +88,8 @@ A mature module should normally provide:
 - explicit composition and dependencies;
 - lifecycle-safe initialization and shutdown;
 - an Editor workflow for configuration, discovery, and validation when useful;
-- a mobile-friendly Runtime Debug page for meaningful operations and state;
+- a mobile-friendly Runtime Debug surface only when recurring on-device
+  inspection or adjustment is genuinely useful;
 - Architecture Dashboard integration for project-wide validation when useful;
 - concise operational documentation.
 
@@ -103,8 +104,8 @@ Keep each Runtime Debug provider in its own file under
   Systems/content modules with meaningful app-level configuration, discovery,
   batch editing, or cross-asset validation.
 - Infrastructure modules with only a few direct fields should use Unity's
-  default Inspector. Put operational state and device-safe probes in Runtime
-  Debug instead of adding a custom Editor surface.
+  default Inspector. When runtime interaction is genuinely needed, put it in
+  Runtime Debug instead of adding a custom Editor surface.
 - Disable mutating Editor operations during Play Mode when they could race
   runtime storage or scene state.
 - Use `SerializedObject`, `SerializedProperty`, and Undo for asset edits.
@@ -112,6 +113,20 @@ Keep each Runtime Debug provider in its own file under
 - Make errors actionable and identify the affected asset or address.
 - Keep touch/device operations in Runtime Debug; keep asset authoring in Editor
   windows and inspectors.
+
+## Runtime Debug Tool Rules
+
+- Do not create a Runtime Debug page merely because a module exists.
+- Add controls only for recurring app/device workflows: inspecting actionable
+  state, adjusting values needed during development or QA, or recovering from
+  conditions that cannot be handled conveniently in the Editor.
+- Do not expose internal correctness probes, implementation counters, or
+  one-off test operations as permanent UI. Cover those with focused tests or
+  logging when tests are deferred.
+- Prefer adding a small signal to an existing Health or diagnostics page over
+  creating another page when no independent workflow exists.
+- Keep the page count and control count small enough to remain practical on a
+  phone.
 
 ## Evidence-Driven Learning
 

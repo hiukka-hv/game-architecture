@@ -25,16 +25,11 @@ namespace UnityArchitect.Platforms.Unity.Transition
         private bool _shutdownCancellationIssued;
         private bool _resourcesDisposed;
 
-        public float Alpha => Volatile.Read(ref _alpha);
-
         public bool IsCovered =>
-            Alpha >= CoveredThreshold;
+            Volatile.Read(ref _alpha) >= CoveredThreshold;
 
         public bool IsTransitioning =>
             Volatile.Read(ref _activeTransition) != 0;
-
-        public int PendingCount =>
-            Volatile.Read(ref _pendingCount);
 
         public UnityTransitionService(
             UnityTransitionView view,
@@ -101,7 +96,7 @@ namespace UnityArchitect.Platforms.Unity.Transition
             CancellationToken operationToken = operationSource.Token;
             bool ownsGate = false;
             bool ownsVisualState = false;
-            float startAlpha = Alpha;
+            float startAlpha = Volatile.Read(ref _alpha);
 
             try
             {

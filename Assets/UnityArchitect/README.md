@@ -99,8 +99,8 @@ whole hub.
 
 The framework provides reusable engine-independent primitives in `Systems`:
 
-- `UnityMainThreadModule` captures Unity's synchronization context, reports
-  pending invocations, isolates fire-and-forget errors through `ILogger`, and
+- `UnityMainThreadModule` captures Unity's synchronization context, isolates
+  fire-and-forget errors through `ILogger`, and
   completes queued tasks when cancellation or application disposal wins.
   `UnityLifecycleModule` forwards Unity callbacks through allocation-free
   copy-on-write subscriber snapshots so one failing subscriber cannot block

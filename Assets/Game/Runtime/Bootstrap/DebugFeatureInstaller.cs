@@ -37,28 +37,11 @@ namespace Game.Bootstrap
                     provider.GetRequiredService<IGameFlowDiagnostics>(),
                     provider.GetRequiredService<IGameFlowProgress>()));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new ModuleDebugPageProvider(provider));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new LifecycleDebugPageProvider(provider));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new PoolingDebugPageProvider(provider));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new EventBusDebugPageProvider(provider));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new TimeDebugPageProvider(provider));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new TransitionDebugPageProvider(
-                    provider,
-                    provider.GetRequiredService<
-                        UnityArchitect.Platforms.Unity.Transition.TransitionConfig>()));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new FeatureFlagsDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new SchedulerDebugPageProvider(provider));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new LocalizationDebugPageProvider(provider));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new NetworkDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new SceneDebugPageProvider(
                     provider,
@@ -73,9 +56,6 @@ namespace Game.Bootstrap
                 provider => new ResourceDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new InputDebugPageProvider(provider));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new LoggingDebugPageProvider(provider));
-
             UnityRuntimeDebugHost host =
                 context.Host.GetComponent<UnityRuntimeDebugHost>();
 

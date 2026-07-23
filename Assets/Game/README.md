@@ -65,10 +65,11 @@ direction, validate configuration assets and build scenes, or review assembly
 references. Validation is read-only and reports the asset that needs attention.
 
 In Editor and development builds, tap the floating `DEBUG` button to open the
-safe-area-aware Runtime Debug Hub. Its pages exercise application/lifecycle,
-scene, save, audio, resource, input, and logging services. Destructive actions
-require a second tap within three seconds. Resource instances and handles can
-be released from the same page after probing them.
+safe-area-aware Runtime Debug Hub. Its pages focus on recurring app/device
+workflows: application health and startup, time, feature flags, localization,
+scenes, settings, save, audio, resources, and input. Destructive actions
+require a second tap within three seconds. Internal module correctness probes
+belong in tests or logs instead of permanent phone UI.
 
 The reusable Input adapters are available, but this game currently has no
 project `InputActionAsset` and does not install `UnityInputModule`. Define the
@@ -78,9 +79,8 @@ map plus each action's phase and enabled state.
 
 Logging is configured by `Configs/LogConfig.asset`. The master switch disables
 all output, while each level can be filtered independently. Its custom
-inspector provides bulk level controls, and the Runtime Debug Logs page shows
-the effective state before emitting probes. Bootstrap requires and registers
-the config so diagnostics observe the same filter used by `ILogger`.
+inspector provides bulk level controls. Bootstrap requires and registers the
+config so every service observes the same filter used by `ILogger`.
 
 The `Startup` page shows the current/last GameFlow state, total duration,
 attempt counts, recent step durations, retry/continue actions, and the last
@@ -88,36 +88,15 @@ error. It also shows weighted progress and the active operation. Use this
 timeline for cold-start comparison on real devices before
 tuning splash, loading minimum time, or transition duration.
 
-The dedicated `Pooling` debug page exercises capacity, lifecycle callbacks,
-ownership guards, duplicate factories, and failed-rent cleanup. The `Time` page
-shows wall, monotonic, scaled, unscaled, and fixed timing and safely controls
-pause/time scale. The `Lifecycle` page reports Unity callback counts, pending
-main-thread invocations, worker dispatch, cancellation, and logged `Post`
-failures. The `Event Bus` page verifies priority order,
-unsubscribe-during-publish behavior, and exception continuation without
-touching feature subscriptions. Use these pages to verify module composition on
-a device without writing a temporary test scene. The editor dashboard's
-`Modules` tab lists every compiled `IModule` and its architecture layer.
-
-The `Transition` page reports overlay alpha, active/queued operations, and
-configured durations. Its fade-cycle and cancellation probes always restore
-the entry covered state, so they can be used safely on a phone without leaving
-the debug UI hidden. Cover/reveal timing remains a small direct configuration
-in `TransitionConfig`; this infrastructure module does not need a dedicated
-Editor workflow.
-
-The dedicated `Network` page shows transport reachability and exercises retry
-success, exception filtering, and operation-local timeout handling without
-making a real request. The `Scheduler` page exercises scaled/unscaled one-shot
-and repeating tasks, owned cancellation, callback errors, and live task counts.
-The `Feature Flags` page shows the complete registry and can exercise default,
-remote, and override values. The `Localization` page shows current/fallback
-locales, switches locale, checks key resolution, and previews composite
-formatting. The `Resources` page can preload, rent, return, and clear inactive
-Addressable prefab pools. Debug controls only cancel or return the probe
-resources they own. Pool preload/rent operations use commit-or-rollback
-ownership so cancellation after instantiation cannot orphan an Addressable
-instance or lose an inactive pooled object.
+The `Time` page safely controls pause and time scale. The `Feature Flags` page
+shows the complete registry and can change remote and override values. The
+`Localization` page switches locale and checks real key resolution. The
+`Resources` page can load, instantiate, preload, rent, return, and release
+Addressable content by key. Debug controls only cancel or release resources
+they own. Pool preload/rent operations use commit-or-rollback ownership so
+cancellation after instantiation cannot orphan an Addressable instance or lose
+an inactive pooled object. The editor dashboard's `Modules` tab remains the
+place to inspect compiled module composition.
 
 Localization content is configured in `Configs/LocalizationConfig.asset` and
 installed by `Persistent/LocalizationServiceInstaller` inside the Persistent scene.
@@ -214,6 +193,6 @@ In Editor, `Tools/Unity Architect/Architecture Dashboard` can filter modules and
 assemblies, show validation issues only, and copy a validation report.
 
 The `Health` runtime page probes Core, Persistent, and Presentation services
-independently and reports `READY`, `MISSING`, or `ERROR`. The `Modules` page
-reads `IModuleCatalog` to show the dependency-resolved Bootstrap composition;
-scene hierarchy order is never treated as the module initialization order.
+independently and reports `READY`, `MISSING`, or `ERROR`. Detailed module
+composition stays in the Editor Architecture Dashboard; scene hierarchy order
+is never treated as the module initialization order.
