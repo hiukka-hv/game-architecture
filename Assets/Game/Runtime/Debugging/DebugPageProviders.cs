@@ -1444,6 +1444,9 @@ namespace Game.Debugging
     {
         private readonly DebugServiceAccessor _services;
         private string _audioKey = string.Empty;
+        private float _playbackVolume = 1f;
+        private float _fadeDuration = 0.25f;
+        private bool _loopMusic = true;
 
         public string Id => "audio";
         public string DisplayName => "Audio";
@@ -1460,7 +1463,34 @@ namespace Game.Debugging
                 new DebugPageBuilder(Id, DisplayName)
                     .Header("Audio Service")
                     .Value("Available", () => (_services.TryGet<IAudioService>() != null).ToString())
-                    .TextField("Addressable Key", () => _audioKey, value => _audioKey = value.Trim());
+                    .TextField(
+                        "Addressable Key",
+                        () => _audioKey,
+                        value =>
+                            _audioKey =
+                                (value ?? string.Empty).Trim())
+                    .Header("Playback Options")
+                    .Slider(
+                        "Playback Volume",
+                        0f,
+                        1f,
+                        () => _playbackVolume,
+                        value => _playbackVolume = value)
+                    .Slider(
+                        "Music Fade Seconds",
+                        0f,
+                        5f,
+                        () => _fadeDuration,
+                        value => _fadeDuration = value)
+                    .Toggle(
+                        "Loop Music",
+                        () => _loopMusic,
+                        (value, token) =>
+                        {
+                            _loopMusic = value;
+                            return Task.CompletedTask;
+                        })
+                    .Header("Channel State");
 
             foreach (AudioChannel channel in Enum.GetValues(typeof(AudioChannel)))
             {
@@ -1485,13 +1515,25 @@ namespace Game.Debugging
             return builder
                 .Button(
                     "Play Music",
-                    token => AudioService().PlayMusicAsync(RequireAudioKey(), cancellationToken: token))
+                    token => AudioService().PlayMusicAsync(
+                        RequireAudioKey(),
+                        new AudioPlayOptions(
+                            _playbackVolume,
+                            _fadeDuration,
+                            _loopMusic),
+                        token))
                 .Button(
                     "Play SFX",
-                    token => AudioService().PlaySfxAsync(RequireAudioKey(), cancellationToken: token))
+                    token => AudioService().PlaySfxAsync(
+                        RequireAudioKey(),
+                        new AudioPlayOptions(
+                            _playbackVolume),
+                        token))
                 .Button(
                     "Stop Music",
-                    token => AudioService().StopMusicAsync(0.25f, token))
+                    token => AudioService().StopMusicAsync(
+                        _fadeDuration,
+                        token))
                 .Build();
         }
 

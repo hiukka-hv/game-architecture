@@ -126,6 +126,11 @@ namespace Game.Editor
                 SettingsManagerWindow.Open();
             }
 
+            if (GUILayout.Button("Open Audio Manager", GUILayout.Height(30f)))
+            {
+                AudioManagerWindow.Open();
+            }
+
             if (GUILayout.Button("Select Localization Config", GUILayout.Height(30f)))
             {
                 SelectFirstAsset("t:LocalizationConfig");
@@ -314,6 +319,7 @@ namespace Game.Editor
             ValidateAllAssetsWithMethod("Validate");
             ValidateSceneCatalogEntries();
             ValidateSettingsComposition();
+            ValidateAudioAddressables();
             ValidateBuildScenes();
             ValidateAssemblyDefinitions();
             ValidateCoreModules();
@@ -498,6 +504,39 @@ namespace Game.Editor
                         defaults == null
                             ? null
                             : AssetDatabase.GetAssetPath(defaults)));
+            }
+        }
+
+        private void ValidateAudioAddressables()
+        {
+            List<AudioEntryInfo> entries =
+                new List<AudioEntryInfo>();
+            List<string> issues =
+                new List<string>();
+
+            AudioEditorUtility.CollectEntries(
+                entries,
+                issues);
+
+            if (issues.Count == 0)
+            {
+                _results.Add(
+                    new ValidationResult(
+                        true,
+                        "Audio Addressables",
+                        $"{entries.Count} direct AudioClip address(es) valid.",
+                        null));
+                return;
+            }
+
+            for (int index = 0; index < issues.Count; index++)
+            {
+                _results.Add(
+                    new ValidationResult(
+                        false,
+                        "Audio Addressables",
+                        issues[index],
+                        null));
             }
         }
 

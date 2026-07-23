@@ -120,9 +120,6 @@ namespace UnityArchitect.Platforms.Unity.Audio
                         AudioSource source =
                             _host.MusicSource;
 
-                        _musicHandle =
-                            committedHandle;
-
                         _musicBaseVolume =
                             options.Volume;
 
@@ -134,16 +131,28 @@ namespace UnityArchitect.Platforms.Unity.Audio
                         ApplyMusicVolume();
 
                         source.Play();
+
+                        _musicHandle =
+                            committedHandle;
                     },
                     cancellationToken);
 
                 newHandle = null;
 
-                await FadeMusicAsync(
-                    0f,
-                    1f,
-                    options.FadeDuration,
-                    cancellationToken);
+                try
+                {
+                    await FadeMusicAsync(
+                        0f,
+                        1f,
+                        options.FadeDuration,
+                        cancellationToken);
+                }
+                catch
+                {
+                    await CleanupCommittedMusicAsync(
+                        committedHandle);
+                    throw;
+                }
             }
             finally
             {
@@ -281,7 +290,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
                         if (playback != null)
                         {
                             _sfxPlaybacks.Remove(playback);
-                            playback.Handle.Release();
+                            playback.Release();
                         }
                         else
                         {
@@ -329,17 +338,22 @@ namespace UnityArchitect.Platforms.Unity.Audio
             ThrowIfDisposed();
             ValidateVolume(volume);
 
+            bool changed;
+
             switch (channel)
             {
                 case AudioChannel.Master:
+                    changed = _masterVolume != volume;
                     _masterVolume = volume;
                     break;
 
                 case AudioChannel.Music:
+                    changed = _musicVolume != volume;
                     _musicVolume = volume;
                     break;
 
                 case AudioChannel.Sfx:
+                    changed = _sfxVolume != volume;
                     _sfxVolume = volume;
                     break;
 
@@ -350,7 +364,10 @@ namespace UnityArchitect.Platforms.Unity.Audio
                         "Unsupported audio channel.");
             }
 
-            ApplyAllVolumesOnMainThread();
+            if (changed)
+            {
+                ApplyAllVolumesOnMainThread();
+            }
         }
 
         public bool IsMuted(
@@ -383,17 +400,22 @@ namespace UnityArchitect.Platforms.Unity.Audio
         {
             ThrowIfDisposed();
 
+            bool changed;
+
             switch (channel)
             {
                 case AudioChannel.Master:
+                    changed = _masterMuted != muted;
                     _masterMuted = muted;
                     break;
 
                 case AudioChannel.Music:
+                    changed = _musicMuted != muted;
                     _musicMuted = muted;
                     break;
 
                 case AudioChannel.Sfx:
+                    changed = _sfxMuted != muted;
                     _sfxMuted = muted;
                     break;
 
@@ -404,7 +426,10 @@ namespace UnityArchitect.Platforms.Unity.Audio
                         "Unsupported audio channel.");
             }
 
-            ApplyAllVolumesOnMainThread();
+            if (changed)
+            {
+                ApplyAllVolumesOnMainThread();
+            }
         }
 
         private async Task StopCurrentMusicAsync(
@@ -418,10 +443,13 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
             if (isPlaying)
             {
+                float previousFadeFactor =
+                    _musicFadeFactor;
+
                 try
                 {
                     await FadeMusicAsync(
-                        _musicFadeFactor,
+                        previousFadeFactor,
                         0f,
                         fadeDuration,
                         cancellationToken);
@@ -429,7 +457,12 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 catch (OperationCanceledException)
                 {
                     await _dispatcher.InvokeAsync(
-                        ApplyMusicVolume,
+                        () =>
+                        {
+                            _musicFadeFactor =
+                                previousFadeFactor;
+                            ApplyMusicVolume();
+                        },
                         CancellationToken.None);
 
                     throw;
@@ -454,6 +487,34 @@ namespace UnityArchitect.Platforms.Unity.Audio
                         _musicHandle.Release();
                         _musicHandle = null;
                     }
+                },
+                CancellationToken.None);
+        }
+
+        private Task CleanupCommittedMusicAsync(
+            IResourceHandle<AudioClip> committedHandle)
+        {
+            return _dispatcher.InvokeAsync(
+                () =>
+                {
+                    if (!ReferenceEquals(
+                            _musicHandle,
+                            committedHandle))
+                    {
+                        return;
+                    }
+
+                    AudioSource source =
+                        _host.MusicSource;
+
+                    source.Stop();
+                    source.clip = null;
+
+                    _musicFadeFactor = 0f;
+                    _musicHandle = null;
+                    committedHandle.Release();
+
+                    ApplyMusicVolume();
                 },
                 CancellationToken.None);
         }
@@ -734,7 +795,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 SfxPlayback playback =
                     _sfxPlaybacks[index];
 
-                playback.Handle.Release();
+                playback.Release();
 
                 if (playback.Source != null)
                 {
@@ -749,9 +810,11 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
         private sealed class SfxPlayback
         {
+            private int _released;
+
             public AudioSource Source { get; }
 
-            public IResourceHandle<AudioClip> Handle { get; }
+            private IResourceHandle<AudioClip> Handle { get; }
 
             public float BaseVolume { get; }
 
@@ -767,6 +830,18 @@ namespace UnityArchitect.Platforms.Unity.Audio
                     ?? throw new ArgumentNullException(nameof(handle));
 
                 BaseVolume = baseVolume;
+            }
+
+            public void Release()
+            {
+                if (Interlocked.Exchange(
+                        ref _released,
+                        1) != 0)
+                {
+                    return;
+                }
+
+                Handle.Release();
             }
         }
     }

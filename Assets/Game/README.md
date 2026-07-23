@@ -128,6 +128,18 @@ audio and localization synchronizers update only the affected channels while
 the legacy `Changed` event remains available to persistence and existing
 consumers. Invalid values loaded from storage fall back to configured defaults.
 
+Open `Tools > Unity Architect > Audio > Audio Manager` to review direct
+Addressable `AudioClip` entries, search by address/group/path, inspect clip
+metadata, detect empty or duplicate addresses, and copy a runtime key. The same
+window is available from the Audio installer inspector and Architecture
+Dashboard.
+
+The Runtime Debug Hub Audio page accepts an Addressable key and exposes playback
+volume, music fade/loop options, channel volume/mute state, music playback, SFX
+playback, and stopping music. The Unity backend restores or cleans partially
+faded music after cancellation and releases SFX resource handles idempotently
+during concurrent playback shutdown.
+
 Loading text is driven by `IGameFlowProgress`, not by individual views. Current
 boot weights exclude Splash, service preparation, and transitions; loading the
 Menu contributes 75% and preparing its scene services/presenters contributes
