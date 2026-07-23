@@ -93,9 +93,11 @@ and time scale, and bounded object pooling. Use it to verify module composition
 on a device without writing a temporary test scene. The editor dashboard's
 `Modules` tab lists every compiled `IModule` and its architecture layer.
 
-The `Services` page covers scaled and unscaled scheduling, network
-reachability, and exponential retry. The dedicated `Feature Flags` page shows
-the complete registry and can exercise default, remote, and override values.
+The `Services` page covers network reachability and exponential retry. The
+dedicated `Scheduler` page exercises scaled/unscaled one-shot and repeating
+tasks, owned cancellation, callback errors, and live task counts. The dedicated
+`Feature Flags` page shows the complete registry and can exercise default,
+remote, and override values.
 The dedicated
 `Localization` page shows current/fallback locales, switches locale, checks
 key resolution, and previews composite formatting. The `Resources` page can

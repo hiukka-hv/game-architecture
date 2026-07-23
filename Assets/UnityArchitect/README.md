@@ -114,7 +114,9 @@ The framework provides reusable engine-independent primitives in `Systems`:
   values.
 - `UnitySchedulerModule` runs one-shot or repeating callbacks on the Unity main
   thread with scaled or unscaled time. Scheduled handles are independently
-  cancellable and callback failures are sent to the framework logger.
+  cancellable, including after becoming due but before invocation. Repeating
+  tasks coalesce missed intervals instead of invoking a burst, and callback
+  failures are sent to the framework logger.
 - `NetworkModule` provides bounded exponential retry with optional exception
   predicates and jitter. `UnityNetworkModule` exposes coarse connection
   reachability and change notifications; reachability is not a server health

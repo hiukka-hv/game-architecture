@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Scheduling;
@@ -18,6 +19,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
 
         private double _scaledTime;
         private double _unscaledTime;
+        private long _cancellationVersion;
         private bool _disposed;
 
         public int ScheduledCount
@@ -73,6 +75,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
             lock (_gate)
             {
                 ThrowIfDisposed();
+                _cancellationVersion++;
                 entries = CopyAllEntries();
                 _scaledEntries.Clear();
                 _unscaledEntries.Clear();
@@ -96,6 +99,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 }
 
                 _disposed = true;
+                _cancellationVersion++;
                 entries = CopyAllEntries();
                 _scaledEntries.Clear();
                 _unscaledEntries.Clear();
@@ -141,7 +145,8 @@ namespace UnityArchitect.Platforms.Unity.Timing
                     action,
                     timeMode,
                     now + delay.TotalSeconds,
-                    interval.TotalSeconds);
+                    interval.TotalSeconds,
+                    _cancellationVersion);
                 InsertSorted(GetQueue(timeMode), entry);
                 return entry;
             }
@@ -174,7 +179,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
             {
                 ScheduledEntry entry = due[index];
 
-                if (!entry.ShouldInvoke)
+                if (!TryBeginInvoke(entry))
                 {
                     continue;
                 }
@@ -198,6 +203,31 @@ namespace UnityArchitect.Platforms.Unity.Timing
             lock (_gate)
             {
                 GetQueue(entry.TimeMode).Remove(entry);
+            }
+        }
+
+        private bool TryBeginInvoke(ScheduledEntry entry)
+        {
+            lock (_gate)
+            {
+                if (_disposed ||
+                    entry.CancellationVersion != _cancellationVersion)
+                {
+                    entry.Deactivate();
+                    return false;
+                }
+
+                return entry.TryBeginInvoke();
+            }
+        }
+
+        private bool IsEntryActive(ScheduledEntry entry)
+        {
+            lock (_gate)
+            {
+                return !_disposed &&
+                       entry.CancellationVersion == _cancellationVersion &&
+                       entry.IsLocallyActive;
             }
         }
 
@@ -246,10 +276,6 @@ namespace UnityArchitect.Platforms.Unity.Timing
                     entry.NextRun = now + entry.Interval;
                     InsertSorted(queue, entry);
                 }
-                else
-                {
-                    entry.Deactivate();
-                }
             }
         }
 
@@ -289,26 +315,38 @@ namespace UnityArchitect.Platforms.Unity.Timing
         {
             private UnityScheduler _owner;
             private readonly Action _action;
-            private bool _active = true;
+            private int _active = 1;
 
             public ScheduleTimeMode TimeMode { get; }
             public double Interval { get; }
             public double NextRun { get; set; }
-            public bool IsActive => _active;
-            public bool ShouldInvoke => _active || Interval <= 0d;
+            public long CancellationVersion { get; }
+            public bool IsActive
+            {
+                get
+                {
+                    UnityScheduler owner = Volatile.Read(ref _owner);
+                    return owner != null && owner.IsEntryActive(this);
+                }
+            }
+
+            public bool IsLocallyActive =>
+                Volatile.Read(ref _active) != 0;
 
             public ScheduledEntry(
                 UnityScheduler owner,
                 Action action,
                 ScheduleTimeMode timeMode,
                 double nextRun,
-                double interval)
+                double interval,
+                long cancellationVersion)
             {
                 _owner = owner;
                 _action = action;
                 TimeMode = timeMode;
                 NextRun = nextRun;
                 Interval = interval;
+                CancellationVersion = cancellationVersion;
             }
 
             public void Invoke()
@@ -316,23 +354,38 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 _action();
             }
 
+            public bool TryBeginInvoke()
+            {
+                if (Interval > 0d)
+                {
+                    return IsLocallyActive;
+                }
+
+                if (Interlocked.Exchange(ref _active, 0) == 0)
+                {
+                    return false;
+                }
+
+                Interlocked.Exchange(ref _owner, null);
+                return true;
+            }
+
             public void Dispose()
             {
-                if (!_active)
+                if (Interlocked.Exchange(ref _active, 0) == 0)
                 {
                     return;
                 }
 
-                _active = false;
-                UnityScheduler owner = _owner;
-                _owner = null;
+                UnityScheduler owner =
+                    Interlocked.Exchange(ref _owner, null);
                 owner?.Cancel(this);
             }
 
             public void Deactivate()
             {
-                _active = false;
-                _owner = null;
+                Interlocked.Exchange(ref _active, 0);
+                Interlocked.Exchange(ref _owner, null);
             }
         }
     }
