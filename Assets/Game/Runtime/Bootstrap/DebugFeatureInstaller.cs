@@ -47,6 +47,11 @@ namespace Game.Bootstrap
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new TimeDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new TransitionDebugPageProvider(
+                    provider,
+                    provider.GetRequiredService<
+                        UnityArchitect.Platforms.Unity.Transition.TransitionConfig>()));
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new FeatureFlagsDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new SchedulerDebugPageProvider(provider));

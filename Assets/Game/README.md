@@ -99,6 +99,14 @@ touching feature subscriptions. Use these pages to verify module composition on
 a device without writing a temporary test scene. The editor dashboard's
 `Modules` tab lists every compiled `IModule` and its architecture layer.
 
+The `Transition` page reports overlay alpha, active/queued operations, and
+configured durations. Its fade-cycle and cancellation probes always restore
+the entry covered state, so they can be used safely on a phone without leaving
+the debug UI hidden. Select `TransitionConfig` from the Architecture Dashboard
+to tune cover/reveal timing. The Transition config and view inspectors validate
+the persistent `CanvasGroup` reference and keep authoring controls read-only
+during Play Mode.
+
 The dedicated `Network` page shows transport reachability and exercises retry
 success, exception filtering, and operation-local timeout handling without
 making a real request. The `Scheduler` page exercises scaled/unscaled one-shot

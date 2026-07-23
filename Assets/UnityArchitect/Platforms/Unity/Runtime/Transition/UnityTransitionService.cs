@@ -9,18 +9,32 @@ namespace UnityArchitect.Platforms.Unity.Transition
         ITransitionService,
         IDisposable
     {
-        private readonly UnityTransitionView _view;
-        private readonly SemaphoreSlim _transitionGate;
-        private readonly CancellationTokenSource _shutdownSource;
+        private const float CoveredThreshold = 0.999f;
 
-        private volatile bool _isTransitioning;
-        private volatile bool _disposed;
+        private readonly object _stateGate = new object();
+        private readonly UnityTransitionView _view;
+        private readonly SemaphoreSlim _transitionGate =
+            new SemaphoreSlim(1, 1);
+        private readonly CancellationTokenSource _shutdownSource =
+            new CancellationTokenSource();
+
+        private float _alpha;
+        private int _activeTransition;
+        private int _pendingCount;
+        private bool _disposed;
+        private bool _shutdownCancellationIssued;
+        private bool _resourcesDisposed;
+
+        public float Alpha => Volatile.Read(ref _alpha);
 
         public bool IsCovered =>
-            _view.IsCovered;
+            Alpha >= CoveredThreshold;
 
         public bool IsTransitioning =>
-            _isTransitioning;
+            Volatile.Read(ref _activeTransition) != 0;
+
+        public int PendingCount =>
+            Volatile.Read(ref _pendingCount);
 
         public UnityTransitionService(
             UnityTransitionView view,
@@ -41,15 +55,8 @@ namespace UnityArchitect.Platforms.Unity.Transition
             }
 
             config.Validate();
-
-            _view.Initialize(
-                config.StartCovered);
-
-            _transitionGate =
-                new SemaphoreSlim(1, 1);
-
-            _shutdownSource =
-                new CancellationTokenSource();
+            _view.Initialize(config.StartCovered);
+            _alpha = _view.Alpha;
         }
 
         public UniTask CoverAsync(
@@ -87,64 +94,60 @@ namespace UnityArchitect.Platforms.Unity.Transition
             float duration,
             CancellationToken cancellationToken)
         {
-            ThrowIfDisposed();
             ValidateDuration(duration);
 
-            using (CancellationTokenSource operationSource =
-                   CancellationTokenSource.CreateLinkedTokenSource(
-                       cancellationToken,
-                       _shutdownSource.Token))
+            CancellationTokenSource operationSource =
+                BeginOperation(cancellationToken);
+            CancellationToken operationToken = operationSource.Token;
+            bool ownsGate = false;
+            bool ownsVisualState = false;
+            float startAlpha = Alpha;
+
+            try
             {
-                CancellationToken operationToken =
-                    operationSource.Token;
+                await _transitionGate.WaitAsync(operationToken);
+                ownsGate = true;
+                Interlocked.Exchange(ref _activeTransition, 1);
 
-                await _transitionGate.WaitAsync(
-                    operationToken);
+                operationToken.ThrowIfCancellationRequested();
+                await UniTask.SwitchToMainThread(operationToken);
 
-                try
+                startAlpha = _view.Alpha;
+                WriteAlpha(startAlpha);
+                ownsVisualState = true;
+
+                if (Mathf.Approximately(startAlpha, targetAlpha))
                 {
-                    ThrowIfDisposed();
-                    operationToken.ThrowIfCancellationRequested();
-
-                    _isTransitioning = true;
-
-                    await UniTask.SwitchToMainThread(
-                        operationToken);
-
-                    float startAlpha =
-                        _view.Alpha;
-
-                    if (Mathf.Approximately(
-                            startAlpha,
-                            targetAlpha))
-                    {
-                        _view.SetAlpha(targetAlpha);
-
-                        return;
-                    }
-
-                    try
-                    {
-                        await FadeAsync(
-                            startAlpha,
-                            targetAlpha,
-                            duration,
-                            operationToken);
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        await UniTask.SwitchToMainThread();
-
-                        _view.SetAlpha(targetAlpha);
-
-                        throw;
-                    }
+                    SetViewAlpha(targetAlpha);
+                    return;
                 }
-                finally
+
+                await FadeAsync(
+                    startAlpha,
+                    targetAlpha,
+                    duration,
+                    operationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                if (ownsVisualState)
                 {
-                    _isTransitioning = false;
+                    await UniTask.SwitchToMainThread();
+                    SetViewAlpha(startAlpha);
+                }
+
+                throw;
+            }
+            finally
+            {
+                if (ownsGate)
+                {
+                    Interlocked.Exchange(ref _activeTransition, 0);
                     _transitionGate.Release();
                 }
+
+                operationSource.Dispose();
+                EndOperation();
             }
         }
 
@@ -154,13 +157,9 @@ namespace UnityArchitect.Platforms.Unity.Transition
             float duration,
             CancellationToken cancellationToken)
         {
-            await UniTask.SwitchToMainThread(
-                cancellationToken);
-
             if (duration <= 0f)
             {
-                _view.SetAlpha(targetAlpha);
-
+                SetViewAlpha(targetAlpha);
                 return;
             }
 
@@ -169,63 +168,127 @@ namespace UnityArchitect.Platforms.Unity.Transition
             while (elapsed < duration)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                elapsed += Time.unscaledDeltaTime;
 
-                elapsed +=
-                    Time.unscaledDeltaTime;
+                float progress = Mathf.Clamp01(elapsed / duration);
+                float alpha = Mathf.Lerp(
+                    startAlpha,
+                    targetAlpha,
+                    SmoothStep(progress));
 
-                float progress =
-                    Mathf.Clamp01(
-                        elapsed / duration);
-
-                float easedProgress =
-                    SmoothStep(progress);
-
-                float alpha =
-                    Mathf.Lerp(
-                        startAlpha,
-                        targetAlpha,
-                        easedProgress);
-
-                _view.SetAlpha(alpha);
+                SetViewAlpha(alpha);
 
                 await UniTask.Yield(
                     PlayerLoopTiming.Update,
                     cancellationToken);
             }
 
-            _view.SetAlpha(targetAlpha);
+            SetViewAlpha(targetAlpha);
         }
 
-        private void SetImmediate(
-            float alpha)
+        private void SetImmediate(float alpha)
         {
-            ThrowIfDisposed();
-
             if (!PlayerLoopHelper.IsMainThread)
             {
                 throw new InvalidOperationException(
                     "Immediate transition operations must be called from the Unity main thread.");
             }
 
-            if (_isTransitioning)
+            CancellationTokenSource operationSource =
+                BeginOperation(default);
+            bool ownsGate = false;
+
+            try
             {
-                throw new InvalidOperationException(
-                    "An immediate transition cannot run while an animated transition is active.");
+                operationSource.Token.ThrowIfCancellationRequested();
+                ownsGate = _transitionGate.Wait(0);
+
+                if (!ownsGate)
+                {
+                    throw new InvalidOperationException(
+                        "An immediate transition cannot run while another " +
+                        "transition operation is active or queued.");
+                }
+
+                operationSource.Token.ThrowIfCancellationRequested();
+                SetViewAlpha(alpha);
+            }
+            finally
+            {
+                if (ownsGate)
+                {
+                    _transitionGate.Release();
+                }
+
+                operationSource.Dispose();
+                EndOperation();
+            }
+        }
+
+        private CancellationTokenSource BeginOperation(
+            CancellationToken cancellationToken)
+        {
+            lock (_stateGate)
+            {
+                ThrowIfDisposed();
+                _pendingCount++;
+
+                try
+                {
+                    return CancellationTokenSource.CreateLinkedTokenSource(
+                        cancellationToken,
+                        _shutdownSource.Token);
+                }
+                catch
+                {
+                    _pendingCount--;
+                    throw;
+                }
+            }
+        }
+
+        private void EndOperation()
+        {
+            bool disposeResources = false;
+
+            lock (_stateGate)
+            {
+                _pendingCount--;
+
+                if (_disposed &&
+                    _shutdownCancellationIssued &&
+                    _pendingCount == 0 &&
+                    !_resourcesDisposed)
+                {
+                    _resourcesDisposed = true;
+                    disposeResources = true;
+                }
             }
 
-            _view.SetAlpha(alpha);
+            if (disposeResources)
+            {
+                _shutdownSource.Dispose();
+                _transitionGate.Dispose();
+            }
         }
 
-        private static float SmoothStep(
-            float value)
+        private void SetViewAlpha(float alpha)
         {
-            return value *
-                   value *
-                   (3f - 2f * value);
+            _view.SetAlpha(alpha);
+            WriteAlpha(_view.Alpha);
         }
 
-        private static void ValidateDuration(
-            float duration)
+        private void WriteAlpha(float alpha)
+        {
+            Volatile.Write(ref _alpha, alpha);
+        }
+
+        private static float SmoothStep(float value)
+        {
+            return value * value * (3f - 2f * value);
+        }
+
+        private static void ValidateDuration(float duration)
         {
             if (float.IsNaN(duration) ||
                 float.IsInfinity(duration) ||
@@ -234,7 +297,7 @@ namespace UnityArchitect.Platforms.Unity.Transition
                 throw new ArgumentOutOfRangeException(
                     nameof(duration),
                     duration,
-                    "Transition duration cannot be negative.");
+                    "Transition duration must be finite and cannot be negative.");
             }
         }
 
@@ -249,14 +312,42 @@ namespace UnityArchitect.Platforms.Unity.Transition
 
         public void Dispose()
         {
-            if (_disposed)
+            lock (_stateGate)
             {
-                return;
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
             }
 
-            _disposed = true;
-            _shutdownSource.Cancel();
-            _shutdownSource.Dispose();
+            try
+            {
+                _shutdownSource.Cancel();
+            }
+            finally
+            {
+                bool disposeResources = false;
+
+                lock (_stateGate)
+                {
+                    _shutdownCancellationIssued = true;
+
+                    if (_pendingCount == 0 &&
+                        !_resourcesDisposed)
+                    {
+                        _resourcesDisposed = true;
+                        disposeResources = true;
+                    }
+                }
+
+                if (disposeResources)
+                {
+                    _shutdownSource.Dispose();
+                    _transitionGate.Dispose();
+                }
+            }
         }
     }
 }

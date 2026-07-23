@@ -51,7 +51,8 @@ namespace UnityArchitect.Platforms.Unity.Transition
                 duration < 0f)
             {
                 throw new InvalidOperationException(
-                    $"Transition duration '{fieldName}' cannot be negative.");
+                    $"Transition duration '{fieldName}' must be finite and " +
+                    "cannot be negative.");
             }
         }
     }

@@ -28,14 +28,30 @@ namespace UnityArchitect.Platforms.Unity.Transition
             _initialized &&
             canvasGroup.alpha >= CoveredThreshold;
 
-        internal void Initialize(
-            bool startCovered)
+        public void Validate()
         {
             if (canvasGroup == null)
             {
                 throw new InvalidOperationException(
                     "Transition CanvasGroup is not assigned.");
             }
+
+            bool belongsToView =
+                canvasGroup.transform == transform ||
+                canvasGroup.transform.IsChildOf(transform);
+
+            if (!belongsToView)
+            {
+                throw new InvalidOperationException(
+                    "Transition CanvasGroup must belong to the transition " +
+                    "view hierarchy.");
+            }
+        }
+
+        internal void Initialize(
+            bool startCovered)
+        {
+            Validate();
 
             _initialized = true;
 

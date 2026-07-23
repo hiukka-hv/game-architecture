@@ -23,7 +23,8 @@ namespace Game.Bootstrap
             Require(transitionConfig, nameof(transitionConfig))
                 .Validate();
 
-            Require(transitionView, nameof(transitionView));
+            Require(transitionView, nameof(transitionView))
+                .Validate();
         }
 
         protected override void InstallFeature(

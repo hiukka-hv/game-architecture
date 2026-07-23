@@ -105,6 +105,11 @@ The framework provides reusable engine-independent primitives in `Systems`:
   `UnityLifecycleModule` forwards Unity callbacks through allocation-free
   copy-on-write subscriber snapshots so one failing subscriber cannot block
   later callbacks. Its driver can be reused after application reinitialization.
+- `UnityTransitionModule` serializes animated and immediate ownership of its
+  persistent overlay. Cancellation rolls an in-progress fade back to its
+  starting alpha instead of exposing content before the caller commits, while
+  disposal cancels and drains queued operations before synchronization
+  resources are released.
 - `EventModule` registers a thread-safe `IEventBus`. Subscribers run by priority
   and registration order. Copy-on-write subscription snapshots keep normal
   publishing allocation-free, including struct events without boxing.

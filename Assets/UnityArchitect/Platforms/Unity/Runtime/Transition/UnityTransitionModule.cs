@@ -54,6 +54,8 @@ namespace UnityArchitect.Platforms.Unity.Transition
 
         private void ValidateViewHierarchy()
         {
+            _view.Validate();
+
             bool belongsToApplicationRoot =
                 _view.transform == _context.Root ||
                 _view.transform.IsChildOf(

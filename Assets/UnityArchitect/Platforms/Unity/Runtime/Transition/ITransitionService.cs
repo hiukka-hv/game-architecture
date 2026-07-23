@@ -5,9 +5,13 @@ namespace UnityArchitect.Platforms.Unity.Transition
 {
     public interface ITransitionService
     {
+        float Alpha { get; }
+
         bool IsCovered { get; }
 
         bool IsTransitioning { get; }
+
+        int PendingCount { get; }
 
         UniTask CoverAsync(
             float duration,
