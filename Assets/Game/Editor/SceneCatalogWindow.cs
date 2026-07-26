@@ -69,6 +69,7 @@ namespace Game.Editor
                 return;
             }
 
+            DrawAuthoringActions(_catalog);
             DrawValidation(_catalog);
 
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
@@ -84,7 +85,7 @@ namespace Game.Editor
                     continue;
                 }
 
-                DrawScene(scene, index);
+                DrawScene(_catalog, scene, index);
                 visibleCount++;
             }
 
@@ -115,6 +116,34 @@ namespace Game.Editor
                 {
                     _search = string.Empty;
                     GUI.FocusControl(null);
+                }
+            }
+
+            EditorGUILayout.Space(5f);
+        }
+
+        private static void DrawAuthoringActions(
+            SceneCatalog catalog)
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            using (new EditorGUI.DisabledScope(
+                       EditorApplication
+                           .isPlayingOrWillChangePlaymode))
+            {
+                if (GUILayout.Button(
+                        "Create Scene",
+                        GUILayout.Height(32f)))
+                {
+                    SceneAuthoringWizard.OpenCreate(
+                        catalog);
+                }
+
+                if (GUILayout.Button(
+                        "Register Existing",
+                        GUILayout.Height(32f)))
+                {
+                    SceneAuthoringWizard.OpenRegister(
+                        catalog);
                 }
             }
 
@@ -155,6 +184,7 @@ namespace Game.Editor
         }
 
         private static void DrawScene(
+            SceneCatalog catalog,
             GameScene scene,
             int index)
         {
@@ -202,6 +232,20 @@ namespace Game.Editor
                 else
                 {
                     EditorGUILayout.HelpBox(error, MessageType.Error);
+
+                    using (new EditorGUI.DisabledScope(
+                               EditorApplication
+                                   .isPlayingOrWillChangePlaymode))
+                    {
+                        if (GUILayout.Button(
+                                "Repair Setup...",
+                                GUILayout.Height(28f)))
+                        {
+                            SceneAuthoringWizard.OpenRepair(
+                                catalog,
+                                scene);
+                        }
+                    }
                 }
 
                 using (new EditorGUILayout.HorizontalScope())

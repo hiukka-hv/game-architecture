@@ -57,6 +57,17 @@ resolves the catalog address through Addressables settings, reports missing or
 duplicate addresses, and exposes the same actions in `SceneCatalog` and
 `GameScene` inspectors.
 
+Use `Create Scene` in the same window to create the scene file,
+`UnitySceneRoot`, optional local/shared service scope, Addressables entry,
+`GameScene` config, and catalog registration in one validated operation.
+`Register Existing` applies the same setup to an existing `SceneAsset`.
+Unresolved catalog entries expose `Repair Setup`, which keeps their runtime id,
+address, and persistence policy fixed while reconnecting the selected scene.
+All authoring actions run a duplicate/path preflight, are disabled during Play
+Mode, and roll back assets and Addressables/catalog mutations when setup fails.
+The wizard does not add startup steps automatically; scene ownership in
+GameFlow remains an explicit project decision.
+
 Playing while a catalog scene is open automatically uses the enabled
 `Bootstrap` scene from Build Settings as Unity's temporary Play Mode start
 scene. Bootstrap and the normal GameFlow therefore remain the only startup
