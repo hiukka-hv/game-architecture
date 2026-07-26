@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Threading;
 
@@ -26,6 +27,13 @@ namespace UnityArchitect.Platforms.Unity.Threading
         {
             _logger = logger
                 ?? throw new ArgumentNullException(nameof(logger));
+
+            if (!PlayerLoopHelper.IsMainThread)
+            {
+                throw new InvalidOperationException(
+                    "The dispatcher must be created on the Unity main thread.");
+            }
+
             _context = SynchronizationContext.Current
                 ?? throw new InvalidOperationException(
                     "Unity SynchronizationContext is not available. " +
@@ -120,6 +128,7 @@ namespace UnityArchitect.Platforms.Unity.Threading
         public void Dispose()
         {
             PendingInvocation[] pending;
+            List<Exception> exceptions = null;
 
             lock (_gate)
             {
@@ -136,7 +145,27 @@ namespace UnityArchitect.Platforms.Unity.Threading
 
             for (int index = 0; index < pending.Length; index++)
             {
-                pending[index].FailForDisposal();
+                try
+                {
+                    pending[index].FailForDisposal();
+                }
+                catch (Exception exception)
+                {
+                    if (exceptions == null)
+                    {
+                        exceptions = new List<Exception>();
+                    }
+
+                    exceptions.Add(exception);
+                }
+            }
+
+            if (exceptions != null)
+            {
+                throw new AggregateException(
+                    "One or more pending main-thread invocations failed " +
+                    "while the dispatcher was being disposed.",
+                    exceptions);
             }
         }
 
@@ -152,10 +181,9 @@ namespace UnityArchitect.Platforms.Unity.Threading
                 _pending.Add(invocation);
             }
 
-            invocation.RegisterCancellation();
-
             try
             {
+                invocation.RegisterCancellation();
                 _context.Post(ExecuteInvocation, invocation);
                 return true;
             }
@@ -168,11 +196,6 @@ namespace UnityArchitect.Platforms.Unity.Threading
 
         private void ExecutePostedAction(object state)
         {
-            if (IsDisposed)
-            {
-                return;
-            }
-
             try
             {
                 ((Action)state)();
