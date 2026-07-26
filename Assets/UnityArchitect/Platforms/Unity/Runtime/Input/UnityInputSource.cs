@@ -39,15 +39,66 @@ namespace UnityArchitect.Platforms.Unity.Input
 
             foreach (InputActionMap actionMap in asset.actionMaps)
             {
+                if (actionMap == null)
+                {
+                    throw new InvalidOperationException(
+                        $"Input asset '{asset.name}' contains a null map.");
+                }
+
+                if (string.IsNullOrWhiteSpace(actionMap.name))
+                {
+                    throw new InvalidOperationException(
+                        $"Input asset '{asset.name}' contains a map without " +
+                        "a name.");
+                }
+
                 if (!mapIds.Add(actionMap.name))
                 {
                     throw new InvalidOperationException(
                         $"Input asset '{asset.name}' contains duplicate map " +
                         $"'{actionMap.name}'.");
                 }
+            }
 
-                maps.Add(
-                    new UnityInputMap(actionMap));
+            try
+            {
+                foreach (InputActionMap actionMap in asset.actionMaps)
+                {
+                    maps.Add(
+                        new UnityInputMap(actionMap));
+                }
+            }
+            catch (Exception constructionException)
+            {
+                List<Exception> exceptions =
+                    new List<Exception>
+                    {
+                        constructionException
+                    };
+
+                for (int index = maps.Count - 1;
+                     index >= 0;
+                     index--)
+                {
+                    try
+                    {
+                        (maps[index] as IDisposable)?.Dispose();
+                    }
+                    catch (Exception cleanupException)
+                    {
+                        exceptions.Add(cleanupException);
+                    }
+                }
+
+                if (exceptions.Count == 1)
+                {
+                    throw;
+                }
+
+                throw new AggregateException(
+                    $"Input asset '{asset.name}' failed to initialize and " +
+                    "one or more created maps also failed to clean up.",
+                    exceptions);
             }
 
             _maps = maps.AsReadOnly();

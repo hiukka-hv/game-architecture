@@ -58,14 +58,84 @@ namespace UnityArchitect.Platforms.Unity.Input
                 new List<IInputAction>(
                     map.actions.Count);
 
-            foreach (InputAction action in map.actions)
+            ValidateActions(map);
+
+            try
             {
-                AddAction(
-                    action,
-                    actions);
+                foreach (InputAction action in map.actions)
+                {
+                    AddAction(
+                        action,
+                        actions);
+                }
+            }
+            catch (Exception constructionException)
+            {
+                List<Exception> exceptions =
+                    new List<Exception>
+                    {
+                        constructionException
+                    };
+
+                for (int index = actions.Count - 1;
+                     index >= 0;
+                     index--)
+                {
+                    try
+                    {
+                        (actions[index] as IDisposable)?.Dispose();
+                    }
+                    catch (Exception cleanupException)
+                    {
+                        exceptions.Add(cleanupException);
+                    }
+                }
+
+                _actionLookup.Clear();
+
+                if (exceptions.Count == 1)
+                {
+                    throw;
+                }
+
+                throw new AggregateException(
+                    $"Input map '{_id}' failed to initialize and one or more " +
+                    "created actions also failed to clean up.",
+                    exceptions);
             }
 
             _actions = actions.AsReadOnly();
+        }
+
+        private static void ValidateActions(
+            InputActionMap map)
+        {
+            HashSet<string> actionIds =
+                new HashSet<string>(
+                    StringComparer.Ordinal);
+
+            foreach (InputAction action in map.actions)
+            {
+                if (action == null)
+                {
+                    throw new InvalidOperationException(
+                        $"Input map '{map.name}' contains a null action.");
+                }
+
+                if (string.IsNullOrWhiteSpace(action.name))
+                {
+                    throw new InvalidOperationException(
+                        $"Input map '{map.name}' contains an action without " +
+                        "a name.");
+                }
+
+                if (!actionIds.Add(action.name))
+                {
+                    throw new InvalidOperationException(
+                        $"Input map '{map.name}' contains duplicate action " +
+                        $"'{action.name}'.");
+                }
+            }
         }
 
         public void Enable()

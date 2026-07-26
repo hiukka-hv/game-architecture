@@ -19,24 +19,29 @@ namespace UnityArchitect.Systems.Input
                 throw new ArgumentNullException(nameof(source));
             }
 
-            if (source.Maps == null)
+            IReadOnlyList<IInputMap> sourceMaps =
+                source.Maps;
+
+            if (sourceMaps == null)
             {
                 throw new InvalidOperationException(
                     "Input source returned a null map collection.");
             }
 
             List<IInputMap> maps =
-                new List<IInputMap>(source.Maps.Count);
+                new List<IInputMap>(sourceMaps.Count);
 
             _mapLookup =
                 new Dictionary<string, IInputMap>(
-                    source.Maps.Count,
+                    sourceMaps.Count,
                     StringComparer.Ordinal);
 
-            foreach (IInputMap map in source.Maps)
+            for (int index = 0;
+                 index < sourceMaps.Count;
+                 index++)
             {
                 AddMap(
-                    map,
+                    sourceMaps[index],
                     maps);
             }
 
@@ -75,20 +80,57 @@ namespace UnityArchitect.Systems.Input
         public void EnableMap(
             string mapId)
         {
-            GetMap(mapId).Enable();
+            IInputMap map = GetMap(mapId);
+
+            if (!map.IsEnabled)
+            {
+                map.Enable();
+            }
         }
 
         public void DisableMap(
             string mapId)
         {
-            GetMap(mapId).Disable();
+            IInputMap map = GetMap(mapId);
+
+            if (map.IsEnabled)
+            {
+                map.Disable();
+            }
         }
 
         public void DisableAll()
         {
+            List<Exception> exceptions = null;
+
             foreach (IInputMap map in _maps)
             {
-                map.Disable();
+                try
+                {
+                    if (map.IsEnabled)
+                    {
+                        map.Disable();
+                    }
+                }
+                catch (Exception exception)
+                {
+                    if (exceptions == null)
+                    {
+                        exceptions = new List<Exception>();
+                    }
+
+                    exceptions.Add(
+                        new InvalidOperationException(
+                            $"Input map '{map.Id}' failed to disable.",
+                            exception));
+                }
+            }
+
+            if (exceptions != null)
+            {
+                throw new AggregateException(
+                    "One or more input maps failed to disable.",
+                    exceptions);
             }
         }
 
