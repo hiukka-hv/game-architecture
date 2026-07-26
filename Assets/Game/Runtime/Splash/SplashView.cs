@@ -143,38 +143,52 @@ namespace Game.Splash
         public async UniTask PlayEnterAsync(
             CancellationToken cancellationToken = default)
         {
-            gameObject.SetActive(true);
+            using (CancellationTokenSource operationSource =
+                   CancellationTokenSource.CreateLinkedTokenSource(
+                       cancellationToken,
+                       this.GetCancellationTokenOnDestroy()))
+            {
+                try
+                {
+                    gameObject.SetActive(true);
 
-            ApplyEnterInitialState();
+                    ApplyEnterInitialState();
 
-            await UniTask.WhenAll(
-                AnimateCanvasAsync(
-                    0f,
-                    1f,
-                    backgroundEnterDuration,
-                    cancellationToken),
-                AnimateGraphicAsync(
-                    iconImage,
-                    iconTransform,
-                    iconStartScale,
-                    1f,
-                    0f,
-                    1f,
-                    iconEnterDuration,
-                    iconEnterDelay,
-                    cancellationToken),
-                AnimateGraphicAsync(
-                    nameText,
-                    nameTransform,
-                    nameStartScale,
-                    1f,
-                    0f,
-                    1f,
-                    nameEnterDuration,
-                    nameEnterDelay,
-                    cancellationToken));
+                    await UniTask.WhenAll(
+                        AnimateCanvasAsync(
+                            0f,
+                            1f,
+                            backgroundEnterDuration,
+                            operationSource.Token),
+                        AnimateGraphicAsync(
+                            iconImage,
+                            iconTransform,
+                            iconStartScale,
+                            1f,
+                            0f,
+                            1f,
+                            iconEnterDuration,
+                            iconEnterDelay,
+                            operationSource.Token),
+                        AnimateGraphicAsync(
+                            nameText,
+                            nameTransform,
+                            nameStartScale,
+                            1f,
+                            0f,
+                            1f,
+                            nameEnterDuration,
+                            nameEnterDelay,
+                            operationSource.Token));
 
-            ApplyEnteredState();
+                    ApplyEnteredState();
+                }
+                catch
+                {
+                    RestoreVisibleState();
+                    throw;
+                }
+            }
         }
 
         public async UniTask PlayExitAsync(
@@ -185,34 +199,58 @@ namespace Game.Splash
                 return;
             }
 
-            await UniTask.WhenAll(
-                AnimateCanvasAsync(
-                    canvasGroup.alpha,
-                    0f,
-                    backgroundExitDuration,
-                    cancellationToken),
-                AnimateGraphicAsync(
-                    iconImage,
-                    iconTransform,
-                    iconTransform.localScale.x,
-                    iconExitScale,
-                    GetGraphicAlpha(iconImage),
-                    0f,
-                    iconExitDuration,
-                    iconExitDelay,
-                    cancellationToken),
-                AnimateGraphicAsync(
-                    nameText,
-                    nameTransform,
-                    nameTransform.localScale.x,
-                    nameExitScale,
-                    GetGraphicAlpha(nameText),
-                    0f,
-                    nameExitDuration,
-                    nameExitDelay,
-                    cancellationToken));
+            using (CancellationTokenSource operationSource =
+                   CancellationTokenSource.CreateLinkedTokenSource(
+                       cancellationToken,
+                       this.GetCancellationTokenOnDestroy()))
+            {
+                try
+                {
+                    await UniTask.WhenAll(
+                        AnimateCanvasAsync(
+                            canvasGroup.alpha,
+                            0f,
+                            backgroundExitDuration,
+                            operationSource.Token),
+                        AnimateGraphicAsync(
+                            iconImage,
+                            iconTransform,
+                            iconTransform.localScale.x,
+                            iconExitScale,
+                            GetGraphicAlpha(iconImage),
+                            0f,
+                            iconExitDuration,
+                            iconExitDelay,
+                            operationSource.Token),
+                        AnimateGraphicAsync(
+                            nameText,
+                            nameTransform,
+                            nameTransform.localScale.x,
+                            nameExitScale,
+                            GetGraphicAlpha(nameText),
+                            0f,
+                            nameExitDuration,
+                            nameExitDelay,
+                            operationSource.Token));
 
-            Hide();
+                    Hide();
+                }
+                catch
+                {
+                    RestoreVisibleState();
+                    throw;
+                }
+            }
+        }
+
+        private void RestoreVisibleState()
+        {
+            if (this == null)
+            {
+                return;
+            }
+
+            Show();
         }
 
         private void ApplyEnterInitialState()

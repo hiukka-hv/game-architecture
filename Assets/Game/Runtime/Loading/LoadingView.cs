@@ -114,36 +114,69 @@ namespace Game.Loading
         public async UniTask ShowAsync(
             CancellationToken cancellationToken = default)
         {
-            CancelRotation();
+            using (CancellationTokenSource operationSource =
+                   CancellationTokenSource.CreateLinkedTokenSource(
+                       cancellationToken,
+                       this.GetCancellationTokenOnDestroy()))
+            {
+                try
+                {
+                    CancelRotation();
 
-            gameObject.SetActive(true);
+                    gameObject.SetActive(true);
 
-            canvasGroup.interactable = false;
-            canvasGroup.blocksRaycasts = true;
+                    canvasGroup.interactable = false;
+                    canvasGroup.blocksRaycasts = true;
 
-            StartRotation();
+                    StartRotation();
 
-            await FadeAsync(
-                canvasGroup.alpha,
-                1f,
-                showDuration,
-                cancellationToken);
+                    await FadeAsync(
+                        canvasGroup.alpha,
+                        1f,
+                        showDuration,
+                        operationSource.Token);
+                }
+                catch
+                {
+                    RestoreVisibleState();
+                    throw;
+                }
+            }
         }
 
         public async UniTask HideAsync(
             CancellationToken cancellationToken = default)
         {
-            await FadeAsync(
-                canvasGroup.alpha,
-                0f,
-                hideDuration,
-                cancellationToken);
+            using (CancellationTokenSource operationSource =
+                   CancellationTokenSource.CreateLinkedTokenSource(
+                       cancellationToken,
+                       this.GetCancellationTokenOnDestroy()))
+            {
+                try
+                {
+                    await FadeAsync(
+                        canvasGroup.alpha,
+                        0f,
+                        hideDuration,
+                        operationSource.Token);
 
-            Hide();
+                    Hide();
+                }
+                catch
+                {
+                    RestoreVisibleState();
+                    throw;
+                }
+            }
         }
 
         private void StartRotation()
         {
+            if (rotationSpeed <= 0f)
+            {
+                return;
+            }
+
             _rotationCancellation =
                 CancellationTokenSource.CreateLinkedTokenSource(
                     this.GetCancellationTokenOnDestroy());
@@ -151,6 +184,16 @@ namespace Game.Loading
             RotateIndicatorAsync(
                     _rotationCancellation.Token)
                 .Forget();
+        }
+
+        private void RestoreVisibleState()
+        {
+            if (this == null)
+            {
+                return;
+            }
+
+            Show();
         }
 
         private async UniTaskVoid RotateIndicatorAsync(

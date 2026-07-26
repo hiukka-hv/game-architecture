@@ -36,8 +36,9 @@ namespace Game.Loading
 
         protected override void OnDispose()
         {
-            _flowHost.Detach(this);
             _progress.Changed -= OnProgressChanged;
+            _flowHost.Detach(this);
+            View.Hide();
         }
 
         private void OnProgressChanged()
