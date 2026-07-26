@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.MVP
@@ -64,18 +65,29 @@ namespace UnityArchitect.Platforms.Unity.MVP
                 _initialized = true;
 
             }
-            catch
+            catch (Exception initializationException)
             {
                 _presenters = null;
                 _initialized = false;
+
+                Exception cleanupException = null;
 
                 try
                 {
                     presenters.Dispose();
                 }
-                catch
+                catch (Exception exception)
                 {
-                    // Preserve the original initialization exception.
+                    cleanupException = exception;
+                }
+
+                if (cleanupException != null)
+                {
+                    throw new AggregateException(
+                        $"View root '{name}' failed during initialization " +
+                        "and cleanup.",
+                        initializationException,
+                        cleanupException);
                 }
 
                 throw;
@@ -97,12 +109,20 @@ namespace UnityArchitect.Platforms.Unity.MVP
                 return;
             }
 
-            _entered = true;
-
             if (isActiveAndEnabled)
             {
-                _presenters.Activate();
+                try
+                {
+                    _presenters.Activate();
+                }
+                catch
+                {
+                    _entered = false;
+                    throw;
+                }
             }
+
+            _entered = true;
         }
 
         public void Exit()
@@ -129,10 +149,28 @@ namespace UnityArchitect.Platforms.Unity.MVP
                 return;
             }
 
+            List<Exception> exceptions = null;
+
             try
             {
                 Exit();
+            }
+            catch (Exception exception)
+            {
+                AddException(
+                    ref exceptions,
+                    exception);
+            }
+
+            try
+            {
                 _presenters?.Dispose();
+            }
+            catch (Exception exception)
+            {
+                AddException(
+                    ref exceptions,
+                    exception);
             }
             finally
             {
@@ -140,6 +178,13 @@ namespace UnityArchitect.Platforms.Unity.MVP
                 _initialized = false;
                 _entered = false;
                 _disposed = true;
+            }
+
+            if (exceptions != null)
+            {
+                throw new AggregateException(
+                    $"View root '{name}' failed during disposal.",
+                    exceptions);
             }
         }
 
@@ -175,6 +220,9 @@ namespace UnityArchitect.Platforms.Unity.MVP
                 return;
             }
 
+            HashSet<PresenterBinder> uniqueBinders =
+                new HashSet<PresenterBinder>();
+
             for (int index = 0;
                  index < binders.Length;
                  index++)
@@ -189,6 +237,13 @@ namespace UnityArchitect.Platforms.Unity.MVP
                         $"presenter binder at index {index}.");
                 }
 
+                if (!uniqueBinders.Add(binder))
+                {
+                    throw new InvalidOperationException(
+                        $"View root '{name}' contains presenter binder " +
+                        $"'{binder.GetType().FullName}' more than once.");
+                }
+
                 if (!binder.transform.IsChildOf(transform) &&
                     binder.gameObject != gameObject)
                 {
@@ -197,6 +252,18 @@ namespace UnityArchitect.Platforms.Unity.MVP
                         $"does not belong to view root '{name}'.");
                 }
             }
+        }
+
+        private static void AddException(
+            ref List<Exception> exceptions,
+            Exception exception)
+        {
+            if (exceptions == null)
+            {
+                exceptions = new List<Exception>();
+            }
+
+            exceptions.Add(exception);
         }
 
         private void ThrowIfDisposed()

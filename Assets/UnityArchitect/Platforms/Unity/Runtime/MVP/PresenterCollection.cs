@@ -55,22 +55,36 @@ namespace UnityArchitect.Platforms.Unity.MVP
                 return;
             }
 
-            int initializedCount = 0;
-
             try
             {
                 foreach (IPresenter presenter in _presenters)
                 {
                     presenter.Initialize();
-                    initializedCount++;
                 }
 
                 _initialized = true;
             }
-            catch
+            catch (Exception initializationException)
             {
-                DisposeRange(
-                    initializedCount);
+                Exception cleanupException = null;
+
+                try
+                {
+                    Dispose();
+                }
+                catch (Exception exception)
+                {
+                    cleanupException = exception;
+                }
+
+                if (cleanupException != null)
+                {
+                    throw new AggregateException(
+                        "Presenter collection failed during initialization " +
+                        "and cleanup.",
+                        initializationException,
+                        cleanupException);
+                }
 
                 throw;
             }
@@ -103,10 +117,22 @@ namespace UnityArchitect.Platforms.Unity.MVP
 
                 _active = true;
             }
-            catch
+            catch (Exception activationException)
             {
-                DeactivateRange(
+                Exception rollbackException =
+                    DeactivateRange(
                     activatedCount);
+
+                _active = false;
+
+                if (rollbackException != null)
+                {
+                    throw new AggregateException(
+                        "Presenter collection failed during activation " +
+                        "and rollback.",
+                        activationException,
+                        rollbackException);
+                }
 
                 throw;
             }
@@ -217,24 +243,6 @@ namespace UnityArchitect.Platforms.Unity.MVP
             return new AggregateException(
                 "One or more presenters failed during deactivation.",
                 exceptions);
-        }
-
-        private void DisposeRange(
-            int count)
-        {
-            for (int index = count - 1;
-                 index >= 0;
-                 index--)
-            {
-                try
-                {
-                    _presenters[index].Dispose();
-                }
-                catch
-                {
-                    // Preserve the original initialization exception.
-                }
-            }
         }
 
         private void ThrowIfDisposed()
