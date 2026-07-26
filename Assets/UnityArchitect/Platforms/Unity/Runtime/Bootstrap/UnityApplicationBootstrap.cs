@@ -47,17 +47,13 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 
                 SceneManager.sceneLoaded += OnSceneLoaded;
 
-                if (dontDestroyOnLoad)
-                {
-                    InitializeHierarchyConsumers(
-                        gameObject);
-                }
-
                 InitializeLoadedScenes();
             }
-            catch
+            catch (Exception bootstrapException)
             {
                 SceneManager.sceneLoaded -= OnSceneLoaded;
+
+                Exception cleanupException = null;
 
                 try
                 {
@@ -65,7 +61,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 }
                 catch (Exception exception)
                 {
-                    Debug.LogException(exception);
+                    cleanupException = exception;
                 }
                 finally
                 {
@@ -75,6 +71,15 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 if (_instance == this)
                 {
                     _instance = null;
+                }
+
+                if (cleanupException != null)
+                {
+                    throw new AggregateException(
+                        "Unity application bootstrap failed during startup " +
+                        "and cleanup.",
+                        bootstrapException,
+                        cleanupException);
                 }
 
                 throw;
@@ -103,15 +108,37 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
         private static async UniTask ShutdownApplicationAsync(
             IApplication application)
         {
+            List<Exception> exceptions = null;
+
             try
             {
                 await application
                     .ShutdownAsync()
                     .AsUniTask();
             }
-            finally
+            catch (Exception exception)
+            {
+                AddException(
+                    ref exceptions,
+                    exception);
+            }
+
+            try
             {
                 application.Dispose();
+            }
+            catch (Exception exception)
+            {
+                AddException(
+                    ref exceptions,
+                    exception);
+            }
+
+            if (exceptions != null)
+            {
+                throw new AggregateException(
+                    "Unity application failed during shutdown.",
+                    exceptions);
             }
         }
 
@@ -123,14 +150,36 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                     "Unity application has already been built.");
             }
 
-            if (dontDestroyOnLoad)
-            {
-                DontDestroyOnLoad(gameObject);
-            }
-
-            Application =
+            IApplication application =
                 CreateApplication(
                     _installers);
+
+            try
+            {
+                if (dontDestroyOnLoad)
+                {
+                    DontDestroyOnLoad(gameObject);
+                }
+
+                Application = application;
+            }
+            catch (Exception commitException)
+            {
+                try
+                {
+                    application.Dispose();
+                }
+                catch (Exception cleanupException)
+                {
+                    throw new AggregateException(
+                        "Unity application failed while committing bootstrap " +
+                        "ownership and cleaning up.",
+                        commitException,
+                        cleanupException);
+                }
+
+                throw;
+            }
         }
 
         public void ValidateComposition()
@@ -151,7 +200,9 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             try
             {
                 validationApplication =
-                    CreateApplication(installers);
+                    CreateApplication(
+                        installers,
+                        true);
             }
             finally
             {
@@ -160,7 +211,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
         }
 
         private IApplication CreateApplication(
-            UnityApplicationInstaller[] installers)
+            UnityApplicationInstaller[] installers,
+            bool isValidation = false)
         {
             if (installers == null)
             {
@@ -174,7 +226,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             UnityApplicationContext context =
                 new UnityApplicationContext(
                     gameObject,
-                    root);
+                    root,
+                    isValidation);
 
             ApplicationBuilder builder =
                 new ApplicationBuilder();
@@ -197,9 +250,24 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 
                 return application;
             }
-            catch
+            catch (Exception creationException)
             {
-                application?.Dispose();
+                if (application != null)
+                {
+                    try
+                    {
+                        application.Dispose();
+                    }
+                    catch (Exception cleanupException)
+                    {
+                        throw new AggregateException(
+                            "Unity application failed during composition " +
+                            "and cleanup.",
+                            creationException,
+                            cleanupException);
+                    }
+                }
+
                 throw;
             }
         }
@@ -234,6 +302,17 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 
         private void InitializeLoadedScenes()
         {
+            List<IUnityApplicationStartConsumer> startConsumers =
+                new List<IUnityApplicationStartConsumer>();
+
+            if (dontDestroyOnLoad)
+            {
+                InitializeHierarchyConsumers(
+                    gameObject,
+                    Application.Services,
+                    startConsumers);
+            }
+
             for (int index = 0;
                  index < SceneManager.sceneCount;
                  index++)
@@ -241,8 +320,13 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 UnityScene scene =
                     SceneManager.GetSceneAt(index);
 
-                InitializeSceneConsumers(scene);
+                InitializeSceneConsumers(
+                    scene,
+                    startConsumers);
             }
+
+            StartApplicationConsumers(
+                startConsumers);
         }
 
         private void OnSceneLoaded(
@@ -254,6 +338,21 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 
         private void InitializeSceneConsumers(
             UnityScene scene)
+        {
+            List<IUnityApplicationStartConsumer> startConsumers =
+                new List<IUnityApplicationStartConsumer>();
+
+            InitializeSceneConsumers(
+                scene,
+                startConsumers);
+
+            StartApplicationConsumers(
+                startConsumers);
+        }
+
+        private void InitializeSceneConsumers(
+            UnityScene scene,
+            ICollection<IUnityApplicationStartConsumer> startConsumers)
         {
             if (!scene.IsValid() ||
                 !scene.isLoaded)
@@ -271,21 +370,15 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             {
                 InitializeHierarchyConsumers(
                     rootObject,
-                    serviceProvider);
+                    serviceProvider,
+                    startConsumers);
             }
-        }
-
-        private void InitializeHierarchyConsumers(
-            GameObject rootObject)
-        {
-            InitializeHierarchyConsumers(
-                rootObject,
-                Application.Services);
         }
 
         private static void InitializeHierarchyConsumers(
             GameObject rootObject,
-            IServiceProvider serviceProvider)
+            IServiceProvider serviceProvider,
+            ICollection<IUnityApplicationStartConsumer> startConsumers)
         {
             if (rootObject == null)
             {
@@ -297,6 +390,12 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             {
                 throw new ArgumentNullException(
                     nameof(serviceProvider));
+            }
+
+            if (startConsumers == null)
+            {
+                throw new ArgumentNullException(
+                    nameof(startConsumers));
             }
 
             MonoBehaviour[] behaviours =
@@ -311,9 +410,63 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                     continue;
                 }
 
-                consumer.Initialize(
-                    serviceProvider);
+                try
+                {
+                    consumer.Initialize(
+                        serviceProvider);
+                }
+                catch (Exception exception)
+                {
+                    throw new InvalidOperationException(
+                        $"Application consumer " +
+                        $"'{consumer.GetType().FullName}' on GameObject " +
+                        $"'{behaviour.gameObject.name}' failed to initialize.",
+                        exception);
+                }
+
+                if (consumer is
+                    IUnityApplicationStartConsumer startConsumer)
+                {
+                    startConsumers.Add(
+                        startConsumer);
+                }
             }
+        }
+
+        private static void StartApplicationConsumers(
+            IReadOnlyList<IUnityApplicationStartConsumer> consumers)
+        {
+            for (int index = 0;
+                 index < consumers.Count;
+                 index++)
+            {
+                IUnityApplicationStartConsumer consumer =
+                    consumers[index];
+
+                try
+                {
+                    consumer.StartApplication();
+                }
+                catch (Exception exception)
+                {
+                    throw new InvalidOperationException(
+                        $"Application startup consumer " +
+                        $"'{consumer.GetType().FullName}' failed to start.",
+                        exception);
+                }
+            }
+        }
+
+        private static void AddException(
+            ref List<Exception> exceptions,
+            Exception exception)
+        {
+            if (exceptions == null)
+            {
+                exceptions = new List<Exception>();
+            }
+
+            exceptions.Add(exception);
         }
 
         private void ValidateConfiguration(

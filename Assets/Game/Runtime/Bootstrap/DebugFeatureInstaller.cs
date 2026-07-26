@@ -56,6 +56,12 @@ namespace Game.Bootstrap
                 provider => new ResourceDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new InputDebugPageProvider(provider));
+
+            if (context.IsValidation)
+            {
+                return;
+            }
+
             UnityRuntimeDebugHost host =
                 context.Host.GetComponent<UnityRuntimeDebugHost>();
 

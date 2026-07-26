@@ -9,9 +9,11 @@ namespace UnityArchitect.GameFlow
     [DisallowMultipleComponent]
     public sealed class GameFlowRunner :
         MonoBehaviour,
-        IUnityApplicationConsumer
+        IUnityApplicationStartConsumer
     {
+        private IGameFlow _gameFlow;
         private bool _initialized;
+        private bool _started;
 
         public void Initialize(
             IServiceProvider serviceProvider)
@@ -27,13 +29,29 @@ namespace UnityArchitect.GameFlow
                     nameof(serviceProvider));
             }
 
-            IGameFlow gameFlow =
+            _gameFlow =
                 serviceProvider
                     .GetRequiredService<IGameFlow>();
 
             _initialized = true;
+        }
 
-            gameFlow
+        public void StartApplication()
+        {
+            if (!_initialized)
+            {
+                throw new InvalidOperationException(
+                    "Game flow runner must be initialized before startup.");
+            }
+
+            if (_started)
+            {
+                return;
+            }
+
+            _started = true;
+
+            _gameFlow
                 .RunAsync(
                     this.GetCancellationTokenOnDestroy())
                 .Forget(

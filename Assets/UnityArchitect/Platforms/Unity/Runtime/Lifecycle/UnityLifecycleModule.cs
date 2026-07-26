@@ -75,6 +75,11 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
                 new UnityLifecycle(
                     serviceProvider.GetRequiredService<FrameworkLogger>());
 
+            if (_context.IsValidation)
+            {
+                return lifecycle;
+            }
+
             UnityLifecycleDriver driver =
                 existingDriver != null
                     ? existingDriver
