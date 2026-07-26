@@ -91,11 +91,21 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
                 return _resolver;
             }
-            catch
+            catch (Exception initializationException)
             {
-                await ReleaseAsync(
-                    true,
-                    CancellationToken.None);
+                try
+                {
+                    await ReleaseAsync(
+                        CancellationToken.None);
+                }
+                catch (Exception cleanupException)
+                {
+                    throw new AggregateException(
+                        $"Scene service scope '{name}' failed during " +
+                        "initialization and cleanup.",
+                        initializationException,
+                        cleanupException);
+                }
 
                 throw;
             }
@@ -109,11 +119,12 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 return;
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
+
             try
             {
                 await ReleaseAsync(
-                    false,
-                    cancellationToken);
+                    CancellationToken.None);
             }
             finally
             {
@@ -154,7 +165,6 @@ namespace UnityArchitect.Platforms.Unity.Scene
         }
 
         private async UniTask ReleaseAsync(
-            bool preserveOriginalException,
             CancellationToken cancellationToken)
         {
             List<Exception> exceptions = null;
@@ -165,8 +175,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
             catch (Exception exception)
             {
-                HandleReleaseException(
-                    preserveOriginalException,
+                AddException(
                     ref exceptions,
                     exception);
             }
@@ -186,8 +195,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 }
                 catch (Exception exception)
                 {
-                    HandleReleaseException(
-                        preserveOriginalException,
+                    AddException(
                         ref exceptions,
                         exception);
                 }
@@ -202,8 +210,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
             catch (Exception exception)
             {
-                HandleReleaseException(
-                    preserveOriginalException,
+                AddException(
                     ref exceptions,
                     exception);
             }
@@ -238,16 +245,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
             return result;
         }
 
-        private static void HandleReleaseException(
-            bool preserveOriginalException,
+        private static void AddException(
             ref List<Exception> exceptions,
             Exception exception)
         {
-            if (preserveOriginalException)
-            {
-                return;
-            }
-
             if (exceptions == null)
             {
                 exceptions = new List<Exception>();

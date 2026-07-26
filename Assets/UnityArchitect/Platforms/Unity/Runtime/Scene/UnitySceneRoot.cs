@@ -79,12 +79,35 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
                 _initialized = true;
             }
-            catch
+            catch (Exception initializationException)
             {
-                DisposeViewRange(initializedViewCount);
-                await ReleaseServiceScopeAsync(
-                    true,
-                    CancellationToken.None);
+                List<Exception> cleanupExceptions = null;
+
+                DisposeViewRange(
+                    initializedViewCount,
+                    ref cleanupExceptions);
+
+                try
+                {
+                    await ReleaseServiceScopeAsync(
+                        CancellationToken.None);
+                }
+                catch (Exception exception)
+                {
+                    AddException(
+                        ref cleanupExceptions,
+                        exception);
+                }
+
+                if (cleanupExceptions != null)
+                {
+                    throw new AggregateException(
+                        $"Scene root '{name}' failed during initialization " +
+                        "and cleanup.",
+                        PrependException(
+                            initializationException,
+                            cleanupExceptions));
+                }
 
                 throw;
             }
@@ -123,8 +146,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 _entered = true;
                 return UniTask.CompletedTask;
             }
-            catch
+            catch (Exception enterException)
             {
+                List<Exception> rollbackExceptions = null;
+
                 for (int index = enteredViewCount - 1;
                      index >= 0;
                      index--)
@@ -133,9 +158,22 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     {
                         viewRoots[index].Exit();
                     }
-                    catch
+                    catch (Exception exception)
                     {
+                        AddException(
+                            ref rollbackExceptions,
+                            exception);
                     }
+                }
+
+                if (rollbackExceptions != null)
+                {
+                    throw new AggregateException(
+                        $"Scene root '{name}' failed while entering and " +
+                        "rolling back views.",
+                        PrependException(
+                            enterException,
+                            rollbackExceptions));
                 }
 
                 throw;
@@ -196,7 +234,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             try
             {
-                await ExitAsync(cancellationToken);
+                await ExitAsync(CancellationToken.None);
             }
             catch (Exception exception)
             {
@@ -233,8 +271,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             try
             {
                 await ReleaseServiceScopeAsync(
-                    false,
-                    cancellationToken);
+                    CancellationToken.None);
             }
             catch (Exception exception)
             {
@@ -302,7 +339,8 @@ namespace UnityArchitect.Platforms.Unity.Scene
         }
 
         private void DisposeViewRange(
-            int count)
+            int count,
+            ref List<Exception> exceptions)
         {
             for (int index = count - 1;
                  index >= 0;
@@ -321,9 +359,11 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 {
                     viewRoot.Dispose();
                 }
-                catch
+                catch (Exception exception)
                 {
-                    // Preserve the original initialization exception.
+                    AddException(
+                        ref exceptions,
+                        exception);
                 }
             }
 
@@ -331,7 +371,6 @@ namespace UnityArchitect.Platforms.Unity.Scene
         }
 
         private async UniTask ReleaseServiceScopeAsync(
-            bool preserveOriginalException,
             CancellationToken cancellationToken)
         {
             UnitySceneServiceScope scope =
@@ -339,16 +378,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             _serviceScope = null;
 
-            try
+            if (scope != null)
             {
-                if (scope != null)
-                {
-                    await scope.ShutdownAsync(
-                        cancellationToken);
-                }
-            }
-            catch when (preserveOriginalException)
-            {
+                await scope.ShutdownAsync(
+                    cancellationToken);
             }
         }
 
@@ -363,6 +396,9 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             ValidateServiceInstallers(serviceScope);
 
+            HashSet<ViewRoot> uniqueViewRoots =
+                new HashSet<ViewRoot>();
+
             for (int index = 0;
                  index < viewRoots.Length;
                  index++)
@@ -375,6 +411,13 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     throw new InvalidOperationException(
                         $"Scene root '{name}' contains a null " +
                         $"ViewRoot at index {index}.");
+                }
+
+                if (!uniqueViewRoots.Add(viewRoot))
+                {
+                    throw new InvalidOperationException(
+                        $"Scene root '{name}' contains ViewRoot " +
+                        $"'{viewRoot.name}' more than once.");
                 }
 
                 if (!viewRoot.transform.IsChildOf(transform) &&
@@ -435,6 +478,21 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
 
             exceptions.Add(exception);
+        }
+
+        private static List<Exception> PrependException(
+            Exception primaryException,
+            List<Exception> secondaryExceptions)
+        {
+            List<Exception> result =
+                new List<Exception>(
+                    secondaryExceptions.Count + 1)
+                {
+                    primaryException
+                };
+
+            result.AddRange(secondaryExceptions);
+            return result;
         }
 
         private void ThrowIfDisposed()

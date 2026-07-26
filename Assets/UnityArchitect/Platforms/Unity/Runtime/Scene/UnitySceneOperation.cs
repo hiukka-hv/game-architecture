@@ -163,9 +163,20 @@ namespace UnityArchitect.Platforms.Unity.Scene
                         "did not complete initialization.");
                 }
             }
-            catch
+            catch (Exception initializationException)
             {
-                await CleanupFailedInitializationAsync();
+                try
+                {
+                    await CleanupFailedInitializationAsync();
+                }
+                catch (Exception cleanupException)
+                {
+                    throw new AggregateException(
+                        $"Scene '{SceneId}' failed during initialization " +
+                        "and cleanup.",
+                        initializationException,
+                        cleanupException);
+                }
 
                 throw;
             }
@@ -283,7 +294,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
 
             await activationOperation.ToUniTask(
-                cancellationToken: cancellationToken);
+                cancellationToken: CancellationToken.None);
 
             _isContentActivated = true;
 
@@ -360,16 +371,14 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     return;
                 }
 
+                cancellationToken.ThrowIfCancellationRequested();
+
                 if (_sceneRoot != null)
                 {
                     try
                     {
                         await _sceneRoot.ShutdownAsync(
-                            cancellationToken);
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        throw;
+                            CancellationToken.None);
                     }
                     catch (Exception exception)
                     {
@@ -414,15 +423,8 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             try
             {
-                if (_sceneRoot.IsInitialized)
-                {
-                    await _sceneRoot.ShutdownAsync(
-                        CancellationToken.None);
-                }
-            }
-            catch
-            {
-                // Preserve the original initialization exception.
+                await _sceneRoot.ShutdownAsync(
+                    CancellationToken.None);
             }
             finally
             {

@@ -125,8 +125,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
                 return operation;
             }
-            catch
+            catch (Exception loadException)
             {
+                Exception cleanupException = null;
+
                 if (operation != null)
                 {
                     try
@@ -136,15 +138,43 @@ namespace UnityArchitect.Platforms.Unity.Scene
                                 CancellationToken.None)
                             .AsUniTask();
                     }
-                    catch
+                    catch (Exception exception)
                     {
-                        // Preserve the original load exception.
+                        cleanupException = exception;
                     }
                 }
                 else if (loadHandle.IsValid())
                 {
-                    Addressables.Release(
-                        loadHandle);
+                    try
+                    {
+                        Addressables.Release(
+                            loadHandle);
+                    }
+                    catch (Exception exception)
+                    {
+                        cleanupException = exception;
+                    }
+                }
+
+                if (cleanupException != null)
+                {
+                    if (loadException is OperationCanceledException &&
+                        cancellationToken.IsCancellationRequested)
+                    {
+                        Debug.LogException(
+                            new InvalidOperationException(
+                                $"Scene '{definition.Id}' cleanup failed " +
+                                "after load cancellation.",
+                                cleanupException));
+                    }
+                    else
+                    {
+                        throw new AggregateException(
+                            $"Scene '{definition.Id}' failed during load " +
+                            "and cleanup.",
+                            loadException,
+                            cleanupException);
+                    }
                 }
 
                 throw;

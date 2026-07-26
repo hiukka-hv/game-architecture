@@ -582,19 +582,26 @@ namespace UnityArchitect.Systems.Scene
                 return;
             }
 
+            InvalidOperationException validationException =
+                new InvalidOperationException(
+                    $"Scene loader returned operation '{operation.SceneId}' " +
+                    $"for requested scene '{requestedSceneId}'.");
+
             try
             {
                 await operation.UnloadAsync(
                     CancellationToken.None);
             }
-            catch
+            catch (Exception cleanupException)
             {
-                // Preserve the invalid loader result exception.
+                throw new AggregateException(
+                    $"Invalid scene operation '{operation.SceneId}' also " +
+                    "failed to unload.",
+                    validationException,
+                    cleanupException);
             }
 
-            throw new InvalidOperationException(
-                $"Scene loader returned operation '{operation.SceneId}' " +
-                $"for requested scene '{requestedSceneId}'.");
+            throw validationException;
         }
 
         private CancellationTokenSource CreateOperationSource(
@@ -610,24 +617,31 @@ namespace UnityArchitect.Systems.Scene
         public Task ShutdownAsync(
             CancellationToken cancellationToken = default)
         {
+            Task shutdownTask;
+
             lock (_stateLock)
             {
+                ThrowIfDisposed();
+
                 if (_shutdownTask == null)
                 {
                     _shutdownTask =
-                        ShutdownOperationsAsync(cancellationToken);
+                        ShutdownOperationsAsync();
                 }
 
-                return _shutdownTask;
+                shutdownTask = _shutdownTask;
             }
+
+            return AwaitWithCancellationAsync(
+                shutdownTask,
+                cancellationToken);
         }
 
-        private async Task ShutdownOperationsAsync(
-            CancellationToken cancellationToken)
+        private async Task ShutdownOperationsAsync()
         {
             _shutdownSource.Cancel();
 
-            await _gate.WaitAsync(cancellationToken);
+            await _gate.WaitAsync(CancellationToken.None);
 
             try
             {
@@ -663,15 +677,13 @@ namespace UnityArchitect.Systems.Scene
                      index >= 0;
                      index--)
                 {
-                    cancellationToken.ThrowIfCancellationRequested();
-
                     KeyValuePair<string, ISceneOperation> entry =
                         operations[index];
 
                     try
                     {
                         await entry.Value.UnloadAsync(
-                            cancellationToken);
+                            CancellationToken.None);
 
                         lock (_stateLock)
                         {
@@ -686,10 +698,6 @@ namespace UnityArchitect.Systems.Scene
                                 _activeSceneId = null;
                             }
                         }
-                    }
-                    catch (OperationCanceledException)
-                    {
-                        throw;
                     }
                     catch (Exception exception)
                     {
@@ -715,6 +723,43 @@ namespace UnityArchitect.Systems.Scene
             }
         }
 
+        private static async Task AwaitWithCancellationAsync(
+            Task task,
+            CancellationToken cancellationToken)
+        {
+            if (!cancellationToken.CanBeCanceled ||
+                task.IsCompleted)
+            {
+                await task;
+                return;
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            TaskCompletionSource<bool> cancellation =
+                new TaskCompletionSource<bool>(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
+
+            using (cancellationToken.Register(
+                       state =>
+                           ((TaskCompletionSource<bool>)state)
+                           .TrySetResult(true),
+                       cancellation))
+            {
+                Task completed = await Task.WhenAny(
+                    task,
+                    cancellation.Task);
+
+                if (!ReferenceEquals(completed, task))
+                {
+                    throw new OperationCanceledException(
+                        cancellationToken);
+                }
+            }
+
+            await task;
+        }
+
         private static void ValidateSceneId(
             string sceneId)
         {
@@ -738,22 +783,38 @@ namespace UnityArchitect.Systems.Scene
 
         public void Dispose()
         {
-            if (_disposed)
-            {
-                return;
-            }
-
-            _disposed = true;
-            _shutdownSource.Cancel();
-            _shutdownSource.Dispose();
-            _gate.Dispose();
-
             lock (_stateLock)
             {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                if (_shutdownTask != null &&
+                    !_shutdownTask.IsCompleted)
+                {
+                    throw new InvalidOperationException(
+                        "Scene service shutdown is still running. Await " +
+                        "ShutdownAsync before disposing the service.");
+                }
+
+                if (_operations.Count > 0 &&
+                    _shutdownTask == null)
+                {
+                    throw new InvalidOperationException(
+                        "Scene service still owns loaded scenes. Call and " +
+                        "await ShutdownAsync before disposing the service.");
+                }
+
+                _disposed = true;
                 _operations.Clear();
                 _loadOrder.Clear();
                 _activeSceneId = null;
             }
+
+            _shutdownSource.Cancel();
+            _shutdownSource.Dispose();
+            _gate.Dispose();
         }
     }
 }
