@@ -7,27 +7,27 @@ namespace UnityArchitect.GameFlow.Editor
     public sealed class GameFlowPipelineConfigEditor :
         UnityEditor.Editor
     {
-        private SerializedProperty _phases;
+        private GameFlowPipelineAuthoringView _view;
 
         private void OnEnable()
         {
-            _phases =
-                serializedObject.FindProperty("phases");
+            _view =
+                new GameFlowPipelineAuthoringView(
+                    serializedObject);
+        }
+
+        private void OnDisable()
+        {
+            _view?.Dispose();
+            _view = null;
         }
 
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
 
-            EditorGUILayout.HelpBox(
-                "Phases run from top to bottom. Steps inside a phase " +
-                "should reference standalone GameFlowStep assets. " +
-                "Create them via Assets > Create > Unity Architect > Game Flow > Steps.",
-                MessageType.Info);
-
-            EditorGUILayout.PropertyField(
-                _phases,
-                true);
+            _view.Draw(
+                (GameFlowPipelineConfig)target);
 
             serializedObject.ApplyModifiedProperties();
         }

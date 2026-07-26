@@ -32,6 +32,17 @@ Game startup orchestration belongs to `GameFlow`. New initialization work should
 be represented by a `GameFlowStep` so its ordering remains visible and editable
 in the pipeline asset.
 
+The `GameFlowPipelineConfig` inspector provides the reusable authoring workflow:
+validate the ordered timeline, review effective progress weights and shared step
+assets, create or clone standalone step assets, apply a failure-policy preset,
+and insert or reorder phases and steps with Undo. Existing step assets can be
+dropped directly onto a phase in a batch or appended through its `+` picker;
+the detailed insert controls remain available when an exact position is needed.
+Presets initialize only the failure mode and retry fields; timeout and
+step-specific configuration remain explicit decisions. Project-specific
+shortcuts may open this workflow, but the framework Editor must not depend on a
+game catalog or concrete feature.
+
 Scene preparation and presentation are separate lifecycle stages. Loading and
 preparing a scene initializes its scene scope, services, views, and presenters
 without activating presenter behavior. Making it the active scene enters its
