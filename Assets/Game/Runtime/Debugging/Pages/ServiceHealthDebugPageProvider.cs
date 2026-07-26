@@ -9,7 +9,6 @@ using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Audio;
 using UnityArchitect.Systems.Events;
 using UnityArchitect.Systems.FeatureFlags;
-using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Localization;
 using UnityArchitect.Systems.Network;
 using UnityArchitect.Systems.Pooling;
@@ -64,9 +63,8 @@ namespace Game.Debugging
                 Probe<IUnityGameObjectPoolService>("Persistent", "GameObject Pool", accessor),
                 Probe<IAudioService>("Persistent", "Audio", accessor),
 
-                Probe<ISceneService>("Presentation", "Scene Service", accessor),
-                Probe<ITransitionService>("Presentation", "Transition", accessor),
-                Probe<IInputService>("Presentation", "Input", accessor)
+                Probe<ISceneService>("Bootstrap", "Scene Service", accessor),
+                Probe<ITransitionService>("Bootstrap", "Transition", accessor)
             };
         }
 
@@ -80,8 +78,8 @@ namespace Game.Debugging
                     "Persistent",
                     () => GetCategoryStatus("Persistent"))
                 .Value(
-                    "Presentation",
-                    () => GetCategoryStatus("Presentation"))
+                    "Bootstrap",
+                    () => GetCategoryStatus("Bootstrap"))
                 .Build();
         }
 

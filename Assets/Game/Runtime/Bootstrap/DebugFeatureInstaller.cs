@@ -54,8 +54,6 @@ namespace Game.Bootstrap
                 provider => new AudioDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new ResourceDebugPageProvider(provider));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new InputDebugPageProvider(provider));
 
             if (context.IsValidation ||
                 !debugConfig.ShouldEnable())

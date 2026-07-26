@@ -16,7 +16,7 @@ MonoBehaviour:
   maxRetryCount: 2
   retryDelaySeconds: 1
   timeoutSeconds: 30
-  progressWeight: 0
+  progressWeight: 0.15
   scene: {fileID: 11400000, guid: 0b26fca420137994bab35061347169d1, type: 2}
   activateOnLoad: 1
   setAsActiveScene: 0

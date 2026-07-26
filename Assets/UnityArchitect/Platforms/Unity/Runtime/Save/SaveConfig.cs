@@ -6,7 +6,7 @@ namespace UnityArchitect.Platforms.Unity.Save
 {
     [CreateAssetMenu(
         fileName = "SaveConfig",
-        menuName = "Unity Architect/Platforms/Unity/Save/Config")]
+        menuName = "Unity Architect/Save/Save Config")]
     public sealed class SaveConfig : ScriptableObject
     {
         private const string DefaultDirectoryName = "Saves";

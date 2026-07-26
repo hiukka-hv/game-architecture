@@ -5,11 +5,15 @@ This directory is the editable layer for the current game.
 ## Structure
 
 - `Runtime/Bootstrap`: feature composition and project installers.
-- `Runtime/Flow/Steps`: concrete game-flow behavior.
+- `Runtime/Persistent`: shared scene services and their synchronizers.
+- `Runtime/Debugging/Pages`: app/device workflows exposed in Runtime Debug.
+- `Runtime/Flow`: project conditions, scopes, and ordered startup steps.
 - `Runtime/Loading`, `Splash`, `Settings`: game features.
-- `Runtime/Flow/Steps`: ordered initialization and navigation work.
 - `Editor`: project setup and validation tooling.
 - `Configs`: ScriptableObject composition and tuning data.
+- `Assets/Scenes`: Bootstrap plus Addressable game scenes. These stay outside
+  `Assets/Game` so scene content remains easy to find without mixing it with
+  code and configuration assets.
 
 Prefer adding a config asset, flow step, or feature installer here. Only change
 `Assets/UnityArchitect` when the improvement is generic enough to reuse in every
@@ -36,10 +40,12 @@ module are skipped when disabled. The boot transition stays covered until the
 Loading scene is initialized and visible, then reveals Loading before the
 remaining phases continue unchanged.
 
-The boot pipeline prepares the Loading scene before the persistent service
-scene, then enters Loading in a separate phase. With Splash enabled, Splash
+The boot pipeline prepares and enters the Loading scene before loading
+Persistent services, settings, and Menu content. With Splash enabled, Splash
 finishes its exit while the transition covers the screen; only then does the
-scene lifecycle exit Splash and enter Loading. Required scene steps use bounded
+scene lifecycle exit Splash and enter Loading. Without Splash, the same
+transition reveals Loading immediately after its scene is ready, so persistent
+service work never runs behind a blank cover. Required scene steps use bounded
 timeouts and retries. A terminal boot failure keeps the screen covered and
 shows the emergency quit overlay.
 
@@ -67,15 +73,15 @@ references. Validation is read-only and reports the asset that needs attention.
 In Editor and development builds, tap the floating `DEBUG` button to open the
 safe-area-aware Runtime Debug Hub. Its pages focus on recurring app/device
 workflows: application health and startup, time, feature flags, localization,
-scenes, settings, save, audio, resources, and input. Destructive actions
+scenes, settings, save, audio, and resources. Destructive actions
 require a second tap within three seconds. Internal module correctness probes
 belong in tests or logs instead of permanent phone UI.
 
 The reusable Input adapters are available, but this game currently has no
 project `InputActionAsset` and does not install `UnityInputModule`. Define the
 game-specific maps/actions before composing it; do not invent gameplay action
-names in infrastructure. Once installed, the Input debug page exposes every
-map plus each action's phase and enabled state.
+names in infrastructure. Register an Input debug page only after the service
+exists and there is a recurring device workflow to expose.
 
 Logging is configured by `Configs/LogConfig.asset`. The master switch disables
 all output, while each level can be filtered independently. Its custom
@@ -160,10 +166,10 @@ faded music after cancellation and releases SFX resource handles idempotently
 during concurrent playback shutdown.
 
 Loading text is driven by `IGameFlowProgress`, not by individual views. Current
-boot weights exclude Splash, service preparation, and transitions; loading the
-Menu contributes 75% and preparing its scene services/presenters contributes
-25%. Future long-running steps should report intermediate progress through
-their `GameFlowContext`.
+boot weights exclude Splash, Loading preparation, and transitions. Persistent
+services contribute 15%, settings 5%, loading Menu content 60%, and preparing
+its scene services/presenters 20%. Future long-running steps should report
+intermediate progress through their `GameFlowContext`.
 
 `LoadSceneGameFlowStep` forwards Addressables scene progress automatically.
 The Loading scene renders it as text plus a safe-area-scaled horizontal bar;
@@ -192,7 +198,7 @@ snapshot. The footer can expose lightweight FPS and allocated-memory context.
 In Editor, `Tools/Unity Architect/Architecture Dashboard` can filter modules and
 assemblies, show validation issues only, and copy a validation report.
 
-The `Health` runtime page probes Core, Persistent, and Presentation services
+The `Health` runtime page probes Core, Bootstrap, and Persistent services
 independently and reports `READY`, `MISSING`, or `ERROR`. Detailed module
 composition stays in the Editor Architecture Dashboard; scene hierarchy order
 is never treated as the module initialization order.
