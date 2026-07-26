@@ -35,11 +35,6 @@ namespace UnityArchitect.GameFlow
             ISceneService sceneService =
                 context.GetRequiredService<ISceneService>();
 
-            if (sceneService.IsLoaded(scene))
-            {
-                return;
-            }
-
             await sceneService
                 .LoadAsync(
                     scene,
