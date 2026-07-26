@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.Settings;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Core.Modules;
@@ -71,57 +72,104 @@ namespace Game.Debugging
 
         public DebugPage CreatePage()
         {
-            DebugPageBuilder builder =
-                new DebugPageBuilder(Id, DisplayName)
-                    .Header("Overall")
-                    .Value("Status", GetOverallStatus)
-                    .Value("Ready / Total", GetReadyCount);
-
-            string category = null;
-            for (int index = 0; index < _probes.Length; index++)
-            {
-                ServiceProbe probe = _probes[index];
-                if (!string.Equals(
-                        category,
-                        probe.Category,
-                        StringComparison.Ordinal))
-                {
-                    category = probe.Category;
-                    builder.Header(category);
-                }
-
-                ServiceProbe captured = probe;
-                builder.Value(captured.DisplayName, captured.GetStatus);
-            }
-
-            return builder.Build();
+            return new DebugPageBuilder(Id, DisplayName)
+                .Header("Service Resolution")
+                .Value("Overall", GetOverallStatus)
+                .Value("Core", () => GetCategoryStatus("Core"))
+                .Value(
+                    "Persistent",
+                    () => GetCategoryStatus("Persistent"))
+                .Value(
+                    "Presentation",
+                    () => GetCategoryStatus("Presentation"))
+                .Build();
         }
 
         private string GetOverallStatus()
         {
-            for (int index = 0; index < _probes.Length; index++)
-            {
-                if (!_probes[index].IsAvailable())
-                {
-                    return "DEGRADED";
-                }
-            }
-
-            return "READY";
-        }
-
-        private string GetReadyCount()
-        {
             int ready = 0;
+
             for (int index = 0; index < _probes.Length; index++)
             {
-                if (_probes[index].IsAvailable())
+                if (_probes[index].Evaluate().IsReady)
                 {
                     ready++;
                 }
             }
 
-            return $"{ready} / {_probes.Length}";
+            string state =
+                ready == _probes.Length
+                    ? "READY"
+                    : "DEGRADED";
+
+            return $"{state} · {ready}/{_probes.Length}";
+        }
+
+        private string GetCategoryStatus(
+            string category)
+        {
+            int ready = 0;
+            int total = 0;
+            List<string> failures = null;
+
+            for (int index = 0; index < _probes.Length; index++)
+            {
+                ServiceProbe probe = _probes[index];
+                if (!string.Equals(
+                        probe.Category,
+                        category,
+                        StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                total++;
+
+                ServiceProbeResult result =
+                    probe.Evaluate();
+
+                if (result.IsReady)
+                {
+                    ready++;
+                    continue;
+                }
+
+                if (failures == null)
+                {
+                    failures = new List<string>();
+                }
+
+                failures.Add(
+                    result.ErrorType == null
+                        ? probe.DisplayName
+                        : $"{probe.DisplayName} ({result.ErrorType})");
+            }
+
+            if (failures == null)
+            {
+                return $"READY · {ready}/{total}";
+            }
+
+            const int maximumVisibleFailures = 3;
+            int visibleCount =
+                Math.Min(
+                    failures.Count,
+                    maximumVisibleFailures);
+
+            string summary = failures[0];
+
+            for (int index = 1; index < visibleCount; index++)
+            {
+                summary += $", {failures[index]}";
+            }
+
+            if (failures.Count > visibleCount)
+            {
+                summary +=
+                    $", +{failures.Count - visibleCount}";
+            }
+
+            return $"DEGRADED · {ready}/{total} · {summary}";
         }
 
         private static ServiceProbe Probe<TService>(
@@ -133,13 +181,11 @@ namespace Game.Debugging
             return new ServiceProbe(
                 category,
                 displayName,
-                typeof(TService),
                 () => accessor.TryGet<TService>() != null);
         }
 
         private sealed class ServiceProbe
         {
-            private readonly Type _serviceType;
             private readonly Func<bool> _isAvailable;
 
             public string Category { get; }
@@ -148,41 +194,75 @@ namespace Game.Debugging
             public ServiceProbe(
                 string category,
                 string displayName,
-                Type serviceType,
                 Func<bool> isAvailable)
             {
-                Category = category;
-                DisplayName = displayName;
-                _serviceType = serviceType;
-                _isAvailable = isAvailable;
+                Category =
+                    RequireText(category, nameof(category));
+                DisplayName =
+                    RequireText(displayName, nameof(displayName));
+                _isAvailable = isAvailable
+                    ?? throw new ArgumentNullException(
+                        nameof(isAvailable));
             }
 
-            public bool IsAvailable()
-            {
-                try
-                {
-                    return _isAvailable();
-                }
-                catch
-                {
-                    return false;
-                }
-            }
-
-            public string GetStatus()
+            public ServiceProbeResult Evaluate()
             {
                 try
                 {
                     return _isAvailable()
-                        ? $"READY · {_serviceType.Name}"
-                        : $"MISSING · {_serviceType.Name}";
+                        ? ServiceProbeResult.Ready
+                        : ServiceProbeResult.Missing;
                 }
                 catch (Exception exception)
                 {
-                    return $"ERROR · {exception.GetType().Name}: {exception.Message}";
+                    return ServiceProbeResult.Error(
+                        exception.GetType().Name);
                 }
+            }
+
+            private static string RequireText(
+                string value,
+                string parameterName)
+            {
+                if (string.IsNullOrWhiteSpace(value))
+                {
+                    throw new ArgumentException(
+                        "Value cannot be empty.",
+                        parameterName);
+                }
+
+                return value.Trim();
+            }
+        }
+
+        private readonly struct ServiceProbeResult
+        {
+            public static readonly ServiceProbeResult Ready =
+                new ServiceProbeResult(true, null);
+
+            public static readonly ServiceProbeResult Missing =
+                new ServiceProbeResult(false, null);
+
+            public bool IsReady { get; }
+            public string ErrorType { get; }
+
+            private ServiceProbeResult(
+                bool isReady,
+                string errorType)
+            {
+                IsReady = isReady;
+                ErrorType = errorType;
+            }
+
+            public static ServiceProbeResult Error(
+                string errorType)
+            {
+                return new ServiceProbeResult(
+                    false,
+                    string.IsNullOrWhiteSpace(errorType)
+                        ? "UnknownError"
+                        : errorType.Trim());
             }
         }
     }
-
 }

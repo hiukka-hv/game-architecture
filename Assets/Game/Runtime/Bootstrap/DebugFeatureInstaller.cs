@@ -57,7 +57,8 @@ namespace Game.Bootstrap
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new InputDebugPageProvider(provider));
 
-            if (context.IsValidation)
+            if (context.IsValidation ||
+                !debugConfig.ShouldEnable())
             {
                 return;
             }

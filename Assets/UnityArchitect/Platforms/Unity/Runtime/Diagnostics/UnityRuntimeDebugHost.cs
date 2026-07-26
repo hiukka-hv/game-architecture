@@ -85,6 +85,13 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                     "Runtime debug host must be configured before initialization.");
             }
 
+            if (!_config.ShouldEnable())
+            {
+                enabled = false;
+                _initialized = true;
+                return;
+            }
+
             IReadOnlyList<IDebugPageProvider> providers =
                 serviceProvider.GetServices<IDebugPageProvider>();
 
@@ -130,8 +137,8 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
             _shutdownSource = new CancellationTokenSource();
             _open = _config.StartOpen;
+            enabled = true;
             _initialized = true;
-            enabled = _config.ShouldEnable();
         }
 
         private static DebugPage CreatePageSafely(
@@ -178,9 +185,28 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         private void OnDestroy()
         {
-            _shutdownSource?.Cancel();
-            _shutdownSource?.Dispose();
+            CancellationTokenSource shutdownSource =
+                _shutdownSource;
+
             _shutdownSource = null;
+
+            if (shutdownSource == null)
+            {
+                return;
+            }
+
+            try
+            {
+                shutdownSource.Cancel();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+            finally
+            {
+                shutdownSource.Dispose();
+            }
         }
 
         private void Update()
@@ -784,7 +810,18 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 return cached;
             }
 
-            string current = SafeValue(value.GetValue());
+            string current;
+
+            try
+            {
+                current = SafeValue(value.GetValue());
+            }
+            catch (Exception exception)
+            {
+                current =
+                    $"ERROR · {exception.GetType().Name}: {exception.Message}";
+            }
+
             _valueCache.Add(value, current);
             return current;
         }

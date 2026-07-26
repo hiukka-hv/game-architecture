@@ -31,8 +31,25 @@ namespace UnityArchitect.Core.Diagnostics
         {
             Id = RequireText(id, nameof(id));
             DisplayName = RequireText(displayName, nameof(displayName));
-            Controls = controls
-                ?? throw new ArgumentNullException(nameof(controls));
+
+            if (controls == null)
+            {
+                throw new ArgumentNullException(nameof(controls));
+            }
+
+            DebugControl[] controlSnapshot =
+                new DebugControl[controls.Count];
+
+            for (int index = 0; index < controls.Count; index++)
+            {
+                controlSnapshot[index] =
+                    controls[index]
+                    ?? throw new ArgumentException(
+                        $"Debug control at index {index} is null.",
+                        nameof(controls));
+            }
+
+            Controls = Array.AsReadOnly(controlSnapshot);
         }
 
         internal static string RequireText(
@@ -301,7 +318,7 @@ namespace UnityArchitect.Core.Diagnostics
             return new DebugPage(
                 _id,
                 _displayName,
-                _controls.ToArray());
+                _controls);
         }
     }
 }
