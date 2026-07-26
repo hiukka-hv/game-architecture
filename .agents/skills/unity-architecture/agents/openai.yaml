@@ -1,0 +1,4 @@
+interface:
+  display_name: "Unity Architecture"
+  short_description: "Query verified Unity architecture facts"
+  default_prompt: "Use $unity-architecture to inspect this project architecture before planning a feature."

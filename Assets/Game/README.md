@@ -80,6 +80,14 @@ behavior can be toggled from the Scene Catalog window or
 Open `Tools > Unity Architect > Architecture Dashboard` to inspect the assembly
 direction, validate configuration assets and build scenes, or review assembly
 references. Validation is read-only and reports the asset that needs attention.
+Use `Export Manifest` on the Validation tab to write the same analyzed assembly,
+module, dependency, Scene Catalog, scene-composition, GameFlow, and validation
+facts to
+`Library/UnityArchitect/Architecture/manifest.json`. The generated manifest is
+local cache data and must not be committed. The same export is available from
+`Tools > Unity Architect > Architecture > Export Manifest` and through
+`Game.Editor.ArchitectureManifestExporter.ExportForAutomation` for deterministic
+local tooling.
 
 In Editor and development builds, tap the floating `DEBUG` button to open the
 safe-area-aware Runtime Debug Hub. Its pages focus on recurring app/device
@@ -207,7 +215,8 @@ On device, the hub supports search by control name or live value, compact
 portrait layout, explicit refresh, and copying the selected page as a text
 snapshot. The footer can expose lightweight FPS and allocated-memory context.
 In Editor, `Tools/Unity Architect/Architecture Dashboard` can filter modules and
-assemblies, show validation issues only, and copy a validation report.
+assemblies, show validation issues only, copy a validation report, and export a
+machine-readable architecture manifest for local tooling.
 
 The `Health` runtime page probes Core, Bootstrap, and Persistent services
 independently and reports `READY`, `MISSING`, or `ERROR`. Detailed module
