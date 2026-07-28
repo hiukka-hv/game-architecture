@@ -39,6 +39,7 @@ MonoBehaviour:
     steps:
     - {fileID: 11400000, guid: 0cc8ce3022a33f34a834ecc20ee54ad9, type: 2}
     - {fileID: 11400000, guid: a03f9fa67f096f44095586e72c4be620, type: 2}
+    - {fileID: 11400000, guid: 587b1650f541441fd0d360754d260cbf, type: 2}
     - {fileID: 11400000, guid: 4be0af19ba88d8143a91821d23b14144, type: 2}
     - {fileID: 11400000, guid: 7b30c225a8414c35b6f94573ec2c9ec1, type: 2}
   - name: Enter Menu

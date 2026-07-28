@@ -43,6 +43,8 @@ Current dependency graph:
 
 `SaveServiceInstaller -> SettingsServiceInstaller -> LocalizationServiceInstaller`
 
+`SaveServiceInstaller + FeatureFlagsServiceInstaller -> RemoteConfigServiceInstaller`
+
 Settings registers its schema migrations during scene lifetime initialization,
 before `LoadSettingsStep` runs. Add exactly one migration for each adjacent
 schema version; never skip versions or silently downgrade a newer save.
@@ -51,3 +53,9 @@ schema version; never skip versions or silently downgrade a newer save.
 settings changes, debounces writable saves, and flushes before the scene scope
 is disposed. A newer or unmigratable settings save is read-only for the entire
 session so an older client cannot overwrite it.
+
+Remote Config loads its cache through Save, keeps local defaults valid when no
+provider is assigned, and synchronizes only the `feature_flags.` Boolean subset
+into Feature Flags. Fetch ordering, retry, timeout, and continue behavior remain
+explicit in `RefreshRemoteConfigStep`; the installer does not start network
+work while the Persistent scene is being composed.

@@ -6,6 +6,8 @@ This directory is the editable layer for the current game.
 
 - `Runtime/Bootstrap`: feature composition and project installers.
 - `Runtime/Persistent`: shared scene services and their synchronizers.
+- `Runtime/RemoteConfig`: project defaults and app-level consumers of the
+  provider-neutral Remote Config contract.
 - `Runtime/Debugging/Pages`: app/device workflows exposed in Runtime Debug.
 - `Runtime/Flow`: project conditions, scopes, and ordered startup steps.
 - `Runtime/Loading`, `Splash`, `Settings`: game features.
@@ -41,7 +43,7 @@ Loading scene is initialized and visible, then reveals Loading before the
 remaining phases continue unchanged.
 
 The boot pipeline prepares and enters the Loading scene before loading
-Persistent services, settings, and Menu content. With Splash enabled, Splash
+Persistent services, settings, Remote Config, and Menu content. With Splash enabled, Splash
 finishes its exit while the transition covers the screen; only then does the
 scene lifecycle exit Splash and enter Loading. Without Splash, the same
 transition reveals Loading immediately after its scene is ready, so persistent
@@ -136,11 +138,29 @@ the fixed priority `Override -> Remote -> Default`. Remote snapshots are
 validated completely before the registry changes, so a malformed batch cannot
 leave partially updated state.
 
+Remote Config local defaults are configured in
+`Configs/RemoteConfigDefaults.asset` and installed by
+`Persistent/RemoteConfigServiceInstaller`. The reusable Systems service owns
+immutable typed snapshots and uses the fallback order
+`Remote -> Cache -> Local Defaults`. Cache data is stored through `ISaveService`;
+a corrupt or unavailable cache leaves local defaults active. A provider failure
+is retried once by `RefreshRemoteConfigStep` with a five-second timeout, then
+GameFlow continues with the committed fallback snapshot.
+
+Provider SDKs implement `RemoteConfigSourceAsset` in the Unity platform layer
+and are assigned to the Persistent installer. With no provider assigned,
+startup still loads cache/defaults without contacting the network. Boolean
+values whose keys begin with `feature_flags.` are applied to
+`IFeatureFlagService` after the complete snapshot has been validated. Other
+typed keys remain provider-neutral for future app consumers.
+
 Bootstrap contains only services required to construct the application and load
-the first flow scenes. Save, Settings, feature flags, scheduler, network
+the first flow scenes. Save, Settings, feature flags, Remote Config, scheduler, network
 status/retry, localization, Addressable GameObject pooling, and audio live in
 the Persistent shared scene scope. `LoadSettingsStep` runs after
 `LoadPersistentServicesStep`, so it resolves Save and Settings from that scope.
+`RefreshRemoteConfigStep` then resolves the Persistent Remote Config service
+before Menu loading begins.
 Settings reads through `IVersionedSaveService`: existing raw JSON is schema
 zero and migrates to schema one in memory. Corrupt, unsupported-newer, or
 unmigratable settings fall back safely without overwriting a newer save.
@@ -185,10 +205,12 @@ faded music after cancellation and releases SFX resource handles idempotently
 during concurrent playback shutdown.
 
 Loading text is driven by `IGameFlowProgress`, not by individual views. Current
-boot weights exclude Splash, Loading preparation, and transitions. Persistent
-services contribute 15%, settings 5%, loading Menu content 60%, and preparing
-its scene services/presenters 20%. Future long-running steps should report
-intermediate progress through their `GameFlowContext`.
+boot weights exclude Splash, Loading preparation, and transitions. Loading
+Work uses relative weights `0.15` for Persistent services, `0.05` for settings,
+`0.10` for Remote Config, `0.60` for Menu content, and `0.20` for preparing its
+scene services/presenters. GameFlow normalizes the total automatically. Future
+long-running steps should report intermediate progress through their
+`GameFlowContext`.
 
 `LoadSceneGameFlowStep` forwards Addressables scene progress automatically.
 The Loading scene renders it as text plus a safe-area-scaled horizontal bar;
