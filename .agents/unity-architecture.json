@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "assemblyLayers": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems",
+    "UnityArchitect.Platforms.Unity",
+    "UnityArchitect.GameFlow",
+    "UnityArchitect.Game"
+  ],
+  "manifestExporterSource": "Assets/Game/Editor/Architecture/ArchitectureManifestExporter.cs",
+  "manifestExporterMethod": "Game.Editor.ArchitectureManifestExporter.ExportForAutomation"
+}

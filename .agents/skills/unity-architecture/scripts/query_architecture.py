@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Query a Unity Architect manifest without loading the whole file into context."""
+"""Query a Unity Architect manifest or build a bounded feature context pack."""
 
 from __future__ import annotations
 
@@ -8,6 +8,21 @@ import json
 import sys
 from pathlib import Path
 from typing import Any, Iterable, Optional, Tuple
+
+sys.dont_write_bytecode = True
+
+from architecture_context import build_feature_context
+from architecture_design import build_design_proposal
+from architecture_doctor import architecture_doctor
+from architecture_evaluation import (
+    evaluate_architecture_scenarios,
+    load_evaluation_scenarios,
+)
+from architecture_plan import build_feature_plan
+from architecture_profile import load_architecture_profile
+from architecture_proposal import load_proposal, validate_mutation_proposal
+from architecture_review import build_source_review
+from architecture_scaffold import build_proposal_scaffold
 
 
 ARCHITECTURE_EXTENSIONS = {
@@ -31,11 +46,11 @@ def find_project_root(start: Path) -> Path:
     )
 
 
-def load_manifest(
+def resolve_manifest_path(
     project_root: Path,
     manifest_arg: Optional[str],
-) -> Tuple[Path, dict]:
-    manifest_path = (
+) -> Path:
+    return (
         Path(manifest_arg).resolve()
         if manifest_arg
         else project_root
@@ -43,6 +58,16 @@ def load_manifest(
         / "UnityArchitect"
         / "Architecture"
         / "manifest.json"
+    )
+
+
+def load_manifest(
+    project_root: Path,
+    manifest_arg: Optional[str],
+) -> Tuple[Path, dict]:
+    manifest_path = resolve_manifest_path(
+        project_root,
+        manifest_arg,
     )
     if not manifest_path.is_file():
         raise RuntimeError(
@@ -255,15 +280,31 @@ def command_search(manifest: dict, query: str, maximum: int) -> list[dict]:
     return hits
 
 
+def command_context(
+    manifest: dict,
+    request: str,
+    maximum: int,
+) -> dict:
+    return build_feature_context(manifest, request, maximum)
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        description="Query a generated Unity Architect manifest."
+        description="Query a Unity Architect manifest or build feature context."
     )
     parser.add_argument("--project-root")
     parser.add_argument("--manifest")
+    parser.add_argument("--profile")
     parser.add_argument("--max-results", type=int, default=20)
 
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("doctor")
+    evaluate = commands.add_parser("evaluate")
+    evaluate.add_argument(
+        "--allow-stale",
+        action="store_true",
+        help="Run project scenarios while retaining stale evidence flags.",
+    )
     commands.add_parser("summary")
 
     flow = commands.add_parser("flow")
@@ -288,6 +329,24 @@ def build_parser() -> argparse.ArgumentParser:
     search = commands.add_parser("search")
     search.add_argument("query")
 
+    context = commands.add_parser("context")
+    context.add_argument("request")
+
+    plan = commands.add_parser("plan")
+    plan.add_argument("request")
+
+    review = commands.add_parser("review")
+    review.add_argument("request")
+
+    scaffold = commands.add_parser("scaffold-proposal")
+    scaffold.add_argument("request")
+
+    design = commands.add_parser("design-proposal")
+    design.add_argument("request")
+
+    proposal = commands.add_parser("validate-proposal")
+    proposal.add_argument("proposal")
+
     return parser
 
 
@@ -304,11 +363,75 @@ def main() -> int:
             if args.project_root
             else find_project_root(Path.cwd().resolve())
         )
-        manifest_path, manifest = load_manifest(project_root, args.manifest)
+        profile = load_architecture_profile(project_root, args.profile)
+        if args.command == "doctor":
+            manifest_path = resolve_manifest_path(
+                project_root,
+                args.manifest,
+            )
+            manifest = None
+            stale_inputs = []
+            if manifest_path.is_file():
+                with manifest_path.open(
+                    "r",
+                    encoding="utf-8",
+                ) as stream:
+                    manifest = json.load(stream)
+                stale_inputs = find_stale_inputs(
+                    project_root,
+                    manifest_path,
+                )
+            result = architecture_doctor(
+                project_root,
+                manifest_path,
+                manifest,
+                profile,
+                stale_inputs,
+            )
+            envelope = {
+                "manifest": manifest_path.as_posix(),
+                "schemaVersion": (
+                    manifest.get("schemaVersion")
+                    if manifest
+                    else None
+                ),
+                "stale": bool(stale_inputs),
+                "newerInputs": stale_inputs,
+                "architectureProfile": profile,
+                "result": result,
+            }
+            json.dump(
+                envelope,
+                sys.stdout,
+                ensure_ascii=False,
+                indent=2,
+            )
+            sys.stdout.write("\n")
+            if stale_inputs:
+                return 3
+            return 0 if result.get("ready") else 2
+
+        manifest_path, manifest = load_manifest(
+            project_root,
+            args.manifest,
+        )
         stale_inputs = find_stale_inputs(project_root, manifest_path)
 
         if args.command == "summary":
             result = command_summary(manifest, args.max_results)
+        elif args.command == "evaluate":
+            scenario_path = (
+                Path(__file__).resolve().parent.parent
+                / "tests"
+                / "evals"
+                / "project_scenarios.json"
+            )
+            result = evaluate_architecture_scenarios(
+                project_root,
+                manifest,
+                load_evaluation_scenarios(scenario_path),
+                args.max_results,
+            )
         elif args.command == "flow":
             result = command_flow(manifest, args.query, args.max_results)
         elif args.command == "scene":
@@ -323,19 +446,72 @@ def main() -> int:
                 args.all,
                 args.max_results,
             )
-        else:
+        elif args.command == "search":
             result = command_search(manifest, args.query, args.max_results)
+        elif args.command == "context":
+            result = command_context(
+                manifest,
+                args.request,
+                args.max_results,
+            )
+        elif args.command == "plan":
+            result = build_feature_plan(
+                manifest,
+                args.request,
+                args.max_results,
+            )
+        elif args.command == "review":
+            result = build_source_review(
+                project_root,
+                manifest,
+                args.request,
+                args.max_results,
+            )
+        elif args.command == "scaffold-proposal":
+            result = build_proposal_scaffold(
+                project_root,
+                manifest,
+                args.request,
+                args.max_results,
+            )
+        elif args.command == "design-proposal":
+            result = build_design_proposal(
+                project_root,
+                manifest,
+                args.request,
+                args.max_results,
+                profile["assemblyLayers"],
+            )
+        else:
+            proposal = load_proposal(
+                project_root,
+                args.proposal,
+                sys.stdin,
+            )
+            result = validate_mutation_proposal(
+                project_root,
+                manifest,
+                proposal,
+                profile["assemblyLayers"],
+            )
 
         envelope = {
             "manifest": manifest_path.as_posix(),
             "schemaVersion": manifest.get("schemaVersion"),
             "stale": bool(stale_inputs),
             "newerInputs": stale_inputs,
+            "architectureProfile": profile,
             "result": result,
         }
         json.dump(envelope, sys.stdout, ensure_ascii=False, indent=2)
         sys.stdout.write("\n")
-        return 3 if stale_inputs else 0
+        if args.command == "validate-proposal" and not result.get("valid"):
+            return 4
+        if args.command == "evaluate" and not result.get("passed"):
+            return 6
+        if stale_inputs and not getattr(args, "allow_stale", False):
+            return 3
+        return 0
     except (OSError, RuntimeError, ValueError, json.JSONDecodeError) as error:
         print(f"architecture-query: {error}", file=sys.stderr)
         return 2

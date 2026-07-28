@@ -83,13 +83,37 @@ Open `Tools > Unity Architect > Architecture Dashboard` to inspect the assembly
 direction, validate configuration assets and build scenes, or review assembly
 references. Validation is read-only and reports the asset that needs attention.
 Use `Export Manifest` on the Validation tab to write the same analyzed assembly,
-module, dependency, Scene Catalog, scene-composition, GameFlow, and validation
-facts to
+module, dependency, Scene Catalog, scene-composition, GameFlow, type-to-source,
+and validation facts to
 `Library/UnityArchitect/Architecture/manifest.json`. The generated manifest is
 local cache data and must not be committed. The same export is available from
 `Tools > Unity Architect > Architecture > Export Manifest` and through
 `Game.Editor.ArchitectureManifestExporter.ExportForAutomation` for deterministic
-local tooling.
+local tooling. A schema upgrade refreshes the manifest once after the next
+Editor domain reload; normal asset changes require an explicit export.
+
+Repository agents should query this cache through
+`.agents/skills/unity-architecture/scripts/query_architecture.py`, starting with
+`summary`. For feature planning, run `plan "<feature request>"` to obtain an
+evidence-gated draft containing candidate ownership/layers, files to inspect,
+risks, validation work, and mandatory decision gates. The draft never
+authorizes mutations or invents an exact edit list before source review and
+user approval. After accepting that scope, run `review "<feature request>"` to
+collect bounded, line-numbered, redacted source evidence with content hashes and
+reconcile concepts that the manifest could not see. Review packets remain
+read-only and keep their mutation proposal empty. Use
+`design-proposal "<feature request>"` for a deterministic Editor-focused
+operation design with exact paths, content requirements, paired Unity meta
+operations, and affected assemblies inferred from those operations. It does not
+generate code or authorize mutation. After source interpretation, validate the
+exact JSON operation list with `validate-proposal -` through stdin or a
+project-relative file under `.agents/proposals`. Passing validation only means
+the proposal is ready to present for approval; it never authorizes or applies
+changes. Use `context "<feature request>"` when only verified facts and
+navigation paths are needed, then use the smallest relevant `flow`, `scene`,
+`module`, `type`, `validation`, or `search` query. A result with `"stale": true`
+is navigation help only and must be refreshed before it is treated as current
+architecture evidence.
 
 In Editor and development builds, tap the floating `DEBUG` button to open the
 safe-area-aware Runtime Debug Hub. Its pages focus on recurring app/device
