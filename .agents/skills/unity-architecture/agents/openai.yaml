@@ -1,4 +1,4 @@
 interface:
-  display_name: "Unity Architecture"
-  short_description: "Plan and validate safe Unity feature changes"
-  default_prompt: "Use $unity-architecture to classify feature intent, review bounded source evidence, and design or validate a non-authorizing Unity mutation proposal."
+  display_name: "Unity Architecture Agent"
+  short_description: "Plan, run, and validate safe Unity changes"
+  default_prompt: "Use $unity-architecture to plan, run, validate, and safely apply an approved Unity feature change."

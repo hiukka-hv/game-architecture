@@ -61,7 +61,7 @@ targeted source review followed by an explicit user-approved change list.
 
 ## Validation evidence
 
-The deterministic suite contains 31 passing tests. Four project-owned scenarios
+The deterministic suite contains 34 passing tests. Four project-owned scenarios
 for Scene Catalog authoring, Cloud Save startup, Save Runtime Debug, and Remote
 Config Editor authoring pass. The live Remote Config Editor forward-test
 selected the runtime owner plus three existing Editor conventions, excluded

@@ -16,6 +16,19 @@ SCRIPTS = SKILL_ROOT / "scripts"
 QUERY = SCRIPTS / "query_architecture.py"
 sys.path.insert(0, str(SCRIPTS))
 
+import architecture_compile  # noqa: E402
+from architecture_application import (  # noqa: E402
+    build_application_receipt,
+    build_application_report,
+    load_application_receipt,
+    save_application_receipt,
+    validate_application_receipt,
+)
+from architecture_compile import (  # noqa: E402
+    inspect_project_readiness,
+    verify_agent_compilation,
+    wait_for_project_readiness,
+)
 from architecture_context import (  # noqa: E402
     build_feature_context,
     classify_intent,
@@ -25,6 +38,11 @@ from architecture_context import (  # noqa: E402
 )
 from architecture_evaluation import (  # noqa: E402
     evaluate_architecture_scenarios,
+)
+from architecture_manifest_refresh import (  # noqa: E402
+    REFRESH_REQUEST_RELATIVE_PATH,
+    request_manifest_refresh,
+    write_refresh_request,
 )
 from architecture_plan import build_feature_plan  # noqa: E402
 from architecture_profile import (  # noqa: E402
@@ -231,9 +249,197 @@ class ProjectFixture:
         )
 
 
+def configure_remote_editor_feature(project: ProjectFixture) -> str:
+    editor_assembly = "UnityArchitect.Game.Editor"
+    project.manifest["assemblies"].append(
+        {
+            "name": editor_assembly,
+            "editorOnly": True,
+            "references": ["UnityArchitect.Game"],
+        }
+    )
+    project.manifest["typeIndex"].extend(
+        [
+            {
+                "fullName": "Fixture.RemoteConfigDefaults",
+                "assembly": "UnityArchitect.Game",
+                "sourcePath": (
+                    "Assets/Game/Runtime/RemoteConfig/"
+                    "RemoteConfigDefaults.cs"
+                ),
+                "baseType": "ScriptableObject",
+                "interfaces": [],
+                "categories": ["ScriptableObject"],
+            },
+            {
+                "fullName": "Fixture.FeatureFlagConfigEditor",
+                "assembly": editor_assembly,
+                "sourcePath": (
+                    "Assets/Game/Editor/FeatureFlagConfigEditor.cs"
+                ),
+                "baseType": "UnityEditor.Editor",
+                "interfaces": [],
+                "categories": ["ScriptableObject"],
+            },
+        ]
+    )
+    runtime_directory = (
+        project.root / "Assets/Game/Runtime/RemoteConfig"
+    )
+    runtime_directory.mkdir(parents=True)
+    (runtime_directory / "RemoteConfigDefaults.cs").write_text(
+        "namespace Fixture { public sealed class "
+        "RemoteConfigDefaults { public void Validate() { } } }\n",
+        encoding="utf-8",
+    )
+    editor_directory = project.root / "Assets/Game/Editor"
+    (editor_directory / "FeatureFlagConfigEditor.cs").write_text(
+        "namespace Fixture { public sealed class "
+        "FeatureFlagConfigEditor { } }\n",
+        encoding="utf-8",
+    )
+    (editor_directory / "UnityArchitect.Game.Editor.asmdef").write_text(
+        json.dumps({"name": editor_assembly}),
+        encoding="utf-8",
+    )
+    project.manifest_path.write_text(
+        json.dumps(project.manifest),
+        encoding="utf-8",
+    )
+    return (
+        "Add an Editor authoring workflow for RemoteConfigDefaults "
+        "with duplicate key validation and no Runtime Debug page"
+    )
+
+
+def configure_startup_window_feature(project: ProjectFixture) -> str:
+    editor_assembly = "UnityArchitect.Game.Editor"
+    project.manifest["assemblies"].append(
+        {
+            "name": editor_assembly,
+            "editorOnly": True,
+            "references": ["UnityArchitect.Game"],
+        }
+    )
+    project.manifest["typeIndex"].extend(
+        [
+            {
+                "fullName": "Fixture.SplashConfig",
+                "assembly": "UnityArchitect.Game",
+                "sourcePath": "Assets/Game/Runtime/Splash/SplashConfig.cs",
+                "baseType": "ScriptableObject",
+                "interfaces": [],
+                "categories": ["ScriptableObject"],
+            },
+            {
+                "fullName": "Fixture.LoadingConfig",
+                "assembly": "UnityArchitect.Game",
+                "sourcePath": (
+                    "Assets/Game/Runtime/Loading/LoadingConfig.cs"
+                ),
+                "baseType": "ScriptableObject",
+                "interfaces": [],
+                "categories": ["ScriptableObject"],
+            },
+            {
+                "fullName": "Fixture.SettingsManagerWindow",
+                "assembly": editor_assembly,
+                "sourcePath": (
+                    "Assets/Game/Editor/SettingsManagerWindow.cs"
+                ),
+                "baseType": "UnityEditor.EditorWindow",
+                "interfaces": [],
+                "categories": [],
+            },
+        ]
+    )
+    for directory, type_name in (
+        ("Splash", "SplashConfig"),
+        ("Loading", "LoadingConfig"),
+    ):
+        path = project.root / f"Assets/Game/Runtime/{directory}"
+        path.mkdir(parents=True)
+        (path / f"{type_name}.cs").write_text(
+            "namespace Fixture { public sealed class "
+            f"{type_name} {{ public void Validate() {{ }} }} }}\n",
+            encoding="utf-8",
+        )
+    editor_directory = project.root / "Assets/Game/Editor"
+    (editor_directory / "SettingsManagerWindow.cs").write_text(
+        "namespace Fixture { public sealed class "
+        "SettingsManagerWindow { } }\n",
+        encoding="utf-8",
+    )
+    (editor_directory / "UnityArchitect.Game.Editor.asmdef").write_text(
+        json.dumps({"name": editor_assembly}),
+        encoding="utf-8",
+    )
+    project.manifest_path.write_text(
+        json.dumps(project.manifest),
+        encoding="utf-8",
+    )
+    return (
+        "Add a focused Startup Settings Editor window that edits "
+        "SplashConfig and LoadingConfig together, validates both assets, "
+        "shows total minimum startup hold, and adds no Runtime Debug page"
+    )
+
+
 class ContextTests(unittest.TestCase):
     def test_short_stop_words_do_not_pollute_matches(self) -> None:
         self.assertEqual(feature_terms("add or audio"), ["audio"])
+
+    def test_vietnamese_menu_button_routes_to_runtime_navigation(self) -> None:
+        manifest = manifest_fixture()
+        manifest["typeIndex"].extend(
+            [
+                {
+                    "fullName": "Fixture.MenuPresenter",
+                    "assembly": "UnityArchitect.Game",
+                    "sourcePath": "Assets/Game/Runtime/Menu/MenuPresenter.cs",
+                    "baseType": "",
+                    "interfaces": [],
+                    "categories": [],
+                },
+                {
+                    "fullName": "Fixture.ITransitionService",
+                    "assembly": "UnityArchitect.Platforms.Unity",
+                    "sourcePath": (
+                        "Assets/UnityArchitect/Platforms/Unity/Runtime/"
+                        "Transition/ITransitionService.cs"
+                    ),
+                    "baseType": "",
+                    "interfaces": [],
+                    "categories": [],
+                },
+            ]
+        )
+
+        result = build_feature_context(
+            manifest,
+            "tạo button start game ở menu scene, nó sẽ vào gameplay scene",
+            8,
+        )
+
+        self.assertEqual(
+            result["searchTerms"],
+            ["button", "start", "game", "menu", "scene", "gameplay"],
+        )
+        self.assertTrue(result["intent"]["uiInteractionRequested"])
+        self.assertTrue(result["intent"]["sceneNavigationRequested"])
+        self.assertFalse(result["intent"]["startupFlowRequested"])
+        self.assertEqual(result["unmatchedTerms"], ["gameplay"])
+        self.assertEqual(
+            result["requestedCapabilities"],
+            ["UI interaction", "Scene navigation"],
+        )
+        areas = {
+            entry["area"]
+            for entry in result["candidateContext"]["areas"]
+        }
+        self.assertIn("UI interaction", areas)
+        self.assertIn("Scene navigation", areas)
+        self.assertNotIn("GameFlow", areas)
 
     def test_local_does_not_match_localization_identifier(self) -> None:
         normalized = normalize_text("LocalizationDebugPageProvider")
@@ -243,6 +449,46 @@ class ContextTests(unittest.TestCase):
             "localization debug page provider",
         )
         self.assertEqual(match_term("local", normalized), 0)
+
+    def test_editor_window_is_focused_despite_startup_terms(self) -> None:
+        intent = classify_intent(
+            "Add a Startup Settings Editor window for loading"
+        )
+
+        self.assertTrue(intent["editorFocused"])
+        self.assertEqual(intent["editorSurface"], "window")
+
+    def test_explicit_config_types_outrank_settings_window(self) -> None:
+        project = ProjectFixture()
+        try:
+            request = configure_startup_window_feature(project)
+            result = build_feature_context(
+                project.manifest,
+                request,
+                8,
+            )
+        finally:
+            project.close()
+
+        selected = [
+            entry["fullName"]
+            for entry in result["verifiedFacts"]["types"]
+        ]
+        read_first = [
+            entry["path"]
+            for entry in result["candidateContext"]["readFirst"]
+        ]
+        self.assertEqual(
+            selected[:2],
+            ["Fixture.SplashConfig", "Fixture.LoadingConfig"],
+        )
+        self.assertEqual(
+            read_first[:2],
+            [
+                "Assets/Game/Runtime/Splash/SplashConfig.cs",
+                "Assets/Game/Runtime/Loading/LoadingConfig.cs",
+            ],
+        )
 
     def test_context_returns_bounded_verified_relationships(self) -> None:
         result = build_feature_context(
@@ -884,71 +1130,10 @@ class CliTests(unittest.TestCase):
     def test_design_proposal_routes_editor_only_operation(self) -> None:
         project = ProjectFixture()
         try:
-            editor_assembly = "UnityArchitect.Game.Editor"
-            project.manifest["assemblies"].append(
-                {
-                    "name": editor_assembly,
-                    "editorOnly": True,
-                    "references": ["UnityArchitect.Game"],
-                }
-            )
-            project.manifest["typeIndex"].extend(
-                [
-                    {
-                        "fullName": "Fixture.RemoteConfigDefaults",
-                        "assembly": "UnityArchitect.Game",
-                        "sourcePath": (
-                            "Assets/Game/Runtime/RemoteConfig/"
-                            "RemoteConfigDefaults.cs"
-                        ),
-                        "baseType": "ScriptableObject",
-                        "interfaces": [],
-                        "categories": ["ScriptableObject"],
-                    },
-                    {
-                        "fullName": "Fixture.FeatureFlagConfigEditor",
-                        "assembly": editor_assembly,
-                        "sourcePath": (
-                            "Assets/Game/Editor/"
-                            "FeatureFlagConfigEditor.cs"
-                        ),
-                        "baseType": "UnityEditor.Editor",
-                        "interfaces": [],
-                        "categories": ["ScriptableObject"],
-                    },
-                ]
-            )
-            runtime_directory = (
-                project.root / "Assets/Game/Runtime/RemoteConfig"
-            )
-            runtime_directory.mkdir(parents=True)
-            (runtime_directory / "RemoteConfigDefaults.cs").write_text(
-                "namespace Fixture { public sealed class "
-                "RemoteConfigDefaults { public void Validate() { } } }\n",
-                encoding="utf-8",
-            )
-            editor_directory = project.root / "Assets/Game/Editor"
-            (editor_directory / "FeatureFlagConfigEditor.cs").write_text(
-                "namespace Fixture { public sealed class "
-                "FeatureFlagConfigEditor { } }\n",
-                encoding="utf-8",
-            )
-            (editor_directory / "UnityArchitect.Game.Editor.asmdef").write_text(
-                json.dumps({"name": editor_assembly}),
-                encoding="utf-8",
-            )
-            project.manifest_path.write_text(
-                json.dumps(project.manifest),
-                encoding="utf-8",
-            )
-
+            request = configure_remote_editor_feature(project)
             completed = project.run_query(
                 "design-proposal",
-                (
-                    "Add an Editor authoring workflow for "
-                    "RemoteConfigDefaults with duplicate key validation "
-                    "and no Runtime Debug page"
-                ),
+                request,
             )
         finally:
             project.close()
@@ -973,6 +1158,795 @@ class CliTests(unittest.TestCase):
                 "Assets/Game/Editor/RemoteConfigDefaultsEditor.cs.meta",
             ],
         )
+
+    def test_design_proposal_routes_multi_owner_editor_window(
+        self,
+    ) -> None:
+        project = ProjectFixture()
+        try:
+            request = configure_startup_window_feature(project)
+            completed = project.run_query(
+                "design-proposal",
+                request,
+            )
+        finally:
+            project.close()
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)["result"]
+        proposal = result["proposal"]
+        self.assertTrue(result["designReady"], result)
+        self.assertEqual(result["intent"]["editorSurface"], "window")
+        self.assertTrue(result["proposalValidation"]["valid"])
+        self.assertEqual(
+            proposal["affectedAssemblies"],
+            ["UnityArchitect.Game.Editor"],
+        )
+        self.assertEqual(
+            [
+                operation["path"]
+                for operation in proposal["operations"]
+            ],
+            [
+                "Assets/Game/Editor/StartupSettingsWindow.cs",
+                "Assets/Game/Editor/StartupSettingsWindow.cs.meta",
+            ],
+        )
+        based_paths = {
+            entry["path"] for entry in proposal["basedOn"]
+        }
+        self.assertIn(
+            "Assets/Game/Runtime/Splash/SplashConfig.cs",
+            based_paths,
+        )
+        self.assertIn(
+            "Assets/Game/Runtime/Loading/LoadingConfig.cs",
+            based_paths,
+        )
+        self.assertLessEqual(len(proposal["basedOn"]), 4)
+        self.assertNotIn(
+            "Assets/Game/Runtime/Flow/Steps/LoadSettingsGameFlowStep.cs",
+            based_paths,
+        )
+
+    def test_prepare_run_contains_bounded_source_and_prompt(self) -> None:
+        project = ProjectFixture()
+        try:
+            request = configure_remote_editor_feature(project)
+            completed = project.run_query("prepare-run", request)
+        finally:
+            project.close()
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)["result"]
+        self.assertFalse(result["mutationAuthorized"])
+        self.assertLessEqual(len(result["sourceFiles"]), 4)
+        self.assertTrue(result["sourceFiles"])
+        self.assertIn(
+            "Assets/Game/Editor/RemoteConfigDefaultsEditor.cs",
+            result["prompt"],
+        )
+
+    def test_prepare_run_accepts_validated_project_proposal(self) -> None:
+        project = ProjectFixture()
+        try:
+            request = configure_remote_editor_feature(project)
+            designed = project.run_query("design-proposal", request)
+            proposal = json.loads(designed.stdout)["result"]["proposal"]
+            proposal_directory = project.root / ".agents/proposals"
+            proposal_directory.mkdir(parents=True)
+            proposal_path = proposal_directory / "custom.json"
+            proposal_path.write_text(
+                json.dumps(proposal),
+                encoding="utf-8",
+            )
+
+            completed = project.run_query(
+                "prepare-run",
+                request,
+                "--proposal",
+                ".agents/proposals/custom.json",
+            )
+        finally:
+            project.close()
+
+        self.assertEqual(completed.returncode, 0, completed.stderr)
+        result = json.loads(completed.stdout)["result"]
+        self.assertEqual(result["proposal"], proposal)
+        self.assertTrue(result["sourceFiles"])
+        self.assertFalse(result["mutationAuthorized"])
+
+    def test_prepare_run_rejects_stale_or_mismatched_proposal(self) -> None:
+        project = ProjectFixture()
+        try:
+            request = configure_remote_editor_feature(project)
+            designed = project.run_query("design-proposal", request)
+            proposal = json.loads(designed.stdout)["result"]["proposal"]
+            proposal_directory = project.root / ".agents/proposals"
+            proposal_directory.mkdir(parents=True)
+            proposal_path = proposal_directory / "custom.json"
+
+            proposal_path.write_text(
+                json.dumps(proposal),
+                encoding="utf-8",
+            )
+            mismatched = project.run_query(
+                "prepare-run",
+                request + " changed",
+                "--proposal",
+                ".agents/proposals/custom.json",
+            )
+
+            proposal["basedOn"][0]["sha256"] = "0" * 64
+            proposal_path.write_text(
+                json.dumps(proposal),
+                encoding="utf-8",
+            )
+            stale = project.run_query(
+                "prepare-run",
+                request,
+                "--proposal",
+                ".agents/proposals/custom.json",
+            )
+        finally:
+            project.close()
+
+        self.assertEqual(mismatched.returncode, 2)
+        self.assertIn(
+            "request does not match",
+            mismatched.stderr,
+        )
+        self.assertEqual(stale.returncode, 2)
+        self.assertIn("no longer valid", stale.stderr)
+
+    def test_runner_validates_and_applies_exact_mock_response(self) -> None:
+        project = ProjectFixture()
+        try:
+            request = configure_remote_editor_feature(project)
+            designed = project.run_query("design-proposal", request)
+            proposal = json.loads(designed.stdout)["result"]["proposal"]
+            proposal_directory = project.root / ".agents/proposals"
+            proposal_directory.mkdir(parents=True)
+            proposal_path = proposal_directory / "approved.json"
+            proposal_path.write_text(
+                json.dumps(proposal),
+                encoding="utf-8",
+            )
+            proposal_argument = ".agents/proposals/approved.json"
+            provider_script = project.root / ".agents/mock_provider.py"
+            provider_script.write_text(
+                "import json, sys\n"
+                "prompt = json.load(sys.stdin)\n"
+                "package = prompt['runPackage']\n"
+                "operation = next(\n"
+                "    item for item in package['proposal']['operations']\n"
+                "    if not item['path'].endswith('.meta')\n"
+                ")\n"
+                "response = {\n"
+                "    'schemaVersion': 1,\n"
+                "    'request': package['request'],\n"
+                "    'proposalFingerprint': "
+                "package['proposalFingerprint'],\n"
+                "    'files': [{\n"
+                "        'path': operation['path'],\n"
+                "        'content': 'namespace Fixture { public sealed "
+                "class RemoteConfigDefaultsEditor { } }\\n'\n"
+                "    }],\n"
+                "    'summary': 'fixture implementation'\n"
+                "}\n"
+                "json.dump(response, sys.stdout)\n",
+                encoding="utf-8",
+            )
+            (
+                project.root / ".agents/agent-runner.local.json"
+            ).write_text(
+                json.dumps(
+                    {
+                        "schemaVersion": 1,
+                        "command": [
+                            sys.executable,
+                            str(provider_script),
+                        ],
+                        "timeoutSeconds": 30,
+                    }
+                ),
+                encoding="utf-8",
+            )
+
+            generated = project.run_query(
+                "run-agent",
+                request,
+                "--proposal",
+                proposal_argument,
+            )
+            self.assertEqual(
+                generated.returncode,
+                0,
+                generated.stderr,
+            )
+            validation = json.loads(generated.stdout)["result"]
+            self.assertTrue(validation["valid"])
+            response_json = json.dumps(validation["response"])
+
+            rejected = project.run_query(
+                "apply-agent-response",
+                request,
+                "-",
+                "--proposal",
+                proposal_argument,
+                "--approval-code",
+                "WRONG",
+                stdin=response_json,
+            )
+            self.assertEqual(rejected.returncode, 2)
+            target = (
+                project.root
+                / "Assets/Game/Editor/RemoteConfigDefaultsEditor.cs"
+            )
+            self.assertFalse(target.exists())
+
+            applied = project.run_query(
+                "apply-agent-response",
+                request,
+                "-",
+                "--proposal",
+                proposal_argument,
+                "--approval-code",
+                validation["approvalCode"],
+                "--verify",
+                "--verify-wait-seconds",
+                "0",
+                stdin=response_json,
+            )
+            self.assertEqual(applied.returncode, 9, applied.stderr)
+            applied_result = json.loads(applied.stdout)["result"]
+            self.assertTrue(applied_result["applied"])
+            self.assertFalse(
+                applied_result["verification"]["passed"]
+            )
+            self.assertTrue(
+                applied_result["verification"]["pending"]
+            )
+            self.assertEqual(
+                applied_result["verification"]["status"],
+                "pending",
+            )
+            self.assertEqual(
+                applied_result["verification"]["compilation"]["status"],
+                "waitingForUnityRefresh",
+            )
+            self.assertEqual(
+                applied_result["verification"]["manifest"]["status"],
+                "waitingForUnityImport",
+            )
+            self.assertTrue(
+                applied_result["manifestRefreshRequired"]
+            )
+            self.assertTrue(applied_result["receipt"]["saved"])
+            receipt_path = applied_result["receipt"]["path"]
+            retried = project.run_query(
+                "verify-agent-application",
+                receipt_path,
+                "--verify-wait-seconds",
+                "0",
+                "--manifest-wait-seconds",
+                "0",
+                "--compact",
+            )
+            self.assertEqual(retried.returncode, 9, retried.stderr)
+            retry_result = json.loads(retried.stdout)["result"]
+            self.assertEqual(
+                retry_result["outcome"],
+                "verificationPending",
+            )
+            self.assertTrue(retry_result["verificationPending"])
+            self.assertTrue(retry_result["applied"])
+            self.assertFalse(retry_result["appliedThisRun"])
+            self.assertIn(
+                "Open or focus the owning Unity Editor",
+                retry_result["nextActions"][0],
+            )
+            self.assertTrue(target.is_file())
+            self.assertTrue(Path(str(target) + ".meta").is_file())
+
+            target.write_text(
+                target.read_text(encoding="utf-8") + "// tampered\n",
+                encoding="utf-8",
+            )
+            rejected_retry = project.run_query(
+                "verify-agent-application",
+                receipt_path,
+                "--verify-wait-seconds",
+                "0",
+                "--manifest-wait-seconds",
+                "0",
+                "--compact",
+            )
+            self.assertEqual(
+                rejected_retry.returncode,
+                8,
+                rejected_retry.stderr,
+            )
+            rejected_result = json.loads(
+                rejected_retry.stdout
+            )["result"]
+            self.assertEqual(
+                rejected_result["outcome"],
+                "verificationFailed",
+            )
+            self.assertFalse(
+                rejected_result["verificationPending"]
+            )
+        finally:
+            project.close()
+
+    def test_runner_rejects_unapproved_response_path(self) -> None:
+        project = ProjectFixture()
+        try:
+            request = configure_remote_editor_feature(project)
+            prepared = project.run_query("prepare-run", request)
+            package = json.loads(prepared.stdout)["result"]
+            response = {
+                "schemaVersion": 1,
+                "request": request,
+                "proposalFingerprint": package["proposalFingerprint"],
+                "files": [
+                    {
+                        "path": "Assets/Game/Editor/Unapproved.cs",
+                        "content": "public sealed class Unapproved { }\n",
+                    }
+                ],
+            }
+            completed = project.run_query(
+                "validate-agent-response",
+                request,
+                "-",
+                stdin=json.dumps(response),
+            )
+        finally:
+            project.close()
+
+        self.assertEqual(completed.returncode, 7, completed.stderr)
+        result = json.loads(completed.stdout)["result"]
+        self.assertFalse(result["valid"])
+        self.assertTrue(
+            any("unapproved path" in value for value in result["messages"])
+        )
+
+
+class ApplicationReceiptTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+        self.path = "Assets/Game/Editor/Applied.cs"
+        self.source = self.root / self.path
+        self.source.parent.mkdir(parents=True)
+        self.source.write_text(
+            "namespace Fixture { public sealed class Applied { } }\n",
+            encoding="utf-8",
+        )
+        self.application = {
+            "files": [
+                {
+                    "path": self.path,
+                    "sha256": hashlib.sha256(
+                        self.source.read_bytes()
+                    ).hexdigest(),
+                }
+            ],
+            "affectedAssemblies": ["Fixture.Game.Editor"],
+        }
+        self.proposal = {
+            "operations": [
+                {
+                    "operation": "create",
+                    "path": self.path,
+                }
+            ],
+        }
+        self.receipt = build_application_receipt(
+            "Add fixture editor",
+            "proposal-fingerprint",
+            "ABCDEF123456",
+            self.proposal,
+            self.application,
+        )
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def test_receipt_round_trip_preserves_hash_lock(self) -> None:
+        relative = save_application_receipt(
+            self.root,
+            self.receipt,
+        )
+        loaded = load_application_receipt(
+            self.root,
+            relative,
+        )
+        validation = validate_application_receipt(
+            self.root,
+            loaded,
+        )
+
+        self.assertTrue(validation["valid"], validation)
+        self.assertEqual(relative, ".agents/runs/apply-abcdef123456.json")
+
+    def test_receipt_rejects_changed_applied_file(self) -> None:
+        self.source.write_text(
+            "namespace Fixture { public sealed class Changed { } }\n",
+            encoding="utf-8",
+        )
+
+        validation = validate_application_receipt(
+            self.root,
+            self.receipt,
+        )
+
+        self.assertFalse(validation["valid"])
+        self.assertTrue(
+            any("hash changed" in value for value in validation["messages"])
+        )
+
+    def test_receipt_rejects_tampered_fingerprint(self) -> None:
+        self.receipt["request"] = "tampered"
+
+        validation = validate_application_receipt(
+            self.root,
+            self.receipt,
+        )
+
+        self.assertFalse(validation["valid"])
+        self.assertIn(
+            "Application receipt fingerprint is invalid.",
+            validation["messages"],
+        )
+
+    def test_compact_report_omits_success_build_output(self) -> None:
+        verification = {
+            "passed": True,
+            "receipt": {"valid": True},
+            "compilation": {
+                "builds": [
+                    {
+                        "assembly": "Fixture.Game.Editor",
+                        "passed": True,
+                        "warnings": 0,
+                        "errors": 0,
+                        "elapsedMilliseconds": 12,
+                        "output": "large successful build output",
+                    }
+                ]
+            },
+            "manifest": {"status": "refreshed"},
+        }
+
+        report = build_application_report(
+            self.receipt,
+            ".agents/runs/apply-abcdef123456.json",
+            verification,
+            manifest_refresh_required=False,
+            applied=True,
+        )
+
+        self.assertEqual(report["outcome"], "verified")
+        self.assertEqual(report["diagnostics"], [])
+        self.assertNotIn(
+            "large successful build output",
+            json.dumps(report),
+        )
+
+    def test_compact_report_distinguishes_pending_unity_import(self) -> None:
+        verification = {
+            "passed": False,
+            "receipt": {"valid": True},
+            "compilation": {
+                "passed": False,
+                "status": "waitingForUnityRefresh",
+                "builds": [],
+            },
+            "manifest": {
+                "passed": False,
+                "status": "waitingForUnityImport",
+            },
+        }
+
+        report = build_application_report(
+            self.receipt,
+            ".agents/runs/apply-abcdef123456.json",
+            verification,
+            manifest_refresh_required=True,
+            applied=True,
+        )
+
+        self.assertEqual(
+            report["outcome"],
+            "appliedVerificationPending",
+        )
+        self.assertTrue(report["verificationPending"])
+        self.assertFalse(report["verified"])
+        self.assertIn(
+            "Open or focus the owning Unity Editor",
+            report["nextActions"][0],
+        )
+        self.assertIn(
+            "verify-agent-application",
+            report["nextActions"][1],
+        )
+
+    def test_compact_report_keeps_compile_failure_terminal(self) -> None:
+        verification = {
+            "passed": False,
+            "receipt": {"valid": True},
+            "compilation": {
+                "passed": False,
+                "status": "compileFailed",
+                "builds": [
+                    {
+                        "assembly": "Fixture.Game.Editor",
+                        "passed": False,
+                        "warnings": 0,
+                        "errors": 1,
+                        "elapsedMilliseconds": 10,
+                        "output": "FixtureEditor.cs(1,1): error CS1002",
+                    }
+                ],
+            },
+            "manifest": {
+                "passed": False,
+                "status": "blockedByCompilation",
+            },
+        }
+
+        report = build_application_report(
+            self.receipt,
+            ".agents/runs/apply-abcdef123456.json",
+            verification,
+            manifest_refresh_required=True,
+            applied=True,
+        )
+
+        self.assertEqual(
+            report["outcome"],
+            "appliedVerificationFailed",
+        )
+        self.assertFalse(report["verificationPending"])
+        self.assertEqual(len(report["diagnostics"]), 1)
+
+
+class CompilationVerificationTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+        self.source_path = "Assets/Game/Editor/FixtureEditor.cs"
+        source = self.root / self.source_path
+        source.parent.mkdir(parents=True)
+        source.write_text(
+            "namespace Fixture { public sealed class FixtureEditor { } }\n",
+            encoding="utf-8",
+        )
+        self.proposal = {
+            "operations": [
+                {
+                    "operation": "create",
+                    "path": self.source_path,
+                }
+            ],
+            "affectedAssemblies": ["Fixture.Game.Editor"],
+        }
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def write_project(self, include_source: bool = True) -> None:
+        include = (
+            '<Compile Include="Assets\\Game\\Editor\\FixtureEditor.cs" />'
+            if include_source
+            else ""
+        )
+        (self.root / "Fixture.Game.Editor.csproj").write_text(
+            f"<Project><ItemGroup>{include}</ItemGroup></Project>",
+            encoding="utf-8",
+        )
+
+    def test_readiness_rejects_csproj_without_applied_source(self) -> None:
+        self.write_project(include_source=False)
+
+        readiness = inspect_project_readiness(
+            self.root,
+            self.proposal,
+        )
+
+        self.assertFalse(readiness["ready"])
+        self.assertEqual(
+            readiness["missingCsharpPaths"],
+            [self.source_path],
+        )
+
+    def test_wait_observes_unity_csproj_refresh(self) -> None:
+        self.write_project(include_source=False)
+        clock = [0.0]
+
+        def refresh_project(delay: float) -> None:
+            clock[0] += delay
+            self.write_project(include_source=True)
+
+        readiness = wait_for_project_readiness(
+            self.root,
+            self.proposal,
+            wait_seconds=1,
+            monotonic=lambda: clock[0],
+            sleep=refresh_project,
+        )
+
+        self.assertTrue(readiness["ready"])
+        self.assertGreater(readiness["waitedMilliseconds"], 0)
+
+    def test_compile_reports_success_without_shell(self) -> None:
+        self.write_project()
+        invocations = []
+
+        def run(command, **options):
+            invocations.append((command, options))
+            return subprocess.CompletedProcess(
+                command,
+                0,
+                stdout="Build succeeded.\n    0 Warning(s)\n    0 Error(s)\n",
+                stderr="",
+            )
+
+        verification = verify_agent_compilation(
+            self.root,
+            self.proposal,
+            wait_seconds=0,
+            dotnet_path="fixture-dotnet",
+            command_runner=run,
+        )
+
+        self.assertTrue(verification["passed"])
+        self.assertEqual(verification["status"], "passed")
+        self.assertEqual(len(invocations), 1)
+        self.assertFalse(invocations[0][1]["shell"])
+        self.assertNotIn("--no-restore", invocations[0][0])
+
+    def test_compile_failure_remains_distinct_from_apply(self) -> None:
+        self.write_project()
+
+        def run(command, **options):
+            return subprocess.CompletedProcess(
+                command,
+                1,
+                stdout="Build FAILED.\n    0 Warning(s)\n    2 Error(s)\n",
+                stderr="",
+            )
+
+        verification = verify_agent_compilation(
+            self.root,
+            self.proposal,
+            wait_seconds=0,
+            dotnet_path="fixture-dotnet",
+            command_runner=run,
+        )
+
+        self.assertFalse(verification["passed"])
+        self.assertEqual(verification["status"], "compileFailed")
+        self.assertEqual(verification["builds"][0]["errors"], 2)
+
+    def test_compile_reports_missing_dotnet(self) -> None:
+        self.write_project()
+        original = architecture_compile.shutil.which
+        try:
+            architecture_compile.shutil.which = lambda _: None
+            verification = verify_agent_compilation(
+                self.root,
+                self.proposal,
+                wait_seconds=0,
+            )
+        finally:
+            architecture_compile.shutil.which = original
+
+        self.assertFalse(verification["passed"])
+        self.assertEqual(
+            verification["status"],
+            "compileUnavailable",
+        )
+
+
+class ManifestRefreshTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name)
+        self.manifest = (
+            self.root
+            / "Library/UnityArchitect/Architecture/manifest.json"
+        )
+        self.manifest.parent.mkdir(parents=True)
+        self.manifest.write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 4,
+                    "generatedAtUtc": "before",
+                }
+            ),
+            encoding="utf-8",
+        )
+        self.request = self.root / REFRESH_REQUEST_RELATIVE_PATH
+
+    def tearDown(self) -> None:
+        self.temporary.cleanup()
+
+    def test_refresh_request_write_replaces_token_atomically(self) -> None:
+        write_refresh_request(self.request, "first")
+        write_refresh_request(self.request, "second")
+
+        self.assertEqual(
+            self.request.read_text(encoding="utf-8"),
+            "second",
+        )
+        self.assertEqual(
+            list(self.request.parent.glob("*.tmp")),
+            [],
+        )
+
+    def test_refresh_completes_after_editor_consumes_request(self) -> None:
+        clock = [0.0]
+
+        def export_manifest(delay: float) -> None:
+            clock[0] += delay
+            self.manifest.write_text(
+                json.dumps(
+                    {
+                        "schemaVersion": 4,
+                        "generatedAtUtc": "after",
+                    }
+                ),
+                encoding="utf-8",
+            )
+            self.request.unlink()
+
+        result = request_manifest_refresh(
+            self.root,
+            self.manifest,
+            wait_seconds=1,
+            monotonic=lambda: clock[0],
+            sleep=export_manifest,
+        )
+
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["status"], "refreshed")
+        self.assertFalse(self.request.exists())
+
+    def test_refresh_remains_pending_without_owning_editor(self) -> None:
+        result = request_manifest_refresh(
+            self.root,
+            self.manifest,
+            wait_seconds=0,
+        )
+
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["status"], "pending")
+        self.assertTrue(result["requestPending"])
+        self.assertTrue(self.request.is_file())
+
+    def test_invalid_manifest_does_not_complete_refresh(self) -> None:
+        clock = [0.0]
+
+        def write_invalid_manifest(delay: float) -> None:
+            clock[0] += delay
+            self.manifest.write_text("{invalid", encoding="utf-8")
+            self.request.unlink(missing_ok=True)
+
+        result = request_manifest_refresh(
+            self.root,
+            self.manifest,
+            wait_seconds=0.25,
+            monotonic=lambda: clock[0],
+            sleep=write_invalid_manifest,
+        )
+
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["status"], "pending")
+        self.assertFalse(result["manifestChanged"])
 
 
 class EvaluationTests(unittest.TestCase):

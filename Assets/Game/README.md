@@ -109,7 +109,19 @@ generate code or authorize mutation. After source interpretation, validate the
 exact JSON operation list with `validate-proposal -` through stdin or a
 project-relative file under `.agents/proposals`. Passing validation only means
 the proposal is ready to present for approval; it never authorizes or applies
-changes. Use `context "<feature request>"` when only verified facts and
+changes.
+
+For bounded code generation, `prepare-run "<feature request>"` builds a compact
+provider prompt from the validated proposal and at most four reviewed source
+files. `run-agent "<feature request>"` reads the ignored local command-array
+configuration at `.agents/agent-runner.local.json`, invokes the provider without
+a shell, and rejects extra or missing paths. Inspect its normalized response,
+then use `apply-agent-response` with the returned approval code only after that
+exact response is approved. Apply supports create/edit, owns paired meta
+content, rolls back failed writes, and never commits. Optional response files
+belong under ignored `.agents/runs/`.
+
+Use `context "<feature request>"` when only verified facts and
 navigation paths are needed, then use the smallest relevant `flow`, `scene`,
 `module`, `type`, `validation`, or `search` query. A result with `"stale": true`
 is navigation help only and must be refreshed before it is treated as current
@@ -263,6 +275,11 @@ snapshot. The footer can expose lightweight FPS and allocated-memory context.
 In Editor, `Tools/Unity Architect/Architecture Dashboard` can filter modules and
 assemblies, show validation issues only, copy a validation report, and export a
 machine-readable architecture manifest for local tooling.
+
+Architecture manifest queries are internal agent workflows. They provide
+project health, inventory, and bounded context without adding another Editor
+window. Feature development stays in the normal discuss, approve, implement,
+and verify loop.
 
 The `Health` runtime page probes Core, Bootstrap, and Persistent services
 independently and reports `READY`, `MISSING`, or `ERROR`. Detailed module

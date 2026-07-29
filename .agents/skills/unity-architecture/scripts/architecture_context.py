@@ -42,12 +42,14 @@ STOP_WORDS = {
     "or",
     "sau",
     "su",
+    "se",
     "them",
     "the",
     "that",
     "to",
     "trong",
     "truoc",
+    "tao",
     "use",
     "using",
     "va",
@@ -81,9 +83,18 @@ GENERIC_TERMS = {
     "runtime",
     "scene",
     "service",
+    "start",
     "step",
     "system",
     "workflow",
+}
+
+CAPABILITY_TERMS = {
+    "bam",
+    "button",
+    "click",
+    "nut",
+    "tap",
 }
 
 PHRASE_ALIASES = {
@@ -91,6 +102,29 @@ PHRASE_ALIASES = {
     "game flow": "gameflow",
     "remote config": "remoteconfig",
     "scene catalog": "scenecatalog",
+}
+
+UI_INTERACTION_WORDS = {
+    "bam",
+    "button",
+    "click",
+    "nut",
+    "tap",
+}
+
+NAVIGATION_WORDS = {
+    "chuyen",
+    "navigate",
+    "navigation",
+    "transition",
+}
+
+STARTUP_INTENT_WORDS = {
+    "bootstrap",
+    "loading",
+    "remoteconfig",
+    "splash",
+    "startup",
 }
 
 EDITOR_INTENT_WORDS = {
@@ -194,16 +228,43 @@ def classify_intent(request: str) -> dict:
         bool(words.intersection(DEBUG_INTENT_WORDS))
         and not debug_excluded
     )
+    editor_surface = (
+        "window"
+        if "editor window" in normalized_request
+        else "inspector"
+        if "inspector" in words
+        else ""
+    )
     editor_focused = (
         editor_requested
         and not debug_requested
-        and not words.intersection(RUNTIME_SCOPE_WORDS)
+        and (
+            bool(editor_surface)
+            or not words.intersection(RUNTIME_SCOPE_WORDS)
+        )
+    )
+    ui_interaction_requested = bool(
+        words.intersection(UI_INTERACTION_WORDS)
+    )
+    scene_navigation_requested = (
+        bool(words.intersection(NAVIGATION_WORDS))
+        or (
+            ui_interaction_requested
+            and "scene" in words
+        )
+    )
+    startup_flow_requested = bool(
+        words.intersection(STARTUP_INTENT_WORDS)
     )
 
     return {
         "editorRequested": editor_requested,
         "editorFocused": editor_focused,
+        "editorSurface": editor_surface,
         "runtimeDebugRequested": debug_requested,
+        "uiInteractionRequested": ui_interaction_requested,
+        "sceneNavigationRequested": scene_navigation_requested,
+        "startupFlowRequested": startup_flow_requested,
         "excludedAreas": excluded_areas,
     }
 
@@ -290,6 +351,34 @@ def ranked(
         )
     )
     return matches[:maximum]
+
+
+def explicit_type_matches(
+    values: Iterable[dict],
+    request: str,
+) -> list[dict]:
+    normalized_request = f" {normalize_text(request)} "
+    matches = []
+    for value in values:
+        short_name = str(
+            value.get("fullName") or ""
+        ).rsplit(".", 1)[-1]
+        normalized_name = normalize_text(short_name)
+        if (
+            normalized_name
+            and f" {normalized_name} " in normalized_request
+        ):
+            matches.append(
+                (
+                    normalized_request.index(
+                        f" {normalized_name} "
+                    ),
+                    normalized_name,
+                    value,
+                )
+            )
+    matches.sort(key=lambda entry: (entry[0], entry[1]))
+    return [entry[2] for entry in matches]
 
 
 def scene_entries(manifest: dict) -> Iterable[dict]:
@@ -408,9 +497,21 @@ def build_feature_context(
     category_limit = min(maximum, 8)
     read_limit = min(maximum, 12)
     intent = classify_intent(request)
+    ranking_terms = []
+    if intent["uiInteractionRequested"]:
+        for derived_term in ("presenter", "view"):
+            if derived_term not in ranking_terms:
+                ranking_terms.append(derived_term)
+    if intent["sceneNavigationRequested"]:
+        for derived_term in ("transition", "navigation"):
+            if derived_term not in ranking_terms:
+                ranking_terms.append(derived_term)
+    for term in terms:
+        if term not in ranking_terms:
+            ranking_terms.append(term)
     module_matches = ranked(
         manifest.get("modules", []),
-        terms,
+        ranking_terms,
         min(category_limit, 3),
         lambda entry: entry.get("typeName"),
         lambda entry: {
@@ -423,6 +524,8 @@ def build_feature_context(
     normalized_request = normalize_text(request)
     editor_intent = intent["editorRequested"]
     debug_intent = intent["runtimeDebugRequested"]
+    if intent["editorFocused"]:
+        module_matches = []
 
     def is_editor_type(entry: dict) -> bool:
         return (
@@ -436,14 +539,28 @@ def build_feature_context(
             or "DebugPage" in str(entry.get("fullName") or "")
         )
 
+    eligible_types = [
+        entry
+        for entry in manifest.get("typeIndex", [])
+        if (editor_intent or not is_editor_type(entry))
+        and (debug_intent or not is_debug_type(entry))
+    ]
+    explicitly_named_types = explicit_type_matches(
+        eligible_types,
+        request,
+    )
+    explicit_editor_window = (
+        intent.get("editorSurface") == "window"
+        and bool(explicitly_named_types)
+    )
+    explicit_type_names = {
+        entry.get("fullName")
+        for entry in explicitly_named_types
+        if entry.get("fullName")
+    }
     type_matches = ranked(
-        (
-            entry
-            for entry in manifest.get("typeIndex", [])
-            if (editor_intent or not is_editor_type(entry))
-            and (debug_intent or not is_debug_type(entry))
-        ),
-        terms,
+        eligible_types,
+        ranking_terms,
         min(category_limit, max(3, category_limit // 2)),
         lambda entry: entry.get("fullName"),
     )
@@ -455,7 +572,10 @@ def build_feature_context(
                 if is_editor_type(entry)
             ),
             ("editor", "config"),
-            min(3, category_limit),
+            min(
+                1 if explicit_editor_window else 3,
+                category_limit,
+            ),
             lambda entry: entry.get("fullName"),
         )
         if editor_intent
@@ -473,6 +593,12 @@ def build_feature_context(
         min(category_limit, 4),
         lambda entry: entry.get("phase", {}).get("name"),
     )
+    if (
+        intent["sceneNavigationRequested"]
+        and not intent["startupFlowRequested"]
+        and "gameflow" not in terms
+    ):
+        phase_matches = []
     navigation_terms = {
         "gameflow",
         "loading",
@@ -487,12 +613,69 @@ def build_feature_context(
     if debug_focused:
         scene_matches = []
         phase_matches = []
+    if intent["editorFocused"]:
+        scene_matches = []
+        phase_matches = []
 
-    selected_types: dict[str, dict] = {
-        match[2].get("fullName"): match[2]
-        for match in type_matches
-        if match[2].get("fullName")
-    }
+    selected_types: dict[str, dict] = {}
+    navigation_contract_names: list[str] = []
+    if intent["sceneNavigationRequested"]:
+        navigation_contracts = []
+        for entry in eligible_types:
+            full_name = str(entry.get("fullName") or "")
+            short_name = full_name.rsplit(".", 1)[-1]
+            normalized_name = normalize_text(short_name)
+            if (
+                ("navigation" in normalized_name or "transition" in normalized_name)
+                and (
+                    short_name.startswith("I")
+                    or normalized_name.endswith(" service")
+                    or normalized_name.endswith(" coordinator")
+                )
+            ):
+                navigation_contracts.append(entry)
+        navigation_contracts.sort(
+            key=lambda entry: (
+                0
+                if str(entry.get("fullName") or "")
+                .rsplit(".", 1)[-1]
+                .startswith("I")
+                else 1,
+                normalize_text(entry.get("fullName")),
+            )
+        )
+        if navigation_contracts:
+            contract = navigation_contracts[0]
+            contract_name = contract.get("fullName")
+            if contract_name:
+                selected_types[contract_name] = contract
+                navigation_contract_names.append(contract_name)
+    for entry in explicitly_named_types:
+        type_name = entry.get("fullName")
+        if type_name and len(selected_types) < category_limit:
+            selected_types[type_name] = entry
+    for _, _, entry in type_matches:
+        type_name = entry.get("fullName")
+        if (
+            explicit_editor_window
+            and type_name not in explicit_type_names
+            and not is_editor_type(entry)
+        ):
+            continue
+        if type_name and len(selected_types) < category_limit:
+            selected_types.setdefault(type_name, entry)
+
+    relation_reasons: dict[str, list[str]] = {}
+    for type_name in navigation_contract_names:
+        relation_reasons.setdefault(type_name, []).append(
+            "Scene navigation contract"
+        )
+    for entry in explicitly_named_types:
+        type_name = entry.get("fullName")
+        if type_name:
+            relation_reasons.setdefault(type_name, []).append(
+                "Explicit type name in request"
+            )
     editor_convention_names: set[str] = set()
     for _, _, entry in editor_convention_matches:
         type_name = entry.get("fullName")
@@ -506,7 +689,6 @@ def build_feature_context(
         for entry in manifest.get("typeIndex", [])
         if entry.get("fullName")
     }
-    relation_reasons: dict[str, list[str]] = {}
     for type_name in editor_convention_names:
         relation_reasons.setdefault(type_name, []).append(
             "Editor authoring convention"
@@ -687,6 +869,44 @@ def build_feature_context(
                 "evidence": debug_sources,
             }
         )
+    interaction_sources = [
+        entry.get("sourcePath")
+        for entry in selected_types.values()
+        if (
+            "presenter" in normalize_text(entry.get("fullName"))
+            or "view" in normalize_text(entry.get("fullName"))
+        )
+    ]
+    if intent["uiInteractionRequested"]:
+        areas.append(
+            {
+                "area": "UI interaction",
+                "evidence": (
+                    interaction_sources
+                    if interaction_sources
+                    else ["Requested interaction; owner not indexed"]
+                ),
+            }
+        )
+    navigation_sources = [
+        entry.get("sourcePath")
+        for entry in selected_types.values()
+        if (
+            "navigation" in normalize_text(entry.get("fullName"))
+            or "transition" in normalize_text(entry.get("fullName"))
+        )
+    ]
+    if intent["sceneNavigationRequested"]:
+        areas.append(
+            {
+                "area": "Scene navigation",
+                "evidence": (
+                    navigation_sources
+                    if navigation_sources
+                    else ["Requested navigation; owner not indexed"]
+                ),
+            }
+        )
 
     issues = [
         match[2]
@@ -706,14 +926,21 @@ def build_feature_context(
         term
         for term in terms
         if term not in GENERIC_TERMS
+        and term not in CAPABILITY_TERMS
         and term not in REQUIREMENT_TERMS
         and term not in manifest_matches
     ]
+    requested_capabilities = []
+    if intent["uiInteractionRequested"]:
+        requested_capabilities.append("UI interaction")
+    if intent["sceneNavigationRequested"]:
+        requested_capabilities.append("Scene navigation")
 
     return {
         "request": request,
         "intent": intent,
         "searchTerms": terms,
+        "requestedCapabilities": requested_capabilities,
         "unmatchedTerms": unmatched,
         "verifiedFacts": {
             "assemblies": assemblies,

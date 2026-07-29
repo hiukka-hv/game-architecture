@@ -1,12 +1,17 @@
 ---
 name: unity-architecture
-description: Query verified Unity architecture facts, build bounded feature context packs, generate evidence-gated draft plans, produce read-only source review packets, and validate mutation proposals without applying them. Use when planning, reviewing, diagnosing, or implementing features in this Unity project; locating the smallest relevant source and asset set; identifying candidate ownership, layers, risks, decision gates, validation work, or exact line evidence; reconciling concepts missing from the manifest with source; checking proposal paths, hashes, assembly direction, Unity meta/GUID pairs, or approval readiness; inspecting modules, assemblies, Scene Catalog entries, scene service scopes, GameFlow phases or steps, validation findings, or type-to-source mappings; and whenever an agent would otherwise rescan broad Unity architecture folders.
+description: Query verified Unity architecture facts, build bounded feature context packs, generate evidence-gated plans and operation designs, run a provider-neutral coding agent behind exact-path approval gates, and validate or transactionally apply approved responses. Use when planning, reviewing, diagnosing, or implementing features in this Unity project; locating the smallest relevant source and asset set; identifying ownership, layers, risks, decision gates, validation work, or exact line evidence; checking proposal paths, hashes, assembly direction, Unity meta/GUID pairs, agent responses, or approval readiness; inspecting modules, assemblies, Scene Catalog entries, scene service scopes, GameFlow phases or steps, validation findings, or type-to-source mappings; and whenever an agent would otherwise rescan broad Unity architecture folders.
 ---
 
 # Unity Architecture
 
 Use the generated manifest as the first architecture evidence source. Query a
 small result before reading source files.
+
+Run architecture queries as an internal agent aid. Do not ask the user to
+operate context, planning, review, provider, or apply workflows. Use the
+smallest stage that materially reduces work and keep user discussion focused on
+the actual architecture decision.
 
 ## Workflow
 
@@ -37,14 +42,27 @@ small result before reading source files.
     Confirm `intent.excludedAreas` before accepting the proposed scope.
 14. Keep `mutationAuthorized: false` until source review produces an exact
     change list and the user approves it.
-15. Validate that exact list with `validate-proposal`; treat
+15. Use `prepare-run` to create a bounded provider prompt. Read
+    [references/agent-runner.md](references/agent-runner.md) before configuring
+    or invoking a coding provider.
+16. Use `run-agent` only with a local ignored command-array config. Treat its
+    approval code as a hash binding the exact normalized response, not as user
+    approval.
+17. Validate that exact list with `validate-proposal`; treat
     `readyForUserReview` as eligibility to discuss, never as approval.
-16. Present the validated operation list to the user and wait for explicit
-    approval before editing.
-17. Distinguish source evidence from conclusions inferred from snippets.
-18. Validate changes through the repository workflow; neither the manifest nor
+18. Present the proposal and generated response to the user and wait for
+    explicit approval before `apply-agent-response`.
+19. Apply only the exact approved response. Use `--verify` to wait for
+    Unity-generated project files, compile the declared affected assemblies,
+    and request a fresh manifest from the owning Unity Editor. Never
+    auto-commit, and inspect the resulting diff immediately. Prefer
+    `--compact`; use the saved hash-locked receipt with
+    `verify-agent-application` when verification must be retried.
+20. Distinguish source evidence from conclusions inferred from snippets.
+21. Validate changes through the repository workflow; neither the manifest nor
     the review packet substitutes for compilation or lifecycle testing.
-19. Run `evaluate` after changing ranking, routing, planning, or review logic.
+22. Run `evaluate` after changing ranking, routing, planning, review, or runner
+    logic.
 
 ## Run Queries
 
@@ -65,6 +83,12 @@ python .agents/skills/unity-architecture/scripts/query_architecture.py plan "add
 python .agents/skills/unity-architecture/scripts/query_architecture.py review "add Remote Config before Menu"
 python .agents/skills/unity-architecture/scripts/query_architecture.py scaffold-proposal "add Remote Config before Menu"
 python .agents/skills/unity-architecture/scripts/query_architecture.py design-proposal "add a Remote Config defaults Editor without Runtime Debug"
+python .agents/skills/unity-architecture/scripts/query_architecture.py prepare-run "add a Remote Config defaults Editor without Runtime Debug"
+python .agents/skills/unity-architecture/scripts/query_architecture.py prepare-run "feature request" --proposal .agents/proposals/approved.json
+python .agents/skills/unity-architecture/scripts/query_architecture.py run-agent "add a Remote Config defaults Editor without Runtime Debug"
+python .agents/skills/unity-architecture/scripts/query_architecture.py validate-agent-response "feature request" .agents/runs/response.json
+python .agents/skills/unity-architecture/scripts/query_architecture.py apply-agent-response "feature request" .agents/runs/response.json --approval-code CODE --verify --compact
+python .agents/skills/unity-architecture/scripts/query_architecture.py verify-agent-application .agents/runs/apply-code.json --compact
 python .agents/skills/unity-architecture/scripts/query_architecture.py validate-proposal .agents/proposals/remote-config.json
 python .agents/skills/unity-architecture/scripts/query_architecture.py evaluate
 ```
@@ -76,6 +100,13 @@ requires an action, exact path, rationale, line evidence, and focused validation
 Use `resourceType: "directory"` for a new Unity folder and pair it with a
 normal file operation for the folder `.meta`; directory operations support
 creation only.
+
+Pass `--proposal .agents/proposals/name.json` to `prepare-run`, `run-agent`,
+`validate-agent-response`, or `apply-agent-response` when the user approved a
+validated custom proposal instead of the built-in deterministic design. The
+runner reloads and validates the proposal, requires an exact request match, and
+recomputes its fingerprint before every stage. Stdin proposals are intentionally
+unsupported for these commands because stdin may carry an agent response.
 
 Use `--max-results N` before the command when a broader result is justified.
 Use `--profile path/to/profile.json` only when the project intentionally keeps
@@ -98,6 +129,11 @@ Exit codes:
 - `3`: query returned data, but newer architecture inputs exist.
 - `4`: mutation proposal validation completed with errors.
 - `6`: one or more project evaluation scenarios failed.
+- `7`: a coding-provider response failed exact-path/content validation.
+- `8`: requested post-apply verification reached a terminal failure such as
+  invalid receipt, unavailable compiler, compile errors, or failed refresh.
+- `9`: files are applied and verification is pending Unity import or manifest
+  refresh; focus/open the owning Editor and retry the hash-locked receipt.
 
 For `validate-proposal`, exit code `4` takes precedence over stale manifest
 code `3`; inspect the envelope's `stale` field to detect both conditions.
@@ -131,6 +167,12 @@ In an open Unity Editor, use:
 
 `Tools > Unity Architect > Architecture > Export Manifest`
 
+`apply-agent-response --verify` writes a fixed request under
+`Library/UnityArchitect/Architecture`. The already-open Editor processes it
+when asset updates, compilation, and Play Mode transitions are idle. If the
+Editor is closed, the request remains pending and is processed after the next
+open.
+
 For unattended Unity execution, invoke:
 
 `Game.Editor.ArchitectureManifestExporter.ExportForAutomation`
@@ -153,7 +195,9 @@ Editor. Do not commit the generated file under `Library`.
   validate runtime behavior when required.
 - `context` uses normalized lexical ranking plus relationships already present
   in the manifest. Its candidate areas and reading order are not proof of
-  feature ownership or dependency direction.
+  feature ownership or dependency direction. Types named explicitly in the
+  request are pinned ahead of lexical candidates; a focused EditorWindow keeps
+  unrelated runtime navigation evidence out of the bounded source set.
 - `plan` is an evidence-bounded draft. Ownership, workstreams, directories,
   risks, and validation steps are candidates until source review. It never
   authorizes mutation or invents an exact edit list.
@@ -164,11 +208,34 @@ Editor. Do not commit the generated file under `Library`.
 - `scaffold-proposal` copies reviewed hashes, inferred assemblies, evidence
   lines, and validation suggestions. It intentionally leaves `operations`
   empty and never makes a feature implementation decision.
-- `design-proposal` currently designs focused Editor operations. It identifies
-  the primary runtime/config owner, learns from indexed Editor conventions,
-  proposes an exact Editor script and paired `.meta`, limits affected
-  assemblies to those operations, and validates the proposal. It does not
-  generate source code, authorize mutation, or apply files.
+- `design-proposal` currently designs focused Editor operations. It supports a
+  CustomEditor for one primary runtime/config owner and a focused EditorWindow
+  for multiple explicitly named asset owners. It learns from indexed Editor
+  conventions, proposes an exact Editor script and paired `.meta`, limits
+  affected assemblies to those operations, and validates the proposal. It
+  does not generate source code, authorize mutation, or apply files.
+- `prepare-run` sends at most four reviewed source files within a bounded byte
+  budget. It can use the built-in deterministic design or a revalidated custom
+  proposal under `.agents/proposals`. `run-agent` invokes a configured command
+  directly without a shell and validates raw JSON output against the proposal
+  fingerprint and exact non-meta paths.
+- `apply-agent-response` requires the approval code for the exact normalized
+  response, rejects stale architecture evidence, supports create/edit only,
+  generates paired meta content itself, rolls back a failed transaction, and
+  never commits. With `--verify`, it waits for every applied C# path to appear
+  in the owning Unity-generated project, then runs `dotnet build` for the
+  declared affected assemblies without editing project files or launching a
+  second Unity process. After compilation succeeds, it requests a new manifest
+  from the owning Editor through a fixed token file under `Library`.
+  Verification failure or a pending refresh does not roll back a successful
+  apply. Terminal failures return exit code `8`; pending Unity work returns
+  exit code `9` with `verificationPending: true`. Every successful apply
+  attempts to store a source-free, hash-locked receipt under ignored
+  `.agents/runs/`.
+  `verify-agent-application` validates the receipt fingerprint and current file
+  hashes before retrying compilation or manifest refresh. `--compact` omits
+  successful raw build logs and returns the outcome, hashes, assembly counts,
+  manifest state, and actionable next steps.
 - `validate-proposal` accepts stdin or project JSON under `.agents/proposals`.
   It checks evidence freshness, operation safety, assemblies, reference
   direction, and paired Unity meta/GUID data. It never records user approval,

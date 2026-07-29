@@ -6,6 +6,10 @@
 # See: https://github.com/github/gitignore/tree/main/Global
 #
 .utmp/
+.agents/agent-runner.local.json
+.agents/runs/
+__pycache__/
+*.py[cod]
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/

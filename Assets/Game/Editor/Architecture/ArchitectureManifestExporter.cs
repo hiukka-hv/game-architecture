@@ -8,6 +8,13 @@ namespace Game.Editor
     {
         public const string ManifestPath =
             "Library/UnityArchitect/Architecture/manifest.json";
+        public const string RefreshRequestPath =
+            "Library/UnityArchitect/Architecture/refresh.request";
+
+        private const double RefreshPollIntervalSeconds = 0.5d;
+        private const double RefreshFailureRetrySeconds = 5d;
+
+        private static double _nextRefreshPollTime;
 
         internal static ArchitectureManifest Export()
         {
@@ -34,6 +41,10 @@ namespace Game.Editor
                 RefreshOutdatedSchema;
             EditorApplication.delayCall +=
                 RefreshOutdatedSchema;
+            EditorApplication.update -=
+                PollRefreshRequest;
+            EditorApplication.update +=
+                PollRefreshRequest;
         }
 
         [MenuItem(
@@ -65,6 +76,69 @@ namespace Game.Editor
             catch (System.Exception exception)
             {
                 Debug.LogException(exception);
+            }
+        }
+
+        private static void PollRefreshRequest()
+        {
+            double now = EditorApplication.timeSinceStartup;
+            if (now < _nextRefreshPollTime)
+            {
+                return;
+            }
+
+            _nextRefreshPollTime =
+                now + RefreshPollIntervalSeconds;
+
+            if (EditorApplication.isCompiling ||
+                EditorApplication.isUpdating ||
+                EditorApplication.isPlayingOrWillChangePlaymode ||
+                !File.Exists(RefreshRequestPath))
+            {
+                return;
+            }
+
+            try
+            {
+                ProcessRefreshRequest();
+            }
+            catch (System.Exception exception)
+            {
+                _nextRefreshPollTime =
+                    now + RefreshFailureRetrySeconds;
+                Debug.LogException(exception);
+            }
+        }
+
+        private static void ProcessRefreshRequest()
+        {
+            string requestToken =
+                File.ReadAllText(RefreshRequestPath);
+            if (string.IsNullOrWhiteSpace(requestToken))
+            {
+                DeleteRefreshRequestIfUnchanged(
+                    requestToken);
+                Debug.LogWarning(
+                    "Ignored an empty architecture manifest " +
+                    "refresh request.");
+                return;
+            }
+
+            ExportForAutomation();
+            DeleteRefreshRequestIfUnchanged(
+                requestToken);
+        }
+
+        private static void DeleteRefreshRequestIfUnchanged(
+            string requestToken)
+        {
+            if (File.Exists(RefreshRequestPath) &&
+                string.Equals(
+                    File.ReadAllText(RefreshRequestPath),
+                    requestToken,
+                    System.StringComparison.Ordinal))
+            {
+                File.Delete(RefreshRequestPath);
             }
         }
 

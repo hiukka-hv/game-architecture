@@ -33,6 +33,14 @@ AREA_OBJECTIVES = {
         "Confirm the repeated authoring workflow, atomic asset changes, Undo, "
         "Play Mode guards, Addressable updates, and actionable validation."
     ),
+    "UI interaction": (
+        "Confirm the owning View and Presenter, event subscription lifetime, "
+        "input locking, repeated clicks, and cancellation behavior."
+    ),
+    "Scene navigation": (
+        "Confirm the runtime navigation owner, target Scene Catalog entry, "
+        "transition commit, failure recovery, and visual ownership."
+    ),
 }
 
 
@@ -276,6 +284,28 @@ def build_risks(context: dict, facts: dict) -> list[dict]:
                 ),
             }
         )
+    if "UI interaction" in area_names:
+        risks.append(
+            {
+                "risk": "Repeated input or leaked UI subscription",
+                "why": ["Requested UI interaction"],
+                "mitigation": (
+                    "Bind and unbind with the presenter lifecycle and disable "
+                    "or debounce input while navigation is in flight."
+                ),
+            }
+        )
+    if "Scene navigation" in area_names:
+        risks.append(
+            {
+                "risk": "Visible gap or partially committed navigation",
+                "why": ["Requested scene navigation"],
+                "mitigation": (
+                    "Keep the current screen visible until the target is ready, "
+                    "then commit the transition and release ownership once."
+                ),
+            }
+        )
     for issue in facts.get("validationIssues", []):
         risks.append(
             {
@@ -368,6 +398,27 @@ def build_validation_plan(context: dict, facts: dict) -> list[dict]:
                 ],
             }
         )
+    if "UI interaction" in area_names:
+        steps.append(
+            {
+                "stage": "UI interaction",
+                "checks": [
+                    "Validate presenter bind/unbind and repeated clicks.",
+                    "Validate disabled input while navigation is in flight.",
+                ],
+            }
+        )
+    if "Scene navigation" in area_names:
+        steps.append(
+            {
+                "stage": "scene navigation",
+                "checks": [
+                    "Validate missing target and load failure recovery.",
+                    "Validate transition ownership without a visible gap.",
+                    "Use Play Mode for the complete Menu-to-target journey.",
+                ],
+            }
+        )
     return steps
 
 
@@ -396,6 +447,10 @@ def build_feature_plan(
         "guidance": ["AGENTS.md"],
         "evidenceDigest": {
             "searchTerms": context.get("searchTerms", []),
+            "requestedCapabilities": context.get(
+                "requestedCapabilities",
+                [],
+            ),
             "unmatchedTerms": unmatched,
             "assemblies": [
                 assembly.get("name")

@@ -89,6 +89,52 @@
         "Scene composition"
       ],
       "maxInspectFirst": 8
+    },
+    {
+      "id": "startup-settings-window",
+      "request": "Add a focused Startup Settings Editor window that edits SplashConfig and LoadingConfig together, validates both assets, shows total minimum startup hold, and adds no Runtime Debug page",
+      "requiredPaths": [
+        "Assets/Game/Runtime/Splash/SplashConfig.cs",
+        "Assets/Game/Runtime/Loading/LoadingConfig.cs",
+        "Assets/Game/Editor/SettingsManagerWindow.cs"
+      ],
+      "forbiddenPaths": [
+        "Assets/UnityArchitect/Platforms/Unity/Runtime/Transition/TransitionConfig.cs",
+        "Assets/UnityArchitect/Platforms/Unity/Runtime/Diagnostics/RuntimeDebugConfig.cs"
+      ],
+      "requiredWorkstreams": [
+        "Editor authoring"
+      ],
+      "forbiddenWorkstreams": [
+        "Runtime Debug",
+        "Module composition",
+        "GameFlow",
+        "Scene composition"
+      ],
+      "maxInspectFirst": 8
+    },
+    {
+      "id": "menu-start-game-navigation",
+      "request": "tạo button start game ở menu scene, nó sẽ vào gameplay scene",
+      "requiredPaths": [
+        "Assets/Scenes/Menu.unity",
+        "Assets/UnityArchitect/Platforms/Unity/Runtime/Transition/ITransitionService.cs"
+      ],
+      "forbiddenPaths": [
+        "Assets/UnityArchitect/GameFlow/Runtime/Flow/GameFlowRunner.cs",
+        "Assets/UnityArchitect/GameFlow/Runtime/Flow/LoadSceneGameFlowStep.cs"
+      ],
+      "requiredWorkstreams": [
+        "UI interaction",
+        "Scene navigation",
+        "Scene composition"
+      ],
+      "forbiddenWorkstreams": [
+        "GameFlow",
+        "Editor authoring",
+        "Runtime Debug"
+      ],
+      "maxInspectFirst": 12
     }
   ]
 }

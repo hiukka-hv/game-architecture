@@ -5,7 +5,13 @@ from __future__ import annotations
 import hashlib
 from pathlib import Path, PurePosixPath
 
-from architecture_context import build_feature_context, feature_terms, score_entry
+from architecture_context import (
+    build_feature_context,
+    explicit_type_matches,
+    feature_terms,
+    normalize_text,
+    score_entry,
+)
 from architecture_proposal import infer_assembly, validate_mutation_proposal
 from architecture_review import build_source_review
 
@@ -55,6 +61,54 @@ def editor_path_for(primary: dict) -> str:
     else:
         root = source.parent / "Editor"
     return (root / f"{type_name}Editor.cs").as_posix()
+
+
+def editor_window_type_name(request: str) -> str:
+    words = normalize_text(request).split()
+    try:
+        editor_index = next(
+            index
+            for index in range(len(words) - 1)
+            if words[index:index + 2] == ["editor", "window"]
+        )
+    except StopIteration:
+        return ""
+
+    ignored = {
+        "a",
+        "add",
+        "an",
+        "create",
+        "focused",
+        "new",
+        "the",
+        "tool",
+    }
+    candidates = [
+        word
+        for word in words[:editor_index]
+        if word not in ignored
+    ][-3:]
+    if not candidates:
+        return ""
+    return "".join(word.capitalize() for word in candidates) + "Window"
+
+
+def editor_window_path(request: str, owners: list[dict]) -> str:
+    type_name = editor_window_type_name(request)
+    if not type_name or not owners:
+        return ""
+    if all(
+        str(owner.get("sourcePath") or "").startswith("Assets/Game/")
+        for owner in owners
+    ):
+        return f"Assets/Game/Editor/{type_name}.cs"
+    primary_path = editor_path_for(owners[0])
+    if not primary_path:
+        return ""
+    return (
+        PurePosixPath(primary_path).parent / f"{type_name}.cs"
+    ).as_posix()
 
 
 def first_evidence(reviewed: list[dict], preferred_path: str) -> list[dict]:
@@ -108,6 +162,29 @@ def editor_requirements(request: str) -> list[str]:
     ]
 
 
+def editor_window_requirements(
+    request: str,
+    owners: list[dict],
+) -> list[str]:
+    owner_names = [
+        str(owner.get("fullName") or "")
+        for owner in owners
+        if owner.get("fullName")
+    ]
+    return [
+        f"Satisfy the requested authoring behavior: {request}",
+        "Implement a focused EditorWindow with an actionable MenuItem.",
+        "Discover and edit these explicit asset owners: "
+        + ", ".join(owner_names),
+        "Use one SerializedObject per asset and SerializedProperty for edits.",
+        "Use Undo, apply serialized changes, and mark changed assets dirty.",
+        "Disable mutating controls during Play Mode.",
+        "Validate every owner before reporting the combined configuration valid.",
+        "Show cross-asset derived values requested by the workflow.",
+        "Do not add a Runtime Debug page unless separately requested.",
+    ]
+
+
 def build_design_proposal(
     project_root: Path,
     manifest: dict,
@@ -129,10 +206,90 @@ def build_design_proposal(
     ]
     intent = context.get("intent", {})
     primary = select_primary_type(context, request)
+    owner_types = explicit_type_matches(
+        (
+            entry
+            for entry in context.get(
+                "verifiedFacts",
+                {},
+            ).get("types", [])
+            if entry.get("sourcePath") and not is_editor_type(entry)
+        ),
+        request,
+    )
     operations: list[dict] = []
     design_decisions: list[dict] = []
 
-    if intent.get("editorFocused") and primary:
+    if (
+        intent.get("editorFocused")
+        and intent.get("editorSurface") == "window"
+        and owner_types
+    ):
+        editor_path = editor_window_path(request, owner_types)
+        if editor_path:
+            resolved = project_root.joinpath(*editor_path.split("/"))
+            action = "edit" if resolved.is_file() else "create"
+            evidence = first_evidence(
+                reviewed,
+                str(owner_types[0].get("sourcePath") or ""),
+            )
+            validation = [
+                "Compile the owning Editor assembly.",
+                "Run the architecture skill regression suite.",
+                "Verify every explicit owner asset can be discovered.",
+                "Exercise valid and invalid values for every owner.",
+                "Verify Undo and Play Mode mutation guards.",
+            ]
+            operations.append(
+                {
+                    "operation": action,
+                    "resourceType": "file",
+                    "path": editor_path,
+                    "rationale": (
+                        "Provide one focused cross-asset Editor workflow "
+                        "without creating separate low-value inspectors."
+                    ),
+                    "evidence": evidence,
+                    "validation": validation,
+                    "contentRequirements": editor_window_requirements(
+                        request,
+                        owner_types,
+                    ),
+                }
+            )
+            if action == "create":
+                meta_path = editor_path + ".meta"
+                operations.append(
+                    {
+                        "operation": "create",
+                        "resourceType": "file",
+                        "path": meta_path,
+                        "metaGuid": deterministic_guid(
+                            manifest,
+                            meta_path,
+                        ),
+                        "rationale": (
+                            "Pair the new Unity Editor window script with "
+                            "a unique tracked meta asset."
+                        ),
+                        "evidence": evidence,
+                        "validation": [
+                            "Verify the GUID is unique in Assets and Packages.",
+                            "Verify the script and meta operations remain paired.",
+                        ],
+                    }
+                )
+            design_decisions.append(
+                {
+                    "decision": "Cross-asset Editor window ownership",
+                    "owner": editor_path,
+                    "basis": [
+                        owner.get("sourcePath")
+                        for owner in owner_types
+                    ],
+                }
+            )
+    elif intent.get("editorFocused") and primary:
         editor_path = editor_path_for(primary)
         if editor_path:
             resolved = project_root.joinpath(*editor_path.split("/"))
