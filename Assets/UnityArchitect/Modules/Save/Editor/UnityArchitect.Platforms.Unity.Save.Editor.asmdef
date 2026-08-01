@@ -1,0 +1,19 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Save.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Save.Editor",
+  "references": [
+    "UnityArchitect.Platforms.Unity.Save",
+    "UnityArchitect.Systems.Save"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

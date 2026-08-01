@@ -1,0 +1,16 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.RemoteConfig",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.RemoteConfig",
+  "references": [
+    "UnityArchitect.Systems.RemoteConfig"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

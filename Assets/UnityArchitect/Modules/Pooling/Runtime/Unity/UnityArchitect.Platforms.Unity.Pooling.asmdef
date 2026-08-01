@@ -1,0 +1,22 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Pooling",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Pooling",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Platforms.Unity.Bootstrap",
+    "UnityArchitect.Platforms.Unity.Threading",
+    "UnityArchitect.Platforms.Unity.Resource",
+    "UnityArchitect.Platforms.Unity.Scene",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

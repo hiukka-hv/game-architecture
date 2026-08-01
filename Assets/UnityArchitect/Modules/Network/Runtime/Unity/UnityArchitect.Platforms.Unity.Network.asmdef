@@ -1,0 +1,18 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Network",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Network",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Network",
+    "UnityArchitect.Platforms.Unity.Lifecycle"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

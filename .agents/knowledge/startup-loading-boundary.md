@@ -52,7 +52,11 @@ scene root when Build Settings and Addressables references are valid. When a
 move improves a real boundary, move the asset with its `.meta` file and verify
 GUID uniqueness, catalog addresses, Addressables entries, and build-scene
 paths afterward. Keep a module's config beside that module unless a distinct
-subfolder contains multiple related config types.
+subfolder contains multiple related config types. While the Unity Editor is
+open, make the asset and `.meta` relocation atomic from AssetDatabase's point
+of view. Do not copy a new asset with the old GUID while the original path is
+still visible; Unity can detect both owners and replace the copied GUID. After
+the move, confirm the expected GUIDs from disk and from a fresh manifest.
 
 ## Validation evidence
 
@@ -61,3 +65,9 @@ weights total `1.0`, SceneCatalog addresses exactly match the Addressables scene
 group, Bootstrap is the only build scene, and all project source/editor
 assemblies compile with zero errors. Play Mode and device timing validation
 remain deferred.
+
+Moving the Scene authoring scripts through an intermediate copy produced a
+verified duplicate-GUID import and Unity reassigned all four copied GUIDs.
+Removing the old paths, restoring the original GUIDs, reimporting the child and
+parent assembly definitions, and regenerating the manifest preserved the
+references and established the intended Editor assembly owner.

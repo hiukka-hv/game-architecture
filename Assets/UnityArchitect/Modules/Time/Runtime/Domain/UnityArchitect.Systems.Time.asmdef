@@ -1,0 +1,16 @@
+{
+  "name": "UnityArchitect.Systems.Time",
+  "rootNamespace": "UnityArchitect.Systems.Time",
+  "references": [
+    "UnityArchitect.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

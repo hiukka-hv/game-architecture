@@ -1,0 +1,16 @@
+{
+  "name": "UnityArchitect.Systems.Audio",
+  "rootNamespace": "UnityArchitect.Systems.Audio",
+  "references": [
+    "UnityArchitect.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

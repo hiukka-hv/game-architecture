@@ -1,0 +1,19 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Localization.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Localization.Editor",
+  "references": [
+    "UnityArchitect.Platforms.Unity.Localization",
+    "UnityArchitect.Systems.Localization"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

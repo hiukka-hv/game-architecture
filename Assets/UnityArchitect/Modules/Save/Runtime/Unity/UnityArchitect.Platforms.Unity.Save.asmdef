@@ -1,0 +1,17 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Save",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Save",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Save"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

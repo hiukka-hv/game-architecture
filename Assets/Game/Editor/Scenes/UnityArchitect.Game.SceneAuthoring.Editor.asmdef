@@ -1,0 +1,21 @@
+{
+  "name": "UnityArchitect.Game.SceneAuthoring.Editor",
+  "rootNamespace": "Game.Editor.Scenes",
+  "references": [
+    "UnityArchitect.GameFlow",
+    "UnityArchitect.Game",
+    "UnityArchitect.Platforms.Unity.Scene",
+    "Unity.Addressables.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

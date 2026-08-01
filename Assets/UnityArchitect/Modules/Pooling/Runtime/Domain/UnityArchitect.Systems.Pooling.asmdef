@@ -1,0 +1,16 @@
+{
+  "name": "UnityArchitect.Systems.Pooling",
+  "rootNamespace": "UnityArchitect.Systems.Pooling",
+  "references": [
+    "UnityArchitect.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

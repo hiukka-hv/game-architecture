@@ -1,0 +1,19 @@
+{
+  "name": "UnityArchitect.GameFlow",
+  "rootNamespace": "UnityArchitect.GameFlow",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Scene",
+    "UnityArchitect.Platforms.Unity.Bootstrap",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

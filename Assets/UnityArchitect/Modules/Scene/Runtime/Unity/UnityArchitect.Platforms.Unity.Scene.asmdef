@@ -1,0 +1,22 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Scene",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Scene",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Scene",
+    "UnityArchitect.Platforms.Unity.MVP",
+    "UniTask",
+    "UniTask.Addressables",
+    "Unity.Addressables",
+    "Unity.ResourceManager"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

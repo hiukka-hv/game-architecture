@@ -10,23 +10,41 @@ consumes the framework.
 
 ## Structure
 
-- `Core`: application lifecycle, dependency injection, and modules.
-- `Systems`: engine-independent services such as scene, resource, save, audio,
-  and input.
-- `Platforms`: Unity implementations and adapters.
-- `GameFlow`: reusable pipeline runtime, scene assets, and generic scene steps.
+- `Foundation/Core`: application lifecycle, dependency injection, module
+  ordering, and the Unity application bootstrap adapter.
+- `Foundation/GameFlow`: reusable pipeline runtime, scene integration, and
+  generic flow authoring tools.
+- `Modules/<Module>`: one independently selectable feature boundary. Its
+  engine-independent runtime stays in `Runtime/Domain`; the sibling
+  `Runtime/Unity` assembly contains Unity adapters when the module needs them.
+
+The Core development project keeps source under `Assets/UnityArchitect` while
+using the same boundaries that will be exported later. Each module root is a
+contiguous package candidate with its own runtime assembly and optional Unity
+adapter, Editor tools, tests, documentation, and samples. Package manifests
+are generated only when publishing for another project; this project does not
+consume its own exported packages.
+
+The future `com.unityarchitect` meta-package installs the approved foundation
+set. Optional modules remain separate packages, so a project can omit Audio,
+Save, Localization, RemoteConfig, or another feature without compiling its
+code. A module developed only for one game remains under `Assets/Game` until
+it is proven reusable and deliberately promoted.
 
 ## Assembly graph
 
 Runtime assemblies keep a one-way dependency graph:
 
-`UnityArchitect.Core` -> `UnityArchitect.Systems` ->
-`UnityArchitect.Platforms.Unity` -> `UnityArchitect.GameFlow` ->
+`UnityArchitect.Core` -> `UnityArchitect.Systems.<Module>` ->
+`UnityArchitect.Platforms.Unity.<Module>` -> `UnityArchitect.GameFlow` ->
 `UnityArchitect.Game`.
 
-`Core` and `Systems` compile without UnityEngine references. Unity-specific
-implementations belong to `Platforms/Unity`. Editor code is isolated in
-Editor-only assemblies so it cannot enter a player build.
+`Core` and every `UnityArchitect.Systems.<Module>` assembly compile without
+UnityEngine references. Unity-specific implementations live in the nested
+module adapter assembly. Editor code is isolated in Editor-only assemblies so
+it cannot enter a player build. Cross-module dependencies are explicit; for
+example RemoteConfig depends on Save, while its consumers do not gain access
+to unrelated modules.
 
 Game startup orchestration belongs to `GameFlow`. New initialization work should
 be represented by a `GameFlowStep` so its ordering remains visible and editable
@@ -86,7 +104,7 @@ package later.
 
 ## Diagnostics
 
-`Core/Runtime/Diagnostics` contains engine-independent debug page contracts and
+`Foundation/Core/Runtime/Diagnostics` contains engine-independent debug page contracts and
 controls. A game registers one or more `IDebugPageProvider` implementations;
 the Unity platform renders them through `UnityRuntimeDebugHost`. Available
 controls include live values, buttons, confirmed destructive actions, toggles,
@@ -124,7 +142,8 @@ after starting shutdown is valid only once the shutdown task has completed.
 
 ## Core systems
 
-The framework provides reusable engine-independent primitives in `Systems`:
+The framework provides reusable engine-independent primitives in
+`Modules/<Module>/Runtime`:
 
 - `UnityMainThreadModule` captures Unity's synchronization context, isolates
   fire-and-forget errors through `ILogger`, and

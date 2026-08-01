@@ -1,0 +1,17 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Bootstrap",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Bootstrap",
+  "references": [
+    "UnityArchitect.Core",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
