@@ -65,6 +65,17 @@ forcing incompatible dependency rules onto that project.
 
 ## Runtime Quality Rules
 
+- Define a target-device frame budget for every visible runtime feature and
+  profile it in a Development Build before calling it smooth or optimized.
+- Keep steady-state managed allocation at zero per frame. Treat one-time load
+  allocations separately, measure them, and prevent them from producing a
+  visible collection or frame hitch.
+- Do not move heavy work off the main thread blindly. Keep Unity object access
+  on the main thread, move pure computation and I/O when safe, and slice
+  unavoidable main-thread work across frames when it exceeds the frame budget.
+- Keep UI animation responsive while backend loading runs. Preload or warm
+  expensive content behind a valid visual owner and verify scene activation,
+  layout rebuilds, asset upload, GC, and worst-frame time on a target device.
 - Validate complete input before mutating observable state.
 - Make cancellation and failure cleanup explicit, especially after ownership of
   a resource has been committed.
@@ -78,6 +89,9 @@ forcing incompatible dependency rules onto that project.
   is absent, unless the configuration is required for correctness.
 - Prefer narrow interfaces and immutable snapshots over exposing mutable
   implementation state.
+- Compilation proves compatibility, not performance. Report performance as
+  verified only when device measurements support it; otherwise label it as a
+  target or hypothesis.
 
 ## Module Completion Standard
 

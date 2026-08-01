@@ -233,6 +233,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 new ApplicationBuilder();
 
             builder.Services.AddSingleton(context);
+            builder.Services.AddSingleton<IInitialSceneReleaseService>(
+                new UnityInitialSceneReleaseService(gameObject.scene));
 
             Install(
                 builder,

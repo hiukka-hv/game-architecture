@@ -1,5 +1,6 @@
 using System;
 using Cysharp.Threading.Tasks;
+using Unity.Profiling;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
@@ -14,6 +15,14 @@ namespace UnityArchitect.GameFlow
         private IGameFlow _gameFlow;
         private bool _initialized;
         private bool _started;
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private GameFlowDiagnostics _diagnostics;
+        private ProfilerRecorder _mainThreadRecorder;
+        private ProfilerRecorder _gcAllocatedRecorder;
+        private bool _isSamplingPerformance;
+        private bool _performanceStopRequested;
+#endif
 
         public void Initialize(
             IServiceProvider serviceProvider)
@@ -33,6 +42,11 @@ namespace UnityArchitect.GameFlow
                 serviceProvider
                     .GetRequiredService<IGameFlow>();
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            _diagnostics = serviceProvider
+                .GetRequiredService<GameFlowDiagnostics>();
+#endif
+
             _initialized = true;
         }
 
@@ -51,11 +65,123 @@ namespace UnityArchitect.GameFlow
 
             _started = true;
 
-            _gameFlow
-                .RunAsync(
+            RunGameFlowAsync(
                     this.GetCancellationTokenOnDestroy())
                 .Forget(
                     Debug.LogException);
+        }
+
+        private async UniTask RunGameFlowAsync(
+            System.Threading.CancellationToken cancellationToken)
+        {
+            BeginPerformanceSampling();
+
+            try
+            {
+                await _gameFlow.RunAsync(cancellationToken);
+            }
+            finally
+            {
+                RequestEndPerformanceSampling();
+            }
+        }
+
+        private void LateUpdate()
+        {
+            CapturePerformanceFrame();
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (_performanceStopRequested)
+            {
+                EndPerformanceSampling();
+            }
+#endif
+        }
+
+        private void OnDestroy()
+        {
+            EndPerformanceSampling();
+        }
+
+        [System.Diagnostics.Conditional("UNITY_EDITOR")]
+        [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        private void BeginPerformanceSampling()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            EndPerformanceSampling();
+
+            _mainThreadRecorder = ProfilerRecorder.StartNew(
+                ProfilerCategory.Internal,
+                "Main Thread",
+                1);
+
+            _gcAllocatedRecorder = ProfilerRecorder.StartNew(
+                ProfilerCategory.Memory,
+                "GC Allocated In Frame",
+                1);
+
+            _performanceStopRequested = false;
+            _isSamplingPerformance = true;
+#endif
+        }
+
+        [System.Diagnostics.Conditional("UNITY_EDITOR")]
+        [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        private void RequestEndPerformanceSampling()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            _performanceStopRequested = true;
+#endif
+        }
+
+        [System.Diagnostics.Conditional("UNITY_EDITOR")]
+        [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        private void CapturePerformanceFrame()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (!_isSamplingPerformance)
+            {
+                return;
+            }
+
+            bool hasMainThreadSample =
+                _mainThreadRecorder.Valid &&
+                _mainThreadRecorder.Count > 0;
+
+            bool hasGcSample =
+                _gcAllocatedRecorder.Valid &&
+                _gcAllocatedRecorder.Count > 0;
+
+            _diagnostics.RecordPerformanceFrame(
+                hasMainThreadSample,
+                hasMainThreadSample
+                    ? _mainThreadRecorder.LastValue
+                    : 0L,
+                hasGcSample,
+                hasGcSample
+                    ? _gcAllocatedRecorder.LastValue
+                    : 0L);
+#endif
+        }
+
+        [System.Diagnostics.Conditional("UNITY_EDITOR")]
+        [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
+        private void EndPerformanceSampling()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (!_isSamplingPerformance)
+            {
+                return;
+            }
+
+            _isSamplingPerformance = false;
+            _performanceStopRequested = false;
+
+            _mainThreadRecorder.Dispose();
+            _gcAllocatedRecorder.Dispose();
+            _mainThreadRecorder = default;
+            _gcAllocatedRecorder = default;
+#endif
         }
     }
 }

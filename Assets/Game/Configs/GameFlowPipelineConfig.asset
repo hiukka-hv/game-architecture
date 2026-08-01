@@ -32,6 +32,7 @@ MonoBehaviour:
     scope: {fileID: 0}
     steps:
     - {fileID: 11400000, guid: d5b3fc9330256f8438b4395eb4f1dd87, type: 2}
+    - {fileID: 11400000, guid: a851a076006f4b26ae428f1164f2378f, type: 2}
   - name: Loading Work
     executionMode: 0
     condition: {fileID: 0}

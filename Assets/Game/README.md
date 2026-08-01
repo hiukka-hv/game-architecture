@@ -51,6 +51,13 @@ service work never runs behind a blank cover. Required scene steps use bounded
 timeouts and retries. A terminal boot failure keeps the screen covered and
 shows the emergency quit overlay.
 
+Open `Tools > Unity Architect > Startup > Startup Settings` to tune Splash,
+Loading, and transition timing together. Its seamless visual handoff action
+applies one opaque color to the Unity Splash and Bootstrap transition overlay;
+validation requires the transition to start covered and both colors to match.
+Keep the platform-native Android/iOS launch screen visually aligned with this
+color when configuring a device build.
+
 ## Scene catalog editor
 
 Open `Tools > Unity Architect > Scenes > Scene Catalog` to search catalog
@@ -147,9 +154,11 @@ config so every service observes the same filter used by `ILogger`.
 
 The `Startup` page shows the current/last GameFlow state, total duration,
 attempt counts, recent step durations, retry/continue actions, and the last
-error. It also shows weighted progress and the active operation. Use this
-timeline for cold-start comparison on real devices before
-tuning splash, loading minimum time, or transition duration.
+error. It also shows weighted progress, the active operation, maximum main
+thread time, frames over 16.7/33.3 ms, and startup GC allocation. Frame and GC
+sampling only runs in the Editor or a Development Build; use a target-device
+Development Build for cold-start comparison before tuning splash, loading
+minimum time, transition duration, or startup work.
 
 The `Time` page safely controls pause and time scale. The `Feature Flags` page
 shows the complete registry and can change remote and override values. The

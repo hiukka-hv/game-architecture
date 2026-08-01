@@ -2,17 +2,27 @@ using System;
 using Game.Loading;
 using Game.Splash;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using UnityArchitect.Platforms.Unity.Transition;
 
 namespace Game.Editor
 {
     public sealed class StartupSettingsWindow : EditorWindow
     {
+        private const string BootstrapScenePath =
+            "Assets/Scenes/Bootstrap.unity";
+
         private SplashConfig _splashConfig;
         private LoadingConfig _loadingConfig;
+        private TransitionConfig _transitionConfig;
         private SerializedObject _serializedSplash;
         private SerializedObject _serializedLoading;
-        private string _status = "Assign both configs, then validate.";
+        private SerializedObject _serializedTransition;
+        private Color _startupBackgroundColor;
+        private string _status = "Assign startup configs, then validate.";
         private MessageType _statusType = MessageType.Info;
 
         [MenuItem("Tools/Unity Architect/Startup/Startup Settings")]
@@ -21,14 +31,16 @@ namespace Game.Editor
             StartupSettingsWindow window =
                 GetWindow<StartupSettingsWindow>();
             window.titleContent = new GUIContent("Startup Settings");
-            window.minSize = new Vector2(520f, 360f);
+            window.minSize = new Vector2(560f, 640f);
             window.Show();
         }
 
         private void OnEnable()
         {
             titleContent = new GUIContent("Startup Settings");
-            minSize = new Vector2(520f, 360f);
+            minSize = new Vector2(560f, 640f);
+            _startupBackgroundColor =
+                PlayerSettings.SplashScreen.backgroundColor;
             DiscoverMissingConfigs();
             RecreateSerializedObjects();
         }
@@ -60,6 +72,8 @@ namespace Game.Editor
             {
                 DrawSplashSettings();
                 DrawLoadingSettings();
+                DrawTransitionSettings();
+                DrawVisualHandoffSettings();
             }
 
             DrawCombinedSummary();
@@ -81,12 +95,20 @@ namespace Game.Editor
                     _loadingConfig,
                     typeof(LoadingConfig),
                     false);
+            TransitionConfig nextTransition =
+                (TransitionConfig)EditorGUILayout.ObjectField(
+                    "Transition Config",
+                    _transitionConfig,
+                    typeof(TransitionConfig),
+                    false);
 
             if (nextSplash != _splashConfig ||
-                nextLoading != _loadingConfig)
+                nextLoading != _loadingConfig ||
+                nextTransition != _transitionConfig)
             {
                 _splashConfig = nextSplash;
                 _loadingConfig = nextLoading;
+                _transitionConfig = nextTransition;
                 RecreateSerializedObjects();
                 SetPendingStatus();
             }
@@ -155,6 +177,74 @@ namespace Game.Editor
             }
         }
 
+        private void DrawTransitionSettings()
+        {
+            EditorGUILayout.Space(8f);
+            EditorGUILayout.LabelField(
+                "Transition",
+                EditorStyles.boldLabel);
+
+            if (_serializedTransition == null)
+            {
+                EditorGUILayout.HelpBox(
+                    "Assign a TransitionConfig asset.",
+                    MessageType.Warning);
+                return;
+            }
+
+            _serializedTransition.UpdateIfRequiredOrScript();
+            SerializedProperty startCovered =
+                _serializedTransition.FindProperty("startCovered");
+            SerializedProperty coverDuration =
+                _serializedTransition.FindProperty("coverDuration");
+            SerializedProperty revealDuration =
+                _serializedTransition.FindProperty("revealDuration");
+
+            EditorGUI.BeginChangeCheck();
+            EditorGUILayout.PropertyField(
+                startCovered,
+                new GUIContent("Start Covered"));
+            EditorGUILayout.PropertyField(
+                coverDuration,
+                new GUIContent("Cover Duration"));
+            EditorGUILayout.PropertyField(
+                revealDuration,
+                new GUIContent("Reveal Duration"));
+
+            if (EditorGUI.EndChangeCheck())
+            {
+                ApplyChanges(
+                    _serializedTransition,
+                    _transitionConfig,
+                    "Edit Transition Startup Settings");
+            }
+        }
+
+        private void DrawVisualHandoffSettings()
+        {
+            EditorGUILayout.Space(10f);
+            EditorGUILayout.LabelField(
+                "Seamless Visual Handoff",
+                EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox(
+                "Use one opaque background color for the Unity Splash and " +
+                "the persistent transition overlay. This prevents a color " +
+                "flash before Splash or Loading owns the screen.",
+                MessageType.Info);
+
+            _startupBackgroundColor =
+                EditorGUILayout.ColorField(
+                    "Startup Background",
+                    _startupBackgroundColor);
+
+            if (GUILayout.Button(
+                    "Apply To Unity Splash + Bootstrap Overlay",
+                    GUILayout.Height(32f)))
+            {
+                ApplyVisualHandoff();
+            }
+        }
+
         private void DrawCombinedSummary()
         {
             EditorGUILayout.Space(10f);
@@ -162,10 +252,12 @@ namespace Game.Editor
                 "Combined Timing",
                 EditorStyles.boldLabel);
 
-            if (_splashConfig == null || _loadingConfig == null)
+            if (_splashConfig == null ||
+                _loadingConfig == null ||
+                _transitionConfig == null)
             {
                 EditorGUILayout.HelpBox(
-                    "Assign both configs to calculate the startup hold.",
+                    "Assign all configs to calculate the startup timing.",
                     MessageType.None);
                 return;
             }
@@ -180,7 +272,9 @@ namespace Game.Editor
             EditorGUILayout.HelpBox(
                 $"Splash: {splashDuration:0.###}s · " +
                 $"Loading: {loadingDuration:0.###}s · " +
-                $"Total minimum hold: {total:0.###}s",
+                $"Minimum hold: {total:0.###}s · " +
+                $"Transition: {_transitionConfig.CoverDuration:0.###}s / " +
+                $"{_transitionConfig.RevealDuration:0.###}s",
                 MessageType.None);
         }
 
@@ -196,14 +290,16 @@ namespace Game.Editor
                     SetPendingStatus();
                 }
 
-                if (GUILayout.Button("Validate Both", GUILayout.Height(30f)))
+                if (GUILayout.Button(
+                        "Validate Startup",
+                        GUILayout.Height(30f)))
                 {
-                    ValidateBoth();
+                    ValidateStartup();
                 }
             }
         }
 
-        private void ValidateBoth()
+        private void ValidateStartup()
         {
             try
             {
@@ -219,10 +315,39 @@ namespace Game.Editor
                         "LoadingConfig is not assigned.");
                 }
 
+                if (_transitionConfig == null)
+                {
+                    throw new InvalidOperationException(
+                        "TransitionConfig is not assigned.");
+                }
+
                 _splashConfig.Validate();
                 _loadingConfig.Validate();
+                _transitionConfig.Validate();
+
+                if (!_transitionConfig.StartCovered)
+                {
+                    throw new InvalidOperationException(
+                        "TransitionConfig must start covered to protect the " +
+                        "first Unity frame.");
+                }
+
+                Color overlayColor = ReadTransitionOverlayColor();
+                Color splashColor =
+                    PlayerSettings.SplashScreen.backgroundColor;
+
+                if (!ColorsApproximatelyEqual(
+                        splashColor,
+                        overlayColor))
+                {
+                    throw new InvalidOperationException(
+                        "Unity Splash background and Bootstrap transition " +
+                        "overlay colors do not match. Apply the seamless " +
+                        "visual handoff color.");
+                }
+
                 _status =
-                    "SplashConfig and LoadingConfig are valid.";
+                    "Startup configs and visual handoff are valid.";
                 _statusType = MessageType.Info;
             }
             catch (Exception exception)
@@ -243,6 +368,12 @@ namespace Game.Editor
             {
                 _loadingConfig = FindFirstAsset<LoadingConfig>();
             }
+
+            if (_transitionConfig == null)
+            {
+                _transitionConfig =
+                    FindFirstAsset<TransitionConfig>();
+            }
         }
 
         private void RecreateSerializedObjects()
@@ -253,6 +384,172 @@ namespace Game.Editor
             _serializedLoading = _loadingConfig == null
                 ? null
                 : new SerializedObject(_loadingConfig);
+            _serializedTransition = _transitionConfig == null
+                ? null
+                : new SerializedObject(_transitionConfig);
+        }
+
+        private void ApplyVisualHandoff()
+        {
+            Scene scene = default;
+            bool openedTemporarily = false;
+
+            try
+            {
+                scene = OpenBootstrapScene(
+                    out openedTemporarily);
+
+                if (!openedTemporarily && scene.isDirty)
+                {
+                    throw new InvalidOperationException(
+                        "Bootstrap scene has unsaved changes. Save or revert " +
+                        "them before applying the startup background.");
+                }
+
+                Image overlay =
+                    FindRequiredTransitionOverlay(scene);
+
+                Undo.RecordObject(
+                    overlay,
+                    "Apply Seamless Startup Background");
+                overlay.color = _startupBackgroundColor;
+                EditorUtility.SetDirty(overlay);
+                EditorSceneManager.MarkSceneDirty(scene);
+
+                if (!EditorSceneManager.SaveScene(scene))
+                {
+                    throw new InvalidOperationException(
+                        "Unity could not save the Bootstrap scene.");
+                }
+
+                PlayerSettings.SplashScreen.backgroundColor =
+                    _startupBackgroundColor;
+                AssetDatabase.SaveAssets();
+
+                _status =
+                    "Unity Splash and Bootstrap overlay now use the same " +
+                    "startup background color.";
+                _statusType = MessageType.Info;
+            }
+            catch (Exception exception)
+            {
+                _status = exception.Message;
+                _statusType = MessageType.Error;
+            }
+            finally
+            {
+                if (openedTemporarily && scene.IsValid())
+                {
+                    EditorSceneManager.CloseScene(
+                        scene,
+                        true);
+                }
+            }
+        }
+
+        private static Color ReadTransitionOverlayColor()
+        {
+            Scene scene = default;
+            bool openedTemporarily = false;
+
+            try
+            {
+                scene = OpenBootstrapScene(
+                    out openedTemporarily);
+                return FindRequiredTransitionOverlay(scene).color;
+            }
+            finally
+            {
+                if (openedTemporarily && scene.IsValid())
+                {
+                    EditorSceneManager.CloseScene(
+                        scene,
+                        true);
+                }
+            }
+        }
+
+        private static Scene OpenBootstrapScene(
+            out bool openedTemporarily)
+        {
+            Scene scene = SceneManager.GetSceneByPath(
+                BootstrapScenePath);
+
+            if (scene.IsValid() && scene.isLoaded)
+            {
+                openedTemporarily = false;
+                return scene;
+            }
+
+            if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(
+                    BootstrapScenePath))
+            {
+                throw new InvalidOperationException(
+                    $"Bootstrap scene was not found at '{BootstrapScenePath}'.");
+            }
+
+            openedTemporarily = true;
+            return EditorSceneManager.OpenScene(
+                BootstrapScenePath,
+                OpenSceneMode.Additive);
+        }
+
+        private static Image FindRequiredTransitionOverlay(
+            Scene scene)
+        {
+            UnityTransitionView transitionView = null;
+
+            GameObject[] roots = scene.GetRootGameObjects();
+            for (int rootIndex = 0;
+                 rootIndex < roots.Length;
+                 rootIndex++)
+            {
+                UnityTransitionView[] views =
+                    roots[rootIndex]
+                        .GetComponentsInChildren<UnityTransitionView>(true);
+
+                for (int viewIndex = 0;
+                     viewIndex < views.Length;
+                     viewIndex++)
+                {
+                    if (transitionView != null)
+                    {
+                        throw new InvalidOperationException(
+                            "Bootstrap scene contains more than one " +
+                            "UnityTransitionView.");
+                    }
+
+                    transitionView = views[viewIndex];
+                }
+            }
+
+            if (transitionView == null)
+            {
+                throw new InvalidOperationException(
+                    "Bootstrap scene does not contain a UnityTransitionView.");
+            }
+
+            Image[] overlays =
+                transitionView.GetComponentsInChildren<Image>(true);
+
+            if (overlays.Length != 1)
+            {
+                throw new InvalidOperationException(
+                    "UnityTransitionView must contain exactly one Image " +
+                    "used as its opaque overlay.");
+            }
+
+            return overlays[0];
+        }
+
+        private static bool ColorsApproximatelyEqual(
+            Color left,
+            Color right)
+        {
+            return Mathf.Approximately(left.r, right.r) &&
+                   Mathf.Approximately(left.g, right.g) &&
+                   Mathf.Approximately(left.b, right.b) &&
+                   Mathf.Approximately(left.a, right.a);
         }
 
         private void ApplyChanges(

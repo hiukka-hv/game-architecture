@@ -37,6 +37,11 @@ namespace Game.Debugging
                     .Value("Progress Message", GetProgressMessage)
                     .Value("Attempts", GetAttemptSummary)
                     .Value("Last Error", GetLastError)
+                    .Header("Performance")
+                    .Value("Max Main Thread", GetMaximumMainThreadTime)
+                    .Value("Frames > 16.7 / 33.3 ms", GetFrameBudgetSummary)
+                    .Value("Max GC / Frame", GetMaximumGcAllocation)
+                    .Value("Startup GC Total", GetTotalGcAllocation)
                     .Header("Recent Step Attempts");
 
             for (int index = 0; index < VisibleStepCount; index++)
@@ -143,6 +148,48 @@ namespace Game.Debugging
             return "None";
         }
 
+        private string GetMaximumMainThreadTime()
+        {
+            GameFlowPerformanceSnapshot performance =
+                _diagnostics.GetSnapshot().Performance;
+
+            return performance.HasMainThreadSamples
+                ? $"{performance.MaximumMainThreadMilliseconds:0.00} ms"
+                : "Unavailable in this build";
+        }
+
+        private string GetFrameBudgetSummary()
+        {
+            GameFlowPerformanceSnapshot performance =
+                _diagnostics.GetSnapshot().Performance;
+
+            return performance.HasMainThreadSamples
+                ? $"{performance.FramesOverTargetBudget} / " +
+                  $"{performance.FramesOverHitchBudget} " +
+                  $"of {performance.MainThreadSampleCount}"
+                : "Unavailable in this build";
+        }
+
+        private string GetMaximumGcAllocation()
+        {
+            GameFlowPerformanceSnapshot performance =
+                _diagnostics.GetSnapshot().Performance;
+
+            return performance.HasGcSamples
+                ? FormatBytes(performance.MaximumGcAllocatedBytes)
+                : "Unavailable in this build";
+        }
+
+        private string GetTotalGcAllocation()
+        {
+            GameFlowPerformanceSnapshot performance =
+                _diagnostics.GetSnapshot().Performance;
+
+            return performance.HasGcSamples
+                ? FormatBytes(performance.TotalGcAllocatedBytes)
+                : "Unavailable in this build";
+        }
+
         private string GetRecentStep(int recentIndex)
         {
             GameFlowDiagnosticsSnapshot snapshot =
@@ -173,6 +220,24 @@ namespace Game.Debugging
             return newLine < 0
                 ? value
                 : value.Substring(0, newLine).TrimEnd('\r');
+        }
+
+        private static string FormatBytes(long bytes)
+        {
+            const double Kilobyte = 1024d;
+            const double Megabyte = Kilobyte * 1024d;
+
+            if (bytes >= Megabyte)
+            {
+                return $"{bytes / Megabyte:0.00} MB";
+            }
+
+            if (bytes >= Kilobyte)
+            {
+                return $"{bytes / Kilobyte:0.00} KB";
+            }
+
+            return $"{bytes} B";
         }
     }
 

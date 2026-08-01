@@ -63,19 +63,62 @@ namespace UnityArchitect.GameFlow
         public TimeSpan Duration { get; }
         public string Error { get; }
         public IReadOnlyList<GameFlowStepDiagnostic> Steps { get; }
+        public GameFlowPerformanceSnapshot Performance { get; }
 
         internal GameFlowDiagnosticsSnapshot(
             GameFlowRunState state,
             DateTimeOffset? startedAtUtc,
             TimeSpan duration,
             string error,
-            IReadOnlyList<GameFlowStepDiagnostic> steps)
+            IReadOnlyList<GameFlowStepDiagnostic> steps,
+            GameFlowPerformanceSnapshot performance)
         {
             State = state;
             StartedAtUtc = startedAtUtc;
             Duration = duration;
             Error = error ?? string.Empty;
             Steps = steps ?? throw new ArgumentNullException(nameof(steps));
+            Performance = performance
+                ?? throw new ArgumentNullException(nameof(performance));
+        }
+    }
+
+    public sealed class GameFlowPerformanceSnapshot
+    {
+        public long SampledFrameCount { get; }
+        public long MainThreadSampleCount { get; }
+        public double MaximumMainThreadMilliseconds { get; }
+        public long FramesOverTargetBudget { get; }
+        public long FramesOverHitchBudget { get; }
+        public long GcSampleCount { get; }
+        public long TotalGcAllocatedBytes { get; }
+        public long MaximumGcAllocatedBytes { get; }
+
+        public bool HasMainThreadSamples =>
+            MainThreadSampleCount > 0;
+
+        public bool HasGcSamples =>
+            GcSampleCount > 0;
+
+        internal GameFlowPerformanceSnapshot(
+            long sampledFrameCount,
+            long mainThreadSampleCount,
+            double maximumMainThreadMilliseconds,
+            long framesOverTargetBudget,
+            long framesOverHitchBudget,
+            long gcSampleCount,
+            long totalGcAllocatedBytes,
+            long maximumGcAllocatedBytes)
+        {
+            SampledFrameCount = sampledFrameCount;
+            MainThreadSampleCount = mainThreadSampleCount;
+            MaximumMainThreadMilliseconds =
+                maximumMainThreadMilliseconds;
+            FramesOverTargetBudget = framesOverTargetBudget;
+            FramesOverHitchBudget = framesOverHitchBudget;
+            GcSampleCount = gcSampleCount;
+            TotalGcAllocatedBytes = totalGcAllocatedBytes;
+            MaximumGcAllocatedBytes = maximumGcAllocatedBytes;
         }
     }
 
@@ -86,6 +129,9 @@ namespace UnityArchitect.GameFlow
 
     internal sealed class GameFlowDiagnostics : IGameFlowDiagnostics
     {
+        private const long TargetFrameNanoseconds = 16666667L;
+        private const long HitchFrameNanoseconds = 33333333L;
+
         private readonly object _gate = new object();
         private readonly List<MutableStep> _steps = new List<MutableStep>();
         private GameFlowRunState _state;
@@ -94,6 +140,14 @@ namespace UnityArchitect.GameFlow
         private long _finishedTimestamp;
         private long _nextSequence;
         private string _error = string.Empty;
+        private long _sampledFrameCount;
+        private long _mainThreadSampleCount;
+        private long _maximumMainThreadNanoseconds;
+        private long _framesOverTargetBudget;
+        private long _framesOverHitchBudget;
+        private long _gcSampleCount;
+        private long _totalGcAllocatedBytes;
+        private long _maximumGcAllocatedBytes;
 
         public void BeginRun()
         {
@@ -106,6 +160,63 @@ namespace UnityArchitect.GameFlow
                 _finishedTimestamp = 0;
                 _nextSequence = 0;
                 _error = string.Empty;
+                _sampledFrameCount = 0;
+                _mainThreadSampleCount = 0;
+                _maximumMainThreadNanoseconds = 0;
+                _framesOverTargetBudget = 0;
+                _framesOverHitchBudget = 0;
+                _gcSampleCount = 0;
+                _totalGcAllocatedBytes = 0;
+                _maximumGcAllocatedBytes = 0;
+            }
+        }
+
+        public void RecordPerformanceFrame(
+            bool hasMainThreadSample,
+            long mainThreadNanoseconds,
+            bool hasGcSample,
+            long gcAllocatedBytes)
+        {
+            lock (_gate)
+            {
+                _sampledFrameCount++;
+
+                if (hasMainThreadSample)
+                {
+                    long duration = Math.Max(
+                        0L,
+                        mainThreadNanoseconds);
+
+                    _mainThreadSampleCount++;
+                    _maximumMainThreadNanoseconds = Math.Max(
+                        _maximumMainThreadNanoseconds,
+                        duration);
+
+                    if (duration > TargetFrameNanoseconds)
+                    {
+                        _framesOverTargetBudget++;
+                    }
+
+                    if (duration > HitchFrameNanoseconds)
+                    {
+                        _framesOverHitchBudget++;
+                    }
+                }
+
+                if (hasGcSample)
+                {
+                    long allocatedBytes = Math.Max(
+                        0L,
+                        gcAllocatedBytes);
+
+                    _gcSampleCount++;
+                    _totalGcAllocatedBytes = AddSaturated(
+                        _totalGcAllocatedBytes,
+                        allocatedBytes);
+                    _maximumGcAllocatedBytes = Math.Max(
+                        _maximumGcAllocatedBytes,
+                        allocatedBytes);
+                }
             }
         }
 
@@ -185,13 +296,34 @@ namespace UnityArchitect.GameFlow
                         (endTimestamp - _startedTimestamp) /
                         (double)Stopwatch.Frequency);
 
+                GameFlowPerformanceSnapshot performance =
+                    new GameFlowPerformanceSnapshot(
+                        _sampledFrameCount,
+                        _mainThreadSampleCount,
+                        _maximumMainThreadNanoseconds / 1000000d,
+                        _framesOverTargetBudget,
+                        _framesOverHitchBudget,
+                        _gcSampleCount,
+                        _totalGcAllocatedBytes,
+                        _maximumGcAllocatedBytes);
+
                 return new GameFlowDiagnosticsSnapshot(
                     _state,
                     _startedAtUtc,
                     duration,
                     _error,
-                    Array.AsReadOnly(steps));
+                    Array.AsReadOnly(steps),
+                    performance);
             }
+        }
+
+        private static long AddSaturated(
+            long current,
+            long value)
+        {
+            return long.MaxValue - current < value
+                ? long.MaxValue
+                : current + value;
         }
 
         private sealed class MutableStep
