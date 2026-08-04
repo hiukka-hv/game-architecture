@@ -1,13 +1,21 @@
 using System;
+using System.Collections.Generic;
+using System.Threading;
+using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Systems.Time;
 
 namespace UnityArchitect.Platforms.Unity.Timing
 {
     internal sealed class UnityGameClock : IGameClock, IDisposable
     {
+        private readonly IUnityLifecycle _lifecycle;
+        private readonly HashSet<PauseHandle> _pauseHandles =
+            new HashSet<PauseHandle>();
+        private readonly int _mainThreadId;
         private readonly float _initialScale;
         private float _resumeScale;
         private float _lastAppliedScale;
+        private float _observedScale;
         private bool _disposed;
 
         public float DeltaTime => UnityEngine.Time.deltaTime;
@@ -18,13 +26,18 @@ namespace UnityArchitect.Platforms.Unity.Timing
 
         public event Action<float> TimeScaleChanged;
 
-        public UnityGameClock()
+        public UnityGameClock(IUnityLifecycle lifecycle)
         {
+            _lifecycle = lifecycle
+                ?? throw new ArgumentNullException(nameof(lifecycle));
+            _mainThreadId = Thread.CurrentThread.ManagedThreadId;
             _initialScale = UnityEngine.Time.timeScale;
             _lastAppliedScale = _initialScale;
+            _observedScale = _initialScale;
             _resumeScale = _initialScale > 0f
                 ? _initialScale
                 : 1f;
+            _lifecycle.Updated += ObserveTimeScale;
         }
 
         public void SetTimeScale(float value)
@@ -33,46 +46,46 @@ namespace UnityArchitect.Platforms.Unity.Timing
 
             if (float.IsNaN(value) ||
                 float.IsInfinity(value) ||
-                value < 0f)
+                value <= 0f)
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(value),
-                    "Time scale must be finite and non-negative.");
+                    "Time scale must be finite and greater than zero. " +
+                    "Use AcquirePause to pause game time.");
             }
 
-            if (UnityEngine.Time.timeScale == value)
+            EnsureMainThread();
+            _resumeScale = value;
+
+            if (_pauseHandles.Count > 0)
             {
                 return;
             }
 
-            if (value > 0f)
-            {
-                _resumeScale = value;
-            }
-
-            UnityEngine.Time.timeScale = value;
-            _lastAppliedScale = value;
-            TimeScaleChanged?.Invoke(value);
+            ApplyTimeScale(value);
         }
 
-        public void Pause()
+        public IGamePauseHandle AcquirePause()
         {
             ThrowIfDisposed();
+            EnsureMainThread();
 
-            if (!IsPaused)
+            PauseHandle handle = new PauseHandle(this);
+            bool isFirst = _pauseHandles.Count == 0;
+            _pauseHandles.Add(handle);
+
+            if (isFirst)
             {
-                SetTimeScale(0f);
-            }
-        }
+                float current = UnityEngine.Time.timeScale;
+                if (current > 0f)
+                {
+                    _resumeScale = current;
+                }
 
-        public void Resume()
-        {
-            ThrowIfDisposed();
-
-            if (IsPaused)
-            {
-                SetTimeScale(_resumeScale);
+                ApplyTimeScale(0f);
             }
+
+            return handle;
         }
 
         public void Dispose()
@@ -82,7 +95,16 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 return;
             }
 
+            EnsureMainThread();
             _disposed = true;
+            _lifecycle.Updated -= ObserveTimeScale;
+
+            foreach (PauseHandle handle in _pauseHandles)
+            {
+                handle.Deactivate();
+            }
+
+            _pauseHandles.Clear();
             TimeScaleChanged = null;
 
             if (UnityEngine.Time.timeScale == _lastAppliedScale)
@@ -91,11 +113,138 @@ namespace UnityArchitect.Platforms.Unity.Timing
             }
         }
 
+        private void ReleasePause(PauseHandle handle)
+        {
+            if (_disposed)
+            {
+                handle.Deactivate();
+                return;
+            }
+
+            EnsureMainThread();
+
+            if (!_pauseHandles.Remove(handle))
+            {
+                handle.Deactivate();
+                return;
+            }
+
+            handle.Deactivate();
+
+            if (_pauseHandles.Count == 0)
+            {
+                ApplyTimeScale(_resumeScale);
+            }
+        }
+
+        private void ObserveTimeScale()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            float current = UnityEngine.Time.timeScale;
+
+            if (_pauseHandles.Count > 0 && current != 0f)
+            {
+                if (current > 0f)
+                {
+                    _resumeScale = current;
+                }
+
+                ApplyTimeScale(0f);
+                return;
+            }
+
+            if (current > 0f)
+            {
+                _resumeScale = current;
+            }
+
+            NotifyIfChanged(current);
+        }
+
+        private void ApplyTimeScale(float value)
+        {
+            if (UnityEngine.Time.timeScale != value)
+            {
+                UnityEngine.Time.timeScale = value;
+                _lastAppliedScale = value;
+            }
+
+            NotifyIfChanged(value);
+        }
+
+        private void NotifyIfChanged(float value)
+        {
+            if (_observedScale == value)
+            {
+                return;
+            }
+
+            _observedScale = value;
+            Action<float> handlers = TimeScaleChanged;
+            if (handlers == null)
+            {
+                return;
+            }
+
+            Delegate[] invocationList = handlers.GetInvocationList();
+            for (int index = 0; index < invocationList.Length; index++)
+            {
+                try
+                {
+                    ((Action<float>)invocationList[index])(value);
+                }
+                catch (Exception exception)
+                {
+                    UnityEngine.Debug.LogException(exception);
+                }
+            }
+        }
+
+        private void EnsureMainThread()
+        {
+            if (Thread.CurrentThread.ManagedThreadId != _mainThreadId)
+            {
+                throw new InvalidOperationException(
+                    "Game time must be mutated on the Unity main thread.");
+            }
+        }
+
         private void ThrowIfDisposed()
         {
             if (_disposed)
             {
                 throw new ObjectDisposedException(nameof(UnityGameClock));
+            }
+        }
+
+        private sealed class PauseHandle : IGamePauseHandle
+        {
+            private UnityGameClock _owner;
+            private int _active = 1;
+
+            public bool IsActive =>
+                Volatile.Read(ref _active) != 0;
+
+            public PauseHandle(UnityGameClock owner)
+            {
+                _owner = owner;
+            }
+
+            public void Dispose()
+            {
+                UnityGameClock owner =
+                    Volatile.Read(ref _owner);
+                owner?.ReleasePause(this);
+            }
+
+            public void Deactivate()
+            {
+                Interlocked.Exchange(ref _active, 0);
+                Interlocked.Exchange(ref _owner, null);
             }
         }
     }

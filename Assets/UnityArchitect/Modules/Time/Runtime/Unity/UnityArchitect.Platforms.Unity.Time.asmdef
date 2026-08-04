@@ -3,7 +3,8 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Time",
   "references": [
     "UnityArchitect.Core",
-    "UnityArchitect.Systems.Time"
+    "UnityArchitect.Systems.Time",
+    "UnityArchitect.Platforms.Unity.Lifecycle"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

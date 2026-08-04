@@ -7,10 +7,12 @@ using UnityArchitect.Systems.Time;
 namespace Game.Debugging
 {
     internal sealed class TimeDebugPageProvider :
-        IDebugPageProvider
+        IDebugPageProvider,
+        IDisposable
     {
         private readonly DebugServiceAccessor _services;
         private readonly float _entryScale;
+        private IGamePauseHandle _pauseHandle;
         private string _lastAction = "None";
 
         public string Id => "time";
@@ -67,7 +69,12 @@ namespace Game.Debugging
         private Task PauseAsync(CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
-            GetGameClock().Pause();
+
+            if (_pauseHandle == null || !_pauseHandle.IsActive)
+            {
+                _pauseHandle = GetGameClock().AcquirePause();
+            }
+
             _lastAction = "Paused";
             return Task.CompletedTask;
         }
@@ -75,7 +82,7 @@ namespace Game.Debugging
         private Task ResumeAsync(CancellationToken token)
         {
             token.ThrowIfCancellationRequested();
-            GetGameClock().Resume();
+            ReleasePause();
             _lastAction = $"Resumed at {GetGameClock().TimeScale:0.###}x";
             return Task.CompletedTask;
         }
@@ -91,8 +98,33 @@ namespace Game.Debugging
 
         private void SetScale(float value)
         {
-            GetGameClock().SetTimeScale(value);
+            IGameClock clock = GetGameClock();
+
+            if (value <= 0f)
+            {
+                if (_pauseHandle == null || !_pauseHandle.IsActive)
+                {
+                    _pauseHandle = clock.AcquirePause();
+                }
+
+                _lastAction = "Paused";
+                return;
+            }
+
+            clock.SetTimeScale(value);
+            ReleasePause();
             _lastAction = $"Scale set to {value:0.###}x";
+        }
+
+        public void Dispose()
+        {
+            ReleasePause();
+        }
+
+        private void ReleasePause()
+        {
+            _pauseHandle?.Dispose();
+            _pauseHandle = null;
         }
 
         private IClock GetClock()

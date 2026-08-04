@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
+using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Systems.Time;
 
 namespace UnityArchitect.Platforms.Unity.Timing
@@ -9,7 +10,11 @@ namespace UnityArchitect.Platforms.Unity.Timing
     public sealed class UnityTimeModule : IModule
     {
         private static readonly IReadOnlyList<Type> ModuleDependencies =
-            new[] { typeof(TimeModule) };
+            new[]
+            {
+                typeof(TimeModule),
+                typeof(UnityLifecycleModule)
+            };
 
         public IReadOnlyList<Type> Dependencies => ModuleDependencies;
 
@@ -20,7 +25,11 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 throw new ArgumentNullException(nameof(services));
             }
 
-            services.AddSingleton<IGameClock, UnityGameClock>();
+            services.AddSingleton<UnityGameClock>(
+                provider => new UnityGameClock(
+                    provider.GetRequiredService<IUnityLifecycle>()));
+            services.AddSingleton<IGameClock>(
+                provider => provider.GetRequiredService<UnityGameClock>());
         }
     }
 }
