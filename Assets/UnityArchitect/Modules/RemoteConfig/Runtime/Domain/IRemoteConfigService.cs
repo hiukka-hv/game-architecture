@@ -33,6 +33,18 @@ namespace UnityArchitect.Systems.RemoteConfig
             UpdatedAtUtc = updatedAtUtc.ToUniversalTime();
         }
 
+        internal RemoteConfigSnapshot(RemoteConfigPayload payload)
+        {
+            if (payload == null)
+            {
+                throw new System.ArgumentNullException(nameof(payload));
+            }
+
+            Values = payload.Values;
+            Origin = RemoteConfigOrigin.Remote;
+            UpdatedAtUtc = payload.FetchedAtUtc;
+        }
+
         public bool TryGetValue(
             string key,
             out RemoteConfigValue value)

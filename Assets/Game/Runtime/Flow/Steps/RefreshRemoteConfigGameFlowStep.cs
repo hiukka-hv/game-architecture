@@ -45,7 +45,6 @@ namespace Game.Flow
                     .AsUniTask();
             }
             catch (OperationCanceledException)
-                when (cancellationToken.IsCancellationRequested)
             {
                 throw;
             }
@@ -54,7 +53,6 @@ namespace Game.Flow
                 failure = exception;
             }
 
-            cancellationToken.ThrowIfCancellationRequested();
             synchronizer.Apply(remoteConfig.Current);
 
             if (failure != null)
