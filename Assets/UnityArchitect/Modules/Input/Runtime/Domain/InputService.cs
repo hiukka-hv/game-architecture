@@ -11,6 +11,7 @@ namespace UnityArchitect.Systems.Input
         private readonly IReadOnlyList<IInputMap> _maps;
         private readonly Dictionary<string, MapRegistration> _mapLookup;
         private readonly HashSet<InputMapHandle> _activeHandles;
+        private readonly HashSet<InputSuspensionHandle> _activeSuspensions;
         private bool _disposed;
 
         public IReadOnlyList<IInputMap> Maps
@@ -19,6 +20,15 @@ namespace UnityArchitect.Systems.Input
             {
                 ThrowIfDisposed();
                 return _maps;
+            }
+        }
+
+        public bool IsSuspended
+        {
+            get
+            {
+                ThrowIfDisposed();
+                return _activeSuspensions.Count > 0;
             }
         }
 
@@ -49,6 +59,9 @@ namespace UnityArchitect.Systems.Input
 
             _activeHandles =
                 new HashSet<InputMapHandle>();
+
+            _activeSuspensions =
+                new HashSet<InputSuspensionHandle>();
 
             for (int index = 0;
                  index < sourceMaps.Count;
@@ -105,6 +118,11 @@ namespace UnityArchitect.Systems.Input
 
             registration.ActiveHandleCount++;
 
+            if (IsSuspended)
+            {
+                return AddMapHandle(registration);
+            }
+
             try
             {
                 EnsureEnabled(registration.Map);
@@ -115,12 +133,22 @@ namespace UnityArchitect.Systems.Input
                 throw;
             }
 
-            InputMapHandle handle =
-                new InputMapHandle(
-                    this,
-                    registration.Map.Id);
+            return AddMapHandle(registration);
+        }
 
-            _activeHandles.Add(handle);
+        public IInputSuspensionHandle AcquireSuspension()
+        {
+            ThrowIfDisposed();
+
+            InputSuspensionHandle handle =
+                new InputSuspensionHandle(this);
+
+            if (_activeSuspensions.Count == 0)
+            {
+                SuspendMapsCore();
+            }
+
+            _activeSuspensions.Add(handle);
             return handle;
         }
 
@@ -134,6 +162,11 @@ namespace UnityArchitect.Systems.Input
                 registration.ExplicitEnableRequested;
 
             registration.ExplicitEnableRequested = true;
+
+            if (IsSuspended)
+            {
+                return;
+            }
 
             try
             {
@@ -186,8 +219,8 @@ namespace UnityArchitect.Systems.Input
                 return;
             }
 
-            _disposed = true;
             DisableAllCore();
+            _disposed = true;
         }
 
         private void DisableAllCore()
@@ -198,6 +231,14 @@ namespace UnityArchitect.Systems.Input
             }
 
             _activeHandles.Clear();
+
+            foreach (InputSuspensionHandle handle in
+                     _activeSuspensions)
+            {
+                handle.Deactivate();
+            }
+
+            _activeSuspensions.Clear();
 
             List<Exception> exceptions = null;
 
@@ -243,7 +284,7 @@ namespace UnityArchitect.Systems.Input
                 return;
             }
 
-            if (!_activeHandles.Remove(handle))
+            if (!_activeHandles.Contains(handle))
             {
                 handle.Deactivate();
                 return;
@@ -252,14 +293,197 @@ namespace UnityArchitect.Systems.Input
             MapRegistration registration =
                 _mapLookup[handle.MapId];
 
-            registration.ActiveHandleCount--;
-            handle.Deactivate();
-
-            if (registration.ActiveHandleCount == 0 &&
+            if (registration.ActiveHandleCount == 1 &&
                 !registration.ExplicitEnableRequested)
             {
                 EnsureDisabled(registration.Map);
             }
+
+            _activeHandles.Remove(handle);
+            registration.ActiveHandleCount--;
+            handle.Deactivate();
+        }
+
+        private void ReleaseSuspension(
+            InputSuspensionHandle handle)
+        {
+            if (_disposed)
+            {
+                handle.Deactivate();
+                return;
+            }
+
+            if (!_activeSuspensions.Contains(handle))
+            {
+                handle.Deactivate();
+                return;
+            }
+
+            if (_activeSuspensions.Count > 1)
+            {
+                _activeSuspensions.Remove(handle);
+                handle.Deactivate();
+                return;
+            }
+
+            RestoreOwnedMapsCore();
+            _activeSuspensions.Remove(handle);
+            handle.Deactivate();
+        }
+
+        private InputMapHandle AddMapHandle(
+            MapRegistration registration)
+        {
+            InputMapHandle handle =
+                new InputMapHandle(
+                    this,
+                    registration.Map.Id);
+
+            _activeHandles.Add(handle);
+            return handle;
+        }
+
+        private void SuspendMapsCore()
+        {
+            List<IInputMap> disabledMaps = null;
+
+            try
+            {
+                foreach (MapRegistration registration in
+                         _mapLookup.Values)
+                {
+                    if (!registration.Map.IsEnabled)
+                    {
+                        continue;
+                    }
+
+                    registration.Map.Disable();
+
+                    if (disabledMaps == null)
+                    {
+                        disabledMaps = new List<IInputMap>();
+                    }
+
+                    disabledMaps.Add(registration.Map);
+                }
+            }
+            catch (Exception suspendException)
+            {
+                Exception rollbackException =
+                    EnableMaps(disabledMaps);
+
+                if (rollbackException == null)
+                {
+                    throw;
+                }
+
+                throw new AggregateException(
+                    "Input suspension failed and map state could not be " +
+                    "fully restored.",
+                    suspendException,
+                    rollbackException);
+            }
+        }
+
+        private void RestoreOwnedMapsCore()
+        {
+            List<IInputMap> enabledMaps = null;
+
+            try
+            {
+                foreach (MapRegistration registration in
+                         _mapLookup.Values)
+                {
+                    if (!HasOwner(registration) ||
+                        registration.Map.IsEnabled)
+                    {
+                        continue;
+                    }
+
+                    registration.Map.Enable();
+
+                    if (enabledMaps == null)
+                    {
+                        enabledMaps = new List<IInputMap>();
+                    }
+
+                    enabledMaps.Add(registration.Map);
+                }
+            }
+            catch (Exception restoreException)
+            {
+                Exception rollbackException =
+                    DisableMaps(enabledMaps);
+
+                if (rollbackException == null)
+                {
+                    throw;
+                }
+
+                throw new AggregateException(
+                    "Input resume failed and suspended state could not be " +
+                    "fully restored.",
+                    restoreException,
+                    rollbackException);
+            }
+        }
+
+        private static Exception EnableMaps(
+            IReadOnlyList<IInputMap> maps)
+        {
+            return MutateMaps(
+                maps,
+                map => map.Enable());
+        }
+
+        private static Exception DisableMaps(
+            IReadOnlyList<IInputMap> maps)
+        {
+            return MutateMaps(
+                maps,
+                map => map.Disable());
+        }
+
+        private static Exception MutateMaps(
+            IReadOnlyList<IInputMap> maps,
+            Action<IInputMap> mutation)
+        {
+            if (maps == null)
+            {
+                return null;
+            }
+
+            List<Exception> exceptions = null;
+
+            for (int index = maps.Count - 1;
+                 index >= 0;
+                 index--)
+            {
+                try
+                {
+                    mutation(maps[index]);
+                }
+                catch (Exception exception)
+                {
+                    if (exceptions == null)
+                    {
+                        exceptions = new List<Exception>();
+                    }
+
+                    exceptions.Add(exception);
+                }
+            }
+
+            return exceptions == null
+                ? null
+                : new AggregateException(exceptions);
+        }
+
+        private static bool HasOwner(
+            MapRegistration registration)
+        {
+            return registration.ActiveHandleCount > 0 ||
+                   registration.ExplicitEnableRequested;
         }
 
         private MapRegistration GetRegistration(
@@ -391,6 +615,37 @@ namespace UnityArchitect.Systems.Input
                     Volatile.Read(ref _owner);
 
                 owner?.ReleaseMap(this);
+            }
+
+            public void Deactivate()
+            {
+                Interlocked.Exchange(ref _active, 0);
+                Interlocked.Exchange(ref _owner, null);
+            }
+        }
+
+        private sealed class InputSuspensionHandle :
+            IInputSuspensionHandle
+        {
+            private InputService _owner;
+            private int _active = 1;
+
+            public bool IsActive =>
+                Volatile.Read(ref _active) != 0;
+
+            public InputSuspensionHandle(
+                InputService owner)
+            {
+                _owner = owner
+                    ?? throw new ArgumentNullException(nameof(owner));
+            }
+
+            public void Dispose()
+            {
+                InputService owner =
+                    Volatile.Read(ref _owner);
+
+                owner?.ReleaseSuspension(this);
             }
 
             public void Deactivate()

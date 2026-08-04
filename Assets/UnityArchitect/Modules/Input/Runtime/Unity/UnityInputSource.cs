@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityArchitect.Systems.Input;
 
@@ -10,6 +11,7 @@ namespace UnityArchitect.Platforms.Unity.Input
         IDisposable
     {
         private readonly IReadOnlyList<IInputMap> _maps;
+        private InputActionAsset _runtimeAsset;
         private bool _disposed;
 
         public IReadOnlyList<IInputMap> Maps
@@ -29,41 +31,32 @@ namespace UnityArchitect.Platforms.Unity.Input
                 throw new ArgumentNullException(nameof(asset));
             }
 
+            _runtimeAsset =
+                UnityEngine.Object.Instantiate(asset);
+
+            _runtimeAsset.name =
+                asset.name + " (Runtime)";
+
             List<IInputMap> maps =
                 new List<IInputMap>(
-                    asset.actionMaps.Count);
+                    _runtimeAsset.actionMaps.Count);
 
             HashSet<string> mapIds =
                 new HashSet<string>(
                     StringComparer.Ordinal);
 
-            foreach (InputActionMap actionMap in asset.actionMaps)
-            {
-                if (actionMap == null)
-                {
-                    throw new InvalidOperationException(
-                        $"Input asset '{asset.name}' contains a null map.");
-                }
-
-                if (string.IsNullOrWhiteSpace(actionMap.name))
-                {
-                    throw new InvalidOperationException(
-                        $"Input asset '{asset.name}' contains a map without " +
-                        "a name.");
-                }
-
-                if (!mapIds.Add(actionMap.name))
-                {
-                    throw new InvalidOperationException(
-                        $"Input asset '{asset.name}' contains duplicate map " +
-                        $"'{actionMap.name}'.");
-                }
-            }
-
             try
             {
-                foreach (InputActionMap actionMap in asset.actionMaps)
+                _runtimeAsset.Disable();
+
+                foreach (InputActionMap actionMap in
+                         _runtimeAsset.actionMaps)
                 {
+                    ValidateMap(
+                        _runtimeAsset,
+                        actionMap,
+                        mapIds);
+
                     maps.Add(
                         new UnityInputMap(actionMap));
                 }
@@ -90,6 +83,15 @@ namespace UnityArchitect.Platforms.Unity.Input
                     }
                 }
 
+                try
+                {
+                    DestroyRuntimeAsset();
+                }
+                catch (Exception cleanupException)
+                {
+                    exceptions.Add(cleanupException);
+                }
+
                 if (exceptions.Count == 1)
                 {
                     throw;
@@ -97,7 +99,7 @@ namespace UnityArchitect.Platforms.Unity.Input
 
                 throw new AggregateException(
                     $"Input asset '{asset.name}' failed to initialize and " +
-                    "one or more created maps also failed to clean up.",
+                    "one or more runtime resources also failed to clean up.",
                     exceptions);
             }
 
@@ -132,6 +134,20 @@ namespace UnityArchitect.Platforms.Unity.Input
                 }
             }
 
+            try
+            {
+                DestroyRuntimeAsset();
+            }
+            catch (Exception exception)
+            {
+                if (exceptions == null)
+                {
+                    exceptions = new List<Exception>();
+                }
+
+                exceptions.Add(exception);
+            }
+
             _disposed = true;
 
             if (exceptions != null)
@@ -139,6 +155,52 @@ namespace UnityArchitect.Platforms.Unity.Input
                 throw new AggregateException(
                     "One or more Unity input maps failed during disposal.",
                     exceptions);
+            }
+        }
+
+        private static void ValidateMap(
+            InputActionAsset asset,
+            InputActionMap actionMap,
+            ISet<string> mapIds)
+        {
+            if (actionMap == null)
+            {
+                throw new InvalidOperationException(
+                    $"Input asset '{asset.name}' contains a null map.");
+            }
+
+            if (string.IsNullOrWhiteSpace(actionMap.name))
+            {
+                throw new InvalidOperationException(
+                    $"Input asset '{asset.name}' contains a map without " +
+                    "a name.");
+            }
+
+            if (!mapIds.Add(actionMap.name))
+            {
+                throw new InvalidOperationException(
+                    $"Input asset '{asset.name}' contains duplicate map " +
+                    $"'{actionMap.name}'.");
+            }
+        }
+
+        private void DestroyRuntimeAsset()
+        {
+            if (_runtimeAsset == null)
+            {
+                return;
+            }
+
+            InputActionAsset asset = _runtimeAsset;
+            _runtimeAsset = null;
+
+            if (Application.isPlaying)
+            {
+                UnityEngine.Object.Destroy(asset);
+            }
+            else
+            {
+                UnityEngine.Object.DestroyImmediate(asset);
             }
         }
 

@@ -30,6 +30,22 @@ namespace UnityArchitect.Platforms.Unity.Input
                 "supported.");
         }
 
+        public static TValue ReadValue<TValue>(
+            InputAction.CallbackContext context)
+        {
+            ContextValueReader<TValue> reader =
+                CachedContextReader<TValue>.Instance;
+
+            if (reader != null)
+            {
+                return reader(context);
+            }
+
+            throw new NotSupportedException(
+                $"Input value type '{typeof(TValue).FullName}' is not " +
+                "supported.");
+        }
+
         private static float ReadFloat(
             InputAction action)
         {
@@ -58,6 +74,41 @@ namespace UnityArchitect.Platforms.Unity.Input
         {
             UnityVector3 value =
                 action.ReadValue<UnityVector3>();
+
+            return new NumericsVector3(
+                value.x,
+                value.y,
+                value.z);
+        }
+
+        private static float ReadContextFloat(
+            InputAction.CallbackContext context)
+        {
+            return context.ReadValue<float>();
+        }
+
+        private static bool ReadContextBoolean(
+            InputAction.CallbackContext context)
+        {
+            return context.ReadValueAsButton();
+        }
+
+        private static NumericsVector2 ReadContextVector2(
+            InputAction.CallbackContext context)
+        {
+            UnityVector2 value =
+                context.ReadValue<UnityVector2>();
+
+            return new NumericsVector2(
+                value.x,
+                value.y);
+        }
+
+        private static NumericsVector3 ReadContextVector3(
+            InputAction.CallbackContext context)
+        {
+            UnityVector3 value =
+                context.ReadValue<UnityVector3>();
 
             return new NumericsVector3(
                 value.x,
@@ -96,13 +147,56 @@ namespace UnityArchitect.Platforms.Unity.Input
             return null;
         }
 
+        private static ContextValueReader<TValue>
+            CreateContextReader<TValue>()
+        {
+            Type valueType = typeof(TValue);
+
+            if (valueType == typeof(float))
+            {
+                return (ContextValueReader<TValue>)(object)
+                    (ContextValueReader<float>)ReadContextFloat;
+            }
+
+            if (valueType == typeof(bool))
+            {
+                return (ContextValueReader<TValue>)(object)
+                    (ContextValueReader<bool>)ReadContextBoolean;
+            }
+
+            if (valueType == typeof(NumericsVector2))
+            {
+                return (ContextValueReader<TValue>)(object)
+                    (ContextValueReader<NumericsVector2>)
+                    ReadContextVector2;
+            }
+
+            if (valueType == typeof(NumericsVector3))
+            {
+                return (ContextValueReader<TValue>)(object)
+                    (ContextValueReader<NumericsVector3>)
+                    ReadContextVector3;
+            }
+
+            return null;
+        }
+
         private delegate TValue ValueReader<out TValue>(
             InputAction action);
+
+        private delegate TValue ContextValueReader<out TValue>(
+            InputAction.CallbackContext context);
 
         private static class CachedReader<TValue>
         {
             public static readonly ValueReader<TValue> Instance =
                 CreateReader<TValue>();
+        }
+
+        private static class CachedContextReader<TValue>
+        {
+            public static readonly ContextValueReader<TValue> Instance =
+                CreateContextReader<TValue>();
         }
     }
 }

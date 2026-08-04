@@ -79,14 +79,16 @@ namespace UnityArchitect.Platforms.Unity.Input
             _action = action
                 ?? throw new ArgumentNullException(nameof(action));
 
-            _action.Started += OnValueChanged;
-            _action.Performed += OnValueChanged;
-            _action.Canceled += OnValueChanged;
+            _action.UnityAction.started += OnValueChanged;
+            _action.UnityAction.performed += OnValueChanged;
+            _action.UnityAction.canceled += OnValueChanged;
         }
 
-        private void OnValueChanged()
+        private void OnValueChanged(
+            UnityEngine.InputSystem.InputAction.CallbackContext context)
         {
-            ValueChanged?.Invoke(Value);
+            ValueChanged?.Invoke(
+                UnityInputValueReader.ReadValue<TValue>(context));
         }
 
         public void Dispose()
@@ -96,9 +98,9 @@ namespace UnityArchitect.Platforms.Unity.Input
                 return;
             }
 
-            _action.Started -= OnValueChanged;
-            _action.Performed -= OnValueChanged;
-            _action.Canceled -= OnValueChanged;
+            _action.UnityAction.started -= OnValueChanged;
+            _action.UnityAction.performed -= OnValueChanged;
+            _action.UnityAction.canceled -= OnValueChanged;
 
             ValueChanged = null;
             _disposed = true;

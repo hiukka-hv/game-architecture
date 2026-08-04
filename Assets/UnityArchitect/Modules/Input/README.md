@@ -16,6 +16,11 @@ The core project intentionally does not provide a default input asset. Action
 maps, control schemes, bindings, and generated input classes are game content
 and should be defined by the project that consumes the architecture.
 
+The Unity adapter clones the configured `InputActionAsset` once during service
+construction. Runtime enable state, callbacks, and disposal therefore belong
+to the input service and cannot mutate the project asset or a `PlayerInput`
+instance that uses the same source asset.
+
 ## Map ownership
 
 Use `AcquireMap` for feature-owned input. It returns an `IInputMapHandle` and
@@ -28,6 +33,21 @@ An explicit enable request and active handles are independent owners:
 `DisableMap` only removes the explicit request and the map remains enabled while
 handles are active. `DisableAll` clears every owner, invalidates existing
 handles, and disables all maps.
+
+## Temporary suspension
+
+Use `AcquireSuspension` when input must stop temporarily without losing its
+owners, for example during application focus loss, pause coordination, or a
+committing screen transition. The first suspension handle disables every map.
+Maps acquired or explicitly enabled while suspended record their ownership but
+remain disabled. Disposing the last suspension handle restores only maps that
+still have an active map handle or explicit enable request.
+
+Suspension handles are reference counted and idempotent. Keep focus, pause,
+modal, and transition policies in the Game layer; the Input module does not add
+a host or decide automatically which application lifecycle event should suspend
+input. `DisableAll` is destructive: it invalidates map and suspension handles,
+clears explicit ownership, and is intended for shutdown or a full reset.
 
 With the Unity adapter, map mutation and handle disposal belong on the Unity
 main thread. Dispose handles at the owning presenter, state, or scene lifecycle
@@ -44,6 +64,12 @@ Value actions currently support `bool`, `float`, `System.Numerics.Vector2`, and
 box values during steady-state reads. Requesting the same action using two
 different value types is rejected.
 
+`ValueChanged` reads from the `InputAction.CallbackContext` that triggered the
+event rather than polling the action afterward. This preserves the value
+evaluated for that callback when several controls can drive one action. It does
+not expose Unity control or device objects through the engine-independent
+contract; advanced multi-touch identity is a project-specific adapter concern.
+
 ## Rebinding and persistence
 
 Binding authoring should use Unity's Input Actions editor. Runtime rebinding is
@@ -52,3 +78,15 @@ override data, while the Game layer decides when and where that data is stored
 through the Save module. Input must not depend directly on Save, and a custom
 Editor or Runtime Debug page should only be added when a repeated project or
 device workflow justifies it.
+
+## Performance and validation
+
+Map and action lookup uses cached dictionaries. Typed reader delegates are
+created once per requested value type, and normal value reads and callbacks do
+not allocate managed memory in the module. Handle acquisition, runtime asset
+construction, and first typed-action lookup are lifecycle operations and may
+allocate.
+
+Compilation does not prove device behavior. Validate focus/pause ownership,
+touch bindings, callback ordering, and steady-state allocation in a Development
+Build with the consuming project's actual `InputActionAsset`.

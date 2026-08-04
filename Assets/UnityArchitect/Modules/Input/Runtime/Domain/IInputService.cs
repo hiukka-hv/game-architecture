@@ -6,6 +6,8 @@ namespace UnityArchitect.Systems.Input
     {
         IReadOnlyList<IInputMap> Maps { get; }
 
+        bool IsSuspended { get; }
+
         bool ContainsMap(
             string mapId);
 
@@ -23,6 +25,13 @@ namespace UnityArchitect.Systems.Input
         /// </summary>
         IInputMapHandle AcquireMap(
             string mapId);
+
+        /// <summary>
+        /// Temporarily disables every map without discarding map ownership.
+        /// Owned maps are restored after the last suspension handle is
+        /// disposed.
+        /// </summary>
+        IInputSuspensionHandle AcquireSuspension();
 
         void EnableMap(
             string mapId);
