@@ -1,0 +1,79 @@
+# Save
+
+The Save module provides engine-independent save contracts, schema migration,
+and a Unity file-storage adapter. Game code should normally use
+`IVersionedSaveService` for production data and reserve the unversioned
+`ISaveService` API for intentionally simple or externally versioned payloads.
+
+## Composition
+
+Add `SaveModule` and `UnitySaveModule` to the Persistent service scope.
+`UnitySaveModule` requires a `SaveConfig`, declares its dependency on
+`SaveModule`, and stores files below `Application.persistentDataPath`. Module
+dependencies control ordering; scene hierarchy and Inspector component order
+must not.
+
+Save keys accept only letters, numbers, hyphens, and underscores. Validate a
+complete immutable snapshot before calling save. The Unity JSON serializer
+supports the normal `JsonUtility` serialization rules, so payload types must be
+compatible with those rules.
+
+## Versioning and migration
+
+Register one-step migrations through `ISaveMigrationRegistry` before loading a
+payload that may require them. Each migration advances exactly one schema
+version. `IVersionedSaveService.TryLoadAsync` distinguishes success, missing
+data, corruption, newer schemas, and missing migrations without silently
+overwriting the stored file.
+
+Current compatibility:
+
+- raw legacy payloads are interpreted as schema 0;
+- envelope format 1 remains readable;
+- envelope format 2 is written for new saves and contains a SHA-256 checksum
+  of the serialized payload.
+
+The checksum detects accidental payload corruption. It is not encryption,
+authentication, cheat prevention, or protection from deliberate modification.
+
+## Atomic replacement and recovery
+
+Writes occur on a worker task behind one storage gate. Data is written to a
+temporary file and then replaces the destination. When native replacement is
+unavailable, the adapter uses a destination backup during the fallback commit.
+
+Before read, write, or existence checks, storage reconciles interrupted commit
+remnants under the same gate:
+
+- an existing destination remains authoritative and stale remnants are removed;
+- when the destination is missing and a backup exists, the backup is restored;
+- a temporary file without a destination or backup is uncommitted and removed.
+
+This protects the last recoverable value during managed replacement failures.
+Filesystem durability after power loss remains platform dependent and must be
+validated on target devices.
+
+## Cancellation and lifecycle
+
+Cancellation is honored before a write commit or destructive operation begins.
+After observable mutation starts, the operation completes its commit or cleanup
+instead of reporting cancellation for state that already changed. `DeleteAll`
+therefore checks cancellation before deletion and then finishes the selected
+save-file set.
+
+The Unity storage adapter cancels queued work during disposal and rejects new
+operations afterward. Application shutdown should flush owning persistence
+services before the Persistent scope is disposed.
+
+## Tooling and performance
+
+Use the Save Manager Editor for repeated inspection, import, export, and cleanup
+of development saves. Runtime Debug does not expose raw save probes; Settings
+Debug owns the recurring settings persistence workflow and Service Health owns
+availability checks.
+
+File I/O runs away from the Unity main thread, but serialization happens before
+storage and can allocate according to payload size. Versioned JSON saves also
+allocate for UTF-8, Base64, and the envelope. Profile representative payloads
+on the target device, avoid saving every frame, debounce frequent changes, and
+split large domains only when measurements justify it.
