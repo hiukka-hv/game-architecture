@@ -109,8 +109,13 @@ namespace UnityArchitect.Platforms.Unity.Save
                     {
                         operationToken.ThrowIfCancellationRequested();
 
+                        string filePath =
+                            GetFilePath(key);
+
+                        RecoverInterruptedWrite(filePath);
+
                         return File.Exists(
-                            GetFilePath(key));
+                            filePath);
                     },
                     operationToken),
                 cancellationToken);
@@ -240,6 +245,7 @@ namespace UnityArchitect.Platforms.Unity.Save
             string backupPath =
                 filePath + BackupExtension;
 
+            RecoverInterruptedWrite(filePath);
             DeleteIfExists(temporaryPath);
 
             try
@@ -258,7 +264,11 @@ namespace UnityArchitect.Platforms.Unity.Save
             finally
             {
                 DeleteIfExists(temporaryPath);
-                DeleteIfExists(backupPath);
+
+                if (File.Exists(filePath))
+                {
+                    DeleteIfExists(backupPath);
+                }
             }
         }
 
@@ -271,6 +281,9 @@ namespace UnityArchitect.Platforms.Unity.Save
 
             string filePath =
                 GetFilePath(key);
+
+            RecoverInterruptedWrite(filePath);
+            cancellationToken.ThrowIfCancellationRequested();
 
             if (!File.Exists(filePath))
             {
@@ -321,8 +334,6 @@ namespace UnityArchitect.Platforms.Unity.Save
 
             foreach (string filePath in files)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-
                 if (IsSaveFile(filePath))
                 {
                     File.Delete(filePath);
@@ -414,6 +425,32 @@ namespace UnityArchitect.Platforms.Unity.Save
                    filePath.EndsWith(
                        SaveConfig.FileExtension + BackupExtension,
                        StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static void RecoverInterruptedWrite(
+            string destinationPath)
+        {
+            string temporaryPath =
+                destinationPath + TemporaryExtension;
+
+            string backupPath =
+                destinationPath + BackupExtension;
+
+            if (File.Exists(destinationPath))
+            {
+                DeleteIfExists(temporaryPath);
+                DeleteIfExists(backupPath);
+                return;
+            }
+
+            if (File.Exists(backupPath))
+            {
+                DeleteIfExists(temporaryPath);
+                File.Move(backupPath, destinationPath);
+                return;
+            }
+
+            DeleteIfExists(temporaryPath);
         }
 
         private static void DeleteIfExists(

@@ -1,4 +1,5 @@
 using System;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -6,7 +7,8 @@ namespace UnityArchitect.Systems.Save
 {
     internal sealed class VersionedSaveService : IVersionedSaveService
     {
-        private const int CurrentEnvelopeFormat = 1;
+        private const int LegacyEnvelopeFormat = 1;
+        private const int CurrentEnvelopeFormat = 2;
 
         private readonly ISaveStorage _storage;
         private readonly ISaveSerializer _serializer;
@@ -32,6 +34,7 @@ namespace UnityArchitect.Systems.Save
             CancellationToken cancellationToken = default)
         {
             ValidateKeyAndVersion(key, schemaVersion);
+            cancellationToken.ThrowIfCancellationRequested();
 
             if (ReferenceEquals(value, null))
             {
@@ -40,12 +43,14 @@ namespace UnityArchitect.Systems.Save
 
             byte[] payload = _serializer.Serialize(value);
             ValidateSerializedData(payload, key, "payload");
+            cancellationToken.ThrowIfCancellationRequested();
 
             SaveEnvelope envelope = new SaveEnvelope
             {
                 FormatVersion = CurrentEnvelopeFormat,
                 SchemaVersion = schemaVersion,
-                Payload = Convert.ToBase64String(payload)
+                Payload = Convert.ToBase64String(payload),
+                PayloadChecksum = ComputeChecksum(payload)
             };
 
             byte[] envelopeData = _serializer.Serialize(envelope);
@@ -171,7 +176,11 @@ namespace UnityArchitect.Systems.Save
                 return storedData;
             }
 
-            if (envelope.FormatVersion != CurrentEnvelopeFormat ||
+            bool isSupportedEnvelope =
+                envelope.FormatVersion == LegacyEnvelopeFormat ||
+                envelope.FormatVersion == CurrentEnvelopeFormat;
+
+            if (!isSupportedEnvelope ||
                 envelope.SchemaVersion < 0 ||
                 string.IsNullOrWhiteSpace(envelope.Payload))
             {
@@ -180,7 +189,48 @@ namespace UnityArchitect.Systems.Save
             }
 
             schemaVersion = envelope.SchemaVersion;
-            return Convert.FromBase64String(envelope.Payload);
+            byte[] payload = Convert.FromBase64String(envelope.Payload);
+
+            if (envelope.FormatVersion == CurrentEnvelopeFormat)
+            {
+                ValidateChecksum(
+                    payload,
+                    envelope.PayloadChecksum);
+            }
+
+            return payload;
+        }
+
+        private static string ComputeChecksum(
+            byte[] payload)
+        {
+            using (SHA256 sha256 = SHA256.Create())
+            {
+                return Convert.ToBase64String(
+                    sha256.ComputeHash(payload));
+            }
+        }
+
+        private static void ValidateChecksum(
+            byte[] payload,
+            string expectedChecksum)
+        {
+            if (string.IsNullOrWhiteSpace(expectedChecksum))
+            {
+                throw new InvalidOperationException(
+                    "Save envelope checksum is missing.");
+            }
+
+            string actualChecksum = ComputeChecksum(payload);
+
+            if (!string.Equals(
+                    actualChecksum,
+                    expectedChecksum,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "Save payload checksum does not match.");
+            }
         }
 
         private static VersionedSaveLoadResult<TValue> Result<TValue>(
@@ -228,6 +278,7 @@ namespace UnityArchitect.Systems.Save
             public int FormatVersion;
             public int SchemaVersion;
             public string Payload;
+            public string PayloadChecksum;
         }
     }
 }
