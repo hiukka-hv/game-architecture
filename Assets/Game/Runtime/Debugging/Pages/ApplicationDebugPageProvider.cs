@@ -7,14 +7,10 @@ using UnityArchitect.Platforms.Unity.Lifecycle;
 namespace Game.Debugging
 {
     internal sealed class ApplicationDebugPageProvider :
-        IDebugPageProvider,
-        IDisposable
+        IDebugPageProvider
     {
         private readonly DebugServiceAccessor _services;
         private readonly IUnityLifecycle _lifecycle;
-        private bool _hasFocus = Application.isFocused;
-        private bool _isPaused;
-        private bool _disposed;
 
         public string Id => "application";
         public string DisplayName => "App";
@@ -25,12 +21,6 @@ namespace Game.Debugging
             _services = new DebugServiceAccessor(services);
 
             _lifecycle = _services.TryGet<IUnityLifecycle>();
-
-            if (_lifecycle != null)
-            {
-                _lifecycle.FocusChanged += OnFocusChanged;
-                _lifecycle.PauseChanged += OnPauseChanged;
-            }
         }
 
         public DebugPage CreatePage()
@@ -42,8 +32,13 @@ namespace Game.Debugging
                 .Value("Unity", () => Application.unityVersion)
                 .Value("Development Build", () => Debug.isDebugBuild.ToString())
                 .Value("Target FPS", () => Application.targetFrameRate.ToString())
-                .Value("Focused", () => _hasFocus.ToString())
-                .Value("Paused", () => _isPaused.ToString())
+                .Value(
+                    "Focused",
+                    () => (_lifecycle?.HasFocus ?? Application.isFocused)
+                        .ToString())
+                .Value(
+                    "Paused",
+                    () => (_lifecycle?.IsPaused ?? false).ToString())
                 .Value("Uptime", () => $"{Time.realtimeSinceStartupAsDouble:0.0}s")
                 .Header("Device")
                 .Value("Model", () => SystemInfo.deviceModel)
@@ -58,32 +53,6 @@ namespace Game.Debugging
                     () => _services.TryGet<IGameFlow>()?.IsCompleted.ToString()
                           ?? "Unavailable")
                 .Build();
-        }
-
-        public void Dispose()
-        {
-            if (_disposed)
-            {
-                return;
-            }
-
-            _disposed = true;
-
-            if (_lifecycle != null)
-            {
-                _lifecycle.FocusChanged -= OnFocusChanged;
-                _lifecycle.PauseChanged -= OnPauseChanged;
-            }
-        }
-
-        private void OnFocusChanged(bool hasFocus)
-        {
-            _hasFocus = hasFocus;
-        }
-
-        private void OnPauseChanged(bool isPaused)
-        {
-            _isPaused = isPaused;
         }
     }
 

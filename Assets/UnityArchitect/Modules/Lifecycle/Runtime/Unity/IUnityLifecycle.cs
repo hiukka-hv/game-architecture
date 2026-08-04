@@ -2,8 +2,18 @@ using System;
 
 namespace UnityArchitect.Platforms.Unity.Lifecycle
 {
+    /// <summary>
+    /// Exposes the current Unity application state and main-thread lifecycle
+    /// callbacks.
+    /// </summary>
     public interface IUnityLifecycle
     {
+        bool HasFocus { get; }
+
+        bool IsPaused { get; }
+
+        bool IsQuitting { get; }
+
         event Action Updated;
 
         event Action LateUpdated;

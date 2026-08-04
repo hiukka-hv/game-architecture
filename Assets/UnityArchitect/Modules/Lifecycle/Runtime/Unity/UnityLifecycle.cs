@@ -1,4 +1,5 @@
 using System;
+using System.Threading;
 using UnityArchitect.Systems.Logging;
 
 namespace UnityArchitect.Platforms.Unity.Lifecycle
@@ -17,9 +18,21 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
         private Action<bool>[] _pauseChanged =
             Array.Empty<Action<bool>>();
         private Action[] _quitting = Array.Empty<Action>();
-        private bool _disposed;
+        private int _hasFocus;
+        private int _isPaused;
+        private int _isQuitting;
+        private int _disposed;
 
         internal event Action Disposed;
+
+        public bool HasFocus =>
+            Volatile.Read(ref _hasFocus) != 0;
+
+        public bool IsPaused =>
+            Volatile.Read(ref _isPaused) != 0;
+
+        public bool IsQuitting =>
+            Volatile.Read(ref _isQuitting) != 0;
 
         public event Action Updated
         {
@@ -57,46 +70,66 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             remove => Remove(ref _quitting, value);
         }
 
-        public UnityLifecycle(ILogger logger)
+        public UnityLifecycle(
+            ILogger logger,
+            bool hasFocus)
         {
             _logger = logger
                 ?? throw new ArgumentNullException(nameof(logger));
+            _hasFocus = hasFocus ? 1 : 0;
         }
 
         public void RaiseUpdate()
         {
-            Invoke(GetSnapshot(_updated), "Update");
+            Invoke(GetSnapshot(ref _updated), "Update");
         }
 
         public void RaiseLateUpdate()
         {
-            Invoke(GetSnapshot(_lateUpdated), "LateUpdate");
+            Invoke(GetSnapshot(ref _lateUpdated), "LateUpdate");
         }
 
         public void RaiseFixedUpdate()
         {
-            Invoke(GetSnapshot(_fixedUpdated), "FixedUpdate");
+            Invoke(GetSnapshot(ref _fixedUpdated), "FixedUpdate");
         }
 
         public void RaiseFocusChanged(bool hasFocus)
         {
+            if (!TrySetState(ref _hasFocus, hasFocus))
+            {
+                return;
+            }
+
             Invoke(
-                GetSnapshot(_focusChanged),
+                GetSnapshot(ref _focusChanged),
                 hasFocus,
                 "focus change");
         }
 
         public void RaisePauseChanged(bool paused)
         {
+            if (!TrySetState(ref _isPaused, paused))
+            {
+                return;
+            }
+
             Invoke(
-                GetSnapshot(_pauseChanged),
+                GetSnapshot(ref _pauseChanged),
                 paused,
                 "pause change");
         }
 
         public void RaiseQuitting()
         {
-            Invoke(GetSnapshot(_quitting), "application quit");
+            if (!TrySetState(ref _isQuitting, true))
+            {
+                return;
+            }
+
+            Invoke(
+                GetSnapshot(ref _quitting),
+                "application quit");
         }
 
         public void Dispose()
@@ -105,18 +138,30 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
 
             lock (_gate)
             {
-                if (_disposed)
+                if (_disposed != 0)
                 {
                     return;
                 }
 
-                _disposed = true;
-                _updated = Array.Empty<Action>();
-                _lateUpdated = Array.Empty<Action>();
-                _fixedUpdated = Array.Empty<Action>();
-                _focusChanged = Array.Empty<Action<bool>>();
-                _pauseChanged = Array.Empty<Action<bool>>();
-                _quitting = Array.Empty<Action>();
+                Volatile.Write(ref _disposed, 1);
+                Volatile.Write(
+                    ref _updated,
+                    Array.Empty<Action>());
+                Volatile.Write(
+                    ref _lateUpdated,
+                    Array.Empty<Action>());
+                Volatile.Write(
+                    ref _fixedUpdated,
+                    Array.Empty<Action>());
+                Volatile.Write(
+                    ref _focusChanged,
+                    Array.Empty<Action<bool>>());
+                Volatile.Write(
+                    ref _pauseChanged,
+                    Array.Empty<Action<bool>>());
+                Volatile.Write(
+                    ref _quitting,
+                    Array.Empty<Action>());
                 disposed = Disposed;
                 Disposed = null;
             }
@@ -125,13 +170,32 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
         }
 
         private TDelegate[] GetSnapshot<TDelegate>(
-            TDelegate[] handlers)
+            ref TDelegate[] handlers)
+            where TDelegate : Delegate
         {
+            if (Volatile.Read(ref _disposed) != 0)
+            {
+                return Array.Empty<TDelegate>();
+            }
+
+            return Volatile.Read(ref handlers);
+        }
+
+        private bool TrySetState(
+            ref int state,
+            bool value)
+        {
+            int next = value ? 1 : 0;
+
             lock (_gate)
             {
-                return _disposed
-                    ? Array.Empty<TDelegate>()
-                    : handlers;
+                if (_disposed != 0 || state == next)
+                {
+                    return false;
+                }
+
+                Volatile.Write(ref state, next);
+                return true;
             }
         }
 
@@ -152,7 +216,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
                     new TDelegate[handlers.Length + 1];
                 Array.Copy(handlers, updated, handlers.Length);
                 updated[updated.Length - 1] = handler;
-                handlers = updated;
+                Volatile.Write(ref handlers, updated);
             }
         }
 
@@ -168,7 +232,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
 
             lock (_gate)
             {
-                if (_disposed)
+                if (_disposed != 0)
                 {
                     return;
                 }
@@ -204,7 +268,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
                     updated,
                     removedIndex,
                     handlers.Length - removedIndex - 1);
-                handlers = updated;
+                Volatile.Write(ref handlers, updated);
             }
         }
 
@@ -253,7 +317,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
 
         private void ThrowIfDisposed()
         {
-            if (_disposed)
+            if (Volatile.Read(ref _disposed) != 0)
             {
                 throw new ObjectDisposedException(nameof(UnityLifecycle));
             }

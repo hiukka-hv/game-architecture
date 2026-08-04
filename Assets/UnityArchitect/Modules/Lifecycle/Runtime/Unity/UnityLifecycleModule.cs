@@ -73,7 +73,8 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
 
             UnityLifecycle lifecycle =
                 new UnityLifecycle(
-                    serviceProvider.GetRequiredService<FrameworkLogger>());
+                    serviceProvider.GetRequiredService<FrameworkLogger>(),
+                    Application.isFocused);
 
             if (_context.IsValidation)
             {
