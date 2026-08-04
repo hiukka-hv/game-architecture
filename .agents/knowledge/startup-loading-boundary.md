@@ -60,11 +60,11 @@ the move, confirm the expected GUIDs from disk and from a fresh manifest.
 
 ## Validation evidence
 
-The updated pipeline resolves every referenced step and scope, its Loading Work
-weights total `1.0`, SceneCatalog addresses exactly match the Addressables scene
-group, Bootstrap is the only build scene, and all project source/editor
-assemblies compile with zero errors. Play Mode and device timing validation
-remain deferred.
+The updated pipeline resolves every referenced step and scope and records five
+ordered Loading Work steps with explicit progress weights. SceneCatalog
+addresses exactly match the Addressables scene group, Bootstrap is the only
+build scene, and all project source/editor assemblies compile with zero errors.
+Play Mode and device timing validation remain deferred.
 
 Moving the Scene authoring scripts through an intermediate copy produced a
 verified duplicate-GUID import and Unity reassigned all four copied GUIDs.

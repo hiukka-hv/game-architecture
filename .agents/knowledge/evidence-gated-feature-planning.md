@@ -61,12 +61,13 @@ targeted source review followed by an explicit user-approved change list.
 
 ## Validation evidence
 
-The deterministic suite contains 34 passing tests. Four project-owned scenarios
-for Scene Catalog authoring, Cloud Save startup, Save Runtime Debug, and Remote
-Config Editor authoring pass. The live Remote Config Editor forward-test
-selected the runtime owner plus three existing Editor conventions, excluded
-Runtime Debug and module lifecycle work, and produced a valid two-operation
-proposal for an Editor script and paired meta. Only
+The deterministic suite covers the complete evidence-gated workflow.
+Project-owned scenarios cover Scene Catalog authoring, Cloud Save startup, Save
+Runtime Debug, Remote Config Editor authoring, Startup Settings authoring, and
+Menu-to-gameplay navigation. The live Remote Config Editor forward-test selected
+the runtime owner plus three existing Editor conventions, excluded Runtime Debug
+and module lifecycle work, and produced a valid two-operation proposal for an
+Editor script and paired meta. Only
 `UnityArchitect.Game.Editor` was declared affected; mutation remained
 unauthorized.
 

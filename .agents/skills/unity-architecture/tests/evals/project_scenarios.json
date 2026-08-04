@@ -6,12 +6,12 @@
       "request": "Create a Scene Catalog authoring workflow that atomically creates a scene, Addressable entry, SceneConfig and catalog registration",
       "requiredPaths": [
         "Assets/Game/Runtime/Bootstrap/SceneCatalog.cs",
-        "Assets/Game/Editor/SceneCatalogEditorUtility.cs",
-        "Assets/Game/Editor/SceneCatalogWindow.cs",
-        "Assets/Game/Editor/SceneAuthoringService.cs"
+        "Assets/Game/Editor/Scenes/SceneCatalogEditorUtility.cs",
+        "Assets/Game/Editor/Scenes/SceneCatalogWindow.cs",
+        "Assets/Game/Editor/Scenes/SceneAuthoringService.cs"
       ],
       "forbiddenPaths": [
-        "Assets/UnityArchitect/Core/Runtime/Modules/IModuleCatalog.cs"
+        "Assets/UnityArchitect/Foundation/Core/Runtime/Domain/Modules/IModuleCatalog.cs"
       ],
       "requiredWorkstreams": [
         "Editor authoring"
@@ -25,13 +25,13 @@
       "id": "cloud-save-startup",
       "request": "Add a cloud save provider with local fallback and schema migration before Menu",
       "requiredPaths": [
-        "Assets/UnityArchitect/Systems/Save/Runtime/SaveMigrationRegistry.cs",
-        "Assets/UnityArchitect/Platforms/Unity/Runtime/Save/UnitySaveModule.cs",
-        "Assets/UnityArchitect/Systems/Save/Runtime/SaveModule.cs"
+        "Assets/UnityArchitect/Modules/Save/Runtime/Domain/SaveMigrationRegistry.cs",
+        "Assets/UnityArchitect/Modules/Save/Runtime/Unity/UnitySaveModule.cs",
+        "Assets/UnityArchitect/Modules/Save/Runtime/Domain/SaveModule.cs"
       ],
       "forbiddenPaths": [
         "Assets/Game/Runtime/Debugging/Pages/SaveDebugPageProvider.cs",
-        "Assets/Game/Editor/SaveManagerWindow.cs",
+        "Assets/UnityArchitect/Modules/Save/Editor/SaveManagerWindow.cs",
         "Assets/Game/Runtime/Debugging/Pages/LocalizationDebugPageProvider.cs"
       ],
       "requiredWorkstreams": [
@@ -50,12 +50,12 @@
       "requiredPaths": [
         "Assets/Game/Runtime/Debugging/Pages/SaveDebugPageProvider.cs",
         "Assets/Game/Runtime/Debugging/Pages/ServiceHealthDebugPageProvider.cs",
-        "Assets/UnityArchitect/Systems/Save/Runtime/SaveModule.cs"
+        "Assets/UnityArchitect/Modules/Save/Runtime/Domain/SaveModule.cs"
       ],
       "forbiddenPaths": [
         "Assets/Game/Runtime/Debugging/Pages/AudioDebugPageProvider.cs",
         "Assets/Game/Runtime/Debugging/Pages/ApplicationDebugPageProvider.cs",
-        "Assets/UnityArchitect/GameFlow/Runtime/Flow/LoadSceneGameFlowStep.cs",
+        "Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/LoadSceneGameFlowStep.cs",
         "Assets/Scenes/Persistent.unity"
       ],
       "requiredWorkstreams": [
@@ -74,7 +74,7 @@
       "request": "Add an Editor authoring workflow for RemoteConfigDefaults with empty and duplicate key checks, typed value validation, feature_flags Boolean validation, and no Runtime Debug page",
       "requiredPaths": [
         "Assets/Game/Runtime/RemoteConfig/RemoteConfigDefaults.cs",
-        "Assets/Game/Editor/FeatureFlagConfigEditor.cs"
+        "Assets/UnityArchitect/Modules/FeatureFlags/Editor/FeatureFlagConfigEditor.cs"
       ],
       "forbiddenPaths": [
         "Assets/Game/Runtime/Debugging/Pages/FeatureFlagsDebugPageProvider.cs"
@@ -96,11 +96,11 @@
       "requiredPaths": [
         "Assets/Game/Runtime/Splash/SplashConfig.cs",
         "Assets/Game/Runtime/Loading/LoadingConfig.cs",
-        "Assets/Game/Editor/SettingsManagerWindow.cs"
+        "Assets/Game/Editor/Settings/SettingsManagerWindow.cs"
       ],
       "forbiddenPaths": [
-        "Assets/UnityArchitect/Platforms/Unity/Runtime/Transition/TransitionConfig.cs",
-        "Assets/UnityArchitect/Platforms/Unity/Runtime/Diagnostics/RuntimeDebugConfig.cs"
+        "Assets/UnityArchitect/Modules/Transition/Runtime/Unity/TransitionConfig.cs",
+        "Assets/UnityArchitect/Modules/Diagnostics/Runtime/Unity/RuntimeDebugConfig.cs"
       ],
       "requiredWorkstreams": [
         "Editor authoring"
@@ -118,11 +118,11 @@
       "request": "tạo button start game ở menu scene, nó sẽ vào gameplay scene",
       "requiredPaths": [
         "Assets/Scenes/Menu.unity",
-        "Assets/UnityArchitect/Platforms/Unity/Runtime/Transition/ITransitionService.cs"
+        "Assets/UnityArchitect/Modules/Transition/Runtime/Unity/ITransitionService.cs"
       ],
       "forbiddenPaths": [
-        "Assets/UnityArchitect/GameFlow/Runtime/Flow/GameFlowRunner.cs",
-        "Assets/UnityArchitect/GameFlow/Runtime/Flow/LoadSceneGameFlowStep.cs"
+        "Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/GameFlowRunner.cs",
+        "Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/LoadSceneGameFlowStep.cs"
       ],
       "requiredWorkstreams": [
         "UI interaction",

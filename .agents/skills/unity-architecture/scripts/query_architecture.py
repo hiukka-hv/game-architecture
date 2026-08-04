@@ -315,14 +315,16 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--max-results", type=int, default=20)
 
     commands = parser.add_subparsers(dest="command", required=True)
-    commands.add_parser("doctor")
+    doctor = commands.add_parser("doctor")
+    doctor.add_argument("--compact", action="store_true")
     evaluate = commands.add_parser("evaluate")
     evaluate.add_argument(
         "--allow-stale",
         action="store_true",
         help="Run project scenarios while retaining stale evidence flags.",
     )
-    commands.add_parser("summary")
+    summary = commands.add_parser("summary")
+    summary.add_argument("--compact", action="store_true")
 
     flow = commands.add_parser("flow")
     flow.add_argument("query", nargs="?")
@@ -514,18 +516,29 @@ def main() -> int:
                 profile,
                 stale_inputs,
             )
-            envelope = {
-                "manifest": manifest_path.as_posix(),
-                "schemaVersion": (
-                    manifest.get("schemaVersion")
-                    if manifest
-                    else None
-                ),
-                "stale": bool(stale_inputs),
-                "newerInputs": stale_inputs,
-                "architectureProfile": profile,
-                "result": result,
-            }
+            if args.compact:
+                envelope = {
+                    "schemaVersion": (
+                        manifest.get("schemaVersion")
+                        if manifest
+                        else None
+                    ),
+                    "stale": bool(stale_inputs),
+                    "result": result,
+                }
+            else:
+                envelope = {
+                    "manifest": manifest_path.as_posix(),
+                    "schemaVersion": (
+                        manifest.get("schemaVersion")
+                        if manifest
+                        else None
+                    ),
+                    "stale": bool(stale_inputs),
+                    "newerInputs": stale_inputs,
+                    "architectureProfile": profile,
+                    "result": result,
+                }
             json.dump(
                 envelope,
                 sys.stdout,
@@ -801,6 +814,12 @@ def main() -> int:
                 "schemaVersion": manifest.get("schemaVersion"),
                 "stale": bool(final_stale_inputs),
                 "result": result["report"],
+            }
+        elif args.command == "summary" and args.compact:
+            envelope = {
+                "schemaVersion": manifest.get("schemaVersion"),
+                "stale": bool(final_stale_inputs),
+                "result": result,
             }
         else:
             envelope = {

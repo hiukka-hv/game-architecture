@@ -31,6 +31,34 @@ Save, Localization, RemoteConfig, or another feature without compiling its
 code. A module developed only for one game remains under `Assets/Game` until
 it is proven reusable and deliberately promoted.
 
+## Future package distribution
+
+The default `com.unityarchitect` meta-package stays intentionally small. It
+installs only the framework required to compose an application, run GameFlow,
+and load and present Unity scenes:
+
+- `Foundation/Core`, including `UnityArchitect.Core` and the Unity Bootstrap
+  adapter;
+- `Foundation/GameFlow`;
+- `Modules/Scene`, including its engine-independent contracts and Unity scene
+  adapter;
+- `Modules/MVP`, which is a runtime dependency of the Unity scene adapter.
+
+Every other folder under `Modules` is an optional package candidate: Audio,
+Diagnostics, Events, FeatureFlags, Input, Lifecycle, Localization, Logging,
+Network, Pooling, RemoteConfig, Resource, Save, Scheduling, Threading, Time,
+and Transition. Installing one of these packages must bring in only the
+dependencies declared by its current assembly graph. For example, RemoteConfig
+depends on Save, while Pooling depends on the shared Bootstrap, Threading,
+Resource, and Scene infrastructure. Optional packages must never be added to
+the meta-package merely because the Core development project demonstrates them.
+
+This repository continues to develop those boundaries directly under
+`Assets/UnityArchitect`. Do not add or consume generated `package.json` files
+inside the Core project. Package manifests, versions, samples, and export-only
+metadata are produced later by the publishing workflow from this approved
+distribution policy.
+
 ## Assembly graph
 
 Runtime assemblies keep a one-way dependency graph:

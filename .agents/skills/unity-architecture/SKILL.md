@@ -70,8 +70,8 @@ Use an available Python 3 runtime. If `python` is unavailable in Codex
 Desktop, load the workspace dependencies and use the bundled Python executable.
 
 ```powershell
-python .agents/skills/unity-architecture/scripts/query_architecture.py doctor
-python .agents/skills/unity-architecture/scripts/query_architecture.py summary
+python .agents/skills/unity-architecture/scripts/query_architecture.py doctor --compact
+python .agents/skills/unity-architecture/scripts/query_architecture.py summary --compact
 python .agents/skills/unity-architecture/scripts/query_architecture.py flow "Loading Work"
 python .agents/skills/unity-architecture/scripts/query_architecture.py scene menu
 python .agents/skills/unity-architecture/scripts/query_architecture.py module Save
@@ -92,6 +92,9 @@ python .agents/skills/unity-architecture/scripts/query_architecture.py verify-ag
 python .agents/skills/unity-architecture/scripts/query_architecture.py validate-proposal .agents/proposals/remote-config.json
 python .agents/skills/unity-architecture/scripts/query_architecture.py evaluate
 ```
+
+If a compact baseline query reports stale evidence or exits with an error,
+rerun that command without `--compact` to inspect full paths and profile context.
 
 Pass `-` instead of a proposal path to read JSON from stdin. A proposal contains
 `request`, reviewed `basedOn` path/hash entries, exact `operations`, declared

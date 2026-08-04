@@ -57,10 +57,9 @@ navigation guidance.
 
 ## Validation evidence
 
-The deterministic suite contains 21 passing tests, including camel-case
-splitting, short-term isolation, phrase priority, Editor/Debug intent gates,
-bounded review, and ownership de-duplication. Forward tests against the live
-repository verified:
+The deterministic suite covers camel-case splitting, short-term isolation,
+phrase priority, Editor/Debug intent gates, bounded review, and ownership
+de-duplication. Forward tests against the live repository verified:
 
 - Scene Catalog authoring selected its runtime catalog and three Editor
   authoring types without selecting `IModuleCatalog`.

@@ -40,8 +40,8 @@ declared dependencies.
 
 ## Validation evidence
 
-Schema 4 export indexed 246 project `MonoScript` types and completed with zero
-architecture validation issues. The repository query returned
+Schema 4 export completed without constructing `UnityEngine.Object` module
+types and with zero architecture validation issues. The repository query returned
 `UnitySceneServiceInstaller` as an abstract `MonoBehaviour` module from its
 source file while the manifest remained fresh.
 

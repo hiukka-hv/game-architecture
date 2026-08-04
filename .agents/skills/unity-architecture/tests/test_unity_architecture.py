@@ -11,6 +11,8 @@ import unittest
 from pathlib import Path
 
 
+sys.dont_write_bytecode = True
+
 SKILL_ROOT = Path(__file__).resolve().parents[1]
 SCRIPTS = SKILL_ROOT / "scripts"
 QUERY = SCRIPTS / "query_architecture.py"
@@ -1078,6 +1080,179 @@ class CliTests(unittest.TestCase):
         self.assertEqual(completed.returncode, 0, completed.stderr)
         result = json.loads(completed.stdout)["result"]
         self.assertTrue(result["ready"])
+
+    def test_compact_baseline_queries_omit_repeated_context(self) -> None:
+        project = ProjectFixture()
+        try:
+            for command in ("doctor", "summary"):
+                with self.subTest(command=command):
+                    completed = project.run_query(command, "--compact")
+                    self.assertEqual(
+                        completed.returncode,
+                        0,
+                        completed.stderr,
+                    )
+                    envelope = json.loads(completed.stdout)
+                    self.assertEqual(envelope["schemaVersion"], 4)
+                    self.assertFalse(envelope["stale"])
+                    self.assertIn("result", envelope)
+                    self.assertNotIn("manifest", envelope)
+                    self.assertNotIn("newerInputs", envelope)
+                    self.assertNotIn("architectureProfile", envelope)
+        finally:
+            project.close()
+
+    def test_compact_doctor_preserves_failure_state(self) -> None:
+        stale_project = ProjectFixture(stale=True)
+        try:
+            stale = stale_project.run_query("doctor", "--compact")
+        finally:
+            stale_project.close()
+
+        self.assertEqual(stale.returncode, 3, stale.stderr)
+        stale_envelope = json.loads(stale.stdout)
+        self.assertTrue(stale_envelope["stale"])
+        self.assertFalse(stale_envelope["result"]["ready"])
+        self.assertTrue(stale_envelope["result"]["suggestedActions"])
+
+        missing_project = ProjectFixture()
+        missing_project.manifest_path.unlink()
+        try:
+            missing = missing_project.run_query("doctor", "--compact")
+        finally:
+            missing_project.close()
+
+        self.assertEqual(missing.returncode, 2, missing.stderr)
+        missing_envelope = json.loads(missing.stdout)
+        self.assertIsNone(missing_envelope["schemaVersion"])
+        self.assertFalse(missing_envelope["stale"])
+        self.assertFalse(missing_envelope["result"]["ready"])
+
+    def test_compact_summary_preserves_stale_exit_code(self) -> None:
+        project = ProjectFixture(stale=True)
+        try:
+            completed = project.run_query("summary", "--compact")
+        finally:
+            project.close()
+
+        self.assertEqual(completed.returncode, 3, completed.stderr)
+        envelope = json.loads(completed.stdout)
+        self.assertTrue(envelope["stale"])
+        self.assertIn("result", envelope)
+
+    def test_doctor_reports_missing_editor_assembly_layer(self) -> None:
+        project = ProjectFixture()
+        project.manifest["assemblies"].append(
+            {
+                "name": "UnityArchitect.Game.Editor",
+                "editorOnly": True,
+                "references": ["UnityArchitect.Game"],
+            }
+        )
+        project.manifest_path.write_text(
+            json.dumps(project.manifest),
+            encoding="utf-8",
+        )
+        try:
+            completed = project.run_query("doctor")
+        finally:
+            project.close()
+
+        self.assertEqual(completed.returncode, 2, completed.stderr)
+        result = json.loads(completed.stdout)["result"]
+        coverage = next(
+            check
+            for check in result["checks"]
+            if check["id"] == "assembly-layer-coverage"
+        )
+        self.assertEqual(coverage["status"], "error")
+        self.assertIn("UnityArchitect.Game.Editor", coverage["message"])
+
+    def test_doctor_reports_unknown_profile_assembly(self) -> None:
+        project = ProjectFixture()
+        profile_path = project.root / ".agents/unity-architecture.json"
+        profile = json.loads(profile_path.read_text(encoding="utf-8"))
+        profile["assemblyLayers"].append("UnityArchitect.Removed")
+        profile_path.write_text(json.dumps(profile), encoding="utf-8")
+        try:
+            completed = project.run_query("doctor")
+        finally:
+            project.close()
+
+        self.assertEqual(completed.returncode, 2, completed.stderr)
+        result = json.loads(completed.stdout)["result"]
+        coverage = next(
+            check
+            for check in result["checks"]
+            if check["id"] == "assembly-layer-coverage"
+        )
+        self.assertEqual(coverage["status"], "error")
+        self.assertIn("UnityArchitect.Removed", coverage["message"])
+
+    def test_doctor_reports_dangling_internal_assembly_reference(self) -> None:
+        project = ProjectFixture()
+        game_assembly = next(
+            assembly
+            for assembly in project.manifest["assemblies"]
+            if assembly["name"] == "UnityArchitect.Game"
+        )
+        game_assembly["references"] = ["UnityArchitect.Removed"]
+        project.manifest_path.write_text(
+            json.dumps(project.manifest),
+            encoding="utf-8",
+        )
+        try:
+            completed = project.run_query("doctor")
+        finally:
+            project.close()
+
+        self.assertEqual(completed.returncode, 2, completed.stderr)
+        result = json.loads(completed.stdout)["result"]
+        integrity = next(
+            check
+            for check in result["checks"]
+            if check["id"] == "assembly-reference-integrity"
+        )
+        self.assertEqual(integrity["status"], "error")
+        self.assertIn(
+            "UnityArchitect.Game -> UnityArchitect.Removed",
+            integrity["message"],
+        )
+
+    def test_doctor_reports_dependency_order_violation(self) -> None:
+        project = ProjectFixture()
+        game_assembly = next(
+            assembly
+            for assembly in project.manifest["assemblies"]
+            if assembly["name"] == "UnityArchitect.Game"
+        )
+        game_assembly["references"] = ["UnityArchitect.Core"]
+        project.manifest_path.write_text(
+            json.dumps(project.manifest),
+            encoding="utf-8",
+        )
+        profile_path = project.root / ".agents/unity-architecture.json"
+        profile = json.loads(profile_path.read_text(encoding="utf-8"))
+        profile["assemblyLayers"].remove("UnityArchitect.Core")
+        profile["assemblyLayers"].append("UnityArchitect.Core")
+        profile_path.write_text(json.dumps(profile), encoding="utf-8")
+        try:
+            completed = project.run_query("doctor")
+        finally:
+            project.close()
+
+        self.assertEqual(completed.returncode, 2, completed.stderr)
+        result = json.loads(completed.stdout)["result"]
+        dependency_order = next(
+            check
+            for check in result["checks"]
+            if check["id"] == "assembly-dependency-order"
+        )
+        self.assertEqual(dependency_order["status"], "error")
+        self.assertIn(
+            "UnityArchitect.Game -> UnityArchitect.Core",
+            dependency_order["message"],
+        )
 
     def test_doctor_reports_stale_manifest(self) -> None:
         project = ProjectFixture(stale=True)

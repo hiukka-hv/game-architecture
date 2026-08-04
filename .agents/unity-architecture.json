@@ -43,7 +43,6 @@
     "UnityArchitect.GameFlow",
     "UnityArchitect.GameFlow.Editor",
     "UnityArchitect.Game",
-    "UnityArchitect.Game.SceneAuthoring",
     "UnityArchitect.Game.SceneAuthoring.Editor",
     "UnityArchitect.Game.Editor"
   ],
