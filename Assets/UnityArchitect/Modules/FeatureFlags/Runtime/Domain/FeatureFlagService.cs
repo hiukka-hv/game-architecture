@@ -1,13 +1,21 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.ExceptionServices;
 
 namespace UnityArchitect.Systems.FeatureFlags
 {
     internal sealed class FeatureFlagService : IFeatureFlagService
     {
+        private static readonly Comparison<FeatureFlagChanged>
+            ChangeComparison = CompareChanges;
+
         private readonly object _gate = new object();
         private readonly Dictionary<string, Entry> _entries =
             new Dictionary<string, Entry>(StringComparer.Ordinal);
+        private readonly Queue<FeatureFlagChanged> _pendingChanges =
+            new Queue<FeatureFlagChanged>();
+
+        private bool _isPublishingChanges;
 
         public event Action<FeatureFlagChanged> Changed;
 
@@ -49,7 +57,7 @@ namespace UnityArchitect.Systems.FeatureFlags
         public void RegisterDefault(string key, bool enabled)
         {
             key = RequireKey(key);
-            FeatureFlagChanged? change = null;
+            bool shouldPublish;
 
             lock (_gate)
             {
@@ -64,31 +72,35 @@ namespace UnityArchitect.Systems.FeatureFlags
                     FeatureFlagSnapshot previous = entry.Snapshot(key);
                     entry.HasDefaultValue = true;
                     entry.DefaultValue = enabled;
-                    change = new FeatureFlagChanged(previous, entry.Snapshot(key));
+                    shouldPublish = EnqueueChangeLocked(
+                        new FeatureFlagChanged(
+                            previous,
+                            entry.Snapshot(key)));
                 }
                 else
                 {
                     Entry created = new Entry(true, enabled, null, null);
                     _entries.Add(key, created);
                     FeatureFlagSnapshot snapshot = created.Snapshot(key);
-                    change = new FeatureFlagChanged(
-                        new FeatureFlagSnapshot(
-                            key,
-                            false,
-                            false,
-                            null,
-                            null),
-                        snapshot);
+                    shouldPublish = EnqueueChangeLocked(
+                        new FeatureFlagChanged(
+                            new FeatureFlagSnapshot(
+                                key,
+                                false,
+                                false,
+                                null,
+                                null),
+                            snapshot));
                 }
             }
 
-            Changed?.Invoke(change.Value);
+            PublishPendingChanges(shouldPublish);
         }
 
         public void SetOverride(string key, bool? enabled)
         {
             key = RequireKey(key);
-            FeatureFlagChanged? change = null;
+            bool shouldPublish;
 
             lock (_gate)
             {
@@ -110,7 +122,10 @@ namespace UnityArchitect.Systems.FeatureFlags
 
                 FeatureFlagSnapshot previous = entry.Snapshot(key);
                 entry.OverrideValue = enabled;
-                change = new FeatureFlagChanged(previous, entry.Snapshot(key));
+                shouldPublish = EnqueueChangeLocked(
+                    new FeatureFlagChanged(
+                        previous,
+                        entry.Snapshot(key)));
 
                 if (!entry.IsDefined)
                 {
@@ -118,7 +133,7 @@ namespace UnityArchitect.Systems.FeatureFlags
                 }
             }
 
-            Changed?.Invoke(change.Value);
+            PublishPendingChanges(shouldPublish);
         }
 
         public bool TryGet(string key, out FeatureFlagSnapshot snapshot)
@@ -141,7 +156,7 @@ namespace UnityArchitect.Systems.FeatureFlags
         public void SetRemote(string key, bool? enabled)
         {
             key = RequireKey(key);
-            FeatureFlagChanged? change = null;
+            bool shouldPublish;
 
             lock (_gate)
             {
@@ -163,7 +178,10 @@ namespace UnityArchitect.Systems.FeatureFlags
 
                 FeatureFlagSnapshot previous = entry.Snapshot(key);
                 entry.RemoteValue = enabled;
-                change = new FeatureFlagChanged(previous, entry.Snapshot(key));
+                shouldPublish = EnqueueChangeLocked(
+                    new FeatureFlagChanged(
+                        previous,
+                        entry.Snapshot(key)));
 
                 if (!entry.IsDefined)
                 {
@@ -171,7 +189,7 @@ namespace UnityArchitect.Systems.FeatureFlags
                 }
             }
 
-            Changed?.Invoke(change.Value);
+            PublishPendingChanges(shouldPublish);
         }
 
         public void ApplyRemote(
@@ -186,48 +204,16 @@ namespace UnityArchitect.Systems.FeatureFlags
             Dictionary<string, bool> normalized =
                 Normalize(values, nameof(values));
 
-            List<FeatureFlagChanged> changes = new List<FeatureFlagChanged>();
-            List<string> removedKeys = null;
+            List<FeatureFlagChanged> changes = null;
+            bool shouldPublish;
 
             lock (_gate)
             {
                 if (clearMissing)
                 {
-                    foreach (KeyValuePair<string, Entry> pair in _entries)
-                    {
-                        if (!pair.Value.RemoteValue.HasValue ||
-                            normalized.ContainsKey(pair.Key))
-                        {
-                            continue;
-                        }
-
-                        FeatureFlagSnapshot previous = pair.Value.Snapshot(pair.Key);
-                        pair.Value.RemoteValue = null;
-                        changes.Add(
-                            new FeatureFlagChanged(
-                                previous,
-                                pair.Value.Snapshot(pair.Key)));
-
-                        if (!pair.Value.IsDefined)
-                        {
-                            if (removedKeys == null)
-                            {
-                                removedKeys = new List<string>();
-                            }
-
-                            removedKeys.Add(pair.Key);
-                        }
-                    }
-
-                    if (removedKeys != null)
-                    {
-                        for (int index = 0;
-                             index < removedKeys.Count;
-                             index++)
-                        {
-                            _entries.Remove(removedKeys[index]);
-                        }
-                    }
+                    ClearRemoteValuesLocked(
+                        normalized,
+                        ref changes);
                 }
 
                 foreach (KeyValuePair<string, bool> pair in normalized)
@@ -245,24 +231,31 @@ namespace UnityArchitect.Systems.FeatureFlags
 
                     FeatureFlagSnapshot previous = entry.Snapshot(pair.Key);
                     entry.RemoteValue = pair.Value;
-                    changes.Add(
+                    AddChange(
+                        ref changes,
                         new FeatureFlagChanged(
                             previous,
                             entry.Snapshot(pair.Key)));
                 }
+
+                shouldPublish = EnqueueChangesLocked(changes);
             }
 
-            for (int index = 0; index < changes.Count; index++)
-            {
-                Changed?.Invoke(changes[index]);
-            }
+            PublishPendingChanges(shouldPublish);
         }
 
         public void ClearRemote()
         {
-            ApplyRemote(
-                new Dictionary<string, bool>(StringComparer.Ordinal),
-                true);
+            List<FeatureFlagChanged> changes = null;
+            bool shouldPublish;
+
+            lock (_gate)
+            {
+                ClearRemoteValuesLocked(null, ref changes);
+                shouldPublish = EnqueueChangesLocked(changes);
+            }
+
+            PublishPendingChanges(shouldPublish);
         }
 
         public IReadOnlyList<FeatureFlagSnapshot> GetAll()
@@ -292,6 +285,7 @@ namespace UnityArchitect.Systems.FeatureFlags
         {
             List<FeatureFlagChanged> changes = null;
             List<string> removedKeys = null;
+            bool shouldPublish;
 
             lock (_gate)
             {
@@ -309,7 +303,8 @@ namespace UnityArchitect.Systems.FeatureFlags
 
                     FeatureFlagSnapshot previous = pair.Value.Snapshot(pair.Key);
                     pair.Value.OverrideValue = null;
-                    changes.Add(
+                    AddChange(
+                        ref changes,
                         new FeatureFlagChanged(
                             previous,
                             pair.Value.Snapshot(pair.Key)));
@@ -334,17 +329,171 @@ namespace UnityArchitect.Systems.FeatureFlags
                         _entries.Remove(removedKeys[index]);
                     }
                 }
+
+                shouldPublish = EnqueueChangesLocked(changes);
             }
 
-            if (changes == null)
+            PublishPendingChanges(shouldPublish);
+        }
+
+        private void ClearRemoteValuesLocked(
+            IReadOnlyDictionary<string, bool> retainedValues,
+            ref List<FeatureFlagChanged> changes)
+        {
+            List<string> removedKeys = null;
+
+            foreach (KeyValuePair<string, Entry> pair in _entries)
+            {
+                if (!pair.Value.RemoteValue.HasValue ||
+                    retainedValues != null &&
+                    retainedValues.ContainsKey(pair.Key))
+                {
+                    continue;
+                }
+
+                FeatureFlagSnapshot previous =
+                    pair.Value.Snapshot(pair.Key);
+                pair.Value.RemoteValue = null;
+                AddChange(
+                    ref changes,
+                    new FeatureFlagChanged(
+                        previous,
+                        pair.Value.Snapshot(pair.Key)));
+
+                if (!pair.Value.IsDefined)
+                {
+                    if (removedKeys == null)
+                    {
+                        removedKeys = new List<string>();
+                    }
+
+                    removedKeys.Add(pair.Key);
+                }
+            }
+
+            if (removedKeys == null)
             {
                 return;
             }
 
+            for (int index = 0; index < removedKeys.Count; index++)
+            {
+                _entries.Remove(removedKeys[index]);
+            }
+        }
+
+        private bool EnqueueChangeLocked(FeatureFlagChanged change)
+        {
+            if (Changed == null)
+            {
+                return false;
+            }
+
+            _pendingChanges.Enqueue(change);
+
+            if (_isPublishingChanges)
+            {
+                return false;
+            }
+
+            _isPublishingChanges = true;
+            return true;
+        }
+
+        private bool EnqueueChangesLocked(
+            List<FeatureFlagChanged> changes)
+        {
+            if (changes == null ||
+                changes.Count == 0 ||
+                Changed == null)
+            {
+                return false;
+            }
+
+            changes.Sort(ChangeComparison);
+
             for (int index = 0; index < changes.Count; index++)
             {
-                Changed?.Invoke(changes[index]);
+                _pendingChanges.Enqueue(changes[index]);
             }
+
+            if (_isPublishingChanges)
+            {
+                return false;
+            }
+
+            _isPublishingChanges = true;
+            return true;
+        }
+
+        private void PublishPendingChanges(bool shouldPublish)
+        {
+            if (!shouldPublish)
+            {
+                return;
+            }
+
+            ExceptionDispatchInfo firstFailure = null;
+
+            while (true)
+            {
+                FeatureFlagChanged change;
+                Action<FeatureFlagChanged> handlers;
+
+                lock (_gate)
+                {
+                    if (_pendingChanges.Count == 0)
+                    {
+                        _isPublishingChanges = false;
+                        break;
+                    }
+
+                    change = _pendingChanges.Dequeue();
+                    handlers = Changed;
+                }
+
+                if (handlers == null)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    handlers.Invoke(change);
+                }
+                catch (Exception exception)
+                {
+                    if (firstFailure == null)
+                    {
+                        firstFailure =
+                            ExceptionDispatchInfo.Capture(exception);
+                    }
+                }
+            }
+
+            firstFailure?.Throw();
+        }
+
+        private static void AddChange(
+            ref List<FeatureFlagChanged> changes,
+            FeatureFlagChanged change)
+        {
+            if (changes == null)
+            {
+                changes = new List<FeatureFlagChanged>();
+            }
+
+            changes.Add(change);
+        }
+
+        private static int CompareChanges(
+            FeatureFlagChanged left,
+            FeatureFlagChanged right)
+        {
+            return string.Compare(
+                left.Current.Key,
+                right.Current.Key,
+                StringComparison.Ordinal);
         }
 
         private static string RequireKey(string key)

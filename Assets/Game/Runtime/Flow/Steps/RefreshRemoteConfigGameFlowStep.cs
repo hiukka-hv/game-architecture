@@ -44,11 +44,17 @@ namespace Game.Flow
                     .RefreshAsync(cancellationToken)
                     .AsUniTask();
             }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                throw;
+            }
             catch (Exception exception)
             {
                 failure = exception;
             }
 
+            cancellationToken.ThrowIfCancellationRequested();
             synchronizer.Apply(remoteConfig.Current);
 
             if (failure != null)
