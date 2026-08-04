@@ -1,6 +1,6 @@
 using System;
 using UnityArchitect.Core.DependencyInjection;
-using UnityArchitect.Platforms.Unity.Resource;
+using UnityArchitect.Platforms.Unity.Pooling;
 using UnityArchitect.Platforms.Unity.Scene;
 
 namespace Game.Persistent

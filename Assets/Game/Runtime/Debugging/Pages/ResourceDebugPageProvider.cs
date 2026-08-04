@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 using UnityArchitect.Core.Diagnostics;
+using UnityArchitect.Platforms.Unity.Pooling;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.Resource;
 

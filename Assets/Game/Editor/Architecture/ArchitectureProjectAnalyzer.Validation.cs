@@ -72,7 +72,7 @@ namespace Game.Editor
                 "UnityArchitect.Systems.Network.NetworkModule",
                 "UnityArchitect.Platforms.Unity.Network.UnityNetworkModule",
                 "UnityArchitect.Systems.Localization.LocalizationModule",
-                "UnityArchitect.Platforms.Unity.Resource.UnityGameObjectPoolModule"
+                "UnityArchitect.Platforms.Unity.Pooling.UnityGameObjectPoolModule"
             };
 
             HashSet<string> discovered = new HashSet<string>();

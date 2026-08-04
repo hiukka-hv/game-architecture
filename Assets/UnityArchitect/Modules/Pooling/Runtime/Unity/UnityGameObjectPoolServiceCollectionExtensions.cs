@@ -1,9 +1,10 @@
 using System;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.Threading;
 
-namespace UnityArchitect.Platforms.Unity.Resource
+namespace UnityArchitect.Platforms.Unity.Pooling
 {
     public static class UnityGameObjectPoolServiceCollectionExtensions
     {

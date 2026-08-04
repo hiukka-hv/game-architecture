@@ -4,6 +4,7 @@ using Game.Settings;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Core.Modules;
 using UnityArchitect.Platforms.Unity.Lifecycle;
+using UnityArchitect.Platforms.Unity.Pooling;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Audio;

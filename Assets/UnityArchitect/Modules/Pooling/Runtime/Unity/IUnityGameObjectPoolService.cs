@@ -2,7 +2,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
 
-namespace UnityArchitect.Platforms.Unity.Resource
+namespace UnityArchitect.Platforms.Unity.Pooling
 {
     public interface IUnityGameObjectPoolService
     {

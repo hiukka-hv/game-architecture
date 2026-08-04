@@ -4,9 +4,10 @@ using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Threading;
 
-namespace UnityArchitect.Platforms.Unity.Resource
+namespace UnityArchitect.Platforms.Unity.Pooling
 {
     public sealed class UnityGameObjectPoolModule : IModule
     {
