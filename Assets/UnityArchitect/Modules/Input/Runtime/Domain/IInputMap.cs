@@ -17,8 +17,16 @@ namespace UnityArchitect.Systems.Input
         bool ContainsAction(
             string actionId);
 
+        bool TryGetAction(
+            string actionId,
+            out IInputAction action);
+
         IInputAction GetAction(
             string actionId);
+
+        bool TryGetValueAction<TValue>(
+            string actionId,
+            out IInputValueAction<TValue> action);
 
         IInputValueAction<TValue> GetValueAction<TValue>(
             string actionId);

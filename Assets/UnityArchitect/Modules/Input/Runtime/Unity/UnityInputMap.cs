@@ -170,6 +170,44 @@ namespace UnityArchitect.Platforms.Unity.Input
             return GetRequiredAction(actionId);
         }
 
+        public bool TryGetAction(
+            string actionId,
+            out IInputAction action)
+        {
+            ThrowIfDisposed();
+
+            action = null;
+
+            if (string.IsNullOrWhiteSpace(actionId) ||
+                !_actionLookup.TryGetValue(
+                    actionId,
+                    out UnityInputAction unityAction))
+            {
+                return false;
+            }
+
+            action = unityAction;
+            return true;
+        }
+
+        public bool TryGetValueAction<TValue>(
+            string actionId,
+            out IInputValueAction<TValue> action)
+        {
+            ThrowIfDisposed();
+
+            action = null;
+
+            if (string.IsNullOrWhiteSpace(actionId) ||
+                !_actionLookup.ContainsKey(actionId))
+            {
+                return false;
+            }
+
+            action = GetValueAction<TValue>(actionId);
+            return true;
+        }
+
         public IInputValueAction<TValue> GetValueAction<TValue>(
             string actionId)
         {

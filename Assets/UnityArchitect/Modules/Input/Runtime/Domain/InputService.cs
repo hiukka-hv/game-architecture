@@ -1,15 +1,26 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
 
 namespace UnityArchitect.Systems.Input
 {
-    internal sealed class InputService : IInputService
+    internal sealed class InputService :
+        IInputService,
+        IDisposable
     {
         private readonly IReadOnlyList<IInputMap> _maps;
-        private readonly Dictionary<string, IInputMap> _mapLookup;
+        private readonly Dictionary<string, MapRegistration> _mapLookup;
+        private readonly HashSet<InputMapHandle> _activeHandles;
+        private bool _disposed;
 
-        public IReadOnlyList<IInputMap> Maps =>
-            _maps;
+        public IReadOnlyList<IInputMap> Maps
+        {
+            get
+            {
+                ThrowIfDisposed();
+                return _maps;
+            }
+        }
 
         public InputService(
             IInputSource source)
@@ -32,9 +43,12 @@ namespace UnityArchitect.Systems.Input
                 new List<IInputMap>(sourceMaps.Count);
 
             _mapLookup =
-                new Dictionary<string, IInputMap>(
+                new Dictionary<string, MapRegistration>(
                     sourceMaps.Count,
                     StringComparer.Ordinal);
+
+            _activeHandles =
+                new HashSet<InputMapHandle>();
 
             for (int index = 0;
                  index < sourceMaps.Count;
@@ -51,66 +65,151 @@ namespace UnityArchitect.Systems.Input
         public bool ContainsMap(
             string mapId)
         {
-            if (string.IsNullOrWhiteSpace(mapId))
+            ThrowIfDisposed();
+
+            return !string.IsNullOrWhiteSpace(mapId) &&
+                   _mapLookup.ContainsKey(mapId);
+        }
+
+        public bool TryGetMap(
+            string mapId,
+            out IInputMap map)
+        {
+            ThrowIfDisposed();
+
+            map = null;
+
+            if (string.IsNullOrWhiteSpace(mapId) ||
+                !_mapLookup.TryGetValue(
+                    mapId,
+                    out MapRegistration registration))
             {
                 return false;
             }
 
-            return _mapLookup.ContainsKey(mapId);
+            map = registration.Map;
+            return true;
         }
 
         public IInputMap GetMap(
             string mapId)
         {
-            ValidateId(
-                mapId,
-                nameof(mapId));
+            return GetRegistration(mapId).Map;
+        }
 
-            if (!_mapLookup.TryGetValue(
-                    mapId,
-                    out IInputMap map))
+        public IInputMapHandle AcquireMap(
+            string mapId)
+        {
+            MapRegistration registration =
+                GetRegistration(mapId);
+
+            registration.ActiveHandleCount++;
+
+            try
             {
-                throw new InvalidOperationException(
-                    $"Input map '{mapId}' is not registered.");
+                EnsureEnabled(registration.Map);
+            }
+            catch
+            {
+                registration.ActiveHandleCount--;
+                throw;
             }
 
-            return map;
+            InputMapHandle handle =
+                new InputMapHandle(
+                    this,
+                    registration.Map.Id);
+
+            _activeHandles.Add(handle);
+            return handle;
         }
 
         public void EnableMap(
             string mapId)
         {
-            IInputMap map = GetMap(mapId);
+            MapRegistration registration =
+                GetRegistration(mapId);
 
-            if (!map.IsEnabled)
+            bool previousRequest =
+                registration.ExplicitEnableRequested;
+
+            registration.ExplicitEnableRequested = true;
+
+            try
             {
-                map.Enable();
+                EnsureEnabled(registration.Map);
+            }
+            catch
+            {
+                registration.ExplicitEnableRequested = previousRequest;
+                throw;
             }
         }
 
         public void DisableMap(
             string mapId)
         {
-            IInputMap map = GetMap(mapId);
+            MapRegistration registration =
+                GetRegistration(mapId);
 
-            if (map.IsEnabled)
+            bool previousRequest =
+                registration.ExplicitEnableRequested;
+
+            registration.ExplicitEnableRequested = false;
+
+            if (registration.ActiveHandleCount > 0)
             {
-                map.Disable();
+                return;
+            }
+
+            try
+            {
+                EnsureDisabled(registration.Map);
+            }
+            catch
+            {
+                registration.ExplicitEnableRequested = previousRequest;
+                throw;
             }
         }
 
         public void DisableAll()
         {
+            ThrowIfDisposed();
+            DisableAllCore();
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _disposed = true;
+            DisableAllCore();
+        }
+
+        private void DisableAllCore()
+        {
+            foreach (InputMapHandle handle in _activeHandles)
+            {
+                handle.Deactivate();
+            }
+
+            _activeHandles.Clear();
+
             List<Exception> exceptions = null;
 
-            foreach (IInputMap map in _maps)
+            foreach (MapRegistration registration in
+                     _mapLookup.Values)
             {
+                registration.ActiveHandleCount = 0;
+                registration.ExplicitEnableRequested = false;
+
                 try
                 {
-                    if (map.IsEnabled)
-                    {
-                        map.Disable();
-                    }
+                    EnsureDisabled(registration.Map);
                 }
                 catch (Exception exception)
                 {
@@ -121,7 +220,8 @@ namespace UnityArchitect.Systems.Input
 
                     exceptions.Add(
                         new InvalidOperationException(
-                            $"Input map '{map.Id}' failed to disable.",
+                            $"Input map '{registration.Map.Id}' failed to " +
+                            "disable.",
                             exception));
                 }
             }
@@ -132,6 +232,53 @@ namespace UnityArchitect.Systems.Input
                     "One or more input maps failed to disable.",
                     exceptions);
             }
+        }
+
+        private void ReleaseMap(
+            InputMapHandle handle)
+        {
+            if (_disposed)
+            {
+                handle.Deactivate();
+                return;
+            }
+
+            if (!_activeHandles.Remove(handle))
+            {
+                handle.Deactivate();
+                return;
+            }
+
+            MapRegistration registration =
+                _mapLookup[handle.MapId];
+
+            registration.ActiveHandleCount--;
+            handle.Deactivate();
+
+            if (registration.ActiveHandleCount == 0 &&
+                !registration.ExplicitEnableRequested)
+            {
+                EnsureDisabled(registration.Map);
+            }
+        }
+
+        private MapRegistration GetRegistration(
+            string mapId)
+        {
+            ThrowIfDisposed();
+            ValidateId(
+                mapId,
+                nameof(mapId));
+
+            if (!_mapLookup.TryGetValue(
+                    mapId,
+                    out MapRegistration registration))
+            {
+                throw new InvalidOperationException(
+                    $"Input map '{mapId}' is not registered.");
+            }
+
+            return registration;
         }
 
         private void AddMap(
@@ -156,9 +303,27 @@ namespace UnityArchitect.Systems.Input
 
             _mapLookup.Add(
                 map.Id,
-                map);
+                new MapRegistration(map));
 
             maps.Add(map);
+        }
+
+        private static void EnsureEnabled(
+            IInputMap map)
+        {
+            if (!map.IsEnabled)
+            {
+                map.Enable();
+            }
+        }
+
+        private static void EnsureDisabled(
+            IInputMap map)
+        {
+            if (map.IsEnabled)
+            {
+                map.Disable();
+            }
         }
 
         private static void ValidateId(
@@ -170,6 +335,68 @@ namespace UnityArchitect.Systems.Input
                 throw new ArgumentException(
                     "Input identifier cannot be null or whitespace.",
                     parameterName);
+            }
+        }
+
+        private void ThrowIfDisposed()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(nameof(InputService));
+            }
+        }
+
+        private sealed class MapRegistration
+        {
+            public IInputMap Map { get; }
+
+            public int ActiveHandleCount { get; set; }
+
+            public bool ExplicitEnableRequested { get; set; }
+
+            public MapRegistration(
+                IInputMap map)
+            {
+                Map = map
+                    ?? throw new ArgumentNullException(nameof(map));
+
+                ExplicitEnableRequested = map.IsEnabled;
+            }
+        }
+
+        private sealed class InputMapHandle : IInputMapHandle
+        {
+            private InputService _owner;
+            private int _active = 1;
+
+            public string MapId { get; }
+
+            public bool IsActive =>
+                Volatile.Read(ref _active) != 0;
+
+            public InputMapHandle(
+                InputService owner,
+                string mapId)
+            {
+                _owner = owner
+                    ?? throw new ArgumentNullException(nameof(owner));
+
+                MapId = mapId
+                    ?? throw new ArgumentNullException(nameof(mapId));
+            }
+
+            public void Dispose()
+            {
+                InputService owner =
+                    Volatile.Read(ref _owner);
+
+                owner?.ReleaseMap(this);
+            }
+
+            public void Deactivate()
+            {
+                Interlocked.Exchange(ref _active, 0);
+                Interlocked.Exchange(ref _owner, null);
             }
         }
     }

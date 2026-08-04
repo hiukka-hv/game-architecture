@@ -1,5 +1,4 @@
 using System;
-using System.Numerics;
 using UnityEngine.InputSystem;
 using UnityVector2 = UnityEngine.Vector2;
 using UnityVector3 = UnityEngine.Vector3;
@@ -18,53 +17,92 @@ namespace UnityArchitect.Platforms.Unity.Input
                 throw new ArgumentNullException(nameof(action));
             }
 
+            ValueReader<TValue> reader =
+                CachedReader<TValue>.Instance;
+
+            if (reader != null)
+            {
+                return reader(action);
+            }
+
+            throw new NotSupportedException(
+                $"Input value type '{typeof(TValue).FullName}' is not " +
+                "supported.");
+        }
+
+        private static float ReadFloat(
+            InputAction action)
+        {
+            return action.ReadValue<float>();
+        }
+
+        private static bool ReadBoolean(
+            InputAction action)
+        {
+            return action.IsPressed();
+        }
+
+        private static NumericsVector2 ReadVector2(
+            InputAction action)
+        {
+            UnityVector2 value =
+                action.ReadValue<UnityVector2>();
+
+            return new NumericsVector2(
+                value.x,
+                value.y);
+        }
+
+        private static NumericsVector3 ReadVector3(
+            InputAction action)
+        {
+            UnityVector3 value =
+                action.ReadValue<UnityVector3>();
+
+            return new NumericsVector3(
+                value.x,
+                value.y,
+                value.z);
+        }
+
+        private static ValueReader<TValue> CreateReader<TValue>()
+        {
             Type valueType = typeof(TValue);
 
             if (valueType == typeof(float))
             {
-                object value =
-                    action.ReadValue<float>();
-
-                return (TValue)value;
+                return (ValueReader<TValue>)(object)
+                    (ValueReader<float>)ReadFloat;
             }
 
             if (valueType == typeof(bool))
             {
-                object value =
-                    action.IsPressed();
-
-                return (TValue)value;
+                return (ValueReader<TValue>)(object)
+                    (ValueReader<bool>)ReadBoolean;
             }
 
             if (valueType == typeof(NumericsVector2))
             {
-                UnityVector2 unityValue =
-                    action.ReadValue<UnityVector2>();
-
-                object value =
-                    new NumericsVector2(
-                        unityValue.x,
-                        unityValue.y);
-
-                return (TValue)value;
+                return (ValueReader<TValue>)(object)
+                    (ValueReader<NumericsVector2>)ReadVector2;
             }
 
             if (valueType == typeof(NumericsVector3))
             {
-                UnityVector3 unityValue =
-                    action.ReadValue<UnityVector3>();
-
-                object value =
-                    new NumericsVector3(
-                        unityValue.x,
-                        unityValue.y,
-                        unityValue.z);
-
-                return (TValue)value;
+                return (ValueReader<TValue>)(object)
+                    (ValueReader<NumericsVector3>)ReadVector3;
             }
 
-            throw new NotSupportedException(
-                $"Input value type '{valueType.FullName}' is not supported.");
+            return null;
+        }
+
+        private delegate TValue ValueReader<out TValue>(
+            InputAction action);
+
+        private static class CachedReader<TValue>
+        {
+            public static readonly ValueReader<TValue> Instance =
+                CreateReader<TValue>();
         }
     }
 }
