@@ -13,12 +13,30 @@ namespace UnityArchitect.Platforms.Unity.Resource
         IUnityResourceService
     {
         private readonly IMainThreadDispatcher _dispatcher;
+        private readonly UnityResourceDiagnostics _diagnostics;
 
         public UnityResourceService(
-            IMainThreadDispatcher dispatcher)
+            IMainThreadDispatcher dispatcher,
+            UnityResourceDiagnostics diagnostics)
         {
             _dispatcher = dispatcher
                 ?? throw new ArgumentNullException(nameof(dispatcher));
+            _diagnostics = diagnostics
+                ?? throw new ArgumentNullException(nameof(diagnostics));
+        }
+
+        public Task<IUnityResourceInstanceHandle> InstantiateHandleAsync(
+            string key,
+            Transform parent = null,
+            bool instantiateInWorldSpace = false,
+            CancellationToken cancellationToken = default)
+        {
+            return InstantiateHandleInternalAsync(
+                    key,
+                    parent,
+                    instantiateInWorldSpace,
+                    cancellationToken)
+                .AsTask();
         }
 
         public Task<GameObject> InstantiateAsync(
@@ -64,7 +82,8 @@ namespace UnityArchitect.Platforms.Unity.Resource
 
             try
             {
-                await handle.ToUniTask();
+                await handle.ToUniTask(
+                    cancellationToken: cancellationToken);
 
                 if (handle.Status !=
                     AsyncOperationStatus.Succeeded)
@@ -84,6 +103,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
 
                 cancellationToken.ThrowIfCancellationRequested();
 
+                _diagnostics.TrackInstanceAcquired();
                 return instance;
             }
             catch
@@ -95,6 +115,76 @@ namespace UnityArchitect.Platforms.Unity.Resource
                 else if (handle.IsValid())
                 {
                     Addressables.Release(handle);
+                }
+
+                throw;
+            }
+        }
+
+        private async UniTask<IUnityResourceInstanceHandle>
+            InstantiateHandleInternalAsync(
+                string key,
+                Transform parent,
+                bool instantiateInWorldSpace,
+                CancellationToken cancellationToken)
+        {
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                throw new ArgumentException(
+                    "Resource key cannot be null or whitespace.",
+                    nameof(key));
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+
+            await UniTask.SwitchToMainThread(cancellationToken);
+
+            AsyncOperationHandle<GameObject> handle =
+                Addressables.InstantiateAsync(
+                    key,
+                    parent,
+                    instantiateInWorldSpace,
+                    false);
+
+            bool ownershipTransferred = false;
+
+            try
+            {
+                await handle.ToUniTask(
+                    cancellationToken: cancellationToken);
+
+                if (handle.Status !=
+                    AsyncOperationStatus.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        $"Failed to instantiate resource '{key}'.",
+                        handle.OperationException);
+                }
+
+                if (handle.Result == null)
+                {
+                    throw new InvalidOperationException(
+                        $"Addressables returned a null instance for '{key}'.");
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                UnityResourceInstanceHandle instanceHandle =
+                    new UnityResourceInstanceHandle(
+                        key,
+                        handle,
+                        _dispatcher,
+                        _diagnostics);
+
+                ownershipTransferred = true;
+                return instanceHandle;
+            }
+            catch
+            {
+                if (!ownershipTransferred &&
+                    handle.IsValid())
+                {
+                    Addressables.ReleaseInstance(handle);
                 }
 
                 throw;
@@ -126,6 +216,8 @@ namespace UnityArchitect.Platforms.Unity.Resource
                     $"GameObject '{instance.name}' is not tracked by Addressables " +
                     "or has already been released.");
             }
+
+            _diagnostics.TrackInstanceReleased();
         }
     }
 }

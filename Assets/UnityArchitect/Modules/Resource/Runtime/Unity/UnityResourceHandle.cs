@@ -12,6 +12,7 @@ namespace UnityArchitect.Platforms.Unity.Resource
     {
         private AsyncOperationHandle<TResource> _handle;
         private readonly IMainThreadDispatcher _dispatcher;
+        private readonly UnityResourceDiagnostics _diagnostics;
         private int _releaseState;
 
         public string Key { get; }
@@ -38,7 +39,8 @@ namespace UnityArchitect.Platforms.Unity.Resource
         public UnityResourceHandle(
             string key,
             AsyncOperationHandle<TResource> handle,
-            IMainThreadDispatcher dispatcher)
+            IMainThreadDispatcher dispatcher,
+            UnityResourceDiagnostics diagnostics)
         {
             if (string.IsNullOrWhiteSpace(key))
             {
@@ -58,6 +60,9 @@ namespace UnityArchitect.Platforms.Unity.Resource
             _handle = handle;
             _dispatcher = dispatcher
                 ?? throw new ArgumentNullException(nameof(dispatcher));
+            _diagnostics = diagnostics
+                ?? throw new ArgumentNullException(nameof(diagnostics));
+            _diagnostics.TrackAssetHandleAcquired();
         }
 
         public void Release()
@@ -92,12 +97,18 @@ namespace UnityArchitect.Platforms.Unity.Resource
 
         private void ReleaseHandle()
         {
-            if (_handle.IsValid())
+            try
             {
-                Addressables.Release(_handle);
+                if (_handle.IsValid())
+                {
+                    Addressables.Release(_handle);
+                }
             }
-
-            _handle = default;
+            finally
+            {
+                _handle = default;
+                _diagnostics.TrackAssetHandleReleased();
+            }
         }
 
         public void Dispose()

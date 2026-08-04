@@ -13,7 +13,8 @@ namespace Game.Debugging
     {
         private readonly DebugServiceAccessor _services;
         private readonly List<IResourceHandle> _handles = new List<IResourceHandle>();
-        private readonly List<GameObject> _instances = new List<GameObject>();
+        private readonly List<IUnityResourceInstanceHandle> _instances =
+            new List<IUnityResourceInstanceHandle>();
         private readonly List<GameObject> _pooledInstances =
             new List<GameObject>();
         private string _key = string.Empty;
@@ -37,8 +38,16 @@ namespace Game.Debugging
                     () => _key,
                     value => _key = (value ?? string.Empty).Trim())
                 .Value("Result", () => _result)
-                .Value("Held Handles", () => _handles.Count.ToString())
-                .Value("Instances", () => _instances.Count.ToString())
+                .Value(
+                    "Active Asset Handles",
+                    () => _services.Get<IUnityResourceDiagnostics>()
+                        .ActiveAssetHandleCount.ToString())
+                .Value(
+                    "Active Instances",
+                    () => _services.Get<IUnityResourceDiagnostics>()
+                        .ActiveInstanceCount.ToString())
+                .Value("Debug Held Handles", () => _handles.Count.ToString())
+                .Value("Debug Instances", () => _instances.Count.ToString())
                 .Value(
                     "Pool Count",
                     () => _services.Get<IUnityGameObjectPoolService>()
@@ -71,12 +80,14 @@ namespace Game.Debugging
 
         private async Task InstantiateAsync(CancellationToken token)
         {
-            GameObject instance =
+            IUnityResourceInstanceHandle handle =
                 await _services.Get<IUnityResourceService>()
-                    .InstantiateAsync(RequireKey(), cancellationToken: token);
+                    .InstantiateHandleAsync(
+                        RequireKey(),
+                        cancellationToken: token);
 
-            _instances.Add(instance);
-            _result = $"Instantiated {instance.name}";
+            _instances.Add(handle);
+            _result = $"Instantiated {handle.Instance.name}";
         }
 
         private Task ReleaseHandlesAsync(CancellationToken token)
@@ -93,14 +104,9 @@ namespace Game.Debugging
 
         private Task ReleaseInstancesAsync(CancellationToken token)
         {
-            IUnityResourceService service = _services.Get<IUnityResourceService>();
-
             for (int index = _instances.Count - 1; index >= 0; index--)
             {
-                if (_instances[index] != null)
-                {
-                    service.ReleaseInstance(_instances[index]);
-                }
+                _instances[index]?.Release();
             }
 
             _instances.Clear();

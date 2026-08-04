@@ -27,6 +27,13 @@ namespace UnityArchitect.Platforms.Unity.Resource
                 throw new ArgumentNullException(nameof(services));
             }
 
+            services.AddSingleton<UnityResourceDiagnostics>();
+
+            services.AddSingleton<IUnityResourceDiagnostics>(
+                serviceProvider =>
+                    serviceProvider.GetRequiredService<
+                        UnityResourceDiagnostics>());
+
             services.AddSingleton<
                 IResourceLoader,
                 UnityAddressableResourceLoader>();

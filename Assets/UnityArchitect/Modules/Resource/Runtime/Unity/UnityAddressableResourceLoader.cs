@@ -13,12 +13,16 @@ namespace UnityArchitect.Platforms.Unity.Resource
         IResourceLoader
     {
         private readonly IMainThreadDispatcher _dispatcher;
+        private readonly UnityResourceDiagnostics _diagnostics;
 
         public UnityAddressableResourceLoader(
-            IMainThreadDispatcher dispatcher)
+            IMainThreadDispatcher dispatcher,
+            UnityResourceDiagnostics diagnostics)
         {
             _dispatcher = dispatcher
                 ?? throw new ArgumentNullException(nameof(dispatcher));
+            _diagnostics = diagnostics
+                ?? throw new ArgumentNullException(nameof(diagnostics));
         }
 
         public Task<IResourceHandle<TResource>> LoadAsync<TResource>(
@@ -55,7 +59,8 @@ namespace UnityArchitect.Platforms.Unity.Resource
 
             try
             {
-                await handle.ToUniTask();
+                await handle.ToUniTask(
+                    cancellationToken: cancellationToken);
 
                 if (handle.Status !=
                     AsyncOperationStatus.Succeeded)
@@ -78,7 +83,8 @@ namespace UnityArchitect.Platforms.Unity.Resource
                     new UnityResourceHandle<TResource>(
                         key,
                         handle,
-                        _dispatcher);
+                        _dispatcher,
+                        _diagnostics);
 
                 ownershipTransferred = true;
 
