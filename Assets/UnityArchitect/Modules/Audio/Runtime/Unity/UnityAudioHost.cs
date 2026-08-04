@@ -6,8 +6,22 @@ namespace UnityArchitect.Platforms.Unity.Audio
     [DisallowMultipleComponent]
     public sealed class UnityAudioHost : MonoBehaviour
     {
+        [SerializeField]
+        [Min(0)]
+        private int prewarmedSfxSources = 8;
+
+        [SerializeField]
+        [Min(0)]
+        private int retainedSfxSources = 16;
+
         private AudioSource _musicSource;
         private bool _initialized;
+
+        internal int PrewarmedSfxSources =>
+            prewarmedSfxSources;
+
+        internal int RetainedSfxSources =>
+            retainedSfxSources;
 
         public AudioSource MusicSource
         {
@@ -26,6 +40,8 @@ namespace UnityArchitect.Platforms.Unity.Audio
                 return;
             }
 
+            ValidateConfiguration();
+
             _musicSource =
                 gameObject.AddComponent<AudioSource>();
 
@@ -34,6 +50,22 @@ namespace UnityArchitect.Platforms.Unity.Audio
             _musicSource.loop = true;
 
             _initialized = true;
+        }
+
+        public void ValidateConfiguration()
+        {
+            if (prewarmedSfxSources < 0)
+            {
+                throw new InvalidOperationException(
+                    "Prewarmed SFX source count cannot be negative.");
+            }
+
+            if (retainedSfxSources < prewarmedSfxSources)
+            {
+                throw new InvalidOperationException(
+                    "Retained SFX source count must be greater than or " +
+                    "equal to the prewarmed count.");
+            }
         }
 
         public AudioSource CreateSfxSource()

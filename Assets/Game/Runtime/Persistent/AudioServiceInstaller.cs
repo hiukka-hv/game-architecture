@@ -25,6 +25,7 @@ namespace Game.Persistent
         protected override void ValidateConfiguration()
         {
             Require(host, nameof(host));
+            host.ValidateConfiguration();
 
             if (host.gameObject.scene != gameObject.scene)
             {

@@ -5,7 +5,8 @@
     "UnityArchitect.Core",
     "UnityArchitect.Systems.Audio",
     "UnityArchitect.Systems.Resource",
-    "UnityArchitect.Systems.Threading"
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Platforms.Unity.Lifecycle"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],
