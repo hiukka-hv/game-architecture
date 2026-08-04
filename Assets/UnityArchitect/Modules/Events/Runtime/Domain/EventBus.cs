@@ -20,12 +20,13 @@ namespace UnityArchitect.Systems.Events
             {
                 lock (_gate)
                 {
+                    ThrowIfDisposed();
                     return _subscriberCount;
                 }
             }
         }
 
-        public IDisposable Subscribe<TEvent>(
+        public IEventSubscription Subscribe<TEvent>(
             Action<TEvent> handler,
             int priority = 0)
         {
@@ -124,15 +125,6 @@ namespace UnityArchitect.Systems.Events
             }
         }
 
-        public void Clear()
-        {
-            lock (_gate)
-            {
-                ThrowIfDisposed();
-                ClearCore();
-            }
-        }
-
         public void Dispose()
         {
             lock (_gate)
@@ -217,7 +209,7 @@ namespace UnityArchitect.Systems.Events
                 : left.Order.CompareTo(right.Order);
         }
 
-        private abstract class Subscription : IDisposable
+        private abstract class Subscription : IEventSubscription
         {
             private EventBus _owner;
             private int _active = 1;
@@ -238,7 +230,7 @@ namespace UnityArchitect.Systems.Events
                 Order = order;
             }
 
-            protected bool IsActive =>
+            public bool IsActive =>
                 Volatile.Read(ref _active) != 0;
 
             public void Dispose()
@@ -249,19 +241,30 @@ namespace UnityArchitect.Systems.Events
                 }
 
                 EventBus owner = Interlocked.Exchange(ref _owner, null);
-                owner?.Unsubscribe(this);
+
+                try
+                {
+                    owner?.Unsubscribe(this);
+                }
+                finally
+                {
+                    ReleaseHandler();
+                }
             }
 
             public void Deactivate()
             {
                 Interlocked.Exchange(ref _active, 0);
                 Interlocked.Exchange(ref _owner, null);
+                ReleaseHandler();
             }
+
+            protected abstract void ReleaseHandler();
         }
 
         private sealed class Subscription<TEvent> : Subscription
         {
-            private readonly Action<TEvent> _handler;
+            private Action<TEvent> _handler;
 
             public Subscription(
                 EventBus owner,
@@ -276,10 +279,18 @@ namespace UnityArchitect.Systems.Events
 
             public void Invoke(TEvent message)
             {
-                if (IsActive)
+                Action<TEvent> handler =
+                    Volatile.Read(ref _handler);
+
+                if (IsActive && handler != null)
                 {
-                    _handler(message);
+                    handler(message);
                 }
+            }
+
+            protected override void ReleaseHandler()
+            {
+                Interlocked.Exchange(ref _handler, null);
             }
         }
     }
