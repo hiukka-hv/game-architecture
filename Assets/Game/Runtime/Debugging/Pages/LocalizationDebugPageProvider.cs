@@ -1,6 +1,4 @@
 using System;
-using System.Threading;
-using System.Threading.Tasks;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Systems.Localization;
 
@@ -28,9 +26,6 @@ namespace Game.Debugging
                 .Value("Current", GetCurrentLocale)
                 .Value("Fallback", GetFallbackLocale)
                 .Value("Available", GetAvailableLocales)
-                .Button("Previous Locale", SelectPreviousLocaleAsync)
-                .Button("Next Locale", SelectNextLocaleAsync)
-                .Button("Use Fallback Locale", SelectFallbackLocaleAsync)
                 .Header("Lookup")
                 .TextField(
                     "Key",
@@ -108,56 +103,6 @@ namespace Game.Debugging
             {
                 return exception.Message;
             }
-        }
-
-        private Task SelectPreviousLocaleAsync(CancellationToken token)
-        {
-            token.ThrowIfCancellationRequested();
-            SelectRelativeLocale(-1);
-            return Task.CompletedTask;
-        }
-
-        private Task SelectNextLocaleAsync(CancellationToken token)
-        {
-            token.ThrowIfCancellationRequested();
-            SelectRelativeLocale(1);
-            return Task.CompletedTask;
-        }
-
-        private Task SelectFallbackLocaleAsync(CancellationToken token)
-        {
-            token.ThrowIfCancellationRequested();
-            ILocalizationService localization =
-                _services.Get<ILocalizationService>();
-            localization.SetLocale(localization.FallbackLocale);
-            return Task.CompletedTask;
-        }
-
-        private void SelectRelativeLocale(int offset)
-        {
-            ILocalizationService localization =
-                _services.Get<ILocalizationService>();
-            int current = 0;
-
-            for (int index = 0;
-                 index < localization.AvailableLocales.Count;
-                 index++)
-            {
-                if (!string.Equals(
-                        localization.AvailableLocales[index],
-                        localization.CurrentLocale,
-                        StringComparison.OrdinalIgnoreCase))
-                {
-                    continue;
-                }
-
-                current = index;
-                break;
-            }
-
-            int count = localization.AvailableLocales.Count;
-            int next = (current + offset + count) % count;
-            localization.SetLocale(localization.AvailableLocales[next]);
         }
 
         private ILocalizationService GetLocalization()

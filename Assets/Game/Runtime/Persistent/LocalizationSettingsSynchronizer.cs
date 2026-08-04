@@ -81,16 +81,14 @@ namespace Game.Persistent
                 return;
             }
 
-            string fallbackLocale = _localization.CurrentLocale;
+            string fallbackLocale = _localization.FallbackLocale;
 
             Debug.LogWarning(
                 $"Settings locale '{_settings.LanguageCode}' is not " +
                 $"available; falling back to '{fallbackLocale}'.");
 
-            if (!string.IsNullOrWhiteSpace(fallbackLocale))
-            {
-                _settings.SetLanguageCode(fallbackLocale);
-            }
+            _settings.SetLanguageCode(fallbackLocale);
+            _localization.SetLocale(fallbackLocale);
         }
     }
 }

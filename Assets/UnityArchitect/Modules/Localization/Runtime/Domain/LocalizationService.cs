@@ -1,18 +1,30 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Runtime.ExceptionServices;
+using System.Threading;
 
 namespace UnityArchitect.Systems.Localization
 {
     internal sealed class LocalizationService : ILocalizationService
     {
-        private readonly Dictionary<string, IReadOnlyDictionary<string, string>> _tables;
-        private readonly string _fallbackLocale;
+        private readonly object _gate = new object();
+        private readonly Dictionary<string, LocaleState> _locales;
+        private readonly LocaleState _fallbackState;
         private readonly IReadOnlyList<string> _availableLocales;
+        private readonly Queue<string> _pendingLocales =
+            new Queue<string>();
 
-        public string CurrentLocale { get; private set; }
-        public string FallbackLocale => _fallbackLocale;
-        public IReadOnlyList<string> AvailableLocales => _availableLocales;
+        private LocaleState _currentState;
+        private bool _isPublishingLocales;
+
+        public string CurrentLocale =>
+            Volatile.Read(ref _currentState).Locale;
+
+        public string FallbackLocale => _fallbackState.Locale;
+
+        public IReadOnlyList<string> AvailableLocales =>
+            _availableLocales;
 
         public event Action<string> LocaleChanged;
 
@@ -26,7 +38,7 @@ namespace UnityArchitect.Systems.Localization
                 throw new ArgumentNullException(nameof(tables));
             }
 
-            _tables = new Dictionary<string, IReadOnlyDictionary<string, string>>(
+            _locales = new Dictionary<string, LocaleState>(
                 StringComparer.OrdinalIgnoreCase);
 
             for (int index = 0; index < tables.Count; index++)
@@ -35,64 +47,121 @@ namespace UnityArchitect.Systems.Localization
                     ?? throw new InvalidOperationException(
                         "Localization table collection contains null.");
 
-                if (_tables.ContainsKey(table.Locale))
+                LocaleState state = new LocaleState(
+                    table.Locale,
+                    table.Entries,
+                    ResolveCulture(table.Locale));
+
+                if (_locales.ContainsKey(state.Locale))
                 {
                     throw new InvalidOperationException(
-                        $"Locale '{table.Locale}' is registered more than once.");
+                        $"Locale '{state.Locale}' is registered more " +
+                        "than once.");
                 }
 
-                _tables.Add(table.Locale, table.Entries);
+                _locales.Add(state.Locale, state);
             }
 
-            if (_tables.Count == 0)
+            if (_locales.Count == 0)
             {
                 throw new InvalidOperationException(
                     "At least one localization table is required.");
             }
 
-            CurrentLocale = RequireKnownLocale(defaultLocale, nameof(defaultLocale));
-            _fallbackLocale = RequireKnownLocale(
+            _currentState = RequireKnownLocale(
+                defaultLocale,
+                nameof(defaultLocale));
+            _fallbackState = RequireKnownLocale(
                 string.IsNullOrWhiteSpace(fallbackLocale)
-                    ? CurrentLocale
+                    ? _currentState.Locale
                     : fallbackLocale,
                 nameof(fallbackLocale));
 
-            string[] availableLocales = new string[_tables.Count];
-            _tables.Keys.CopyTo(availableLocales, 0);
-            Array.Sort(availableLocales, StringComparer.OrdinalIgnoreCase);
+            string[] availableLocales = new string[_locales.Count];
+            _locales.Keys.CopyTo(availableLocales, 0);
+            Array.Sort(
+                availableLocales,
+                StringComparer.OrdinalIgnoreCase);
             _availableLocales = Array.AsReadOnly(availableLocales);
         }
 
         public void SetLocale(string locale)
         {
-            string resolved = RequireKnownLocale(locale, nameof(locale));
+            LocaleState resolved = RequireKnownLocale(
+                locale,
+                nameof(locale));
+            bool shouldPublish;
 
-            if (string.Equals(
-                    CurrentLocale,
-                    resolved,
-                    StringComparison.OrdinalIgnoreCase))
+            lock (_gate)
             {
-                return;
+                LocaleState current =
+                    Volatile.Read(ref _currentState);
+
+                if (ReferenceEquals(current, resolved))
+                {
+                    return;
+                }
+
+                Volatile.Write(ref _currentState, resolved);
+                shouldPublish = EnqueueLocaleLocked(resolved.Locale);
             }
 
-            CurrentLocale = resolved;
-            LocaleChanged?.Invoke(resolved);
+            PublishPendingLocales(shouldPublish);
         }
 
         public bool TryGet(string key, out string value)
         {
             key = RequireKey(key);
+            LocaleState state = Volatile.Read(ref _currentState);
+            return TryGet(state, key, out value);
+        }
 
-            if (_tables[CurrentLocale].TryGetValue(key, out value))
+        public string Get(string key, string fallback = null)
+        {
+            key = RequireKey(key);
+            LocaleState state = Volatile.Read(ref _currentState);
+
+            return TryGet(state, key, out string value)
+                ? value
+                : fallback ?? key;
+        }
+
+        public string Format(string key, params object[] arguments)
+        {
+            key = RequireKey(key);
+            LocaleState state = Volatile.Read(ref _currentState);
+            string value = TryGet(state, key, out string localized)
+                ? localized
+                : key;
+
+            try
+            {
+                return string.Format(
+                    state.Culture,
+                    value,
+                    arguments ?? Array.Empty<object>());
+            }
+            catch (FormatException exception)
+            {
+                throw new FormatException(
+                    $"Localization value for key '{key}' in locale " +
+                    $"'{state.Locale}' has an invalid composite format.",
+                    exception);
+            }
+        }
+
+        private bool TryGet(
+            LocaleState state,
+            string key,
+            out string value)
+        {
+            if (state.Entries.TryGetValue(key, out value))
             {
                 return true;
             }
 
-            if (!string.Equals(
-                    CurrentLocale,
-                    _fallbackLocale,
-                    StringComparison.OrdinalIgnoreCase) &&
-                _tables[_fallbackLocale].TryGetValue(key, out value))
+            if (!ReferenceEquals(state, _fallbackState) &&
+                _fallbackState.Entries.TryGetValue(key, out value))
             {
                 return true;
             }
@@ -101,67 +170,108 @@ namespace UnityArchitect.Systems.Localization
             return false;
         }
 
-        public string Get(string key, string fallback = null)
-        {
-            return TryGet(key, out string value)
-                ? value
-                : fallback ?? key;
-        }
-
-        public string Format(string key, params object[] arguments)
-        {
-            string value = Get(key);
-            CultureInfo culture;
-
-            try
-            {
-                culture = CultureInfo.GetCultureInfo(CurrentLocale);
-            }
-            catch (CultureNotFoundException)
-            {
-                culture = CultureInfo.InvariantCulture;
-            }
-
-            try
-            {
-                return string.Format(
-                    culture,
-                    value,
-                    arguments ?? Array.Empty<object>());
-            }
-            catch (FormatException exception)
-            {
-                throw new FormatException(
-                    $"Localization value for key '{key}' in locale " +
-                    $"'{CurrentLocale}' has an invalid composite format.",
-                    exception);
-            }
-        }
-
-        private string RequireKnownLocale(
+        private LocaleState RequireKnownLocale(
             string locale,
             string parameterName)
         {
             if (string.IsNullOrWhiteSpace(locale) ||
-                !_tables.ContainsKey(locale.Trim()))
+                !_locales.TryGetValue(
+                    locale.Trim(),
+                    out LocaleState state))
             {
                 throw new ArgumentException(
                     $"Locale '{locale}' is not registered.",
                     parameterName);
             }
 
-            foreach (string registered in _tables.Keys)
+            return state;
+        }
+
+        private bool EnqueueLocaleLocked(string locale)
+        {
+            if (LocaleChanged == null)
             {
-                if (string.Equals(
-                        registered,
-                        locale.Trim(),
-                        StringComparison.OrdinalIgnoreCase))
+                return false;
+            }
+
+            _pendingLocales.Enqueue(locale);
+
+            if (_isPublishingLocales)
+            {
+                return false;
+            }
+
+            _isPublishingLocales = true;
+            return true;
+        }
+
+        private void PublishPendingLocales(bool shouldPublish)
+        {
+            if (!shouldPublish)
+            {
+                return;
+            }
+
+            ExceptionDispatchInfo firstFailure = null;
+
+            while (true)
+            {
+                string locale;
+                Action<string> handlers;
+
+                lock (_gate)
                 {
-                    return registered;
+                    if (_pendingLocales.Count == 0)
+                    {
+                        _isPublishingLocales = false;
+                        break;
+                    }
+
+                    locale = _pendingLocales.Dequeue();
+                    handlers = LocaleChanged;
+                }
+
+                if (handlers == null)
+                {
+                    continue;
+                }
+
+                Delegate[] invocationList =
+                    handlers.GetInvocationList();
+
+                for (int index = 0;
+                     index < invocationList.Length;
+                     index++)
+                {
+                    try
+                    {
+                        ((Action<string>)invocationList[index])
+                            .Invoke(locale);
+                    }
+                    catch (Exception exception)
+                    {
+                        if (firstFailure == null)
+                        {
+                            firstFailure =
+                                ExceptionDispatchInfo.Capture(exception);
+                        }
+                    }
                 }
             }
 
-            throw new InvalidOperationException("Locale lookup failed unexpectedly.");
+            firstFailure?.Throw();
+        }
+
+        private static CultureInfo ResolveCulture(string locale)
+        {
+            try
+            {
+                return CultureInfo.GetCultureInfo(locale);
+            }
+            catch (CultureNotFoundException)
+            {
+                return CultureInfo.InvariantCulture;
+            }
         }
 
         private static string RequireKey(string key)
@@ -174,6 +284,23 @@ namespace UnityArchitect.Systems.Localization
             }
 
             return key.Trim();
+        }
+
+        private sealed class LocaleState
+        {
+            public string Locale { get; }
+            public IReadOnlyDictionary<string, string> Entries { get; }
+            public CultureInfo Culture { get; }
+
+            public LocaleState(
+                string locale,
+                IReadOnlyDictionary<string, string> entries,
+                CultureInfo culture)
+            {
+                Locale = locale;
+                Entries = entries;
+                Culture = culture;
+            }
         }
     }
 }
