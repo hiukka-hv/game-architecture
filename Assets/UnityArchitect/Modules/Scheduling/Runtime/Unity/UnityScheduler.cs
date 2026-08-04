@@ -16,6 +16,8 @@ namespace UnityArchitect.Platforms.Unity.Timing
             new List<ScheduledEntry>();
         private readonly List<ScheduledEntry> _unscaledEntries =
             new List<ScheduledEntry>();
+        private readonly List<ScheduledEntry> _dueEntries =
+            new List<ScheduledEntry>(8);
 
         private double _scaledTime;
         private double _unscaledTime;
@@ -68,29 +70,8 @@ namespace UnityArchitect.Platforms.Unity.Timing
             return Add(initialDelay, interval, action, timeMode);
         }
 
-        public void CancelAll()
-        {
-            ScheduledEntry[] entries;
-
-            lock (_gate)
-            {
-                ThrowIfDisposed();
-                _cancellationVersion++;
-                entries = CopyAllEntries();
-                _scaledEntries.Clear();
-                _unscaledEntries.Clear();
-            }
-
-            for (int index = 0; index < entries.Length; index++)
-            {
-                entries[index].Deactivate();
-            }
-        }
-
         public void Dispose()
         {
-            ScheduledEntry[] entries;
-
             lock (_gate)
             {
                 if (_disposed)
@@ -100,17 +81,11 @@ namespace UnityArchitect.Platforms.Unity.Timing
 
                 _disposed = true;
                 _cancellationVersion++;
-                entries = CopyAllEntries();
-                _scaledEntries.Clear();
-                _unscaledEntries.Clear();
+                DeactivateAll(_scaledEntries);
+                DeactivateAll(_unscaledEntries);
             }
 
             _lifecycle.Updated -= Tick;
-
-            for (int index = 0; index < entries.Length; index++)
-            {
-                entries[index].Deactivate();
-            }
         }
 
         private IScheduledTask Add(
@@ -154,8 +129,6 @@ namespace UnityArchitect.Platforms.Unity.Timing
 
         private void Tick()
         {
-            List<ScheduledEntry> due = null;
-
             lock (_gate)
             {
                 if (_disposed)
@@ -166,35 +139,67 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 _scaledTime += UnityEngine.Time.deltaTime;
                 _unscaledTime += UnityEngine.Time.unscaledDeltaTime;
 
-                CollectDue(_scaledEntries, _scaledTime, ref due);
-                CollectDue(_unscaledEntries, _unscaledTime, ref due);
+                CollectDue(
+                    _scaledEntries,
+                    _scaledTime,
+                    _dueEntries);
+                CollectDue(
+                    _unscaledEntries,
+                    _unscaledTime,
+                    _dueEntries);
             }
 
-            if (due == null)
+            if (_dueEntries.Count == 0)
             {
                 return;
             }
 
-            for (int index = 0; index < due.Count; index++)
+            try
             {
-                ScheduledEntry entry = due[index];
+                for (int index = 0;
+                     index < _dueEntries.Count;
+                     index++)
+                {
+                    ScheduledEntry entry = _dueEntries[index];
 
-                if (!TryBeginInvoke(entry))
-                {
-                    continue;
-                }
+                    if (!TryBeginInvoke(entry))
+                    {
+                        continue;
+                    }
 
-                try
-                {
-                    entry.Invoke();
+                    try
+                    {
+                        entry.Invoke();
+                    }
+                    catch (Exception exception)
+                    {
+                        LogCallbackFailure(exception);
+                    }
+                    finally
+                    {
+                        entry.CompleteInvoke();
+                    }
                 }
-                catch (Exception exception)
-                {
-                    _logger.Log(
-                        LogLevel.Error,
-                        "A scheduled callback failed.",
-                        exception);
-                }
+            }
+            finally
+            {
+                _dueEntries.Clear();
+            }
+        }
+
+        private void LogCallbackFailure(Exception exception)
+        {
+            try
+            {
+                _logger.Log(
+                    LogLevel.Error,
+                    "A scheduled callback failed.",
+                    exception);
+            }
+            catch (Exception loggingException)
+            {
+                UnityEngine.Debug.LogException(exception);
+                UnityEngine.Debug.LogException(loggingException);
             }
         }
 
@@ -238,19 +243,21 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 : _unscaledEntries;
         }
 
-        private ScheduledEntry[] CopyAllEntries()
+        private static void DeactivateAll(
+            List<ScheduledEntry> entries)
         {
-            ScheduledEntry[] result = new ScheduledEntry[
-                _scaledEntries.Count + _unscaledEntries.Count];
-            _scaledEntries.CopyTo(result, 0);
-            _unscaledEntries.CopyTo(result, _scaledEntries.Count);
-            return result;
+            for (int index = 0; index < entries.Count; index++)
+            {
+                entries[index].Deactivate();
+            }
+
+            entries.Clear();
         }
 
         private static void CollectDue(
             List<ScheduledEntry> queue,
             double now,
-            ref List<ScheduledEntry> due)
+            List<ScheduledEntry> due)
         {
             while (queue.Count > 0)
             {
@@ -263,11 +270,6 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 }
 
                 queue.RemoveAt(lastIndex);
-
-                if (due == null)
-                {
-                    due = new List<ScheduledEntry>();
-                }
 
                 due.Add(entry);
 
@@ -314,7 +316,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
         private sealed class ScheduledEntry : IScheduledTask
         {
             private UnityScheduler _owner;
-            private readonly Action _action;
+            private Action _action;
             private int _active = 1;
 
             public ScheduleTimeMode TimeMode { get; }
@@ -351,7 +353,15 @@ namespace UnityArchitect.Platforms.Unity.Timing
 
             public void Invoke()
             {
-                _action();
+                Volatile.Read(ref _action)?.Invoke();
+            }
+
+            public void CompleteInvoke()
+            {
+                if (Interval <= 0d || !IsLocallyActive)
+                {
+                    Interlocked.Exchange(ref _action, null);
+                }
             }
 
             public bool TryBeginInvoke()
@@ -380,12 +390,14 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 UnityScheduler owner =
                     Interlocked.Exchange(ref _owner, null);
                 owner?.Cancel(this);
+                Interlocked.Exchange(ref _action, null);
             }
 
             public void Deactivate()
             {
                 Interlocked.Exchange(ref _active, 0);
                 Interlocked.Exchange(ref _owner, null);
+                Interlocked.Exchange(ref _action, null);
             }
         }
     }

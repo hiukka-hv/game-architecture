@@ -1,0 +1,45 @@
+# Scheduling
+
+The Scheduling module runs lightweight delayed and repeating callbacks on the
+Unity update thread. It is intended for gameplay and presentation timing that
+must follow Unity time, not for durable alarms, backend deadlines, or offline
+progress.
+
+## Ownership
+
+Every scheduled callback returns an `IScheduledTask`. The feature that creates
+the task owns that handle and must dispose it when the feature, presenter, or
+scene scope ends. Disposing a handle is idempotent and can be performed from
+another thread; callbacks always run on the Unity update thread. Cancellation
+prevents pending work but does not interrupt a callback that has already
+started.
+
+The public scheduler intentionally has no global cancellation operation. One
+feature must not be able to cancel work owned by another feature. Disposing the
+service scope still cancels every remaining task and releases its callback
+references.
+
+## Time modes
+
+- `Scaled` advances with `Time.deltaTime` and pauses when `timeScale` is zero.
+- `Unscaled` advances with `Time.unscaledDeltaTime` and ignores `timeScale`.
+
+Both modes require Unity update frames. Neither advances while the application
+is suspended. Use a clock or persisted UTC timestamp for cooldowns, daily
+rewards, backend expirations, and other wall-clock behavior.
+
+## Repeating callbacks
+
+Repeating callbacks use coalescing behavior. When a frame hitch or application
+pause crosses multiple intervals, the callback runs at most once on the next
+eligible update and its next deadline is scheduled from that update. This
+prevents catch-up bursts from causing another frame spike.
+
+The scheduler reuses its due-work buffer after its one-time capacity growth, so
+normal callback dispatch does not allocate a new collection each frame. A
+completed or cancelled task releases its callback reference so retained handles
+do not retain feature objects unnecessarily.
+
+Scheduled callbacks should remain short. Slice expensive Unity work across
+frames explicitly, and move only engine-independent computation or I/O off the
+main thread.
