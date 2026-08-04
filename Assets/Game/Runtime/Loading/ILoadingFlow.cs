@@ -12,9 +12,6 @@ namespace Game.Loading
         UniTask ShowAsync(
             CancellationToken cancellationToken = default);
 
-        UniTask WaitForMinimumDisplayDurationAsync(
-            CancellationToken cancellationToken = default);
-
         UniTask RunAsync(
             Func<CancellationToken, UniTask> operation,
             CancellationToken cancellationToken = default);

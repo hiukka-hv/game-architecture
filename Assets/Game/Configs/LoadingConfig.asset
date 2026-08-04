@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9246431a17bd3924c8d1691476defea1, type: 3}
   m_Name: LoadingConfig
   m_EditorClassIdentifier: Assembly-CSharp::Game.Loading.LoadingConfig
-  minimumDisplayDuration: 2
+  minimumDisplayDuration: 0.75

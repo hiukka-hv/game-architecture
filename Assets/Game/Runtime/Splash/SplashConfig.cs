@@ -13,6 +13,8 @@ namespace Game.Splash
         private bool enabled = true;
 
         [Min(0f)]
+        [Tooltip(
+            "Minimum time the splash remains fully visible after its enter animation.")]
         [SerializeField]
         private float minimumDisplayDuration;
 

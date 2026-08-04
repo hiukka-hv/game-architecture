@@ -171,19 +171,6 @@ namespace Game.Loading
             }
         }
 
-        public async UniTask WaitForMinimumDisplayDurationAsync(
-            CancellationToken cancellationToken = default)
-        {
-            ThrowIfDisposed();
-
-            using (CancellationTokenSource operationSource =
-                   CreateOperationSource(cancellationToken))
-            {
-                await WaitForMinimumDisplayDurationCoreAsync(
-                    operationSource.Token);
-            }
-        }
-
         public async UniTask RunAsync(
             Func<CancellationToken, UniTask> operation,
             CancellationToken cancellationToken = default)

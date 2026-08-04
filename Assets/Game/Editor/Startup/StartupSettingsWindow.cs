@@ -52,7 +52,7 @@ namespace Game.Editor
                 "Startup Presentation",
                 EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
-                "Edit the splash and loading hold durations together. " +
+                "Edit the splash and loading visible durations together. " +
                 "Runtime startup order remains owned by GameFlow.",
                 MessageType.Info);
 
@@ -138,7 +138,7 @@ namespace Game.Editor
                 new GUIContent("Enabled"));
             EditorGUILayout.PropertyField(
                 duration,
-                new GUIContent("Minimum Duration"));
+                new GUIContent("Minimum Visible Duration"));
             if (EditorGUI.EndChangeCheck())
             {
                 ApplyChanges(
@@ -167,7 +167,7 @@ namespace Game.Editor
             EditorGUI.BeginChangeCheck();
             EditorGUILayout.PropertyField(
                 duration,
-                new GUIContent("Minimum Duration"));
+                new GUIContent("Minimum Visible Duration"));
             if (EditorGUI.EndChangeCheck())
             {
                 ApplyChanges(
@@ -272,7 +272,7 @@ namespace Game.Editor
             EditorGUILayout.HelpBox(
                 $"Splash: {splashDuration:0.###}s · " +
                 $"Loading: {loadingDuration:0.###}s · " +
-                $"Minimum hold: {total:0.###}s · " +
+                $"Minimum visible hold: {total:0.###}s · " +
                 $"Transition: {_transitionConfig.CoverDuration:0.###}s / " +
                 $"{_transitionConfig.RevealDuration:0.###}s",
                 MessageType.None);

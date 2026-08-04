@@ -10,6 +10,8 @@ namespace Game.Loading
         ScriptableObject
     {
         [Min(0f)]
+        [Tooltip(
+            "Minimum time the loading UI remains fully visible after its show animation.")]
         [SerializeField]
         private float minimumDisplayDuration;
 

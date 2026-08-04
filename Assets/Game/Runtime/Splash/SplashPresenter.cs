@@ -13,7 +13,7 @@ namespace Game.Splash
         private readonly ISplashFlowHost _flowHost;
         private readonly SplashConfig _config;
 
-        private float _shownAt;
+        private float _fullyVisibleAt;
 
         public SplashPresenter(
             SplashView view,
@@ -46,10 +46,10 @@ namespace Game.Splash
         public async UniTask PlayEnterAsync(
             CancellationToken cancellationToken = default)
         {
-            _shownAt = Time.realtimeSinceStartup;
-
             await View.PlayEnterAsync(
                 cancellationToken);
+
+            _fullyVisibleAt = Time.realtimeSinceStartup;
         }
 
         public async UniTask PlayExitAsync(
@@ -57,7 +57,7 @@ namespace Game.Splash
         {
             float elapsed =
                 Time.realtimeSinceStartup -
-                _shownAt;
+                _fullyVisibleAt;
 
             float remaining =
                 _config.MinimumDisplayDuration -
