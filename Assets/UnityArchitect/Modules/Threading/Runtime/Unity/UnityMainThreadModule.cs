@@ -13,8 +13,22 @@ namespace UnityArchitect.Platforms.Unity.Threading
         private static readonly IReadOnlyList<Type> ModuleDependencies =
             new[] { typeof(UnityLoggingModule) };
 
+        private readonly UnityMainThreadDispatcherOptions _options;
+
         public IReadOnlyList<Type> Dependencies =>
             ModuleDependencies;
+
+        public UnityMainThreadModule()
+            : this(UnityMainThreadDispatcherOptions.Default)
+        {
+        }
+
+        public UnityMainThreadModule(
+            UnityMainThreadDispatcherOptions options)
+        {
+            _options = options
+                ?? throw new ArgumentNullException(nameof(options));
+        }
 
         public void ConfigureServices(
             ServiceCollection services)
@@ -26,7 +40,8 @@ namespace UnityArchitect.Platforms.Unity.Threading
 
             services.AddSingleton<UnityMainThreadDispatcher>(
                 provider => new UnityMainThreadDispatcher(
-                    provider.GetRequiredService<ILogger>()));
+                    provider.GetRequiredService<ILogger>(),
+                    _options));
             services.AddSingleton<IMainThreadDispatcher>(
                 provider => provider.GetRequiredService<
                     UnityMainThreadDispatcher>());
