@@ -12,9 +12,16 @@ namespace UnityArchitect.Systems.Network
 
     public interface INetworkStatus
     {
+        /// <summary>
+        /// Gets the local network route reported by the platform.
+        /// </summary>
         NetworkConnectionType ConnectionType { get; }
 
-        bool IsReachable { get; }
+        /// <summary>
+        /// Gets whether the platform reports a usable network interface.
+        /// This does not prove that the Internet or a backend is reachable.
+        /// </summary>
+        bool HasNetworkInterface { get; }
 
         event Action<NetworkConnectionType> Changed;
     }

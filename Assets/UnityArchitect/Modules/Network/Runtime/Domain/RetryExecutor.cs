@@ -64,7 +64,6 @@ namespace UnityArchitect.Systems.Network
                 catch (Exception exception)
                 {
                     bool canRetry =
-                        attempt < options.MaximumAttempts &&
                         options.CanRetry(exception, attempt);
 
                     if (!canRetry)

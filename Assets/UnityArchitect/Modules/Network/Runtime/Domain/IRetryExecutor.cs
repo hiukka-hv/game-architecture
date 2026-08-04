@@ -19,6 +19,12 @@ namespace UnityArchitect.Systems.Network
 
     public readonly struct RetryOptions
     {
+        private static readonly TimeSpan MaximumSupportedDelay =
+            TimeSpan.FromMilliseconds(int.MaxValue - 1d);
+
+        public static RetryOptions NoRetry =>
+            new RetryOptions(1, TimeSpan.Zero);
+
         public int MaximumAttempts { get; }
         public TimeSpan InitialDelay { get; }
         public double BackoffMultiplier { get; }
@@ -44,6 +50,13 @@ namespace UnityArchitect.Systems.Network
                 throw new ArgumentOutOfRangeException(nameof(initialDelay));
             }
 
+            if (initialDelay > MaximumSupportedDelay)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(initialDelay),
+                    "Retry delays must fit within Task.Delay limits.");
+            }
+
             if (double.IsNaN(backoffMultiplier) ||
                 double.IsInfinity(backoffMultiplier) ||
                 backoffMultiplier < 1d)
@@ -58,12 +71,26 @@ namespace UnityArchitect.Systems.Network
                 throw new ArgumentOutOfRangeException(nameof(maximumDelay));
             }
 
+            if (resolvedMaximum > MaximumSupportedDelay)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(maximumDelay),
+                    "Retry delays must fit within Task.Delay limits.");
+            }
+
             if (double.IsNaN(jitterFactor) ||
                 double.IsInfinity(jitterFactor) ||
                 jitterFactor < 0d ||
                 jitterFactor > 1d)
             {
                 throw new ArgumentOutOfRangeException(nameof(jitterFactor));
+            }
+
+            if (maximumAttempts > 1 && shouldRetry == null)
+            {
+                throw new ArgumentNullException(
+                    nameof(shouldRetry),
+                    "A transient-error classifier is required when retrying.");
             }
 
             MaximumAttempts = maximumAttempts;
@@ -78,7 +105,8 @@ namespace UnityArchitect.Systems.Network
             Exception exception,
             int attempt)
         {
-            return ShouldRetry == null ||
+            return attempt < MaximumAttempts &&
+                   ShouldRetry != null &&
                    ShouldRetry(exception, attempt);
         }
     }

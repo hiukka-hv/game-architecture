@@ -6,24 +6,33 @@ namespace UnityArchitect.Platforms.Unity.Network
 {
     internal sealed class UnityNetworkStatus : INetworkStatus, IDisposable
     {
-        private const float PollInterval = 0.5f;
         private readonly IUnityLifecycle _lifecycle;
+        private readonly double _pollIntervalSeconds;
         private double _nextPoll;
         private bool _disposed;
 
         public NetworkConnectionType ConnectionType { get; private set; }
-        public bool IsReachable =>
+        public bool HasNetworkInterface =>
             ConnectionType == NetworkConnectionType.Carrier ||
             ConnectionType == NetworkConnectionType.LocalAreaNetwork;
 
         public event Action<NetworkConnectionType> Changed;
 
-        public UnityNetworkStatus(IUnityLifecycle lifecycle)
+        public UnityNetworkStatus(
+            IUnityLifecycle lifecycle,
+            UnityNetworkStatusOptions options)
         {
             _lifecycle = lifecycle
                 ?? throw new ArgumentNullException(nameof(lifecycle));
+            _pollIntervalSeconds =
+                options.GetPollIntervalSeconds();
             ConnectionType = ReadConnectionType();
+            _nextPoll =
+                UnityEngine.Time.unscaledTimeAsDouble +
+                _pollIntervalSeconds;
             _lifecycle.Updated += Poll;
+            _lifecycle.FocusChanged += HandleFocusChanged;
+            _lifecycle.PauseChanged += HandlePauseChanged;
         }
 
         public void Dispose()
@@ -35,6 +44,8 @@ namespace UnityArchitect.Platforms.Unity.Network
 
             _disposed = true;
             _lifecycle.Updated -= Poll;
+            _lifecycle.FocusChanged -= HandleFocusChanged;
+            _lifecycle.PauseChanged -= HandlePauseChanged;
             Changed = null;
         }
 
@@ -46,8 +57,43 @@ namespace UnityArchitect.Platforms.Unity.Network
                 return;
             }
 
-            _nextPoll = now + PollInterval;
-            NetworkConnectionType current = ReadConnectionType();
+            _nextPoll = now + _pollIntervalSeconds;
+            Refresh();
+        }
+
+        private void HandleFocusChanged(bool hasFocus)
+        {
+            if (hasFocus)
+            {
+                RefreshAfterResume();
+            }
+        }
+
+        private void HandlePauseChanged(bool paused)
+        {
+            if (!paused)
+            {
+                RefreshAfterResume();
+            }
+        }
+
+        private void RefreshAfterResume()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            _nextPoll =
+                UnityEngine.Time.unscaledTimeAsDouble +
+                _pollIntervalSeconds;
+            Refresh();
+        }
+
+        private void Refresh()
+        {
+            NetworkConnectionType current =
+                ReadConnectionType();
 
             if (current == ConnectionType)
             {

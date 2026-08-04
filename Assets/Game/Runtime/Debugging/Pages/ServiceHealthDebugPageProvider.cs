@@ -25,6 +25,7 @@ namespace Game.Debugging
     internal sealed class ServiceHealthDebugPageProvider :
         IDebugPageProvider
     {
+        private readonly DebugServiceAccessor _accessor;
         private readonly ServiceProbe[] _probes;
 
         public string Id => "service-health";
@@ -33,8 +34,9 @@ namespace Game.Debugging
 
         public ServiceHealthDebugPageProvider(IServiceProvider services)
         {
-            DebugServiceAccessor accessor =
+            _accessor =
                 new DebugServiceAccessor(services);
+            DebugServiceAccessor accessor = _accessor;
 
             _probes = new[]
             {
@@ -81,7 +83,33 @@ namespace Game.Debugging
                 .Value(
                     "Bootstrap",
                     () => GetCategoryStatus("Bootstrap"))
+                .Value("Network", GetNetworkStatus)
                 .Build();
+        }
+
+        private string GetNetworkStatus()
+        {
+            try
+            {
+                INetworkStatus status =
+                    _accessor.TryGet<INetworkStatus>();
+
+                if (status == null)
+                {
+                    return "UNAVAILABLE";
+                }
+
+                string availability =
+                    status.HasNetworkInterface
+                        ? "INTERFACE AVAILABLE"
+                        : "NO INTERFACE";
+
+                return $"{availability} · {status.ConnectionType}";
+            }
+            catch (Exception exception)
+            {
+                return $"ERROR · {exception.GetType().Name}";
+            }
         }
 
         private string GetOverallStatus()
