@@ -1,0 +1,16 @@
+{
+  "name": "UnityArchitect.Systems.UINavigation",
+  "rootNamespace": "UnityArchitect.Systems.UINavigation",
+  "references": [
+    "UnityArchitect.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

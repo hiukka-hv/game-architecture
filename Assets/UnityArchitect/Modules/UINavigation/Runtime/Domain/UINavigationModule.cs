@@ -1,0 +1,47 @@
+using System;
+using System.Collections.Generic;
+using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Core.Modules;
+
+namespace UnityArchitect.Systems.UINavigation
+{
+    public sealed class UINavigationModule : IModule
+    {
+        private static readonly IReadOnlyList<Type> EmptyDependencies =
+            Array.Empty<Type>();
+
+        private readonly string _initialScreenRoute;
+
+        public IReadOnlyList<Type> Dependencies =>
+            EmptyDependencies;
+
+        public UINavigationModule(string initialScreenRoute)
+        {
+            _initialScreenRoute =
+                UINavigationRoute.Require(initialScreenRoute);
+        }
+
+        public void ConfigureServices(ServiceCollection services)
+        {
+            if (services == null)
+            {
+                throw new ArgumentNullException(nameof(services));
+            }
+
+            services.AddSingleton<UINavigationService>(
+                provider =>
+                    new UINavigationService(
+                        provider.GetRequiredService<
+                            IUINavigationTargetProvider>(),
+                        _initialScreenRoute));
+
+            services.AddSingleton<IUIScreenNavigator>(
+                provider =>
+                    provider.GetRequiredService<UINavigationService>());
+
+            services.AddSingleton<IUIPopupService>(
+                provider =>
+                    provider.GetRequiredService<UINavigationService>());
+        }
+    }
+}
