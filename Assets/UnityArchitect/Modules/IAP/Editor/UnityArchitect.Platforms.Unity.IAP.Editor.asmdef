@@ -1,0 +1,19 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.IAP.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.IAP.Editor",
+  "references": [
+    "UnityArchitect.Systems.IAP",
+    "UnityArchitect.Platforms.Unity.IAP"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

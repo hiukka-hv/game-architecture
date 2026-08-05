@@ -1,0 +1,16 @@
+{
+  "name": "UnityArchitect.Systems.IAP",
+  "rootNamespace": "UnityArchitect.Systems.IAP",
+  "references": [
+    "UnityArchitect.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

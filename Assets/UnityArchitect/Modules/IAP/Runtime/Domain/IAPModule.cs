@@ -1,0 +1,35 @@
+using System;
+using System.Collections.Generic;
+using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Core.Modules;
+
+namespace UnityArchitect.Systems.IAP
+{
+    public sealed class IAPModule : IModule
+    {
+        private static readonly IReadOnlyList<Type> EmptyDependencies =
+            Array.Empty<Type>();
+
+        public IReadOnlyList<Type> Dependencies => EmptyDependencies;
+
+        public void ConfigureServices(ServiceCollection services)
+        {
+            if (services == null)
+            {
+                throw new ArgumentNullException(nameof(services));
+            }
+
+            services.AddSingleton<IAPService>(
+                provider =>
+                    new IAPService(
+                        provider.GetRequiredService<IIAPStore>(),
+                        provider.GetRequiredService<IIAPPurchaseProcessor>(),
+                        provider.GetRequiredService<IIAPProductCatalog>()
+                            .Products));
+
+            services.AddSingleton<IIAPService>(
+                provider =>
+                    provider.GetRequiredService<IAPService>());
+        }
+    }
+}

@@ -1,0 +1,19 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.IAP",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.IAP",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.IAP",
+    "Unity.Purchasing",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
