@@ -1,0 +1,67 @@
+# Advertising
+
+Advertising is a provider-neutral runtime module for production game projects.
+Gameplay depends on stable placement IDs and never calls a vendor SDK directly.
+MAX, AdMob, or another provider belongs in a separate optional adapter assembly.
+
+## Ownership
+
+- `UnityArchitect.Systems.Advertising` owns placement policy, frequency limits,
+  full-screen serialization, lifecycle state, immutable snapshots, and results.
+- `UnityArchitect.Platforms.Unity.Advertising` owns Unity catalog authoring and
+  the provider factory boundary.
+- `Game.Persistent.AdvertisingServiceInstaller` composes the shared service.
+- `InitializeAdvertisingGameFlowStep` initializes consent and the SDK through
+  GameFlow. It does not wait for every ad cache; enabled auto-preload placements
+  warm in the background after initialization.
+
+The provider factory asset must create a new runtime gateway. It must not retain
+callbacks, active requests, or other runtime ownership in the ScriptableObject.
+
+## Authoring
+
+Create an `AdvertisingCatalog`, then use **Add Placement** in its Inspector.
+Gameplay fields can use `[AdvertisingPlacementId]` to select a valid placement.
+Keep placement IDs stable; platform ad unit IDs may change independently.
+
+For a real provider, create a factory asset from its optional adapter package,
+assign the catalog and factory to the Persistent installer, then insert the
+initialization step in GameFlow. A practical startup position is after remote
+configuration is ready and before the menu transition. Configure a bounded
+timeout/failure policy at the GameFlow level so unavailable ads never hold the
+player indefinitely.
+
+No scene or pipeline asset is changed by this module automatically.
+
+## Runtime rules
+
+- Only one full-screen request may own the screen at a time.
+- A reward is granted only from a matching provider completion for a Rewarded
+  placement. Ad-free entitlement must never manufacture a rewarded result.
+- `SuppressWhenAdFree` is evaluated by the project access policy. Rewarded
+  placements normally leave it disabled.
+- App-open ads are never automatic. A project lifecycle coordinator must apply
+  foreground eligibility, cooldown, and visual-owner checks before showing.
+- Banner adapters must respect safe areas and the app must reserve layout space
+  before making a banner visible to avoid UI jumps.
+- Caller cancellation stops waiting; it does not pretend that a native
+  full-screen presentation was cancelled. Service shutdown owns final cleanup.
+
+## Provider adapter checklist
+
+A production adapter must:
+
+- marshal every Unity/vendor API call to the main thread;
+- finish initialization only after consent state is refreshed and the SDK can
+  determine whether ads may be requested;
+- filter global SDK callbacks by ad unit and active request ID;
+- complete each show request exactly once and dispose/destroy handles exactly
+  once;
+- preload again after close or load/show failure when appropriate;
+- use capped exponential retry without infinite tight loops;
+- normalize impression and paid-revenue events into the domain contracts;
+- remove all callbacks and release every native ad object during disposal.
+
+Compilation validates architecture compatibility only. Smoothness, frame time,
+allocation behavior, consent UI, store policy, and SDK behavior must be profiled
+in a Development Build on target devices after a provider adapter is installed.

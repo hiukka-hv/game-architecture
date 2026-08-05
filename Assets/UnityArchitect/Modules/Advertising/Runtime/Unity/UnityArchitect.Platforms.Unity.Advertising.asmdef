@@ -1,0 +1,17 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Advertising",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Advertising",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Advertising"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
