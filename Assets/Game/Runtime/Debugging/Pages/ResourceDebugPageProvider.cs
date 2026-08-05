@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using UnityEngine;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Platforms.Unity.Pooling;
 using UnityArchitect.Platforms.Unity.Resource;
@@ -16,8 +15,6 @@ namespace Game.Debugging
         private readonly List<IResourceHandle> _handles = new List<IResourceHandle>();
         private readonly List<IUnityResourceInstanceHandle> _instances =
             new List<IUnityResourceInstanceHandle>();
-        private readonly List<GameObject> _pooledInstances =
-            new List<GameObject>();
         private string _key = string.Empty;
         private string _result = "Not executed";
 
@@ -57,13 +54,8 @@ namespace Game.Debugging
                     "Pool Service Instances",
                     () => _services.Get<IUnityGameObjectPoolService>()
                         .InstanceCount.ToString())
-                .Value("Debug Rented Instances", () => _pooledInstances.Count.ToString())
                 .Button("Load Object", LoadAsync)
                 .Button("Instantiate Prefab", InstantiateAsync)
-                .Button("Preload 2 Pooled Prefabs", PreloadPoolAsync)
-                .Button("Rent Pooled Prefab", RentPooledAsync)
-                .Button("Return Last Pooled Prefab", ReturnPooledAsync)
-                .Button("Clear Inactive Pool", ClearInactivePoolAsync, true)
                 .Button("Release Handles", ReleaseHandlesAsync, true)
                 .Button("Release Instances", ReleaseInstancesAsync, true)
                 .Build();
@@ -113,43 +105,6 @@ namespace Game.Debugging
             _instances.Clear();
             _result = "Instances released";
             return Task.CompletedTask;
-        }
-
-        private Task PreloadPoolAsync(CancellationToken token)
-        {
-            return _services.Get<IUnityGameObjectPoolService>()
-                .PreloadAsync(RequireKey(), 2, 8, token);
-        }
-
-        private async Task RentPooledAsync(CancellationToken token)
-        {
-            GameObject instance = await _services
-                .Get<IUnityGameObjectPoolService>()
-                .RentAsync(RequireKey(), maximumRetained: 8, cancellationToken: token);
-            _pooledInstances.Add(instance);
-            _result = $"Rented pooled {instance.name}";
-        }
-
-        private async Task ReturnPooledAsync(CancellationToken token)
-        {
-            if (_pooledInstances.Count == 0)
-            {
-                throw new InvalidOperationException(
-                    "No debug pooled instance is currently rented.");
-            }
-
-            int lastIndex = _pooledInstances.Count - 1;
-            GameObject instance = _pooledInstances[lastIndex];
-            await _services.Get<IUnityGameObjectPoolService>()
-                .ReturnAsync(instance, token);
-            _pooledInstances.RemoveAt(lastIndex);
-            _result = "Returned pooled instance";
-        }
-
-        private Task ClearInactivePoolAsync(CancellationToken token)
-        {
-            return _services.Get<IUnityGameObjectPoolService>()
-                .ClearInactiveAsync(RequireKey(), token);
         }
 
         private string RequireKey()

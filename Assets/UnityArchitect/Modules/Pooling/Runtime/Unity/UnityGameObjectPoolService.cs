@@ -80,6 +80,11 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                 throw new ArgumentOutOfRangeException(nameof(count));
             }
 
+            if (count == 0)
+            {
+                return;
+            }
+
             await _creationGate.WaitAsync(cancellationToken);
 
             try
@@ -113,6 +118,11 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                         count,
                         cancellationToken);
                 }
+            }
+            catch
+            {
+                await RemoveEmptyBucketAsync(key);
+                throw;
             }
             finally
             {
@@ -161,6 +171,11 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                     maximumRetained,
                     cancellationToken);
             }
+            catch
+            {
+                await RemoveEmptyBucketAsync(key);
+                throw;
+            }
             finally
             {
                 _creationGate.Release();
@@ -201,6 +216,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                 if (instance == null)
                 {
                     RemoveEntryLocked(entry);
+                    RemoveBucketIfEmptyLocked(bucket);
                     releaseHandle = entry.Handle;
                 }
                 else
@@ -222,6 +238,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                     else
                     {
                         RemoveEntryLocked(entry);
+                        RemoveBucketIfEmptyLocked(bucket);
                         releaseHandle = entry.Handle;
                     }
                 }
@@ -231,7 +248,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                 _stateGate.Release();
             }
 
-            releaseHandle?.Release();
+            await ReleaseHandleAsync(releaseHandle);
         }
 
         public async Task ClearInactiveAsync(
@@ -269,7 +286,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                     _stateGate.Release();
                 }
 
-                ReleaseEntries(entries);
+                await ReleaseEntriesAsync(entries);
             }
             finally
             {
@@ -437,7 +454,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             {
                 if (!committed)
                 {
-                    handle?.Release();
+                    await ReleaseHandleAsync(handle);
                 }
             }
         }
@@ -448,20 +465,6 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             int maximumRetained,
             CancellationToken cancellationToken)
         {
-            PoolBucket bucket;
-
-            await _stateGate.WaitAsync(cancellationToken);
-
-            try
-            {
-                ThrowIfUnavailable();
-                bucket = GetOrCreateBucketLocked(key, maximumRetained);
-            }
-            finally
-            {
-                _stateGate.Release();
-            }
-
             IUnityResourceInstanceHandle handle = null;
             bool committed = false;
 
@@ -490,7 +493,10 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     ThrowIfUnavailable();
-                    EnsureCurrentBucketLocked(key, bucket);
+
+                    PoolBucket bucket = GetOrCreateBucketLocked(
+                        key,
+                        maximumRetained);
 
                     AddEntryLocked(
                         new PoolEntry(
@@ -510,7 +516,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             {
                 if (!committed)
                 {
-                    handle?.Release();
+                    await ReleaseHandleAsync(handle);
                 }
             }
         }
@@ -526,9 +532,13 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             try
             {
                 ThrowIfUnavailable();
-                PoolBucket bucket = GetOrCreateBucketLocked(
-                    key,
-                    maximumRetained);
+
+                if (!_pools.TryGetValue(key, out PoolBucket bucket))
+                {
+                    return null;
+                }
+
+                EnsureMaximumRetainedLocked(bucket, maximumRetained);
 
                 while (bucket.Inactive.Count > 0)
                 {
@@ -544,7 +554,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                     if (instance == null)
                     {
                         RemoveEntryLocked(entry);
-                        entry.Handle.Release();
+                        await ReleaseHandleAsync(entry.Handle);
                         continue;
                     }
 
@@ -582,6 +592,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                     }
                 }
 
+                RemoveBucketIfEmptyLocked(bucket);
                 return null;
             }
             finally
@@ -595,7 +606,8 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             if (entry.Instance == null)
             {
                 RemoveEntryLocked(entry);
-                entry.Handle.Release();
+                RemoveBucketIfEmptyLocked(entry.Owner);
+                await ReleaseHandleAsync(entry.Handle);
                 return;
             }
 
@@ -636,7 +648,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                     _stateGate.Release();
                 }
 
-                ReleaseEntries(entries);
+                await ReleaseEntriesAsync(entries);
             }
             finally
             {
@@ -650,13 +662,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
         {
             if (_pools.TryGetValue(key, out PoolBucket bucket))
             {
-                if (bucket.MaximumRetained != maximumRetained)
-                {
-                    throw new InvalidOperationException(
-                        $"Pool '{key}' already uses maximum retained size " +
-                        $"{bucket.MaximumRetained}.");
-                }
-
+                EnsureMaximumRetainedLocked(bucket, maximumRetained);
                 return bucket;
             }
 
@@ -664,6 +670,18 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             _pools.Add(key, bucket);
             UpdatePoolCountLocked();
             return bucket;
+        }
+
+        private static void EnsureMaximumRetainedLocked(
+            PoolBucket bucket,
+            int maximumRetained)
+        {
+            if (bucket.MaximumRetained != maximumRetained)
+            {
+                throw new InvalidOperationException(
+                    $"Pool '{bucket.Key}' already uses maximum retained size " +
+                    $"{bucket.MaximumRetained}.");
+            }
         }
 
         private void EnsureCurrentBucketLocked(
@@ -716,6 +734,36 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             entry.Owner.All.Remove(entry.Instance);
             _owners.Remove(entry.Instance);
             UpdateInstanceCountLocked();
+        }
+
+        private async Task RemoveEmptyBucketAsync(string key)
+        {
+            await _stateGate.WaitAsync(CancellationToken.None);
+
+            try
+            {
+                if (_pools.TryGetValue(key, out PoolBucket bucket))
+                {
+                    RemoveBucketIfEmptyLocked(bucket);
+                }
+            }
+            finally
+            {
+                _stateGate.Release();
+            }
+        }
+
+        private void RemoveBucketIfEmptyLocked(PoolBucket bucket)
+        {
+            if (bucket.All.Count != 0 ||
+                !_pools.TryGetValue(bucket.Key, out PoolBucket current) ||
+                !ReferenceEquals(current, bucket))
+            {
+                return;
+            }
+
+            _pools.Remove(bucket.Key);
+            UpdatePoolCountLocked();
         }
 
         private PoolEntry[] RemoveInactiveEntriesLocked(PoolBucket bucket)
@@ -783,6 +831,42 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                     "One or more pooled instances failed during release.",
                     exceptions);
             }
+        }
+
+        private Task ReleaseEntriesAsync(PoolEntry[] entries)
+        {
+            if (entries.Length == 0)
+            {
+                return Task.CompletedTask;
+            }
+
+            if (_dispatcher.IsMainThread)
+            {
+                ReleaseEntries(entries);
+                return Task.CompletedTask;
+            }
+
+            return _dispatcher.InvokeAsync(
+                () => ReleaseEntries(entries),
+                CancellationToken.None);
+        }
+
+        private Task ReleaseHandleAsync(IUnityResourceInstanceHandle handle)
+        {
+            if (handle == null)
+            {
+                return Task.CompletedTask;
+            }
+
+            if (_dispatcher.IsMainThread)
+            {
+                handle.Release();
+                return Task.CompletedTask;
+            }
+
+            return _dispatcher.InvokeAsync(
+                handle.Release,
+                CancellationToken.None);
         }
 
         private void DestroyPoolRoot()

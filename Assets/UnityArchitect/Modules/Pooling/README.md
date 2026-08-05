@@ -42,6 +42,24 @@ The service supports either application composition through
 `AddUnityGameObjectPooling()`. Do not install both scopes for the same owner.
 
 Application and scene shutdown stop new operations, wait for the current
-creation, remove all ownership state, and attempt every handle release before
-reporting aggregate cleanup errors. `Dispose()` is an idempotent fallback and
-expects asynchronous shutdown or other operations to have completed first.
+creation, remove all ownership state, and await every Addressables handle
+release on the Unity main thread before reporting completion. `Dispose()` is
+an idempotent fallback and expects asynchronous shutdown or other operations
+to have completed first.
+
+A zero-count preload is a no-op. Failed or cancelled creation does not retain
+an empty bucket, while instances committed by an earlier preload iteration
+remain owned and available. This makes partial preload progress explicit
+without allowing invalid keys or cancelled requests to grow the pool registry.
+
+## Diagnostics and performance boundaries
+
+Runtime Debug exposes only read-only pool and instance counts on the existing
+Resources page. Creating, renting, returning, and clearing pooled objects are
+application workflows rather than permanent Debug controls.
+
+The service performs no polling or per-frame work. This does not prove that an
+individual async call is allocation-free: task continuations, Addressables,
+and first-time collection growth can allocate. Preload behind a valid loading
+visual, warm the intended capacity, and verify operation allocations and
+worst-frame time on a target device before claiming a zero-GC hot path.
