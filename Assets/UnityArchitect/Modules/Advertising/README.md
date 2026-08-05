@@ -33,6 +33,26 @@ player indefinitely.
 
 No scene or pipeline asset is changed by this module automatically.
 
+## AppLovin MAX adapter
+
+The optional `UnityArchitect.Platforms.Unity.Advertising.MAX` assembly targets
+AppLovin MAX Unity plugin `8.6.4`. Configure the application SDK key and install
+the mediated network adapters from **AppLovin > Integration Manager**; the SDK
+key intentionally does not live in the Unity Architect provider asset.
+
+Create **Unity Architect > Advertising > Providers > MAX**, configure banner
+positions and bounded retry, then assign that factory asset to the Persistent
+advertising installer. Every enabled catalog placement must have an ad unit ID
+for the active build platform, and an ad unit ID cannot be shared by multiple
+stable placement IDs because MAX callbacks identify ads by ad unit ID.
+
+The adapter owns SDK callbacks, main-thread dispatch, manual banner visibility,
+full-screen completion, rewarded confirmation, revenue normalization, and
+capped retry. It does not add a scene object, alter GameFlow, or show app-open
+ads automatically. The Editor's MAX stub is useful for callback plumbing only;
+consent, mediated networks, store configuration, and frame behavior still need
+validation on Android and iOS devices.
+
 ## Runtime rules
 
 - Only one full-screen request may own the screen at a time.

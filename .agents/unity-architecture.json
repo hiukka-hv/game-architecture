@@ -26,6 +26,7 @@
     "UnityArchitect.Platforms.Unity.Threading",
     "UnityArchitect.Platforms.Unity.Lifecycle",
     "UnityArchitect.Platforms.Unity.Advertising",
+    "UnityArchitect.Platforms.Unity.Advertising.MAX",
     "UnityArchitect.Platforms.Unity.Audio",
     "UnityArchitect.Platforms.Unity.Diagnostics",
     "UnityArchitect.Platforms.Unity.FeatureFlags",

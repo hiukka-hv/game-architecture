@@ -1,0 +1,264 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using UnityArchitect.Systems.Advertising;
+
+namespace UnityArchitect.Platforms.Unity.Advertising.MAX
+{
+    internal sealed partial class MaxAdvertisingGateway :
+        IAdvertisingGateway
+    {
+        private readonly object _sync = new object();
+        private readonly MaxAdvertisingGatewayOptions _options;
+        private readonly CancellationTokenSource _lifetime =
+            new CancellationTokenSource();
+        private readonly List<MaxAdvertisingPlacement> _placements =
+            new List<MaxAdvertisingPlacement>();
+        private readonly Dictionary<string, MaxAdvertisingPlacement>
+            _placementById = new Dictionary<string, MaxAdvertisingPlacement>(
+                StringComparer.Ordinal);
+        private readonly Dictionary<string, MaxAdvertisingPlacement>
+            _placementByAdUnitId =
+                new Dictionary<string, MaxAdvertisingPlacement>(
+                    StringComparer.Ordinal);
+
+        private TaskCompletionSource<bool> _sdkInitializationCompletion;
+        private TaskCompletionSource<AdvertisingOperationResult>
+            _privacyCompletion;
+        private MaxAdvertisingCmpRequest _cmpRequest;
+        private MaxAdvertisingPendingShow _pendingShow;
+        private bool _isInitialized;
+        private bool _isDegraded;
+        private bool _canRequestAds;
+        private AdvertisingConsentStatus _consentStatus =
+            AdvertisingConsentStatus.Unknown;
+        private string _lastError = string.Empty;
+        private bool _disposed;
+
+        public event Action<AdvertisingGatewaySnapshot> Changed;
+        public event Action<AdvertisingImpression> ImpressionRecorded;
+        public event Action<AdvertisingRevenue> RevenuePaid;
+
+        public AdvertisingGatewaySnapshot Current
+        {
+            get
+            {
+                lock (_sync)
+                {
+                    return CreateSnapshotLocked();
+                }
+            }
+        }
+
+        public MaxAdvertisingGateway(MaxAdvertisingGatewayOptions options)
+        {
+            _options = options
+                ?? throw new ArgumentNullException(nameof(options));
+            SubscribeCallbacks();
+        }
+
+        public void Dispose()
+        {
+            List<MaxAdvertisingPlacement> adViews;
+            MaxAdvertisingPendingShow pendingShow;
+            TaskCompletionSource<bool> initialization;
+            TaskCompletionSource<AdvertisingOperationResult> privacy;
+            MaxAdvertisingCmpRequest cmpRequest;
+
+            lock (_sync)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
+                _isInitialized = false;
+                _canRequestAds = false;
+                privacy = _privacyCompletion;
+                _privacyCompletion = null;
+                cmpRequest = _cmpRequest;
+                _cmpRequest = null;
+                pendingShow = _pendingShow;
+                _pendingShow = null;
+                initialization = _sdkInitializationCompletion;
+                _sdkInitializationCompletion = null;
+                adViews = new List<MaxAdvertisingPlacement>();
+
+                for (int index = 0; index < _placements.Count; index++)
+                {
+                    MaxAdvertisingPlacement placement = _placements[index];
+                    placement.RetryGeneration++;
+
+                    if (placement.IsCreated && placement.Definition.IsBanner)
+                    {
+                        placement.IsCreated = false;
+                        placement.IsVisible = false;
+                        adViews.Add(placement);
+                    }
+                }
+            }
+
+            UnsubscribeCallbacks();
+            _lifetime.Cancel();
+
+            initialization?.TrySetException(
+                new ObjectDisposedException(nameof(MaxAdvertisingGateway)));
+            pendingShow?.Completion.TrySetResult(
+                CreateShowResult(
+                    pendingShow,
+                    AdvertisingShowStatus.Failed,
+                    "MAX advertising gateway was disposed."));
+            privacy?.TrySetResult(
+                new AdvertisingOperationResult(
+                    string.Empty,
+                    AdvertisingOperationStatus.Failed,
+                    "MAX advertising gateway was disposed."));
+            cmpRequest?.Abandon();
+
+            if (PlayerLoopHelper.IsMainThread)
+            {
+                DestroyAdViews(adViews);
+            }
+            else
+            {
+                UniTask.Post(() => DestroyAdViews(adViews));
+            }
+
+            _lifetime.Dispose();
+        }
+
+        private AdvertisingGatewaySnapshot CreateSnapshotLocked()
+        {
+            var snapshots = new AdvertisingPlacementSnapshot[
+                _placements.Count];
+
+            for (int index = 0; index < _placements.Count; index++)
+            {
+                snapshots[index] = _placements[index].CreateSnapshot();
+            }
+
+            return new AdvertisingGatewaySnapshot(
+                _isInitialized,
+                _isDegraded,
+                _consentStatus,
+                _canRequestAds,
+                snapshots,
+                _lastError);
+        }
+
+        private void NotifyChanged()
+        {
+            AdvertisingGatewaySnapshot snapshot;
+
+            lock (_sync)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                snapshot = CreateSnapshotLocked();
+            }
+
+            InvokeSafely(Changed, snapshot);
+        }
+
+        private static void InvokeSafely<T>(Action<T> handlers, T value)
+        {
+            if (handlers == null)
+            {
+                return;
+            }
+
+            Delegate[] invocationList = handlers.GetInvocationList();
+
+            for (int index = 0; index < invocationList.Length; index++)
+            {
+                try
+                {
+                    ((Action<T>)invocationList[index]).Invoke(value);
+                }
+                catch
+                {
+                    // Provider callbacks must remain isolated from observers.
+                }
+            }
+        }
+
+        private static void DispatchToMainThread(Action action)
+        {
+            if (PlayerLoopHelper.IsMainThread)
+            {
+                action();
+                return;
+            }
+
+            UniTask.Post(action);
+        }
+
+        private static AdvertisingShowResult CreateShowResult(
+            MaxAdvertisingPendingShow pendingShow,
+            AdvertisingShowStatus status,
+            string message = null)
+        {
+            return new AdvertisingShowResult(
+                pendingShow.Request.RequestId,
+                pendingShow.Placement.Definition.Id,
+                status,
+                message);
+        }
+
+        private void ThrowIfDisposed()
+        {
+            lock (_sync)
+            {
+                if (_disposed)
+                {
+                    throw new ObjectDisposedException(
+                        nameof(MaxAdvertisingGateway));
+                }
+            }
+        }
+
+        private static async Task WaitForCallerAsync(
+            Task task,
+            CancellationToken cancellationToken)
+        {
+            if (!cancellationToken.CanBeCanceled || task.IsCompleted)
+            {
+                await task.ConfigureAwait(false);
+                return;
+            }
+
+            var cancellation = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+
+            using (cancellationToken.Register(
+                       state =>
+                           ((TaskCompletionSource<bool>)state)
+                           .TrySetResult(true),
+                       cancellation))
+            {
+                if (task != await Task.WhenAny(task, cancellation.Task)
+                        .ConfigureAwait(false))
+                {
+                    throw new OperationCanceledException(cancellationToken);
+                }
+            }
+
+            await task.ConfigureAwait(false);
+        }
+
+        private static async Task<T> WaitForCallerAsync<T>(
+            Task<T> task,
+            CancellationToken cancellationToken)
+        {
+            await WaitForCallerAsync((Task)task, cancellationToken)
+                .ConfigureAwait(false);
+            return await task.ConfigureAwait(false);
+        }
+    }
+}

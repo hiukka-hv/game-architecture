@@ -1,0 +1,19 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Advertising.MAX",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Advertising.MAX",
+  "references": [
+    "UnityArchitect.Systems.Advertising",
+    "UnityArchitect.Platforms.Unity.Advertising",
+    "MaxSdk.Scripts",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
