@@ -159,8 +159,8 @@ namespace UnityArchitect.Platforms.Unity.Localization
         [Serializable]
         private sealed class LocaleEntry
         {
-            public string key;
-            [TextArea] public string value;
+            public string key = string.Empty;
+            [TextArea] public string value = string.Empty;
         }
     }
 }

@@ -56,11 +56,11 @@ namespace UnityArchitect.Platforms.Unity.FeatureFlags
         [Serializable]
         private sealed class FeatureFlagEntry
         {
-            public string key;
-            public bool defaultValue;
+            public string key = string.Empty;
+            public bool defaultValue = false;
 
             [TextArea]
-            public string description;
+            public string description = string.Empty;
         }
     }
 }
