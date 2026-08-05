@@ -3,6 +3,11 @@ using System.Runtime.ExceptionServices;
 
 namespace UnityArchitect.Platforms.Unity.MVP
 {
+    /// <summary>
+    /// Provides an idempotent presenter lifecycle with rollback and
+    /// best-effort cleanup for initialization, activation, and disposal.
+    /// </summary>
+    /// <typeparam name="TView">The presenter-owned view contract.</typeparam>
     public abstract class Presenter<TView> :
         IPresenter
         where TView : class, IView
@@ -177,18 +182,33 @@ namespace UnityArchitect.Platforms.Unity.MVP
             }
         }
 
+        /// <summary>
+        /// Creates subscriptions and prepares state. If this throws,
+        /// <see cref="OnDispose"/> is invoked to clean partial work.
+        /// </summary>
         protected virtual void OnInitialize()
         {
         }
 
+        /// <summary>
+        /// Starts active behavior. If this throws,
+        /// <see cref="OnDeactivate"/> is invoked as rollback.
+        /// </summary>
         protected virtual void OnActivate()
         {
         }
 
+        /// <summary>
+        /// Stops active or partially activated behavior.
+        /// </summary>
         protected virtual void OnDeactivate()
         {
         }
 
+        /// <summary>
+        /// Releases all owned resources and subscriptions. This hook must be
+        /// safe after partial initialization and before initialization.
+        /// </summary>
         protected virtual void OnDispose()
         {
         }

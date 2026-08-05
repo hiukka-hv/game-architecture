@@ -4,6 +4,10 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.MVP
 {
+    /// <summary>
+    /// Owns the presenters for one serialized view hierarchy and coordinates
+    /// their lifecycle with the containing scene root.
+    /// </summary>
     [DisallowMultipleComponent]
     public sealed class ViewRoot :
         MonoBehaviour,
