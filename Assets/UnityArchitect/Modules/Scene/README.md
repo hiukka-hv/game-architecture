@@ -1,0 +1,70 @@
+# Scene
+
+Scene provides an engine-independent scene registry and orchestration service,
+plus a Unity Addressables adapter that owns additive load handles, scene roots,
+scene-scoped services, and view lifecycles.
+
+## Runtime sequence
+
+A scene request can stop after the Addressable scene is loaded, or continue
+through these explicit stages:
+
+1. activate Unity scene content;
+2. find and initialize the single `ISceneRoot`;
+3. optionally make the scene Unity's active scene;
+4. enter its view roots;
+5. exit, shut down scoped services, and unload in reverse ownership order.
+
+Loading without content activation is useful for preloading behind a valid
+visual owner. Unity objects, scene activation, root discovery, and active-scene
+changes stay on the Unity main thread. Cancellation is honored before ownership
+commits; cleanup and rollback continue without caller cancellation once a
+resource must be released.
+
+Each `LoadAsync` call may clean up only the operation it created and registered.
+A failed or canceled request against an already loaded scene leaves that
+existing scene owned by `SceneService`. Failed shutdown can be retried, and the
+service refuses disposal while any scene operation remains registered.
+
+## Scene roots and services
+
+Every managed scene contains exactly one `UnitySceneRoot`. It owns configured
+`ViewRoot` instances and an optional `UnitySceneServiceScope`. Installer order
+comes from declared module dependencies, not hierarchy or Inspector component
+order.
+
+- `UnityLocalSceneServiceScope` exposes services only inside its scene.
+- `UnitySharedSceneServiceScope` publishes services for scenes initialized
+  afterward; the most recently published shared provider has precedence.
+- scenes without a scope resolve directly from existing shared and application
+  services.
+
+Scoped lifetimes initialize in registration order and shut down in reverse
+order. Persistent definitions cannot be unloaded during normal application
+flow, but application shutdown still releases them and their Addressable
+handles.
+
+## Authoring workflow
+
+Use `Tools > Unity Architect > Scenes > Scene Catalog` to inspect, open, and
+play catalog scenes. Catalog play starts through Bootstrap so application
+services and GameFlow remain valid even when authoring a Splash, Loading, Menu,
+or gameplay scene directly.
+
+The Scene Authoring wizard creates or repairs the Unity scene structure,
+Addressables entry, `GameScene` config, and Catalog registration as one
+validated workflow with Undo and rollback. Use that workflow instead of
+manually repeating the four registrations. Mutating actions remain disabled in
+Play Mode.
+
+The existing Catalog window and wizard are the module's required Editor
+surface. Runtime scene state already belongs in the focused Scene diagnostics
+page; no additional Editor window or Runtime Debug page is needed.
+
+## Performance validation
+
+Scene loading is intentionally serialized to prevent overlapping ownership
+commits. Preloading reduces visible gaps but does not prove smoothness: profile
+Addressables I/O, activation, root discovery, service initialization, canvas
+rebuilds, asset upload, managed allocations, and worst-frame time in a
+Development Build on the target device.

@@ -132,7 +132,7 @@ namespace UnityArchitect.Systems.Scene
                 await _gate.WaitAsync(
                     operationToken);
 
-                bool cleanupOperationOnFailure = false;
+                bool ownsOperationForCleanup = false;
 
                 try
                 {
@@ -144,8 +144,6 @@ namespace UnityArchitect.Systems.Scene
                     {
                         if (request.ActivateOnLoad)
                         {
-                            cleanupOperationOnFailure = true;
-
                             await PrepareOperationAsync(
                                 existingOperation,
                                 request.SetActiveScene,
@@ -189,7 +187,7 @@ namespace UnityArchitect.Systems.Scene
                         _loadOrder.Add(request.SceneId);
                     }
 
-                    cleanupOperationOnFailure = true;
+                    ownsOperationForCleanup = true;
 
                     if (!request.ActivateOnLoad)
                     {
@@ -203,7 +201,7 @@ namespace UnityArchitect.Systems.Scene
                 }
                 catch
                 {
-                    if (cleanupOperationOnFailure)
+                    if (ownsOperationForCleanup)
                     {
                         await CleanupFailedLoadAsync(
                             request.SceneId);
@@ -623,7 +621,9 @@ namespace UnityArchitect.Systems.Scene
             {
                 ThrowIfDisposed();
 
-                if (_shutdownTask == null)
+                if (_shutdownTask == null ||
+                    _shutdownTask.IsCanceled ||
+                    _shutdownTask.IsFaulted)
                 {
                     _shutdownTask =
                         ShutdownOperationsAsync();
@@ -798,12 +798,11 @@ namespace UnityArchitect.Systems.Scene
                         "ShutdownAsync before disposing the service.");
                 }
 
-                if (_operations.Count > 0 &&
-                    _shutdownTask == null)
+                if (_operations.Count > 0)
                 {
                     throw new InvalidOperationException(
-                        "Scene service still owns loaded scenes. Call and " +
-                        "await ShutdownAsync before disposing the service.");
+                        "Scene service still owns loaded scenes. Await a " +
+                        "successful ShutdownAsync before disposing the service.");
                 }
 
                 _disposed = true;
