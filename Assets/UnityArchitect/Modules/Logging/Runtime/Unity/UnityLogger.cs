@@ -57,11 +57,30 @@ namespace UnityArchitect.Platforms.Unity.Logging
                 formattedMessage);
         }
 
-        private bool IsEnabled(
+        public bool IsEnabled(
             LogLevel level)
         {
-            return _config == null ||
-                   _config.IsEnabled(level);
+            if (_config != null)
+            {
+                return _config.IsEnabled(level);
+            }
+
+            switch (level)
+            {
+                case LogLevel.Trace:
+                case LogLevel.Debug:
+                case LogLevel.Information:
+                case LogLevel.Warning:
+                case LogLevel.Error:
+                case LogLevel.Critical:
+                    return true;
+
+                default:
+                    throw new ArgumentOutOfRangeException(
+                        nameof(level),
+                        level,
+                        "Unsupported log level.");
+            }
         }
 
         private static void Write(
