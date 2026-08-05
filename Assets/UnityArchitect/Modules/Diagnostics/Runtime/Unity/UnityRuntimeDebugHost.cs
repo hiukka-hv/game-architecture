@@ -211,20 +211,28 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         private void Update()
         {
-            float deltaTime = Time.unscaledDeltaTime;
-            if (deltaTime > 0f)
-            {
-                _smoothedDeltaTime = _smoothedDeltaTime <= 0f
-                    ? deltaTime
-                    : Mathf.Lerp(_smoothedDeltaTime, deltaTime, 0.08f);
-            }
-
             if (_open &&
                 Keyboard.current != null &&
                 Keyboard.current.escapeKey.wasPressedThisFrame)
             {
                 _open = false;
                 GUI.FocusControl(null);
+                return;
+            }
+
+            if (!_open ||
+                _config == null ||
+                !_config.ShowPerformanceSummary)
+            {
+                return;
+            }
+
+            float deltaTime = Time.unscaledDeltaTime;
+            if (deltaTime > 0f)
+            {
+                _smoothedDeltaTime = _smoothedDeltaTime <= 0f
+                    ? deltaTime
+                    : Mathf.Lerp(_smoothedDeltaTime, deltaTime, 0.08f);
             }
         }
 
@@ -234,8 +242,6 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             {
                 return;
             }
-
-            RefreshValueCacheIfNeeded();
 
             EnsureStyles();
 
@@ -256,11 +262,15 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 if (GUI.Button(buttonRect, "DEBUG", _buttonStyle))
                 {
                     _open = true;
+                    _nextValueRefresh = 0f;
+                    _smoothedDeltaTime = 0f;
                 }
 
                 GUI.matrix = previousMatrix;
                 return;
             }
+
+            RefreshValueCacheIfNeeded();
 
             GUI.depth = -20000;
             DrawBackdrop(safeArea);
