@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using TMPro;
@@ -47,6 +48,11 @@ namespace Game.Loading
         private float rotationSpeed;
 
         private CancellationTokenSource _rotationCancellation;
+        private readonly StringBuilder _progressTextBuilder =
+            new StringBuilder(64);
+        private string _lastProgressMessage;
+        private int _lastProgressPercentage = -1;
+        private float _lastFillAmount = -1f;
 
         public bool IsVisible =>
             gameObject.activeSelf &&
@@ -59,21 +65,34 @@ namespace Game.Loading
             float normalized = Mathf.Clamp01(progress);
             string content = string.IsNullOrWhiteSpace(message)
                 ? loadingMessage
-                : message.Trim();
+                : message;
+            int percentage =
+                Mathf.RoundToInt(normalized * 100f);
 
-            messageText.text =
-                $"{content}\n{Mathf.RoundToInt(normalized * 100f)}%";
+            if (_lastProgressPercentage != percentage ||
+                !string.Equals(
+                    _lastProgressMessage,
+                    content,
+                    StringComparison.Ordinal))
+            {
+                _progressTextBuilder.Clear();
+                _progressTextBuilder.Append(content);
+                _progressTextBuilder.Append('\n');
+                _progressTextBuilder.Append(percentage);
+                _progressTextBuilder.Append('%');
+                messageText.SetText(_progressTextBuilder);
 
-            if (progressFill != null)
+                _lastProgressMessage = content;
+                _lastProgressPercentage = percentage;
+            }
+
+            if (progressFill != null &&
+                !Mathf.Approximately(
+                    _lastFillAmount,
+                    normalized))
             {
                 progressFill.fillAmount = normalized;
-
-                RectTransform fillTransform =
-                    progressFill.rectTransform;
-                Vector2 maximumAnchor =
-                    fillTransform.anchorMax;
-                maximumAnchor.x = normalized;
-                fillTransform.anchorMax = maximumAnchor;
+                _lastFillAmount = normalized;
             }
         }
 
@@ -302,6 +321,13 @@ namespace Game.Loading
             {
                 throw new InvalidOperationException(
                     "Loading message text is not assigned.");
+            }
+
+            if (progressFill != null &&
+                progressFill.type != Image.Type.Filled)
+            {
+                throw new InvalidOperationException(
+                    "Loading progress image must use the Filled image type.");
             }
         }
 

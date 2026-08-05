@@ -106,12 +106,13 @@ namespace Game.Debugging
 
         private string GetOverallProgress()
         {
-            return $"{_progress.GetSnapshot().OverallProgress * 100f:0.0}%";
+            return $"{_progress.GetDisplaySnapshot().OverallProgress * 100f:0.0}%";
         }
 
         private string GetCurrentOperation()
         {
-            GameFlowProgressSnapshot snapshot = _progress.GetSnapshot();
+            GameFlowDisplayProgressSnapshot snapshot =
+                _progress.GetDisplaySnapshot();
 
             return string.IsNullOrWhiteSpace(snapshot.CurrentOperation)
                 ? "None"
@@ -120,7 +121,8 @@ namespace Game.Debugging
 
         private string GetProgressMessage()
         {
-            string message = _progress.GetSnapshot().CurrentMessage;
+            string message =
+                _progress.GetDisplaySnapshot().CurrentMessage;
 
             return string.IsNullOrWhiteSpace(message)
                 ? "None"

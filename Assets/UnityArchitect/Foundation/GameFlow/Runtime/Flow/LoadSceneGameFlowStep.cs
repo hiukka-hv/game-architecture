@@ -35,32 +35,41 @@ namespace UnityArchitect.GameFlow
             ISceneService sceneService =
                 context.GetRequiredService<ISceneService>();
 
+            string progressMessage =
+                $"Loading {scene.Id}";
+
             await sceneService
                 .LoadAsync(
                     scene,
                     activateOnLoad,
                     setAsActiveScene,
                     new SceneLoadProgress(
-                        value => context.ReportProgress(
-                            value,
-                            $"Loading {scene.Id}")),
+                        context,
+                        progressMessage),
                     cancellationToken)
                 .AsUniTask();
         }
 
         private sealed class SceneLoadProgress : IProgress<float>
         {
-            private readonly Action<float> _report;
+            private readonly GameFlowContext _context;
+            private readonly string _message;
 
-            public SceneLoadProgress(Action<float> report)
+            public SceneLoadProgress(
+                GameFlowContext context,
+                string message)
             {
-                _report = report
-                    ?? throw new ArgumentNullException(nameof(report));
+                _context = context
+                    ?? throw new ArgumentNullException(nameof(context));
+                _message = message
+                    ?? throw new ArgumentNullException(nameof(message));
             }
 
             public void Report(float value)
             {
-                _report(value);
+                _context.ReportProgress(
+                    value,
+                    _message);
             }
         }
     }

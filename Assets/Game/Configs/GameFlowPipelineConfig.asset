@@ -33,15 +33,25 @@ MonoBehaviour:
     steps:
     - {fileID: 11400000, guid: d5b3fc9330256f8438b4395eb4f1dd87, type: 2}
     - {fileID: 11400000, guid: a851a076006f4b26ae428f1164f2378f, type: 2}
-  - name: Loading Work
+  - name: Initialize Persistent
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: 0cc8ce3022a33f34a834ecc20ee54ad9, type: 2}
+  - name: Preload Menu and Startup Data
+    executionMode: 1
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: a03f9fa67f096f44095586e72c4be620, type: 2}
+    - {fileID: 11400000, guid: 587b1650f541441fd0d360754d260cbf, type: 2}
+    - {fileID: 11400000, guid: 4be0af19ba88d8143a91821d23b14144, type: 2}
+  - name: Prepare Menu
     executionMode: 0
     condition: {fileID: 0}
     scope: {fileID: 11400000, guid: b98026432ca94fb43a0a2d4d4147e595, type: 2}
     steps:
-    - {fileID: 11400000, guid: 0cc8ce3022a33f34a834ecc20ee54ad9, type: 2}
-    - {fileID: 11400000, guid: a03f9fa67f096f44095586e72c4be620, type: 2}
-    - {fileID: 11400000, guid: 587b1650f541441fd0d360754d260cbf, type: 2}
-    - {fileID: 11400000, guid: 4be0af19ba88d8143a91821d23b14144, type: 2}
     - {fileID: 11400000, guid: 7b30c225a8414c35b6f94573ec2c9ec1, type: 2}
   - name: Enter Menu
     executionMode: 0

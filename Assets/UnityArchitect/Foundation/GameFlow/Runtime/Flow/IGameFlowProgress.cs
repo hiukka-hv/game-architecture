@@ -61,9 +61,28 @@ namespace UnityArchitect.GameFlow
         }
     }
 
+    public readonly struct GameFlowDisplayProgressSnapshot
+    {
+        public float OverallProgress { get; }
+        public string CurrentOperation { get; }
+        public string CurrentMessage { get; }
+
+        internal GameFlowDisplayProgressSnapshot(
+            float overallProgress,
+            string currentOperation,
+            string currentMessage)
+        {
+            OverallProgress = overallProgress;
+            CurrentOperation = currentOperation ?? string.Empty;
+            CurrentMessage = currentMessage ?? string.Empty;
+        }
+    }
+
     public interface IGameFlowProgress
     {
         event Action Changed;
+
+        GameFlowDisplayProgressSnapshot GetDisplaySnapshot();
 
         GameFlowProgressSnapshot GetSnapshot();
     }
@@ -73,8 +92,79 @@ namespace UnityArchitect.GameFlow
         private readonly object _gate = new object();
         private readonly List<MutableEntry> _entries =
             new List<MutableEntry>();
+        private Action[] _changedHandlers = Array.Empty<Action>();
 
-        public event Action Changed;
+        public event Action Changed
+        {
+            add
+            {
+                if (value == null)
+                {
+                    return;
+                }
+
+                lock (_gate)
+                {
+                    int count = _changedHandlers.Length;
+                    Action[] handlers = new Action[count + 1];
+                    Array.Copy(_changedHandlers, handlers, count);
+                    handlers[count] = value;
+                    _changedHandlers = handlers;
+                }
+            }
+            remove
+            {
+                if (value == null)
+                {
+                    return;
+                }
+
+                lock (_gate)
+                {
+                    for (int index = _changedHandlers.Length - 1;
+                         index >= 0;
+                         index--)
+                    {
+                        if (!_changedHandlers[index].Equals(value))
+                        {
+                            continue;
+                        }
+
+                        if (_changedHandlers.Length == 1)
+                        {
+                            _changedHandlers = Array.Empty<Action>();
+                            return;
+                        }
+
+                        Action[] handlers =
+                            new Action[_changedHandlers.Length - 1];
+
+                        if (index > 0)
+                        {
+                            Array.Copy(
+                                _changedHandlers,
+                                0,
+                                handlers,
+                                0,
+                                index);
+                        }
+
+                        if (index < handlers.Length)
+                        {
+                            Array.Copy(
+                                _changedHandlers,
+                                index + 1,
+                                handlers,
+                                index,
+                                handlers.Length - index);
+                        }
+
+                        _changedHandlers = handlers;
+                        return;
+                    }
+                }
+            }
+        }
 
         public int Register(
             string phaseName,
@@ -123,22 +213,44 @@ namespace UnityArchitect.GameFlow
             float progress,
             string message)
         {
+            bool changed = false;
+
             lock (_gate)
             {
                 MutableEntry entry = GetRequiredEntry(id);
                 float normalized =
                     Math.Max(0f, Math.Min(1f, progress));
-                entry.Progress =
-                    Math.Max(entry.Progress, normalized);
-                entry.State = GameFlowProgressState.Running;
 
-                if (message != null)
+                float nextProgress =
+                    Math.Max(entry.Progress, normalized);
+
+                if (!entry.Progress.Equals(nextProgress))
+                {
+                    entry.Progress = nextProgress;
+                    changed = true;
+                }
+
+                if (entry.State != GameFlowProgressState.Running)
+                {
+                    entry.State = GameFlowProgressState.Running;
+                    changed = true;
+                }
+
+                if (message != null &&
+                    !string.Equals(
+                        entry.Message,
+                        message,
+                        StringComparison.Ordinal))
                 {
                     entry.Message = message;
+                    changed = true;
                 }
             }
 
-            NotifyChanged();
+            if (changed)
+            {
+                NotifyChanged();
+            }
         }
 
         public void Complete(int id)
@@ -183,6 +295,45 @@ namespace UnityArchitect.GameFlow
             NotifyChanged();
         }
 
+        public GameFlowDisplayProgressSnapshot GetDisplaySnapshot()
+        {
+            lock (_gate)
+            {
+                double weightedProgress = 0d;
+                double totalWeight = 0d;
+                MutableEntry current = null;
+                bool allTerminal = _entries.Count > 0;
+
+                for (int index = 0; index < _entries.Count; index++)
+                {
+                    MutableEntry entry = _entries[index];
+                    weightedProgress += entry.Progress * entry.Weight;
+                    totalWeight += entry.Weight;
+
+                    if (entry.State == GameFlowProgressState.Running)
+                    {
+                        current = entry;
+                    }
+
+                    if (entry.State == GameFlowProgressState.Pending ||
+                        entry.State == GameFlowProgressState.Running)
+                    {
+                        allTerminal = false;
+                    }
+                }
+
+                float overall = CalculateOverallProgress(
+                    weightedProgress,
+                    totalWeight,
+                    allTerminal);
+
+                return new GameFlowDisplayProgressSnapshot(
+                    overall,
+                    current?.OperationName,
+                    current?.Message);
+            }
+        }
+
         public GameFlowProgressSnapshot GetSnapshot()
         {
             lock (_gate)
@@ -213,20 +364,29 @@ namespace UnityArchitect.GameFlow
                     }
                 }
 
-                float overall = totalWeight <= 0d
-                    ? allTerminal ? 1f : 0f
-                    : (float)Math.Max(
-                        0d,
-                        Math.Min(1d, weightedProgress / totalWeight));
+                float overall = CalculateOverallProgress(
+                    weightedProgress,
+                    totalWeight,
+                    allTerminal);
 
                 return new GameFlowProgressSnapshot(
                     overall,
-                    current == null
-                        ? string.Empty
-                        : current.PhaseName + " / " + current.StepName,
+                    current?.OperationName,
                     current?.Message,
                     Array.AsReadOnly(entries));
             }
+        }
+
+        private static float CalculateOverallProgress(
+            double weightedProgress,
+            double totalWeight,
+            bool allTerminal)
+        {
+            return totalWeight <= 0d
+                ? allTerminal ? 1f : 0f
+                : (float)Math.Max(
+                    0d,
+                    Math.Min(1d, weightedProgress / totalWeight));
         }
 
         private void Update(
@@ -262,19 +422,18 @@ namespace UnityArchitect.GameFlow
 
         private void NotifyChanged()
         {
-            Action handlers = Changed;
-            if (handlers == null)
+            Action[] handlers;
+
+            lock (_gate)
             {
-                return;
+                handlers = _changedHandlers;
             }
 
-            Delegate[] subscribers = handlers.GetInvocationList();
-
-            for (int index = 0; index < subscribers.Length; index++)
+            for (int index = 0; index < handlers.Length; index++)
             {
                 try
                 {
-                    ((Action)subscribers[index])();
+                    handlers[index]();
                 }
                 catch (Exception exception)
                 {
@@ -287,6 +446,7 @@ namespace UnityArchitect.GameFlow
         {
             public string PhaseName { get; }
             public string StepName { get; }
+            public string OperationName { get; }
             public float Weight { get; }
             public float Progress;
             public GameFlowProgressState State;
@@ -299,6 +459,7 @@ namespace UnityArchitect.GameFlow
             {
                 PhaseName = phaseName;
                 StepName = stepName;
+                OperationName = phaseName + " / " + stepName;
                 Weight = weight;
                 Reset();
             }

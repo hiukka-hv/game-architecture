@@ -43,8 +43,8 @@ namespace Game.Loading
 
         private void OnProgressChanged()
         {
-            GameFlowProgressSnapshot snapshot =
-                _progress.GetSnapshot();
+            GameFlowDisplayProgressSnapshot snapshot =
+                _progress.GetDisplaySnapshot();
 
             View.SetProgress(
                 snapshot.OverallProgress,
