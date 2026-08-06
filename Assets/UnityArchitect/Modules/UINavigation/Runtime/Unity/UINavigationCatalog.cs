@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityArchitect.Systems.UINavigation;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation
@@ -9,6 +10,13 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
     {
         ReleaseOnDismiss = 0,
         KeepAlive = 1
+    }
+
+    public enum UINavigationPreloadMode
+    {
+        None = 0,
+        Asset = 1,
+        WarmInstance = 2
     }
 
     [Serializable]
@@ -27,8 +35,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
         private UINavigationLoadPolicy loadPolicy =
             UINavigationLoadPolicy.KeepAlive;
 
+        [FormerlySerializedAs("preload")]
         [SerializeField]
-        private bool preload;
+        private UINavigationPreloadMode preloadMode;
 
         public string Id => id;
 
@@ -40,7 +49,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
         public string ResourceKey => resourceKey;
         public UINavigationLayer Layer => UINavigationLayer.Popup;
         public UINavigationLoadPolicy LoadPolicy => loadPolicy;
-        public bool Preload => preload;
+        public UINavigationPreloadMode PreloadMode => preloadMode;
 
         internal void Validate(string catalogName, int index)
         {
@@ -59,6 +68,16 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                     $"UI Navigation catalog '{catalogName}' entry " +
                     $"'{DisplayName}' has unsupported load policy " +
                     $"'{loadPolicy}'.");
+            }
+
+            if (!Enum.IsDefined(
+                    typeof(UINavigationPreloadMode),
+                    preloadMode))
+            {
+                throw new InvalidOperationException(
+                    $"UI Navigation catalog '{catalogName}' entry " +
+                    $"'{DisplayName}' has unsupported preload mode " +
+                    $"'{preloadMode}'.");
             }
         }
 

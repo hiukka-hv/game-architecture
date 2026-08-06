@@ -198,7 +198,7 @@ namespace UnityArchitect.Systems.UINavigation
         public async Task PresentAsync(
             UINavigationRequest request,
             UIPopupPresentationMode mode =
-                UIPopupPresentationMode.Stack,
+                UIPopupPresentationMode.Enqueue,
             CancellationToken cancellationToken = default)
         {
             ValidatePopupMode(mode);

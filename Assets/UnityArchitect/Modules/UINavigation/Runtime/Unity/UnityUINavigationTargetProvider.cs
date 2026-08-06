@@ -26,6 +26,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             _preloadedAssets =
                 new Dictionary<string, IResourceHandle<GameObject>>(
                     StringComparer.Ordinal);
+        private readonly HashSet<TargetKey> _warmedTargets =
+            new HashSet<TargetKey>();
         private readonly List<IDisposable> _deferredReleases =
             new List<IDisposable>();
         private readonly IUnityResourceService _instanceResources;
@@ -184,8 +186,28 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 foreach (UINavigationCatalogEntry entry
                          in _catalogEntries.Values)
                 {
-                    if (!entry.Preload ||
-                        IsAssetPreloaded(entry.ResourceKey))
+                    if (entry.PreloadMode == UINavigationPreloadMode.None)
+                    {
+                        continue;
+                    }
+
+                    TargetKey key = new TargetKey(entry.Layer, entry.Id);
+
+                    if (entry.PreloadMode ==
+                        UINavigationPreloadMode.WarmInstance)
+                    {
+                        if (!IsInstanceWarmed(key))
+                        {
+                            await WarmCatalogTargetAsync(
+                                key,
+                                entry,
+                                operationSource.Token);
+                        }
+
+                        continue;
+                    }
+
+                    if (IsAssetPreloaded(entry.ResourceKey))
                     {
                         continue;
                     }
@@ -232,6 +254,48 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
                 operationSource.Dispose();
                 EndOperation();
+            }
+        }
+
+        private async Task WarmCatalogTargetAsync(
+            TargetKey key,
+            UINavigationCatalogEntry entry,
+            CancellationToken cancellationToken)
+        {
+            IUnityResourceInstanceHandle instanceHandle = null;
+            bool ownershipTransferred = false;
+
+            try
+            {
+                instanceHandle =
+                    await _instanceResources.InstantiateHandleAsync(
+                        entry.ResourceKey,
+                        _popupRoot,
+                        false,
+                        cancellationToken);
+                await UniTask.SwitchToMainThread(cancellationToken);
+                LoadedTarget loadedTarget = CreateLoadedTarget(
+                    instanceHandle,
+                    entry);
+
+                lock (_stateGate)
+                {
+                    ThrowIfDisposedLocked();
+
+                    if (!_inactiveCache.ContainsKey(key))
+                    {
+                        _inactiveCache.Add(key, loadedTarget);
+                        _warmedTargets.Add(key);
+                        ownershipTransferred = true;
+                    }
+                }
+            }
+            finally
+            {
+                if (!ownershipTransferred)
+                {
+                    ReleaseOrDefer(instanceHandle);
+                }
             }
         }
 
@@ -388,6 +452,15 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             lock (_stateGate)
             {
                 return _preloadedAssets.ContainsKey(resourceKey);
+            }
+        }
+
+        private bool IsInstanceWarmed(TargetKey key)
+        {
+            lock (_stateGate)
+            {
+                return _warmedTargets.Contains(key) ||
+                       _inactiveCache.ContainsKey(key);
             }
         }
 

@@ -34,10 +34,18 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                        EditorApplication.isPlayingOrWillChangePlaymode))
             {
                 if (GUILayout.Button(
-                        "Sync Addressable Popups",
+                        "Create Popup...",
                         GUILayout.Height(32f)))
                 {
-                    SyncAddressablePopups();
+                    UINavigationPopupAuthoringWindow.Open(
+                        (UINavigationCatalog)target);
+                }
+
+                if (GUILayout.Button(
+                        "Add Selected Addressable Popups",
+                        GUILayout.Height(30f)))
+                {
+                    AddSelectedAddressablePopups();
                 }
             }
 
@@ -55,7 +63,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             {
                 EditorGUILayout.HelpBox(
                     "No popup entries. Mark popup prefabs Addressable, then " +
-                    "use Sync Addressable Popups.",
+                    "create one here or add the selected Addressable prefabs.",
                     MessageType.None);
                 return;
             }
@@ -75,8 +83,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     entry.FindPropertyRelative("resourceKey");
                 SerializedProperty loadPolicy =
                     entry.FindPropertyRelative("loadPolicy");
-                SerializedProperty preload =
-                    entry.FindPropertyRelative("preload");
+                SerializedProperty preloadMode =
+                    entry.FindPropertyRelative("preloadMode");
 
                 using (new EditorGUILayout.VerticalScope(
                            EditorStyles.helpBox))
@@ -128,23 +136,24 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                             loadPolicy,
                             new GUIContent("Load Policy"));
                         EditorGUILayout.PropertyField(
-                            preload,
-                            new GUIContent("Preload Asset"));
+                            preloadMode,
+                            new GUIContent("Preload Mode"));
                     }
                 }
             }
         }
 
-        private void SyncAddressablePopups()
+        private void AddSelectedAddressablePopups()
         {
             Undo.RecordObject(
                 target,
-                "Sync Addressable UI Popups");
+                "Add Selected Addressable UI Popups");
             serializedObject.Update();
 
             List<string> warnings = new List<string>();
             int added =
-                UINavigationCatalogEditorUtility.SyncAddressablePopups(
+                UINavigationCatalogEditorUtility
+                    .AddSelectedAddressablePopups(
                     serializedObject,
                     warnings);
 
@@ -158,7 +167,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
 
             EditorUtility.DisplayDialog(
-                "UI Navigation Catalog Sync",
+                "Add Selected UI Popups",
                 message,
                 "OK");
         }

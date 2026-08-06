@@ -102,6 +102,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 resources.AddRange(_deferredReleases);
                 _inactiveCache.Clear();
                 _preloadedAssets.Clear();
+                _warmedTargets.Clear();
                 _deferredReleases.Clear();
             }
 

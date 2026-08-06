@@ -8,8 +8,8 @@ succeeds, and rolls the previous target back after cancellation or failure.
 ## Responsibilities
 
 - `IUIScreenNavigator` owns the screen stack: push, replace, pop, and back.
-- `IUIPopupService` owns the popup stack: stack, replace, dismiss-all, and
-  queued presentation.
+- `IUIPopupService` owns popup presentation. FIFO queueing is the safe default;
+  stack, replace, and dismiss-all remain explicit policies.
 - `IUINavigationTargetProvider` acquires an owned target lease before visual
   work begins.
 - `UnityUINavigationScreen` owns one CanvasGroup-backed target and optional
@@ -29,10 +29,12 @@ visual owner for scene swaps.
 2. Add `UnityUINavigationInstaller` under that scope.
 3. Keep the initial screen resident, attach `UnityUINavigationScreen`, assign
    its route, and add it to the installer's resident target array.
-4. Add `UnityUINavigationScreen` or a subclass to each popup prefab, set its
-   layer to Popup, and mark the prefab Addressable.
-5. Create one `UINavigationCatalog` per feature or scene and run **Sync
-   Addressable Popups** in its Inspector.
+4. Create one `UINavigationCatalog` per feature or scene. Use **Create
+   Popup...** in its Inspector to create an inactive, Addressable-ready prefab
+   and add its stable catalog entry as one transaction.
+5. For an existing prefab, mark it Addressable, select it in the Project
+   window, then use **Add Selected Addressable Popups**. The tool never scans
+   every popup into every catalog.
 6. Assign the required catalogs and Popup Root to the installer.
 7. Resolve `IUIScreenNavigator` or `IUIPopupService` in a presenter and await
    navigation from an explicit cancellable interaction operation.
@@ -55,6 +57,40 @@ Popup targets require a Canvas so the adapter can assign deterministic sorting
 orders. A target may keep the underlying visual visible but non-interactive by
 disabling `Hide When Paused`.
 
+`PresentAsync` queues by default. If several systems request popups at the same
+time, only the first is shown; each next request is presented after the current
+popup is dismissed. Use `UIPopupPresentationMode.Stack` only for an intentional
+nested popup that must pause the current one.
+
+Animation is optional per prefab. Assign any
+`UnityUINavigationTransition` implementation, use the built-in cancellable
+CanvasGroup fade, or leave the field empty for an immediate transition.
+
+## Payloads
+
+`UINavigationRequest.Payload` carries immutable presentation input or a stable
+domain ID. A typed screen rejects a wrong payload before current visual
+ownership changes:
+
+```csharp
+public sealed class RewardPopup :
+    UnityUINavigationScreen<RewardPopupArgs>
+{
+    protected override UniTask OnPrepareAsync(
+        RewardPopupArgs payload,
+        CancellationToken cancellationToken)
+    {
+        // Bind already-loaded data while the current visual remains active.
+        return UniTask.CompletedTask;
+    }
+}
+```
+
+Present it with `new UINavigationRequest(rewardPopupId, args)`. Do not pass
+Addressable handles, scene objects, mutable services, or ownership through the
+payload; resolve services through the scene scope and let the target provider
+own loaded UI resources.
+
 ## Addressable ownership
 
 Addressable popup instances are created through the existing
@@ -64,8 +100,10 @@ dismiss, or scene-scope shutdown releases that ownership exactly once.
 
 - `ReleaseOnDismiss` destroys and releases the instance after it exits.
 - `KeepAlive` returns the inactive instance to a scene-scoped cache.
-- `Preload Asset` lets `IUINavigationPreloader` retain the prefab asset before
-  first presentation without instantiating UI early.
+- `Asset` preload retains the prefab asset without instantiating UI early.
+- `WarmInstance` creates and initializes one inactive cached instance. Use it
+  only for a critical popup whose first instantiate, layout, or upload cost was
+  measured as a visible hitch.
 
 Resolve and await `IUINavigationPreloader` from an explicit GameFlow step after
 the destination scene scope exists and while Loading still owns the screen.
@@ -94,6 +132,7 @@ operation is active. The default CanvasGroup transition yields through UniTask
 without creating a tween object. Frame time, Canvas rebuilds, and operation-time
 allocations still require Development Build profiling on target devices.
 
-Catalog synchronization and `[PopupId]` selection are Editor-only authoring
-workflows. The module intentionally has no separate Editor window or Runtime
-Debug page.
+Popup creation, selected-prefab registration, catalog validation, and
+`[PopupId]` selection are Editor-only authoring workflows. The module
+intentionally has no Runtime Debug page because navigation policies and asset
+ownership are not recurring device-side controls.

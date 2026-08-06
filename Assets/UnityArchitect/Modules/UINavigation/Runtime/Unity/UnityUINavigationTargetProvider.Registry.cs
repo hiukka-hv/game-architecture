@@ -72,6 +72,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
         {
             Dictionary<TargetKey, UINavigationCatalogEntry> result =
                 new Dictionary<TargetKey, UINavigationCatalogEntry>();
+            HashSet<string> resourceKeys =
+                new HashSet<string>(StringComparer.Ordinal);
 
             for (int catalogIndex = 0;
                  catalogIndex < catalogs.Length;
@@ -97,6 +99,14 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                         throw new InvalidOperationException(
                             $"UI Navigation catalogs contain duplicate " +
                             $"{entry.Layer} ID '{entry.Id}'.");
+                    }
+
+                    if (!resourceKeys.Add(entry.ResourceKey))
+                    {
+                        throw new InvalidOperationException(
+                            $"UI Navigation catalogs reference Addressable " +
+                            $"resource '{entry.ResourceKey}' more than once. " +
+                            "Each popup prefab must have one catalog owner.");
                     }
                 }
             }
