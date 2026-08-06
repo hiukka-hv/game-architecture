@@ -1,4 +1,5 @@
 using System;
+using UnityArchitect.Systems.Quality;
 
 namespace Game.Settings
 {
@@ -59,6 +60,11 @@ namespace Game.Settings
             return result;
         }
 
+        public static string NormalizeQualityPresetId(string presetId)
+        {
+            return QualityPresetIdValidator.Normalize(presetId);
+        }
+
         public static float NormalizeLoadedVolume(
             float value,
             float fallback)
@@ -79,6 +85,20 @@ namespace Game.Settings
             catch (ArgumentException)
             {
                 return NormalizeLanguageCode(fallback);
+            }
+        }
+
+        public static string NormalizeLoadedQualityPresetId(
+            string value,
+            string fallback)
+        {
+            try
+            {
+                return NormalizeQualityPresetId(value);
+            }
+            catch (ArgumentException)
+            {
+                return NormalizeQualityPresetId(fallback);
             }
         }
     }

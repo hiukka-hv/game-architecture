@@ -1,0 +1,43 @@
+# Quality
+
+Quality applies stable, project-authored presets without exposing Unity quality
+indices to game code or save data. Systems owns preset ids and the service
+contract. The Unity adapter maps those ids to quality-level names and target
+frame rates.
+
+## Composition
+
+1. Create `Unity Architect/Quality/Config` and define the presets retained by
+   each target platform.
+2. Keep the config default preset and `GameSettingsDefaults` quality preset
+   valid for the target build.
+3. Add `QualityServiceInstaller` to Persistent when scene composition is
+   ready.
+4. Add `ApplyQualityGameFlowStep` after settings load and before the next
+   visible screen commits.
+
+The installer and step are provided without changing a scene or GameFlow asset.
+The explicit step prevents a default preset from being applied before save
+data, which could otherwise cause two expensive quality changes during startup.
+
+## Runtime behavior
+
+- Saves use stable preset ids. Unity level indices are resolved from
+  `QualitySettings.names` at runtime because platform builds can strip levels.
+- Presets whose Unity quality level is unavailable in the current build are
+  omitted. The configured default must remain available.
+- Android and iOS frame pacing uses `Application.targetFrameRate`; the base
+  mobile workflow does not configure `vSyncCount`.
+- Applying the already-active Unity level and frame rate is a no-op.
+- Normal lookup and apply paths do not allocate managed memory and there is no
+  per-frame polling.
+- A missing saved preset falls back to the config default and updates settings
+  so persistence can repair the value.
+
+URP render scale is intentionally outside the base adapter. Add it through a
+render-pipeline-specific provider instead of making the shared Quality contract
+depend on URP.
+
+Compilation validates contracts and dependency direction only. Profile quality
+changes, shader or texture work, thermal behavior, frame pacing, and worst-frame
+time in a Development Build on representative devices.

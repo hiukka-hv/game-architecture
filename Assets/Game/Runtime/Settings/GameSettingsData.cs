@@ -13,6 +13,8 @@ namespace Game.Settings
 
         public bool VibrationEnabled;
 
+        public string QualityPresetId;
+
         public string LanguageCode;
     }
 }

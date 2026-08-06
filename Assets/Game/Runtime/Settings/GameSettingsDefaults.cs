@@ -25,6 +25,9 @@ namespace Game.Settings
         private bool vibrationEnabled;
 
         [SerializeField]
+        private string qualityPresetId = "medium";
+
+        [SerializeField]
         private string languageCode;
 
         public float MasterVolume =>
@@ -38,6 +41,9 @@ namespace Game.Settings
 
         public bool VibrationEnabled =>
             vibrationEnabled;
+
+        public string QualityPresetId =>
+            qualityPresetId;
 
         public string LanguageCode =>
             languageCode;
@@ -54,6 +60,7 @@ namespace Game.Settings
                 MusicVolume = musicVolume,
                 SoundVolume = soundVolume,
                 VibrationEnabled = vibrationEnabled,
+                QualityPresetId = qualityPresetId,
                 LanguageCode = languageCode
             };
         }
@@ -71,6 +78,19 @@ namespace Game.Settings
             ValidateVolume(
                 soundVolume,
                 nameof(soundVolume));
+
+            string normalizedQualityPresetId =
+                GameSettingsValueValidator.NormalizeQualityPresetId(
+                    qualityPresetId);
+            if (!string.Equals(
+                    qualityPresetId,
+                    normalizedQualityPresetId,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "Default quality preset id cannot contain leading or " +
+                    "trailing whitespace.");
+            }
 
             if (string.IsNullOrWhiteSpace(
                     languageCode))

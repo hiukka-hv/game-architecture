@@ -17,6 +17,8 @@ namespace Game.Settings
 
         public bool VibrationEnabled { get; private set; }
 
+        public string QualityPresetId { get; private set; }
+
         public string LanguageCode { get; private set; }
 
         public event Action Changed;
@@ -43,6 +45,8 @@ namespace Game.Settings
                 GameSettingsValueValidator.NormalizeVolume(
                     _defaults.SoundVolume),
                 _defaults.VibrationEnabled,
+                GameSettingsValueValidator.NormalizeQualityPresetId(
+                    _defaults.QualityPresetId),
                 GameSettingsValueValidator.NormalizeLanguageCode(
                     _defaults.LanguageCode));
         }
@@ -71,12 +75,17 @@ namespace Game.Settings
                 GameSettingsValueValidator.NormalizeLoadedLanguageCode(
                     data.LanguageCode,
                     _defaults.LanguageCode);
+            string qualityPresetId =
+                GameSettingsValueValidator.NormalizeLoadedQualityPresetId(
+                    data.QualityPresetId,
+                    _defaults.QualityPresetId);
 
             ApplyValues(
                 masterVolume,
                 musicVolume,
                 soundVolume,
                 data.VibrationEnabled,
+                qualityPresetId,
                 languageCode);
         }
 
@@ -172,6 +181,24 @@ namespace Game.Settings
             NotifyChanged(GameSettingsChange.Language);
         }
 
+        public void SetQualityPresetId(string presetId)
+        {
+            string validPresetId =
+                GameSettingsValueValidator.NormalizeQualityPresetId(
+                    presetId);
+
+            if (string.Equals(
+                    QualityPresetId,
+                    validPresetId,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            QualityPresetId = validPresetId;
+            NotifyChanged(GameSettingsChange.Quality);
+        }
+
         public GameSettingsData CreateData()
         {
             return new GameSettingsData
@@ -188,6 +215,9 @@ namespace Game.Settings
                 VibrationEnabled =
                     VibrationEnabled,
 
+                QualityPresetId =
+                    QualityPresetId,
+
                 LanguageCode =
                     LanguageCode
             };
@@ -198,6 +228,7 @@ namespace Game.Settings
             float musicVolume,
             float soundVolume,
             bool vibrationEnabled,
+            string qualityPresetId,
             string languageCode)
         {
             GameSettingsChange changes = GameSettingsChange.None;
@@ -223,6 +254,14 @@ namespace Game.Settings
             }
 
             if (!string.Equals(
+                    QualityPresetId,
+                    qualityPresetId,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                changes |= GameSettingsChange.Quality;
+            }
+
+            if (!string.Equals(
                     LanguageCode,
                     languageCode,
                     StringComparison.OrdinalIgnoreCase))
@@ -239,6 +278,7 @@ namespace Game.Settings
             MusicVolume = musicVolume;
             SoundVolume = soundVolume;
             VibrationEnabled = vibrationEnabled;
+            QualityPresetId = qualityPresetId;
             LanguageCode = languageCode;
 
             NotifyChanged(changes);
