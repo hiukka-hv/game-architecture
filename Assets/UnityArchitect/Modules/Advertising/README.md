@@ -44,6 +44,11 @@ Save, IAP, or backend services. Load that entitlement state before any ad show
 opportunity. The installer fails validation instead of silently ignoring the
 suppression flag when the factory is missing.
 
+When using the Entitlements module, create the project
+`EntitlementAdvertisingAccessPolicy`, select the same Entitlement Catalog and
+ad-free ID, then initialize Entitlements before Advertising. Suppressible ads
+fail closed while entitlement state is unavailable or degraded.
+
 ## AppLovin MAX adapter
 
 The optional `UnityArchitect.Platforms.Unity.Advertising.MAX` assembly targets
