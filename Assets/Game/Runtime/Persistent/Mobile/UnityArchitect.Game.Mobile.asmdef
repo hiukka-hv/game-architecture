@@ -4,8 +4,11 @@
   "references": [
     "UnityArchitect.Core",
     "UnityArchitect.Game",
+    "UnityArchitect.Systems.Haptics",
+    "UnityArchitect.Platforms.Unity.Haptics",
     "UnityArchitect.Platforms.Unity.LocalNotifications",
-    "UnityArchitect.Platforms.Unity.Scene"
+    "UnityArchitect.Platforms.Unity.Scene",
+    "UniTask"
   ],
   "includePlatforms": [
     "Android",
