@@ -10,6 +10,8 @@ namespace Game.Editor
             "Library/UnityArchitect/Architecture/manifest.json";
         public const string RefreshRequestPath =
             "Library/UnityArchitect/Architecture/refresh.request";
+        public const string RefreshImportMarkerPath =
+            "Library/UnityArchitect/Architecture/refresh.imported";
 
         private const double RefreshPollIntervalSeconds = 0.5d;
         private const double RefreshFailureRetrySeconds = 5d;
@@ -118,15 +120,81 @@ namespace Game.Editor
             {
                 DeleteRefreshRequestIfUnchanged(
                     requestToken);
+                DeleteImportMarker();
                 Debug.LogWarning(
                     "Ignored an empty architecture manifest " +
                     "refresh request.");
                 return;
             }
 
+            if (!ImportMarkerMatches(requestToken))
+            {
+                WriteImportMarker(requestToken);
+
+                try
+                {
+                    AssetDatabase.Refresh(
+                        ImportAssetOptions.ForceSynchronousImport);
+                }
+                catch
+                {
+                    DeleteImportMarkerIfUnchanged(requestToken);
+                    throw;
+                }
+
+                return;
+            }
+
+            if (EditorUtility.scriptCompilationFailed)
+            {
+                return;
+            }
+
             ExportForAutomation();
             DeleteRefreshRequestIfUnchanged(
                 requestToken);
+            DeleteImportMarkerIfUnchanged(requestToken);
+        }
+
+        private static bool ImportMarkerMatches(string requestToken)
+        {
+            return File.Exists(RefreshImportMarkerPath) &&
+                   string.Equals(
+                       File.ReadAllText(RefreshImportMarkerPath),
+                       requestToken,
+                       System.StringComparison.Ordinal);
+        }
+
+        private static void WriteImportMarker(string requestToken)
+        {
+            string directory =
+                Path.GetDirectoryName(RefreshImportMarkerPath);
+
+            if (!string.IsNullOrEmpty(directory))
+            {
+                Directory.CreateDirectory(directory);
+            }
+
+            File.WriteAllText(
+                RefreshImportMarkerPath,
+                requestToken);
+        }
+
+        private static void DeleteImportMarkerIfUnchanged(
+            string requestToken)
+        {
+            if (ImportMarkerMatches(requestToken))
+            {
+                DeleteImportMarker();
+            }
+        }
+
+        private static void DeleteImportMarker()
+        {
+            if (File.Exists(RefreshImportMarkerPath))
+            {
+                File.Delete(RefreshImportMarkerPath);
+            }
         }
 
         private static void DeleteRefreshRequestIfUnchanged(

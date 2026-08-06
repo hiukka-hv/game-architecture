@@ -172,9 +172,11 @@ In an open Unity Editor, use:
 
 `apply-agent-response --verify` writes a fixed request under
 `Library/UnityArchitect/Architecture`. The already-open Editor processes it
-when asset updates, compilation, and Play Mode transitions are idle. If the
-Editor is closed, the request remains pending and is processed after the next
-open.
+with a two-stage handshake: it force-refreshes project assets first, then waits
+for asset updates, successful script compilation, and Play Mode transitions to
+be idle before exporting the manifest and consuming the request. If the Editor
+is closed or compilation fails, the request remains pending and is processed
+after the Editor opens or the errors are fixed.
 
 For unattended Unity execution, invoke:
 

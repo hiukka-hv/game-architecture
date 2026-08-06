@@ -94,8 +94,8 @@ def request_manifest_refresh(
                 "passed": True,
                 "status": "refreshed",
                 "reason": (
-                    "The open Unity Editor exported a new architecture "
-                    "manifest."
+                    "The open Unity Editor refreshed project assets and "
+                    "exported a new architecture manifest."
                 ),
                 "requestPath": (
                     REFRESH_REQUEST_RELATIVE_PATH.as_posix()
