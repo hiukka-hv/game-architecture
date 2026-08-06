@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Game.Settings;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Systems.Localization;
+using UnityArchitect.Systems.Quality;
 
 namespace Game.Debugging
 {
@@ -50,6 +51,11 @@ namespace Game.Debugging
                 .Value("Available Languages", GetAvailableLanguages)
                 .Button("Next Language", SelectNextLanguageAsync)
                 .Button("Reset Runtime Defaults", ResetDefaultsAsync, true)
+                .Header("Quality")
+                .Value("Saved Preset", () => Settings().QualityPresetId)
+                .Value("Active Preset", GetActiveQualityPreset)
+                .Value("Available Presets", GetAvailableQualityPresets)
+                .Button("Next Quality Preset", SelectNextQualityAsync)
                 .Header("Persistence")
                 .Value("State", GetPersistenceState)
                 .Value("Dirty / Writable", GetPersistenceFlags)
@@ -113,6 +119,69 @@ namespace Game.Debugging
             string next = localization.AvailableLocales[
                 (current + 1) % localization.AvailableLocales.Count];
             Settings().SetLanguageCode(next);
+            return Task.CompletedTask;
+        }
+
+        private string GetActiveQualityPreset()
+        {
+            IQualityService quality =
+                _services.TryGet<IQualityService>();
+            return quality == null ||
+                   string.IsNullOrWhiteSpace(quality.CurrentPresetId)
+                ? "Unavailable"
+                : quality.CurrentPresetId;
+        }
+
+        private string GetAvailableQualityPresets()
+        {
+            IQualityService quality =
+                _services.TryGet<IQualityService>();
+            if (quality == null)
+            {
+                return "Unavailable";
+            }
+
+            string result = string.Empty;
+            for (int index = 0; index < quality.Presets.Count; index++)
+            {
+                if (index > 0)
+                {
+                    result += ", ";
+                }
+
+                result += quality.Presets[index].Id;
+            }
+
+            return string.IsNullOrEmpty(result) ? "None" : result;
+        }
+
+        private Task SelectNextQualityAsync(CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            IQualityService quality =
+                _services.Get<IQualityService>();
+            if (quality.Presets.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    "No quality presets are available for this platform.");
+            }
+
+            int current = -1;
+            for (int index = 0; index < quality.Presets.Count; index++)
+            {
+                if (string.Equals(
+                        quality.Presets[index].Id,
+                        Settings().QualityPresetId,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    current = index;
+                    break;
+                }
+            }
+
+            string next = quality.Presets[
+                (current + 1) % quality.Presets.Count].Id;
+            Settings().SetQualityPresetId(next);
             return Task.CompletedTask;
         }
 

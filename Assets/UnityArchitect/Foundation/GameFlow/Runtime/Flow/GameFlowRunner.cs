@@ -103,12 +103,22 @@ namespace UnityArchitect.GameFlow
             EndPerformanceSampling();
         }
 
+        private void OnDisable()
+        {
+            EndPerformanceSampling();
+        }
+
         [System.Diagnostics.Conditional("UNITY_EDITOR")]
         [System.Diagnostics.Conditional("DEVELOPMENT_BUILD")]
         private void BeginPerformanceSampling()
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             EndPerformanceSampling();
+
+            if (_diagnostics == null)
+            {
+                return;
+            }
 
             _mainThreadRecorder = ProfilerRecorder.StartNew(
                 ProfilerCategory.Internal,
@@ -144,6 +154,13 @@ namespace UnityArchitect.GameFlow
                 return;
             }
 
+            GameFlowDiagnostics diagnostics = _diagnostics;
+            if (diagnostics == null)
+            {
+                EndPerformanceSampling();
+                return;
+            }
+
             bool hasMainThreadSample =
                 _mainThreadRecorder.Valid &&
                 _mainThreadRecorder.Count > 0;
@@ -152,7 +169,7 @@ namespace UnityArchitect.GameFlow
                 _gcAllocatedRecorder.Valid &&
                 _gcAllocatedRecorder.Count > 0;
 
-            _diagnostics.RecordPerformanceFrame(
+            diagnostics.RecordPerformanceFrame(
                 hasMainThreadSample,
                 hasMainThreadSample
                     ? _mainThreadRecorder.LastValue

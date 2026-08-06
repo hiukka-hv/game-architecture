@@ -16,4 +16,5 @@ MonoBehaviour:
   musicVolume: 1
   soundVolume: 1
   vibrationEnabled: 1
+  qualityPresetId: medium
   languageCode: en

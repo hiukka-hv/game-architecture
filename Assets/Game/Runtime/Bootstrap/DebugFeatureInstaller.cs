@@ -49,6 +49,8 @@ namespace Game.Bootstrap
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new SettingsDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new DeviceDebugPageProvider(provider));
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new AudioDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new ResourceDebugPageProvider(provider));

@@ -47,6 +47,12 @@ MonoBehaviour:
     - {fileID: 11400000, guid: a03f9fa67f096f44095586e72c4be620, type: 2}
     - {fileID: 11400000, guid: 587b1650f541441fd0d360754d260cbf, type: 2}
     - {fileID: 11400000, guid: 4be0af19ba88d8143a91821d23b14144, type: 2}
+  - name: Apply Saved Quality
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: 3f21a4368d74459db073c5ad9f63d91d, type: 2}
   - name: Prepare Menu
     executionMode: 0
     condition: {fileID: 0}
