@@ -17,6 +17,10 @@ MAX, AdMob, or another provider belongs in a separate optional adapter assembly.
 
 The provider factory asset must create a new runtime gateway. It must not retain
 callbacks, active requests, or other runtime ownership in the ScriptableObject.
+The selected factory owns the complete catalog for one service instance. Use a
+mediation provider such as MAX for normal projects. If a title genuinely needs
+different providers per placement, implement a composite gateway in the Unity
+adapter layer; never expose provider names to gameplay.
 
 ## Authoring
 
@@ -32,6 +36,13 @@ timeout/failure policy at the GameFlow level so unavailable ads never hold the
 player indefinitely.
 
 No scene or pipeline asset is changed by this module automatically.
+
+If an enabled placement uses `SuppressWhenAdFree`, assign an access-policy
+factory to the Persistent installer. The factory creates a runtime policy from
+the service provider so a project can read verified entitlement state from its
+Save, IAP, or backend services. Load that entitlement state before any ad show
+opportunity. The installer fails validation instead of silently ignoring the
+suppression flag when the factory is missing.
 
 ## AppLovin MAX adapter
 
@@ -64,6 +75,12 @@ validation on Android and iOS devices.
   foreground eligibility, cooldown, and visual-owner checks before showing.
 - Banner adapters must respect safe areas and the app must reserve layout space
   before making a banner visible to avoid UI jumps.
+- `ShowBannerAsync` requests preload, waits for the provider's Ready snapshot,
+  then makes the ad view visible. Always pass the owning screen's cancellation
+  token so a banner cannot appear after that screen closes. Hide it with
+  `SetBannerVisibleAsync(placementId, false, token)` during screen cleanup.
+- Full-screen callers grant gameplay rewards only when `RewardEarned` is true;
+  `Succeeded` only means the advertising presentation completed successfully.
 - Caller cancellation stops waiting; it does not pretend that a native
   full-screen presentation was cancelled. Service shutdown owns final cleanup.
 

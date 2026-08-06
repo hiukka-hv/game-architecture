@@ -11,26 +11,53 @@ small Catalog authoring workflow.
 - `UnityArchitect.Platforms.Unity.IAP` owns `StoreController`, Unity Purchasing
   types, store callbacks, platform IDs, receipt extraction, and main-thread
   access.
-- `Game` owns the concrete `UnityIAPPurchaseProcessorAsset`, backend calls,
-  entitlement grants, analytics, and scene/GameFlow composition.
+- `Game` owns the concrete `UnityIAPPurchaseProcessorAsset`, optional
+  `UnityIAPServerVerificationAsset`, backend calls, entitlement grants,
+  analytics, and scene/GameFlow composition.
 - Raw `UnityEngine.Purchasing` types never leave the Unity adapter.
 
-The module never confirms a pending store order until the project processor
-returns `Fulfilled`. `Deferred`, `Rejected`, cancellation, verification errors,
+The purchase order is processed in this order:
+
+1. Unity IAP reports a pending or restored order.
+2. Optional server verification sends its receipt or Apple JWS to the project
+   backend.
+3. The project fulfillment processor grants or synchronizes the entitlement
+   idempotently.
+4. Only a `Fulfilled` result confirms a pending store order.
+
+`Deferred`, `Rejected`, cancellation, verification errors, confirmation errors,
 and grant failures leave the order pending so it can be reconciled again.
 
 ## Authoring
 
 1. Create `Unity Architect/IAP/Catalog`.
-2. Select the Catalog and use **Add Product** to enter the stable app ID,
+2. Select the Catalog and use **Create Product...** to enter the stable app ID,
    product type, optional Google/Apple IDs, and offline metadata. The popup
-   rejects invalid or project-wide duplicate IDs before changing the asset.
+   rejects invalid or project-wide duplicate IDs and rolls the asset back if
+   final validation fails.
 3. Use **Validate Catalog** to detect invalid or duplicate IDs.
 4. Derive a project fulfillment asset from
-   `UnityIAPPurchaseProcessorAsset`. Verification and entitlement grants must
+   `UnityIAPPurchaseProcessorAsset`. Entitlement grants or synchronization must
    be idempotent by transaction/order ID.
 5. Add `IAPServiceInstaller` to the Persistent scene and assign the Catalog and
    processor asset.
+
+To enable S2S verification, derive a project adapter from
+`UnityIAPServerVerificationAsset`, enable **Use Server To Server Verification**
+on the installer, and assign that asset. The adapter sends the store proof to
+your backend; the backend owns Apple/Google credentials and store verification.
+The client asset must contain no backend or store secret.
+
+Verification decisions have explicit ownership:
+
+- `Verified`: continue to project fulfillment.
+- `Deferred`: temporary network/backend/proof problem; do not grant or confirm.
+- `Rejected`: invalid or mismatched proof; do not grant or confirm.
+
+An exception or caller cancellation is treated as deferred by the service and
+the order remains retryable. A server verifier returning `Verified` must bind
+the response to the requested product and transaction/order ID; a generic HTTP
+success is not sufficient evidence.
 
 Use `[IAPProductId]` on serialized string fields to select Catalog products
 instead of retyping IDs.

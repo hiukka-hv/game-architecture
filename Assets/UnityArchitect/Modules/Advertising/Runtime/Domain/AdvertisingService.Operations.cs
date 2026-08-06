@@ -29,22 +29,26 @@ namespace UnityArchitect.Systems.Advertising
             ThrowIfDisposed();
             cancellationToken.ThrowIfCancellationRequested();
 
+            AdvertisingAccessDecision policyDecision =
+                _accessPolicy.Evaluate(placement);
+            AdvertisingAccessDecision decision;
+            bool notReady;
+
             lock (_sync)
             {
-                if (!placement.Enabled)
-                {
-                    return OperationSkipped(
-                        placement.Id,
-                        "Advertising placement is disabled.");
-                }
+                decision = EvaluateBaseAccessLocked(
+                    placement,
+                    policyDecision);
+                notReady = placement.Enabled &&
+                           (!IsOperationalLocked() ||
+                            !_gatewaySnapshot.CanRequestAds);
+            }
 
-                if (!IsOperationalLocked() ||
-                    !_gatewaySnapshot.CanRequestAds)
-                {
-                    return OperationNotReady(
-                        placement.Id,
-                        "Advertising service is not initialized.");
-                }
+            if (!decision.Allowed)
+            {
+                return notReady
+                    ? OperationNotReady(placement.Id, decision.Reason)
+                    : OperationSkipped(placement.Id, decision.Reason);
             }
 
             AdvertisingOperationResult result =

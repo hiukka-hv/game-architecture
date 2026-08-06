@@ -26,6 +26,10 @@ namespace UnityArchitect.Systems.Advertising
             string placementId,
             CancellationToken cancellationToken = default);
 
+        Task<AdvertisingOperationResult> ShowBannerAsync(
+            string placementId,
+            CancellationToken cancellationToken = default);
+
         Task<AdvertisingOperationResult> SetBannerVisibleAsync(
             string placementId,
             bool visible,

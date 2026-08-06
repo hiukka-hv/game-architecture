@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Advertising;
@@ -19,6 +20,13 @@ namespace Game.Persistent
         [SerializeField]
         private UnityAdvertisingProviderFactoryAsset providerFactory;
 
+        [Tooltip(
+            "Required when an enabled placement uses Suppress When Ad Free. " +
+            "The project policy should resolve its entitlement state from " +
+            "Save, IAP or a trusted backend service.")]
+        [SerializeField]
+        private UnityAdvertisingAccessPolicyFactoryAsset accessPolicyFactory;
+
         protected override void ValidateConfiguration()
         {
             AdvertisingCatalog requiredCatalog =
@@ -26,13 +34,48 @@ namespace Game.Persistent
             requiredCatalog.Validate();
             Require(providerFactory, nameof(providerFactory))
                 .Validate(requiredCatalog);
+
+            if (accessPolicyFactory != null)
+            {
+                accessPolicyFactory.Validate(requiredCatalog);
+            }
+            else if (HasAdFreeSuppressedPlacement(requiredCatalog))
+            {
+                throw new InvalidOperationException(
+                    "Advertising catalog contains an enabled placement with " +
+                    "Suppress When Ad Free, but no access policy factory is " +
+                    "assigned.");
+            }
         }
 
         protected override void ConfigureServices(
             ServiceCollection services)
         {
-            new UnityAdvertisingModule(catalog, providerFactory)
-                .ConfigureServices(services);
+            var module = new UnityAdvertisingModule(
+                catalog,
+                providerFactory,
+                accessPolicyFactory: accessPolicyFactory);
+
+            module.ConfigureServices(services);
+        }
+
+        private static bool HasAdFreeSuppressedPlacement(
+            AdvertisingCatalog advertisingCatalog)
+        {
+            for (int index = 0;
+                 index < advertisingCatalog.Entries.Count;
+                 index++)
+            {
+                AdvertisingPlacementEntry entry =
+                    advertisingCatalog.Entries[index];
+
+                if (entry.Enabled && entry.SuppressWhenAdFree)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

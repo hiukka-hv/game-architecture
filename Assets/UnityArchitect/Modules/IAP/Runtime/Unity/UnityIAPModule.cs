@@ -13,17 +13,20 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
         private readonly IAPCatalog _catalog;
         private readonly UnityIAPPurchaseProcessorAsset _processor;
+        private readonly UnityIAPServerVerificationAsset _serverVerification;
 
         public IReadOnlyList<Type> Dependencies => ModuleDependencies;
 
         public UnityIAPModule(
             IAPCatalog catalog,
-            UnityIAPPurchaseProcessorAsset processor)
+            UnityIAPPurchaseProcessorAsset processor,
+            UnityIAPServerVerificationAsset serverVerification = null)
         {
             _catalog = catalog
                 ?? throw new ArgumentNullException(nameof(catalog));
             _processor = processor
                 ?? throw new ArgumentNullException(nameof(processor));
+            _serverVerification = serverVerification;
         }
 
         public void ConfigureServices(ServiceCollection services)
@@ -35,9 +38,24 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
             _catalog.Validate();
             _processor.Validate();
+            _serverVerification?.Validate();
 
             services.AddSingleton<IIAPProductCatalog>(_catalog);
-            services.AddSingleton<IIAPPurchaseProcessor>(_processor);
+
+            if (_serverVerification == null)
+            {
+                services.AddSingleton<IIAPPurchaseProcessor>(_processor);
+            }
+            else
+            {
+                services.AddSingleton<IIAPPurchaseVerifier>(
+                    _serverVerification);
+                services.AddSingleton<IIAPPurchaseProcessor>(
+                    new IAPVerifyingPurchaseProcessor(
+                        _serverVerification,
+                        _processor));
+            }
+
             services.AddSingleton<UnityIAPStore>();
             services.AddSingleton<IIAPStore>(
                 provider =>

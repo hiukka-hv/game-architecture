@@ -14,22 +14,45 @@ namespace Game.Persistent
         private IAPCatalog catalog;
 
         [Tooltip(
-            "Project-specific fulfillment. It must verify and grant the " +
-            "entitlement idempotently before returning Fulfilled.")]
+            "Project-specific entitlement fulfillment. It must be " +
+            "idempotent by transaction/order ID before returning Fulfilled.")]
         [SerializeField]
         private UnityIAPPurchaseProcessorAsset purchaseProcessor;
+
+        [Tooltip(
+            "Run the configured server verifier before entitlement " +
+            "fulfillment and store confirmation.")]
+        [SerializeField]
+        private bool useServerToServerVerification;
+
+        [Tooltip(
+            "Project backend adapter. It sends store proof to a trusted " +
+            "server; never put store credentials or backend secrets here.")]
+        [SerializeField]
+        private UnityIAPServerVerificationAsset serverVerification;
 
         protected override void ValidateConfiguration()
         {
             Require(catalog, nameof(catalog)).Validate();
             Require(purchaseProcessor, nameof(purchaseProcessor))
                 .Validate();
+
+            if (useServerToServerVerification)
+            {
+                Require(serverVerification, nameof(serverVerification))
+                    .Validate();
+            }
         }
 
         protected override void ConfigureServices(
             ServiceCollection services)
         {
-            new UnityIAPModule(catalog, purchaseProcessor)
+            new UnityIAPModule(
+                    catalog,
+                    purchaseProcessor,
+                    useServerToServerVerification
+                        ? serverVerification
+                        : null)
                 .ConfigureServices(services);
         }
     }

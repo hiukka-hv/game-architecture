@@ -45,7 +45,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                            EditorApplication.isPlayingOrWillChangePlaymode))
                 {
                     if (GUILayout.Button(
-                            "Add Product",
+                            "Create Product...",
                             GUILayout.Height(30f)))
                     {
                         PopupWindow.Show(
@@ -114,7 +114,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         {
             EditorGUILayout.Space(6f);
             EditorGUILayout.LabelField(
-                "Add IAP Product",
+                "Create IAP Product",
                 EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
                 "The app product ID is the stable ID used by gameplay code. " +
@@ -179,7 +179,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                            string.IsNullOrWhiteSpace(_productId)))
                 {
                     if (GUILayout.Button(
-                            "Add Product",
+                            "Create Product",
                             GUILayout.Height(28f)))
                     {
                         TryCreateProduct();
@@ -232,37 +232,63 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
         private void AddToCatalog(IAPProductDefinition definition)
         {
-            Undo.RecordObject(_catalog, "Add IAP Product");
+            Undo.IncrementCurrentGroup();
+            int undoGroup = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName("Create IAP Product");
 
-            SerializedObject serializedCatalog =
-                new SerializedObject(_catalog);
-            serializedCatalog.Update();
-            SerializedProperty entries =
-                serializedCatalog.FindProperty("entries");
-            int index = entries.arraySize;
-            entries.arraySize++;
-            SerializedProperty entry =
-                entries.GetArrayElementAtIndex(index);
+            try
+            {
+                Undo.RecordObject(_catalog, "Create IAP Product");
 
-            entry.FindPropertyRelative("id").stringValue = definition.Id;
-            entry.FindPropertyRelative("productType").intValue =
-                (int)definition.Type;
-            entry.FindPropertyRelative("googlePlayId").stringValue =
-                definition.GooglePlayId;
-            entry.FindPropertyRelative("appleAppStoreId").stringValue =
-                definition.AppleAppStoreId;
-            entry.FindPropertyRelative("fallbackTitle").stringValue =
-                definition.FallbackTitle;
-            entry.FindPropertyRelative("fallbackDescription").stringValue =
-                definition.FallbackDescription;
-            entry.FindPropertyRelative("fallbackPrice").doubleValue =
-                Convert.ToDouble(definition.FallbackPrice);
-            entry.FindPropertyRelative("fallbackCurrencyCode").stringValue =
-                definition.FallbackCurrencyCode;
+                SerializedObject serializedCatalog =
+                    new SerializedObject(_catalog);
+                serializedCatalog.Update();
+                SerializedProperty entries =
+                    serializedCatalog.FindProperty("entries");
+                int index = entries.arraySize;
+                entries.arraySize++;
+                SerializedProperty entry =
+                    entries.GetArrayElementAtIndex(index);
 
-            serializedCatalog.ApplyModifiedProperties();
-            EditorUtility.SetDirty(_catalog);
-            IAPCatalogEditorUtility.Invalidate();
+                entry.FindPropertyRelative("id").stringValue =
+                    definition.Id;
+                entry.FindPropertyRelative("productType").intValue =
+                    (int)definition.Type;
+                entry.FindPropertyRelative("googlePlayId").stringValue =
+                    definition.GooglePlayId;
+                entry.FindPropertyRelative("appleAppStoreId").stringValue =
+                    definition.AppleAppStoreId;
+                entry.FindPropertyRelative("fallbackTitle").stringValue =
+                    definition.FallbackTitle;
+                entry.FindPropertyRelative("fallbackDescription")
+                    .stringValue = definition.FallbackDescription;
+                entry.FindPropertyRelative("fallbackPrice").doubleValue =
+                    Convert.ToDouble(definition.FallbackPrice);
+                entry.FindPropertyRelative("fallbackCurrencyCode")
+                    .stringValue = definition.FallbackCurrencyCode;
+
+                serializedCatalog.ApplyModifiedProperties();
+                EditorUtility.SetDirty(_catalog);
+                IAPCatalogEditorUtility.Invalidate();
+                List<string> errors =
+                    IAPCatalogEditorUtility.ValidateCatalog(_catalog);
+
+                if (errors.Count > 0)
+                {
+                    throw new InvalidOperationException(
+                        "Product creation did not pass validation:\n- " +
+                        string.Join("\n- ", errors));
+                }
+
+                AssetDatabase.SaveAssets();
+                Undo.CollapseUndoOperations(undoGroup);
+            }
+            catch
+            {
+                Undo.RevertAllDownToGroup(undoGroup);
+                IAPCatalogEditorUtility.Invalidate();
+                throw;
+            }
         }
     }
 }
