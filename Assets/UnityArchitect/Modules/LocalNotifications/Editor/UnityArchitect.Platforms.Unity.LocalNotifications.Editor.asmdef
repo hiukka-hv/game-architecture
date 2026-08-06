@@ -1,0 +1,19 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.LocalNotifications.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.LocalNotifications.Editor",
+  "references": [
+    "UnityArchitect.Platforms.Unity.LocalNotifications",
+    "Unity.Notifications"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,0 +1,23 @@
+{
+  "name": "UnityArchitect.Game.Mobile",
+  "rootNamespace": "Game",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Game",
+    "UnityArchitect.Platforms.Unity.LocalNotifications",
+    "UnityArchitect.Platforms.Unity.Scene"
+  ],
+  "includePlatforms": [
+    "Android",
+    "Editor",
+    "iOS"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

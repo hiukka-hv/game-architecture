@@ -45,6 +45,8 @@ Current dependency graph:
 
 `SaveServiceInstaller + FeatureFlagsServiceInstaller -> RemoteConfigServiceInstaller`
 
+`SaveServiceInstaller -> LocalNotificationsServiceInstaller` (mobile assembly)
+
 Settings registers its schema migrations during scene lifetime initialization,
 before `LoadSettingsStep` runs. Add exactly one migration for each adjacent
 schema version; never skip versions or silently downgrade a newer save.
@@ -59,3 +61,8 @@ provider is assigned, and synchronizes only the `feature_flags.` Boolean subset
 into Feature Flags. Fetch ordering, retry, timeout, and continue behavior remain
 explicit in `RefreshRemoteConfigStep`; the installer does not start network
 work while the Persistent scene is being composed.
+
+Local Notifications also keeps initialization passive: composing Persistent
+does not request operating-system permission or schedule content. Features own
+those decisions, while the service persists only its logical-to-native ID
+registry so cancellation cannot affect notifications from other SDKs.

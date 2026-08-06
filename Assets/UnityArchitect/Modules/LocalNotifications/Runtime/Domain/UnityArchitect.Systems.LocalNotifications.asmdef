@@ -1,0 +1,17 @@
+{
+  "name": "UnityArchitect.Systems.LocalNotifications",
+  "rootNamespace": "UnityArchitect.Systems.LocalNotifications",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Save"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}
