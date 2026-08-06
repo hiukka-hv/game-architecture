@@ -3,6 +3,7 @@
   "rootNamespace": "Game",
   "references": [
     "UnityArchitect.Core",
+    "UnityArchitect.Systems.Analytics",
     "UnityArchitect.Systems.Advertising",
     "UnityArchitect.Systems.Audio",
     "UnityArchitect.Systems.Entitlements",
@@ -22,6 +23,7 @@
     "UnityArchitect.Systems.Threading",
     "UnityArchitect.Systems.Time",
     "UnityArchitect.Platforms.Unity.Bootstrap",
+    "UnityArchitect.Platforms.Unity.Analytics",
     "UnityArchitect.Platforms.Unity.Advertising",
     "UnityArchitect.Platforms.Unity.Audio",
     "UnityArchitect.Platforms.Unity.Diagnostics",

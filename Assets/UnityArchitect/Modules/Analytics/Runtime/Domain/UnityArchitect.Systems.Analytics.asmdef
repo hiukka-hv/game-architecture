@@ -1,0 +1,17 @@
+{
+  "name": "UnityArchitect.Systems.Analytics",
+  "rootNamespace": "UnityArchitect.Systems.Analytics",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Privacy"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}
