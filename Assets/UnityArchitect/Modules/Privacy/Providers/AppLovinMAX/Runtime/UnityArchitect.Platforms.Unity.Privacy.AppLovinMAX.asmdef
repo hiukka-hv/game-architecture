@@ -1,0 +1,20 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Privacy.AppLovinMAX",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Privacy.AppLovinMAX",
+  "references": [
+    "UnityArchitect.Systems.Privacy",
+    "UnityArchitect.Platforms.Unity.Privacy",
+    "UnityArchitect.Platforms.Unity.AppLovinMAX",
+    "MaxSdk.Scripts",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

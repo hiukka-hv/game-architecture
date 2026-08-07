@@ -56,6 +56,12 @@ AppLovin MAX Unity plugin `8.6.4`. Configure the application SDK key and install
 the mediated network adapters from **AppLovin > Integration Manager**; the SDK
 key intentionally does not live in the Unity Architect provider asset.
 
+MAX initialization and its process-wide CMP callback are owned by
+`UnityArchitect.Platforms.Unity.AppLovinMAX`. When the Privacy MAX provider is
+installed, initialize Privacy first; Advertising then reuses the completed SDK
+startup. Do not call `MaxSdk.InitializeSdk` or
+`MaxSdk.CmpService.ShowCmpForExistingUser` from project code.
+
 Create **Unity Architect > Advertising > Providers > MAX**, configure banner
 positions and bounded retry, then assign that factory asset to the Persistent
 advertising installer. Every enabled catalog placement must have an ad unit ID

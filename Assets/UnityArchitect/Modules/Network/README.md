@@ -5,6 +5,31 @@ The Network module provides two reusable infrastructure primitives:
 - local network-interface observation through `INetworkStatus`;
 - cancellation-aware retry execution through `IRetryExecutor`.
 
+## New project setup
+
+Reference `UnityArchitect.Systems.Network` from code that only needs retry or
+network-status contracts. Reference `UnityArchitect.Platforms.Unity.Network`
+only from Unity composition that installs the platform observer.
+
+When composing through the application module graph, register both
+`NetworkModule` and `UnityNetworkModule`. `UnityNetworkModule` declares its
+dependencies on `NetworkModule` and `UnityLifecycleModule`, so the lifecycle
+module must also be part of the application composition.
+
+A scene installer can register the same services directly:
+
+```csharp
+services
+    .AddNetworkServices()
+    .AddUnityNetworkStatus(
+        new UnityNetworkStatusOptions(System.TimeSpan.FromSeconds(1)));
+```
+
+Use the overload without options for the one-second default. There is no
+Network config asset or custom Editor because the adapter has only this single
+operational setting; keep a project-specific value in its composition root.
+`INetworkStatus.Changed` is raised by the Unity lifecycle on the main thread.
+
 ## Availability boundary
 
 `INetworkStatus.HasNetworkInterface` reflects the route reported by the

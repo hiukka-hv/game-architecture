@@ -38,8 +38,8 @@ started, service lifetime owns completion and shutdown.
 
 ## Startup composition
 
-1. Create `Unity Architect/Privacy/Consent Catalog` and add stable purpose IDs
-   such as `analytics` and `ads_personalization`.
+1. Create `Unity Architect/Privacy/Consent Catalog` and add stable purpose IDs.
+   Do not put unrelated purposes in a provider-specific Catalog.
 2. Implement a project `UnityPrivacyConsentProviderFactoryAsset`. It must
    create a fresh runtime provider and keep no session state on the asset.
 3. Add `PrivacyConsentServiceInstaller` to the Persistent scene and assign the
@@ -47,12 +47,35 @@ started, service lifetime owns completion and shutdown.
 4. Add `InitializePrivacyConsentGameFlowStep` after the provider's storage or
    account prerequisites and before Analytics or other optional collection.
 5. If a decision is required, invoke `RequestConsentAsync` while a valid visual
-   owner is active. `InitializePrivacyConsentGameFlowStep` never opens UI.
+   owner is active. A provider such as AppLovin MAX may present its initial CMP
+   as part of SDK initialization; the GameFlow step itself never requests UI.
 
-No scene or GameFlow asset is changed automatically. Configure bounded timeout
-and failure behavior at the GameFlow level so a CMP outage cannot hold Loading
-indefinitely. Keep collection disabled until the required purpose becomes
-collectable.
+No scene or GameFlow asset is changed automatically. Do not apply an attempt
+timeout that can expire while native consent UI is still owned by the provider.
+Keep a valid loading visual active and keep collection disabled until the
+required purpose becomes collectable.
+
+## AppLovin MAX provider
+
+`UnityArchitect.Platforms.Unity.Privacy.AppLovinMAX` maps only the configured
+advertising-personalization purpose. It initializes MAX through the shared
+AppLovin runtime so the initial CMP completes before Advertising or Analytics.
+It intentionally rejects Catalogs containing `analytics` because MAX's ads
+consent state is not proof of analytics consent.
+
+This adapter covers the MAX GDPR consent state. U.S. sale/sharing choices,
+age eligibility, project policy versions, and any non-advertising purposes need
+their own explicit project policy and normalized records. Do not initialize
+MAX for a user whom AppLovin policy treats as a child.
+
+Select the AppLovin MAX Privacy provider asset to configure the MAX consent
+flow directly from its Inspector. The Inspector writes to MAX's canonical
+`ProjectSettings/AppLovinInternalSettings.json`, validates HTTPS policy URLs,
+supports Undo, and provides links to the full Integration Manager and GDPR
+setup guide. A build is rejected when a MAX Privacy provider asset exists but
+the consent flow or required Privacy Policy URL is invalid. The AdMob GDPR
+Message and mediated partner list still must be published in the AdMob
+dashboard.
 
 ## Runtime rules
 

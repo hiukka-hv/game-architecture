@@ -1,0 +1,17 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.AppLovinMAX",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.AppLovinMAX",
+  "references": [
+    "MaxSdk.Scripts",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

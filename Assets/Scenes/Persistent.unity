@@ -207,6 +207,7 @@ Transform:
   - {fileID: 2045631121}
   - {fileID: 2045631131}
   - {fileID: 2045631141}
+  - {fileID: 2045631151}
   m_Father: {fileID: 1312616091}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &2045631032
@@ -772,6 +773,52 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityArchitect.Game.Mobile::Game.Persistent.LocalNotificationsServiceInstaller
   config: {fileID: 11400000, guid: 14b6f65470b64302bc6c94af7da47fe0, type: 2}
+--- !u!1 &2045631150
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2045631151}
+  - component: {fileID: 2045631152}
+  m_Layer: 0
+  m_Name: PrivacyConsentService
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &2045631151
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2045631150}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 2045631031}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2045631152
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2045631150}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5c780fbd5ed40fd9de752637232e9b5, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.PrivacyConsentServiceInstaller
+  catalog: {fileID: 11400000, guid: 23aabeef00014e99a00100000000000e, type: 2}
+  providerFactory: {fileID: 11400000, guid: 34bbbeef00014e99a00100000000000f, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

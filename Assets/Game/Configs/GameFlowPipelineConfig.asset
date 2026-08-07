@@ -39,6 +39,12 @@ MonoBehaviour:
     scope: {fileID: 0}
     steps:
     - {fileID: 11400000, guid: 0cc8ce3022a33f34a834ecc20ee54ad9, type: 2}
+  - name: Resolve Privacy Consent
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: 45ccbeef00014e99a001000000000010, type: 2}
   - name: Preload Menu and Startup Data
     executionMode: 1
     condition: {fileID: 0}

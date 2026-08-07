@@ -7,8 +7,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
     {
         private void SubscribeCallbacks()
         {
-            MaxSdkCallbacks.OnSdkInitializedEvent += HandleSdkInitialized;
-
             MaxSdkCallbacks.Interstitial.OnAdLoadedEvent +=
                 HandleInterstitialLoaded;
             MaxSdkCallbacks.Interstitial.OnAdLoadFailedEvent +=
@@ -60,8 +58,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
         private void UnsubscribeCallbacks()
         {
-            MaxSdkCallbacks.OnSdkInitializedEvent -= HandleSdkInitialized;
-
             MaxSdkCallbacks.Interstitial.OnAdLoadedEvent -=
                 HandleInterstitialLoaded;
             MaxSdkCallbacks.Interstitial.OnAdLoadFailedEvent -=

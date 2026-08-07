@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using UnityArchitect.Platforms.Unity.AppLovinMAX;
 using UnityArchitect.Systems.Advertising;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.MAX
@@ -41,21 +42,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
             if (owner != null)
             {
-                try
-                {
-                    if (MaxSdk.IsInitialized())
-                    {
-                        CompleteInitialization(MaxSdk.GetSdkConfiguration());
-                    }
-                    else
-                    {
-                        MaxSdk.InitializeSdk(CreateAdUnitIdArray());
-                    }
-                }
-                catch (Exception exception)
-                {
-                    FailInitialization(exception);
-                }
+                _ = RunSdkInitializationAsync(
+                    owner,
+                    CreateAdUnitIdArray());
             }
 
             await WaitForCallerAsync(initialization, cancellationToken)
@@ -137,20 +126,43 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             }
         }
 
-        private void HandleSdkInitialized(
-            MaxSdkBase.SdkConfiguration configuration)
+        private async Task RunSdkInitializationAsync(
+            TaskCompletionSource<bool> owner,
+            string[] adUnitIds)
         {
-            DispatchToMainThread(() => CompleteInitialization(configuration));
+            try
+            {
+                MaxSdkBase.SdkConfiguration configuration =
+                    await AppLovinMaxRuntime.InitializeAsync(
+                            adUnitIds,
+                            _lifetime.Token)
+                        .ConfigureAwait(false);
+
+                await UniTask.SwitchToMainThread();
+                CompleteInitialization(owner, configuration);
+            }
+            catch (OperationCanceledException)
+                when (_lifetime.IsCancellationRequested)
+            {
+                // Dispose completes the gateway-owned operation.
+            }
+            catch (Exception exception)
+            {
+                await UniTask.SwitchToMainThread();
+                FailInitialization(owner, exception);
+            }
         }
 
         private void CompleteInitialization(
+            TaskCompletionSource<bool> owner,
             MaxSdkBase.SdkConfiguration configuration)
         {
             TaskCompletionSource<bool> completion;
 
             lock (_sync)
             {
-                if (_disposed || _sdkInitializationCompletion == null)
+                if (_disposed ||
+                    !ReferenceEquals(_sdkInitializationCompletion, owner))
                 {
                     return;
                 }
@@ -172,13 +184,16 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             NotifyChanged();
         }
 
-        private void FailInitialization(Exception exception)
+        private void FailInitialization(
+            TaskCompletionSource<bool> owner,
+            Exception exception)
         {
             TaskCompletionSource<bool> completion;
 
             lock (_sync)
             {
-                if (_disposed || _sdkInitializationCompletion == null)
+                if (_disposed ||
+                    !ReferenceEquals(_sdkInitializationCompletion, owner))
                 {
                     return;
                 }

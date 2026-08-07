@@ -13,6 +13,7 @@ using UnityArchitect.Systems.FeatureFlags;
 using UnityArchitect.Systems.Localization;
 using UnityArchitect.Systems.Network;
 using UnityArchitect.Systems.Pooling;
+using UnityArchitect.Systems.Privacy;
 using UnityArchitect.Systems.Resource;
 using UnityArchitect.Systems.Scheduling;
 using UnityArchitect.Systems.Save;
@@ -65,6 +66,10 @@ namespace Game.Debugging
                 Probe<ILocalizationService>("Persistent", "Localization", accessor),
                 Probe<IUnityGameObjectPoolService>("Persistent", "GameObject Pool", accessor),
                 Probe<IAudioService>("Persistent", "Audio", accessor),
+                Probe<IPrivacyConsentService>(
+                    "Persistent",
+                    "Privacy Consent",
+                    accessor),
 
                 Probe<ISceneService>("Bootstrap", "Scene Service", accessor),
                 Probe<ITransitionService>("Bootstrap", "Transition", accessor)
@@ -84,7 +89,40 @@ namespace Game.Debugging
                     "Bootstrap",
                     () => GetCategoryStatus("Bootstrap"))
                 .Value("Network", GetNetworkStatus)
+                .Value("Privacy", GetPrivacyStatus)
                 .Build();
+        }
+
+        private string GetPrivacyStatus()
+        {
+            try
+            {
+                IPrivacyConsentService service =
+                    _accessor.TryGet<IPrivacyConsentService>();
+
+                if (service == null)
+                {
+                    return "UNAVAILABLE";
+                }
+
+                PrivacyConsentServiceSnapshot snapshot = service.Current;
+                int collectable = 0;
+
+                for (int index = 0; index < snapshot.Records.Count; index++)
+                {
+                    if (snapshot.Records[index].CanCollect)
+                    {
+                        collectable++;
+                    }
+                }
+
+                return $"{snapshot.State.ToString().ToUpperInvariant()} · " +
+                       $"{collectable}/{snapshot.Records.Count}";
+            }
+            catch (Exception exception)
+            {
+                return $"ERROR · {exception.GetType().Name}";
+            }
         }
 
         private string GetNetworkStatus()

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using UnityArchitect.Platforms.Unity.AppLovinMAX;
 using UnityArchitect.Systems.Advertising;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.MAX
@@ -27,7 +28,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         private TaskCompletionSource<bool> _sdkInitializationCompletion;
         private TaskCompletionSource<AdvertisingOperationResult>
             _privacyCompletion;
-        private MaxAdvertisingCmpRequest _cmpRequest;
         private MaxAdvertisingPendingShow _pendingShow;
         private bool _isInitialized;
         private bool _isDegraded;
@@ -65,7 +65,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             MaxAdvertisingPendingShow pendingShow;
             TaskCompletionSource<bool> initialization;
             TaskCompletionSource<AdvertisingOperationResult> privacy;
-            MaxAdvertisingCmpRequest cmpRequest;
 
             lock (_sync)
             {
@@ -79,8 +78,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 _canRequestAds = false;
                 privacy = _privacyCompletion;
                 _privacyCompletion = null;
-                cmpRequest = _cmpRequest;
-                _cmpRequest = null;
                 pendingShow = _pendingShow;
                 _pendingShow = null;
                 initialization = _sdkInitializationCompletion;
@@ -116,8 +113,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     string.Empty,
                     AdvertisingOperationStatus.Failed,
                     "MAX advertising gateway was disposed."));
-            cmpRequest?.Abandon();
-
             if (PlayerLoopHelper.IsMainThread)
             {
                 DestroyAdViews(adViews);

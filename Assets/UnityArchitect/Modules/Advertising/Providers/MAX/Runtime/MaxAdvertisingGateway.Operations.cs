@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using UnityArchitect.Platforms.Unity.AppLovinMAX;
 using UnityArchitect.Systems.Advertising;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.MAX
@@ -336,7 +337,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
             Task<AdvertisingOperationResult> operation;
             TaskCompletionSource<AdvertisingOperationResult> owner = null;
-            MaxAdvertisingCmpRequest cmpRequest = null;
 
             lock (_sync)
             {
@@ -366,47 +366,41 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                             TaskCreationOptions.RunContinuationsAsynchronously);
                     operation = owner.Task;
                     _privacyCompletion = owner;
-                    cmpRequest = new MaxAdvertisingCmpRequest(
-                        error => DispatchToMainThread(
-                            () => CompletePrivacyOperation(owner, error)));
-                    _cmpRequest = cmpRequest;
                 }
             }
 
             if (owner != null)
             {
-                try
-                {
-                    if (!MaxAdvertisingCmpCallbackBroker.TryBegin(cmpRequest))
-                    {
-                        throw new InvalidOperationException(
-                            "Another MAX consent form is already active.");
-                    }
-                }
-                catch (Exception exception)
-                {
-                    lock (_sync)
-                    {
-                        if (ReferenceEquals(_privacyCompletion, owner))
-                        {
-                            _privacyCompletion = null;
-                            _cmpRequest = null;
-                            _lastError = exception.Message;
-                        }
-                    }
-
-                    cmpRequest.Abandon();
-                    owner.TrySetResult(
-                        Operation(
-                            string.Empty,
-                            AdvertisingOperationStatus.Failed,
-                            exception.Message));
-                    NotifyChanged();
-                }
+                _ = RunPrivacyOperationAsync(owner);
             }
 
             return await WaitForCallerAsync(operation, cancellationToken)
                 .ConfigureAwait(false);
+        }
+
+        private async Task RunPrivacyOperationAsync(
+            TaskCompletionSource<AdvertisingOperationResult> owner)
+        {
+            try
+            {
+                MaxCmpError error =
+                    await AppLovinMaxCmpCoordinator
+                        .ShowForExistingUserAsync(_lifetime.Token)
+                        .ConfigureAwait(false);
+
+                await UniTask.SwitchToMainThread();
+                CompletePrivacyOperation(owner, error);
+            }
+            catch (OperationCanceledException)
+                when (_lifetime.IsCancellationRequested)
+            {
+                // Dispose completes the gateway-owned operation.
+            }
+            catch (Exception exception)
+            {
+                await UniTask.SwitchToMainThread();
+                FailPrivacyOperation(owner, exception);
+            }
         }
 
         private void CompletePrivacyOperation(
@@ -424,7 +418,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 }
 
                 _privacyCompletion = null;
-                _cmpRequest = null;
                 _consentStatus = ResolveConsentStatus(
                     MaxSdk.GetSdkConfiguration());
 
@@ -455,6 +448,33 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             }
 
             completion.TrySetResult(result);
+            NotifyChanged();
+        }
+
+        private void FailPrivacyOperation(
+            TaskCompletionSource<AdvertisingOperationResult> completion,
+            Exception exception)
+        {
+            string message = exception?.Message ??
+                "MAX consent form failed.";
+
+            lock (_sync)
+            {
+                if (_disposed ||
+                    !ReferenceEquals(_privacyCompletion, completion))
+                {
+                    return;
+                }
+
+                _privacyCompletion = null;
+                _lastError = message;
+            }
+
+            completion.TrySetResult(
+                Operation(
+                    string.Empty,
+                    AdvertisingOperationStatus.Failed,
+                    message));
             NotifyChanged();
         }
 
