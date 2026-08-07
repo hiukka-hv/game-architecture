@@ -105,11 +105,46 @@ A mature module should normally provide:
 - a mobile-friendly Runtime Debug surface only when recurring on-device
   inspection or adjustment is genuinely useful;
 - Architecture Dashboard integration for project-wide validation when useful;
+- a clear fresh-project adoption path with minimal hidden setup;
 - concise operational documentation.
 
 Keep each Runtime Debug provider in its own file under
 `Assets/Game/Runtime/Debugging/Pages`. Shared debug helpers belong in the parent
 `Debugging` directory. Do not recreate a single provider god file.
+
+## Module Adoption Review
+
+Every module review must explicitly evaluate how easily the module can be
+imported and used in a new project. Classify the module as zero-configuration
+infrastructure, configured system, content-authoring workflow, or
+provider/platform adapter, then review only the setup surface appropriate to
+that category.
+
+- Identify every required package, assembly reference, module dependency,
+  installer, configuration asset, scene object, Addressable entry, catalog
+  registration, provider, and platform setting.
+- Prefer a useful default path that works after the minimum explicit setup.
+  Avoid hidden hierarchy order, Inspector order, magic names, and undocumented
+  manual registration.
+- Check first-use validation and error messages from the perspective of a user
+  importing the module without knowledge of its implementation.
+- Add an Editor workflow when setup requires repeated, multi-asset, cross-system,
+  or error-prone actions such as creating an asset, assigning an address,
+  generating an identifier, and registering it in a catalog.
+- Do not add a custom Editor merely to wrap a few clear Inspector fields or a
+  one-time composition call. Record that no Editor tool is needed when the
+  default Inspector and concise setup documentation are sufficient.
+- Setup operations should be discoverable, idempotent, Undo-aware, safe to
+  rerun, and able to detect existing assets or registrations instead of
+  producing duplicates.
+- Keep provider credentials and platform-console work explicit; Editor tools
+  may validate local configuration but must not pretend external setup is
+  complete.
+- Document the shortest working setup path and any optional advanced path.
+
+The review result must state the adoption status, the Editor-tool decision and
+its reason, and any remaining manual steps before the module is ready for a new
+project.
 
 ## Editor Tool Rules
 
@@ -232,6 +267,7 @@ Before handing off:
 - cancellation cannot leave partial state or leaked ownership;
 - scene and service composition still has one clear owner;
 - Debug and Editor tools remain usable and scoped;
+- fresh-project adoption is clear and repeated setup is automated when useful;
 - new C# files have unique Unity `.meta` files;
 - affected assemblies compile;
 - documentation and learned knowledge match the implemented behavior;
