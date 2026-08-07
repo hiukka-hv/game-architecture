@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Security.Cryptography;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
@@ -63,8 +64,9 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 "Local Save Manager",
                 EditorStyles.boldLabel);
             EditorGUILayout.HelpBox(
-                "This window manages Editor persistentDataPath saves. " +
-                "Device saves remain available through the Runtime Debug Hub.",
+                "This window manages saves under this project's Editor " +
+                "persistentDataPath. Mutating actions are disabled during " +
+                "Play Mode.",
                 MessageType.Info);
 
             SaveConfig nextConfig =
@@ -238,7 +240,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 DrawMetric("Schema", entry.Schema);
                 DrawMetric("Size", FormatBytes(entry.Size));
                 DrawMetric("Modified UTC", entry.ModifiedUtc.ToString("O"));
-                DrawMetric("Integrity", entry.IsValid ? "Readable JSON" : entry.Error);
+                DrawMetric("Integrity", entry.Integrity);
 
                 using (new EditorGUILayout.HorizontalScope())
                 {
@@ -347,20 +349,44 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
 
                 SaveEnvelopeProbe envelope =
                     JsonUtility.FromJson<SaveEnvelopeProbe>(json);
-                if (envelope != null &&
-                    envelope.FormatVersion == 1 &&
-                    !string.IsNullOrWhiteSpace(envelope.Payload))
-                {
-                    byte[] payload = Convert.FromBase64String(envelope.Payload);
-                    result.Preview = StrictUtf8.GetString(payload);
-                    result.Format = "Envelope v1";
-                    result.Schema = envelope.SchemaVersion.ToString();
-                }
-                else
+
+                bool isLegacyPayload =
+                    envelope == null ||
+                    (envelope.FormatVersion == 0 &&
+                     string.IsNullOrEmpty(envelope.Payload));
+
+                if (isLegacyPayload)
                 {
                     result.Preview = json;
                     result.Format = "Legacy / unversioned";
                     result.Schema = "0";
+                    result.Integrity = "Readable (no checksum)";
+                }
+                else
+                {
+                    ValidateEnvelope(envelope);
+
+                    byte[] payload = Convert.FromBase64String(envelope.Payload);
+                    if (payload.Length == 0)
+                    {
+                        throw new InvalidDataException(
+                            "Save envelope payload is empty.");
+                    }
+
+                    if (envelope.FormatVersion == SaveEnvelopeFormat.Current)
+                    {
+                        ValidateChecksum(
+                            payload,
+                            envelope.PayloadChecksum);
+                    }
+
+                    result.Preview = StrictUtf8.GetString(payload);
+                    result.Format = $"Envelope v{envelope.FormatVersion}";
+                    result.Schema = envelope.SchemaVersion.ToString();
+                    result.Integrity =
+                        envelope.FormatVersion == SaveEnvelopeFormat.Current
+                            ? "SHA-256 verified"
+                            : "Readable (no checksum)";
                 }
 
                 result.IsValid = true;
@@ -369,10 +395,62 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             {
                 result.IsValid = false;
                 result.Error = exception.Message;
+                result.Integrity = "Failed: " + exception.Message;
                 result.Preview = "Unable to decode save file:\n" + exception;
             }
 
             return result;
+        }
+
+        private static void ValidateEnvelope(
+            SaveEnvelopeProbe envelope)
+        {
+            if (!SaveEnvelopeFormat.IsSupported(envelope.FormatVersion))
+            {
+                throw new InvalidDataException(
+                    $"Save envelope format {envelope.FormatVersion} is " +
+                    "unsupported.");
+            }
+
+            if (envelope.SchemaVersion < 0)
+            {
+                throw new InvalidDataException(
+                    "Save envelope schema version cannot be negative.");
+            }
+
+            if (string.IsNullOrWhiteSpace(envelope.Payload))
+            {
+                throw new InvalidDataException(
+                    "Save envelope payload is missing.");
+            }
+        }
+
+        private static void ValidateChecksum(
+            byte[] payload,
+            string expectedChecksum)
+        {
+            if (string.IsNullOrWhiteSpace(expectedChecksum))
+            {
+                throw new InvalidDataException(
+                    "Save envelope checksum is missing.");
+            }
+
+            string actualChecksum;
+
+            using (SHA256 sha256 = SHA256.Create())
+            {
+                actualChecksum = Convert.ToBase64String(
+                    sha256.ComputeHash(payload));
+            }
+
+            if (!string.Equals(
+                    actualChecksum,
+                    expectedChecksum,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidDataException(
+                    "Save payload checksum does not match.");
+            }
         }
 
         private void ImportSave()
@@ -613,9 +691,10 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
         [Serializable]
         private sealed class SaveEnvelopeProbe
         {
-            public int FormatVersion;
-            public int SchemaVersion;
-            public string Payload;
+            public int FormatVersion = 0;
+            public int SchemaVersion = 0;
+            public string Payload = string.Empty;
+            public string PayloadChecksum = string.Empty;
         }
 
         private sealed class SaveFileEntry
@@ -629,6 +708,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             public string Schema;
             public string Preview;
             public string Error;
+            public string Integrity;
         }
     }
 
@@ -670,4 +750,3 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
         }
     }
 }
-

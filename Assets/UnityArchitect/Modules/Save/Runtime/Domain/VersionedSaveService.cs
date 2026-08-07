@@ -7,9 +7,6 @@ namespace UnityArchitect.Systems.Save
 {
     internal sealed class VersionedSaveService : IVersionedSaveService
     {
-        private const int LegacyEnvelopeFormat = 1;
-        private const int CurrentEnvelopeFormat = 2;
-
         private readonly ISaveStorage _storage;
         private readonly ISaveSerializer _serializer;
         private readonly SaveMigrationRegistry _migrations;
@@ -47,7 +44,7 @@ namespace UnityArchitect.Systems.Save
 
             SaveEnvelope envelope = new SaveEnvelope
             {
-                FormatVersion = CurrentEnvelopeFormat,
+                FormatVersion = SaveEnvelopeFormat.Current,
                 SchemaVersion = schemaVersion,
                 Payload = Convert.ToBase64String(payload),
                 PayloadChecksum = ComputeChecksum(payload)
@@ -177,8 +174,8 @@ namespace UnityArchitect.Systems.Save
             }
 
             bool isSupportedEnvelope =
-                envelope.FormatVersion == LegacyEnvelopeFormat ||
-                envelope.FormatVersion == CurrentEnvelopeFormat;
+                SaveEnvelopeFormat.IsSupported(
+                    envelope.FormatVersion);
 
             if (!isSupportedEnvelope ||
                 envelope.SchemaVersion < 0 ||
@@ -191,7 +188,7 @@ namespace UnityArchitect.Systems.Save
             schemaVersion = envelope.SchemaVersion;
             byte[] payload = Convert.FromBase64String(envelope.Payload);
 
-            if (envelope.FormatVersion == CurrentEnvelopeFormat)
+            if (envelope.FormatVersion == SaveEnvelopeFormat.Current)
             {
                 ValidateChecksum(
                     payload,

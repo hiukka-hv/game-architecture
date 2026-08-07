@@ -4,6 +4,18 @@ using System.Threading.Tasks;
 
 namespace UnityArchitect.Systems.Save
 {
+    public static class SaveEnvelopeFormat
+    {
+        public const int Legacy = 1;
+        public const int Current = 2;
+
+        public static bool IsSupported(int formatVersion)
+        {
+            return formatVersion == Legacy ||
+                   formatVersion == Current;
+        }
+    }
+
     public enum VersionedSaveLoadStatus
     {
         Succeeded = 0,
@@ -20,8 +32,11 @@ namespace UnityArchitect.Systems.Save
         public int StoredSchemaVersion { get; }
         public int TargetSchemaVersion { get; }
         public string Error { get; }
+        public bool Success =>
+            Status == VersionedSaveLoadStatus.Succeeded;
+
         public bool WasMigrated =>
-            Status == VersionedSaveLoadStatus.Succeeded &&
+            Success &&
             StoredSchemaVersion != TargetSchemaVersion;
 
         internal VersionedSaveLoadResult(

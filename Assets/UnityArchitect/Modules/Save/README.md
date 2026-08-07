@@ -33,6 +33,10 @@ Current compatibility:
 - envelope format 2 is written for new saves and contains a SHA-256 checksum
   of the serialized payload.
 
+`VersionedSaveLoadResult.Success` reports whether the load produced a usable
+value. `WasMigrated` additionally reports a successful value upgraded from an
+older schema.
+
 The checksum detects accidental payload corruption. It is not encryption,
 authentication, cheat prevention, or protection from deliberate modification.
 
@@ -68,9 +72,11 @@ services before the Persistent scope is disposed.
 ## Tooling and performance
 
 Use the Save Manager Editor for repeated inspection, import, export, and cleanup
-of development saves. Runtime Debug does not expose raw save probes; Settings
-Debug owns the recurring settings persistence workflow and Service Health owns
-availability checks.
+of development saves while the app is not running. It identifies raw legacy,
+envelope v1, and envelope v2 files; validates v2 checksums; and rejects corrupt
+imports. Mutating operations are disabled during Play Mode. Runtime Debug does
+not expose raw save probes; Settings Debug owns the recurring settings
+persistence workflow and Service Health owns availability checks.
 
 File I/O runs away from the Unity main thread, but serialization happens before
 storage and can allocate according to payload size. Versioned JSON saves also
