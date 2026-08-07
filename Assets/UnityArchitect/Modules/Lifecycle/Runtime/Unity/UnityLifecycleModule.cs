@@ -4,6 +4,7 @@ using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Platforms.Unity.Logging;
 using UnityArchitect.Platforms.Unity.Threading;
 using UnityArchitect.Systems.Threading;
 using FrameworkLogger = UnityArchitect.Systems.Logging.ILogger;
@@ -15,6 +16,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
         private static readonly IReadOnlyList<Type> ModuleDependencies =
             new[]
             {
+                typeof(UnityLoggingModule),
                 typeof(UnityMainThreadModule)
             };
 

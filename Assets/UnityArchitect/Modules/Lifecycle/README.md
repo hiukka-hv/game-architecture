@@ -16,6 +16,9 @@ becomes `true` before the first quitting callback is delivered.
 Focus and pause events are emitted only when their value changes. Quitting is
 emitted at most once. Consumers that need the current value should read the
 property first and subscribe to the matching event for later transitions.
+`LowMemory` forwards Unity's application memory warning so caches, pools, and
+other feature-owned resources can release optional memory. It is a transient
+signal and does not represent persistent application state.
 
 ## Subscription and delivery
 
@@ -34,6 +37,8 @@ Destroying the driver disposes the shared lifecycle, and disposing the service
 disconnects the driver. Disposal is idempotent and clears every subscription.
 A callback snapshot already being delivered may finish before disposal takes
 effect; consumers must still make their own shutdown paths idempotent.
+The driver also disconnects from Unity's static low-memory event during every
+disposal path, including application host destruction.
 
 This infrastructure has no dedicated Editor tool or Runtime Debug page. The
 existing application diagnostics page reads the lifecycle state directly.

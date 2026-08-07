@@ -17,6 +17,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             Array.Empty<Action<bool>>();
         private Action<bool>[] _pauseChanged =
             Array.Empty<Action<bool>>();
+        private Action[] _lowMemory = Array.Empty<Action>();
         private Action[] _quitting = Array.Empty<Action>();
         private int _hasFocus;
         private int _isPaused;
@@ -62,6 +63,12 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
         {
             add => Add(ref _pauseChanged, value);
             remove => Remove(ref _pauseChanged, value);
+        }
+
+        public event Action LowMemory
+        {
+            add => Add(ref _lowMemory, value);
+            remove => Remove(ref _lowMemory, value);
         }
 
         public event Action Quitting
@@ -120,6 +127,13 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
                 "pause change");
         }
 
+        public void RaiseLowMemory()
+        {
+            Invoke(
+                GetSnapshot(ref _lowMemory),
+                "low-memory warning");
+        }
+
         public void RaiseQuitting()
         {
             if (!TrySetState(ref _isQuitting, true))
@@ -159,6 +173,9 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
                 Volatile.Write(
                     ref _pauseChanged,
                     Array.Empty<Action<bool>>());
+                Volatile.Write(
+                    ref _lowMemory,
+                    Array.Empty<Action>());
                 Volatile.Write(
                     ref _quitting,
                     Array.Empty<Action>());
@@ -309,10 +326,18 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             string eventName,
             Exception exception)
         {
-            _logger.Log(
-                LogLevel.Error,
-                $"A Unity lifecycle {eventName} subscriber failed.",
-                exception);
+            try
+            {
+                _logger.Log(
+                    LogLevel.Error,
+                    $"A Unity lifecycle {eventName} subscriber failed.",
+                    exception);
+            }
+            catch (Exception loggingException)
+            {
+                UnityEngine.Debug.LogException(exception);
+                UnityEngine.Debug.LogException(loggingException);
+            }
         }
 
         private void ThrowIfDisposed()

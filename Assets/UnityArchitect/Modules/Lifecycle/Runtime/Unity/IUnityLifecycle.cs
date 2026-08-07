@@ -24,6 +24,8 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
 
         event Action<bool> PauseChanged;
 
+        event Action LowMemory;
+
         event Action Quitting;
     }
 }

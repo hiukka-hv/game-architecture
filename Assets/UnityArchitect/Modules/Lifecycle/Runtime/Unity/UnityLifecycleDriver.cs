@@ -22,6 +22,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             _lifecycle = lifecycle
                 ?? throw new ArgumentNullException(nameof(lifecycle));
             _lifecycle.Disposed += OnLifecycleDisposed;
+            Application.lowMemory += OnLowMemory;
         }
 
         private void Update()
@@ -56,15 +57,32 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             _lifecycle?.RaiseQuitting();
         }
 
+        private void OnLowMemory()
+        {
+            _lifecycle?.RaiseLowMemory();
+        }
+
         private void OnDestroy()
         {
             UnityLifecycle lifecycle = _lifecycle;
-            _lifecycle = null;
+            DisconnectLifecycle();
             lifecycle?.Dispose();
         }
 
         private void OnLifecycleDisposed()
         {
+            DisconnectLifecycle();
+        }
+
+        private void DisconnectLifecycle()
+        {
+            Application.lowMemory -= OnLowMemory;
+
+            if (_lifecycle != null)
+            {
+                _lifecycle.Disposed -= OnLifecycleDisposed;
+            }
+
             _lifecycle = null;
         }
     }
