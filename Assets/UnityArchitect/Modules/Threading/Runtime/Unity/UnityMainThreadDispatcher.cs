@@ -566,17 +566,24 @@ namespace UnityArchitect.Platforms.Unity.Threading
 
                 CancellationTokenRegistration registration =
                     CancellationToken.Register(Cancel);
+                bool disposeRegistration = false;
 
                 lock (_registrationGate)
                 {
                     if (Volatile.Read(ref _claimed) != 0)
                     {
-                        registration.Dispose();
-                        return;
+                        disposeRegistration = true;
                     }
+                    else
+                    {
+                        _registration = registration;
+                        _registrationAssigned = true;
+                    }
+                }
 
-                    _registration = registration;
-                    _registrationAssigned = true;
+                if (disposeRegistration)
+                {
+                    registration.Dispose();
                 }
             }
 
