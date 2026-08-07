@@ -52,7 +52,7 @@ namespace Game.Debugging
                 .Button("Next Language", SelectNextLanguageAsync)
                 .Button("Reset Runtime Defaults", ResetDefaultsAsync, true)
                 .Header("Quality")
-                .Value("Saved Preset", () => Settings().QualityPresetId)
+                .Value("Selected Preset", () => Settings().QualityPresetId)
                 .Value("Active Preset", GetActiveQualityPreset)
                 .Value("Available Presets", GetAvailableQualityPresets)
                 .Button("Next Quality Preset", SelectNextQualityAsync)
@@ -62,7 +62,6 @@ namespace Game.Debugging
                 .Value("Last Saved UTC", GetLastSavedAt)
                 .Value("Last Error", GetLastError)
                 .Button("Save Now", SaveNowAsync)
-                .Button("Flush", FlushAsync)
                 .Build();
         }
 
@@ -224,10 +223,6 @@ namespace Game.Debugging
             return Persistence().SaveNowAsync(token);
         }
 
-        private Task FlushAsync(CancellationToken token)
-        {
-            return Persistence().FlushAsync(token);
-        }
     }
 
 }

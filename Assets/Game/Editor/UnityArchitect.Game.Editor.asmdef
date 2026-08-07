@@ -10,6 +10,7 @@
     "UnityArchitect.Game.SceneAuthoring.Editor",
     "UnityArchitect.Platforms.Unity.Bootstrap",
     "UnityArchitect.Platforms.Unity.Localization",
+    "UnityArchitect.Platforms.Unity.Quality",
     "UnityArchitect.Platforms.Unity.Save.Editor",
     "UnityArchitect.Platforms.Unity.Scene",
     "UnityArchitect.Platforms.Unity.Transition",

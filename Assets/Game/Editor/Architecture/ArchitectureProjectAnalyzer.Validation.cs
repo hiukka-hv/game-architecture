@@ -190,15 +190,22 @@ namespace Game.Editor
             UnityArchitect.Platforms.Unity.Localization.LocalizationConfig
                 localization =
                     SettingsEditorUtility.FindLocalization();
+            UnityArchitect.Platforms.Unity.Quality.QualityConfig quality =
+                SettingsEditorUtility.FindQuality();
 
             try
             {
-                SettingsEditorUtility.Validate(defaults, localization);
+                SettingsEditorUtility.Validate(
+                    defaults,
+                    localization,
+                    quality);
                 results.Add(
                     new ArchitectureValidationResult(
                         true,
                         "Settings Composition",
-                        $"Defaults locale '{defaults.LanguageCode}' is registered.",
+                        $"Defaults locale '{defaults.LanguageCode}' and " +
+                        $"quality preset '{defaults.QualityPresetId}' are " +
+                        "registered.",
                         AssetDatabase.GetAssetPath(defaults)));
             }
             catch (Exception exception)
@@ -362,7 +369,7 @@ namespace Game.Editor
         [Serializable]
         private sealed class AssemblyDefinitionProbe
         {
-            public string name;
+            public string name = string.Empty;
         }
     }
 }

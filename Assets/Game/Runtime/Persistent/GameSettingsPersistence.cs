@@ -25,7 +25,8 @@ namespace Game.Persistent
         private readonly GameSettings _settings;
         private readonly IVersionedSaveService _saveService;
 
-        private CancellationTokenSource _debounceSource;
+        private bool _debounceRequested;
+        private bool _debounceWorkerRunning;
         private GameSettingsPersistenceState _state;
         private VersionedSaveLoadStatus? _lastLoadStatus;
         private DateTimeOffset? _lastSavedAtUtc;
@@ -128,6 +129,10 @@ namespace Game.Persistent
                                 key,
                                 GameSettingsSaveSchema.CurrentVersion,
                                 operationSource.Token);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        throw;
                     }
                     catch (Exception exception)
                     {
@@ -377,40 +382,70 @@ namespace Game.Persistent
 
         private void ScheduleSave()
         {
-            CancellationTokenSource debounceSource;
+            bool startWorker = false;
 
             lock (_stateGate)
             {
-                CancelDebounceLocked();
-                _debounceSource =
-                    CancellationTokenSource.CreateLinkedTokenSource(
-                        _shutdownSource.Token);
-                debounceSource = _debounceSource;
+                _debounceRequested = true;
+
+                if (!_debounceWorkerRunning)
+                {
+                    _debounceWorkerRunning = true;
+                    startWorker = true;
+                }
             }
 
-            SaveAfterDelayAsync(debounceSource).Forget();
+            if (startWorker)
+            {
+                SaveAfterDelayAsync().Forget();
+            }
         }
 
-        private async UniTaskVoid SaveAfterDelayAsync(
-            CancellationTokenSource debounceSource)
+        private async UniTaskVoid SaveAfterDelayAsync()
         {
             try
             {
-                await UniTask.Delay(
-                    SaveDebounce,
-                    DelayType.UnscaledDeltaTime,
-                    PlayerLoopTiming.Update,
-                    debounceSource.Token);
-
-                lock (_stateGate)
+                while (true)
                 {
-                    if (ReferenceEquals(_debounceSource, debounceSource))
+                    int revision;
+
+                    lock (_stateGate)
                     {
-                        _debounceSource = null;
+                        if (!_debounceRequested)
+                        {
+                            return;
+                        }
+
+                        _debounceRequested = false;
+                        revision = _revision;
+                    }
+
+                    await UniTask.Delay(
+                        SaveDebounce,
+                        DelayType.UnscaledDeltaTime,
+                        PlayerLoopTiming.Update,
+                        _shutdownSource.Token);
+
+                    lock (_stateGate)
+                    {
+                        if (_debounceRequested ||
+                            _revision != revision)
+                        {
+                            _debounceRequested = true;
+                            continue;
+                        }
+                    }
+
+                    await FlushScheduledAsync(_shutdownSource.Token);
+
+                    lock (_stateGate)
+                    {
+                        if (!_debounceRequested)
+                        {
+                            return;
+                        }
                     }
                 }
-
-                await FlushAsync(debounceSource.Token);
             }
             catch (OperationCanceledException)
             {
@@ -421,15 +456,40 @@ namespace Game.Persistent
             }
             finally
             {
+                bool restartWorker;
+
                 lock (_stateGate)
                 {
-                    if (ReferenceEquals(_debounceSource, debounceSource))
+                    _debounceWorkerRunning = false;
+                    restartWorker =
+                        _debounceRequested &&
+                        !_disposed;
+
+                    if (restartWorker)
                     {
-                        _debounceSource = null;
+                        _debounceWorkerRunning = true;
                     }
                 }
 
-                debounceSource.Dispose();
+                if (restartWorker)
+                {
+                    SaveAfterDelayAsync().Forget();
+                }
+            }
+        }
+
+        private async Task FlushScheduledAsync(
+            CancellationToken cancellationToken)
+        {
+            await _operationGate.WaitAsync(cancellationToken);
+
+            try
+            {
+                await FlushCoreAsync(cancellationToken);
+            }
+            finally
+            {
+                _operationGate.Release();
             }
         }
 
@@ -479,7 +539,7 @@ namespace Game.Persistent
 
         private void CancelDebounceLocked()
         {
-            _debounceSource?.Cancel();
+            _debounceRequested = false;
         }
 
         private static string RequireKey(string key)
@@ -508,8 +568,10 @@ namespace Game.Persistent
             _settings.Changed -= OnSettingsChanged;
             CancelDebounce();
             _shutdownSource.Cancel();
-            _shutdownSource.Dispose();
-            _operationGate.Dispose();
+
+            // Pending operations may still execute finally blocks and release
+            // the gate. Let scope teardown and GC reclaim these coordination
+            // primitives instead of disposing them underneath in-flight work.
         }
     }
 }
