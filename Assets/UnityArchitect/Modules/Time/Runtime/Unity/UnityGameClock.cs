@@ -16,12 +16,14 @@ namespace UnityArchitect.Platforms.Unity.Timing
         private float _resumeScale;
         private float _lastAppliedScale;
         private float _observedScale;
+        private bool _preserveExistingExternalPause;
         private bool _disposed;
 
         public float DeltaTime => UnityEngine.Time.deltaTime;
         public float UnscaledDeltaTime => UnityEngine.Time.unscaledDeltaTime;
         public float FixedDeltaTime => UnityEngine.Time.fixedDeltaTime;
         public float TimeScale => UnityEngine.Time.timeScale;
+        public float DesiredTimeScale => _resumeScale;
         public bool IsPaused => UnityEngine.Time.timeScale <= 0f;
 
         public event Action<float> TimeScaleChanged;
@@ -81,6 +83,10 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 {
                     _resumeScale = current;
                 }
+                else
+                {
+                    _preserveExistingExternalPause = true;
+                }
 
                 ApplyTimeScale(0f);
             }
@@ -133,6 +139,12 @@ namespace UnityArchitect.Platforms.Unity.Timing
 
             if (_pauseHandles.Count == 0)
             {
+                if (_preserveExistingExternalPause)
+                {
+                    _preserveExistingExternalPause = false;
+                    return;
+                }
+
                 ApplyTimeScale(_resumeScale);
             }
         }
@@ -151,6 +163,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 if (current > 0f)
                 {
                     _resumeScale = current;
+                    _preserveExistingExternalPause = false;
                 }
 
                 ApplyTimeScale(0f);

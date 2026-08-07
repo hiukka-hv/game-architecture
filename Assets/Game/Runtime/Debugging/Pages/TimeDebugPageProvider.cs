@@ -22,7 +22,7 @@ namespace Game.Debugging
         public TimeDebugPageProvider(IServiceProvider services)
         {
             _services = new DebugServiceAccessor(services);
-            _entryScale = GetGameClock().TimeScale;
+            _entryScale = GetGameClock().DesiredTimeScale;
         }
 
         public DebugPage CreatePage()
@@ -39,6 +39,12 @@ namespace Game.Debugging
                 .Header("Unity Game Time")
                 .Value("Paused", () => GetGameClock().IsPaused.ToString())
                 .Value(
+                    "Actual Scale",
+                    () => GetGameClock().TimeScale.ToString("0.###"))
+                .Value(
+                    "Resume Scale",
+                    () => GetGameClock().DesiredTimeScale.ToString("0.###"))
+                .Value(
                     "Delta",
                     () => GetGameClock().DeltaTime.ToString("0.000000"))
                 .Value(
@@ -49,10 +55,10 @@ namespace Game.Debugging
                     () => GetGameClock().FixedDeltaTime.ToString("0.000000"))
                 .Value("Last Action", () => _lastAction)
                 .Slider(
-                    "Time Scale",
-                    0f,
+                    "Resume Scale",
+                    0.05f,
                     2f,
-                    () => GetGameClock().TimeScale,
+                    () => GetGameClock().DesiredTimeScale,
                     SetScale)
                 .Button("Pause", PauseAsync)
                 .Button("Resume", ResumeAsync)
@@ -61,7 +67,7 @@ namespace Game.Debugging
                 .Button("Set 2x", token => SetScaleAsync(2f, token))
                 .Button(
                     $"Restore Entry Scale ({_entryScale:0.###}x)",
-                    token => SetScaleAsync(_entryScale, token),
+                    RestoreEntryScaleAsync,
                     true)
                 .Build();
         }
@@ -83,7 +89,12 @@ namespace Game.Debugging
         {
             token.ThrowIfCancellationRequested();
             ReleasePause();
-            _lastAction = $"Resumed at {GetGameClock().TimeScale:0.###}x";
+
+            IGameClock clock = GetGameClock();
+            _lastAction = clock.IsPaused
+                ? $"Debug pause released; waiting at " +
+                  $"{clock.DesiredTimeScale:0.###}x"
+                : $"Resumed at {clock.TimeScale:0.###}x";
             return Task.CompletedTask;
         }
 
@@ -99,21 +110,23 @@ namespace Game.Debugging
         private void SetScale(float value)
         {
             IGameClock clock = GetGameClock();
-
-            if (value <= 0f)
-            {
-                if (_pauseHandle == null || !_pauseHandle.IsActive)
-                {
-                    _pauseHandle = clock.AcquirePause();
-                }
-
-                _lastAction = "Paused";
-                return;
-            }
-
             clock.SetTimeScale(value);
+            _lastAction = clock.IsPaused
+                ? $"Resume scale set to {value:0.###}x"
+                : $"Scale set to {value:0.###}x";
+        }
+
+        private Task RestoreEntryScaleAsync(CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+
+            IGameClock clock = GetGameClock();
+            clock.SetTimeScale(_entryScale);
             ReleasePause();
-            _lastAction = $"Scale set to {value:0.###}x";
+            _lastAction = clock.IsPaused
+                ? $"Entry scale restored; waiting at {_entryScale:0.###}x"
+                : $"Entry scale restored to {_entryScale:0.###}x";
+            return Task.CompletedTask;
         }
 
         public void Dispose()

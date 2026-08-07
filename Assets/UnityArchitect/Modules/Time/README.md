@@ -18,9 +18,10 @@ the same way. Persisted UTC values and backend timestamps own offline progress.
 
 ## Unity game clock
 
-`IGameClock` exposes Unity frame deltas and the current global time scale.
-Mutating operations must run on the Unity main thread. The clock observes direct
-changes made by plugins or legacy code on the next Unity update and publishes
+`IGameClock` exposes Unity frame deltas, the current global time scale, and the
+positive `DesiredTimeScale` that will be active after owned pauses end. Mutating
+operations must run on the Unity main thread. The clock observes direct changes
+made by plugins or legacy code on the next Unity update and publishes
 `TimeScaleChanged` without allocating during unchanged frames.
 
 `SetTimeScale` accepts a finite value greater than zero. It changes game speed
@@ -38,5 +39,11 @@ applied after the final pause handle is released. If external code attempts to
 set a non-zero scale while an owned pause is active, the clock records that
 value for resume and reapplies the pause on the next Unity update.
 
-The Runtime Debug Time page owns its own pause handle. Its existing Pause,
-Resume, slider, and preset controls do not bypass feature-owned pause handles.
+If the first pause handle is acquired while external code already owns a zero
+time scale, releasing the final handle preserves that external pause. A later
+positive external scale change remains the signal that the external owner has
+resumed game time.
+
+The Runtime Debug Time page owns its own pause handle. Pause and Resume only
+change that handle. The positive slider and presets update `DesiredTimeScale`
+without releasing feature-owned pause handles.

@@ -39,6 +39,12 @@ namespace UnityArchitect.Systems.Time
 
         float TimeScale { get; }
 
+        /// <summary>
+        /// Gets the positive time scale that will be active after every owned
+        /// pause has been released.
+        /// </summary>
+        float DesiredTimeScale { get; }
+
         bool IsPaused { get; }
 
         event Action<float> TimeScaleChanged;
