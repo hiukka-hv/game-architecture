@@ -1,6 +1,7 @@
 using System;
 using UnityArchitect.Systems.Logging;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace UnityArchitect.Platforms.Unity.Logging
 {
@@ -9,51 +10,267 @@ namespace UnityArchitect.Platforms.Unity.Logging
         menuName = "Unity Architect/Logging/Log Config")]
     public sealed class LogConfig : ScriptableObject
     {
-        [SerializeField]
-        private bool enableAllLogs = true;
+        [Serializable]
+        private sealed class LogLevelEntry
+        {
+            [SerializeField]
+            private LogLevel level;
 
-        [Header("Levels")]
+            [SerializeField]
+            private bool enabled;
+
+            [SerializeField]
+            private string tag;
+
+            [SerializeField]
+            private Color editorColor = Color.white;
+
+            public LogLevel Level => level;
+
+            public bool Enabled => enabled;
+
+            public string Tag => tag;
+
+            public Color EditorColor => editorColor;
+
+            public LogLevelEntry(
+                LogLevel level,
+                bool enabled)
+            {
+                this.level = level;
+                this.enabled = enabled;
+                tag = CreateDefaultLevelTag(level);
+                editorColor = Color.white;
+            }
+        }
+
+        [FormerlySerializedAs("enableAllLogs")]
         [SerializeField]
-        private bool enableTrace = true;
+        private bool loggingEnabled = true;
+
+        [Header("Output Format")]
+        [SerializeField]
+        private string sourceTag = "UA";
 
         [SerializeField]
-        private bool enableDebug = true;
+        private bool enableEditorColors = true;
 
         [SerializeField]
-        private bool enableInformation = true;
+        private LogLevelEntry[] levels =
+            Array.Empty<LogLevelEntry>();
 
-        [SerializeField]
-        private bool enableWarning = true;
+        public bool LoggingEnabled => loggingEnabled;
 
-        [SerializeField]
-        private bool enableError = true;
+        // Kept for source compatibility with projects that used the old name.
+        public bool EnableAllLogs => loggingEnabled;
 
-        [SerializeField]
-        private bool enableCritical = true;
+        public string SourceTag =>
+            SanitizeTag(sourceTag);
 
-        public bool EnableAllLogs => enableAllLogs;
+        public bool EnableEditorColors => enableEditorColors;
 
         public bool IsEnabled(LogLevel level)
         {
-            switch (level)
+            EnsureDefined(level);
+
+            LogLevelEntry entry =
+                FindEntry(level);
+
+            return loggingEnabled &&
+                   entry != null &&
+                   entry.Enabled;
+        }
+
+        public bool HasEnabledLevelBelow(
+            LogLevel minimumLevel)
+        {
+            EnsureDefined(minimumLevel);
+
+            if (!loggingEnabled || levels == null)
             {
-                case LogLevel.Trace:
-                    return enableAllLogs && enableTrace;
-                case LogLevel.Debug:
-                    return enableAllLogs && enableDebug;
-                case LogLevel.Information:
-                    return enableAllLogs && enableInformation;
-                case LogLevel.Warning:
-                    return enableAllLogs && enableWarning;
-                case LogLevel.Error:
-                    return enableAllLogs && enableError;
-                case LogLevel.Critical:
-                    return enableAllLogs && enableCritical;
-                default:
-                    throw new ArgumentOutOfRangeException(
-                        nameof(level),
-                        level,
-                        "Unsupported log level.");
+                return false;
+            }
+
+            int minimumValue = (int)minimumLevel;
+            for (int index = 0;
+                 index < levels.Length;
+                 index++)
+            {
+                LogLevelEntry entry = levels[index];
+                if (entry != null &&
+                    entry.Enabled &&
+                    (int)entry.Level < minimumValue)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public string GetLevelTag(LogLevel level)
+        {
+            EnsureDefined(level);
+
+            LogLevelEntry entry =
+                FindEntry(level);
+            string tag =
+                SanitizeTag(entry?.Tag);
+
+            return string.IsNullOrEmpty(tag)
+                ? CreateDefaultLevelTag(level)
+                : tag;
+        }
+
+        public Color GetEditorColor(LogLevel level)
+        {
+            EnsureDefined(level);
+
+            return FindEntry(level)?.EditorColor
+                   ?? Color.white;
+        }
+
+        public string GetPlainPrefix(LogLevel level)
+        {
+            string levelTag =
+                GetLevelTag(level);
+            string normalizedSourceTag =
+                SourceTag;
+
+            if (string.IsNullOrEmpty(normalizedSourceTag))
+            {
+                return string.Concat(
+                    "[",
+                    levelTag,
+                    "]");
+            }
+
+            return string.Concat(
+                "[",
+                normalizedSourceTag,
+                "][",
+                levelTag,
+                "]");
+        }
+
+        internal static string CreateDefaultPlainPrefix(
+            LogLevel level)
+        {
+            EnsureDefined(level);
+
+            return string.Concat(
+                "[UA][",
+                CreateDefaultLevelTag(level),
+                "]");
+        }
+
+        private void Reset()
+        {
+            SynchronizeLevels();
+        }
+
+        private void OnValidate()
+        {
+            SynchronizeLevels();
+        }
+
+        private void SynchronizeLevels()
+        {
+            Array definedLevels =
+                Enum.GetValues(typeof(LogLevel));
+            bool isInitialConfiguration =
+                levels == null || levels.Length == 0;
+            LogLevelEntry[] synchronized =
+                new LogLevelEntry[definedLevels.Length];
+            bool changed =
+                levels == null ||
+                levels.Length != synchronized.Length;
+
+            for (int index = 0;
+                 index < definedLevels.Length;
+                 index++)
+            {
+                LogLevel level =
+                    (LogLevel)definedLevels.GetValue(index);
+                LogLevelEntry entry =
+                    FindEntry(level);
+
+                if (entry == null)
+                {
+                    entry =
+                        new LogLevelEntry(
+                            level,
+                            isInitialConfiguration);
+                    changed = true;
+                }
+
+                synchronized[index] = entry;
+
+                if (!changed &&
+                    !ReferenceEquals(levels[index], entry))
+                {
+                    changed = true;
+                }
+            }
+
+            if (changed)
+            {
+                levels = synchronized;
+            }
+        }
+
+        private LogLevelEntry FindEntry(LogLevel level)
+        {
+            if (levels == null)
+            {
+                return null;
+            }
+
+            for (int index = 0;
+                 index < levels.Length;
+                 index++)
+            {
+                LogLevelEntry entry = levels[index];
+                if (entry != null && entry.Level == level)
+                {
+                    return entry;
+                }
+            }
+
+            return null;
+        }
+
+        private static string CreateDefaultLevelTag(
+            LogLevel level)
+        {
+            EnsureDefined(level);
+            return level
+                .ToString()
+                .ToUpperInvariant();
+        }
+
+        private static string SanitizeTag(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                return string.Empty;
+            }
+
+            return value
+                .Trim()
+                .Replace("[", string.Empty)
+                .Replace("]", string.Empty)
+                .Trim();
+        }
+
+        private static void EnsureDefined(LogLevel level)
+        {
+            if (!Enum.IsDefined(typeof(LogLevel), level))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(level),
+                    level,
+                    "Unsupported log level.");
             }
         }
     }

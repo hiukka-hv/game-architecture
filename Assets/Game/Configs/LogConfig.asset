@@ -12,10 +12,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b619cd6ca7f7425c9a43a8300149b906, type: 3}
   m_Name: LogConfig
   m_EditorClassIdentifier: UnityArchitect.Platforms.Unity::UnityArchitect.Platforms.Unity.Logging.LogConfig
-  enableAllLogs: 1
-  enableTrace: 1
-  enableDebug: 1
-  enableInformation: 1
-  enableWarning: 1
-  enableError: 1
-  enableCritical: 1
+  loggingEnabled: 1
+  sourceTag: UA
+  enableEditorColors: 1
+  levels:
+  - level: 0
+    enabled: 1
+    tag: TRACE
+    editorColor: {r: 0.5411765, g: 0.5411765, b: 0.5411765, a: 1}
+  - level: 1
+    enabled: 1
+    tag: DEBUG
+    editorColor: {r: 0.33333334, g: 0.7176471, b: 1, a: 1}
+  - level: 2
+    enabled: 1
+    tag: INFO
+    editorColor: {r: 0.8509804, g: 0.9098039, b: 1, a: 1}
+  - level: 3
+    enabled: 1
+    tag: WARNING
+    editorColor: {r: 1, g: 0.78431374, b: 0.34117648, a: 1}
+  - level: 4
+    enabled: 1
+    tag: ERROR
+    editorColor: {r: 1, g: 0.41960785, b: 0.41960785, a: 1}
+  - level: 5
+    enabled: 1
+    tag: CRITICAL
+    editorColor: {r: 1, g: 0.23921569, b: 0.5529412, a: 1}

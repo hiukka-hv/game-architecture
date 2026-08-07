@@ -1,7 +1,8 @@
-using UnityEditor;
-using UnityEngine;
+using System;
 using UnityArchitect.Platforms.Unity.Logging;
 using UnityArchitect.Systems.Logging;
+using UnityEditor;
+using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Logging.Editor
 {
@@ -9,96 +10,329 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
     internal sealed class LogConfigEditor :
         UnityEditor.Editor
     {
-        private static readonly string[] LevelProperties =
+        private enum LogPreset
         {
-            "enableTrace",
-            "enableDebug",
-            "enableInformation",
-            "enableWarning",
-            "enableError",
-            "enableCritical"
-        };
+            Development,
+            Release,
+            ErrorsOnly,
+            Disabled
+        }
+
+        private bool _showLevels = true;
+        private bool _showPreview;
+        private GUIStyle _previewStyle;
+
+        private void OnEnable()
+        {
+            _previewStyle =
+                new GUIStyle(EditorStyles.label)
+                {
+                    richText = true
+                };
+        }
 
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
 
             SerializedProperty master =
-                serializedObject.FindProperty("enableAllLogs");
-            EditorGUILayout.PropertyField(
-                master,
-                new GUIContent("Enable All Logs"));
+                serializedObject.FindProperty("loggingEnabled");
+            SerializedProperty sourceTag =
+                serializedObject.FindProperty("sourceTag");
+            SerializedProperty enableColors =
+                serializedObject.FindProperty("enableEditorColors");
+            SerializedProperty levels =
+                serializedObject.FindProperty("levels");
 
-            using (new EditorGUI.DisabledScope(!master.boolValue))
+            if (EditorApplication.isPlaying)
             {
-                EditorGUILayout.Space(5f);
-                EditorGUILayout.LabelField(
-                    "Levels",
-                    EditorStyles.boldLabel);
-
-                for (int index = 0;
-                     index < LevelProperties.Length;
-                     index++)
-                {
-                    EditorGUILayout.PropertyField(
-                        serializedObject.FindProperty(
-                            LevelProperties[index]));
-                }
+                EditorGUILayout.HelpBox(
+                    "Logging configuration is read-only during Play Mode.",
+                    MessageType.Info);
             }
 
-            EditorGUILayout.Space(8f);
-            using (new EditorGUILayout.HorizontalScope())
+            using (new EditorGUI.DisabledScope(
+                       EditorApplication.isPlaying))
             {
-                if (GUILayout.Button("Enable Every Level"))
+                EditorGUILayout.PropertyField(
+                    master,
+                    new GUIContent("Logging Enabled"));
+
+                EditorGUILayout.Space(5f);
+                EditorGUILayout.LabelField(
+                    "Output Format",
+                    EditorStyles.boldLabel);
+                EditorGUILayout.PropertyField(
+                    sourceTag,
+                    new GUIContent("Source Tag"));
+                EditorGUILayout.PropertyField(
+                    enableColors,
+                    new GUIContent("Color Prefixes In Editor"));
+
+                using (new EditorGUI.DisabledScope(
+                           !master.boolValue))
                 {
-                    SetAllLevels(true);
+                    DrawLevelEntries(
+                        levels,
+                        enableColors.boolValue);
                 }
 
-                if (GUILayout.Button("Disable Every Level"))
-                {
-                    SetAllLevels(false);
-                }
+                DrawPresets(
+                    master,
+                    levels);
             }
 
             serializedObject.ApplyModifiedProperties();
 
             LogConfig config = (LogConfig)target;
-            int enabled = 0;
-            foreach (LogLevel level in
-                     System.Enum.GetValues(typeof(LogLevel)))
+            DrawStatus(
+                config,
+                levels);
+            DrawPreview(config);
+        }
+
+        private void DrawLevelEntries(
+            SerializedProperty levels,
+            bool showColors)
+        {
+            EditorGUILayout.Space(5f);
+            _showLevels =
+                EditorGUILayout.Foldout(
+                    _showLevels,
+                    "Levels",
+                    true);
+
+            if (!_showLevels)
             {
-                if (config.IsEnabled(level))
+                return;
+            }
+
+            for (int index = 0;
+                 index < levels.arraySize;
+                 index++)
+            {
+                SerializedProperty entry =
+                    levels.GetArrayElementAtIndex(index);
+                SerializedProperty level =
+                    entry.FindPropertyRelative("level");
+                SerializedProperty enabled =
+                    entry.FindPropertyRelative("enabled");
+                SerializedProperty tag =
+                    entry.FindPropertyRelative("tag");
+                SerializedProperty color =
+                    entry.FindPropertyRelative("editorColor");
+
+                string levelName =
+                    Enum.GetName(
+                        typeof(LogLevel),
+                        level.intValue)
+                    ?? $"Unknown ({level.intValue})";
+
+                using (new EditorGUILayout.VerticalScope(
+                           EditorStyles.helpBox))
                 {
-                    enabled++;
+                    EditorGUILayout.LabelField(
+                        levelName,
+                        EditorStyles.boldLabel);
+                    EditorGUILayout.PropertyField(
+                        enabled,
+                        new GUIContent("Enabled"));
+                    EditorGUILayout.PropertyField(
+                        tag,
+                        new GUIContent("Tag"));
+
+                    if (showColors)
+                    {
+                        EditorGUILayout.PropertyField(
+                            color,
+                            new GUIContent("Editor Color"));
+                    }
+                }
+            }
+        }
+
+        private void DrawPresets(
+            SerializedProperty master,
+            SerializedProperty levels)
+        {
+            EditorGUILayout.Space(8f);
+            EditorGUILayout.LabelField(
+                "Presets",
+                EditorStyles.boldLabel);
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("Development"))
+                {
+                    ApplyPreset(
+                        LogPreset.Development,
+                        master,
+                        levels);
+                }
+
+                if (GUILayout.Button("Release"))
+                {
+                    ApplyPreset(
+                        LogPreset.Release,
+                        master,
+                        levels);
                 }
             }
 
-            EditorGUILayout.HelpBox(
-                config.EnableAllLogs
-                    ? $"{enabled} / {LevelProperties.Length} levels enabled."
-                    : "Logging is disabled by the master switch.",
-                MessageType.Info);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (GUILayout.Button("Errors Only"))
+                {
+                    ApplyPreset(
+                        LogPreset.ErrorsOnly,
+                        master,
+                        levels);
+                }
+
+                if (GUILayout.Button("Disabled"))
+                {
+                    ApplyPreset(
+                        LogPreset.Disabled,
+                        master,
+                        levels);
+                }
+            }
         }
 
-        private void SetAllLevels(bool enabled)
+        private void ApplyPreset(
+            LogPreset preset,
+            SerializedProperty master,
+            SerializedProperty levels)
         {
             Undo.RecordObject(
                 target,
-                enabled
-                    ? "Enable All Log Levels"
-                    : "Disable All Log Levels");
+                $"Apply {preset} Logging Preset");
+
+            master.boolValue =
+                preset != LogPreset.Disabled;
 
             for (int index = 0;
-                 index < LevelProperties.Length;
+                 index < levels.arraySize;
                  index++)
             {
-                serializedObject.FindProperty(
-                    LevelProperties[index]).boolValue =
-                    enabled;
+                SerializedProperty entry =
+                    levels.GetArrayElementAtIndex(index);
+                LogLevel level =
+                    (LogLevel)entry
+                        .FindPropertyRelative("level")
+                        .intValue;
+                entry.FindPropertyRelative("enabled").boolValue =
+                    IsEnabledByPreset(
+                        preset,
+                        level);
             }
 
             serializedObject.ApplyModifiedProperties();
             EditorUtility.SetDirty(target);
+        }
+
+        private static bool IsEnabledByPreset(
+            LogPreset preset,
+            LogLevel level)
+        {
+            if (preset == LogPreset.Development)
+            {
+                return true;
+            }
+
+            if (preset == LogPreset.Release)
+            {
+                return (int)level >=
+                       (int)LogLevel.Information;
+            }
+
+            if (preset == LogPreset.ErrorsOnly)
+            {
+                return (int)level >=
+                       (int)LogLevel.Error;
+            }
+
+            return false;
+        }
+
+        private static void DrawStatus(
+            LogConfig config,
+            SerializedProperty levels)
+        {
+            int enabled = 0;
+            if (config.LoggingEnabled)
+            {
+                for (int index = 0;
+                     index < levels.arraySize;
+                     index++)
+                {
+                    if (levels
+                        .GetArrayElementAtIndex(index)
+                        .FindPropertyRelative("enabled")
+                        .boolValue)
+                    {
+                        enabled++;
+                    }
+                }
+            }
+
+            EditorGUILayout.HelpBox(
+                config.LoggingEnabled
+                    ? $"{enabled} / {levels.arraySize} levels enabled."
+                    : "Logging is disabled by the master switch.",
+                MessageType.Info);
+
+            if (config.HasEnabledLevelBelow(
+                    LogLevel.Information))
+            {
+                EditorGUILayout.HelpBox(
+                    "Verbose logging below Information is enabled. Use the " +
+                    "Release preset before a non-development build unless " +
+                    "this output is required.",
+                    MessageType.Warning);
+            }
+        }
+
+        private void DrawPreview(LogConfig config)
+        {
+            EditorGUILayout.Space(5f);
+            _showPreview =
+                EditorGUILayout.Foldout(
+                    _showPreview,
+                    "Output Preview",
+                    true);
+
+            if (!_showPreview)
+            {
+                return;
+            }
+
+            Array values =
+                Enum.GetValues(typeof(LogLevel));
+            for (int index = 0;
+                 index < values.Length;
+                 index++)
+            {
+                LogLevel level =
+                    (LogLevel)values.GetValue(index);
+                string prefix =
+                    config.GetPlainPrefix(level);
+
+                if (config.EnableEditorColors)
+                {
+                    prefix = string.Concat(
+                        "<color=#",
+                        ColorUtility.ToHtmlStringRGB(
+                            config.GetEditorColor(level)),
+                        ">",
+                        prefix,
+                        "</color>");
+                }
+
+                EditorGUILayout.LabelField(
+                    $"{prefix} Example message",
+                    _previewStyle);
+            }
         }
     }
 }
