@@ -22,6 +22,33 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             int maximumRetained = 32,
             CancellationToken cancellationToken = default);
 
+        /// <summary>
+        /// Rents an owned instance without activating it so callers can
+        /// configure state before OnEnable and rendering.
+        /// </summary>
+        Task<GameObject> RentInactiveAsync(
+            string key,
+            Transform parent = null,
+            int maximumRetained = 32,
+            CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Attempts a synchronous main-thread rent from already inactive
+        /// capacity. This method never creates an instance or waits.
+        /// </summary>
+        bool TryRent(
+            string key,
+            out GameObject instance,
+            Transform parent = null,
+            int maximumRetained = 32,
+            bool activateOnRent = true);
+
+        /// <summary>
+        /// Attempts a synchronous main-thread return. A false result leaves
+        /// ownership with the caller so the operation can be retried.
+        /// </summary>
+        bool TryReturn(GameObject instance);
+
         Task ReturnAsync(
             GameObject instance,
             CancellationToken cancellationToken = default);

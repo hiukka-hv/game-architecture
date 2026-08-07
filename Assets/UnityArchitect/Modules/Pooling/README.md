@@ -13,6 +13,11 @@ The Pooling module contains two independent layers:
 an instance through `RentAsync()` and must return the same instance through
 `ReturnAsync()`. Callers must not destroy or release rented instances directly.
 
+Use `RentInactiveAsync()` when transform, data, or presentation state must be
+configured before `OnEnable` and rendering. The returned object is already
+owned by the caller but remains inactive until the caller explicitly activates
+it.
+
 Internally each pooled object retains its `IUnityResourceInstanceHandle`.
 Clearing or shutting down the pool releases the handle, which destroys the
 instance and releases its Addressables operation exactly once. If borrowed game
@@ -30,6 +35,13 @@ load.
 Preload intentionally creates objects sequentially. Run large preloads behind
 a valid loading visual and choose counts from target-device measurements. The
 module performs no polling or per-frame work.
+
+After preloading, main-thread gameplay code can use `TryRent()` and
+`TryReturn()` for a synchronous fast path. These methods never instantiate or
+wait. `TryRent()` returns false when no inactive instance is available or pool
+state is busy. `TryReturn()` returns false while state is busy and leaves
+ownership with the caller, which can retry or use `ReturnAsync()`. Passing
+`activateOnRent: false` allows configuration before activation.
 
 `maximumRetained` limits inactive instances retained by one key; it does not
 limit the number of instances that may be rented concurrently. Every operation
@@ -58,8 +70,10 @@ Runtime Debug exposes only read-only pool and instance counts on the existing
 Resources page. Creating, renting, returning, and clearing pooled objects are
 application workflows rather than permanent Debug controls.
 
-The service performs no polling or per-frame work. This does not prove that an
-individual async call is allocation-free: task continuations, Addressables,
-and first-time collection growth can allocate. Preload behind a valid loading
-visual, warm the intended capacity, and verify operation allocations and
-worst-frame time on a target device before claiming a zero-GC hot path.
+The service performs no polling or per-frame work. The successful warmed
+`TryRent()` and `TryReturn()` paths do not create tasks or start Addressables
+operations. Unity callbacks triggered by parenting or activation remain outside
+the module's allocation guarantee. Async calls, Addressables, and first-time
+collection growth can allocate. Preload behind a valid loading visual, warm the
+intended capacity, and verify operation allocations and worst-frame time on a
+target device before claiming a zero-GC gameplay path.
