@@ -82,8 +82,21 @@ namespace UnityArchitect.Platforms.Unity.Resource
 
             try
             {
-                await handle.ToUniTask(
-                    cancellationToken: cancellationToken);
+                try
+                {
+                    await handle.ToUniTask(
+                        cancellationToken: cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    throw new InvalidOperationException(
+                        $"Failed to instantiate resource '{key}'.",
+                        handle.OperationException ?? exception);
+                }
 
                 if (handle.Status !=
                     AsyncOperationStatus.Succeeded)
@@ -150,8 +163,21 @@ namespace UnityArchitect.Platforms.Unity.Resource
 
             try
             {
-                await handle.ToUniTask(
-                    cancellationToken: cancellationToken);
+                try
+                {
+                    await handle.ToUniTask(
+                        cancellationToken: cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    throw new InvalidOperationException(
+                        $"Failed to instantiate resource '{key}'.",
+                        handle.OperationException ?? exception);
+                }
 
                 if (handle.Status !=
                     AsyncOperationStatus.Succeeded)

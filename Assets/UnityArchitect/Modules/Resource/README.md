@@ -3,6 +3,29 @@
 The Resource module provides engine-independent asset ownership contracts and
 their Unity Addressables adapter.
 
+## New project setup
+
+The Unity adapter requires Unity Addressables and UniTask with its Addressables
+integration. Create Addressables settings through Unity's Addressables Groups
+window, then mark every asset consumed by this module as Addressable and assign
+the stable address used by the owning feature or catalog.
+
+Add the following modules to application composition. Module dependency
+resolution determines their actual configuration order:
+
+```csharp
+builder.Modules.Add(new UnityLoggingModule(logConfig));
+builder.Modules.Add(new UnityMainThreadModule());
+builder.Modules.Add(new ResourceModule());
+builder.Modules.Add(new UnityResourceModule());
+```
+
+Projects using the standard `CoreInfrastructureFeatureInstaller` already have
+this composition. Resolve `IResourceService` for owned asset loads and
+`IUnityResourceService` for owned GameObject instances. Feature-specific tools
+should create and validate their own addresses; use Unity's Addressables Groups
+and Analyze windows for generic Addressables authoring and diagnostics.
+
 ## Ownership
 
 - Load assets through `IResourceService.LoadAsync<T>()` and retain the returned
@@ -28,6 +51,10 @@ before completing that release.
 
 Addressables operations start on the Unity main thread. Releasing a handle from
 another thread posts the release to the configured main-thread dispatcher.
+That off-thread `Release()` call transfers cleanup ownership to the queue; it
+does not wait for the underlying Addressables release to finish. Required
+shutdown cleanup must run on the main thread or finish before the dispatcher is
+disposed.
 
 ## Diagnostics
 

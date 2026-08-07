@@ -59,8 +59,22 @@ namespace UnityArchitect.Platforms.Unity.Resource
 
             try
             {
-                await handle.ToUniTask(
-                    cancellationToken: cancellationToken);
+                try
+                {
+                    await handle.ToUniTask(
+                        cancellationToken: cancellationToken);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception exception)
+                {
+                    throw new InvalidOperationException(
+                        $"Failed to load resource '{key}' as " +
+                        $"'{typeof(TResource).FullName}'.",
+                        handle.OperationException ?? exception);
+                }
 
                 if (handle.Status !=
                     AsyncOperationStatus.Succeeded)
