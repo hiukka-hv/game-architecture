@@ -15,6 +15,42 @@ namespace UnityArchitect.Systems.Scheduling
         Unscaled
     }
 
+    public enum ScheduledCallbackFailurePolicy
+    {
+        /// <summary>
+        /// Cancels a repeating task after its callback throws.
+        /// </summary>
+        CancelTask,
+
+        /// <summary>
+        /// Keeps a repeating task active after its callback throws.
+        /// </summary>
+        Continue
+    }
+
+    public sealed class SchedulerOptions
+    {
+        public const int DefaultMaxCallbacksPerUpdate = 64;
+
+        public static SchedulerOptions Default { get; } =
+            new SchedulerOptions(DefaultMaxCallbacksPerUpdate);
+
+        public int MaxCallbacksPerUpdate { get; }
+
+        public SchedulerOptions(
+            int maxCallbacksPerUpdate = DefaultMaxCallbacksPerUpdate)
+        {
+            if (maxCallbacksPerUpdate <= 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(maxCallbacksPerUpdate),
+                    "The callback budget must be greater than zero.");
+            }
+
+            MaxCallbacksPerUpdate = maxCallbacksPerUpdate;
+        }
+    }
+
     /// <summary>
     /// Owns one scheduled callback. Dispose it to cancel pending work.
     /// Cancellation does not interrupt a callback that has already started.
@@ -47,6 +83,8 @@ namespace UnityArchitect.Systems.Scheduling
             TimeSpan initialDelay,
             TimeSpan interval,
             Action action,
-            ScheduleTimeMode timeMode = ScheduleTimeMode.Unscaled);
+            ScheduleTimeMode timeMode = ScheduleTimeMode.Unscaled,
+            ScheduledCallbackFailurePolicy failurePolicy =
+                ScheduledCallbackFailurePolicy.CancelTask);
     }
 }

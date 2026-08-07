@@ -4,6 +4,7 @@ using System.Threading;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Scheduling;
+using UnityArchitect.Systems.Time;
 
 namespace UnityArchitect.Platforms.Unity.Timing
 {
@@ -12,6 +13,8 @@ namespace UnityArchitect.Platforms.Unity.Timing
         private readonly object _gate = new object();
         private readonly IUnityLifecycle _lifecycle;
         private readonly ILogger _logger;
+        private readonly IGameClock _clock;
+        private readonly int _maxCallbacksPerUpdate;
         private readonly List<ScheduledEntry> _scaledEntries =
             new List<ScheduledEntry>();
         private readonly List<ScheduledEntry> _unscaledEntries =
@@ -22,6 +25,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
         private double _scaledTime;
         private double _unscaledTime;
         private long _cancellationVersion;
+        private bool _collectUnscaledFirst;
         private bool _disposed;
 
         public int ScheduledCount
@@ -37,12 +41,21 @@ namespace UnityArchitect.Platforms.Unity.Timing
 
         public UnityScheduler(
             IUnityLifecycle lifecycle,
-            ILogger logger)
+            ILogger logger,
+            IGameClock clock,
+            SchedulerOptions options)
         {
             _lifecycle = lifecycle
                 ?? throw new ArgumentNullException(nameof(lifecycle));
             _logger = logger
                 ?? throw new ArgumentNullException(nameof(logger));
+            _clock = clock
+                ?? throw new ArgumentNullException(nameof(clock));
+
+            SchedulerOptions resolvedOptions = options
+                ?? throw new ArgumentNullException(nameof(options));
+            _maxCallbacksPerUpdate =
+                resolvedOptions.MaxCallbacksPerUpdate;
             _lifecycle.Updated += Tick;
         }
 
@@ -51,14 +64,21 @@ namespace UnityArchitect.Platforms.Unity.Timing
             Action action,
             ScheduleTimeMode timeMode = ScheduleTimeMode.Unscaled)
         {
-            return Add(delay, TimeSpan.Zero, action, timeMode);
+            return Add(
+                delay,
+                TimeSpan.Zero,
+                action,
+                timeMode,
+                ScheduledCallbackFailurePolicy.CancelTask);
         }
 
         public IScheduledTask ScheduleRepeating(
             TimeSpan initialDelay,
             TimeSpan interval,
             Action action,
-            ScheduleTimeMode timeMode = ScheduleTimeMode.Unscaled)
+            ScheduleTimeMode timeMode = ScheduleTimeMode.Unscaled,
+            ScheduledCallbackFailurePolicy failurePolicy =
+                ScheduledCallbackFailurePolicy.CancelTask)
         {
             if (interval <= TimeSpan.Zero)
             {
@@ -67,7 +87,20 @@ namespace UnityArchitect.Platforms.Unity.Timing
                     "Repeat interval must be positive.");
             }
 
-            return Add(initialDelay, interval, action, timeMode);
+            if (!Enum.IsDefined(
+                    typeof(ScheduledCallbackFailurePolicy),
+                    failurePolicy))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(failurePolicy));
+            }
+
+            return Add(
+                initialDelay,
+                interval,
+                action,
+                timeMode,
+                failurePolicy);
         }
 
         public void Dispose()
@@ -92,7 +125,8 @@ namespace UnityArchitect.Platforms.Unity.Timing
             TimeSpan delay,
             TimeSpan interval,
             Action action,
-            ScheduleTimeMode timeMode)
+            ScheduleTimeMode timeMode,
+            ScheduledCallbackFailurePolicy failurePolicy)
         {
             if (delay < TimeSpan.Zero)
             {
@@ -121,6 +155,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
                     timeMode,
                     now + delay.TotalSeconds,
                     interval.TotalSeconds,
+                    failurePolicy,
                     _cancellationVersion);
                 InsertSorted(GetQueue(timeMode), entry);
                 return entry;
@@ -136,17 +171,38 @@ namespace UnityArchitect.Platforms.Unity.Timing
                     return;
                 }
 
-                _scaledTime += UnityEngine.Time.deltaTime;
-                _unscaledTime += UnityEngine.Time.unscaledDeltaTime;
+                _scaledTime += _clock.DeltaTime;
+                _unscaledTime += _clock.UnscaledDeltaTime;
 
-                CollectDue(
-                    _scaledEntries,
-                    _scaledTime,
-                    _dueEntries);
-                CollectDue(
-                    _unscaledEntries,
-                    _unscaledTime,
-                    _dueEntries);
+                int remainingBudget = _maxCallbacksPerUpdate;
+                if (_collectUnscaledFirst)
+                {
+                    remainingBudget -= CollectDue(
+                        _unscaledEntries,
+                        _unscaledTime,
+                        _dueEntries,
+                        remainingBudget);
+                    CollectDue(
+                        _scaledEntries,
+                        _scaledTime,
+                        _dueEntries,
+                        remainingBudget);
+                }
+                else
+                {
+                    remainingBudget -= CollectDue(
+                        _scaledEntries,
+                        _scaledTime,
+                        _dueEntries,
+                        remainingBudget);
+                    CollectDue(
+                        _unscaledEntries,
+                        _unscaledTime,
+                        _dueEntries,
+                        remainingBudget);
+                }
+
+                _collectUnscaledFirst = !_collectUnscaledFirst;
             }
 
             if (_dueEntries.Count == 0)
@@ -174,6 +230,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
                     catch (Exception exception)
                     {
                         LogCallbackFailure(exception);
+                        entry.HandleCallbackFailure();
                     }
                     finally
                     {
@@ -254,24 +311,27 @@ namespace UnityArchitect.Platforms.Unity.Timing
             entries.Clear();
         }
 
-        private static void CollectDue(
+        private static int CollectDue(
             List<ScheduledEntry> queue,
             double now,
-            List<ScheduledEntry> due)
+            List<ScheduledEntry> due,
+            int budget)
         {
-            while (queue.Count > 0)
+            int collected = 0;
+            while (queue.Count > 0 && collected < budget)
             {
                 int lastIndex = queue.Count - 1;
                 ScheduledEntry entry = queue[lastIndex];
 
                 if (entry.NextRun > now)
                 {
-                    return;
+                    break;
                 }
 
                 queue.RemoveAt(lastIndex);
 
                 due.Add(entry);
+                collected++;
 
                 if (entry.Interval > 0d && entry.IsActive)
                 {
@@ -279,6 +339,8 @@ namespace UnityArchitect.Platforms.Unity.Timing
                     InsertSorted(queue, entry);
                 }
             }
+
+            return collected;
         }
 
         private static void InsertSorted(
@@ -322,6 +384,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
             public ScheduleTimeMode TimeMode { get; }
             public double Interval { get; }
             public double NextRun { get; set; }
+            public ScheduledCallbackFailurePolicy FailurePolicy { get; }
             public long CancellationVersion { get; }
             public bool IsActive
             {
@@ -341,6 +404,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 ScheduleTimeMode timeMode,
                 double nextRun,
                 double interval,
+                ScheduledCallbackFailurePolicy failurePolicy,
                 long cancellationVersion)
             {
                 _owner = owner;
@@ -348,6 +412,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 TimeMode = timeMode;
                 NextRun = nextRun;
                 Interval = interval;
+                FailurePolicy = failurePolicy;
                 CancellationVersion = cancellationVersion;
             }
 
@@ -361,6 +426,16 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 if (Interval <= 0d || !IsLocallyActive)
                 {
                     Interlocked.Exchange(ref _action, null);
+                }
+            }
+
+            public void HandleCallbackFailure()
+            {
+                if (Interval > 0d &&
+                    FailurePolicy ==
+                    ScheduledCallbackFailurePolicy.CancelTask)
+                {
+                    Dispose();
                 }
             }
 

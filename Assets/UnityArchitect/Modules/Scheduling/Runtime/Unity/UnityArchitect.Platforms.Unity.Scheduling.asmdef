@@ -5,8 +5,10 @@
     "UnityArchitect.Core",
     "UnityArchitect.Systems.Logging",
     "UnityArchitect.Systems.Scheduling",
+    "UnityArchitect.Systems.Time",
     "UnityArchitect.Platforms.Unity.Lifecycle",
-    "UnityArchitect.Platforms.Unity.Logging"
+    "UnityArchitect.Platforms.Unity.Logging",
+    "UnityArchitect.Platforms.Unity.Time"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

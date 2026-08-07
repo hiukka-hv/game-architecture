@@ -4,6 +4,7 @@ using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Logging;
+using UnityArchitect.Systems.Scheduling;
 
 namespace UnityArchitect.Platforms.Unity.Timing
 {
@@ -13,10 +14,24 @@ namespace UnityArchitect.Platforms.Unity.Timing
             new[]
             {
                 typeof(UnityLifecycleModule),
-                typeof(UnityLoggingModule)
+                typeof(UnityLoggingModule),
+                typeof(UnityTimeModule)
             };
 
+        private readonly SchedulerOptions _options;
+
         public IReadOnlyList<Type> Dependencies => ModuleDependencies;
+
+        public UnitySchedulerModule()
+            : this(SchedulerOptions.Default)
+        {
+        }
+
+        public UnitySchedulerModule(SchedulerOptions options)
+        {
+            _options = options
+                ?? throw new ArgumentNullException(nameof(options));
+        }
 
         public void ConfigureServices(ServiceCollection services)
         {
@@ -25,7 +40,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
                 throw new ArgumentNullException(nameof(services));
             }
 
-            services.AddUnityScheduling();
+            services.AddUnityScheduling(_options);
         }
     }
 }

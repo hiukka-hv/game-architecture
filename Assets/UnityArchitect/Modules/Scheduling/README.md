@@ -25,8 +25,24 @@ references.
 - `Unscaled` advances with `Time.unscaledDeltaTime` and ignores `timeScale`.
 
 Both modes require Unity update frames. Neither advances while the application
-is suspended. Use a clock or persisted UTC timestamp for cooldowns, daily
-rewards, backend expirations, and other wall-clock behavior.
+is receiving no updates. The first delta after an application resume can vary
+by Unity version and platform, so this scheduler must not own suspended-time
+semantics. Use a clock or persisted UTC timestamp for cooldowns, daily rewards,
+backend expirations, and other wall-clock behavior.
+
+The Unity adapter reads both deltas through `IGameClock`, keeping game-time
+ownership aligned with the Time module.
+
+## Callback budget
+
+The scheduler dispatches at most `MaxCallbacksPerUpdate` callbacks in one Unity
+update. Due work beyond that limit remains queued for a later update. When both
+scaled and unscaled queues have a backlog, the scheduler alternates which queue
+is served first so one time mode cannot permanently starve the other.
+
+The Persistent `SchedulerServiceInstaller` exposes this budget in the default
+Inspector. The default is 64 callbacks per update. This limits the number of
+callbacks in a burst; it cannot protect the frame from one expensive callback.
 
 ## Repeating callbacks
 
@@ -34,6 +50,10 @@ Repeating callbacks use coalescing behavior. When a frame hitch or application
 pause crosses multiple intervals, the callback runs at most once on the next
 eligible update and its next deadline is scheduled from that update. This
 prevents catch-up bursts from causing another frame spike.
+
+Repeating tasks default to `CancelTask` when their callback throws, preventing
+an invalid callback from producing an endless error loop. Pass `Continue`
+explicitly only when the feature can safely recover before its next interval.
 
 The scheduler reuses its due-work buffer after its one-time capacity growth, so
 normal callback dispatch does not allocate a new collection each frame. A
