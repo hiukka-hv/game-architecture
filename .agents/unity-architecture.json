@@ -55,6 +55,7 @@
     "UnityArchitect.Platforms.Unity.Pooling",
     "UnityArchitect.Platforms.Unity.Privacy",
     "UnityArchitect.Platforms.Unity.Analytics",
+    "UnityArchitect.Platforms.Unity.MVP.Editor",
     "UnityArchitect.Platforms.Unity.Logging.Editor",
     "UnityArchitect.Platforms.Unity.Localization.Editor",
     "UnityArchitect.Platforms.Unity.FeatureFlags.Editor",

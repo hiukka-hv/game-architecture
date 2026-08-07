@@ -4,6 +4,19 @@ MVP provides scene-owned presenter composition for Unity views. It keeps
 construction and service resolution out of view components while giving scene
 loading one deterministic lifecycle to initialize, enter, exit, and dispose.
 
+## New project setup
+
+MVP has no configuration asset, service registration, or runtime package
+dependency. Add a reference to `UnityArchitect.Platforms.Unity.MVP` from the
+feature assembly, then create an `IView`, a `Presenter<TView>`, and a
+`PresenterBinder` for the feature.
+
+Place the binder under the owning `ViewRoot`. Its Inspector can collect binders
+owned by that root in hierarchy order and validate null, duplicate, missing,
+and nested-root ownership errors before Play Mode. Register the `ViewRoot` with
+the owning `UnitySceneRoot`; scene-root registration remains part of the Scene
+authoring workflow.
+
 ## Ownership
 
 The ownership chain is:
