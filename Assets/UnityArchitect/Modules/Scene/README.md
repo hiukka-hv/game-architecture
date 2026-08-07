@@ -25,6 +25,8 @@ Each `LoadAsync` call may clean up only the operation it created and registered.
 A failed or canceled request against an already loaded scene leaves that
 existing scene owned by `SceneService`. Failed shutdown can be retried, and the
 service refuses disposal while any scene operation remains registered.
+If a newly owned operation fails and its cleanup also fails, the request reports
+both exceptions and retains the operation so a later unload can retry cleanup.
 
 ## Scene roots and services
 
@@ -58,8 +60,9 @@ manually repeating the four registrations. Mutating actions remain disabled in
 Play Mode.
 
 The existing Catalog window and wizard are the module's required Editor
-surface. Runtime scene state already belongs in the focused Scene diagnostics
-page; no additional Editor window or Runtime Debug page is needed.
+surface. Runtime scene state belongs in one focused Scene diagnostics page. It
+uses a selected-scene workflow so its control count remains constant as the
+catalog grows; no additional Editor window or Runtime Debug page is needed.
 
 ## Performance validation
 

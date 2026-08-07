@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using Game.Bootstrap;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.GameFlow.Scene;
@@ -10,6 +12,7 @@ namespace Game.Debugging
     {
         private readonly DebugServiceAccessor _services;
         private readonly SceneCatalog _catalog;
+        private int _selectedSceneIndex;
 
         public string Id => "scene";
         public string DisplayName => "Scenes";
@@ -26,52 +29,138 @@ namespace Game.Debugging
 
         public DebugPage CreatePage()
         {
-            DebugPageBuilder builder =
-                new DebugPageBuilder(Id, DisplayName)
-                    .Header("Scene Service");
+            return new DebugPageBuilder(Id, DisplayName)
+                .Header("Selected Scene")
+                .Value("Scene", GetSelectedSceneLabel)
+                .Value("Address", () => SelectedScene().Address)
+                .Value("Lifetime", GetSelectedSceneLifetime)
+                .Button("Previous Scene", SelectPreviousSceneAsync)
+                .Button("Next Scene", SelectNextSceneAsync)
+                .Header("Runtime State")
+                .Value("Loaded", GetSelectedSceneLoaded)
+                .Value("Content Activated", GetSelectedSceneContentActivated)
+                .Value("Initialized", GetSelectedSceneInitialized)
+                .Value("Entered", GetSelectedSceneEntered)
+                .Button("Load Selected", LoadSelectedSceneAsync)
+                .Button("Prepare Selected", PrepareSelectedSceneAsync)
+                .Button("Set Selected Active", SetSelectedSceneActiveAsync)
+                .Button("Unload Selected", UnloadSelectedSceneAsync, true)
+                .Build();
+        }
 
-            for (int index = 0;
-                 index < _catalog.Scenes.Count;
-                 index++)
+        private GameScene SelectedScene()
+        {
+            if (_catalog.Scenes.Count == 0)
             {
-                GameScene scene = _catalog.Scenes[index];
-                GameScene capturedScene = scene;
-
-                builder
-                    .Header($"{scene.Id} ({(scene.Persistent ? "Persistent" : "Transient")})")
-                    .Value("Address", () => capturedScene.Address)
-                    .Value("Loaded", () => SceneService().IsLoaded(capturedScene).ToString())
-                    .Value("Initialized", () => SceneService().IsInitialized(capturedScene).ToString())
-                    .Value("Entered", () => SceneService().IsEntered(capturedScene.Id).ToString())
-                    .Button(
-                        $"Load {scene.Id}",
-                        token => SceneService().LoadAsync(
-                            capturedScene,
-                            cancellationToken: token))
-                    .Button(
-                        $"Prepare {scene.Id}",
-                        token => SceneService().PrepareAsync(
-                            capturedScene,
-                            false,
-                            token))
-                    .Button(
-                        $"Set {scene.Id} Active",
-                        token => SceneService().SetAsActiveSceneAsync(
-                            capturedScene,
-                            token));
-
-                if (!scene.Persistent)
-                {
-                    builder.Button(
-                        $"Unload {scene.Id}",
-                        token => SceneService().UnloadAsync(
-                            capturedScene,
-                            token),
-                        true);
-                }
+                throw new InvalidOperationException(
+                    "Scene catalog contains no scenes.");
             }
 
-            return builder.Build();
+            if (_selectedSceneIndex < 0 ||
+                _selectedSceneIndex >= _catalog.Scenes.Count)
+            {
+                _selectedSceneIndex = 0;
+            }
+
+            return _catalog.Scenes[_selectedSceneIndex];
+        }
+
+        private string GetSelectedSceneLabel()
+        {
+            GameScene scene = SelectedScene();
+            return $"{_selectedSceneIndex + 1} / {_catalog.Scenes.Count}: " +
+                   scene.Id;
+        }
+
+        private string GetSelectedSceneLifetime()
+        {
+            return SelectedScene().Persistent
+                ? "Persistent"
+                : "Transient";
+        }
+
+        private string GetSelectedSceneLoaded()
+        {
+            GameScene scene = SelectedScene();
+            return SceneService().IsLoaded(scene.Id).ToString();
+        }
+
+        private string GetSelectedSceneContentActivated()
+        {
+            GameScene scene = SelectedScene();
+            return SceneService().IsContentActivated(scene.Id).ToString();
+        }
+
+        private string GetSelectedSceneInitialized()
+        {
+            GameScene scene = SelectedScene();
+            return SceneService().IsInitialized(scene.Id).ToString();
+        }
+
+        private string GetSelectedSceneEntered()
+        {
+            GameScene scene = SelectedScene();
+            return SceneService().IsEntered(scene.Id).ToString();
+        }
+
+        private Task SelectPreviousSceneAsync(
+            CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            int count = _catalog.Scenes.Count;
+            _selectedSceneIndex =
+                (_selectedSceneIndex + count - 1) % count;
+            return Task.CompletedTask;
+        }
+
+        private Task SelectNextSceneAsync(
+            CancellationToken token)
+        {
+            token.ThrowIfCancellationRequested();
+            _selectedSceneIndex =
+                (_selectedSceneIndex + 1) % _catalog.Scenes.Count;
+            return Task.CompletedTask;
+        }
+
+        private Task LoadSelectedSceneAsync(
+            CancellationToken token)
+        {
+            return SceneService().LoadAsync(
+                SelectedScene(),
+                cancellationToken: token);
+        }
+
+        private Task PrepareSelectedSceneAsync(
+            CancellationToken token)
+        {
+            return SceneService().PrepareAsync(
+                SelectedScene(),
+                false,
+                token);
+        }
+
+        private Task SetSelectedSceneActiveAsync(
+            CancellationToken token)
+        {
+            return SceneService().SetAsActiveSceneAsync(
+                SelectedScene(),
+                token);
+        }
+
+        private Task UnloadSelectedSceneAsync(
+            CancellationToken token)
+        {
+            GameScene scene = SelectedScene();
+            if (scene.Persistent)
+            {
+                throw new InvalidOperationException(
+                    $"Persistent scene '{scene.Id}' cannot be unloaded " +
+                    "during normal application flow.");
+            }
+
+            return SceneService().UnloadAsync(
+                scene,
+                token);
         }
 
         private ISceneService SceneService()

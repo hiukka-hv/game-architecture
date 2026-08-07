@@ -199,12 +199,22 @@ namespace UnityArchitect.Systems.Scene
                         request.SetActiveScene,
                         operationToken);
                 }
-                catch
+                catch (Exception loadException)
                 {
                     if (ownsOperationForCleanup)
                     {
-                        await CleanupFailedLoadAsync(
-                            request.SceneId);
+                        Exception cleanupException =
+                            await TryCleanupFailedLoadAsync(
+                                request.SceneId);
+
+                        if (cleanupException != null)
+                        {
+                            throw new AggregateException(
+                                $"Scene request '{request.SceneId}' failed " +
+                                "and its owned operation could not be cleaned up.",
+                                loadException,
+                                cleanupException);
+                        }
                     }
 
                     throw;
@@ -520,14 +530,14 @@ namespace UnityArchitect.Systems.Scene
             }
         }
 
-        private async Task CleanupFailedLoadAsync(
+        private async Task<Exception> TryCleanupFailedLoadAsync(
             string sceneId)
         {
             if (!TryGetOperation(
                     sceneId,
                     out ISceneOperation operation))
             {
-                return;
+                return null;
             }
 
             try
@@ -542,11 +552,13 @@ namespace UnityArchitect.Systems.Scene
 
                     _loadOrder.Remove(sceneId);
                 }
+
+                return null;
             }
-            catch
+            catch (Exception exception)
             {
-                // Preserve the original load exception and retain the
-                // operation so unloading can be retried later.
+                // Retain the operation so unloading can be retried later.
+                return exception;
             }
         }
 
