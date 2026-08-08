@@ -181,28 +181,6 @@ namespace UnityArchitect.Systems.Advertising
             return ValidateOperationResult(placement.Id, result);
         }
 
-        public async Task<AdvertisingOperationResult>
-            ShowPrivacyOptionsAsync(
-                CancellationToken cancellationToken = default)
-        {
-            ThrowIfDisposed();
-            cancellationToken.ThrowIfCancellationRequested();
-
-            lock (_sync)
-            {
-                if (!IsOperationalLocked())
-                {
-                    return new AdvertisingOperationResult(
-                        string.Empty,
-                        AdvertisingOperationStatus.NotReady,
-                        "Advertising service is not initialized.");
-                }
-            }
-
-            return await _gateway.ShowPrivacyOptionsAsync(cancellationToken)
-                .ConfigureAwait(false);
-        }
-
         private async Task RunShowAsync(
             AdvertisingPlacementDefinition placement,
             AdvertisingShowRequest request,

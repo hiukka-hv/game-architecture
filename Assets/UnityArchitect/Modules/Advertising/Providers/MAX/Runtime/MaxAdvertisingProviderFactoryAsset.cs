@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.Advertising;
 using UnityArchitect.Systems.Advertising;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.MAX
@@ -23,137 +25,88 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
     public sealed class MaxAdvertisingProviderFactoryAsset :
         UnityAdvertisingProviderFactoryAsset
     {
-        [Header("Ad Views")]
-        [SerializeField]
-        private MaxAdvertisingAdViewPosition bannerPosition =
-            MaxAdvertisingAdViewPosition.BottomCenter;
+        public override Type PlacementAssetType =>
+            typeof(MaxAdvertisingPlacementAsset);
 
-        [SerializeField]
-        private MaxAdvertisingAdViewPosition mediumRectanglePosition =
-            MaxAdvertisingAdViewPosition.CenterRight;
-
-        [SerializeField]
-        private bool adaptiveBanners = true;
-
-        [SerializeField]
-        private Color bannerBackgroundColor = Color.black;
-
-        [Header("Bounded Retry")]
-        [Tooltip(
-            "Maximum automatic retries after a load failure. Zero disables " +
-            "automatic retry; an explicit preload can still try again.")]
-        [Min(0)]
-        [SerializeField]
-        private int maximumRetryAttempts = 6;
-
-        [Tooltip("Upper bound for exponential retry delay in seconds.")]
-        [Min(1f)]
-        [SerializeField]
-        private float maximumRetryDelaySeconds = 64f;
-
-        public override IAdvertisingGateway CreateGateway()
+        public override IAdvertisingGateway CreateGateway(
+            IReadOnlyList<AdvertisingPlacementAsset> placements)
         {
-            ValidateOptions();
+            Validate(placements);
+            var options =
+                new Dictionary<string, MaxAdvertisingPlacementOptions>(
+                    StringComparer.Ordinal);
 
-            return new MaxAdvertisingGateway(
-                new MaxAdvertisingGatewayOptions(
-                    bannerPosition,
-                    mediumRectanglePosition,
-                    adaptiveBanners,
-                    bannerBackgroundColor,
-                    maximumRetryAttempts,
-                    maximumRetryDelaySeconds));
-        }
-
-        public override void Validate(AdvertisingCatalog catalog)
-        {
-            if (catalog == null)
+            for (int index = 0; index < placements.Count; index++)
             {
-                throw new ArgumentNullException(nameof(catalog));
+                var placement = (MaxAdvertisingPlacementAsset)placements[index];
+                options.Add(placement.Id, placement.CreateOptions());
             }
 
-            catalog.Validate();
-            ValidateOptions();
+            return new MaxAdvertisingGateway(options);
+        }
 
-            for (int index = 0; index < catalog.Entries.Count; index++)
+        public override void Validate(
+            IReadOnlyList<AdvertisingPlacementAsset> placements)
+        {
+            base.Validate(placements);
+            var androidIds = new HashSet<string>(StringComparer.Ordinal);
+            var appleIds = new HashSet<string>(StringComparer.Ordinal);
+
+            for (int index = 0; index < placements.Count; index++)
             {
-                AdvertisingPlacementEntry entry = catalog.Entries[index];
-
-                if (entry.Enabled &&
-                    string.IsNullOrEmpty(
-                        MaxAdvertisingPlacement.SelectAdUnitId(entry)))
+                if (!(placements[index] is MaxAdvertisingPlacementAsset placement))
                 {
                     throw new InvalidOperationException(
-                        $"MAX placement '{entry.Id}' has no ad unit ID for " +
-                        "the active build platform.");
+                        $"MAX provider '{name}' received unsupported placement asset '{placements[index]?.name}'.");
                 }
+
+                placement.Validate();
+
+                if (!ReferenceEquals(placement.ProviderFactory, this))
+                {
+                    throw new InvalidOperationException(
+                        $"MAX placement '{placement.Id}' references another provider asset.");
+                }
+
+                if (placement.Enabled &&
+                    string.IsNullOrEmpty(
+                        MaxAdvertisingPlacement.SelectAdUnitId(placement)))
+                {
+                    throw new InvalidOperationException(
+                        $"MAX placement '{placement.Id}' has no ad unit ID for the active build platform.");
+                }
+
+                AddUniqueId(
+                    androidIds,
+                    placement.AndroidAdUnitId,
+                    "Android",
+                    placement.Id);
+                AddUniqueId(
+                    appleIds,
+                    placement.AppleAdUnitId,
+                    "Apple",
+                    placement.Id);
             }
         }
 
-        private void ValidateOptions()
+        private static void AddUniqueId(
+            HashSet<string> ids,
+            string value,
+            string platform,
+            string placementId)
         {
-            if (!Enum.IsDefined(
-                    typeof(MaxAdvertisingAdViewPosition),
-                    bannerPosition))
+            if (string.IsNullOrWhiteSpace(value))
             {
-                throw new InvalidOperationException(
-                    "MAX banner position is unsupported.");
+                return;
             }
 
-            if (!Enum.IsDefined(
-                    typeof(MaxAdvertisingAdViewPosition),
-                    mediumRectanglePosition))
+            string normalized = value.Trim();
+
+            if (!ids.Add(normalized))
             {
                 throw new InvalidOperationException(
-                    "MAX medium rectangle position is unsupported.");
+                    $"MAX placement '{placementId}' reuses {platform} ad unit id '{normalized}'.");
             }
-
-            if (maximumRetryAttempts < 0)
-            {
-                throw new InvalidOperationException(
-                    "MAX retry attempts cannot be negative.");
-            }
-
-            if (float.IsNaN(maximumRetryDelaySeconds) ||
-                float.IsInfinity(maximumRetryDelaySeconds) ||
-                maximumRetryDelaySeconds < 1f)
-            {
-                throw new InvalidOperationException(
-                    "MAX retry delay must be finite and at least one second.");
-            }
-        }
-    }
-
-    internal sealed class MaxAdvertisingGatewayOptions
-    {
-        public MaxSdkBase.AdViewPosition BannerPosition { get; }
-        public MaxSdkBase.AdViewPosition MediumRectanglePosition { get; }
-        public bool AdaptiveBanners { get; }
-        public Color BannerBackgroundColor { get; }
-        public int MaximumRetryAttempts { get; }
-        public double MaximumRetryDelaySeconds { get; }
-
-        public MaxAdvertisingGatewayOptions(
-            MaxAdvertisingAdViewPosition bannerPosition,
-            MaxAdvertisingAdViewPosition mediumRectanglePosition,
-            bool adaptiveBanners,
-            Color bannerBackgroundColor,
-            int maximumRetryAttempts,
-            double maximumRetryDelaySeconds)
-        {
-            BannerPosition = ConvertPosition(bannerPosition);
-            MediumRectanglePosition = ConvertPosition(
-                mediumRectanglePosition);
-            AdaptiveBanners = adaptiveBanners;
-            BannerBackgroundColor = bannerBackgroundColor;
-            MaximumRetryAttempts = maximumRetryAttempts;
-            MaximumRetryDelaySeconds = maximumRetryDelaySeconds;
-        }
-
-        private static MaxSdkBase.AdViewPosition ConvertPosition(
-            MaxAdvertisingAdViewPosition position)
-        {
-            return (MaxSdkBase.AdViewPosition)(int)position;
         }
     }
 }

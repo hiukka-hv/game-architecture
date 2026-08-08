@@ -20,15 +20,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
             Task initialization;
             TaskCompletionSource<bool> owner = null;
+            bool refreshExisting;
 
             lock (_sync)
             {
-                if (_isInitialized)
-                {
-                    return;
-                }
+                refreshExisting = _isInitialized;
 
-                if (_sdkInitializationCompletion == null)
+                if (!refreshExisting &&
+                    _sdkInitializationCompletion == null)
                 {
                     ConfigurePlacementsLocked(placements);
                     owner = new TaskCompletionSource<bool>(
@@ -37,7 +36,15 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     _lastError = string.Empty;
                 }
 
-                initialization = _sdkInitializationCompletion.Task;
+                initialization = refreshExisting
+                    ? Task.CompletedTask
+                    : _sdkInitializationCompletion.Task;
+            }
+
+            if (refreshExisting)
+            {
+                RefreshConsentStateMainThread();
+                return;
             }
 
             if (owner != null)
@@ -71,9 +78,20 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                         nameof(definitions));
                 string adUnitId = MaxAdvertisingPlacement.SelectAdUnitId(
                     definition);
+
+                if (!_optionsByPlacementId.TryGetValue(
+                        definition.Id,
+                        out MaxAdvertisingPlacementOptions options))
+                {
+                    throw new ArgumentException(
+                        $"MAX placement '{definition.Id}' has no provider options.",
+                        nameof(definitions));
+                }
+
                 var placement = new MaxAdvertisingPlacement(
                     definition,
-                    adUnitId);
+                    adUnitId,
+                    options);
 
                 if (!_placementById.TryAdd(definition.Id, placement))
                 {
@@ -167,16 +185,17 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     return;
                 }
 
-                _isInitialized = true;
-                _canRequestAds =
+                bool sdkReady =
                     configuration != null &&
                     configuration.IsSuccessfullyInitialized;
-                _isDegraded = !_canRequestAds;
                 _consentStatus = ResolveConsentStatus(configuration);
-                _lastError = _canRequestAds
-                    ? string.Empty
-                    : "AppLovin MAX SDK initialization did not succeed. " +
-                      "Check the SDK key and Integration Manager.";
+                _isInitialized = true;
+                _canRequestAds = sdkReady &&
+                                 IsConsentResolved(_consentStatus);
+                _isDegraded = !_canRequestAds;
+                _lastError = CreateReadinessError(
+                    sdkReady,
+                    _consentStatus);
                 completion = _sdkInitializationCompletion;
             }
 
@@ -239,6 +258,56 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             return MaxSdk.HasUserConsent()
                 ? AdvertisingConsentStatus.Obtained
                 : AdvertisingConsentStatus.Denied;
+        }
+
+        private void RefreshConsentStateMainThread()
+        {
+            MaxSdkBase.SdkConfiguration configuration =
+                MaxSdk.GetSdkConfiguration();
+            bool sdkReady =
+                configuration != null &&
+                configuration.IsSuccessfullyInitialized;
+            AdvertisingConsentStatus status =
+                ResolveConsentStatus(configuration);
+
+            lock (_sync)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _consentStatus = status;
+                _canRequestAds = sdkReady && IsConsentResolved(status);
+                _isDegraded = !_canRequestAds;
+                _lastError = CreateReadinessError(sdkReady, status);
+            }
+
+            NotifyChanged();
+        }
+
+        private static bool IsConsentResolved(
+            AdvertisingConsentStatus status)
+        {
+            return status == AdvertisingConsentStatus.NotRequired ||
+                   status == AdvertisingConsentStatus.Obtained ||
+                   status == AdvertisingConsentStatus.Denied;
+        }
+
+        private static string CreateReadinessError(
+            bool sdkReady,
+            AdvertisingConsentStatus consentStatus)
+        {
+            if (!sdkReady)
+            {
+                return "AppLovin MAX SDK initialization did not succeed. " +
+                       "Check the SDK key and Integration Manager.";
+            }
+
+            return IsConsentResolved(consentStatus)
+                ? string.Empty
+                : "AppLovin MAX consent is unresolved. Complete the " +
+                  "central Privacy flow before requesting ads.";
         }
     }
 }

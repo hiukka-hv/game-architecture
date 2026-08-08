@@ -10,7 +10,8 @@ namespace UnityArchitect.Systems.Advertising
         public string AppleAdUnitId { get; }
         public bool Enabled { get; }
         public bool AutoPreload { get; }
-        public bool SuppressWhenAdFree { get; }
+        public bool IsRemovable { get; }
+
         public TimeSpan MinimumInterval { get; }
         public int MaxShowsPerSession { get; }
 
@@ -30,7 +31,7 @@ namespace UnityArchitect.Systems.Advertising
             string appleAdUnitId,
             bool enabled,
             bool autoPreload,
-            bool suppressWhenAdFree,
+            bool isRemovable,
             TimeSpan minimumInterval,
             int maxShowsPerSession)
         {
@@ -67,7 +68,7 @@ namespace UnityArchitect.Systems.Advertising
 
             Enabled = enabled;
             AutoPreload = autoPreload;
-            SuppressWhenAdFree = suppressWhenAdFree;
+            IsRemovable = isRemovable;
             MinimumInterval = minimumInterval;
             MaxShowsPerSession = maxShowsPerSession;
         }

@@ -2,7 +2,6 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
-using UnityArchitect.Platforms.Unity.AppLovinMAX;
 using UnityArchitect.Systems.Advertising;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.MAX
@@ -327,157 +326,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             }
         }
 
-        public async Task<AdvertisingOperationResult>
-            ShowPrivacyOptionsAsync(
-                CancellationToken cancellationToken = default)
-        {
-            ThrowIfDisposed();
-            cancellationToken.ThrowIfCancellationRequested();
-            await UniTask.SwitchToMainThread(cancellationToken);
-
-            Task<AdvertisingOperationResult> operation;
-            TaskCompletionSource<AdvertisingOperationResult> owner = null;
-
-            lock (_sync)
-            {
-                if (!_isInitialized)
-                {
-                    return Operation(
-                        string.Empty,
-                        AdvertisingOperationStatus.NotReady,
-                        "AppLovin MAX is not initialized.");
-                }
-
-                if (_privacyCompletion != null)
-                {
-                    operation = _privacyCompletion.Task;
-                }
-                else if (!MaxSdk.CmpService.HasSupportedCmp)
-                {
-                    return Operation(
-                        string.Empty,
-                        AdvertisingOperationStatus.Skipped,
-                        "No supported MAX consent form is available.");
-                }
-                else
-                {
-                    owner = new TaskCompletionSource<
-                        AdvertisingOperationResult>(
-                            TaskCreationOptions.RunContinuationsAsynchronously);
-                    operation = owner.Task;
-                    _privacyCompletion = owner;
-                }
-            }
-
-            if (owner != null)
-            {
-                _ = RunPrivacyOperationAsync(owner);
-            }
-
-            return await WaitForCallerAsync(operation, cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        private async Task RunPrivacyOperationAsync(
-            TaskCompletionSource<AdvertisingOperationResult> owner)
-        {
-            try
-            {
-                MaxCmpError error =
-                    await AppLovinMaxCmpCoordinator
-                        .ShowForExistingUserAsync(_lifetime.Token)
-                        .ConfigureAwait(false);
-
-                await UniTask.SwitchToMainThread();
-                CompletePrivacyOperation(owner, error);
-            }
-            catch (OperationCanceledException)
-                when (_lifetime.IsCancellationRequested)
-            {
-                // Dispose completes the gateway-owned operation.
-            }
-            catch (Exception exception)
-            {
-                await UniTask.SwitchToMainThread();
-                FailPrivacyOperation(owner, exception);
-            }
-        }
-
-        private void CompletePrivacyOperation(
-            TaskCompletionSource<AdvertisingOperationResult> completion,
-            MaxCmpError error)
-        {
-            AdvertisingOperationResult result;
-
-            lock (_sync)
-            {
-                if (_disposed ||
-                    !ReferenceEquals(_privacyCompletion, completion))
-                {
-                    return;
-                }
-
-                _privacyCompletion = null;
-                _consentStatus = ResolveConsentStatus(
-                    MaxSdk.GetSdkConfiguration());
-
-                if (error == null)
-                {
-                    _lastError = string.Empty;
-                    result = Operation(
-                        string.Empty,
-                        AdvertisingOperationStatus.Completed);
-                }
-                else if (error.Code == MaxCmpError.ErrorCode.FormNotRequired)
-                {
-                    result = Operation(
-                        string.Empty,
-                        AdvertisingOperationStatus.Skipped,
-                        error.Message);
-                }
-                else
-                {
-                    _lastError = string.IsNullOrEmpty(error.Message)
-                        ? "MAX consent form failed."
-                        : error.Message;
-                    result = Operation(
-                        string.Empty,
-                        AdvertisingOperationStatus.Failed,
-                        _lastError);
-                }
-            }
-
-            completion.TrySetResult(result);
-            NotifyChanged();
-        }
-
-        private void FailPrivacyOperation(
-            TaskCompletionSource<AdvertisingOperationResult> completion,
-            Exception exception)
-        {
-            string message = exception?.Message ??
-                "MAX consent form failed.";
-
-            lock (_sync)
-            {
-                if (_disposed ||
-                    !ReferenceEquals(_privacyCompletion, completion))
-                {
-                    return;
-                }
-
-                _privacyCompletion = null;
-                _lastError = message;
-            }
-
-            completion.TrySetResult(
-                Operation(
-                    string.Empty,
-                    AdvertisingOperationStatus.Failed,
-                    message));
-            NotifyChanged();
-        }
-
         private void BeginLoadMainThread(
             MaxAdvertisingPlacement placement,
             bool resetRetry)
@@ -572,9 +420,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
             placement.IsCreated = true;
             var configuration = new MaxSdkBase.AdViewConfiguration(
-                _options.BannerPosition)
+                placement.Options.Position)
             {
-                IsAdaptive = _options.AdaptiveBanners
+                IsAdaptive = placement.Options.AdaptiveBanner
             };
             MaxSdk.CreateBanner(placement.AdUnitId, configuration);
             MaxSdk.SetBannerPlacement(
@@ -582,7 +430,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 placement.Definition.Id);
             MaxSdk.SetBannerBackgroundColor(
                 placement.AdUnitId,
-                _options.BannerBackgroundColor);
+                placement.Options.BannerBackgroundColor);
             MaxSdk.HideBanner(placement.AdUnitId);
             MaxSdk.StopBannerAutoRefresh(placement.AdUnitId);
             placement.IsVisible = false;
@@ -598,7 +446,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
             placement.IsCreated = true;
             var configuration = new MaxSdkBase.AdViewConfiguration(
-                _options.MediumRectanglePosition);
+                placement.Options.Position);
             MaxSdk.CreateMRec(placement.AdUnitId, configuration);
             MaxSdk.SetMRecPlacement(
                 placement.AdUnitId,

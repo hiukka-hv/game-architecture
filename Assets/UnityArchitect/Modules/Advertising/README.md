@@ -11,43 +11,56 @@ MAX, AdMob, or another provider belongs in a separate optional adapter assembly.
 - `UnityArchitect.Platforms.Unity.Advertising` owns Unity catalog authoring and
   the provider factory boundary.
 - `Game.Persistent.AdvertisingServiceInstaller` composes the shared service.
-- `InitializeAdvertisingGameFlowStep` initializes consent and the SDK through
-  GameFlow. It does not wait for every ad cache; enabled auto-preload placements
-  warm in the background after initialization.
+- The Privacy module exclusively owns CMP UI and consent decisions.
+- `InitializeAdvertisingGameFlowStep` initializes the SDK through GameFlow
+  after Privacy is ready. It does not wait for every ad cache; enabled
+  auto-preload placements warm in the background after initialization.
 
-The provider factory asset must create a new runtime gateway. It must not retain
-callbacks, active requests, or other runtime ownership in the ScriptableObject.
-The selected factory owns the complete catalog for one service instance. Use a
-mediation provider such as MAX for normal projects. If a title genuinely needs
-different providers per placement, implement a composite gateway in the Unity
-adapter layer; never expose provider names to gameplay.
+Each placement asset selects one provider factory. The module groups placements
+by provider, creates exactly one gateway per provider asset, and combines those
+gateways behind `AdvertisingGatewayRouter`. Provider names and SDK types never
+leave the Unity adapter. Factory ScriptableObjects must not retain callbacks,
+active requests, or other runtime ownership.
 
 ## Authoring
 
-Create an `AdvertisingCatalog`, then use **Add Placement** in its Inspector.
+Create an `AdvertisingCatalog`, then use **Create Placement...** in its
+Inspector. Select a provider and format; the tool creates the provider-specific
+placement asset and adds it to the catalog with Undo support. The placement
+asset owns the stable ID, format, platform ad-unit IDs, preload, cooldown,
+session limit, removal eligibility, and provider-specific presentation/retry
+options. The catalog stores references only and remains the explicit runtime
+index and validation root.
+
 Gameplay fields can use `[AdvertisingPlacementId]` to select a valid placement.
 Keep placement IDs stable; platform ad unit IDs may change independently.
 
-For a real provider, create a factory asset from its optional adapter package,
-assign the catalog and factory to the Persistent installer, then insert the
-initialization step in GameFlow. A practical startup position is after remote
+For a real provider, create a factory asset from its optional adapter package
+and assign it on each placement that uses that provider. Assign only the
+catalog to the Persistent installer, then insert the initialization step in
+GameFlow. A practical startup position is after remote
 configuration is ready and before the menu transition. Configure a bounded
 timeout/failure policy at the GameFlow level so unavailable ads never hold the
 player indefinitely.
 
 No scene or pipeline asset is changed by this module automatically.
 
-If an enabled placement uses `SuppressWhenAdFree`, assign an access-policy
-factory to the Persistent installer. The factory creates a runtime policy from
-the service provider so a project can read verified entitlement state from its
-Save, IAP, or backend services. Load that entitlement state before any ad show
-opportunity. The installer fails validation instead of silently ignoring the
-suppression flag when the factory is missing.
+For entitlement-based removal, mark a placement **Removable**, then use
+**Create Remove Ads Package...** on the catalog. Each package has one stable
+entitlement ID and references exactly the placement assets it removes. A
+placement may belong to multiple packages, while Rewarded placements normally
+remain non-removable. Catalog validation rejects missing/out-of-catalog
+references, duplicate entitlement IDs, and removable placements that belong to
+no package.
 
 When using the Entitlements module, create the project
-`EntitlementAdvertisingAccessPolicy`, select the same Entitlement Catalog and
-ad-free ID, then initialize Entitlements before Advertising. Suppressible ads
-fail closed while entitlement state is unavailable or degraded.
+`EntitlementAdvertisingAccessPolicy` and select the Entitlement Catalog. Every
+Remove Ads Package entitlement must exist in that catalog. Product fulfillment
+may grant one entitlement that removes several placements; Advertising does
+not depend directly on IAP. Initialize Entitlements before Advertising.
+Removable ads fail closed while any applicable entitlement is unavailable or
+unknown. An entitlement change automatically hides a currently visible Banner
+or MREC; an already-presented full-screen ad is not forcibly closed.
 
 ## AppLovin MAX adapter
 
@@ -59,14 +72,17 @@ key intentionally does not live in the Unity Architect provider asset.
 MAX initialization and its process-wide CMP callback are owned by
 `UnityArchitect.Platforms.Unity.AppLovinMAX`. When the Privacy MAX provider is
 installed, initialize Privacy first; Advertising then reuses the completed SDK
-startup. Do not call `MaxSdk.InitializeSdk` or
+startup. Open or refresh privacy choices only through
+`IPrivacyConsentService`; Advertising exposes consent status but does not own
+consent UI. Do not call `MaxSdk.InitializeSdk` or
 `MaxSdk.CmpService.ShowCmpForExistingUser` from project code.
 
-Create **Unity Architect > Advertising > Providers > MAX**, configure banner
-positions and bounded retry, then assign that factory asset to the Persistent
-advertising installer. Every enabled catalog placement must have an ad unit ID
+Create **Unity Architect > Advertising > Providers > MAX**, then create MAX
+placement assets from the catalog. Ad-view position, adaptive-banner behavior,
+background color, and bounded retry belong to each MAX placement so two banners
+can use different positions. Every enabled placement must have an ad unit ID
 for the active build platform, and an ad unit ID cannot be shared by multiple
-stable placement IDs because MAX callbacks identify ads by ad unit ID.
+MAX placement IDs because callbacks identify ads by ad unit ID.
 
 The adapter owns SDK callbacks, main-thread dispatch, manual banner visibility,
 full-screen completion, rewarded confirmation, revenue normalization, and
@@ -78,10 +94,13 @@ validation on Android and iOS devices.
 ## Runtime rules
 
 - Only one full-screen request may own the screen at a time.
+- Ad requests fail closed while provider consent is Required, Unknown, or
+  Unavailable. A Denied personalization decision may still allow the provider
+  to serve limited or non-personalized ads according to its CMP state.
 - A reward is granted only from a matching provider completion for a Rewarded
   placement. Ad-free entitlement must never manufacture a rewarded result.
-- `SuppressWhenAdFree` is evaluated by the project access policy. Rewarded
-  placements normally leave it disabled.
+- Remove Ads packages are evaluated by the project access policy. Rewarded
+  placements normally leave **Removable** disabled.
 - App-open ads are never automatic. A project lifecycle coordinator must apply
   foreground eligibility, cooldown, and visual-owner checks before showing.
 - Banner adapters must respect safe areas and the app must reserve layout space

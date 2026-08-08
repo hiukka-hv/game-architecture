@@ -8,7 +8,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         ScriptableObject
     {
         public abstract IAdvertisingAccessPolicy CreatePolicy(
-            IServiceProvider services);
+            IServiceProvider services,
+            AdvertisingCatalog catalog);
 
         public virtual void Validate(AdvertisingCatalog catalog)
         {

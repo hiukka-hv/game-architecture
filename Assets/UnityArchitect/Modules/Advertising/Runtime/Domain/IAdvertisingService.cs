@@ -34,8 +34,5 @@ namespace UnityArchitect.Systems.Advertising
             string placementId,
             bool visible,
             CancellationToken cancellationToken = default);
-
-        Task<AdvertisingOperationResult> ShowPrivacyOptionsAsync(
-            CancellationToken cancellationToken = default);
     }
 }

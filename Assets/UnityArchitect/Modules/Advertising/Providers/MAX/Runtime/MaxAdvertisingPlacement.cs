@@ -7,6 +7,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
     {
         public AdvertisingPlacementDefinition Definition { get; }
         public string AdUnitId { get; }
+        public MaxAdvertisingPlacementOptions Options { get; }
         public AdvertisingAvailability Availability { get; set; }
         public bool IsVisible { get; set; }
         public bool IsCreated { get; set; }
@@ -15,13 +16,16 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
         public MaxAdvertisingPlacement(
             AdvertisingPlacementDefinition definition,
-            string adUnitId)
+            string adUnitId,
+            MaxAdvertisingPlacementOptions options)
         {
             Definition = definition
                 ?? throw new ArgumentNullException(nameof(definition));
             AdUnitId = string.IsNullOrWhiteSpace(adUnitId)
                 ? string.Empty
                 : adUnitId.Trim();
+            Options = options
+                ?? throw new ArgumentNullException(nameof(options));
             Availability = definition.Enabled && AdUnitId.Length > 0
                 ? AdvertisingAvailability.Unknown
                 : AdvertisingAvailability.Unavailable;
@@ -37,7 +41,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         }
 
         public static string SelectAdUnitId(
-            AdvertisingPlacementEntry entry)
+            AdvertisingPlacementAsset entry)
         {
             if (entry == null)
             {

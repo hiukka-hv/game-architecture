@@ -12,7 +12,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         IAdvertisingGateway
     {
         private readonly object _sync = new object();
-        private readonly MaxAdvertisingGatewayOptions _options;
+        private readonly IReadOnlyDictionary<string,
+            MaxAdvertisingPlacementOptions> _optionsByPlacementId;
         private readonly CancellationTokenSource _lifetime =
             new CancellationTokenSource();
         private readonly List<MaxAdvertisingPlacement> _placements =
@@ -26,8 +27,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     StringComparer.Ordinal);
 
         private TaskCompletionSource<bool> _sdkInitializationCompletion;
-        private TaskCompletionSource<AdvertisingOperationResult>
-            _privacyCompletion;
         private MaxAdvertisingPendingShow _pendingShow;
         private bool _isInitialized;
         private bool _isDegraded;
@@ -52,10 +51,33 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             }
         }
 
-        public MaxAdvertisingGateway(MaxAdvertisingGatewayOptions options)
+        public MaxAdvertisingGateway(
+            IReadOnlyDictionary<string, MaxAdvertisingPlacementOptions>
+                optionsByPlacementId)
         {
-            _options = options
-                ?? throw new ArgumentNullException(nameof(options));
+            if (optionsByPlacementId == null ||
+                optionsByPlacementId.Count == 0)
+            {
+                throw new ArgumentException(
+                    "MAX advertising requires placement options.",
+                    nameof(optionsByPlacementId));
+            }
+
+            var options =
+                new Dictionary<string, MaxAdvertisingPlacementOptions>(
+                    StringComparer.Ordinal);
+
+            foreach (KeyValuePair<string, MaxAdvertisingPlacementOptions>
+                     pair in optionsByPlacementId)
+            {
+                options.Add(
+                    AdvertisingPlacementId.Require(pair.Key),
+                    pair.Value ?? throw new ArgumentException(
+                        $"MAX placement options for '{pair.Key}' are missing.",
+                        nameof(optionsByPlacementId)));
+            }
+
+            _optionsByPlacementId = options;
             SubscribeCallbacks();
         }
 
@@ -64,7 +86,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             List<MaxAdvertisingPlacement> adViews;
             MaxAdvertisingPendingShow pendingShow;
             TaskCompletionSource<bool> initialization;
-            TaskCompletionSource<AdvertisingOperationResult> privacy;
 
             lock (_sync)
             {
@@ -76,8 +97,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 _disposed = true;
                 _isInitialized = false;
                 _canRequestAds = false;
-                privacy = _privacyCompletion;
-                _privacyCompletion = null;
                 pendingShow = _pendingShow;
                 _pendingShow = null;
                 initialization = _sdkInitializationCompletion;
@@ -107,11 +126,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 CreateShowResult(
                     pendingShow,
                     AdvertisingShowStatus.Failed,
-                    "MAX advertising gateway was disposed."));
-            privacy?.TrySetResult(
-                new AdvertisingOperationResult(
-                    string.Empty,
-                    AdvertisingOperationStatus.Failed,
                     "MAX advertising gateway was disposed."));
             if (PlayerLoopHelper.IsMainThread)
             {

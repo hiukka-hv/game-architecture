@@ -33,6 +33,8 @@ namespace UnityArchitect.Systems.Advertising
         private TaskCompletionSource<AdvertisingShowResult>
             _activeShowCompletion;
         private Task _initializationTask;
+        private bool _accessPolicyRefreshRequested;
+        private bool _accessPolicyRefreshRunning;
         private bool _disposed;
 
         public event Action<AdvertisingServiceSnapshot> Changed;
@@ -82,6 +84,11 @@ namespace UnityArchitect.Systems.Advertising
             _gateway.Changed += HandleGatewayChanged;
             _gateway.ImpressionRecorded += HandleImpressionRecorded;
             _gateway.RevenuePaid += HandleRevenuePaid;
+
+            if (_accessPolicy is IAdvertisingAccessPolicyChangeSource source)
+            {
+                source.Changed += HandleAccessPolicyChanged;
+            }
         }
 
         public void Dispose()
@@ -113,6 +120,12 @@ namespace UnityArchitect.Systems.Advertising
             _gateway.Changed -= HandleGatewayChanged;
             _gateway.ImpressionRecorded -= HandleImpressionRecorded;
             _gateway.RevenuePaid -= HandleRevenuePaid;
+
+            if (_accessPolicy is IAdvertisingAccessPolicyChangeSource source)
+            {
+                source.Changed -= HandleAccessPolicyChanged;
+            }
+
             _lifetime.Cancel();
 
             if (showCompletion != null)
@@ -126,6 +139,7 @@ namespace UnityArchitect.Systems.Advertising
             }
 
             _lifetime.Dispose();
+            _accessPolicy.Dispose();
             InvokeSafely(Changed, snapshot);
         }
 

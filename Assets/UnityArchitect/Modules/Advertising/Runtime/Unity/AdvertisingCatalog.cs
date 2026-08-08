@@ -5,102 +5,6 @@ using UnityArchitect.Systems.Advertising;
 
 namespace UnityArchitect.Platforms.Unity.Advertising
 {
-    [Serializable]
-    public sealed class AdvertisingPlacementEntry
-    {
-        [SerializeField]
-        private string id;
-
-        [SerializeField]
-        private AdvertisingFormat format;
-
-        [SerializeField]
-        private string androidAdUnitId;
-
-        [SerializeField]
-        private string appleAdUnitId;
-
-        [SerializeField]
-        private bool enabled = true;
-
-        [SerializeField]
-        private bool autoPreload = true;
-
-        [Tooltip(
-            "An access policy may suppress this placement when the player " +
-            "owns an ad-free entitlement. Rewarded placements normally " +
-            "leave this disabled.")]
-        [SerializeField]
-        private bool suppressWhenAdFree = true;
-
-        [Min(0f)]
-        [SerializeField]
-        private float minimumIntervalSeconds;
-
-        [Min(0)]
-        [SerializeField]
-        private int maxShowsPerSession;
-
-        public string Id => id;
-        public AdvertisingFormat Format => format;
-        public string AndroidAdUnitId => androidAdUnitId;
-        public string AppleAdUnitId => appleAdUnitId;
-        public bool Enabled => enabled;
-        public bool AutoPreload => autoPreload;
-        public bool SuppressWhenAdFree => suppressWhenAdFree;
-        public float MinimumIntervalSeconds => minimumIntervalSeconds;
-        public int MaxShowsPerSession => maxShowsPerSession;
-
-        internal AdvertisingPlacementDefinition CreateDefinition()
-        {
-            Validate();
-
-            return new AdvertisingPlacementDefinition(
-                id,
-                format,
-                androidAdUnitId,
-                appleAdUnitId,
-                enabled,
-                autoPreload,
-                suppressWhenAdFree,
-                TimeSpan.FromSeconds(minimumIntervalSeconds),
-                maxShowsPerSession);
-        }
-
-        internal void Validate()
-        {
-            AdvertisingPlacementId.Require(id, nameof(id));
-
-            if (!Enum.IsDefined(typeof(AdvertisingFormat), format))
-            {
-                throw new InvalidOperationException(
-                    $"Advertising placement '{id}' has an unsupported format.");
-            }
-
-            if (float.IsNaN(minimumIntervalSeconds) ||
-                float.IsInfinity(minimumIntervalSeconds) ||
-                minimumIntervalSeconds < 0f)
-            {
-                throw new InvalidOperationException(
-                    $"Advertising placement '{id}' minimum interval must be finite and non-negative.");
-            }
-
-            if (maxShowsPerSession < 0)
-            {
-                throw new InvalidOperationException(
-                    $"Advertising placement '{id}' session limit cannot be negative.");
-            }
-
-            if (enabled &&
-                string.IsNullOrWhiteSpace(androidAdUnitId) &&
-                string.IsNullOrWhiteSpace(appleAdUnitId))
-            {
-                throw new InvalidOperationException(
-                    $"Enabled advertising placement '{id}' requires an Android or Apple ad unit id.");
-            }
-        }
-    }
-
     [CreateAssetMenu(
         fileName = "AdvertisingCatalog",
         menuName = "Unity Architect/Advertising/Catalog")]
@@ -109,14 +13,21 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         IAdvertisingCatalog
     {
         [SerializeField]
-        private AdvertisingPlacementEntry[] entries =
-            Array.Empty<AdvertisingPlacementEntry>();
+        private AdvertisingPlacementAsset[] placements =
+            Array.Empty<AdvertisingPlacementAsset>();
+
+        [SerializeField]
+        private AdvertisingRemovalPackageAsset[] removalPackages =
+            Array.Empty<AdvertisingRemovalPackageAsset>();
 
         private IReadOnlyList<AdvertisingPlacementDefinition>
-            _cachedPlacements;
+            _cachedDefinitions;
 
-        public IReadOnlyList<AdvertisingPlacementEntry> Entries =>
-            entries ?? Array.Empty<AdvertisingPlacementEntry>();
+        public IReadOnlyList<AdvertisingPlacementAsset> Placements =>
+            placements ?? Array.Empty<AdvertisingPlacementAsset>();
+
+        public IReadOnlyList<AdvertisingRemovalPackageAsset> RemovalPackages =>
+            removalPackages ?? Array.Empty<AdvertisingRemovalPackageAsset>();
 
         IReadOnlyList<AdvertisingPlacementDefinition>
             IAdvertisingCatalog.Placements => GetPlacements();
@@ -125,39 +36,39 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         {
             Validate();
 
-            if (_cachedPlacements != null)
+            if (_cachedDefinitions != null)
             {
-                return _cachedPlacements;
+                return _cachedDefinitions;
             }
 
-            var placements =
-                new AdvertisingPlacementDefinition[entries.Length];
+            var definitions =
+                new AdvertisingPlacementDefinition[placements.Length];
 
-            for (int index = 0; index < entries.Length; index++)
+            for (int index = 0; index < placements.Length; index++)
             {
-                placements[index] = entries[index].CreateDefinition();
+                definitions[index] = placements[index].CreateDefinition();
             }
 
-            _cachedPlacements = Array.AsReadOnly(placements);
-            return _cachedPlacements;
+            _cachedDefinitions = Array.AsReadOnly(definitions);
+            return _cachedDefinitions;
         }
 
         public bool Contains(string placementId)
         {
-            if (string.IsNullOrWhiteSpace(placementId) || entries == null)
+            if (string.IsNullOrWhiteSpace(placementId) || placements == null)
             {
                 return false;
             }
 
             string normalized = placementId.Trim();
 
-            for (int index = 0; index < entries.Length; index++)
+            for (int index = 0; index < placements.Length; index++)
             {
-                AdvertisingPlacementEntry entry = entries[index];
+                AdvertisingPlacementAsset placement = placements[index];
 
-                if (entry != null &&
+                if (placement != null &&
                     string.Equals(
-                        entry.Id,
+                        placement.Id,
                         normalized,
                         StringComparison.Ordinal))
                 {
@@ -168,68 +79,147 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             return false;
         }
 
-        public void Validate()
+        public bool Contains(AdvertisingPlacementAsset placement)
         {
-            if (entries == null || entries.Length == 0)
+            if (placement == null || placements == null)
             {
-                throw new InvalidOperationException(
-                    $"Advertising catalog '{name}' requires at least one placement.");
+                return false;
             }
 
-            var ids = new HashSet<string>(StringComparer.Ordinal);
-            var androidIds = new HashSet<string>(StringComparer.Ordinal);
-            var appleIds = new HashSet<string>(StringComparer.Ordinal);
-
-            for (int index = 0; index < entries.Length; index++)
+            for (int index = 0; index < placements.Length; index++)
             {
-                AdvertisingPlacementEntry entry = entries[index]
+                if (ReferenceEquals(placements[index], placement))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public void Validate()
+        {
+            if (placements == null || placements.Length == 0)
+            {
+                throw new InvalidOperationException(
+                    $"Advertising catalog '{name}' requires at least one placement asset.");
+            }
+
+            var assets = new HashSet<AdvertisingPlacementAsset>();
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+            var providerPlacements =
+                new Dictionary<UnityAdvertisingProviderFactoryAsset,
+                    List<AdvertisingPlacementAsset>>();
+
+            for (int index = 0; index < placements.Length; index++)
+            {
+                AdvertisingPlacementAsset placement = placements[index]
                     ?? throw new InvalidOperationException(
-                        $"Advertising catalog '{name}' entry at index {index} is missing.");
+                        $"Advertising catalog '{name}' placement at index {index} is missing.");
 
-                entry.Validate();
+                placement.Validate();
 
-                if (!ids.Add(entry.Id))
+                if (!assets.Add(placement))
                 {
                     throw new InvalidOperationException(
-                        $"Advertising catalog '{name}' contains duplicate placement id '{entry.Id}'.");
+                        $"Advertising catalog '{name}' references placement asset '{placement.name}' more than once.");
                 }
 
-                AddUniqueAdUnitId(
-                    androidIds,
-                    entry.AndroidAdUnitId,
-                    "Android",
-                    entry.Id);
-                AddUniqueAdUnitId(
-                    appleIds,
-                    entry.AppleAdUnitId,
-                    "Apple",
-                    entry.Id);
+                if (!ids.Add(placement.Id))
+                {
+                    throw new InvalidOperationException(
+                        $"Advertising catalog '{name}' contains duplicate placement id '{placement.Id}'.");
+                }
+
+                if (!providerPlacements.TryGetValue(
+                        placement.ProviderFactory,
+                        out List<AdvertisingPlacementAsset> group))
+                {
+                    group = new List<AdvertisingPlacementAsset>();
+                    providerPlacements.Add(placement.ProviderFactory, group);
+                }
+
+                group.Add(placement);
+            }
+
+            foreach (KeyValuePair<UnityAdvertisingProviderFactoryAsset,
+                         List<AdvertisingPlacementAsset>> pair
+                     in providerPlacements)
+            {
+                pair.Key.Validate(pair.Value);
+            }
+
+            ValidateRemovalPackages(assets);
+        }
+
+        private void ValidateRemovalPackages(
+            HashSet<AdvertisingPlacementAsset> catalogPlacements)
+        {
+            var packages = new HashSet<AdvertisingRemovalPackageAsset>();
+            var entitlementIds = new HashSet<string>(StringComparer.Ordinal);
+            var removablePlacements = new HashSet<AdvertisingPlacementAsset>();
+
+            if (removalPackages != null)
+            {
+                for (int packageIndex = 0;
+                     packageIndex < removalPackages.Length;
+                     packageIndex++)
+                {
+                    AdvertisingRemovalPackageAsset package =
+                        removalPackages[packageIndex]
+                        ?? throw new InvalidOperationException(
+                            $"Advertising catalog '{name}' removal package at index {packageIndex} is missing.");
+
+                    package.Validate();
+
+                    if (!packages.Add(package))
+                    {
+                        throw new InvalidOperationException(
+                            $"Advertising catalog '{name}' references removal package '{package.name}' more than once.");
+                    }
+
+                    string entitlementId =
+                        AdvertisingRemovalPackageAsset.RequireEntitlementId(
+                            package.EntitlementId);
+
+                    if (!entitlementIds.Add(entitlementId))
+                    {
+                        throw new InvalidOperationException(
+                            $"Advertising catalog '{name}' contains duplicate removal entitlement '{entitlementId}'.");
+                    }
+
+                    for (int placementIndex = 0;
+                         placementIndex < package.RemovedPlacements.Count;
+                         placementIndex++)
+                    {
+                        AdvertisingPlacementAsset placement =
+                            package.RemovedPlacements[placementIndex];
+
+                        if (!catalogPlacements.Contains(placement))
+                        {
+                            throw new InvalidOperationException(
+                                $"Advertising removal package '{package.name}' references placement '{placement.name}' outside catalog '{name}'.");
+                        }
+
+                        removablePlacements.Add(placement);
+                    }
+                }
+            }
+
+            foreach (AdvertisingPlacementAsset placement in catalogPlacements)
+            {
+                if (placement.IsRemovable &&
+                    !removablePlacements.Contains(placement))
+                {
+                    throw new InvalidOperationException(
+                        $"Removable advertising placement '{placement.Id}' is not assigned to a removal package.");
+                }
             }
         }
 
         private void OnValidate()
         {
-            _cachedPlacements = null;
-        }
-
-        private static void AddUniqueAdUnitId(
-            HashSet<string> ids,
-            string value,
-            string platform,
-            string placementId)
-        {
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                return;
-            }
-
-            string normalized = value.Trim();
-
-            if (!ids.Add(normalized))
-            {
-                throw new InvalidOperationException(
-                    $"Advertising placement '{placementId}' reuses {platform} ad unit id '{normalized}'.");
-            }
+            _cachedDefinitions = null;
         }
     }
 }

@@ -41,32 +41,26 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             {
                 AdvertisingCatalog catalog = catalogs[catalogIndex];
 
-                try
+                for (int placementIndex = 0;
+                     placementIndex < catalog.Placements.Count;
+                     placementIndex++)
                 {
-                    catalog.Validate();
-                }
-                catch
-                {
-                    continue;
-                }
+                    AdvertisingPlacementAsset placement =
+                        catalog.Placements[placementIndex];
 
-                for (int entryIndex = 0;
-                     entryIndex < catalog.Entries.Count;
-                     entryIndex++)
-                {
-                    AdvertisingPlacementEntry entry =
-                        catalog.Entries[entryIndex];
-
-                    if (entry == null ||
-                        string.IsNullOrWhiteSpace(entry.Id))
+                    if (placement == null ||
+                        string.IsNullOrWhiteSpace(placement.Id))
                     {
                         continue;
                     }
 
+                    string provider = placement.ProviderFactory == null
+                        ? "Missing Provider"
+                        : placement.ProviderFactory.name;
                     options.Add(
                         new PlacementOption(
-                            entry.Id,
-                            $"{entry.Id} ({entry.Format}) — {catalog.name}"));
+                            placement.Id,
+                            $"{placement.Id} ({placement.Format}, {provider}) — {catalog.name}"));
                 }
             }
 
@@ -107,7 +101,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         public static string FindPlacementConflict(
             string placementId,
             string androidAdUnitId,
-            string appleAdUnitId)
+            string appleAdUnitId,
+            UnityAdvertisingProviderFactoryAsset provider)
         {
             AdvertisingCatalog[] catalogs = LoadCatalogs();
 
@@ -118,33 +113,40 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 AdvertisingCatalog catalog = catalogs[catalogIndex];
                 string path = AssetDatabase.GetAssetPath(catalog);
 
-                for (int entryIndex = 0;
-                     entryIndex < catalog.Entries.Count;
-                     entryIndex++)
+                for (int placementIndex = 0;
+                     placementIndex < catalog.Placements.Count;
+                     placementIndex++)
                 {
-                    AdvertisingPlacementEntry entry =
-                        catalog.Entries[entryIndex];
+                    AdvertisingPlacementAsset placement =
+                        catalog.Placements[placementIndex];
 
-                    if (entry == null)
+                    if (placement == null)
                     {
                         continue;
                     }
 
-                    if (Matches(entry.Id, placementId))
+                    if (Matches(placement.Id, placementId))
                     {
                         return $"Placement id '{placementId}' already exists in '{path}'.";
                     }
 
-                    if (Matches(
-                            entry.AndroidAdUnitId,
-                            androidAdUnitId))
+                    if (!ReferenceEquals(placement.ProviderFactory, provider))
                     {
-                        return $"Android ad unit id '{androidAdUnitId}' already exists in '{path}'.";
+                        continue;
                     }
 
-                    if (Matches(entry.AppleAdUnitId, appleAdUnitId))
+                    if (Matches(
+                            placement.AndroidAdUnitId,
+                            androidAdUnitId))
                     {
-                        return $"Apple ad unit id '{appleAdUnitId}' already exists in '{path}'.";
+                        return $"Android ad unit id '{androidAdUnitId}' already exists for provider '{provider?.name}' in '{path}'.";
+                    }
+
+                    if (Matches(
+                            placement.AppleAdUnitId,
+                            appleAdUnitId))
+                    {
+                        return $"Apple ad unit id '{appleAdUnitId}' already exists for provider '{provider?.name}' in '{path}'.";
                     }
                 }
             }
@@ -161,10 +163,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         {
             var placementOwners =
                 new Dictionary<string, string>(StringComparer.Ordinal);
-            var androidOwners =
-                new Dictionary<string, string>(StringComparer.Ordinal);
-            var appleOwners =
-                new Dictionary<string, string>(StringComparer.Ordinal);
             AdvertisingCatalog[] catalogs = LoadCatalogs();
 
             for (int catalogIndex = 0;
@@ -174,68 +172,38 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 AdvertisingCatalog catalog = catalogs[catalogIndex];
                 string path = AssetDatabase.GetAssetPath(catalog);
 
-                for (int entryIndex = 0;
-                     entryIndex < catalog.Entries.Count;
-                     entryIndex++)
+                for (int placementIndex = 0;
+                     placementIndex < catalog.Placements.Count;
+                     placementIndex++)
                 {
-                    AdvertisingPlacementEntry entry =
-                        catalog.Entries[entryIndex];
+                    AdvertisingPlacementAsset placement =
+                        catalog.Placements[placementIndex];
 
-                    if (entry == null)
+                    if (placement == null ||
+                        string.IsNullOrWhiteSpace(placement.Id))
                     {
                         continue;
                     }
 
-                    AddCrossCatalogError(
-                        placementOwners,
-                        entry.Id,
-                        "placement id",
-                        path,
-                        errors);
-                    AddCrossCatalogError(
-                        androidOwners,
-                        entry.AndroidAdUnitId,
-                        "Android ad unit id",
-                        path,
-                        errors);
-                    AddCrossCatalogError(
-                        appleOwners,
-                        entry.AppleAdUnitId,
-                        "Apple ad unit id",
-                        path,
-                        errors);
+                    string normalized = placement.Id.Trim();
+
+                    if (placementOwners.TryGetValue(
+                            normalized,
+                            out string existingPath) &&
+                        !string.Equals(
+                            existingPath,
+                            path,
+                            StringComparison.Ordinal))
+                    {
+                        errors.Add(
+                            $"Advertising placement id '{normalized}' is declared in both '{existingPath}' and '{path}'.");
+                    }
+                    else
+                    {
+                        placementOwners[normalized] = path;
+                    }
                 }
             }
-        }
-
-        private static void AddCrossCatalogError(
-            Dictionary<string, string> owners,
-            string value,
-            string label,
-            string path,
-            List<string> errors)
-        {
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                return;
-            }
-
-            string normalized = value.Trim();
-
-            if (owners.TryGetValue(
-                    normalized,
-                    out string existingPath) &&
-                !string.Equals(
-                    existingPath,
-                    path,
-                    StringComparison.Ordinal))
-            {
-                errors.Add(
-                    $"Advertising {label} '{normalized}' is declared in both '{existingPath}' and '{path}'.");
-                return;
-            }
-
-            owners[normalized] = path;
         }
 
         private static bool Matches(string left, string right)
@@ -250,8 +218,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
         private static AdvertisingCatalog[] LoadCatalogs()
         {
-            string[] guids =
-                AssetDatabase.FindAssets("t:AdvertisingCatalog");
+            string[] guids = AssetDatabase.FindAssets("t:AdvertisingCatalog");
             var catalogs = new List<AdvertisingCatalog>(guids.Length);
 
             for (int index = 0; index < guids.Length; index++)

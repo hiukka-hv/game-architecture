@@ -12,7 +12,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             new[] { typeof(AdvertisingModule) };
 
         private readonly AdvertisingCatalog _catalog;
-        private readonly UnityAdvertisingProviderFactoryAsset _providerFactory;
         private readonly IAdvertisingAccessPolicy _accessPolicy;
         private readonly UnityAdvertisingAccessPolicyFactoryAsset
             _accessPolicyFactory;
@@ -21,14 +20,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
         public UnityAdvertisingModule(
             AdvertisingCatalog catalog,
-            UnityAdvertisingProviderFactoryAsset providerFactory,
             IAdvertisingAccessPolicy accessPolicy = null,
             UnityAdvertisingAccessPolicyFactoryAsset accessPolicyFactory = null)
         {
             _catalog = catalog
                 ?? throw new ArgumentNullException(nameof(catalog));
-            _providerFactory = providerFactory
-                ?? throw new ArgumentNullException(nameof(providerFactory));
 
             if (accessPolicy != null && accessPolicyFactory != null)
             {
@@ -51,13 +47,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             }
 
             _catalog.Validate();
-            _providerFactory.Validate(_catalog);
             _accessPolicyFactory?.Validate(_catalog);
-            IAdvertisingGateway gateway =
-                _providerFactory.CreateGateway()
-                ?? throw new InvalidOperationException(
-                    $"Advertising provider factory '{_providerFactory.name}' returned no gateway.");
-
+            IAdvertisingGateway gateway = CreateGatewayRouter();
             services.AddSingleton<IAdvertisingCatalog>(_catalog);
 
             if (_accessPolicyFactory == null)
@@ -69,7 +60,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             {
                 services.AddSingleton<IAdvertisingAccessPolicy>(
                     provider =>
-                        _accessPolicyFactory.CreatePolicy(provider)
+                        _accessPolicyFactory.CreatePolicy(
+                            provider,
+                            _catalog)
                         ?? throw new InvalidOperationException(
                             $"Advertising access policy factory " +
                             $"'{_accessPolicyFactory.name}' returned no policy."));
@@ -77,6 +70,65 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
             services.AddSingleton<IAdvertisingGateway>(gateway);
             new AdvertisingModule().ConfigureServices(services);
+        }
+
+        private IAdvertisingGateway CreateGatewayRouter()
+        {
+            var grouped =
+                new Dictionary<UnityAdvertisingProviderFactoryAsset,
+                    List<AdvertisingPlacementAsset>>();
+            var providerOrder =
+                new List<UnityAdvertisingProviderFactoryAsset>();
+
+            for (int index = 0; index < _catalog.Placements.Count; index++)
+            {
+                AdvertisingPlacementAsset placement =
+                    _catalog.Placements[index];
+                UnityAdvertisingProviderFactoryAsset provider =
+                    placement.ProviderFactory;
+
+                if (!grouped.TryGetValue(
+                        provider,
+                        out List<AdvertisingPlacementAsset> group))
+                {
+                    group = new List<AdvertisingPlacementAsset>();
+                    grouped.Add(provider, group);
+                    providerOrder.Add(provider);
+                }
+
+                group.Add(placement);
+            }
+
+            var routes = new AdvertisingGatewayRoute[providerOrder.Count];
+
+            for (int providerIndex = 0;
+                 providerIndex < providerOrder.Count;
+                 providerIndex++)
+            {
+                UnityAdvertisingProviderFactoryAsset provider =
+                    providerOrder[providerIndex];
+                List<AdvertisingPlacementAsset> assets = grouped[provider];
+                provider.Validate(assets);
+                IAdvertisingGateway gateway = provider.CreateGateway(assets)
+                    ?? throw new InvalidOperationException(
+                        $"Advertising provider factory '{provider.name}' returned no gateway.");
+                var definitions =
+                    new AdvertisingPlacementDefinition[assets.Count];
+
+                for (int placementIndex = 0;
+                     placementIndex < assets.Count;
+                     placementIndex++)
+                {
+                    definitions[placementIndex] =
+                        assets[placementIndex].CreateDefinition();
+                }
+
+                routes[providerIndex] = new AdvertisingGatewayRoute(
+                    gateway,
+                    definitions);
+            }
+
+            return new AdvertisingGatewayRouter(routes);
         }
     }
 }

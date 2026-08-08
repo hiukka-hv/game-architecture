@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Advertising;
@@ -11,14 +12,19 @@ namespace Game.Persistent
     public sealed class AdvertisingServiceInstaller :
         UnitySceneServiceInstaller
     {
+        private static readonly IReadOnlyList<Type> PrivacyDependency =
+            new[] { typeof(PrivacyConsentServiceInstaller) };
+
+        private static readonly IReadOnlyList<Type>
+            PrivacyAndEntitlementDependencies =
+                new[]
+                {
+                    typeof(PrivacyConsentServiceInstaller),
+                    typeof(EntitlementServiceInstaller)
+                };
+
         [SerializeField]
         private AdvertisingCatalog catalog;
-
-        [Tooltip(
-            "Required project/provider adapter. Keep MAX, AdMob or another " +
-            "SDK in its own optional assembly and factory asset.")]
-        [SerializeField]
-        private UnityAdvertisingProviderFactoryAsset providerFactory;
 
         [Tooltip(
             "Required when an enabled placement uses Suppress When Ad Free. " +
@@ -27,24 +33,26 @@ namespace Game.Persistent
         [SerializeField]
         private UnityAdvertisingAccessPolicyFactoryAsset accessPolicyFactory;
 
+        public override IReadOnlyList<Type> Dependencies =>
+            accessPolicyFactory is EntitlementAdvertisingAccessPolicyFactoryAsset
+                ? PrivacyAndEntitlementDependencies
+                : PrivacyDependency;
+
         protected override void ValidateConfiguration()
         {
             AdvertisingCatalog requiredCatalog =
                 Require(catalog, nameof(catalog));
             requiredCatalog.Validate();
-            Require(providerFactory, nameof(providerFactory))
-                .Validate(requiredCatalog);
 
             if (accessPolicyFactory != null)
             {
                 accessPolicyFactory.Validate(requiredCatalog);
             }
-            else if (HasAdFreeSuppressedPlacement(requiredCatalog))
+            else if (HasRemovablePlacement(requiredCatalog))
             {
                 throw new InvalidOperationException(
-                    "Advertising catalog contains an enabled placement with " +
-                    "Suppress When Ad Free, but no access policy factory is " +
-                    "assigned.");
+                    "Advertising catalog contains an enabled removable " +
+                    "placement, but no access policy factory is assigned.");
             }
         }
 
@@ -53,23 +61,22 @@ namespace Game.Persistent
         {
             var module = new UnityAdvertisingModule(
                 catalog,
-                providerFactory,
                 accessPolicyFactory: accessPolicyFactory);
 
             module.ConfigureServices(services);
         }
 
-        private static bool HasAdFreeSuppressedPlacement(
+        private static bool HasRemovablePlacement(
             AdvertisingCatalog advertisingCatalog)
         {
             for (int index = 0;
-                 index < advertisingCatalog.Entries.Count;
+                 index < advertisingCatalog.Placements.Count;
                  index++)
             {
-                AdvertisingPlacementEntry entry =
-                    advertisingCatalog.Entries[index];
+                AdvertisingPlacementAsset placement =
+                    advertisingCatalog.Placements[index];
 
-                if (entry.Enabled && entry.SuppressWhenAdFree)
+                if (placement.Enabled && placement.IsRemovable)
                 {
                     return true;
                 }

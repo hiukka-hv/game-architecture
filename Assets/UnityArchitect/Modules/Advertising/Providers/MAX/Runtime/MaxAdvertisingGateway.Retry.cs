@@ -16,9 +16,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             lock (_sync)
             {
                 if (_disposed ||
-                    _options.MaximumRetryAttempts == 0 ||
+                    placement.Options.MaximumRetryAttempts == 0 ||
                     placement.RetryAttempt >=
-                    _options.MaximumRetryAttempts ||
+                    placement.Options.MaximumRetryAttempts ||
                     (placement.Definition.IsBanner && placement.IsVisible))
                 {
                     return;
@@ -28,7 +28,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 generation = ++placement.RetryGeneration;
                 delaySeconds = Math.Min(
                     Math.Pow(2d, placement.RetryAttempt - 1),
-                    _options.MaximumRetryDelaySeconds);
+                    placement.Options.MaximumRetryDelaySeconds);
                 lifetimeToken = _lifetime.Token;
             }
 
