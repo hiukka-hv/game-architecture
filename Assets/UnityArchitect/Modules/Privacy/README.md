@@ -40,8 +40,9 @@ started, service lifetime owns completion and shutdown.
 
 1. Create `Unity Architect/Privacy/Consent Catalog` and add stable purpose IDs.
    Do not put unrelated purposes in a provider-specific Catalog.
-2. Implement a project `UnityPrivacyConsentProviderFactoryAsset`. It must
-   create a fresh runtime provider and keep no session state on the asset.
+2. Implement a project `UnityPrivacyConsentProviderFactoryAsset`, or compose
+   multiple disjoint providers with `CompositePrivacyProvider`. Every catalog
+   purpose must have exactly one owner.
 3. Add `PrivacyConsentServiceInstaller` to the Persistent scene and assign the
    Catalog and provider factory.
 4. Add `InitializePrivacyConsentGameFlowStep` after the provider's storage or
@@ -59,9 +60,10 @@ required purpose becomes collectable.
 
 `UnityArchitect.Platforms.Unity.Privacy.AppLovinMAX` maps only the configured
 advertising-personalization purpose. It initializes MAX through the shared
-AppLovin runtime so the initial CMP completes before Advertising or Analytics.
-It intentionally rejects Catalogs containing `analytics` because MAX's ads
-consent state is not proof of analytics consent.
+AppLovin runtime so the initial CMP completes before Advertising. A composite
+provider may use the same Catalog for additional purposes, but MAX still owns
+only its declared ads purpose and is never treated as proof of analytics
+consent.
 
 This adapter covers the MAX GDPR consent state. U.S. sale/sharing choices,
 age eligibility, project policy versions, and any non-advertising purposes need
@@ -76,6 +78,21 @@ setup guide. A build is rejected when a MAX Privacy provider asset exists but
 the consent flow or required Privacy Policy URL is invalid. The AdMob GDPR
 Message and mediated partner list still must be published in the AdMob
 dashboard.
+
+## Composite and app-owned decisions
+
+`CompositePrivacyProvider` routes disjoint purpose sets to child providers and
+publishes one atomic normalized snapshot. It validates duplicate ownership,
+missing coverage, extra records, disposal, and decision routing. Child order
+is configuration order, not scene hierarchy or Inspector component order.
+
+`UnityArchitect.Platforms.Unity.Privacy.AppOwned` persists a Granted or Denied
+decision with its policy version and UTC decision time. A missing timestamp,
+missing decision, invalid value, or policy-version change becomes `Unknown`
+and therefore fails closed. It deliberately owns no fixed UI. A project-owned
+screen records a completed choice through
+`IPrivacyConsentDecisionService.SetConsentAsync`; only Granted and Denied are
+accepted. Increment `policyVersion` whenever the app requires renewed consent.
 
 ## Runtime rules
 

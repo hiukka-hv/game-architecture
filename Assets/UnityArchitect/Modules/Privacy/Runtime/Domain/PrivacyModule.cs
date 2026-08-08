@@ -30,6 +30,10 @@ namespace UnityArchitect.Systems.Privacy
             services.AddSingleton<IPrivacyConsentService>(
                 provider =>
                     provider.GetRequiredService<PrivacyConsentService>());
+
+            services.AddSingleton<IPrivacyConsentDecisionService>(
+                provider =>
+                    provider.GetRequiredService<PrivacyConsentService>());
         }
     }
 }

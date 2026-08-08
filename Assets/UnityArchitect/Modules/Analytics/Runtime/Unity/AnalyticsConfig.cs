@@ -36,6 +36,8 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         public string PrivacyPurposeId => privacyPurposeId;
         public int QueueCapacity => queueCapacity;
         public int BatchSize => batchSize;
+        public int MaximumPropertiesPerEvent => maximumPropertiesPerEvent;
+        public int MaximumStringLength => maximumStringLength;
 
         public AnalyticsOptions CreateOptions()
         {

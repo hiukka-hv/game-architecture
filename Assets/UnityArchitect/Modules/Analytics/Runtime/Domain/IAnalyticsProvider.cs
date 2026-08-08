@@ -7,6 +7,8 @@ namespace UnityArchitect.Systems.Analytics
 {
     public interface IAnalyticsProvider : IDisposable
     {
+        void ValidateEvent(AnalyticsEvent analyticsEvent);
+
         Task InitializeAsync(
             bool collectionEnabled,
             CancellationToken cancellationToken = default);

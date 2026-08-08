@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@string/gcm_defaultSenderId,@string/google_storage_bucket,@string/project_id,@string/google_api_key,@string/google_crash_reporting_api_key,@string/google_app_id">
+  <string name="gcm_defaultSenderId" translatable="false">18871391047</string>
+  <string name="google_storage_bucket" translatable="false">game-architecture.firebasestorage.app</string>
+  <string name="project_id" translatable="false">game-architecture</string>
+  <string name="google_api_key" translatable="false">AIzaSyCTVUzl2u3I2apcKaWcGMBd2CDvY7bcBQ8</string>
+  <string name="google_crash_reporting_api_key" translatable="false">AIzaSyCTVUzl2u3I2apcKaWcGMBd2CDvY7bcBQ8</string>
+  <string name="google_app_id" translatable="false">1:18871391047:android:53f58c3bb8904e66f03262</string>
+</resources>

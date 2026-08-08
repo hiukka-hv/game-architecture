@@ -3,7 +3,8 @@
 Analytics is a provider-neutral, privacy-gated event pipeline. It owns event
 validation, immutable payload snapshots, a bounded in-memory queue, batch
 delivery, explicit flush, consent synchronization, cancellation, and
-lifecycle. It does not include a vendor SDK.
+lifecycle. Vendor adapters remain optional assemblies outside the shared
+contracts.
 
 ## Ownership
 
@@ -55,7 +56,9 @@ already accepted by a remote destination.
 1. Add an `analytics` purpose (or another stable id) to the Privacy Consent
    catalog.
 2. Create `Unity Architect/Analytics/Config` and set bounded queue values.
-3. Implement `UnityAnalyticsProviderFactoryAsset` for the chosen provider.
+3. Create or implement a `UnityAnalyticsProviderFactoryAsset` for the chosen
+   provider. The Firebase adapter is available under
+   `Unity Architect/Analytics/Providers/Firebase`.
 4. Add `AnalyticsServiceInstaller` to Persistent after the Privacy installer.
 5. Add `InitializeAnalyticsGameFlowStep` after Privacy initialization when the
    project is ready to wire the pipeline.
@@ -65,6 +68,32 @@ already accepted by a remote destination.
 No scene or GameFlow asset is modified automatically. Do not send raw personal
 data, credentials, receipt payloads, consent evidence, or unrestricted user
 input as event properties.
+
+## Firebase provider
+
+`UnityArchitect.Platforms.Unity.Analytics.Firebase` uses the shared Firebase
+runtime and keeps Analytics collection disabled until the normalized Privacy
+purpose becomes collectable. It also sends Firebase advertising consent types
+as denied; MAX remains the owner of advertising-personalization consent.
+When consent is Unknown or Denied, provider registration completes without
+initializing the Firebase SDK. Firebase initializes lazily only after Granted,
+keeping non-consented startup work out of the loading path.
+
+Firebase event and parameter names are validated before enqueue. Events allow
+at most 25 parameters, names use Firebase-compatible characters and reserved
+prefixes are rejected. Standard string values are limited to 100 characters.
+The supplied `AnalyticsConfig` must use limits no larger than those values.
+
+Install the official Firebase App and Analytics UPM archives, assign the
+Firebase provider asset to Persistent, and add the platform config file:
+
+- Android: `Assets/google-services.json`.
+- iOS: `Assets/GoogleService-Info.plist`.
+
+Build validation rejects a configured Firebase provider when the target config
+file or fail-closed platform collection setting is missing. Android metadata
+and generated iOS `Info.plist` keep collection disabled before managed startup.
+Firebase Console setup and platform credentials remain explicit manual steps.
 
 ## Validation boundary
 

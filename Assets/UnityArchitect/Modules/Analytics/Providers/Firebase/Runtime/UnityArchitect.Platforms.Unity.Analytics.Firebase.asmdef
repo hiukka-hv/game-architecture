@@ -1,0 +1,19 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Analytics.Firebase",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Analytics.Firebase",
+  "references": [
+    "UnityArchitect.Systems.Analytics",
+    "UnityArchitect.Platforms.Unity.Analytics",
+    "UnityArchitect.Platforms.Unity.FirebaseIntegration",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -36,11 +36,14 @@ namespace UnityArchitect.Platforms.Unity.Privacy
 
             _catalog.Validate();
             _providerFactory.Validate(_catalog);
+            PrivacyConsentProviderFactoryValidation.ValidateCoverage(
+                _providerFactory,
+                _catalog);
 
             services.AddSingleton<IPrivacyConsentCatalog>(_catalog);
             services.AddSingleton<IPrivacyConsentProvider>(
                 provider =>
-                    _providerFactory.CreateProvider(provider)
+                    _providerFactory.CreateProvider(provider, _catalog)
                     ?? throw new InvalidOperationException(
                         $"Privacy consent provider factory " +
                         $"'{_providerFactory.name}' returned no provider."));

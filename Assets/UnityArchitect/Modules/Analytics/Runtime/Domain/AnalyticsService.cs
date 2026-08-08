@@ -101,6 +101,7 @@ namespace UnityArchitect.Systems.Analytics
                 }
                 else
                 {
+                    _provider.ValidateEvent(analyticsEvent);
                     _pending.Enqueue(analyticsEvent);
                     status = AnalyticsTrackStatus.Accepted;
                 }

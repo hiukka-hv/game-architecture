@@ -1,0 +1,16 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.FirebaseIntegration",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Firebase",
+  "references": [
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -45,6 +45,12 @@ MonoBehaviour:
     scope: {fileID: 0}
     steps:
     - {fileID: 11400000, guid: 45ccbeef00014e99a001000000000010, type: 2}
+  - name: Initialize Consent-Gated Analytics
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: b3ab538538d84b098738a04107fcde44, type: 2}
   - name: Preload Menu and Startup Data
     executionMode: 1
     condition: {fileID: 0}

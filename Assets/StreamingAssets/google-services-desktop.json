@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "18871391047",
+    "project_id": "game-architecture",
+    "storage_bucket": "game-architecture.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:18871391047:android:53f58c3bb8904e66f03262",
+        "android_client_info": {
+          "package_name": "com.hiukka.game.archiecture"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCTVUzl2u3I2apcKaWcGMBd2CDvY7bcBQ8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

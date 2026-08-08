@@ -7,6 +7,7 @@ namespace UnityArchitect.Systems.Privacy
 {
     internal sealed partial class PrivacyConsentService :
         IPrivacyConsentService,
+        IPrivacyConsentDecisionService,
         IDisposable
     {
         private readonly object _sync = new object();

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.Privacy;
 using UnityArchitect.Systems.Privacy;
@@ -19,8 +20,15 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppLovinMAX
         [SerializeField]
         private string purposeId = DefaultPurposeId;
 
+        public override IReadOnlyList<string> PurposeIds =>
+            new[]
+            {
+                PrivacyPurposeId.Require(purposeId, nameof(purposeId))
+            };
+
         public override IPrivacyConsentProvider CreateProvider(
-            IServiceProvider services)
+            IServiceProvider services,
+            PrivacyConsentCatalog catalog)
         {
             return new AppLovinMaxPrivacyConsentProvider(
                 PrivacyPurposeId.Require(purposeId, nameof(purposeId)));
@@ -38,15 +46,11 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppLovinMAX
                 purposeId,
                 nameof(purposeId));
 
-            if (catalog.Purposes.Count != 1 ||
-                !string.Equals(
-                    catalog.Purposes[0].Id,
-                    normalized,
-                    StringComparison.Ordinal))
+            if (!catalog.Contains(normalized))
             {
                 throw new InvalidOperationException(
-                    $"AppLovin MAX Privacy provider requires a catalog " +
-                    $"containing only purpose '{normalized}'. MAX CMP " +
+                    $"AppLovin MAX Privacy provider purpose '{normalized}' " +
+                    $"is missing from catalog '{catalog.name}'. MAX CMP " +
                     "must not be used as proof of Analytics consent.");
             }
         }

@@ -1,0 +1,211 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityArchitect.Systems.Privacy;
+
+namespace UnityArchitect.Platforms.Unity.Privacy
+{
+    [CreateAssetMenu(
+        fileName = "CompositePrivacyProvider",
+        menuName = "Unity Architect/Privacy/Providers/Composite")]
+    public sealed class CompositePrivacyConsentProviderFactoryAsset :
+        UnityPrivacyConsentProviderFactoryAsset
+    {
+        [Tooltip(
+            "Each child provider owns a disjoint set of catalog purposes. " +
+            "Together they must cover the complete catalog.")]
+        [SerializeField]
+        private UnityPrivacyConsentProviderFactoryAsset[] providers =
+            Array.Empty<UnityPrivacyConsentProviderFactoryAsset>();
+
+        public override IReadOnlyList<string> PurposeIds
+        {
+            get
+            {
+                var result = new List<string>();
+
+                if (providers == null)
+                {
+                    return result.AsReadOnly();
+                }
+
+                for (int index = 0; index < providers.Length; index++)
+                {
+                    UnityPrivacyConsentProviderFactoryAsset provider =
+                        providers[index];
+
+                    if (provider == null)
+                    {
+                        continue;
+                    }
+
+                    IReadOnlyList<string> ids = provider.PurposeIds;
+
+                    if (ids == null)
+                    {
+                        continue;
+                    }
+
+                    for (int idIndex = 0;
+                         idIndex < ids.Count;
+                         idIndex++)
+                    {
+                        result.Add(ids[idIndex]);
+                    }
+                }
+
+                return result.AsReadOnly();
+            }
+        }
+
+        public override IPrivacyConsentProvider CreateProvider(
+            IServiceProvider services,
+            PrivacyConsentCatalog catalog)
+        {
+            if (services == null)
+            {
+                throw new ArgumentNullException(nameof(services));
+            }
+
+            Validate(catalog);
+            IReadOnlyList<PrivacyConsentDefinition> definitions =
+                catalog.GetPurposes();
+            var definitionsById =
+                new Dictionary<string, PrivacyConsentDefinition>(
+                    StringComparer.Ordinal);
+
+            for (int index = 0; index < definitions.Count; index++)
+            {
+                definitionsById.Add(
+                    definitions[index].Id,
+                    definitions[index]);
+            }
+
+            var registrations =
+                new List<CompositePrivacyConsentProviderRegistration>(
+                    providers.Length);
+
+            try
+            {
+                for (int index = 0; index < providers.Length; index++)
+                {
+                    UnityPrivacyConsentProviderFactoryAsset factory =
+                        providers[index];
+                    IReadOnlyList<string> ids = factory.PurposeIds;
+                    var owned = new PrivacyConsentDefinition[ids.Count];
+
+                    for (int idIndex = 0;
+                         idIndex < ids.Count;
+                         idIndex++)
+                    {
+                        string id = PrivacyPurposeId.Require(ids[idIndex]);
+                        owned[idIndex] = definitionsById[id];
+                    }
+
+                    IPrivacyConsentProvider provider =
+                        factory.CreateProvider(services, catalog)
+                        ?? throw new InvalidOperationException(
+                            $"Privacy provider factory '{factory.name}' " +
+                            "returned no provider.");
+                    registrations.Add(
+                        new CompositePrivacyConsentProviderRegistration(
+                            provider,
+                            owned));
+                }
+
+                return new CompositePrivacyConsentProvider(registrations);
+            }
+            catch
+            {
+                for (int index = registrations.Count - 1;
+                     index >= 0;
+                     index--)
+                {
+                    registrations[index].Provider.Dispose();
+                }
+
+                throw;
+            }
+        }
+
+        public override void Validate(PrivacyConsentCatalog catalog)
+        {
+            if (catalog == null)
+            {
+                throw new ArgumentNullException(nameof(catalog));
+            }
+
+            catalog.Validate();
+
+            if (providers == null || providers.Length == 0)
+            {
+                throw new InvalidOperationException(
+                    $"Composite Privacy provider '{name}' requires at " +
+                    "least one child provider.");
+            }
+
+            var factories =
+                new HashSet<UnityPrivacyConsentProviderFactoryAsset>();
+            var ids = new HashSet<string>(StringComparer.Ordinal);
+
+            for (int index = 0; index < providers.Length; index++)
+            {
+                UnityPrivacyConsentProviderFactoryAsset provider =
+                    providers[index]
+                    ?? throw new InvalidOperationException(
+                        $"Composite Privacy provider '{name}' child at " +
+                        $"index {index} is missing.");
+
+                if (ReferenceEquals(provider, this))
+                {
+                    throw new InvalidOperationException(
+                        $"Composite Privacy provider '{name}' cannot " +
+                        "contain itself.");
+                }
+
+                if (!factories.Add(provider))
+                {
+                    throw new InvalidOperationException(
+                        $"Composite Privacy provider '{name}' contains " +
+                        $"factory '{provider.name}' more than once.");
+                }
+
+                provider.Validate(catalog);
+                IReadOnlyList<string> childIds = provider.PurposeIds;
+
+                if (childIds == null || childIds.Count == 0)
+                {
+                    throw new InvalidOperationException(
+                        $"Privacy provider '{provider.name}' declares no " +
+                        "owned purpose.");
+                }
+
+                for (int idIndex = 0;
+                     idIndex < childIds.Count;
+                     idIndex++)
+                {
+                    string id = PrivacyPurposeId.Require(childIds[idIndex]);
+
+                    if (!catalog.Contains(id))
+                    {
+                        throw new InvalidOperationException(
+                            $"Privacy provider '{provider.name}' owns " +
+                            $"purpose '{id}', which is missing from catalog " +
+                            $"'{catalog.name}'.");
+                    }
+
+                    if (!ids.Add(id))
+                    {
+                        throw new InvalidOperationException(
+                            $"Privacy purpose '{id}' is owned by more than " +
+                            "one child provider.");
+                    }
+                }
+            }
+
+            PrivacyConsentProviderFactoryValidation.ValidateCoverage(
+                this,
+                catalog);
+        }
+    }
+}
