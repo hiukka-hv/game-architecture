@@ -638,7 +638,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.RemoteConfigServiceInstaller
   defaults: {fileID: 11400000, guid: fde895ebeeae794ee2704a53055f667e, type: 2}
-  source: {fileID: 0}
+  source: {fileID: 11400000, guid: d1ab65c51172415c8991668537703b0f, type: 2}
 --- !u!1 &2045631120
 GameObject:
   m_ObjectHideFlags: 0

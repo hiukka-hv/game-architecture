@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "foundation.core",
+  "displayName": "Foundation / Core",
+  "description": "Unity bootstrap integration for the engine-independent core.",
+  "packages": [
+    {
+      "packageName": "com.cysharp.unitask",
+      "displayName": "UniTask",
+      "recommendedVersion": "2.5.11",
+      "source": "Git",
+      "installIdentifier": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#ceac8d6946b1125fe782cd171fbcb245b567dbf9",
+      "releasePageUrl": "https://github.com/Cysharp/UniTask/releases"
+    }
+  ]
+}

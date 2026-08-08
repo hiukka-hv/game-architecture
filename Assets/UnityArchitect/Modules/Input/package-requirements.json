@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "module.input",
+  "displayName": "Input",
+  "description": "Input System adapters and action-map lifecycle.",
+  "packages": [
+    {
+      "packageName": "com.unity.inputsystem",
+      "displayName": "Input System",
+      "recommendedVersion": "1.19.0",
+      "source": "Registry",
+      "installIdentifier": "com.unity.inputsystem@1.19.0",
+      "releasePageUrl": "https://docs.unity3d.com/Packages/com.unity.inputsystem@1.19/manual/index.html"
+    }
+  ]
+}

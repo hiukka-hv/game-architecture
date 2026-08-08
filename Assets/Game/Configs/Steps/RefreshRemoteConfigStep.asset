@@ -12,8 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1a36debddfa432d902967f4358956502, type: 3}
   m_Name: RefreshRemoteConfigStep
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Flow.RefreshRemoteConfigGameFlowStep
-  failureMode: 3
-  maxRetryCount: 1
-  retryDelaySeconds: 0.25
+  failureMode: 1
+  maxRetryCount: 0
+  retryDelaySeconds: 0
   timeoutSeconds: 5
   progressWeight: 0.1

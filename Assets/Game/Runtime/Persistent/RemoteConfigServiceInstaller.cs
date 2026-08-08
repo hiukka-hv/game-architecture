@@ -37,17 +37,32 @@ namespace Game.Persistent
 
         protected override void ValidateConfiguration()
         {
-            Require(defaults, nameof(defaults)).Validate();
-            source?.Validate();
+            RemoteConfigDefaults requiredDefaults =
+                Require(defaults, nameof(defaults));
+            IReadOnlyDictionary<string, RemoteConfigValue> values =
+                requiredDefaults.CreateValues();
+            source?.Validate(values);
         }
 
         protected override void ConfigureServices(
             ServiceCollection services)
         {
+            IReadOnlyDictionary<string, RemoteConfigValue> values =
+                defaults.CreateValues();
+            IRemoteConfigSource runtimeSource =
+                source?.CreateSource(values);
+
+            if (source != null && runtimeSource == null)
+            {
+                throw new InvalidOperationException(
+                    $"Remote Config source '{source.name}' returned no " +
+                    "runtime provider.");
+            }
+
             new RemoteConfigModule(
-                    defaults.CreateValues(),
+                    values,
                     defaults.CacheKey,
-                    source)
+                    runtimeSource)
                 .ConfigureServices(services);
 
             services.AddSingleton<

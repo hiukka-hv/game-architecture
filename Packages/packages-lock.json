@@ -10,7 +10,7 @@
       "url": "https://unity.packages.applovin.com"
     },
     "com.cysharp.unitask": {
-      "version": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask",
+      "version": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#ceac8d6946b1125fe782cd171fbcb245b567dbf9",
       "depth": 0,
       "source": "git",
       "dependencies": {},
@@ -36,6 +36,14 @@
       "source": "local-tarball",
       "dependencies": {
         "com.google.external-dependency-manager": "1.2.186"
+      }
+    },
+    "com.google.firebase.remote-config": {
+      "version": "file:../GooglePackages/com.google.firebase.remote-config-13.15.0.tgz",
+      "depth": 0,
+      "source": "local-tarball",
+      "dependencies": {
+        "com.google.firebase.app": "13.15.0"
       }
     },
     "com.unity.2d.animation": {

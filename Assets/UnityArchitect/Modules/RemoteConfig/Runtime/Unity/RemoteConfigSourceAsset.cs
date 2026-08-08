@@ -1,19 +1,22 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityArchitect.Systems.RemoteConfig;
 
 namespace UnityArchitect.Platforms.Unity.RemoteConfig
 {
     public abstract class RemoteConfigSourceAsset :
-        ScriptableObject,
-        IRemoteConfigSource
+        ScriptableObject
     {
-        public virtual void Validate()
+        public virtual void Validate(
+            IReadOnlyDictionary<string, RemoteConfigValue> defaults)
         {
+            if (defaults == null)
+            {
+                throw new System.ArgumentNullException(nameof(defaults));
+            }
         }
 
-        public abstract System.Threading.Tasks.Task<
-            RemoteConfigPayload> FetchAsync(
-                System.Threading.CancellationToken
-                    cancellationToken = default);
+        public abstract IRemoteConfigSource CreateSource(
+            IReadOnlyDictionary<string, RemoteConfigValue> defaults);
     }
 }

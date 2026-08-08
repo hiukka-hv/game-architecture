@@ -100,6 +100,12 @@ namespace Game.Editor
             EditorGUILayout.Space(8f);
             DrawSection("Quick Actions");
 
+            if (GUILayout.Button("Open Package Setup", GUILayout.Height(30f)))
+            {
+                EditorApplication.ExecuteMenuItem(
+                    "Tools/Unity Architect/Package Setup");
+            }
+
             if (GUILayout.Button("Select GameFlow Pipeline", GUILayout.Height(30f)))
             {
                 SelectFirstAsset("t:GameFlowPipelineConfig");

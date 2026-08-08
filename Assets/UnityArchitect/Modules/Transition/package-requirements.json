@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "module.transition",
+  "displayName": "Transition",
+  "description": "Asynchronous visual transition runtime.",
+  "packages": [
+    {
+      "packageName": "com.cysharp.unitask",
+      "displayName": "UniTask",
+      "recommendedVersion": "2.5.11",
+      "source": "Git",
+      "installIdentifier": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#ceac8d6946b1125fe782cd171fbcb245b567dbf9",
+      "releasePageUrl": "https://github.com/Cysharp/UniTask/releases"
+    }
+  ]
+}

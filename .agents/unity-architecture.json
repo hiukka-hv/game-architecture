@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "assemblyLayers": [
     "UnityArchitect.Core",
+    "UnityArchitect.PackageManagement.Editor",
     "UnityArchitect.Systems.Logging",
     "UnityArchitect.Systems.Threading",
     "UnityArchitect.Systems.Scheduling",
@@ -47,6 +48,7 @@
     "UnityArchitect.Platforms.Unity.LocalNotifications",
     "UnityArchitect.Platforms.Unity.Network",
     "UnityArchitect.Platforms.Unity.RemoteConfig",
+    "UnityArchitect.Platforms.Unity.RemoteConfig.Firebase",
     "UnityArchitect.Platforms.Unity.Resource",
     "UnityArchitect.Platforms.Unity.Save",
     "UnityArchitect.Platforms.Unity.Scene",
@@ -71,6 +73,7 @@
     "UnityArchitect.Platforms.Unity.LocalNotifications.Editor",
     "UnityArchitect.Platforms.Unity.Privacy.AppLovinMAX.Editor",
     "UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor",
+    "UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Editor",
     "UnityArchitect.GameFlow",
     "UnityArchitect.GameFlow.Editor",
     "UnityArchitect.Game",

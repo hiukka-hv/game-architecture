@@ -1,0 +1,19 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.RemoteConfig.Firebase",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.RemoteConfig.Firebase",
+  "references": [
+    "UnityArchitect.Systems.RemoteConfig",
+    "UnityArchitect.Platforms.Unity.RemoteConfig",
+    "UnityArchitect.Platforms.Unity.FirebaseIntegration",
+    "UniTask"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

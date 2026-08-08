@@ -1,0 +1,299 @@
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace UnityArchitect.Editor.PackageManagement
+{
+    public sealed class UnityArchitectPackageSetupWindow : EditorWindow
+    {
+        private Vector2 _scroll;
+
+        [MenuItem("Tools/Unity Architect/Package Setup")]
+        public static void Open()
+        {
+            UnityArchitectPackageSetupWindow window =
+                GetWindow<UnityArchitectPackageSetupWindow>();
+            window.titleContent = new GUIContent("Package Setup");
+            window.minSize = new Vector2(620f, 420f);
+            window.Show();
+        }
+
+        private void OnEnable()
+        {
+            titleContent = new GUIContent("Package Setup");
+            minSize = new Vector2(620f, 420f);
+            UnityArchitectPackageInstaller.Changed += Repaint;
+            EditorApplication.projectChanged += HandleProjectChanged;
+            UnityArchitectPackageCatalog.Refresh();
+            UnityArchitectPackageInstaller.Refresh();
+        }
+
+        private void OnDisable()
+        {
+            UnityArchitectPackageInstaller.Changed -= Repaint;
+            EditorApplication.projectChanged -= HandleProjectChanged;
+        }
+
+        private void HandleProjectChanged()
+        {
+            UnityArchitectPackageCatalog.Refresh();
+            UnityArchitectPackageInstaller.Refresh();
+            Repaint();
+        }
+
+        private void OnGUI()
+        {
+            EditorGUILayout.Space(8f);
+            EditorGUILayout.LabelField(
+                "Unity Architect Package Setup",
+                EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox(
+                "Install only the external packages required by the " +
+                "modules this project uses. Each module owns its package " +
+                "requirements; this window discovers, validates, and " +
+                "deduplicates them.",
+                MessageType.Info);
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.HelpBox(
+                    UnityArchitectPackageInstaller.Status,
+                    UnityArchitectPackageInstaller.IsBusy
+                        ? MessageType.Info
+                        : MessageType.None);
+
+                using (new EditorGUI.DisabledScope(
+                           UnityArchitectPackageInstaller.IsBusy ||
+                           UnityArchitectPackageCatalog.Issues.Count > 0))
+                {
+                    if (GUILayout.Button(
+                            "Check Updates",
+                            GUILayout.Width(110f),
+                            GUILayout.Height(38f)))
+                    {
+                        UnityArchitectPackageInstaller.CheckForUpdates(
+                            UnityArchitectPackageCatalog.Modules);
+                    }
+                }
+
+                using (new EditorGUI.DisabledScope(
+                           UnityArchitectPackageInstaller.IsBusy))
+                {
+                    if (GUILayout.Button(
+                            "Refresh",
+                            GUILayout.Width(100f),
+                            GUILayout.Height(38f)))
+                    {
+                        UnityArchitectPackageCatalog.Refresh();
+                        UnityArchitectPackageInstaller.Refresh();
+                    }
+                }
+            }
+
+            EditorGUILayout.Space(6f);
+            DrawCatalogIssues();
+            _scroll = EditorGUILayout.BeginScrollView(_scroll);
+
+            IReadOnlyList<UnityArchitectModulePackages> modules =
+                UnityArchitectPackageCatalog.Modules;
+            if (modules.Count == 0)
+            {
+                EditorGUILayout.HelpBox(
+                    "No package-requirements.json manifests were found " +
+                    "under Assets/UnityArchitect.",
+                    MessageType.Warning);
+            }
+
+            for (int index = 0; index < modules.Count; index++)
+            {
+                DrawModule(modules[index]);
+            }
+
+            EditorGUILayout.EndScrollView();
+        }
+
+        private static void DrawModule(UnityArchitectModulePackages module)
+        {
+            bool ready = true;
+            bool archiveMissing = false;
+            bool conflict = false;
+
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    EditorGUILayout.LabelField(
+                        module.Name,
+                        EditorStyles.boldLabel);
+
+                    if (GUILayout.Button(
+                            "Manifest",
+                            EditorStyles.miniButton,
+                            GUILayout.Width(72f)))
+                    {
+                        UnityEngine.Object manifest =
+                            AssetDatabase.LoadMainAssetAtPath(
+                                module.ManifestPath);
+                        Selection.activeObject = manifest;
+                        EditorGUIUtility.PingObject(manifest);
+                    }
+                }
+
+                EditorGUILayout.LabelField(
+                    module.Description,
+                    EditorStyles.wordWrappedMiniLabel);
+                EditorGUILayout.Space(3f);
+
+                for (int index = 0;
+                     index < module.Requirements.Length;
+                     index++)
+                {
+                    UnityArchitectPackageRequirement requirement =
+                        module.Requirements[index];
+                    bool satisfied =
+                        UnityArchitectPackageInstaller.IsSatisfied(requirement);
+                    ready &= satisfied;
+
+                    bool missing = requirement.RequiresLocalArchive &&
+                                   !File.Exists(
+                                       requirement.LocalArchiveFullPath);
+                    archiveMissing |= missing;
+                    conflict |= UnityArchitectPackageCatalog.HasConflict(
+                        requirement);
+
+                    DrawRequirement(requirement, satisfied, missing);
+                }
+
+                EditorGUILayout.Space(4f);
+                using (new EditorGUI.DisabledScope(
+                           ready ||
+                           archiveMissing ||
+                           conflict ||
+                           UnityArchitectPackageCatalog.Issues.Count > 0 ||
+                           UnityArchitectPackageInstaller.IsBusy ||
+                           EditorApplication.isPlayingOrWillChangePlaymode ||
+                           EditorApplication.isCompiling ||
+                           EditorApplication.isUpdating))
+                {
+                    if (GUILayout.Button(
+                            ready
+                                ? "Requirements Ready"
+                                : "Install / Update to Recommended",
+                            GUILayout.Height(30f)))
+                    {
+                        UnityArchitectPackageInstaller.Install(module);
+                    }
+                }
+            }
+        }
+
+        private static void DrawRequirement(
+            UnityArchitectPackageRequirement requirement,
+            bool satisfied,
+            bool archiveMissing)
+        {
+            bool conflict = UnityArchitectPackageCatalog.HasConflict(
+                requirement);
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.LabelField(
+                    requirement.DisplayName,
+                    GUILayout.MinWidth(180f));
+
+                string expected = $"Recommended · {requirement.Version}";
+                EditorGUILayout.LabelField(
+                    expected,
+                    EditorStyles.miniLabel,
+                    GUILayout.Width(150f));
+
+                string status;
+                if (conflict)
+                {
+                    status = "Conflict";
+                }
+                else if (archiveMissing)
+                {
+                    status = "Archive missing";
+                }
+                else if (UnityArchitectPackageInstaller.TryGetInstalledVersion(
+                             requirement.PackageName,
+                             out string installed))
+                {
+                    status = satisfied
+                        ? $"Ready · {installed}"
+                        : $"Installed · {installed}";
+                }
+                else
+                {
+                    status = "Not installed";
+                }
+
+                EditorGUILayout.LabelField(
+                    status,
+                    satisfied && !conflict
+                        ? EditorStyles.miniLabel
+                        : EditorStyles.boldLabel,
+                    GUILayout.Width(150f));
+            }
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Space(180f);
+                string source = requirement.Source ==
+                                UnityArchitectPackageSource.Registry
+                    ? "Registry"
+                    : "Manifest-managed source";
+
+                if (UnityArchitectPackageInstaller.TryGetLatestVersion(
+                        requirement.PackageName,
+                        out string latest))
+                {
+                    source += $" · Latest compatible {latest}";
+                }
+
+                EditorGUILayout.LabelField(
+                    source,
+                    EditorStyles.miniLabel);
+
+                if (!string.IsNullOrEmpty(requirement.ReleasePageUrl) &&
+                    GUILayout.Button(
+                        "Releases",
+                        EditorStyles.miniButton,
+                        GUILayout.Width(66f)))
+                {
+                    Application.OpenURL(requirement.ReleasePageUrl);
+                }
+            }
+
+            if (archiveMissing)
+            {
+                EditorGUILayout.HelpBox(
+                    $"Add '{requirement.LocalArchivePath}' before " +
+                    "installing this module.",
+                    MessageType.Error);
+            }
+
+            if (conflict)
+            {
+                EditorGUILayout.HelpBox(
+                    $"'{requirement.PackageName}' conflicts with another " +
+                    "module manifest. Align the recommended version and " +
+                    "install identifier before installing.",
+                    MessageType.Error);
+            }
+        }
+
+        private static void DrawCatalogIssues()
+        {
+            IReadOnlyList<string> issues =
+                UnityArchitectPackageCatalog.Issues;
+
+            for (int index = 0; index < issues.Count; index++)
+            {
+                EditorGUILayout.HelpBox(issues[index], MessageType.Error);
+            }
+        }
+    }
+}
