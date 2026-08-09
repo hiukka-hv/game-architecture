@@ -747,6 +747,113 @@ class PackagingToolTests(unittest.TestCase):
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
+    def create_threading_config(self, root: Path) -> Path:
+        module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Threading"
+        domain = module_root / "Runtime" / "Domain"
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
+            "threading-domain-folder-guid\n", encoding="utf-8"
+        )
+        (domain / "UnityArchitect.Systems.Threading.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Systems.Threading"}),
+            encoding="utf-8",
+        )
+        (domain / "UnityArchitect.Systems.Threading.asmdef.meta").write_text(
+            "threading-domain-asmdef-guid\n", encoding="utf-8"
+        )
+        (domain / "IMainThreadDispatcher.cs").write_text(
+            "public interface IMainThreadDispatcher {}\n", encoding="utf-8"
+        )
+        (domain / "IMainThreadDispatcher.cs.meta").write_text(
+            "threading-interface-guid\n", encoding="utf-8"
+        )
+
+        unity = module_root / "Runtime" / "Unity"
+        unity.mkdir()
+        (unity.parent / "Unity.meta").write_text(
+            "threading-unity-folder-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Threading.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.Threading"}),
+            encoding="utf-8",
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Threading.asmdef.meta").write_text(
+            "threading-unity-asmdef-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityMainThreadModule.cs").write_text(
+            "public sealed class UnityMainThreadModule {}\n", encoding="utf-8"
+        )
+        (unity / "UnityMainThreadModule.cs.meta").write_text(
+            "threading-module-guid\n", encoding="utf-8"
+        )
+
+        (module_root / "package-requirements.json").write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "moduleId": "module.threading",
+                    "packages": [{"packageName": "com.cysharp.unitask"}],
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "threading-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "threading-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.threading",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Threading",
+            "description": "Fixture Threading package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Threading/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Threading/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime/Domain",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Threading/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Threading/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime/Unity",
+                },
+            ],
+            "rootFiles": [
+                {
+                    "source": "Assets/UnityArchitect/Modules/Threading/package-requirements.json",
+                    "target": "package-requirements.json",
+                    "importer": "TextScriptImporter",
+                }
+            ],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.threading",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+                "com.unityarchitect.logging": "0.1.0-beta.1",
+            },
+            "consumerDependencies": {"com.cysharp.unitask": "git-url"},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/threading-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/threading-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "threading.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
     def test_export_and_verify_are_deterministic(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -963,6 +1070,42 @@ class PackagingToolTests(unittest.TestCase):
             self.assertTrue((output / "Editor" / "LogConfigEditor.cs").exists())
             self.assertFalse((output / "package-requirements.json").exists())
 
+    def test_threading_export_contains_domain_unity_and_requirements(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_threading_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.threading"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {
+                    "com.unityarchitect.core": "0.1.0-beta.7",
+                    "com.unityarchitect.logging": "0.1.0-beta.1",
+                },
+            )
+            self.assertEqual(
+                inspector.find_assembly_names(output),
+                [
+                    "UnityArchitect.Systems.Threading",
+                    "UnityArchitect.Platforms.Unity.Threading",
+                ],
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Domain" / "IMainThreadDispatcher.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "UnityMainThreadModule.cs").exists()
+            )
+            self.assertTrue((output / "package-requirements.json").exists())
+
     def test_consumer_inspector_requires_a_runtime_assembly(self):
         with tempfile.TemporaryDirectory() as temporary:
             package_root = Path(temporary)
@@ -978,6 +1121,33 @@ class PackagingToolTests(unittest.TestCase):
                 "Expected at least one runtime asmdef",
             ):
                 inspector.find_assembly_names(package_root)
+
+    def test_editor_assembly_check_accepts_runtime_only_package(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            assembly_root = Path(temporary)
+            runtime_path = assembly_root / "Runtime.dll"
+            editor_path = assembly_root / "Runtime.Editor.dll"
+
+            self.assertTrue(
+                inspector.are_editor_assemblies_compiled(
+                    ["Runtime"],
+                    [runtime_path],
+                )
+            )
+            self.assertFalse(
+                inspector.are_editor_assemblies_compiled(
+                    ["Runtime", "Runtime.Editor"],
+                    [runtime_path, editor_path],
+                )
+            )
+
+            editor_path.write_bytes(b"fixture")
+            self.assertTrue(
+                inspector.are_editor_assemblies_compiled(
+                    ["Runtime", "Runtime.Editor"],
+                    [runtime_path, editor_path],
+                )
+            )
 
     def test_verify_rejects_modified_output(self):
         with tempfile.TemporaryDirectory() as temporary:

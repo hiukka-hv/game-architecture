@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.threading",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Threading",
+  "description": "Bounded worker-to-main-thread dispatch, cancellation-safe async invocation, backpressure, and configurable PlayerLoop budgets for Unity Architect projects.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Threading/Runtime/Domain",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Threading/Runtime/Domain.meta",
+      "targetDirectory": "Runtime/Domain"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Threading/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Threading/Runtime/Unity.meta",
+      "targetDirectory": "Runtime/Unity"
+    }
+  ],
+  "rootFiles": [
+    {
+      "source": "Assets/UnityArchitect/Modules/Threading/package-requirements.json",
+      "target": "package-requirements.json",
+      "importer": "TextScriptImporter"
+    }
+  ],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.threading",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.7",
+    "com.unityarchitect.logging": "0.1.0-beta.1"
+  },
+  "consumerDependencies": {
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#ceac8d6946b1125fe782cd171fbcb245b567dbf9"
+  },
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/threading-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/threading-package-CHANGELOG.md"
+  }
+}

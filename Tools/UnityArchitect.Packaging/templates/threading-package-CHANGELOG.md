@@ -1,0 +1,10 @@
+# Changelog
+
+## [{{VERSION}}]
+
+- Exports engine-independent main-thread dispatch contracts and the bounded
+  Unity PlayerLoop implementation as one adoption unit.
+- Declares Core and Logging package dependencies plus the pinned UniTask
+  consumer requirement.
+- Preserves zero-configuration defaults, explicit backpressure, cancellation,
+  bounded per-frame work, and deterministic shutdown behavior.

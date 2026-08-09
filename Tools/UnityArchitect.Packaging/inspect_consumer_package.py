@@ -123,6 +123,18 @@ def agent_instructions_sync_state(
     )
 
 
+def are_editor_assemblies_compiled(
+    assembly_names: list[str],
+    compiled_assemblies: list[Path],
+) -> bool:
+    editor_assembly_paths = [
+        path
+        for name, path in zip(assembly_names, compiled_assemblies)
+        if name.endswith(".Editor")
+    ]
+    return all(path.is_file() for path in editor_assembly_paths)
+
+
 def inspect_consumer_dependency(
     name: str,
     expected: str,
@@ -271,13 +283,9 @@ def inspect_consumer(project_root: Path, package_config: Path) -> dict[str, Any]
         )
         for name, expected in sorted(consumer_dependency_requirements.items())
     }
-    editor_assembly_paths = [
-        path
-        for name, path in zip(assembly_names, compiled_assemblies)
-        if name.endswith(".Editor")
-    ]
-    editor_assemblies_compiled = bool(editor_assembly_paths) and all(
-        path.is_file() for path in editor_assembly_paths
+    editor_assemblies_compiled = are_editor_assemblies_compiled(
+        assembly_names,
+        compiled_assemblies,
     )
     package_instructions = package_root / "AGENTS.md"
     consumer_instructions = project_root / "AGENTS.md"

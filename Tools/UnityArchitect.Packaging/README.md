@@ -33,6 +33,10 @@ Run commands from the repository root with PowerShell:
 .\Tools\UnityArchitect.Packaging\package.ps1 verify logging
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer logging `
   -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export threading
+.\Tools\UnityArchitect.Packaging\package.ps1 verify threading
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer threading `
+  -Project "C:\Projects\Puzzle Foundation"
 ```
 
 `export` transactionally replaces only the configured package output, supports
@@ -88,6 +92,13 @@ focused `LogConfig` Editor tooling together. It depends only on Core and has no
 external package requirement. The parameterless `UnityLoggingModule` is the
 zero-configuration path; a `LogConfig` asset optionally adds data-driven level
 filtering, presets, prefixes, and non-blocking release-build validation.
+
+`threading` exports its engine-independent main-thread dispatch contract and
+bounded Unity PlayerLoop implementation together. It depends on Core and
+Logging, and declares pinned UniTask as a consumer requirement because Git
+dependencies cannot be resolved transitively. Its default module path needs no
+asset or Editor tool; custom immutable queue and frame-budget options remain a
+code-level, measurement-driven choice.
 
 Core exports its Package Management Editor workflow beside the agent-instruction
 installer. Unity Registry dependencies declared in a package manifest resolve
