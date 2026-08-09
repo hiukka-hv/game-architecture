@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityArchitect.Core.Lifecycle;
 
 namespace UnityArchitect.Platforms.Unity.MVP
 {
@@ -11,7 +12,7 @@ namespace UnityArchitect.Platforms.Unity.MVP
     [DisallowMultipleComponent]
     public sealed class ViewRoot :
         MonoBehaviour,
-        IDisposable
+        IScopeLifecycleParticipant
     {
         [SerializeField]
         private PresenterBinder[] binders;

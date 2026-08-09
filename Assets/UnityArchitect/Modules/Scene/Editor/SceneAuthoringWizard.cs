@@ -1,14 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Game.Bootstrap;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEngine;
-using UnityArchitect.GameFlow.Scene;
+using UnityArchitect.Platforms.Unity.Scene;
 
-namespace Game.Editor.Scenes
+namespace UnityArchitect.Platforms.Unity.Scene.Editor
 {
     internal sealed class SceneAuthoringWizard :
         EditorWindow
@@ -684,4 +683,3 @@ namespace Game.Editor.Scenes
         }
     }
 }
-

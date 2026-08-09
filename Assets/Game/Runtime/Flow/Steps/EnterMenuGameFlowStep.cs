@@ -3,6 +3,7 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityArchitect.GameFlow;
 using UnityArchitect.GameFlow.Scene;
+using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Scene;
 

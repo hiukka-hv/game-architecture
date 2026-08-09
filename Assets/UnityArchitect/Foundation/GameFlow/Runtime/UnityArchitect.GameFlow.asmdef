@@ -4,6 +4,7 @@
   "references": [
     "UnityArchitect.Core",
     "UnityArchitect.Systems.Scene",
+    "UnityArchitect.Platforms.Unity.Scene",
     "UnityArchitect.Platforms.Unity.Bootstrap",
     "UniTask"
   ],

@@ -1,15 +1,14 @@
 using System;
 using System.Collections.Generic;
-using Game.Bootstrap;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityArchitect.GameFlow.Scene;
+using UnityArchitect.Platforms.Unity.Scene;
 
-namespace Game.Editor.Scenes
+namespace UnityArchitect.Platforms.Unity.Scene.Editor
 {
     public static class SceneCatalogEditorUtility
     {
@@ -366,4 +365,3 @@ namespace Game.Editor.Scenes
         }
     }
 }
-

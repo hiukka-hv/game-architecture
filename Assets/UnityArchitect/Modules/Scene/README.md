@@ -2,7 +2,7 @@
 
 Scene provides an engine-independent scene registry and orchestration service,
 plus a Unity Addressables adapter that owns additive load handles, scene roots,
-scene-scoped services, and view lifecycles.
+scene-scoped services, and scoped content lifecycles.
 
 ## Runtime sequence
 
@@ -12,7 +12,7 @@ through these explicit stages:
 1. activate Unity scene content;
 2. find and initialize the single `ISceneRoot`;
 3. optionally make the scene Unity's active scene;
-4. enter its view roots;
+4. enter its lifecycle participants;
 5. exit, shut down scoped services, and unload in reverse ownership order.
 
 Loading without content activation is useful for preloading behind a valid
@@ -31,9 +31,11 @@ both exceptions and retains the operation so a later unload can retry cleanup.
 ## Scene roots and services
 
 Every managed scene contains exactly one `UnitySceneRoot`. It owns configured
-`ViewRoot` instances and an optional `UnitySceneServiceScope`. Installer order
-comes from declared module dependencies, not hierarchy or Inspector component
-order.
+Core `IScopeLifecycleParticipant` components and an optional
+`UnitySceneServiceScope`. Installer order comes from declared module
+dependencies, not hierarchy or Inspector component order. `ViewRoot`
+implements the participant contract when MVP is installed, but Scene does not
+depend on MVP and other presentation roots may implement the same contract.
 
 - `UnityLocalSceneServiceScope` exposes services only inside its scene.
 - `UnitySharedSceneServiceScope` publishes services for scenes initialized

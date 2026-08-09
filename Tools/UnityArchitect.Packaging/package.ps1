@@ -5,7 +5,7 @@ param(
     [string]$Action,
 
     [Parameter(Mandatory = $true, Position = 1)]
-    [ValidateSet('core', 'bootstrap', 'systems-scene')]
+    [ValidateSet('core', 'bootstrap', 'scene')]
     [string]$Package,
 
     [string]$ExpectedVersion,

@@ -6,6 +6,7 @@ using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.GameFlow;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Diagnostics;
+using UnityArchitect.Platforms.Unity.Scene;
 
 namespace Game.Bootstrap
 {

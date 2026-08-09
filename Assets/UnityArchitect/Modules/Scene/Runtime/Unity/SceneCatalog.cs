@@ -1,10 +1,9 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
-using UnityArchitect.GameFlow.Scene;
 using UnityArchitect.Systems.Scene;
 
-namespace Game.Bootstrap
+namespace UnityArchitect.Platforms.Unity.Scene
 {
     [CreateAssetMenu(
         fileName = "SceneCatalog",

@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Game.Bootstrap;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.GameFlow.Scene;
+using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Scene;
 
 namespace Game.Debugging

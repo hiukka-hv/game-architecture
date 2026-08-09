@@ -2,7 +2,7 @@ using System;
 using UnityEngine;
 using UnityArchitect.Systems.Scene;
 
-namespace UnityArchitect.GameFlow.Scene
+namespace UnityArchitect.Platforms.Unity.Scene
 {
     [CreateAssetMenu(
         fileName = "GameScene",

@@ -7,7 +7,7 @@
     "UnityArchitect.Core",
     "UnityArchitect.Game",
     "UnityArchitect.GameFlow",
-    "UnityArchitect.Game.SceneAuthoring.Editor",
+    "UnityArchitect.Platforms.Unity.Scene.Editor",
     "UnityArchitect.Platforms.Unity.Bootstrap",
     "UnityArchitect.Platforms.Unity.Localization",
     "UnityArchitect.Platforms.Unity.Quality",

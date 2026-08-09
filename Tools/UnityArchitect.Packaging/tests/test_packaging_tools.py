@@ -295,8 +295,8 @@ class PackagingToolTests(unittest.TestCase):
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
-    def create_systems_scene_config(self, root: Path) -> Path:
-        source = (
+    def create_scene_config(self, root: Path) -> Path:
+        domain = (
             root
             / "Assets"
             / "UnityArchitect"
@@ -305,11 +305,11 @@ class PackagingToolTests(unittest.TestCase):
             / "Runtime"
             / "Domain"
         )
-        source.mkdir(parents=True)
-        (source.parent / "Domain.meta").write_text(
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
             "scene-domain-folder-guid\n", encoding="utf-8"
         )
-        (source / "UnityArchitect.Systems.Scene.asmdef").write_text(
+        (domain / "UnityArchitect.Systems.Scene.asmdef").write_text(
             json.dumps(
                 {
                     "name": "UnityArchitect.Systems.Scene",
@@ -319,35 +319,74 @@ class PackagingToolTests(unittest.TestCase):
             ),
             encoding="utf-8",
         )
-        (source / "UnityArchitect.Systems.Scene.asmdef.meta").write_text(
+        (domain / "UnityArchitect.Systems.Scene.asmdef.meta").write_text(
             "scene-asmdef-guid\n", encoding="utf-8"
         )
-        (source / "SceneModule.cs").write_text(
+        (domain / "SceneModule.cs").write_text(
             "public sealed class SceneModule {}\n", encoding="utf-8"
         )
-        (source / "SceneModule.cs.meta").write_text(
+        (domain / "SceneModule.cs.meta").write_text(
             "scene-module-guid\n", encoding="utf-8"
         )
 
-        unity_adapter = source.parent / "Unity"
+        unity_adapter = domain.parent / "Unity"
         unity_adapter.mkdir()
+        (unity_adapter.parent / "Unity.meta").write_text(
+            "scene-unity-folder-guid\n", encoding="utf-8"
+        )
         (unity_adapter / "UnityArchitect.Platforms.Unity.Scene.asmdef").write_text(
             json.dumps({"name": "UnityArchitect.Platforms.Unity.Scene"}),
             encoding="utf-8",
         )
-        module_root = source.parents[1]
+        (unity_adapter / "UnityArchitect.Platforms.Unity.Scene.asmdef.meta").write_text(
+            "scene-unity-asmdef-guid\n", encoding="utf-8"
+        )
+        (unity_adapter / "UnitySceneRoot.cs").write_text(
+            "public sealed class UnitySceneRoot {}\n", encoding="utf-8"
+        )
+        (unity_adapter / "UnitySceneRoot.cs.meta").write_text(
+            "scene-root-guid\n", encoding="utf-8"
+        )
+
+        module_root = domain.parents[1]
+        editor = module_root / "Editor"
+        editor.mkdir()
+        (module_root / "Editor.meta").write_text(
+            "scene-editor-folder-guid\n", encoding="utf-8"
+        )
+        (editor / "UnityArchitect.Platforms.Unity.Scene.Editor.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.Scene.Editor"}),
+            encoding="utf-8",
+        )
+        (editor / "UnityArchitect.Platforms.Unity.Scene.Editor.asmdef.meta").write_text(
+            "scene-editor-asmdef-guid\n", encoding="utf-8"
+        )
+        (editor / "SceneCatalogWindow.cs").write_text(
+            "public sealed class SceneCatalogWindow {}\n", encoding="utf-8"
+        )
+        (editor / "SceneCatalogWindow.cs.meta").write_text(
+            "scene-window-guid\n", encoding="utf-8"
+        )
+
         (module_root / "package-requirements.json").write_text(
-            json.dumps({"schemaVersion": 1, "moduleId": "module.scene"}) + "\n",
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "moduleId": "module.scene",
+                    "packages": [{"packageName": "com.cysharp.unitask"}],
+                }
+            )
+            + "\n",
             encoding="utf-8",
         )
 
         templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
         templates.mkdir(parents=True, exist_ok=True)
-        (templates / "systems-scene-package-README.md").write_text(
+        (templates / "scene-package-README.md").write_text(
             "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
             encoding="utf-8",
         )
-        (templates / "systems-scene-package-CHANGELOG.md").write_text(
+        (templates / "scene-package-CHANGELOG.md").write_text(
             "# Changelog\n\n## [{{VERSION}}]\n",
             encoding="utf-8",
         )
@@ -355,29 +394,48 @@ class PackagingToolTests(unittest.TestCase):
         config_directory.mkdir(parents=True, exist_ok=True)
         config = {
             "schemaVersion": 3,
-            "name": "com.unityarchitect.systems.scene",
+            "name": "com.unityarchitect.scene",
             "version": "0.1.0-beta.1",
-            "displayName": "Unity Architect Scene System",
-            "description": "Fixture scene system package.",
+            "displayName": "Unity Architect Scene",
+            "description": "Fixture complete scene package.",
             "unity": "6000.3",
             "contentMappings": [
                 {
                     "sourceDirectory": "Assets/UnityArchitect/Modules/Scene/Runtime/Domain",
                     "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Scene/Runtime/Domain.meta",
-                    "targetDirectory": "Runtime",
+                    "targetDirectory": "Runtime/Domain",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Scene/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Scene/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime/Unity",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Scene/Editor",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Scene/Editor.meta",
+                    "targetDirectory": "Editor",
+                },
+            ],
+            "rootFiles": [
+                {
+                    "source": "Assets/UnityArchitect/Modules/Scene/package-requirements.json",
+                    "target": "package-requirements.json",
+                    "importer": "TextScriptImporter",
                 }
             ],
-            "rootFiles": [],
-            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.systems.scene",
-            "dependencies": {"com.unityarchitect.core": "0.1.0-beta.6"},
-            "consumerDependencies": {},
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.scene",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+                "com.unity.addressables": "2.9.1",
+            },
+            "consumerDependencies": {"com.cysharp.unitask": "git-url"},
             "managesAgentInstructions": False,
             "documentation": {
-                "readmeSource": "Tools/UnityArchitect.Packaging/templates/systems-scene-package-README.md",
-                "changelogSource": "Tools/UnityArchitect.Packaging/templates/systems-scene-package-CHANGELOG.md",
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/scene-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/scene-package-CHANGELOG.md",
             },
         }
-        config_path = config_directory / "systems-scene.json"
+        config_path = config_directory / "scene.json"
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
@@ -450,31 +508,50 @@ class PackagingToolTests(unittest.TestCase):
             ):
                 exporter.export_package(root, config)
 
-    def test_systems_scene_export_has_core_only_boundary(self):
+    def test_scene_export_contains_domain_unity_editor_and_requirements(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
-            config = self.create_systems_scene_config(root)
+            config = self.create_scene_config(root)
             result = exporter.export_package(root, config)
             output = (
                 root
                 / "Build"
                 / "UnityArchitectPackages"
-                / "com.unityarchitect.systems.scene"
+                / "com.unityarchitect.scene"
             )
             manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
 
             self.assertTrue(result["verified"])
             self.assertEqual(
                 manifest["dependencies"],
-                {"com.unityarchitect.core": "0.1.0-beta.6"},
+                {
+                    "com.unityarchitect.core": "0.1.0-beta.7",
+                    "com.unity.addressables": "2.9.1",
+                },
             )
             self.assertEqual(
-                [path.name for path in output.rglob("*.asmdef")],
-                ["UnityArchitect.Systems.Scene.asmdef"],
+                sorted(path.name for path in output.rglob("*.asmdef")),
+                [
+                    "UnityArchitect.Platforms.Unity.Scene.Editor.asmdef",
+                    "UnityArchitect.Platforms.Unity.Scene.asmdef",
+                    "UnityArchitect.Systems.Scene.asmdef",
+                ],
             )
-            self.assertFalse((output / "package-requirements.json").exists())
-            self.assertFalse(
-                (output / "Runtime" / "UnityArchitect.Platforms.Unity.Scene.asmdef").exists()
+            self.assertTrue((output / "package-requirements.json").exists())
+            self.assertTrue(
+                (
+                    output
+                    / "Runtime"
+                    / "Unity"
+                    / "UnityArchitect.Platforms.Unity.Scene.asmdef"
+                ).exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Editor"
+                    / "UnityArchitect.Platforms.Unity.Scene.Editor.asmdef"
+                ).exists()
             )
 
     def test_verify_rejects_modified_output(self):

@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Scene;
 
 namespace UnityArchitect.GameFlow.Scene

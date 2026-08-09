@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityArchitect.Core.DependencyInjection;
-using UnityArchitect.Platforms.Unity.MVP;
+using UnityArchitect.Core.Lifecycle;
 
 namespace UnityArchitect.Platforms.Unity.Scene
 {
@@ -13,9 +14,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
         MonoBehaviour,
         ISceneRoot
     {
+        [FormerlySerializedAs("viewRoots")]
         [SerializeField]
-        private ViewRoot[] viewRoots =
-            Array.Empty<ViewRoot>();
+        private MonoBehaviour[] lifecycleParticipants =
+            Array.Empty<MonoBehaviour>();
 
         private UnitySceneServiceScope _serviceScope;
         private bool _initialized;
@@ -49,7 +51,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             ValidateConfiguration(_serviceScope);
 
-            int initializedViewCount = 0;
+            int initializedParticipantCount = 0;
 
             try
             {
@@ -60,15 +62,15 @@ namespace UnityArchitect.Platforms.Unity.Scene
                         cancellationToken);
 
                 for (int index = 0;
-                     index < viewRoots.Length;
+                     index < lifecycleParticipants.Length;
                      index++)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
-                    viewRoots[index].Initialize(
+                    GetLifecycleParticipant(index).Initialize(
                         sceneProvider);
 
-                    initializedViewCount++;
+                    initializedParticipantCount++;
                 }
 
                 await UniTask.Yield(
@@ -83,8 +85,8 @@ namespace UnityArchitect.Platforms.Unity.Scene
             {
                 List<Exception> cleanupExceptions = null;
 
-                DisposeViewRange(
-                    initializedViewCount,
+                DisposeParticipantRange(
+                    initializedParticipantCount,
                     ref cleanupExceptions);
 
                 try
@@ -130,17 +132,17 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 return UniTask.CompletedTask;
             }
 
-            int enteredViewCount = 0;
+            int enteredParticipantCount = 0;
 
             try
             {
                 for (int index = 0;
-                     index < viewRoots.Length;
+                     index < lifecycleParticipants.Length;
                      index++)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    viewRoots[index].Enter();
-                    enteredViewCount++;
+                    GetLifecycleParticipant(index).Enter();
+                    enteredParticipantCount++;
                 }
 
                 _entered = true;
@@ -150,13 +152,13 @@ namespace UnityArchitect.Platforms.Unity.Scene
             {
                 List<Exception> rollbackExceptions = null;
 
-                for (int index = enteredViewCount - 1;
+                for (int index = enteredParticipantCount - 1;
                      index >= 0;
                      index--)
                 {
                     try
                     {
-                        viewRoots[index].Exit();
+                        GetLifecycleParticipant(index).Exit();
                     }
                     catch (Exception exception)
                     {
@@ -170,7 +172,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 {
                     throw new AggregateException(
                         $"Scene root '{name}' failed while entering and " +
-                        "rolling back views.",
+                        "rolling back lifecycle participants.",
                         PrependException(
                             enterException,
                             rollbackExceptions));
@@ -192,13 +194,13 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             List<Exception> exceptions = null;
 
-            for (int index = viewRoots.Length - 1;
+            for (int index = lifecycleParticipants.Length - 1;
                  index >= 0;
                  index--)
             {
                 try
                 {
-                    viewRoots[index].Exit();
+                    GetLifecycleParticipant(index).Exit();
                 }
                 catch (Exception exception)
                 {
@@ -213,7 +215,8 @@ namespace UnityArchitect.Platforms.Unity.Scene
             if (exceptions != null)
             {
                 throw new AggregateException(
-                    $"One or more views in scene root '{name}' failed while exiting.",
+                    $"One or more lifecycle participants in scene root " +
+                    $"'{name}' failed while exiting.",
                     exceptions);
             }
 
@@ -243,22 +246,13 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     exception);
             }
 
-            for (int index = viewRoots.Length - 1;
+            for (int index = lifecycleParticipants.Length - 1;
                  index >= 0;
                  index--)
             {
-                ViewRoot viewRoot =
-                    viewRoots[index];
-
-                if (viewRoot == null ||
-                    viewRoot.IsDisposed)
-                {
-                    continue;
-                }
-
                 try
                 {
-                    viewRoot.Dispose();
+                    GetLifecycleParticipant(index).Dispose();
                 }
                 catch (Exception exception)
                 {
@@ -338,7 +332,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 : null;
         }
 
-        private void DisposeViewRange(
+        private void DisposeParticipantRange(
             int count,
             ref List<Exception> exceptions)
         {
@@ -346,18 +340,9 @@ namespace UnityArchitect.Platforms.Unity.Scene
                  index >= 0;
                  index--)
             {
-                ViewRoot viewRoot =
-                    viewRoots[index];
-
-                if (viewRoot == null ||
-                    viewRoot.IsDisposed)
-                {
-                    continue;
-                }
-
                 try
                 {
-                    viewRoot.Dispose();
+                    GetLifecycleParticipant(index).Dispose();
                 }
                 catch (Exception exception)
                 {
@@ -388,46 +373,63 @@ namespace UnityArchitect.Platforms.Unity.Scene
         private void ValidateConfiguration(
             UnitySceneServiceScope serviceScope)
         {
-            if (viewRoots == null)
+            if (lifecycleParticipants == null)
             {
                 throw new InvalidOperationException(
-                    $"Scene root '{name}' ViewRoot collection is null.");
+                    $"Scene root '{name}' lifecycle participant " +
+                    "collection is null.");
             }
 
             ValidateServiceInstallers(serviceScope);
 
-            HashSet<ViewRoot> uniqueViewRoots =
-                new HashSet<ViewRoot>();
+            HashSet<MonoBehaviour> uniqueParticipants =
+                new HashSet<MonoBehaviour>();
 
             for (int index = 0;
-                 index < viewRoots.Length;
+                 index < lifecycleParticipants.Length;
                  index++)
             {
-                ViewRoot viewRoot =
-                    viewRoots[index];
+                MonoBehaviour participant =
+                    lifecycleParticipants[index];
 
-                if (viewRoot == null)
+                if (participant == null)
                 {
                     throw new InvalidOperationException(
                         $"Scene root '{name}' contains a null " +
-                        $"ViewRoot at index {index}.");
+                        $"lifecycle participant at index {index}.");
                 }
 
-                if (!uniqueViewRoots.Add(viewRoot))
+                if (!(participant is IScopeLifecycleParticipant))
                 {
                     throw new InvalidOperationException(
-                        $"Scene root '{name}' contains ViewRoot " +
-                        $"'{viewRoot.name}' more than once.");
+                        $"Scene root '{name}' lifecycle participant " +
+                        $"'{participant.GetType().FullName}' must implement " +
+                        $"{nameof(IScopeLifecycleParticipant)}.");
                 }
 
-                if (!viewRoot.transform.IsChildOf(transform) &&
-                    viewRoot.gameObject != gameObject)
+                if (!uniqueParticipants.Add(participant))
                 {
                     throw new InvalidOperationException(
-                        $"ViewRoot '{viewRoot.name}' does not belong " +
+                        $"Scene root '{name}' contains lifecycle participant " +
+                        $"'{participant.name}' more than once.");
+                }
+
+                if (!participant.transform.IsChildOf(transform) &&
+                    participant.gameObject != gameObject)
+                {
+                    throw new InvalidOperationException(
+                        $"Lifecycle participant '{participant.name}' does " +
+                        "not belong " +
                         $"to scene root '{name}'.");
                 }
             }
+        }
+
+        private IScopeLifecycleParticipant GetLifecycleParticipant(
+            int index)
+        {
+            return (IScopeLifecycleParticipant)
+                lifecycleParticipants[index];
         }
 
         private void ValidateServiceInstallers(

@@ -65,6 +65,7 @@
     "UnityArchitect.Platforms.Unity.Analytics",
     "UnityArchitect.Platforms.Unity.Analytics.Firebase",
     "UnityArchitect.Platforms.Unity.MVP.Editor",
+    "UnityArchitect.Platforms.Unity.Scene.Editor",
     "UnityArchitect.Platforms.Unity.Logging.Editor",
     "UnityArchitect.Platforms.Unity.Localization.Editor",
     "UnityArchitect.Platforms.Unity.FeatureFlags.Editor",
@@ -80,7 +81,6 @@
     "UnityArchitect.GameFlow.Editor",
     "UnityArchitect.Game",
     "UnityArchitect.Game.Mobile",
-    "UnityArchitect.Game.SceneAuthoring.Editor",
     "UnityArchitect.Game.Editor"
   ],
   "manifestExporterSource": "Assets/Game/Editor/Architecture/ArchitectureManifestExporter.cs",

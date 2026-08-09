@@ -1,10 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Game.Editor.Scenes;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Core.Modules;
+using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Platforms.Unity.Scene.Editor;
 
 namespace Game.Editor
 {
@@ -274,9 +275,9 @@ namespace Game.Editor
             {
                 string catalogPath =
                     AssetDatabase.GUIDToAssetPath(guids[catalogIndex]);
-                Game.Bootstrap.SceneCatalog catalog =
+                SceneCatalog catalog =
                     AssetDatabase.LoadAssetAtPath<
-                        Game.Bootstrap.SceneCatalog>(catalogPath);
+                        SceneCatalog>(catalogPath);
 
                 if (catalog == null)
                 {
@@ -287,7 +288,7 @@ namespace Game.Editor
                      sceneIndex < catalog.Scenes.Count;
                      sceneIndex++)
                 {
-                    UnityArchitect.GameFlow.Scene.GameScene scene =
+                    GameScene scene =
                         catalog.Scenes[sceneIndex];
                     bool valid =
                         SceneCatalogEditorUtility.TryResolveScene(

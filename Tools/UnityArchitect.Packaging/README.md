@@ -17,9 +17,9 @@ Run commands from the repository root with PowerShell:
 .\Tools\UnityArchitect.Packaging\package.ps1 verify bootstrap
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer bootstrap `
   -Project "C:\Projects\Puzzle Foundation"
-.\Tools\UnityArchitect.Packaging\package.ps1 export systems-scene
-.\Tools\UnityArchitect.Packaging\package.ps1 verify systems-scene
-.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer systems-scene `
+.\Tools\UnityArchitect.Packaging\package.ps1 export scene
+.\Tools\UnityArchitect.Packaging\package.ps1 verify scene
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer scene `
   -Project "C:\Projects\Puzzle Foundation"
 ```
 
@@ -54,10 +54,11 @@ dependencies that Unity supports in a package manifest are emitted to
 consumer requirement because Unity requires Git dependencies to be declared by
 the consuming project's `Packages/manifest.json`.
 
-`systems-scene` exports only the engine-independent Scene assembly. It is
-zero-configuration infrastructure with no Editor surface or external package
-requirement. The Unity Scene adapter remains a separate future package because
-it owns Unity objects, Addressables, UniTask, and scene service scopes.
+`scene` exports the engine-independent contracts, Unity Addressables adapter,
+scene-scoped services, catalog assets, and Editor authoring workflow as one
+adoption unit while preserving their separate assembly boundaries. Scene
+lifecycle participants use the Core contract, so the package does not require
+MVP; `ViewRoot` participates automatically when MVP is also installed.
 
 Core exports its Package Management Editor workflow beside the agent-instruction
 installer. Unity Registry dependencies declared in a package manifest resolve

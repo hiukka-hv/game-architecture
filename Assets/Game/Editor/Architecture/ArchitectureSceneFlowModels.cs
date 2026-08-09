@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityArchitect.GameFlow;
 using UnityArchitect.GameFlow.Scene;
+using UnityArchitect.Platforms.Unity.Scene;
 
 namespace Game.Editor
 {
@@ -174,7 +175,7 @@ namespace Game.Editor
         private ArchitectureSceneInfo[] scenes;
 
         public ArchitectureSceneCatalogInfo(
-            Game.Bootstrap.SceneCatalog source,
+            SceneCatalog source,
             ArchitectureSceneInfo[] scenes)
         {
             catalog = new ArchitectureAssetReference(source);
@@ -446,4 +447,3 @@ namespace Game.Editor
     }
 
 }
-

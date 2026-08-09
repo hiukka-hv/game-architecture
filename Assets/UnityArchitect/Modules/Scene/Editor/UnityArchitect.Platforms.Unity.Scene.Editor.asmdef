@@ -1,9 +1,7 @@
 {
-  "name": "UnityArchitect.Game.SceneAuthoring.Editor",
-  "rootNamespace": "Game.Editor.Scenes",
+  "name": "UnityArchitect.Platforms.Unity.Scene.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Scene.Editor",
   "references": [
-    "UnityArchitect.GameFlow",
-    "UnityArchitect.Game",
     "UnityArchitect.Platforms.Unity.Scene",
     "Unity.Addressables.Editor"
   ],

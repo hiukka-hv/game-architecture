@@ -4,7 +4,6 @@
   "references": [
     "UnityArchitect.Core",
     "UnityArchitect.Systems.Scene",
-    "UnityArchitect.Platforms.Unity.MVP",
     "UniTask",
     "UniTask.Addressables",
     "Unity.Addressables",

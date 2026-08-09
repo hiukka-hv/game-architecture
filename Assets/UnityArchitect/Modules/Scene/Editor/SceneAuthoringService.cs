@@ -1,17 +1,16 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Game.Bootstrap;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using UnityArchitect.GameFlow.Scene;
 using UnityArchitect.Platforms.Unity.Scene;
+using UnityScene = UnityEngine.SceneManagement.Scene;
 
-namespace Game.Editor.Scenes
+namespace UnityArchitect.Platforms.Unity.Scene.Editor
 {
     internal enum SceneAuthoringTemplate
     {
@@ -106,7 +105,7 @@ namespace Game.Editor.Scenes
 
             try
             {
-                Scene scene;
+                UnityScene scene;
 
                 if (request.CreatesScene)
                 {
@@ -278,7 +277,7 @@ namespace Game.Editor.Scenes
                 else if (!request.CreatesScene &&
                          !string.IsNullOrEmpty(scenePath))
                 {
-                    Scene openScene =
+                    UnityScene openScene =
                         SceneManager.GetSceneByPath(scenePath);
                     if (openScene.IsValid() &&
                         openScene.isLoaded &&
@@ -527,7 +526,7 @@ namespace Game.Editor.Scenes
         }
 
         private static bool EnsureSceneStructure(
-            Scene scene,
+            UnityScene scene,
             SceneAuthoringTemplate template,
             string sceneName)
         {
@@ -876,4 +875,3 @@ namespace Game.Editor.Scenes
         }
     }
 }
-

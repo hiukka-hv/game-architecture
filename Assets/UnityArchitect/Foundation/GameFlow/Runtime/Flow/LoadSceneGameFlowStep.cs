@@ -3,6 +3,7 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityArchitect.GameFlow.Scene;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Scene;
 
 namespace UnityArchitect.GameFlow

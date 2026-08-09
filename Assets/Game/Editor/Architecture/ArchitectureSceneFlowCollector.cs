@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using Game.Editor.Scenes;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.GameFlow;
 using UnityArchitect.GameFlow.Scene;
 using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Platforms.Unity.Scene.Editor;
 
 namespace Game.Editor
 {
@@ -35,9 +35,9 @@ namespace Game.Editor
                  catalogIndex < guids.Length;
                  catalogIndex++)
             {
-                Game.Bootstrap.SceneCatalog catalog =
+                SceneCatalog catalog =
                     AssetDatabase.LoadAssetAtPath<
-                        Game.Bootstrap.SceneCatalog>(
+                        SceneCatalog>(
                         AssetDatabase.GUIDToAssetPath(
                             guids[catalogIndex]));
 

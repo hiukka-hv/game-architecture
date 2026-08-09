@@ -1,10 +1,9 @@
 using System;
-using Game.Bootstrap;
 using UnityEditor;
 using UnityEngine;
-using UnityArchitect.GameFlow.Scene;
+using UnityArchitect.Platforms.Unity.Scene;
 
-namespace Game.Editor.Scenes
+namespace UnityArchitect.Platforms.Unity.Scene.Editor
 {
     public sealed class SceneCatalogWindow : EditorWindow
     {
@@ -395,4 +394,3 @@ namespace Game.Editor.Scenes
         }
     }
 }
-

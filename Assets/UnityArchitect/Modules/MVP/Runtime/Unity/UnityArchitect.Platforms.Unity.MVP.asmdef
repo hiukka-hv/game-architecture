@@ -1,7 +1,9 @@
 {
   "name": "UnityArchitect.Platforms.Unity.MVP",
   "rootNamespace": "UnityArchitect.Platforms.Unity.MVP",
-  "references": [],
+  "references": [
+    "UnityArchitect.Core"
+  ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
