@@ -8,15 +8,25 @@ namespace UnityArchitect.Editor.PackageManagement
     public sealed class UnityArchitectPackageSetupWindow : EditorWindow
     {
         private Vector2 _scroll;
+        private string _focusedModuleId = string.Empty;
 
         [MenuItem("Tools/Unity Architect/Package Setup")]
         public static void Open()
+        {
+            Open(string.Empty);
+        }
+
+        internal static void Open(string moduleId)
         {
             UnityArchitectPackageSetupWindow window =
                 GetWindow<UnityArchitectPackageSetupWindow>();
             window.titleContent = new GUIContent("Package Setup");
             window.minSize = new Vector2(620f, 420f);
+            window._focusedModuleId = moduleId ?? string.Empty;
+            window._scroll = Vector2.zero;
             window.Show();
+            window.Focus();
+            window.Repaint();
         }
 
         private void OnEnable()
@@ -101,19 +111,49 @@ namespace UnityArchitect.Editor.PackageManagement
             {
                 EditorGUILayout.HelpBox(
                     "No package-requirements.json manifests were found " +
-                    "under Assets/UnityArchitect.",
+                    "in the project or installed Unity Architect packages.",
                     MessageType.Warning);
             }
 
+            DrawFocusedModule(modules);
             for (int index = 0; index < modules.Count; index++)
             {
-                DrawModule(modules[index]);
+                if (!string.Equals(
+                        modules[index].Id,
+                        _focusedModuleId,
+                        System.StringComparison.Ordinal))
+                {
+                    DrawModule(modules[index], false);
+                }
             }
 
             EditorGUILayout.EndScrollView();
         }
 
-        private static void DrawModule(UnityArchitectModulePackages module)
+        private void DrawFocusedModule(
+            IReadOnlyList<UnityArchitectModulePackages> modules)
+        {
+            if (string.IsNullOrEmpty(_focusedModuleId))
+            {
+                return;
+            }
+
+            for (int index = 0; index < modules.Count; index++)
+            {
+                if (string.Equals(
+                        modules[index].Id,
+                        _focusedModuleId,
+                        System.StringComparison.Ordinal))
+                {
+                    DrawModule(modules[index], true);
+                    return;
+                }
+            }
+        }
+
+        private static void DrawModule(
+            UnityArchitectModulePackages module,
+            bool focused)
         {
             bool ready = true;
             bool archiveMissing = false;
@@ -121,6 +161,14 @@ namespace UnityArchitect.Editor.PackageManagement
 
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
+                if (focused)
+                {
+                    EditorGUILayout.HelpBox(
+                        "This imported module has missing external " +
+                        "dependencies.",
+                        MessageType.Warning);
+                }
+
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     EditorGUILayout.LabelField(

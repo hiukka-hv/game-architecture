@@ -1,0 +1,54 @@
+# {{DISPLAY_NAME}}
+
+{{DESCRIPTION}}
+
+This package contains the engine-independent `UnityArchitect.Core` assembly,
+the Editor-only agent-instructions installer, and the Package Setup workflow.
+Runtime code has no UnityEngine or third-party package dependency.
+
+## Installation
+
+During beta development, reference the exported folder from the consuming
+project's `Packages/manifest.json` with a local `file:` dependency. The same
+package layout can later be published from Git or a registry without changing
+its package name or public assembly boundary.
+
+## Minimal usage
+
+Core is zero-configuration infrastructure. Compose services and modules from
+game-owned code, then keep the returned application as the root lifetime owner:
+
+```csharp
+var builder = new ApplicationBuilder();
+builder.Services.AddSingleton<IMyService, MyService>();
+builder.Modules.Add(new MyModule());
+
+IApplication application = builder.Build();
+IMyService service = application.Services.GetRequiredService<IMyService>();
+
+try
+{
+    // A later Bootstrap package starts GameFlow and owns this lifetime.
+}
+finally
+{
+    await application.ShutdownAsync();
+    application.Dispose();
+}
+```
+
+`MyModule` implements `IModule` and declares every module dependency through
+its `Dependencies` property. Module order is resolved from those declarations,
+not registration or Inspector order. A caller cancellation token passed to
+`ShutdownAsync` cancels only that caller's wait; the shared shutdown continues
+through every handler in reverse registration order. Always await shutdown
+before disposing the application.
+
+## Version
+
+`{{VERSION}}` targets Unity {{UNITY_VERSION}}. After Unity imports the package,
+its Editor assembly synchronizes the package-owned `AGENTS.md` to the consumer
+project root and preserves a one-time `AGENTS.md.pre-unityarchitect` backup when
+replacing different instructions. Package Setup discovers external requirements
+published by Unity Architect modules so Git or local dependencies that UPM
+cannot resolve transitively remain actionable after import.

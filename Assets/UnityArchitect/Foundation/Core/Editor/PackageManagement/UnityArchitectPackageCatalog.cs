@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using PackageManagerPackageInfo = UnityEditor.PackageManager.PackageInfo;
 
 namespace UnityArchitect.Editor.PackageManagement
 {
@@ -129,6 +130,11 @@ namespace UnityArchitect.Editor.PackageManagement
         public string ManifestPath { get; }
         public UnityArchitectPackageRequirement[] Requirements { get; }
 
+        public bool IsInstalledPackageManifest =>
+            ManifestPath.StartsWith(
+                "Packages/",
+                StringComparison.OrdinalIgnoreCase);
+
         public UnityArchitectModulePackages(
             PackageRequirementsManifestDto source,
             string manifestPath)
@@ -212,6 +218,7 @@ namespace UnityArchitect.Editor.PackageManagement
             var modules = new List<UnityArchitectModulePackages>();
             var issues = new List<string>();
             var moduleIds = new HashSet<string>(StringComparer.Ordinal);
+            var manifestPaths = new SortedSet<string>(StringComparer.Ordinal);
             string[] guids = AssetDatabase.FindAssets(
                 "package-requirements t:TextAsset",
                 new[] { "Assets/UnityArchitect" });
@@ -227,6 +234,36 @@ namespace UnityArchitect.Editor.PackageManagement
                     continue;
                 }
 
+                manifestPaths.Add(path);
+            }
+
+            PackageManagerPackageInfo[] registeredPackages =
+                PackageManagerPackageInfo.GetAllRegisteredPackages();
+            for (int index = 0;
+                 index < registeredPackages.Length;
+                 index++)
+            {
+                PackageManagerPackageInfo package =
+                    registeredPackages[index];
+                if (string.IsNullOrEmpty(package.name) ||
+                    !package.name.StartsWith(
+                        "com.unityarchitect.",
+                        StringComparison.Ordinal) ||
+                    string.IsNullOrEmpty(package.assetPath))
+                {
+                    continue;
+                }
+
+                string path = package.assetPath.TrimEnd('/') + "/" +
+                              ManifestFileName;
+                if (AssetDatabase.LoadAssetAtPath<TextAsset>(path) != null)
+                {
+                    manifestPaths.Add(path);
+                }
+            }
+
+            foreach (string path in manifestPaths)
+            {
                 try
                 {
                     TextAsset asset =

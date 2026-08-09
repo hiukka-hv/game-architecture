@@ -11,7 +11,9 @@ consumes the framework.
 ## Structure
 
 - `Foundation/Core`: application lifecycle, dependency injection, module
-  ordering, and the Unity application bootstrap adapter.
+  ordering, and the Unity application bootstrap adapter. Distribution keeps
+  the engine-independent Core assembly separate from the Unity Bootstrap
+  adapter even though both are developed under this source boundary.
 - `Foundation/GameFlow`: reusable pipeline runtime, scene integration, and
   generic flow authoring tools.
 - `Modules/<Module>`: one independently selectable feature boundary. Its
@@ -19,11 +21,13 @@ consumes the framework.
   `Runtime/Unity` assembly contains Unity adapters when the module needs them.
 
 The Core development project keeps source under `Assets/UnityArchitect` while
-using the same boundaries that will be exported later. Each module root is a
-contiguous package candidate with its own runtime assembly and optional Unity
-adapter, Editor tools, tests, documentation, and samples. Package manifests
-are generated only when publishing for another project; this project does not
-consume its own exported packages.
+using the same boundaries that will be exported later. Package boundaries
+follow the assembly layers: engine-independent Core and Systems assemblies do
+not gain Unity or vendor dependencies from sibling adapters. Each module root
+remains a contiguous development boundary with its own runtime assembly and
+optional Unity adapter, Editor tools, tests, documentation, and samples.
+Package manifests are generated only when publishing for another project; this
+project does not consume its own exported packages.
 
 The future `com.unityarchitect` meta-package installs the approved foundation
 set. Optional modules remain separate packages, so a project can omit Audio,
@@ -37,8 +41,9 @@ The default `com.unityarchitect` meta-package stays intentionally small. It
 installs only the framework required to compose an application, run GameFlow,
 and load and present Unity scenes:
 
-- `Foundation/Core`, including `UnityArchitect.Core` and the Unity Bootstrap
-  adapter;
+- `com.unityarchitect.core`, containing `UnityArchitect.Core`;
+- `com.unityarchitect.platforms.unity.bootstrap`, containing the Unity
+  Bootstrap adapter and depending on Core;
 - `Foundation/GameFlow`;
 - `Modules/Scene`, including its engine-independent contracts and Unity scene
   adapter;
@@ -55,9 +60,40 @@ the meta-package merely because the Core development project demonstrates them.
 
 This repository continues to develop those boundaries directly under
 `Assets/UnityArchitect`. Do not add or consume generated `package.json` files
-inside the Core project. Package manifests, versions, samples, and export-only
-metadata are produced later by the publishing workflow from this approved
-distribution policy.
+inside the Core project's `Assets` or `Packages` folders. Local beta artifacts
+are exported to `Build/UnityArchitectPackages` with versions
+`0.1.0-beta.1`, `0.1.0-beta.2`, and so on. A clean consumer project imports an
+artifact through a local `file:` dependency and reports import, API,
+dependency, and lifecycle failures back to this Core project. Fixes are made
+and validated here, then exported as the next beta; consumer-specific patches
+must not become part of the workflow. Publish `1.0.0` only after the package
+boundaries, dependencies, lifecycle behavior, and required device validation
+are stable.
+
+The Core package also owns the consumer project's root agent contract. Its
+Editor-only installer synchronizes the package `AGENTS.md` after import, creates
+the file when absent, and replaces different root instructions after preserving
+one `AGENTS.md.pre-unityarchitect` backup. This keeps any future coding agent in
+a consumer aligned with the framework's approval gate, dependency direction,
+package ownership, and validation rules. Optional module packages must not
+write competing root instructions; project-specific additions belong in nested
+`AGENTS.md` files closer to game-owned code.
+
+Agent-instruction synchronization registers for Unity Package Manager's
+post-registration event and retries for a bounded number of idle Editor
+updates. A consumer can rerun the same idempotent operation through
+`Tools > Unity Architect > Synchronize Agent Instructions`; unavailable package
+registration and file failures must produce actionable Console errors instead
+of silently leaving stale instructions.
+
+`com.unityarchitect.platforms.unity.bootstrap` is exported independently from
+the Core package. It declares the Core beta as its UPM dependency and records
+the pinned UniTask Git package as an explicit project-level prerequisite. It
+contains the Unity bootstrap runtime plus an Editor-only Inspector action that
+builds and disposes a validation application to check installers, module
+dependencies, registrations, and composition validators before Play Mode.
+Bootstrap does not install or replace root agent instructions; that ownership
+remains exclusive to `com.unityarchitect.core`.
 
 ## Assembly graph
 

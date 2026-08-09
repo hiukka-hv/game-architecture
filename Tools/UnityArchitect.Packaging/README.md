@@ -1,0 +1,78 @@
+# Unity Architect Packaging Tools
+
+These tools keep the Core project authoritative for package source, versions,
+and exports. Consumer projects are inspected read-only; fixes always return to
+the Core source before another beta is exported.
+
+Run commands from the repository root with PowerShell:
+
+```powershell
+.\Tools\UnityArchitect.Packaging\package.ps1 export core
+.\Tools\UnityArchitect.Packaging\package.ps1 verify core
+.\Tools\UnityArchitect.Packaging\package.ps1 bump-beta core `
+  -ExpectedVersion 0.1.0-beta.4
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer core `
+  -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export bootstrap
+.\Tools\UnityArchitect.Packaging\package.ps1 verify bootstrap
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer bootstrap `
+  -Project "C:\Projects\Puzzle Foundation"
+```
+
+`export` transactionally replaces only the configured package output, supports
+explicit Runtime/Editor content mappings and package-root files, owns
+deterministic `.meta` files for generated content, and then verifies every
+generated and copied file. Multiple mappings may merge into the same package
+directory; the first mapping deterministically owns that directory's `.meta`,
+and export fails before writing output if mapped files collide. `verify` is
+read-only. `bump-beta` requires the exact
+current version, updates `0.1.0-beta.N` to the next beta, and exports it; a stale
+expected version fails without changing files. `inspect-consumer` reads the
+Unity version, manifest, lockfile, local package, all package assemblies,
+package/consumer `AGENTS.md` hashes, and relevant project logs without writing
+the consumer. It also compares compiled DLL timestamps with the latest source
+inside each assembly boundary so a new local package version cannot appear
+healthy while Unity still has an older assembly loaded. Its report
+distinguishes an Editor assembly still awaiting
+compilation from instructions that remain missing or mismatched after the
+Editor assembly compiled, and reports whether the one-time backup exists.
+
+Package definitions own their Runtime/Editor mappings, documentation templates,
+UPM package dependencies, project-level consumer requirements, and any
+`package-requirements.json` copied to the package root. Only
+dependencies that Unity supports in a package manifest are emitted to
+`package.json`. Bootstrap records its pinned UniTask Git dependency as a
+consumer requirement because Unity requires Git dependencies to be declared by
+the consuming project's `Packages/manifest.json`.
+
+Core exports its Package Management Editor workflow beside the agent-instruction
+installer. Unity Registry dependencies declared in a package manifest resolve
+through UPM normally. Git and local requirements that cannot be transitive are
+described by a module's root `package-requirements.json`, allowing Core to
+detect them after import and present the explicit setup workflow.
+
+Core beta packages include a canonical `AGENTS.md` and an Editor-only installer.
+After Unity imports and compiles the package, the installer creates or replaces
+the consumer project's root `AGENTS.md`. When different instructions already
+exist, it first preserves them once as `AGENTS.md.pre-unityarchitect`; subsequent
+package upgrades keep that original backup and synchronize the managed file.
+Only the Core package owns this root instruction contract. Optional module
+packages must not install competing root instructions.
+
+The installer subscribes to Unity Package Manager's registered-packages event
+and performs a bounded retry when registration is still settling. If automatic
+synchronization cannot finish, use `Tools > Unity Architect > Synchronize Agent
+Instructions` in the consumer Editor and inspect the actionable Console error.
+
+The wrapper uses `UNITY_ARCHITECT_PYTHON` when set, then a working `python` or
+`py -3`, then Codex's bundled Python runtime when available. It never stores a
+user-specific executable path in repository configuration.
+
+Run tool tests with:
+
+```powershell
+$python = $env:UNITY_ARCHITECT_PYTHON
+& $python -m unittest discover `
+  -s Tools\UnityArchitect.Packaging\tests `
+  -p "test_*.py" -v
+```

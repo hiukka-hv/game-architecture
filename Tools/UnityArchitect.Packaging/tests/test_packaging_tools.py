@@ -1,0 +1,540 @@
+from __future__ import annotations
+
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+
+TOOL_ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_module(name: str, path: Path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+exporter = load_module("export_local_packages", TOOL_ROOT / "export_local_packages.py")
+inspector = load_module(
+    "inspect_consumer_package", TOOL_ROOT / "inspect_consumer_package.py"
+)
+
+
+class PackagingToolTests(unittest.TestCase):
+    def create_repository(self, root: Path) -> Path:
+        source = root / "Assets" / "UnityArchitect" / "Core" / "Runtime" / "Domain"
+        source.mkdir(parents=True)
+        (source.parent / "Domain.meta").write_text("folder-guid\n", encoding="utf-8")
+        (source / "UnityArchitect.Core.asmdef").write_text(
+            json.dumps(
+                {
+                    "name": "UnityArchitect.Core",
+                    "references": [],
+                    "noEngineReferences": True,
+                }
+            ),
+            encoding="utf-8",
+        )
+        (source / "UnityArchitect.Core.asmdef.meta").write_text(
+            "asmdef-guid\n", encoding="utf-8"
+        )
+        (source / "Example.cs").write_text("public sealed class Example {}\n", encoding="utf-8")
+        (source / "Example.cs.meta").write_text("source-guid\n", encoding="utf-8")
+        editor = root / "Assets" / "UnityArchitect" / "Core" / "Editor" / "AgentInstructions"
+        editor.mkdir(parents=True)
+        (editor.parent / "AgentInstructions.meta").write_text(
+            "editor-folder-guid\n", encoding="utf-8"
+        )
+        (editor / "UnityArchitect.Core.AgentInstructions.Editor.asmdef").write_text(
+            json.dumps(
+                {
+                    "name": "UnityArchitect.Core.AgentInstructions.Editor",
+                    "references": [],
+                    "includePlatforms": ["Editor"],
+                }
+            ),
+            encoding="utf-8",
+        )
+        (editor / "UnityArchitect.Core.AgentInstructions.Editor.asmdef.meta").write_text(
+            "editor-asmdef-guid\n", encoding="utf-8"
+        )
+        (editor / "Installer.cs").write_text(
+            "internal static class Installer {}\n", encoding="utf-8"
+        )
+        (editor / "Installer.cs.meta").write_text(
+            "editor-source-guid\n", encoding="utf-8"
+        )
+        package_management = (
+            root
+            / "Assets"
+            / "UnityArchitect"
+            / "Core"
+            / "Editor"
+            / "PackageManagement"
+        )
+        package_management.mkdir(parents=True)
+        (package_management.parent / "PackageManagement.meta").write_text(
+            "package-management-folder-guid\n", encoding="utf-8"
+        )
+        (
+            package_management
+            / "UnityArchitect.PackageManagement.Editor.asmdef"
+        ).write_text(
+            json.dumps(
+                {
+                    "name": "UnityArchitect.PackageManagement.Editor",
+                    "references": [],
+                    "includePlatforms": ["Editor"],
+                }
+            ),
+            encoding="utf-8",
+        )
+        (
+            package_management
+            / "UnityArchitect.PackageManagement.Editor.asmdef.meta"
+        ).write_text("package-management-asmdef-guid\n", encoding="utf-8")
+        (package_management / "PackageSetup.cs").write_text(
+            "internal static class PackageSetup {}\n", encoding="utf-8"
+        )
+        (package_management / "PackageSetup.cs.meta").write_text(
+            "package-management-source-guid\n", encoding="utf-8"
+        )
+        (package_management / "README.md").write_text(
+            "# Package Setup\n", encoding="utf-8"
+        )
+        (package_management / "README.md.meta").write_text(
+            "package-management-readme-guid\n", encoding="utf-8"
+        )
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True)
+        (templates / "core-consumer-AGENTS.md").write_text(
+            "# Managed consumer instructions\n", encoding="utf-8"
+        )
+        (templates / "core-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{DESCRIPTION}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "core-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.core",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Core",
+            "description": "Fixture package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Core/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Core/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Core/Editor/AgentInstructions",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Core/Editor/AgentInstructions.meta",
+                    "targetDirectory": "Editor",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Core/Editor/PackageManagement",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Core/Editor/PackageManagement.meta",
+                    "targetDirectory": "Editor",
+                },
+            ],
+            "rootFiles": [
+                {
+                    "source": "Tools/UnityArchitect.Packaging/templates/core-consumer-AGENTS.md",
+                    "target": "AGENTS.md",
+                    "importer": "TextScriptImporter",
+                }
+            ],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.core",
+            "dependencies": {},
+            "consumerDependencies": {},
+            "managesAgentInstructions": True,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/core-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/core-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "core.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
+    def create_bootstrap_config(self, root: Path) -> Path:
+        source = root / "Assets" / "UnityArchitect" / "Core" / "Runtime" / "Unity"
+        source.mkdir(parents=True)
+        (source.parent / "Unity.meta").write_text(
+            "bootstrap-folder-guid\n", encoding="utf-8"
+        )
+        (source / "UnityArchitect.Platforms.Unity.Bootstrap.asmdef").write_text(
+            json.dumps(
+                {
+                    "name": "UnityArchitect.Platforms.Unity.Bootstrap",
+                    "references": ["UnityArchitect.Core", "UniTask"],
+                }
+            ),
+            encoding="utf-8",
+        )
+        (source / "UnityArchitect.Platforms.Unity.Bootstrap.asmdef.meta").write_text(
+            "bootstrap-asmdef-guid\n", encoding="utf-8"
+        )
+        (source / "Bootstrap.cs").write_text(
+            "public sealed class Bootstrap {}\n", encoding="utf-8"
+        )
+        (source / "Bootstrap.cs.meta").write_text(
+            "bootstrap-source-guid\n", encoding="utf-8"
+        )
+
+        editor = root / "Assets" / "UnityArchitect" / "Core" / "Editor" / "Bootstrap"
+        editor.mkdir(parents=True)
+        (editor.parent / "Bootstrap.meta").write_text(
+            "bootstrap-editor-folder-guid\n", encoding="utf-8"
+        )
+        (editor / "UnityArchitect.Platforms.Unity.Bootstrap.Editor.asmdef").write_text(
+            json.dumps(
+                {
+                    "name": "UnityArchitect.Platforms.Unity.Bootstrap.Editor",
+                    "references": ["UnityArchitect.Platforms.Unity.Bootstrap"],
+                    "includePlatforms": ["Editor"],
+                }
+            ),
+            encoding="utf-8",
+        )
+        (editor / "UnityArchitect.Platforms.Unity.Bootstrap.Editor.asmdef.meta").write_text(
+            "bootstrap-editor-asmdef-guid\n", encoding="utf-8"
+        )
+        (editor / "BootstrapEditor.cs").write_text(
+            "public sealed class BootstrapEditor {}\n", encoding="utf-8"
+        )
+        (editor / "BootstrapEditor.cs.meta").write_text(
+            "bootstrap-editor-source-guid\n", encoding="utf-8"
+        )
+
+        requirements = root / "Assets" / "UnityArchitect" / "Core" / "package-requirements.json"
+        requirements.write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "moduleId": "foundation.core.bootstrap",
+                    "packages": [
+                        {
+                            "packageName": "com.cysharp.unitask",
+                            "source": "Git",
+                            "installIdentifier": "git-url",
+                        }
+                    ],
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "bootstrap-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{PACKAGE_NAME}} {{VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "bootstrap-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.platforms.unity.bootstrap",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Unity Bootstrap",
+            "description": "Fixture bootstrap package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Core/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Core/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Core/Editor/Bootstrap",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Core/Editor/Bootstrap.meta",
+                    "targetDirectory": "Editor",
+                },
+            ],
+            "rootFiles": [
+                {
+                    "source": "Assets/UnityArchitect/Core/package-requirements.json",
+                    "target": "package-requirements.json",
+                    "importer": "TextScriptImporter",
+                }
+            ],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.platforms.unity.bootstrap",
+            "dependencies": {"com.unityarchitect.core": "0.1.0-beta.1"},
+            "consumerDependencies": {"com.cysharp.unitask": "git-url"},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/bootstrap-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/bootstrap-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "bootstrap.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
+    def test_export_and_verify_are_deterministic(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_repository(root)
+            first = exporter.export_package(root, config)
+            second = exporter.export_package(root, config)
+            verified = exporter.verify_package(root, config)
+            self.assertEqual(first["files"], second["files"])
+            self.assertTrue(verified["verified"])
+            output = root / "Build" / "UnityArchitectPackages" / "com.unityarchitect.core"
+            self.assertTrue((output / "Editor" / "Installer.cs").is_file())
+            self.assertTrue((output / "Editor" / "PackageSetup.cs").is_file())
+            self.assertTrue((output / "Editor" / "README.md").is_file())
+            self.assertEqual(
+                (output / "Editor.meta").read_text(encoding="utf-8"),
+                "editor-folder-guid\n",
+            )
+
+    def test_export_rejects_same_target_file_collision(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_repository(root)
+            package_management = (
+                root
+                / "Assets"
+                / "UnityArchitect"
+                / "Core"
+                / "Editor"
+                / "PackageManagement"
+            )
+            (package_management / "Installer.cs").write_text(
+                "internal static class ConflictingInstaller {}\n", encoding="utf-8"
+            )
+            (package_management / "Installer.cs.meta").write_text(
+                "conflicting-source-guid\n", encoding="utf-8"
+            )
+
+            with self.assertRaisesRegex(exporter.ExportError, "content collision"):
+                exporter.export_package(root, config)
+
+    def test_verify_rejects_modified_output(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_repository(root)
+            exporter.export_package(root, config)
+            output = root / "Build" / "UnityArchitectPackages" / "com.unityarchitect.core"
+            (output / "Runtime" / "Example.cs").write_text("changed\n", encoding="utf-8")
+            with self.assertRaises(exporter.ExportError):
+                exporter.verify_package(root, config)
+
+    def test_beta_bump_requires_expected_current_version(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_repository(root)
+            with self.assertRaises(exporter.ExportError):
+                exporter.bump_beta(root, config, "0.1.0-beta.9")
+            self.assertEqual(json.loads(config.read_text())["version"], "0.1.0-beta.1")
+            result = exporter.bump_beta(root, config, "0.1.0-beta.1")
+            self.assertEqual(result["version"], "0.1.0-beta.2")
+            self.assertEqual(json.loads(config.read_text())["version"], "0.1.0-beta.2")
+
+    def test_consumer_inspection_is_healthy_for_resolved_local_package(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_repository(root)
+            exporter.export_package(root, config)
+            consumer = root / "Consumer"
+            (consumer / "Assets").mkdir(parents=True)
+            (consumer / "Packages").mkdir()
+            (consumer / "ProjectSettings").mkdir()
+            (consumer / "Library" / "ScriptAssemblies").mkdir(parents=True)
+            package_path = root / "Build" / "UnityArchitectPackages" / "com.unityarchitect.core"
+            reference = f"file:{package_path.as_posix()}"
+            (consumer / "Packages" / "manifest.json").write_text(
+                json.dumps({"dependencies": {"com.unityarchitect.core": reference}}),
+                encoding="utf-8",
+            )
+            (consumer / "Packages" / "packages-lock.json").write_text(
+                json.dumps(
+                    {
+                        "dependencies": {
+                            "com.unityarchitect.core": {
+                                "version": reference,
+                                "depth": 0,
+                                "source": "local",
+                                "dependencies": {},
+                            }
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (consumer / "ProjectSettings" / "ProjectVersion.txt").write_text(
+                "m_EditorVersion: 6000.3.12f1\n", encoding="utf-8"
+            )
+            (consumer / "Library" / "ScriptAssemblies" / "UnityArchitect.Core.dll").write_bytes(b"fixture")
+            (
+                consumer
+                / "Library"
+                / "ScriptAssemblies"
+                / "UnityArchitect.Core.AgentInstructions.Editor.dll"
+            ).write_bytes(b"fixture")
+            (
+                consumer
+                / "Library"
+                / "ScriptAssemblies"
+                / "UnityArchitect.PackageManagement.Editor.dll"
+            ).write_bytes(b"fixture")
+            (consumer / "AGENTS.md").write_bytes((package_path / "AGENTS.md").read_bytes())
+            result = inspector.inspect_consumer(consumer, config)
+            self.assertTrue(result["healthy"])
+            self.assertTrue(result["checks"]["compiledAssembliesExist"])
+            self.assertTrue(result["checks"]["compiledAssembliesFresh"])
+            self.assertTrue(result["checks"]["editorAssembliesCompiled"])
+            self.assertTrue(result["checks"]["consumerAgentInstructionsMatchPackage"])
+            self.assertEqual(result["agentInstructionsSyncState"], "synchronized")
+            self.assertFalse(result["agentInstructionsBackupExists"])
+
+            (consumer / "AGENTS.md").write_text("stale\n", encoding="utf-8")
+            stale_result = inspector.inspect_consumer(consumer, config)
+            self.assertFalse(stale_result["healthy"])
+            self.assertFalse(
+                stale_result["checks"]["consumerAgentInstructionsMatchPackage"]
+            )
+            self.assertEqual(
+                stale_result["agentInstructionsSyncState"],
+                "mismatch-after-editor-compile",
+            )
+
+            editor_source = package_path / "Editor" / "Installer.cs"
+            editor_source.write_text(
+                "internal static class Installer { public const int V = 2; }\n",
+                encoding="utf-8",
+            )
+            stale_assembly_result = inspector.inspect_consumer(consumer, config)
+            self.assertFalse(
+                stale_assembly_result["checks"]["compiledAssembliesFresh"]
+            )
+
+    def test_agent_sync_state_distinguishes_pending_and_failed_imports(self):
+        pending = inspector.agent_instructions_sync_state(
+            "package-hash", None, False
+        )
+        failed = inspector.agent_instructions_sync_state(
+            "package-hash", None, True
+        )
+        missing = inspector.agent_instructions_sync_state(None, None, True)
+
+        self.assertEqual(pending[0], "awaiting-editor-compile")
+        self.assertEqual(failed[0], "missing-after-editor-compile")
+        self.assertEqual(missing[0], "package-instructions-missing")
+
+    def test_bootstrap_export_and_consumer_dependency_inspection(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            self.create_repository(root)
+            config = self.create_bootstrap_config(root)
+            exporter.export_package(root, config)
+            package_path = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.platforms.unity.bootstrap"
+            )
+            manifest = json.loads((package_path / "package.json").read_text())
+            self.assertEqual(
+                manifest["dependencies"],
+                {"com.unityarchitect.core": "0.1.0-beta.1"},
+            )
+            self.assertFalse((package_path / "AGENTS.md").exists())
+            self.assertEqual(
+                (package_path / "package-requirements.json").read_text(encoding="utf-8"),
+                (
+                    root
+                    / "Assets"
+                    / "UnityArchitect"
+                    / "Core"
+                    / "package-requirements.json"
+                ).read_text(encoding="utf-8"),
+            )
+            self.assertIn(
+                "TextScriptImporter:",
+                (package_path / "package-requirements.json.meta").read_text(
+                    encoding="utf-8"
+                ),
+            )
+
+            consumer = root / "Consumer"
+            (consumer / "Assets").mkdir(parents=True)
+            (consumer / "Packages").mkdir()
+            (consumer / "ProjectSettings").mkdir()
+            (consumer / "Library" / "ScriptAssemblies").mkdir(parents=True)
+            reference = f"file:{package_path.as_posix()}"
+            consumer_manifest = {
+                "dependencies": {
+                    "com.unityarchitect.platforms.unity.bootstrap": reference,
+                    "com.unityarchitect.core": "file:core",
+                    "com.cysharp.unitask": "git-url",
+                }
+            }
+            (consumer / "Packages" / "manifest.json").write_text(
+                json.dumps(consumer_manifest), encoding="utf-8"
+            )
+            (consumer / "Packages" / "packages-lock.json").write_text(
+                json.dumps(
+                    {
+                        "dependencies": {
+                            "com.unityarchitect.platforms.unity.bootstrap": {
+                                "version": reference,
+                                "depth": 0,
+                                "source": "local",
+                                "dependencies": {
+                                    "com.unityarchitect.core": "0.1.0-beta.1"
+                                },
+                            }
+                        }
+                    }
+                ),
+                encoding="utf-8",
+            )
+            (consumer / "ProjectSettings" / "ProjectVersion.txt").write_text(
+                "m_EditorVersion: 6000.3.12f1\n", encoding="utf-8"
+            )
+            for assembly_name in (
+                "UnityArchitect.Platforms.Unity.Bootstrap",
+                "UnityArchitect.Platforms.Unity.Bootstrap.Editor",
+            ):
+                (consumer / "Library" / "ScriptAssemblies" / f"{assembly_name}.dll").write_bytes(
+                    b"fixture"
+                )
+
+            result = inspector.inspect_consumer(consumer, config)
+            self.assertTrue(result["healthy"])
+            self.assertFalse(result["managesAgentInstructions"])
+            self.assertEqual(result["agentInstructionsSyncState"], "not-managed")
+            self.assertTrue(result["checks"]["consumerDependenciesMatch"])
+
+            consumer_manifest["dependencies"].pop("com.cysharp.unitask")
+            (consumer / "Packages" / "manifest.json").write_text(
+                json.dumps(consumer_manifest), encoding="utf-8"
+            )
+            missing_dependency = inspector.inspect_consumer(consumer, config)
+            self.assertFalse(missing_dependency["healthy"])
+            self.assertFalse(
+                missing_dependency["checks"]["consumerDependenciesMatch"]
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()

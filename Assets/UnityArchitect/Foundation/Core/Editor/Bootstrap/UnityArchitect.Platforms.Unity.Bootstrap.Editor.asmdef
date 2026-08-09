@@ -1,0 +1,26 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Bootstrap.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Bootstrap.Editor",
+  "references": [
+    "UnityArchitect.Platforms.Unity.Bootstrap"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "UNITY_ARCHITECT_UNITASK"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.cysharp.unitask",
+      "expression": "[0.0.0,)",
+      "define": "UNITY_ARCHITECT_UNITASK"
+    }
+  ],
+  "noEngineReferences": false
+}

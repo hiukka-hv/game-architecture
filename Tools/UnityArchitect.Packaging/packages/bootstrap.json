@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.platforms.unity.bootstrap",
+  "version": "0.1.0-beta.2",
+  "displayName": "Unity Architect Unity Bootstrap",
+  "description": "Unity application bootstrap, installer composition, scene consumer initialization, and initial-scene release ownership for Unity Architect projects.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Foundation/Core/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Foundation/Core/Runtime/Unity.meta",
+      "targetDirectory": "Runtime"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Foundation/Core/Editor/Bootstrap",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Foundation/Core/Editor/Bootstrap.meta",
+      "targetDirectory": "Editor"
+    }
+  ],
+  "rootFiles": [
+    {
+      "source": "Assets/UnityArchitect/Foundation/Core/package-requirements.json",
+      "target": "package-requirements.json",
+      "importer": "TextScriptImporter"
+    }
+  ],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.platforms.unity.bootstrap",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.4"
+  },
+  "consumerDependencies": {
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#ceac8d6946b1125fe782cd171fbcb245b567dbf9"
+  },
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/bootstrap-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/bootstrap-package-CHANGELOG.md"
+  }
+}

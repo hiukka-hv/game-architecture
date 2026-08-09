@@ -1,0 +1,106 @@
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true, Position = 0)]
+    [ValidateSet('export', 'verify', 'bump-beta', 'inspect-consumer')]
+    [string]$Action,
+
+    [Parameter(Mandatory = $true, Position = 1)]
+    [ValidateSet('core', 'bootstrap')]
+    [string]$Package,
+
+    [string]$ExpectedVersion,
+    [string]$Project
+)
+
+$ErrorActionPreference = 'Stop'
+$toolRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
+$config = Join-Path $toolRoot "packages\$Package.json"
+
+function Resolve-PythonRuntime {
+    if ($env:UNITY_ARCHITECT_PYTHON) {
+        if (-not (Test-Path -LiteralPath $env:UNITY_ARCHITECT_PYTHON -PathType Leaf)) {
+            throw "UNITY_ARCHITECT_PYTHON does not point to a file."
+        }
+        return [PSCustomObject]@{
+            Executable = $env:UNITY_ARCHITECT_PYTHON
+            Prefix = @()
+        }
+    }
+
+    $python = Get-Command python -ErrorAction SilentlyContinue
+    if ($python) {
+        & $python.Source --version *> $null
+        if ($LASTEXITCODE -eq 0) {
+            return [PSCustomObject]@{
+                Executable = $python.Source
+                Prefix = @()
+            }
+        }
+    }
+
+    $launcher = Get-Command py -ErrorAction SilentlyContinue
+    if ($launcher) {
+        & $launcher.Source -3 --version *> $null
+        if ($LASTEXITCODE -eq 0) {
+            return [PSCustomObject]@{
+                Executable = $launcher.Source
+                Prefix = @('-3')
+            }
+        }
+    }
+
+    if ($env:USERPROFILE) {
+        $bundled = Join-Path $env:USERPROFILE '.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe'
+        if (Test-Path -LiteralPath $bundled -PathType Leaf) {
+            return [PSCustomObject]@{
+                Executable = $bundled
+                Prefix = @()
+            }
+        }
+    }
+
+    throw 'Python 3 was not found. Set UNITY_ARCHITECT_PYTHON to a Python 3 executable.'
+}
+
+function Invoke-PythonTool {
+    param(
+        [Parameter(Mandatory = $true)] [string]$Script,
+        [Parameter()] [string[]]$Arguments = @()
+    )
+    $runtime = Resolve-PythonRuntime
+    $executable = $runtime.Executable
+    $prefix = @($runtime.Prefix)
+    & $executable @prefix $Script @Arguments
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+    }
+}
+
+switch ($Action) {
+    'export' {
+        Invoke-PythonTool -Script (Join-Path $toolRoot 'export_local_packages.py') `
+            -Arguments @('--config', "packages/$Package.json")
+    }
+    'verify' {
+        Invoke-PythonTool -Script (Join-Path $toolRoot 'export_local_packages.py') `
+            -Arguments @('--config', "packages/$Package.json", '--verify-only')
+    }
+    'bump-beta' {
+        if (-not $ExpectedVersion) {
+            throw 'bump-beta requires -ExpectedVersion.'
+        }
+        Invoke-PythonTool -Script (Join-Path $toolRoot 'export_local_packages.py') `
+            -Arguments @(
+                '--config', "packages/$Package.json",
+                '--bump-beta',
+                '--expected-version', $ExpectedVersion
+            )
+    }
+    'inspect-consumer' {
+        if (-not $Project) {
+            throw 'inspect-consumer requires -Project.'
+        }
+        Invoke-PythonTool -Script (Join-Path $toolRoot 'inspect_consumer_package.py') `
+            -Arguments @('--project', $Project, '--package-config', $config)
+    }
+}

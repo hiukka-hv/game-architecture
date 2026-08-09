@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "moduleId": "foundation.core",
-  "displayName": "Foundation / Core",
+  "moduleId": "foundation.core.bootstrap",
+  "displayName": "Foundation / Unity Bootstrap",
   "description": "Unity bootstrap integration for the engine-independent core.",
   "packages": [
     {

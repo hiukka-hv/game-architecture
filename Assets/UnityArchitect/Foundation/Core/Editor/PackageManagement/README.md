@@ -7,6 +7,13 @@ validates version and compatibility-group conflicts, deduplicates shared
 dependencies, queues Unity Package Manager operations, and resumes its queue
 after an assembly reload.
 
+Installed `com.unityarchitect.*` packages can bundle the same manifest at the
+package root. After Package Manager registration completes, Core checks only
+those adopted package manifests. If an external dependency is missing, it
+prompts once per missing set in the current Editor session and opens this
+window for explicit review; Git, local archive, and scoped-registry changes are
+never installed silently.
+
 `Check Updates` queries compatible versions only for registry packages. Git
 and local archives stay manifest-managed because their release source and
 compatibility must be reviewed explicitly. Installation always converges on
@@ -35,5 +42,7 @@ artifacts. AppLovin MAX requires its official scoped registry in
 and Firebase platform configuration files are intentionally not automated.
 
 Future UPM distributions should also declare mandatory registry dependencies
-in each module's `package.json`. This Editor workflow remains useful for
-selecting optional provider adapters and validating vendor archives.
+in each module's `package.json`, allowing Unity Package Manager to resolve
+packages such as Addressables automatically. This Editor workflow remains
+necessary for Git dependencies, local archives, scoped-registry setup,
+optional provider adapters, and vendor archive validation.

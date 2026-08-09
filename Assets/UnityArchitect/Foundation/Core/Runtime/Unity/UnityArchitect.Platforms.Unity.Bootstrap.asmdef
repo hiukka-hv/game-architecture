@@ -11,7 +11,15 @@
   "overrideReferences": false,
   "precompiledReferences": [],
   "autoReferenced": true,
-  "defineConstraints": [],
-  "versionDefines": [],
+  "defineConstraints": [
+    "UNITY_ARCHITECT_UNITASK"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.cysharp.unitask",
+      "expression": "[0.0.0,)",
+      "define": "UNITY_ARCHITECT_UNITASK"
+    }
+  ],
   "noEngineReferences": false
 }

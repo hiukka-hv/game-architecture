@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "assemblyLayers": [
     "UnityArchitect.Core",
+    "UnityArchitect.Core.AgentInstructions.Editor",
     "UnityArchitect.PackageManagement.Editor",
     "UnityArchitect.Systems.Logging",
     "UnityArchitect.Systems.Threading",
@@ -28,6 +29,7 @@
     "UnityArchitect.Systems.UINavigation",
     "UnityArchitect.Systems.RemoteConfig",
     "UnityArchitect.Platforms.Unity.Bootstrap",
+    "UnityArchitect.Platforms.Unity.Bootstrap.Editor",
     "UnityArchitect.Platforms.Unity.MVP",
     "UnityArchitect.Platforms.Unity.Logging",
     "UnityArchitect.Platforms.Unity.Threading",

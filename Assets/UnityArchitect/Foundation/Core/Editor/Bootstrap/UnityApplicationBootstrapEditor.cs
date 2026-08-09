@@ -1,0 +1,68 @@
+using System;
+using UnityEditor;
+using UnityEngine;
+
+namespace UnityArchitect.Platforms.Unity.Bootstrap.Editor
+{
+    [CustomEditor(typeof(UnityApplicationBootstrap))]
+    public sealed class UnityApplicationBootstrapEditor : UnityEditor.Editor
+    {
+        private MessageType _resultType;
+        private string _resultMessage;
+
+        public override void OnInspectorGUI()
+        {
+            serializedObject.Update();
+            DrawDefaultInspector();
+            serializedObject.ApplyModifiedProperties();
+
+            EditorGUILayout.Space(8f);
+            EditorGUILayout.HelpBox(
+                "Build and dispose a validation application to verify every " +
+                "installer, module dependency, service registration, and " +
+                "composition validator before entering Play Mode.",
+                MessageType.Info);
+
+            bool unavailable =
+                EditorApplication.isPlayingOrWillChangePlaymode ||
+                EditorApplication.isCompiling ||
+                EditorApplication.isUpdating;
+
+            using (new EditorGUI.DisabledScope(unavailable))
+            {
+                if (GUILayout.Button("Validate Composition", GUILayout.Height(30f)))
+                {
+                    ValidateComposition();
+                }
+            }
+
+            if (unavailable)
+            {
+                EditorGUILayout.HelpBox(
+                    "Composition validation is unavailable while Unity is " +
+                    "playing, compiling, or updating.",
+                    MessageType.Warning);
+            }
+            else if (!string.IsNullOrEmpty(_resultMessage))
+            {
+                EditorGUILayout.HelpBox(_resultMessage, _resultType);
+            }
+        }
+
+        private void ValidateComposition()
+        {
+            try
+            {
+                ((UnityApplicationBootstrap)target).ValidateComposition();
+                _resultType = MessageType.Info;
+                _resultMessage = "Application composition is valid.";
+            }
+            catch (Exception exception)
+            {
+                _resultType = MessageType.Error;
+                _resultMessage = exception.Message;
+                Debug.LogException(exception, target);
+            }
+        }
+    }
+}
