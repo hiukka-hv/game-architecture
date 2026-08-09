@@ -123,6 +123,37 @@ def agent_instructions_sync_state(
     )
 
 
+def inspect_consumer_dependency(
+    name: str,
+    expected: str,
+    manifest_dependencies: dict[str, Any],
+    lock_dependencies: dict[str, Any],
+) -> dict[str, Any]:
+    actual = manifest_dependencies.get(name)
+    lock_entry = lock_dependencies.get(name)
+    lock_hash = lock_entry.get("hash") if isinstance(lock_entry, dict) else None
+    expected_reference, separator, expected_hash = expected.rpartition("#")
+    pinned_git_requirement = (
+        bool(separator)
+        and re.fullmatch(r"[0-9a-fA-F]{40}", expected_hash) is not None
+    )
+    if (
+        pinned_git_requirement
+        and isinstance(lock_entry, dict)
+        and lock_entry.get("source") == "git"
+    ):
+        matches = actual == expected_reference and lock_hash == expected_hash
+    else:
+        matches = actual == expected
+
+    return {
+        "expected": expected,
+        "actual": actual,
+        "actualHash": lock_hash,
+        "matches": matches,
+    }
+
+
 def read_project_version(project_root: Path) -> str:
     version_file = project_root / "ProjectSettings" / "ProjectVersion.txt"
     try:
@@ -232,11 +263,12 @@ def inspect_consumer(project_root: Path, package_config: Path) -> dict[str, Any]
         item["fresh"] for item in assembly_freshness.values()
     )
     consumer_dependency_status = {
-        name: {
-            "expected": expected,
-            "actual": manifest_dependencies.get(name),
-            "matches": manifest_dependencies.get(name) == expected,
-        }
+        name: inspect_consumer_dependency(
+            name,
+            expected,
+            manifest_dependencies,
+            lock_dependencies,
+        )
         for name, expected in sorted(consumer_dependency_requirements.items())
     }
     editor_assembly_paths = [

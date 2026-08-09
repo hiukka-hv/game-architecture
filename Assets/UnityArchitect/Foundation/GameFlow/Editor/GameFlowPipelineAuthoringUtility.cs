@@ -498,6 +498,11 @@ namespace UnityArchitect.GameFlow.Editor
         {
             string pipelinePath =
                 AssetDatabase.GetAssetPath(pipeline);
+            if (string.IsNullOrEmpty(pipelinePath))
+            {
+                return null;
+            }
+
             string pipelineFolder =
                 Path.GetDirectoryName(pipelinePath)
                     ?.Replace('\\', '/');

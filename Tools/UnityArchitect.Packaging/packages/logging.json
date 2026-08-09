@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.logging",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Logging",
+  "description": "Engine-independent logging contracts, Unity console output, optional data-driven filtering, and focused Editor validation for Unity Architect projects.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Logging/Runtime/Domain",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Logging/Runtime/Domain.meta",
+      "targetDirectory": "Runtime/Domain"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Logging/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Logging/Runtime/Unity.meta",
+      "targetDirectory": "Runtime/Unity"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Logging/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Logging/Editor.meta",
+      "targetDirectory": "Editor"
+    }
+  ],
+  "rootFiles": [],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.logging",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.7"
+  },
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/logging-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/logging-package-CHANGELOG.md"
+  }
+}

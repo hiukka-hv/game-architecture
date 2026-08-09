@@ -21,6 +21,18 @@ Run commands from the repository root with PowerShell:
 .\Tools\UnityArchitect.Packaging\package.ps1 verify scene
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer scene `
   -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export gameflow
+.\Tools\UnityArchitect.Packaging\package.ps1 verify gameflow
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer gameflow `
+  -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export mvp
+.\Tools\UnityArchitect.Packaging\package.ps1 verify mvp
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer mvp `
+  -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export logging
+.\Tools\UnityArchitect.Packaging\package.ps1 verify logging
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer logging `
+  -Project "C:\Projects\Puzzle Foundation"
 ```
 
 `export` transactionally replaces only the configured package output, supports
@@ -59,6 +71,23 @@ scene-scoped services, catalog assets, and Editor authoring workflow as one
 adoption unit while preserving their separate assembly boundaries. Scene
 lifecycle participants use the Core contract, so the package does not require
 MVP; `ViewRoot` participates automatically when MVP is also installed.
+
+`gameflow` exports its Runtime and Editor pipeline authoring together. It
+depends directly on Core, Bootstrap, and Scene, and adds a reusable installer
+that validates and registers the selected pipeline while requiring the runtime
+runner. Project-specific steps, services, and failure handlers remain outside
+the package.
+
+`mvp` exports its Runtime and focused `ViewRoot` Editor inspector together. It
+depends only on Core and keeps Scene integration optional through the shared
+scope lifecycle participant contract; it has no external package requirement
+or package-owned configuration asset.
+
+`logging` exports its engine-independent contract, Unity console adapter, and
+focused `LogConfig` Editor tooling together. It depends only on Core and has no
+external package requirement. The parameterless `UnityLoggingModule` is the
+zero-configuration path; a `LogConfig` asset optionally adds data-driven level
+filtering, presets, prefixes, and non-blocking release-build validation.
 
 Core exports its Package Management Editor workflow beside the agent-instruction
 installer. Unity Registry dependencies declared in a package manifest resolve

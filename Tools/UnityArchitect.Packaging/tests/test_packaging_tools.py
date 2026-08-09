@@ -439,6 +439,314 @@ class PackagingToolTests(unittest.TestCase):
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
+    def create_gameflow_config(self, root: Path) -> Path:
+        module_root = (
+            root / "Assets" / "UnityArchitect" / "Foundation" / "GameFlow"
+        )
+        runtime = module_root / "Runtime"
+        runtime.mkdir(parents=True)
+        (module_root / "Runtime.meta").write_text(
+            "gameflow-runtime-folder-guid\n", encoding="utf-8"
+        )
+        (runtime / "UnityArchitect.GameFlow.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.GameFlow"}),
+            encoding="utf-8",
+        )
+        (runtime / "UnityArchitect.GameFlow.asmdef.meta").write_text(
+            "gameflow-runtime-asmdef-guid\n", encoding="utf-8"
+        )
+        (runtime / "UnityGameFlowInstaller.cs").write_text(
+            "public sealed class UnityGameFlowInstaller {}\n",
+            encoding="utf-8",
+        )
+        (runtime / "UnityGameFlowInstaller.cs.meta").write_text(
+            "gameflow-installer-guid\n", encoding="utf-8"
+        )
+
+        editor = module_root / "Editor"
+        editor.mkdir()
+        (module_root / "Editor.meta").write_text(
+            "gameflow-editor-folder-guid\n", encoding="utf-8"
+        )
+        (editor / "UnityArchitect.GameFlow.Editor.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.GameFlow.Editor"}),
+            encoding="utf-8",
+        )
+        (editor / "UnityArchitect.GameFlow.Editor.asmdef.meta").write_text(
+            "gameflow-editor-asmdef-guid\n", encoding="utf-8"
+        )
+        (editor / "GameFlowPipelineConfigEditor.cs").write_text(
+            "public sealed class GameFlowPipelineConfigEditor {}\n",
+            encoding="utf-8",
+        )
+        (editor / "GameFlowPipelineConfigEditor.cs.meta").write_text(
+            "gameflow-editor-guid\n", encoding="utf-8"
+        )
+
+        (module_root / "package-requirements.json").write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "moduleId": "foundation.game-flow",
+                    "packages": [{"packageName": "com.cysharp.unitask"}],
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "gameflow-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "gameflow-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.gameflow",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect GameFlow",
+            "description": "Fixture GameFlow package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Foundation/GameFlow/Runtime",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Foundation/GameFlow/Runtime.meta",
+                    "targetDirectory": "Runtime",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Foundation/GameFlow/Editor",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Foundation/GameFlow/Editor.meta",
+                    "targetDirectory": "Editor",
+                },
+            ],
+            "rootFiles": [
+                {
+                    "source": "Assets/UnityArchitect/Foundation/GameFlow/package-requirements.json",
+                    "target": "package-requirements.json",
+                    "importer": "TextScriptImporter",
+                }
+            ],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.gameflow",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+                "com.unityarchitect.platforms.unity.bootstrap": "0.1.0-beta.5",
+                "com.unityarchitect.scene": "0.1.0-beta.3",
+            },
+            "consumerDependencies": {"com.cysharp.unitask": "git-url"},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/gameflow-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/gameflow-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "gameflow.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
+    def create_mvp_config(self, root: Path) -> Path:
+        module_root = root / "Assets" / "UnityArchitect" / "Modules" / "MVP"
+        runtime = module_root / "Runtime" / "Unity"
+        runtime.mkdir(parents=True)
+        (runtime.parent / "Unity.meta").write_text(
+            "mvp-runtime-folder-guid\n", encoding="utf-8"
+        )
+        (runtime / "UnityArchitect.Platforms.Unity.MVP.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.MVP"}),
+            encoding="utf-8",
+        )
+        (runtime / "UnityArchitect.Platforms.Unity.MVP.asmdef.meta").write_text(
+            "mvp-runtime-asmdef-guid\n", encoding="utf-8"
+        )
+        (runtime / "ViewRoot.cs").write_text(
+            "public sealed class ViewRoot {}\n", encoding="utf-8"
+        )
+        (runtime / "ViewRoot.cs.meta").write_text(
+            "mvp-view-root-guid\n", encoding="utf-8"
+        )
+
+        editor = module_root / "Editor"
+        editor.mkdir()
+        (module_root / "Editor.meta").write_text(
+            "mvp-editor-folder-guid\n", encoding="utf-8"
+        )
+        (editor / "UnityArchitect.Platforms.Unity.MVP.Editor.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.MVP.Editor"}),
+            encoding="utf-8",
+        )
+        (editor / "UnityArchitect.Platforms.Unity.MVP.Editor.asmdef.meta").write_text(
+            "mvp-editor-asmdef-guid\n", encoding="utf-8"
+        )
+        (editor / "ViewRootEditor.cs").write_text(
+            "public sealed class ViewRootEditor {}\n", encoding="utf-8"
+        )
+        (editor / "ViewRootEditor.cs.meta").write_text(
+            "mvp-view-root-editor-guid\n", encoding="utf-8"
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "mvp-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "mvp-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.mvp",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect MVP",
+            "description": "Fixture MVP package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/MVP/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/MVP/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/MVP/Editor",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/MVP/Editor.meta",
+                    "targetDirectory": "Editor",
+                },
+            ],
+            "rootFiles": [],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.mvp",
+            "dependencies": {"com.unityarchitect.core": "0.1.0-beta.7"},
+            "consumerDependencies": {},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/mvp-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/mvp-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "mvp.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
+    def create_logging_config(self, root: Path) -> Path:
+        module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Logging"
+        domain = module_root / "Runtime" / "Domain"
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
+            "logging-domain-folder-guid\n", encoding="utf-8"
+        )
+        (domain / "UnityArchitect.Systems.Logging.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Systems.Logging"}),
+            encoding="utf-8",
+        )
+        (domain / "UnityArchitect.Systems.Logging.asmdef.meta").write_text(
+            "logging-domain-asmdef-guid\n", encoding="utf-8"
+        )
+        (domain / "ILogger.cs").write_text(
+            "public interface ILogger {}\n", encoding="utf-8"
+        )
+        (domain / "ILogger.cs.meta").write_text(
+            "logging-interface-guid\n", encoding="utf-8"
+        )
+
+        unity = module_root / "Runtime" / "Unity"
+        unity.mkdir()
+        (unity.parent / "Unity.meta").write_text(
+            "logging-unity-folder-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Logging.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.Logging"}),
+            encoding="utf-8",
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Logging.asmdef.meta").write_text(
+            "logging-unity-asmdef-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityLoggingModule.cs").write_text(
+            "public sealed class UnityLoggingModule {}\n", encoding="utf-8"
+        )
+        (unity / "UnityLoggingModule.cs.meta").write_text(
+            "logging-module-guid\n", encoding="utf-8"
+        )
+
+        editor = module_root / "Editor"
+        editor.mkdir()
+        (module_root / "Editor.meta").write_text(
+            "logging-editor-folder-guid\n", encoding="utf-8"
+        )
+        (editor / "UnityArchitect.Platforms.Unity.Logging.Editor.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.Logging.Editor"}),
+            encoding="utf-8",
+        )
+        (editor / "UnityArchitect.Platforms.Unity.Logging.Editor.asmdef.meta").write_text(
+            "logging-editor-asmdef-guid\n", encoding="utf-8"
+        )
+        (editor / "LogConfigEditor.cs").write_text(
+            "public sealed class LogConfigEditor {}\n", encoding="utf-8"
+        )
+        (editor / "LogConfigEditor.cs.meta").write_text(
+            "logging-config-editor-guid\n", encoding="utf-8"
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "logging-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "logging-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.logging",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Logging",
+            "description": "Fixture Logging package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Logging/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Logging/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime/Domain",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Logging/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Logging/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime/Unity",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Logging/Editor",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Logging/Editor.meta",
+                    "targetDirectory": "Editor",
+                },
+            ],
+            "rootFiles": [],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.logging",
+            "dependencies": {"com.unityarchitect.core": "0.1.0-beta.7"},
+            "consumerDependencies": {},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/logging-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/logging-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "logging.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
     def test_export_and_verify_are_deterministic(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -561,6 +869,99 @@ class PackagingToolTests(unittest.TestCase):
                     / "UnityArchitect.Platforms.Unity.Scene.Editor.asmdef"
                 ).exists()
             )
+
+    def test_gameflow_export_contains_runtime_editor_installer_and_requirements(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_gameflow_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.gameflow"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {
+                    "com.unityarchitect.core": "0.1.0-beta.7",
+                    "com.unityarchitect.platforms.unity.bootstrap": "0.1.0-beta.5",
+                    "com.unityarchitect.scene": "0.1.0-beta.3",
+                },
+            )
+            self.assertEqual(
+                inspector.find_assembly_names(output),
+                ["UnityArchitect.GameFlow", "UnityArchitect.GameFlow.Editor"],
+            )
+            self.assertTrue((output / "Runtime" / "UnityGameFlowInstaller.cs").exists())
+            self.assertTrue((output / "package-requirements.json").exists())
+
+    def test_mvp_export_contains_runtime_editor_and_no_external_requirements(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_mvp_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.mvp"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {"com.unityarchitect.core": "0.1.0-beta.7"},
+            )
+            self.assertEqual(
+                inspector.find_assembly_names(output),
+                [
+                    "UnityArchitect.Platforms.Unity.MVP",
+                    "UnityArchitect.Platforms.Unity.MVP.Editor",
+                ],
+            )
+            self.assertTrue((output / "Runtime" / "ViewRoot.cs").exists())
+            self.assertTrue((output / "Editor" / "ViewRootEditor.cs").exists())
+            self.assertFalse((output / "package-requirements.json").exists())
+
+    def test_logging_export_contains_domain_unity_editor_and_no_external_requirements(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_logging_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.logging"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {"com.unityarchitect.core": "0.1.0-beta.7"},
+            )
+            self.assertEqual(
+                inspector.find_assembly_names(output),
+                [
+                    "UnityArchitect.Systems.Logging",
+                    "UnityArchitect.Platforms.Unity.Logging",
+                    "UnityArchitect.Platforms.Unity.Logging.Editor",
+                ],
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Domain" / "ILogger.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "UnityLoggingModule.cs").exists()
+            )
+            self.assertTrue((output / "Editor" / "LogConfigEditor.cs").exists())
+            self.assertFalse((output / "package-requirements.json").exists())
 
     def test_consumer_inspector_requires_a_runtime_assembly(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -691,6 +1092,43 @@ class PackagingToolTests(unittest.TestCase):
         self.assertEqual(pending[0], "awaiting-editor-compile")
         self.assertEqual(failed[0], "missing-after-editor-compile")
         self.assertEqual(missing[0], "package-instructions-missing")
+
+    def test_consumer_dependency_matches_pinned_git_lock_hash(self):
+        expected_hash = "ceac8d6946b1125fe782cd171fbcb245b567dbf9"
+        reference = (
+            "https://github.com/Cysharp/UniTask.git?"
+            "path=src/UniTask/Assets/Plugins/UniTask"
+        )
+        status = inspector.inspect_consumer_dependency(
+            "com.cysharp.unitask",
+            f"{reference}#{expected_hash}",
+            {"com.cysharp.unitask": reference},
+            {
+                "com.cysharp.unitask": {
+                    "version": reference,
+                    "source": "git",
+                    "hash": expected_hash,
+                }
+            },
+        )
+
+        self.assertTrue(status["matches"])
+        self.assertEqual(status["actual"], reference)
+        self.assertEqual(status["actualHash"], expected_hash)
+
+        wrong_hash = inspector.inspect_consumer_dependency(
+            "com.cysharp.unitask",
+            f"{reference}#{'0' * 40}",
+            {"com.cysharp.unitask": reference},
+            {
+                "com.cysharp.unitask": {
+                    "version": reference,
+                    "source": "git",
+                    "hash": expected_hash,
+                }
+            },
+        )
+        self.assertFalse(wrong_hash["matches"])
 
     def test_bootstrap_export_and_consumer_dependency_inspection(self):
         with tempfile.TemporaryDirectory() as temporary:

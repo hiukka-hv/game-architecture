@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.mvp",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect MVP",
+  "description": "Scene-owned presenter composition, deterministic lifecycle, binder validation, and focused Unity Editor authoring for Unity Architect projects.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/MVP/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/MVP/Runtime/Unity.meta",
+      "targetDirectory": "Runtime"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/MVP/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/MVP/Editor.meta",
+      "targetDirectory": "Editor"
+    }
+  ],
+  "rootFiles": [],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.mvp",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.7"
+  },
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/mvp-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/mvp-package-CHANGELOG.md"
+  }
+}
