@@ -6,16 +6,16 @@ loading one deterministic lifecycle to initialize, enter, exit, and dispose.
 
 ## New project setup
 
-MVP has no configuration asset, service registration, or runtime package
-dependency. Add a reference to `UnityArchitect.Platforms.Unity.MVP` from the
-feature assembly, then create an `IView`, a `Presenter<TView>`, and a
-`PresenterBinder` for the feature.
+MVP has no configuration asset or service registration. It depends only on
+Unity Architect Core for the shared scope lifecycle contract. Add a reference
+to `UnityArchitect.Platforms.Unity.MVP` from the feature assembly, then create
+an `IView`, a `Presenter<TView>`, and a `PresenterBinder` for the feature.
 
 Place the binder under the owning `ViewRoot`. Its Inspector can collect binders
 owned by that root in hierarchy order and validate null, duplicate, missing,
-and nested-root ownership errors before Play Mode. Register the `ViewRoot` with
-the owning `UnitySceneRoot`; scene-root registration remains part of the Scene
-authoring workflow.
+and nested-root ownership errors before Play Mode. `ViewRoot` implements Core
+`IScopeLifecycleParticipant`; it can be registered with `UnitySceneRoot` when
+Scene is installed, but MVP does not depend on Scene.
 
 ## Ownership
 
@@ -23,8 +23,9 @@ The ownership chain is:
 
 `UnitySceneRoot -> ViewRoot -> PresenterCollection -> IPresenter`
 
-`UnitySceneRoot` initializes each `ViewRoot` with the scene service provider.
-A `ViewRoot` builds presenters through its serialized `PresenterBinder`
+When Scene is installed, `UnitySceneRoot` initializes each registered
+participant with the scene service provider without knowing about MVP. A
+`ViewRoot` builds presenters through its serialized `PresenterBinder`
 components and owns those presenter instances exclusively until disposal. A
 binder must not return a singleton or presenter shared with another owner.
 

@@ -19,6 +19,11 @@ This package provides the `UnityArchitect.Systems.Scene` contracts,
 Use **Tools > Unity Architect > Scenes > Scene Catalog** to create, register,
 repair, validate, and open catalog scenes. The workflow configures Addressables,
 the scene catalog entry, `UnitySceneRoot`, and the selected service scope.
+When the project has no catalog, **Create...** lets you choose the asset folder
+and filename; the button is hidden after a catalog exists.
+Scene and `GameScene` config paths support direct editing or project file
+selection. When Addressables Settings is missing, the wizard can create the
+official default settings and groups without leaving the workflow.
 
 `UnitySceneRoot` drives Core lifecycle participants without requiring MVP. If
 MVP is installed, `ViewRoot` implements that contract and can be assigned as a

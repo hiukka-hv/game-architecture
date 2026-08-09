@@ -10,6 +10,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
         private SceneCatalog _catalog;
         private Vector2 _scroll;
         private string _search = string.Empty;
+        private bool _catalogAssetExists;
 
         [MenuItem("Tools/Unity Architect/Scenes/Scene Catalog")]
         public static void Open()
@@ -25,9 +26,31 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
         {
             titleContent = new GUIContent("Scene Catalog");
             minSize = new Vector2(620f, 380f);
-            _catalog = _catalog != null
-                ? _catalog
-                : SceneCatalogEditorUtility.FindDefaultCatalog();
+            EditorApplication.projectChanged -= HandleProjectChanged;
+            EditorApplication.projectChanged += HandleProjectChanged;
+            RefreshCatalogState();
+        }
+
+        private void OnDisable()
+        {
+            EditorApplication.projectChanged -= HandleProjectChanged;
+        }
+
+        private void HandleProjectChanged()
+        {
+            RefreshCatalogState();
+            Repaint();
+        }
+
+        private void RefreshCatalogState()
+        {
+            SceneCatalog existing =
+                SceneCatalogEditorUtility.FindDefaultCatalog();
+            _catalogAssetExists = existing != null;
+            if (_catalog == null)
+            {
+                _catalog = existing;
+            }
         }
 
         private void OnGUI()
@@ -41,11 +64,34 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 "Bootstrap first so services and GameFlow remain valid.",
                 MessageType.Info);
 
-            _catalog = (SceneCatalog)EditorGUILayout.ObjectField(
-                "Catalog",
-                _catalog,
-                typeof(SceneCatalog),
-                false);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                _catalog = (SceneCatalog)EditorGUILayout.ObjectField(
+                    "Catalog",
+                    _catalog,
+                    typeof(SceneCatalog),
+                    false);
+
+                if (_catalog != null)
+                {
+                    _catalogAssetExists = true;
+                }
+
+                if (!_catalogAssetExists)
+                {
+                    using (new EditorGUI.DisabledScope(
+                               EditorApplication
+                                   .isPlayingOrWillChangePlaymode))
+                    {
+                        if (GUILayout.Button(
+                                "Create...",
+                                GUILayout.Width(82f)))
+                        {
+                            CreateCatalog();
+                        }
+                    }
+                }
+            }
 
             bool playThroughBootstrap =
                 EditorGUILayout.ToggleLeft(
@@ -96,6 +142,31 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             }
 
             EditorGUILayout.EndScrollView();
+        }
+
+        private void CreateCatalog()
+        {
+            try
+            {
+                SceneCatalog created =
+                    SceneCatalogEditorUtility.CreateCatalogAsset();
+                if (created == null)
+                {
+                    return;
+                }
+
+                _catalog = created;
+                _catalogAssetExists = true;
+                _scroll = Vector2.zero;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorUtility.DisplayDialog(
+                    "Create Scene Catalog",
+                    exception.Message,
+                    "OK");
+            }
         }
 
         private void DrawSearch()

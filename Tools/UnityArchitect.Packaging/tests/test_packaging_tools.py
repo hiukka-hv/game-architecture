@@ -537,6 +537,14 @@ class PackagingToolTests(unittest.TestCase):
                     "UnityArchitect.Systems.Scene.asmdef",
                 ],
             )
+            self.assertEqual(
+                sorted(inspector.find_assembly_names(output)),
+                [
+                    "UnityArchitect.Platforms.Unity.Scene",
+                    "UnityArchitect.Platforms.Unity.Scene.Editor",
+                    "UnityArchitect.Systems.Scene",
+                ],
+            )
             self.assertTrue((output / "package-requirements.json").exists())
             self.assertTrue(
                 (
@@ -553,6 +561,22 @@ class PackagingToolTests(unittest.TestCase):
                     / "UnityArchitect.Platforms.Unity.Scene.Editor.asmdef"
                 ).exists()
             )
+
+    def test_consumer_inspector_requires_a_runtime_assembly(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            package_root = Path(temporary)
+            editor = package_root / "Editor"
+            editor.mkdir()
+            (editor / "Only.Editor.asmdef").write_text(
+                json.dumps({"name": "Only.Editor"}),
+                encoding="utf-8",
+            )
+
+            with self.assertRaisesRegex(
+                inspector.InspectionError,
+                "Expected at least one runtime asmdef",
+            ):
+                inspector.find_assembly_names(package_root)
 
     def test_verify_rejects_modified_output(self):
         with tempfile.TemporaryDirectory() as temporary:

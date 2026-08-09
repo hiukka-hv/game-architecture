@@ -233,19 +233,23 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             using (new EditorGUI.DisabledScope(
                        _mode != AuthoringMode.Create))
             {
-                _scenePath =
-                    EditorGUILayout.TextField(
-                        "Scene",
-                        _scenePath);
+                _scenePath = DrawAssetPathField(
+                    "Scene",
+                    _scenePath,
+                    "unity",
+                    "Choose Scene Path",
+                    "Choose the project folder and filename for the scene.");
             }
 
             using (new EditorGUI.DisabledScope(
                        _mode == AuthoringMode.Repair))
             {
-                _configPath =
-                    EditorGUILayout.TextField(
-                        "GameScene Config",
-                        _configPath);
+                _configPath = DrawAssetPathField(
+                    "GameScene Config",
+                    _configPath,
+                    "asset",
+                    "Choose GameScene Config Path",
+                    "Choose the project folder and filename for the GameScene config.");
             }
 
             DrawPreview();
@@ -353,6 +357,29 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
         private void DrawGroupPopup()
         {
+            if (AddressableAssetSettingsDefaultObject.Settings == null)
+            {
+                EditorGUILayout.HelpBox(
+                    "AddressableAssetSettings is not configured.",
+                    MessageType.Error);
+
+                using (new EditorGUI.DisabledScope(
+                           EditorApplication
+                               .isPlayingOrWillChangePlaymode ||
+                           EditorApplication.isCompiling ||
+                           EditorApplication.isUpdating))
+                {
+                    if (GUILayout.Button(
+                            "Create Addressables Settings",
+                            GUILayout.Height(28f)))
+                    {
+                        CreateAddressableSettings();
+                    }
+                }
+
+                return;
+            }
+
             if (_groupNames.Length == 0)
             {
                 EditorGUILayout.HelpBox(
@@ -377,6 +404,90 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                     _groupNames);
             _groupName =
                 _groupNames[selectedIndex];
+        }
+
+        private void CreateAddressableSettings()
+        {
+            try
+            {
+                SceneCatalogEditorUtility
+                    .CreateDefaultAddressableSettings();
+                RefreshGroups();
+                Repaint();
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorUtility.DisplayDialog(
+                    "Create Addressables Settings",
+                    exception.Message,
+                    "OK");
+            }
+        }
+
+        private static string DrawAssetPathField(
+            string label,
+            string currentPath,
+            string extension,
+            string title,
+            string message)
+        {
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                string editedPath =
+                    EditorGUILayout.TextField(
+                        label,
+                        currentPath);
+                if (!GUILayout.Button(
+                        "...",
+                        GUILayout.Width(30f)))
+                {
+                    return editedPath;
+                }
+
+                string directory =
+                    Path.GetDirectoryName(editedPath)?.Replace('\\', '/');
+                if (string.IsNullOrEmpty(directory) ||
+                    (!string.Equals(
+                         directory,
+                         "Assets",
+                         StringComparison.Ordinal) &&
+                     !directory.StartsWith(
+                         "Assets/",
+                         StringComparison.Ordinal)))
+                {
+                    directory = "Assets";
+                }
+
+                while (!AssetDatabase.IsValidFolder(directory) &&
+                       !string.Equals(
+                           directory,
+                           "Assets",
+                           StringComparison.Ordinal))
+                {
+                    directory =
+                        Path.GetDirectoryName(directory)?.Replace('\\', '/') ??
+                        "Assets";
+                }
+
+                string defaultName =
+                    Path.GetFileNameWithoutExtension(editedPath);
+                if (string.IsNullOrWhiteSpace(defaultName))
+                {
+                    defaultName = "NewScene";
+                }
+
+                string selectedPath =
+                    EditorUtility.SaveFilePanelInProject(
+                        title,
+                        defaultName,
+                        extension,
+                        message,
+                        directory);
+                return string.IsNullOrEmpty(selectedPath)
+                    ? editedPath
+                    : selectedPath;
+            }
         }
 
         private void DrawPreview()

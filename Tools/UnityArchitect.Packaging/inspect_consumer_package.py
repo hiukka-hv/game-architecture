@@ -39,18 +39,27 @@ def resolve_local_dependency(packages_directory: Path, reference: str) -> Path:
 
 
 def find_assembly_names(package_root: Path) -> list[str]:
-    asmdefs = sorted((package_root / "Runtime").rglob("*.asmdef"))
-    if len(asmdefs) != 1:
+    runtime_asmdefs = sorted((package_root / "Runtime").rglob("*.asmdef"))
+    if not runtime_asmdefs:
         raise InspectionError(
-            f"Expected one runtime asmdef in {package_root}, found {len(asmdefs)}."
+            f"Expected at least one runtime asmdef in {package_root}."
         )
+    asmdefs = runtime_asmdefs
     asmdefs.extend(sorted((package_root / "Editor").rglob("*.asmdef")))
     names: list[str] = []
+    unique_names: set[str] = set()
     for asmdef in asmdefs:
         name = read_json(asmdef).get("name")
         if not isinstance(name, str) or not name.strip():
             raise InspectionError(f"Assembly name is missing in {asmdef}.")
-        names.append(name.strip())
+        normalized_name = name.strip()
+        if normalized_name in unique_names:
+            raise InspectionError(
+                f"Assembly name '{normalized_name}' is declared more than once "
+                f"in {package_root}."
+            )
+        unique_names.add(normalized_name)
+        names.append(normalized_name)
     return names
 
 

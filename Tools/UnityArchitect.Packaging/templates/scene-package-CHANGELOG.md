@@ -6,3 +6,8 @@
   assemblies as one adoption unit.
 - Uses the Core scope lifecycle contract instead of depending on MVP.
 - Bundles the Scene requirement manifest for UniTask and Addressables status.
+- Adds an Undo-aware Scene Catalog create workflow with project folder and
+  filename selection.
+- Adds Scene and `GameScene` config path pickers to the authoring wizard.
+- Adds an in-workflow action for creating missing default Addressables Settings
+  and groups.

@@ -25,6 +25,97 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 AssetDatabase.GUIDToAssetPath(guids[0]));
         }
 
+        public static SceneCatalog CreateCatalogAsset()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                throw new InvalidOperationException(
+                    "Exit Play Mode before creating a SceneCatalog asset.");
+            }
+
+            SceneCatalog existing = FindDefaultCatalog();
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            string assetPath =
+                EditorUtility.SaveFilePanelInProject(
+                    "Create Scene Catalog",
+                    "SceneCatalog",
+                    "asset",
+                    "Choose the project folder and name for the SceneCatalog asset.",
+                    "Assets");
+            if (string.IsNullOrEmpty(assetPath))
+            {
+                return null;
+            }
+
+            if (!assetPath.StartsWith(
+                    "Assets/",
+                    StringComparison.Ordinal) ||
+                !string.IsNullOrEmpty(
+                    AssetDatabase.AssetPathToGUID(assetPath)))
+            {
+                throw new InvalidOperationException(
+                    $"Cannot create SceneCatalog at '{assetPath}'. Choose " +
+                    "an unused path inside the project's Assets folder.");
+            }
+
+            SceneCatalog catalog =
+                ScriptableObject.CreateInstance<SceneCatalog>();
+            try
+            {
+                AssetDatabase.CreateAsset(catalog, assetPath);
+            }
+            catch
+            {
+                UnityEngine.Object.DestroyImmediate(catalog);
+                throw;
+            }
+
+            Undo.RegisterCreatedObjectUndo(
+                catalog,
+                "Create Scene Catalog");
+            AssetDatabase.SaveAssets();
+            Selection.activeObject = catalog;
+            EditorGUIUtility.PingObject(catalog);
+            return catalog;
+        }
+
+        public static AddressableAssetSettings
+            CreateDefaultAddressableSettings()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode ||
+                EditorApplication.isCompiling ||
+                EditorApplication.isUpdating)
+            {
+                throw new InvalidOperationException(
+                    "Wait for the Editor to be idle and exit Play Mode " +
+                    "before creating Addressables Settings.");
+            }
+
+            AddressableAssetSettings existing =
+                AddressableAssetSettingsDefaultObject.Settings;
+            if (existing != null)
+            {
+                return existing;
+            }
+
+            AddressableAssetSettings settings =
+                AddressableAssetSettingsDefaultObject.GetSettings(true);
+            if (settings == null)
+            {
+                throw new InvalidOperationException(
+                    "Addressables did not create its default settings asset.");
+            }
+
+            AssetDatabase.SaveAssets();
+            Selection.activeObject = settings;
+            EditorGUIUtility.PingObject(settings);
+            return settings;
+        }
+
         public static bool TryResolveScene(
             GameScene scene,
             out SceneAsset sceneAsset,
