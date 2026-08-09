@@ -29,6 +29,8 @@ namespace UnityArchitect.Editor.PackageManagement
         private static AddRequest _addRequest;
         private static SearchRequest _searchRequest;
         private static bool _scheduled;
+        private static bool _hasInstalledPackageSnapshot;
+        private static int _installedPackageSnapshotVersion;
 
         public static event Action Changed;
 
@@ -37,6 +39,12 @@ namespace UnityArchitect.Editor.PackageManagement
             _addRequest != null ||
             _searchRequest != null ||
             ReadQueue().Count > 0;
+
+        public static bool HasInstalledPackageSnapshot =>
+            _hasInstalledPackageSnapshot;
+
+        public static int InstalledPackageSnapshotVersion =>
+            _installedPackageSnapshotVersion;
 
         public static string Status =>
             SessionState.GetString(
@@ -72,6 +80,7 @@ namespace UnityArchitect.Editor.PackageManagement
                 return;
             }
 
+            _hasInstalledPackageSnapshot = false;
             SetStatus("Refreshing installed packages…");
             _listRequest = Client.List(true, true);
             EnsureUpdate();
@@ -297,6 +306,7 @@ namespace UnityArchitect.Editor.PackageManagement
 
             if (request.Status != StatusCode.Success)
             {
+                _hasInstalledPackageSnapshot = false;
                 ClearQueue();
                 SetStatus(
                     "Could not inspect installed packages: " +
@@ -311,6 +321,9 @@ namespace UnityArchitect.Editor.PackageManagement
             {
                 InstalledVersions[package.name] = package.version;
             }
+
+            _hasInstalledPackageSnapshot = true;
+            _installedPackageSnapshotVersion++;
 
             Changed?.Invoke();
             ContinueQueue();
@@ -340,6 +353,7 @@ namespace UnityArchitect.Editor.PackageManagement
 
             Client.Resolve();
             SetStatus($"Installed {request.Result.displayName}.");
+            _hasInstalledPackageSnapshot = false;
             _listRequest = Client.List(true, true);
             EnsureUpdate();
         }

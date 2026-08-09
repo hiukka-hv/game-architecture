@@ -1,12 +1,11 @@
 {
-  "name": "UnityArchitect.Platforms.Unity.Bootstrap.Editor",
-  "rootNamespace": "UnityArchitect.Platforms.Unity.Bootstrap.Editor",
+  "name": "UnityArchitect.Platforms.Unity.Bootstrap",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Bootstrap",
   "references": [
-    "UnityArchitect.Platforms.Unity.Bootstrap"
+    "UnityArchitect.Core",
+    "UniTask"
   ],
-  "includePlatforms": [
-    "Editor"
-  ],
+  "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
   "overrideReferences": false,
@@ -18,7 +17,7 @@
   "versionDefines": [
     {
       "name": "com.cysharp.unitask",
-      "expression": "[0.0.0,)",
+      "expression": "0.0.0",
       "define": "UNITY_ARCHITECT_UNITASK"
     }
   ],

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.PackageManager;
+using UnityEngine;
 
 namespace UnityArchitect.Editor.PackageManagement
 {
@@ -10,48 +11,97 @@ namespace UnityArchitect.Editor.PackageManagement
     {
         private const string PromptFingerprintKey =
             "UnityArchitect.PackageSetup.MissingPromptFingerprint";
-        private const string ReadyStatus =
-            "Package requirements are ready.";
+        private const double RefreshTimeoutSeconds = 60d;
+        private const double RefreshRetrySeconds = 1d;
 
-        private static bool _scheduled;
+        private static bool _pendingEvaluation;
+        private static bool _refreshStarted;
+        private static int _requiredSnapshotVersion;
+        private static double _deadline;
+        private static double _nextRefreshAttempt;
 
         static UnityArchitectMissingDependencyPrompt()
         {
-            UnityArchitectPackageInstaller.Changed += Schedule;
-            Events.registeredPackages += _ => Schedule();
-            Schedule();
+            UnityArchitectPackageInstaller.Changed += HandleInstallerChanged;
+            Events.registeredPackages += _ => BeginEvaluation();
+            BeginEvaluation();
         }
 
-        private static void Schedule()
+        private static void BeginEvaluation()
         {
-            if (_scheduled)
-            {
-                return;
-            }
+            _pendingEvaluation = true;
+            _refreshStarted = false;
+            _requiredSnapshotVersion = 0;
+            _deadline = EditorApplication.timeSinceStartup +
+                        RefreshTimeoutSeconds;
+            _nextRefreshAttempt = EditorApplication.timeSinceStartup;
+            EditorApplication.update -= Evaluate;
+            EditorApplication.update += Evaluate;
+        }
 
-            _scheduled = true;
-            EditorApplication.delayCall += Evaluate;
+        private static void HandleInstallerChanged()
+        {
+            if (_pendingEvaluation)
+            {
+                EditorApplication.update -= Evaluate;
+                EditorApplication.update += Evaluate;
+            }
         }
 
         private static void Evaluate()
         {
-            _scheduled = false;
+            if (!_pendingEvaluation)
+            {
+                StopEvaluation();
+                return;
+            }
 
             if (EditorApplication.isPlayingOrWillChangePlaymode ||
                 EditorApplication.isCompiling ||
                 EditorApplication.isUpdating ||
-                UnityArchitectPackageInstaller.IsBusy ||
-                !string.Equals(
-                    UnityArchitectPackageInstaller.Status,
-                    ReadyStatus,
-                    StringComparison.Ordinal))
+                UnityArchitectPackageInstaller.IsBusy)
             {
+                CheckTimeout();
+                return;
+            }
+
+            if (!_refreshStarted ||
+                !UnityArchitectPackageInstaller
+                    .HasInstalledPackageSnapshot ||
+                UnityArchitectPackageInstaller
+                    .InstalledPackageSnapshotVersion <
+                _requiredSnapshotVersion)
+            {
+                if (CheckTimeout())
+                {
+                    return;
+                }
+
+                if (EditorApplication.timeSinceStartup >=
+                    _nextRefreshAttempt)
+                {
+                    _refreshStarted = false;
+                }
+
+                if (!_refreshStarted)
+                {
+                    _requiredSnapshotVersion =
+                        UnityArchitectPackageInstaller
+                            .InstalledPackageSnapshotVersion + 1;
+                    _refreshStarted = true;
+                    _nextRefreshAttempt =
+                        EditorApplication.timeSinceStartup +
+                        RefreshRetrySeconds;
+                    UnityArchitectPackageInstaller.Refresh();
+                }
+
                 return;
             }
 
             UnityArchitectPackageCatalog.Refresh();
             if (UnityArchitectPackageCatalog.Issues.Count > 0)
             {
+                StopEvaluation();
                 return;
             }
 
@@ -96,6 +146,7 @@ namespace UnityArchitect.Editor.PackageManagement
             if (missingModules.Count == 0)
             {
                 SessionState.EraseString(PromptFingerprintKey);
+                StopEvaluation();
                 return;
             }
 
@@ -108,6 +159,7 @@ namespace UnityArchitect.Editor.PackageManagement
                     fingerprint,
                     StringComparison.Ordinal))
             {
+                StopEvaluation();
                 return;
             }
 
@@ -115,12 +167,25 @@ namespace UnityArchitect.Editor.PackageManagement
             string moduleNames = string.Join(
                 ", ",
                 missingModules.ConvertAll(module => module.Name));
-            bool openSetup = EditorUtility.DisplayDialog(
-                "Unity Architect dependencies required",
+            string message =
                 "Imported Unity Architect modules require external " +
                 "packages before their assemblies can compile:\n\n" +
                 moduleNames +
-                "\n\nOpen Package Setup to review and install them?",
+                "\n\nOpen Package Setup to review and install them?";
+
+            if (Application.isBatchMode)
+            {
+                Debug.LogWarning(
+                    "Unity Architect external dependencies are missing: " +
+                    moduleNames + ". Open Tools > Unity Architect > " +
+                    "Package Setup in an interactive Editor session.");
+                StopEvaluation();
+                return;
+            }
+
+            bool openSetup = EditorUtility.DisplayDialog(
+                "Unity Architect dependencies required",
+                message,
                 "Open Package Setup",
                 "Later");
 
@@ -129,6 +194,29 @@ namespace UnityArchitect.Editor.PackageManagement
                 UnityArchitectPackageSetupWindow.Open(
                     missingModules[0].Id);
             }
+
+            StopEvaluation();
+        }
+
+        private static bool CheckTimeout()
+        {
+            if (EditorApplication.timeSinceStartup < _deadline)
+            {
+                return false;
+            }
+
+            Debug.LogWarning(
+                "Unity Architect could not refresh installed package " +
+                "state within 60 seconds. Open Tools > Unity Architect > " +
+                "Package Setup to retry.");
+            StopEvaluation();
+            return true;
+        }
+
+        private static void StopEvaluation()
+        {
+            _pendingEvaluation = false;
+            EditorApplication.update -= Evaluate;
         }
     }
 }

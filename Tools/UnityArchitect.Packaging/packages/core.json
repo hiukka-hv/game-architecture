@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.core",
-  "version": "0.1.0-beta.4",
+  "version": "0.1.0-beta.7",
   "displayName": "Unity Architect Core",
   "description": "Engine-independent application lifecycle, dependency injection, module ordering, and diagnostics contracts for Unity Architect projects.",
   "unity": "6000.3",
@@ -14,12 +14,12 @@
     {
       "sourceDirectory": "Assets/UnityArchitect/Foundation/Core/Editor/AgentInstructions",
       "sourceDirectoryMeta": "Assets/UnityArchitect/Foundation/Core/Editor/AgentInstructions.meta",
-      "targetDirectory": "Editor"
+      "targetDirectory": "Editor/AgentInstructions"
     },
     {
       "sourceDirectory": "Assets/UnityArchitect/Foundation/Core/Editor/PackageManagement",
       "sourceDirectoryMeta": "Assets/UnityArchitect/Foundation/Core/Editor/PackageManagement.meta",
-      "targetDirectory": "Editor"
+      "targetDirectory": "Editor/PackageManagement"
     }
   ],
   "rootFiles": [

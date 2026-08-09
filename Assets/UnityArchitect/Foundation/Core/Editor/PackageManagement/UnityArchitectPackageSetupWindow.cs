@@ -8,6 +8,7 @@ namespace UnityArchitect.Editor.PackageManagement
     public sealed class UnityArchitectPackageSetupWindow : EditorWindow
     {
         private Vector2 _scroll;
+        [SerializeField]
         private string _focusedModuleId = string.Empty;
 
         [MenuItem("Tools/Unity Architect/Package Setup")]
@@ -159,9 +160,24 @@ namespace UnityArchitect.Editor.PackageManagement
             bool archiveMissing = false;
             bool conflict = false;
 
+            for (int index = 0;
+                 index < module.Requirements.Length;
+                 index++)
+            {
+                UnityArchitectPackageRequirement requirement =
+                    module.Requirements[index];
+                ready &= UnityArchitectPackageInstaller.IsSatisfied(
+                    requirement);
+                archiveMissing |= requirement.RequiresLocalArchive &&
+                                  !File.Exists(
+                                      requirement.LocalArchiveFullPath);
+                conflict |= UnityArchitectPackageCatalog.HasConflict(
+                    requirement);
+            }
+
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                if (focused)
+                if (focused && !ready)
                 {
                     EditorGUILayout.HelpBox(
                         "This imported module has missing external " +
@@ -201,14 +217,9 @@ namespace UnityArchitect.Editor.PackageManagement
                         module.Requirements[index];
                     bool satisfied =
                         UnityArchitectPackageInstaller.IsSatisfied(requirement);
-                    ready &= satisfied;
-
                     bool missing = requirement.RequiresLocalArchive &&
                                    !File.Exists(
                                        requirement.LocalArchiveFullPath);
-                    archiveMissing |= missing;
-                    conflict |= UnityArchitectPackageCatalog.HasConflict(
-                        requirement);
 
                     DrawRequirement(requirement, satisfied, missing);
                 }

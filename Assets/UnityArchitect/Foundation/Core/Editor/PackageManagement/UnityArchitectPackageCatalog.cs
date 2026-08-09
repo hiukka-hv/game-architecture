@@ -203,6 +203,8 @@ namespace UnityArchitect.Editor.PackageManagement
     {
         private const string ManifestFileName =
             "package-requirements.json";
+        private const string SourceRoot =
+            "Assets/UnityArchitect";
 
         private static UnityArchitectModulePackages[] _modules =
             Array.Empty<UnityArchitectModulePackages>();
@@ -219,9 +221,11 @@ namespace UnityArchitect.Editor.PackageManagement
             var issues = new List<string>();
             var moduleIds = new HashSet<string>(StringComparer.Ordinal);
             var manifestPaths = new SortedSet<string>(StringComparer.Ordinal);
-            string[] guids = AssetDatabase.FindAssets(
-                "package-requirements t:TextAsset",
-                new[] { "Assets/UnityArchitect" });
+            string[] guids = AssetDatabase.IsValidFolder(SourceRoot)
+                ? AssetDatabase.FindAssets(
+                    "package-requirements t:TextAsset",
+                    new[] { SourceRoot })
+                : Array.Empty<string>();
 
             for (int index = 0; index < guids.Length; index++)
             {

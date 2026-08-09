@@ -154,6 +154,7 @@ def validate_definition(
         raise ExportError(f"'contentMappings' must be a non-empty list in {config_path}.")
     content_mappings: list[dict[str, Any]] = []
     target_files: dict[str, set[str]] = {}
+    assembly_definition_directories: dict[str, list[str]] = {}
     for index, raw_mapping in enumerate(raw_mappings):
         if not isinstance(raw_mapping, dict):
             raise ExportError(f"contentMappings[{index}] must be an object.")
@@ -171,18 +172,35 @@ def validate_definition(
             require_text(raw_mapping, "targetDirectory", config_path),
             f"contentMappings[{index}].targetDirectory",
         )
-        if "/" in target_directory:
-            raise ExportError(
-                f"contentMappings[{index}].targetDirectory must be top-level: "
-                f"{target_directory}"
-            )
         if not source_directory.is_dir():
             raise ExportError(f"Source directory does not exist: {source_directory}")
         if not source_directory_meta.is_file():
             raise ExportError(
                 f"Source directory meta does not exist: {source_directory_meta}"
             )
-        source_files = collect_source_files(source_directory)
+        raw_excluded_files = raw_mapping.get("excludedFiles", [])
+        if not isinstance(raw_excluded_files, list):
+            raise ExportError(
+                f"contentMappings[{index}].excludedFiles must be a list."
+            )
+        excluded_files: set[str] = set()
+        for excluded_index, raw_excluded_file in enumerate(raw_excluded_files):
+            excluded_file = validate_package_relative_path(
+                raw_excluded_file,
+                f"contentMappings[{index}].excludedFiles[{excluded_index}]",
+            )
+            if excluded_file in excluded_files:
+                raise ExportError(
+                    f"contentMappings[{index}].excludedFiles contains "
+                    f"'{excluded_file}' more than once."
+                )
+            if not (source_directory / excluded_file).is_file():
+                raise ExportError(
+                    f"Excluded source file does not exist: "
+                    f"{source_directory / excluded_file}"
+                )
+            excluded_files.add(excluded_file)
+        source_files = collect_source_files(source_directory, excluded_files)
         occupied_paths = target_files.setdefault(target_directory, set())
         for source_path in source_files:
             relative = source_path.relative_to(source_directory).as_posix()
@@ -192,13 +210,31 @@ def validate_definition(
                     f"{target_directory}/{relative} from {source_directory}."
                 )
             occupied_paths.add(relative)
+            if source_path.suffix.lower() == ".asmdef":
+                assembly_output_directory = (
+                    Path(target_directory) / Path(relative).parent
+                ).as_posix()
+                assembly_definition_directories.setdefault(
+                    assembly_output_directory, []
+                ).append(f"{target_directory}/{relative}")
         content_mappings.append(
             {
                 "sourceDirectory": source_directory,
                 "sourceDirectoryMeta": source_directory_meta,
                 "targetDirectory": target_directory,
+                "excludedFiles": excluded_files,
             }
         )
+
+    for assembly_output_directory, assembly_definitions in sorted(
+        assembly_definition_directories.items()
+    ):
+        if len(assembly_definitions) > 1:
+            raise ExportError(
+                f"Target directory '{assembly_output_directory}' contains multiple "
+                "assembly "
+                f"definitions: {sorted(assembly_definitions)}"
+            )
 
     raw_root_files = definition.get("rootFiles", [])
     if not isinstance(raw_root_files, list):
@@ -255,9 +291,18 @@ def validate_definition(
     }
 
 
-def collect_source_files(source_directory: Path) -> list[Path]:
+def collect_source_files(
+    source_directory: Path,
+    excluded_files: set[str] | None = None,
+) -> list[Path]:
+    exclusions = excluded_files or set()
     files = sorted(
-        (path for path in source_directory.rglob("*") if path.is_file()),
+        (
+            path
+            for path in source_directory.rglob("*")
+            if path.is_file()
+            and path.relative_to(source_directory).as_posix() not in exclusions
+        ),
         key=lambda path: path.relative_to(source_directory).as_posix(),
     )
     unexpected = [
@@ -349,6 +394,36 @@ guid: {guid}
 """
 
 
+def generated_folder_meta_text(package_name: str, directory: str) -> str:
+    guid = hashlib.sha256(
+        f"unityarchitect-package:{package_name}:folder:{directory}".encode("utf-8")
+    ).hexdigest()[:32]
+    return f"""fileFormatVersion: 2
+guid: {guid}
+folderAsset: yes
+DefaultImporter:
+  externalObjects: {{}}
+  userData:
+  assetBundleName:
+  assetBundleVariant:
+"""
+
+
+def package_directory_meta_sources(
+    content_mappings: list[dict[str, Any]],
+) -> dict[str, Path | None]:
+    directories: dict[str, Path | None] = {}
+    for mapping in content_mappings:
+        target = Path(mapping["targetDirectory"])
+        parts = target.parts
+        for depth in range(1, len(parts) + 1):
+            directory = Path(*parts[:depth]).as_posix()
+            directories.setdefault(directory, None)
+        if directories[target.as_posix()] is None:
+            directories[target.as_posix()] = mapping["sourceDirectoryMeta"]
+    return directories
+
+
 def write_text(path: Path, content: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(content.replace("\r\n", "\n"), encoding="utf-8", newline="\n")
@@ -407,16 +482,23 @@ def verify_package(repository_root: Path, config_path: Path) -> dict[str, Any]:
         expected_hashes[f"{generated_name}.meta"] = sha256_bytes(
             text_bytes(generated_meta_text(definition["name"], generated_name))
         )
-    verified_target_metas: set[str] = set()
+    for directory, source_meta in package_directory_meta_sources(
+        definition["contentMappings"]
+    ).items():
+        expected_hashes[f"{directory}.meta"] = (
+            sha256_file(source_meta)
+            if source_meta is not None
+            else sha256_bytes(
+                text_bytes(generated_folder_meta_text(definition["name"], directory))
+            )
+        )
     for mapping in definition["contentMappings"]:
         source_directory = mapping["sourceDirectory"]
         target_directory = mapping["targetDirectory"]
-        if target_directory not in verified_target_metas:
-            expected_hashes[f"{target_directory}.meta"] = sha256_file(
-                mapping["sourceDirectoryMeta"]
-            )
-            verified_target_metas.add(target_directory)
-        for source_path in collect_source_files(source_directory):
+        for source_path in collect_source_files(
+            source_directory,
+            mapping["excludedFiles"],
+        ):
             relative = source_path.relative_to(source_directory).as_posix()
             expected_hashes[f"{target_directory}/{relative}"] = sha256_file(source_path)
     for root_file in definition["rootFiles"]:
@@ -497,20 +579,32 @@ def export_package(repository_root: Path, config_path: Path) -> dict[str, Any]:
     )
     try:
         copied_source_files = 0
-        created_target_directories: set[str] = set()
+        directory_meta_sources = package_directory_meta_sources(
+            definition["contentMappings"]
+        )
+        for directory, source_meta in sorted(
+            directory_meta_sources.items(),
+            key=lambda item: (len(Path(item[0]).parts), item[0]),
+        ):
+            (temporary_directory / directory).mkdir(parents=True, exist_ok=True)
+            target_meta = temporary_directory / f"{directory}.meta"
+            if source_meta is None:
+                write_text(
+                    target_meta,
+                    generated_folder_meta_text(definition["name"], directory),
+                )
+            else:
+                shutil.copy2(source_meta, target_meta)
+                copied_source_files += 1
+
         for mapping in definition["contentMappings"]:
             source_directory = mapping["sourceDirectory"]
             target_name = mapping["targetDirectory"]
             target_directory = temporary_directory / target_name
-            if target_name not in created_target_directories:
-                target_directory.mkdir()
-                shutil.copy2(
-                    mapping["sourceDirectoryMeta"],
-                    temporary_directory / f"{target_name}.meta",
-                )
-                copied_source_files += 1
-                created_target_directories.add(target_name)
-            for source_path in collect_source_files(source_directory):
+            for source_path in collect_source_files(
+                source_directory,
+                mapping["excludedFiles"],
+            ):
                 relative_path = source_path.relative_to(source_directory)
                 target_path = target_directory / relative_path
                 target_path.parent.mkdir(parents=True, exist_ok=True)

@@ -140,12 +140,12 @@ class PackagingToolTests(unittest.TestCase):
                 {
                     "sourceDirectory": "Assets/UnityArchitect/Core/Editor/AgentInstructions",
                     "sourceDirectoryMeta": "Assets/UnityArchitect/Core/Editor/AgentInstructions.meta",
-                    "targetDirectory": "Editor",
+                    "targetDirectory": "Editor/AgentInstructions",
                 },
                 {
                     "sourceDirectory": "Assets/UnityArchitect/Core/Editor/PackageManagement",
                     "sourceDirectoryMeta": "Assets/UnityArchitect/Core/Editor/PackageManagement.meta",
-                    "targetDirectory": "Editor",
+                    "targetDirectory": "Editor/PackageManagement",
                 },
             ],
             "rootFiles": [
@@ -218,7 +218,7 @@ class PackagingToolTests(unittest.TestCase):
             "bootstrap-editor-source-guid\n", encoding="utf-8"
         )
 
-        requirements = root / "Assets" / "UnityArchitect" / "Core" / "package-requirements.json"
+        requirements = source / "package-requirements.json"
         requirements.write_text(
             json.dumps(
                 {
@@ -235,6 +235,9 @@ class PackagingToolTests(unittest.TestCase):
             )
             + "\n",
             encoding="utf-8",
+        )
+        (source / "package-requirements.json.meta").write_text(
+            "bootstrap-requirements-guid\n", encoding="utf-8"
         )
 
         templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
@@ -261,6 +264,10 @@ class PackagingToolTests(unittest.TestCase):
                     "sourceDirectory": "Assets/UnityArchitect/Core/Runtime/Unity",
                     "sourceDirectoryMeta": "Assets/UnityArchitect/Core/Runtime/Unity.meta",
                     "targetDirectory": "Runtime",
+                    "excludedFiles": [
+                        "package-requirements.json",
+                        "package-requirements.json.meta",
+                    ],
                 },
                 {
                     "sourceDirectory": "Assets/UnityArchitect/Core/Editor/Bootstrap",
@@ -270,7 +277,7 @@ class PackagingToolTests(unittest.TestCase):
             ],
             "rootFiles": [
                 {
-                    "source": "Assets/UnityArchitect/Core/package-requirements.json",
+                    "source": "Assets/UnityArchitect/Core/Runtime/Unity/package-requirements.json",
                     "target": "package-requirements.json",
                     "importer": "TextScriptImporter",
                 }
@@ -288,6 +295,92 @@ class PackagingToolTests(unittest.TestCase):
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
+    def create_systems_scene_config(self, root: Path) -> Path:
+        source = (
+            root
+            / "Assets"
+            / "UnityArchitect"
+            / "Modules"
+            / "Scene"
+            / "Runtime"
+            / "Domain"
+        )
+        source.mkdir(parents=True)
+        (source.parent / "Domain.meta").write_text(
+            "scene-domain-folder-guid\n", encoding="utf-8"
+        )
+        (source / "UnityArchitect.Systems.Scene.asmdef").write_text(
+            json.dumps(
+                {
+                    "name": "UnityArchitect.Systems.Scene",
+                    "references": ["UnityArchitect.Core"],
+                    "noEngineReferences": True,
+                }
+            ),
+            encoding="utf-8",
+        )
+        (source / "UnityArchitect.Systems.Scene.asmdef.meta").write_text(
+            "scene-asmdef-guid\n", encoding="utf-8"
+        )
+        (source / "SceneModule.cs").write_text(
+            "public sealed class SceneModule {}\n", encoding="utf-8"
+        )
+        (source / "SceneModule.cs.meta").write_text(
+            "scene-module-guid\n", encoding="utf-8"
+        )
+
+        unity_adapter = source.parent / "Unity"
+        unity_adapter.mkdir()
+        (unity_adapter / "UnityArchitect.Platforms.Unity.Scene.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.Scene"}),
+            encoding="utf-8",
+        )
+        module_root = source.parents[1]
+        (module_root / "package-requirements.json").write_text(
+            json.dumps({"schemaVersion": 1, "moduleId": "module.scene"}) + "\n",
+            encoding="utf-8",
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "systems-scene-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "systems-scene-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.systems.scene",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Scene System",
+            "description": "Fixture scene system package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Scene/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Scene/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime",
+                }
+            ],
+            "rootFiles": [],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.systems.scene",
+            "dependencies": {"com.unityarchitect.core": "0.1.0-beta.6"},
+            "consumerDependencies": {},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/systems-scene-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/systems-scene-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "systems-scene.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
     def test_export_and_verify_are_deterministic(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -298,18 +391,33 @@ class PackagingToolTests(unittest.TestCase):
             self.assertEqual(first["files"], second["files"])
             self.assertTrue(verified["verified"])
             output = root / "Build" / "UnityArchitectPackages" / "com.unityarchitect.core"
-            self.assertTrue((output / "Editor" / "Installer.cs").is_file())
-            self.assertTrue((output / "Editor" / "PackageSetup.cs").is_file())
-            self.assertTrue((output / "Editor" / "README.md").is_file())
+            self.assertTrue(
+                (output / "Editor" / "AgentInstructions" / "Installer.cs").is_file()
+            )
+            self.assertTrue(
+                (output / "Editor" / "PackageManagement" / "PackageSetup.cs").is_file()
+            )
+            self.assertTrue(
+                (output / "Editor" / "PackageManagement" / "README.md").is_file()
+            )
             self.assertEqual(
-                (output / "Editor.meta").read_text(encoding="utf-8"),
+                (output / "Editor" / "AgentInstructions.meta").read_text(
+                    encoding="utf-8"
+                ),
                 "editor-folder-guid\n",
             )
+            first_parent_meta = (output / "Editor.meta").read_bytes()
+            exporter.export_package(root, config)
+            self.assertEqual((output / "Editor.meta").read_bytes(), first_parent_meta)
 
     def test_export_rejects_same_target_file_collision(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             config = self.create_repository(root)
+            config_data = json.loads(config.read_text(encoding="utf-8"))
+            config_data["contentMappings"][1]["targetDirectory"] = "Editor"
+            config_data["contentMappings"][2]["targetDirectory"] = "Editor"
+            config.write_text(json.dumps(config_data, indent=2) + "\n", encoding="utf-8")
             package_management = (
                 root
                 / "Assets"
@@ -327,6 +435,47 @@ class PackagingToolTests(unittest.TestCase):
 
             with self.assertRaisesRegex(exporter.ExportError, "content collision"):
                 exporter.export_package(root, config)
+
+    def test_export_rejects_multiple_asmdefs_in_one_target_directory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_repository(root)
+            config_data = json.loads(config.read_text(encoding="utf-8"))
+            config_data["contentMappings"][1]["targetDirectory"] = "Editor"
+            config_data["contentMappings"][2]["targetDirectory"] = "Editor"
+            config.write_text(json.dumps(config_data, indent=2) + "\n", encoding="utf-8")
+
+            with self.assertRaisesRegex(
+                exporter.ExportError, "contains multiple assembly definitions"
+            ):
+                exporter.export_package(root, config)
+
+    def test_systems_scene_export_has_core_only_boundary(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_systems_scene_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.systems.scene"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {"com.unityarchitect.core": "0.1.0-beta.6"},
+            )
+            self.assertEqual(
+                [path.name for path in output.rglob("*.asmdef")],
+                ["UnityArchitect.Systems.Scene.asmdef"],
+            )
+            self.assertFalse((output / "package-requirements.json").exists())
+            self.assertFalse(
+                (output / "Runtime" / "UnityArchitect.Platforms.Unity.Scene.asmdef").exists()
+            )
 
     def test_verify_rejects_modified_output(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -417,7 +566,9 @@ class PackagingToolTests(unittest.TestCase):
                 "mismatch-after-editor-compile",
             )
 
-            editor_source = package_path / "Editor" / "Installer.cs"
+            editor_source = (
+                package_path / "Editor" / "AgentInstructions" / "Installer.cs"
+            )
             editor_source.write_text(
                 "internal static class Installer { public const int V = 2; }\n",
                 encoding="utf-8",
@@ -465,8 +616,16 @@ class PackagingToolTests(unittest.TestCase):
                     / "Assets"
                     / "UnityArchitect"
                     / "Core"
+                    / "Runtime"
+                    / "Unity"
                     / "package-requirements.json"
                 ).read_text(encoding="utf-8"),
+            )
+            self.assertFalse(
+                (package_path / "Runtime" / "package-requirements.json").exists()
+            )
+            self.assertFalse(
+                (package_path / "Runtime" / "package-requirements.json.meta").exists()
             )
             self.assertIn(
                 "TextScriptImporter:",

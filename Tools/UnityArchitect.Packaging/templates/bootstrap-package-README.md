@@ -5,7 +5,7 @@
 ## Requirements
 
 - Unity {{UNITY_VERSION}} or a compatible release.
-- `com.unityarchitect.core@0.1.0-beta.4`.
+- `com.unityarchitect.core@0.1.0-beta.7`.
 - A project-level `com.cysharp.unitask` Git dependency. Bootstrap publishes its
   pinned Git requirement as `package-requirements.json`; Core Package Setup can
   detect and offer to install it after import because Unity Package Manager

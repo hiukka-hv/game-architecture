@@ -10,22 +10,31 @@ Run commands from the repository root with PowerShell:
 .\Tools\UnityArchitect.Packaging\package.ps1 export core
 .\Tools\UnityArchitect.Packaging\package.ps1 verify core
 .\Tools\UnityArchitect.Packaging\package.ps1 bump-beta core `
-  -ExpectedVersion 0.1.0-beta.4
+  -ExpectedVersion 0.1.0-beta.7
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer core `
   -Project "C:\Projects\Puzzle Foundation"
 .\Tools\UnityArchitect.Packaging\package.ps1 export bootstrap
 .\Tools\UnityArchitect.Packaging\package.ps1 verify bootstrap
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer bootstrap `
   -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export systems-scene
+.\Tools\UnityArchitect.Packaging\package.ps1 verify systems-scene
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer systems-scene `
+  -Project "C:\Projects\Puzzle Foundation"
 ```
 
 `export` transactionally replaces only the configured package output, supports
 explicit Runtime/Editor content mappings and package-root files, owns
 deterministic `.meta` files for generated content, and then verifies every
-generated and copied file. Multiple mappings may merge into the same package
-directory; the first mapping deterministically owns that directory's `.meta`,
-and export fails before writing output if mapped files collide. `verify` is
-read-only. `bump-beta` requires the exact
+generated and copied file. Mappings may target nested package directories;
+source `.meta` files own mapped directories, while shared parent folders receive
+deterministic generated `.meta` files. Multiple mappings may merge into the same
+package directory only when they produce at most one assembly definition there,
+and export fails before writing output if mapped files collide or multiple
+`.asmdef` files would share one directory. `verify` is
+read-only. A mapping may declare exact `excludedFiles` when operational
+metadata is stored beside its assembly owner but exported separately through
+`rootFiles`; every excluded source path must exist. `bump-beta` requires the exact
 current version, updates `0.1.0-beta.N` to the next beta, and exports it; a stale
 expected version fails without changing files. `inspect-consumer` reads the
 Unity version, manifest, lockfile, local package, all package assemblies,
@@ -44,6 +53,11 @@ dependencies that Unity supports in a package manifest are emitted to
 `package.json`. Bootstrap records its pinned UniTask Git dependency as a
 consumer requirement because Unity requires Git dependencies to be declared by
 the consuming project's `Packages/manifest.json`.
+
+`systems-scene` exports only the engine-independent Scene assembly. It is
+zero-configuration infrastructure with no Editor surface or external package
+requirement. The Unity Scene adapter remains a separate future package because
+it owns Unity objects, Addressables, UniTask, and scene service scopes.
 
 Core exports its Package Management Editor workflow beside the agent-instruction
 installer. Unity Registry dependencies declared in a package manifest resolve
