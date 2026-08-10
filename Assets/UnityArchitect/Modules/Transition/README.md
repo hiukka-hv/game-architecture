@@ -23,6 +23,26 @@ service before startup begins. New `TransitionConfig` assets start covered by
 default with cover/reveal durations of 0.25/0.35 seconds so the first Unity
 frame cannot expose unready content and fresh projects demonstrate animation.
 
+For a Bootstrap consumer, the application root is `context.Root`. Keep the
+Setup and its generated presentation beneath that Transform, then register it
+from the consuming project's installer:
+
+```csharp
+[SerializeField]
+private UnityTransitionSetup transitionSetup;
+
+public override void Install(
+    ApplicationBuilder builder,
+    UnityApplicationContext context)
+{
+    transitionSetup.Configure(builder, context.Root);
+}
+```
+
+This callsite belongs to project composition; it is not generated or invoked
+automatically because doing so would make Transition depend on Bootstrap or
+bypass the application's declared module lifecycle.
+
 `UnityTransitionVisual` is the extension point. The built-in Fade visual owns
 CanvasGroup alpha. Animator, Spine, or project-specific drivers can inherit the
 base without changing GameFlow or adding those providers as Transition package
@@ -75,7 +95,10 @@ The package uses a focused `UnityTransitionSetup` Inspector because
 adoption spans a config asset, a persistent scene hierarchy, and serialized
 cross-references. **Create Missing Setup...** is idempotent, Undo-aware, and
 disabled during Play Mode. It also upgrades the beta.1 Fade hierarchy without
-creating duplicates. **Validate Setup** checks the visual, active Canvas,
+creating duplicates. **Repair Presentation** reapplies the required Canvas
+state and verifies it again after the Editor's delayed Canvas update. The
+Inspector warns when Setup remains a scene root because most consumers use a
+different persistent application root. **Validate Setup** checks the visual, active Canvas,
 non-zero effective scale, GraphicRaycaster, and active blocking Graphic.
 
 The module needs no standalone Editor window or Runtime Debug page. Service

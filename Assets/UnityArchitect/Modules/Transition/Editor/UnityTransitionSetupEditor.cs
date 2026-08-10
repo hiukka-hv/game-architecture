@@ -55,6 +55,24 @@ namespace UnityArchitect.Platforms.Unity.Transition.Editor
                 setup.Visual != null &&
                 setup.InputBlocker != null;
 
+            if (setup.transform.parent == null)
+            {
+                EditorGUILayout.HelpBox(
+                    "Transition Setup is currently a scene root. If the " +
+                    "composition host uses another application root, move " +
+                    "this Setup beneath that root before Play Mode.",
+                    MessageType.Warning);
+            }
+
+            if (setupComplete && HasInvalidPresentationScale(setup))
+            {
+                EditorGUILayout.HelpBox(
+                    "The Transition presentation has a zero or non-finite " +
+                    "effective scale. Use Repair Presentation before Play " +
+                    "Mode.",
+                    MessageType.Error);
+            }
+
             EditorGUILayout.Space(8f);
 
             using (new EditorGUI.DisabledScope(
@@ -70,6 +88,13 @@ namespace UnityArchitect.Platforms.Unity.Transition.Editor
 
                 using (new EditorGUI.DisabledScope(!setupComplete))
                 {
+                    if (GUILayout.Button(
+                            "Repair Presentation",
+                            GUILayout.Height(30f)))
+                    {
+                        RepairPresentation(setup);
+                    }
+
                     if (GUILayout.Button(
                             "Validate Setup",
                             GUILayout.Height(30f)))
@@ -165,6 +190,7 @@ namespace UnityArchitect.Platforms.Unity.Transition.Editor
                     setup.gameObject.scene);
                 AssetDatabase.SaveAssets();
                 setup.ValidateSetup();
+                SchedulePresentationVerification(setup);
 
                 serializedObject.Update();
                 Selection.activeObject = visual.gameObject;
@@ -178,6 +204,33 @@ namespace UnityArchitect.Platforms.Unity.Transition.Editor
                 Debug.LogException(exception, setup);
                 EditorUtility.DisplayDialog(
                     "Transition Setup",
+                    exception.Message,
+                    "OK");
+            }
+        }
+
+        private static void RepairPresentation(
+            UnityTransitionSetup setup)
+        {
+            try
+            {
+                NormalizePresentation(
+                    setup.Visual,
+                    setup.InputBlocker,
+                    setup.Config);
+                EditorSceneManager.MarkSceneDirty(
+                    setup.gameObject.scene);
+                setup.ValidateSetup();
+                SchedulePresentationVerification(setup);
+                Debug.Log(
+                    $"Repaired Transition presentation for '{setup.name}'.",
+                    setup);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception, setup);
+                EditorUtility.DisplayDialog(
+                    "Transition Repair",
                     exception.Message,
                     "OK");
             }
@@ -485,6 +538,10 @@ namespace UnityArchitect.Platforms.Unity.Transition.Editor
                 "Normalize Transition Presentation");
 
             ConfigureCanvas(canvas, scaler, canvasRect);
+            Canvas.ForceUpdateCanvases();
+            canvasRect.localPosition = Vector3.zero;
+            canvasRect.localRotation = Quaternion.identity;
+            canvasRect.localScale = Vector3.one;
             canvasGroup.interactable = config.StartCovered;
             canvasGroup.blocksRaycasts = config.StartCovered;
 
@@ -516,6 +573,61 @@ namespace UnityArchitect.Platforms.Unity.Transition.Editor
 
             visual.Validate();
             inputBlocker.Validate();
+        }
+
+        private static void SchedulePresentationVerification(
+            UnityTransitionSetup setup)
+        {
+            EditorApplication.delayCall += () =>
+            {
+                if (setup == null ||
+                    setup.Config == null ||
+                    setup.Visual == null ||
+                    setup.InputBlocker == null)
+                {
+                    return;
+                }
+
+                try
+                {
+                    NormalizePresentation(
+                        setup.Visual,
+                        setup.InputBlocker,
+                        setup.Config);
+                    EditorSceneManager.MarkSceneDirty(
+                        setup.gameObject.scene);
+                    setup.ValidateSetup();
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogException(exception, setup);
+                }
+            };
+        }
+
+        private static bool HasInvalidPresentationScale(
+            UnityTransitionSetup setup)
+        {
+            CanvasGroup canvasGroup =
+                setup.InputBlocker != null
+                    ? setup.InputBlocker.CanvasGroup
+                    : null;
+
+            if (canvasGroup == null)
+            {
+                return false;
+            }
+
+            Vector3 scale = canvasGroup.transform.lossyScale;
+            return !IsFiniteNonZero(scale.x) ||
+                   !IsFiniteNonZero(scale.y);
+        }
+
+        private static bool IsFiniteNonZero(float value)
+        {
+            return !float.IsNaN(value) &&
+                   !float.IsInfinity(value) &&
+                   !Mathf.Approximately(value, 0f);
         }
 
         private static void ConfigureCanvas(

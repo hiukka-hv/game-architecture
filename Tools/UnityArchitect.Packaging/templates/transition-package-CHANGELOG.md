@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.1.0-beta.3
+
+- Adds an explicit Repair Presentation workflow for imported Canvas state and
+  verifies scale again after Unity's delayed Canvas update.
+- Warns when Transition Setup remains a scene root and documents the required
+  project-owned composition call without adding a Bootstrap dependency.
+
 ## 0.1.0-beta.2
 
 - Separates transition lifecycle, visual rendering, and input blocking.

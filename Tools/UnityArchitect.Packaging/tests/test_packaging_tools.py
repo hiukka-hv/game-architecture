@@ -1193,7 +1193,7 @@ class PackagingToolTests(unittest.TestCase):
         config = {
             "schemaVersion": 3,
             "name": "com.unityarchitect.transition",
-            "version": "0.1.0-beta.2",
+            "version": "0.1.0-beta.3",
             "displayName": "Unity Architect Transition",
             "description": "Fixture Transition package.",
             "unity": "6000.3",
@@ -1588,6 +1588,7 @@ class PackagingToolTests(unittest.TestCase):
             )
 
             self.assertTrue(result["verified"])
+            self.assertEqual(manifest["version"], "0.1.0-beta.3")
             self.assertEqual(
                 manifest["dependencies"],
                 {

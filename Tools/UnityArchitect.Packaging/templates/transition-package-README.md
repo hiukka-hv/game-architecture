@@ -23,10 +23,32 @@ import.
 3. The tool reuses a single existing config, visual, or blocker when available,
    otherwise creates a full-screen `TransitionCanvas/Overlay`, a built-in
    CanvasGroup Fade visual, and an independent input blocker.
-4. Use **Validate Setup** before entering Play Mode.
-5. From project composition, call
+4. If an imported or upgraded Canvas reports an invalid scale, use **Repair
+   Presentation**. The tool reapplies the Canvas state and verifies it after
+   Unity's delayed Canvas update.
+5. Use **Validate Setup** before entering Play Mode.
+6. From project composition, call
    `setup.Configure(builder, applicationRoot)`. A Bootstrap-specific installer
    belongs in the consuming project, not this package.
+
+For a Unity Architect Bootstrap consumer, keep Setup beneath `context.Root`
+and register it from a project-owned installer:
+
+```csharp
+[SerializeField]
+private UnityTransitionSetup transitionSetup;
+
+public override void Install(
+    ApplicationBuilder builder,
+    UnityApplicationContext context)
+{
+    transitionSetup.Configure(builder, context.Root);
+}
+```
+
+The Inspector warns when Setup remains a scene root. This warning is
+composition guidance rather than a Bootstrap dependency: projects may provide
+any persistent application root to `Configure`.
 
 New configs start covered with 0.25-second cover and 0.35-second reveal
 durations. The module's composition validator resolves
