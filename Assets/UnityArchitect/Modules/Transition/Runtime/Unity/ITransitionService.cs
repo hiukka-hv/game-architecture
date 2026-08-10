@@ -10,7 +10,13 @@ namespace UnityArchitect.Platforms.Unity.Transition
         bool IsTransitioning { get; }
 
         UniTask CoverAsync(
+            CancellationToken cancellationToken = default);
+
+        UniTask CoverAsync(
             float duration,
+            CancellationToken cancellationToken = default);
+
+        UniTask RevealAsync(
             CancellationToken cancellationToken = default);
 
         UniTask RevealAsync(

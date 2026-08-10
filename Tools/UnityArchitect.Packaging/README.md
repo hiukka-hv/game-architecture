@@ -45,6 +45,10 @@ Run commands from the repository root with PowerShell:
 .\Tools\UnityArchitect.Packaging\package.ps1 verify uinavigation
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer uinavigation `
   -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export transition
+.\Tools\UnityArchitect.Packaging\package.ps1 verify transition
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer transition `
+  -Project "C:\Projects\Puzzle Foundation"
 ```
 
 `export` transactionally replaces only the configured package output, supports
@@ -119,6 +123,13 @@ Editor authoring together. It depends directly on Core, Scene, Resource,
 Addressables, and Unity UI, while pinned UniTask remains a consumer requirement.
 Popup creation and registration are transactional; runtime ownership remains
 scene-scoped and rollback-safe.
+
+`transition` exports its persistent Unity Runtime and focused Setup Inspector
+together. It depends directly on Core and Unity UI but not on a particular
+Bootstrap, Animator, or Spine implementation, while pinned UniTask remains a
+consumer requirement. Setup creates only missing config, visual-driver, blocker,
+and overlay objects; runtime composition validates first-frame coverage plus
+real input blocking before startup continues.
 
 Core exports its Package Management Editor workflow beside the agent-instruction
 installer. Unity Registry dependencies declared in a package manifest resolve

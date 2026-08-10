@@ -11,16 +11,16 @@ namespace UnityArchitect.Platforms.Unity.Transition
     {
         [Header("Startup")]
         [SerializeField]
-        private bool startCovered;
+        private bool startCovered = true;
 
         [Header("Animation")]
         [Min(0f)]
         [SerializeField]
-        private float coverDuration;
+        private float coverDuration = 0.25f;
 
         [Min(0f)]
         [SerializeField]
-        private float revealDuration;
+        private float revealDuration = 0.35f;
 
         public bool StartCovered =>
             startCovered;

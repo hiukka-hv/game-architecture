@@ -1,0 +1,20 @@
+# Changelog
+
+## 0.1.0-beta.2
+
+- Separates transition lifecycle, visual rendering, and input blocking.
+- Adds the public `UnityTransitionVisual` extension point and ships the
+  CanvasGroup Fade driver without Animator or Spine dependencies.
+- Repairs beta.1 Canvas scale during setup upgrade and validates active input
+  blocking against a finite, non-zero effective Canvas scale.
+- Gives newly created configs useful 0.25/0.35-second cover/reveal defaults.
+
+## 0.1.0-beta.1
+
+- Exports the persistent Transition runtime and focused Setup Inspector as
+  one adoption unit.
+- Adds a Bootstrap-independent composition setup and idempotent creation for the
+  config, Canvas, CanvasGroup, raycaster, and blocking overlay.
+- Adds config-duration API overloads while preserving explicit duration calls.
+- Resolves the transition service during composition, defaults new configs to
+  covered, and validates that a covered overlay can block input.

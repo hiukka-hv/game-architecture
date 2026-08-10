@@ -1,15 +1,33 @@
 # Transition
 
 Transition provides the persistent visual owner used to cover scene changes,
-startup work, and terminal boot failures. It combines a `CanvasGroup` view with
-a serialized, cancellable `ITransitionService`.
+startup work, and terminal boot failures. `ITransitionService` serializes the
+lifecycle while a replaceable visual driver renders the effect and a separate
+input blocker owns interaction safety.
 
 ## Composition
 
-`UnityTransitionView` must live under the persistent application root and own
-its configured `CanvasGroup`. `UnityTransitionModule` validates that hierarchy,
-validates `TransitionConfig`, initializes the requested startup alpha, and
-registers one transition service for the application lifetime.
+Add `UnityTransitionSetup` beneath the persistent application root. Its
+Inspector can reuse an existing config, visual, or blocker and creates only the missing
+setup: a `TransitionConfig` asset plus a full-screen
+`TransitionCanvas/Overlay` hierarchy. The generated Canvas contains a
+`UnityCanvasGroupFadeTransitionVisual`, a `UnityTransitionInputBlocker`, a
+GraphicRaycaster, and a raycast-target Overlay.
+
+Project composition passes its application root to
+`UnityTransitionSetup.Configure`; the package does not depend on a particular
+Bootstrap implementation. `UnityTransitionModule` validates
+the hierarchy and configuration, registers one transition service for the
+application lifetime, and registers a composition validator that resolves the
+service before startup begins. New `TransitionConfig` assets start covered by
+default with cover/reveal durations of 0.25/0.35 seconds so the first Unity
+frame cannot expose unready content and fresh projects demonstrate animation.
+
+`UnityTransitionVisual` is the extension point. The built-in Fade visual owns
+CanvasGroup alpha. Animator, Spine, or project-specific drivers can inherit the
+base without changing GameFlow or adding those providers as Transition package
+dependencies. Each driver must honor cancellation by restoring the visual state
+it owned before the canceled operation.
 
 For a startup flow that must never expose an unready frame, keep
 `TransitionConfig.StartCovered` enabled. The current Startup Settings tool
@@ -24,31 +42,49 @@ A scene change follows this contract:
 3. unload the previous owner while the cover remains visible;
 4. reveal only after the new screen is ready.
 
-The cover blocks interaction whenever it is visibly present and releases
-raycasts only after it is effectively transparent. The terminal boot-failure
+The service enables the blocker before cover begins and releases it only after
+reveal completes. The terminal boot-failure
 handler covers immediately before presenting its fallback message.
 
 ## Concurrency and cancellation
 
 Animated transitions are serialized so two callers cannot mutate the overlay
-simultaneously. A canceled operation restores the alpha it owned before the
-animation began. Immediate cover/reveal operations run only on the Unity main
+simultaneously. A canceled visual operation restores the state it owned before
+animation began, while the service restores the previous blocker state.
+Immediate cover/reveal operations run only on the Unity main
 thread and reject execution while another transition owns the gate.
+
+`CoverAsync(cancellationToken)` and `RevealAsync(cancellationToken)` use the
+durations owned by `TransitionConfig`. Duration overloads are a driver-neutral
+timing request: Fade interpolates alpha, while a future Animator or Spine driver
+can adjust playback speed.
 
 Disposal cancels active and queued work. Synchronization resources are released
 only after every pending operation has observed cancellation and completed its
 cleanup. Repeated disposal is safe.
 
-The service owns only transition alpha and input blocking. GameFlow owns the
+The service owns transition serialization and input blocking. The visual driver
+owns rendering. GameFlow owns the
 decision to cover, swap content, recover a failure, and reveal; feature code
 should not bypass that sequence for scene navigation.
 
 ## Configuration and tools
 
 `TransitionConfig` contains only startup coverage and cover/reveal durations.
-Edit it through the existing Startup Settings window or the default Inspector.
-The module needs no dedicated Editor window or Runtime Debug page. Service
+The package uses a focused `UnityTransitionSetup` Inspector because
+adoption spans a config asset, a persistent scene hierarchy, and serialized
+cross-references. **Create Missing Setup...** is idempotent, Undo-aware, and
+disabled during Play Mode. It also upgrades the beta.1 Fade hierarchy without
+creating duplicates. **Validate Setup** checks the visual, active Canvas,
+non-zero effective scale, GraphicRaycaster, and active blocking Graphic.
+
+The module needs no standalone Editor window or Runtime Debug page. Service
 registration is already reported by the Health diagnostics page.
+
+The project-specific installer remains the composition bridge. In this
+repository, `TransitionFeatureInstaller` passes `UnityApplicationContext.Root`
+to the setup; another host can call the same `Configure` API without importing
+Unity Architect Bootstrap.
 
 ## Performance
 

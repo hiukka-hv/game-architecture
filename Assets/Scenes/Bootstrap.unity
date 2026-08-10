@@ -170,7 +170,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 0.035, g: 0.055, b: 0.11, a: 1}
-  m_RaycastTarget: 0
+  m_RaycastTarget: 1
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -321,8 +321,22 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 91912f6b13e546efae31155191a18819, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.TransitionFeatureInstaller
+  transitionSetup: {fileID: 1312616103}
+--- !u!114 &1312616103
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2100000201}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7abd703f281b418899e5be8273055d83, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.Platforms.Unity.Transition.UnityTransitionSetup
   transitionConfig: {fileID: 11400000, guid: 0fa2484cceb8cff4cbd02f67b1baf4ca, type: 2}
-  transitionView: {fileID: 1571885080}
+  transitionVisual: {fileID: 1571885080}
+  inputBlocker: {fileID: 1571885086}
 --- !u!114 &1312616100
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -392,6 +406,7 @@ GameObject:
   m_Component:
   - component: {fileID: 2100000202}
   - component: {fileID: 1312616099}
+  - component: {fileID: 1312616103}
   - component: {fileID: 1312616097}
   - component: {fileID: 1312616098}
   - component: {fileID: 1312616100}
@@ -463,6 +478,7 @@ GameObject:
   - component: {fileID: 1571885082}
   - component: {fileID: 1571885081}
   - component: {fileID: 1571885080}
+  - component: {fileID: 1571885086}
   m_Layer: 0
   m_Name: TransitionCanvas
   m_TagString: Untagged
@@ -481,7 +497,20 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 2359506d22748a54bae58ad62b8f797b, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.Platforms.Unity.Transition.UnityTransitionView
+  m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.Platforms.Unity.Transition.UnityCanvasGroupFadeTransitionVisual
+  canvasGroup: {fileID: 1571885081}
+--- !u!114 &1571885086
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1571885079}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c4e7b6a193a84d4c9d73f0521c9a6b20, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.Platforms.Unity.Transition.UnityTransitionInputBlocker
   canvasGroup: {fileID: 1571885081}
 --- !u!225 &1571885081
 CanvasGroup:

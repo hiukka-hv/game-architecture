@@ -1,7 +1,5 @@
-using System;
 using UnityEngine;
 using UnityArchitect.Core.Application;
-using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Transition;
 
@@ -13,51 +11,21 @@ namespace Game.Bootstrap
         GameFeatureInstaller
     {
         [SerializeField]
-        private TransitionConfig transitionConfig;
-
-        [SerializeField]
-        private UnityTransitionView transitionView;
+        private UnityTransitionSetup transitionSetup;
 
         protected override void ValidateFeature()
         {
-            Require(transitionConfig, nameof(transitionConfig))
-                .Validate();
-
-            Require(transitionView, nameof(transitionView))
-                .Validate();
+            Require(transitionSetup, nameof(transitionSetup))
+                .ValidateSetup();
         }
 
         protected override void InstallFeature(
             ApplicationBuilder builder,
             UnityApplicationContext context)
         {
-            builder.Services.AddSingleton(transitionConfig);
-
-            builder.Modules.Add(
-                new UnityTransitionModule(
-                    context,
-                    transitionView,
-                    transitionConfig));
-
-            builder.Services.AddSingletonToCollection<
-                IApplicationCompositionValidator,
-                TransitionCompositionValidator>();
-        }
-    }
-
-    internal sealed class TransitionCompositionValidator :
-        IApplicationCompositionValidator
-    {
-        public TransitionCompositionValidator(
-            ITransitionService transitionService)
-        {
-            _ = transitionService
-                ?? throw new ArgumentNullException(
-                    nameof(transitionService));
-        }
-
-        public void Validate()
-        {
+            transitionSetup.Configure(
+                builder,
+                context.Root);
         }
     }
 }

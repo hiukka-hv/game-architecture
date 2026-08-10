@@ -1103,6 +1103,135 @@ class PackagingToolTests(unittest.TestCase):
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
+    def create_transition_config(self, root: Path) -> Path:
+        module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Transition"
+        runtime = module_root / "Runtime" / "Unity"
+        runtime.mkdir(parents=True)
+        (runtime.parent / "Unity.meta").write_text(
+            "transition-runtime-folder-guid\n", encoding="utf-8"
+        )
+        (runtime / "UnityArchitect.Platforms.Unity.Transition.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.Transition"}),
+            encoding="utf-8",
+        )
+        (runtime / "UnityArchitect.Platforms.Unity.Transition.asmdef.meta").write_text(
+            "transition-runtime-asmdef-guid\n", encoding="utf-8"
+        )
+        (runtime / "UnityTransitionSetup.cs").write_text(
+            "public sealed class UnityTransitionSetup {}\n", encoding="utf-8"
+        )
+        (runtime / "UnityTransitionSetup.cs.meta").write_text(
+            "transition-setup-guid\n", encoding="utf-8"
+        )
+        (runtime / "UnityTransitionVisual.cs").write_text(
+            "public abstract class UnityTransitionVisual {}\n",
+            encoding="utf-8",
+        )
+        (runtime / "UnityTransitionVisual.cs.meta").write_text(
+            "transition-visual-guid\n", encoding="utf-8"
+        )
+        (runtime / "UnityTransitionInputBlocker.cs").write_text(
+            "public sealed class UnityTransitionInputBlocker {}\n",
+            encoding="utf-8",
+        )
+        (runtime / "UnityTransitionInputBlocker.cs.meta").write_text(
+            "transition-blocker-guid\n", encoding="utf-8"
+        )
+        (runtime / "UnityCanvasGroupFadeTransitionVisual.cs").write_text(
+            "public sealed class UnityCanvasGroupFadeTransitionVisual {}\n",
+            encoding="utf-8",
+        )
+        (runtime / "UnityCanvasGroupFadeTransitionVisual.cs.meta").write_text(
+            "transition-fade-guid\n", encoding="utf-8"
+        )
+
+        editor = module_root / "Editor"
+        editor.mkdir()
+        (module_root / "Editor.meta").write_text(
+            "transition-editor-folder-guid\n", encoding="utf-8"
+        )
+        (editor / "UnityArchitect.Platforms.Unity.Transition.Editor.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.Transition.Editor"}),
+            encoding="utf-8",
+        )
+        (editor / "UnityArchitect.Platforms.Unity.Transition.Editor.asmdef.meta").write_text(
+            "transition-editor-asmdef-guid\n", encoding="utf-8"
+        )
+        (editor / "UnityTransitionSetupEditor.cs").write_text(
+            "public sealed class UnityTransitionSetupEditor {}\n",
+            encoding="utf-8",
+        )
+        (editor / "UnityTransitionSetupEditor.cs.meta").write_text(
+            "transition-setup-editor-guid\n", encoding="utf-8"
+        )
+
+        (module_root / "package-requirements.json").write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "moduleId": "module.transition",
+                    "packages": [{"packageName": "com.cysharp.unitask"}],
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "transition-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "transition-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.transition",
+            "version": "0.1.0-beta.2",
+            "displayName": "Unity Architect Transition",
+            "description": "Fixture Transition package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Transition/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Transition/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Transition/Editor",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Transition/Editor.meta",
+                    "targetDirectory": "Editor",
+                },
+            ],
+            "rootFiles": [
+                {
+                    "source": "Assets/UnityArchitect/Modules/Transition/package-requirements.json",
+                    "target": "package-requirements.json",
+                    "importer": "TextScriptImporter",
+                }
+            ],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.transition",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+                "com.unity.ugui": "2.0.0",
+            },
+            "consumerDependencies": {"com.cysharp.unitask": "git-url"},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/transition-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/transition-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "transition.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
     def test_export_and_verify_are_deterministic(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -1440,6 +1569,61 @@ class PackagingToolTests(unittest.TestCase):
             )
             self.assertTrue(
                 (output / "Editor" / "UINavigationCatalogEditor.cs").exists()
+            )
+
+    def test_transition_export_contains_runtime_editor_and_requirements(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_transition_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.transition"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+            requirements = json.loads(
+                (output / "package-requirements.json").read_text(encoding="utf-8")
+            )
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {
+                    "com.unityarchitect.core": "0.1.0-beta.7",
+                    "com.unity.ugui": "2.0.0",
+                },
+            )
+            self.assertEqual(
+                sorted(inspector.find_assembly_names(output)),
+                [
+                    "UnityArchitect.Platforms.Unity.Transition",
+                    "UnityArchitect.Platforms.Unity.Transition.Editor",
+                ],
+            )
+            self.assertEqual(
+                [item["packageName"] for item in requirements["packages"]],
+                ["com.cysharp.unitask"],
+            )
+            self.assertTrue(
+                (output / "Runtime" / "UnityTransitionSetup.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "UnityTransitionVisual.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "UnityTransitionInputBlocker.cs").exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Runtime"
+                    / "UnityCanvasGroupFadeTransitionVisual.cs"
+                ).exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "UnityTransitionSetupEditor.cs").exists()
             )
 
     def test_consumer_inspector_requires_a_runtime_assembly(self):

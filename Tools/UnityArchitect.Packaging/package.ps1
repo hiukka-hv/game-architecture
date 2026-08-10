@@ -5,7 +5,6 @@ param(
     [string]$Action,
 
     [Parameter(Mandatory = $true, Position = 1)]
-    [ValidateSet('core', 'bootstrap', 'scene', 'gameflow', 'mvp', 'logging', 'threading', 'resource', 'uinavigation')]
     [string]$Package,
 
     [string]$ExpectedVersion,
@@ -14,7 +13,24 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $toolRoot = Split-Path -Parent $MyInvocation.MyCommand.Path
-$config = Join-Path $toolRoot "packages\$Package.json"
+$packageDirectory = Join-Path $toolRoot 'packages'
+$packageConfigs = Get-ChildItem `
+    -LiteralPath $packageDirectory `
+    -Filter '*.json' `
+    -File
+$selectedConfig = $packageConfigs |
+    Where-Object { $_.BaseName -eq $Package } |
+    Select-Object -First 1
+
+if (-not $selectedConfig) {
+    $availablePackages = $packageConfigs |
+        ForEach-Object { $_.BaseName } |
+        Sort-Object
+
+    throw "Unknown package '$Package'. Available packages: $($availablePackages -join ', ')."
+}
+
+$config = $selectedConfig.FullName
 
 function Resolve-PythonRuntime {
     if ($env:UNITY_ARCHITECT_PYTHON) {

@@ -497,46 +497,48 @@ namespace Game.Editor
         private static Image FindRequiredTransitionOverlay(
             Scene scene)
         {
-            UnityTransitionView transitionView = null;
+            UnityCanvasGroupFadeTransitionVisual transitionVisual = null;
 
             GameObject[] roots = scene.GetRootGameObjects();
             for (int rootIndex = 0;
                  rootIndex < roots.Length;
                  rootIndex++)
             {
-                UnityTransitionView[] views =
+                UnityCanvasGroupFadeTransitionVisual[] visuals =
                     roots[rootIndex]
-                        .GetComponentsInChildren<UnityTransitionView>(true);
+                        .GetComponentsInChildren<
+                            UnityCanvasGroupFadeTransitionVisual>(true);
 
-                for (int viewIndex = 0;
-                     viewIndex < views.Length;
-                     viewIndex++)
+                for (int visualIndex = 0;
+                     visualIndex < visuals.Length;
+                     visualIndex++)
                 {
-                    if (transitionView != null)
+                    if (transitionVisual != null)
                     {
                         throw new InvalidOperationException(
                             "Bootstrap scene contains more than one " +
-                            "UnityTransitionView.");
+                            "UnityCanvasGroupFadeTransitionVisual.");
                     }
 
-                    transitionView = views[viewIndex];
+                    transitionVisual = visuals[visualIndex];
                 }
             }
 
-            if (transitionView == null)
+            if (transitionVisual == null)
             {
                 throw new InvalidOperationException(
-                    "Bootstrap scene does not contain a UnityTransitionView.");
+                    "Bootstrap scene does not contain a " +
+                    "UnityCanvasGroupFadeTransitionVisual.");
             }
 
             Image[] overlays =
-                transitionView.GetComponentsInChildren<Image>(true);
+                transitionVisual.GetComponentsInChildren<Image>(true);
 
             if (overlays.Length != 1)
             {
                 throw new InvalidOperationException(
-                    "UnityTransitionView must contain exactly one Image " +
-                    "used as its opaque overlay.");
+                    "UnityCanvasGroupFadeTransitionVisual must contain " +
+                    "exactly one Image used as its opaque overlay.");
             }
 
             return overlays[0];

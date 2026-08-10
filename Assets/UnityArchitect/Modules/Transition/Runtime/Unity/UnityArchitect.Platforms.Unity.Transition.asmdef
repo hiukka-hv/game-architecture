@@ -3,8 +3,8 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Transition",
   "references": [
     "UnityArchitect.Core",
-    "UnityArchitect.Platforms.Unity.Bootstrap",
-    "UniTask"
+    "UniTask",
+    "UnityEngine.UI"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

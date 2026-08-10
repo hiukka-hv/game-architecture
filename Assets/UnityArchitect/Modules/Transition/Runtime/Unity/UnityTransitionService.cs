@@ -1,7 +1,6 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Transition
 {
@@ -9,16 +8,17 @@ namespace UnityArchitect.Platforms.Unity.Transition
         ITransitionService,
         IDisposable
     {
-        private const float CoveredThreshold = 0.999f;
-
         private readonly object _stateGate = new object();
-        private readonly UnityTransitionView _view;
+        private readonly UnityTransitionVisual _visual;
+        private readonly UnityTransitionInputBlocker _inputBlocker;
         private readonly SemaphoreSlim _transitionGate =
             new SemaphoreSlim(1, 1);
         private readonly CancellationTokenSource _shutdownSource =
             new CancellationTokenSource();
+        private readonly float _coverDuration;
+        private readonly float _revealDuration;
 
-        private float _alpha;
+        private int _covered;
         private int _activeTransition;
         private int _pendingCount;
         private bool _disposed;
@@ -26,17 +26,22 @@ namespace UnityArchitect.Platforms.Unity.Transition
         private bool _resourcesDisposed;
 
         public bool IsCovered =>
-            Volatile.Read(ref _alpha) >= CoveredThreshold;
+            Volatile.Read(ref _covered) != 0;
 
         public bool IsTransitioning =>
             Volatile.Read(ref _activeTransition) != 0;
 
         public UnityTransitionService(
-            UnityTransitionView view,
+            UnityTransitionVisual visual,
+            UnityTransitionInputBlocker inputBlocker,
             TransitionConfig config)
         {
-            _view = view
-                ?? throw new ArgumentNullException(nameof(view));
+            _visual = visual
+                ?? throw new ArgumentNullException(nameof(visual));
+
+            _inputBlocker = inputBlocker
+                ?? throw new ArgumentNullException(
+                    nameof(inputBlocker));
 
             if (config == null)
             {
@@ -46,12 +51,36 @@ namespace UnityArchitect.Platforms.Unity.Transition
             if (!PlayerLoopHelper.IsMainThread)
             {
                 throw new InvalidOperationException(
-                    "Unity transition service must be created on the Unity main thread.");
+                    "Unity transition service must be created on the " +
+                    "Unity main thread.");
             }
 
             config.Validate();
-            _view.Initialize(config.StartCovered);
-            _alpha = _view.Alpha;
+            _visual.Validate();
+            _inputBlocker.Validate();
+            _coverDuration = config.CoverDuration;
+            _revealDuration = config.RevealDuration;
+
+            if (config.StartCovered)
+            {
+                _inputBlocker.SetBlocked(true);
+                _visual.SetCoveredImmediate();
+                WriteCovered(true);
+            }
+            else
+            {
+                _visual.SetRevealedImmediate();
+                _inputBlocker.SetBlocked(false);
+                WriteCovered(false);
+            }
+        }
+
+        public UniTask CoverAsync(
+            CancellationToken cancellationToken = default)
+        {
+            return CoverAsync(
+                _coverDuration,
+                cancellationToken);
         }
 
         public UniTask CoverAsync(
@@ -59,8 +88,16 @@ namespace UnityArchitect.Platforms.Unity.Transition
             CancellationToken cancellationToken = default)
         {
             return TransitionAsync(
-                1f,
+                true,
                 duration,
+                cancellationToken);
+        }
+
+        public UniTask RevealAsync(
+            CancellationToken cancellationToken = default)
+        {
+            return RevealAsync(
+                _revealDuration,
                 cancellationToken);
         }
 
@@ -69,23 +106,23 @@ namespace UnityArchitect.Platforms.Unity.Transition
             CancellationToken cancellationToken = default)
         {
             return TransitionAsync(
-                0f,
+                false,
                 duration,
                 cancellationToken);
         }
 
         public void SetCoveredImmediate()
         {
-            SetImmediate(1f);
+            SetImmediate(true);
         }
 
         public void SetRevealedImmediate()
         {
-            SetImmediate(0f);
+            SetImmediate(false);
         }
 
         private async UniTask TransitionAsync(
-            float targetAlpha,
+            bool targetCovered,
             float duration,
             CancellationToken cancellationToken)
         {
@@ -95,8 +132,9 @@ namespace UnityArchitect.Platforms.Unity.Transition
                 BeginOperation(cancellationToken);
             CancellationToken operationToken = operationSource.Token;
             bool ownsGate = false;
-            bool ownsVisualState = false;
-            float startAlpha = Volatile.Read(ref _alpha);
+            bool ownsPresentationState = false;
+            bool startBlocked = false;
+            bool startCovered = IsCovered;
 
             try
             {
@@ -107,28 +145,35 @@ namespace UnityArchitect.Platforms.Unity.Transition
                 operationToken.ThrowIfCancellationRequested();
                 await UniTask.SwitchToMainThread(operationToken);
 
-                startAlpha = _view.Alpha;
-                WriteAlpha(startAlpha);
-                ownsVisualState = true;
+                startBlocked = _inputBlocker.IsBlocking;
+                startCovered = IsCovered;
+                ownsPresentationState = true;
 
-                if (Mathf.Approximately(startAlpha, targetAlpha))
+                if (targetCovered)
                 {
-                    SetViewAlpha(targetAlpha);
-                    return;
+                    _inputBlocker.SetBlocked(true);
+                    await _visual.CoverAsync(
+                        duration,
+                        operationToken);
+                    WriteCovered(true);
                 }
-
-                await FadeAsync(
-                    startAlpha,
-                    targetAlpha,
-                    duration,
-                    operationToken);
+                else
+                {
+                    _inputBlocker.SetBlocked(true);
+                    await _visual.RevealAsync(
+                        duration,
+                        operationToken);
+                    _inputBlocker.SetBlocked(false);
+                    WriteCovered(false);
+                }
             }
             catch (OperationCanceledException)
             {
-                if (ownsVisualState)
+                if (ownsPresentationState)
                 {
                     await UniTask.SwitchToMainThread();
-                    SetViewAlpha(startAlpha);
+                    _inputBlocker.SetBlocked(startBlocked);
+                    WriteCovered(startCovered);
                 }
 
                 throw;
@@ -146,47 +191,13 @@ namespace UnityArchitect.Platforms.Unity.Transition
             }
         }
 
-        private async UniTask FadeAsync(
-            float startAlpha,
-            float targetAlpha,
-            float duration,
-            CancellationToken cancellationToken)
-        {
-            if (duration <= 0f)
-            {
-                SetViewAlpha(targetAlpha);
-                return;
-            }
-
-            float elapsed = 0f;
-
-            while (elapsed < duration)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
-                elapsed += Time.unscaledDeltaTime;
-
-                float progress = Mathf.Clamp01(elapsed / duration);
-                float alpha = Mathf.Lerp(
-                    startAlpha,
-                    targetAlpha,
-                    SmoothStep(progress));
-
-                SetViewAlpha(alpha);
-
-                await UniTask.Yield(
-                    PlayerLoopTiming.Update,
-                    cancellationToken);
-            }
-
-            SetViewAlpha(targetAlpha);
-        }
-
-        private void SetImmediate(float alpha)
+        private void SetImmediate(bool covered)
         {
             if (!PlayerLoopHelper.IsMainThread)
             {
                 throw new InvalidOperationException(
-                    "Immediate transition operations must be called from the Unity main thread.");
+                    "Immediate transition operations must be called from " +
+                    "the Unity main thread.");
             }
 
             CancellationTokenSource operationSource =
@@ -206,7 +217,19 @@ namespace UnityArchitect.Platforms.Unity.Transition
                 }
 
                 operationSource.Token.ThrowIfCancellationRequested();
-                SetViewAlpha(alpha);
+
+                if (covered)
+                {
+                    _inputBlocker.SetBlocked(true);
+                    _visual.SetCoveredImmediate();
+                }
+                else
+                {
+                    _visual.SetRevealedImmediate();
+                    _inputBlocker.SetBlocked(false);
+                }
+
+                WriteCovered(covered);
             }
             finally
             {
@@ -267,20 +290,11 @@ namespace UnityArchitect.Platforms.Unity.Transition
             }
         }
 
-        private void SetViewAlpha(float alpha)
+        private void WriteCovered(bool covered)
         {
-            _view.SetAlpha(alpha);
-            WriteAlpha(_view.Alpha);
-        }
-
-        private void WriteAlpha(float alpha)
-        {
-            Volatile.Write(ref _alpha, alpha);
-        }
-
-        private static float SmoothStep(float value)
-        {
-            return value * value * (3f - 2f * value);
+            Volatile.Write(
+                ref _covered,
+                covered ? 1 : 0);
         }
 
         private static void ValidateDuration(float duration)
@@ -292,7 +306,8 @@ namespace UnityArchitect.Platforms.Unity.Transition
                 throw new ArgumentOutOfRangeException(
                     nameof(duration),
                     duration,
-                    "Transition duration must be finite and cannot be negative.");
+                    "Transition duration must be finite and cannot be " +
+                    "negative.");
             }
         }
 

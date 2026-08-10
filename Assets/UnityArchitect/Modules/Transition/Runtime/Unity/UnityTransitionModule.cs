@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
+using UnityEngine;
+using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
-using UnityArchitect.Platforms.Unity.Bootstrap;
 
 namespace UnityArchitect.Platforms.Unity.Transition
 {
@@ -12,23 +13,30 @@ namespace UnityArchitect.Platforms.Unity.Transition
         private static readonly IReadOnlyList<Type> EmptyDependencies =
             Array.Empty<Type>();
 
-        private readonly UnityApplicationContext _context;
-        private readonly UnityTransitionView _view;
+        private readonly Transform _applicationRoot;
+        private readonly UnityTransitionVisual _visual;
+        private readonly UnityTransitionInputBlocker _inputBlocker;
         private readonly TransitionConfig _config;
 
         public IReadOnlyList<Type> Dependencies =>
             EmptyDependencies;
 
         public UnityTransitionModule(
-            UnityApplicationContext context,
-            UnityTransitionView view,
+            Transform applicationRoot,
+            UnityTransitionVisual visual,
+            UnityTransitionInputBlocker inputBlocker,
             TransitionConfig config)
         {
-            _context = context
-                ?? throw new ArgumentNullException(nameof(context));
+            _applicationRoot = applicationRoot
+                ?? throw new ArgumentNullException(
+                    nameof(applicationRoot));
 
-            _view = view
-                ?? throw new ArgumentNullException(nameof(view));
+            _visual = visual
+                ?? throw new ArgumentNullException(nameof(visual));
+
+            _inputBlocker = inputBlocker
+                ?? throw new ArgumentNullException(
+                    nameof(inputBlocker));
 
             _config = config
                 ?? throw new ArgumentNullException(nameof(config));
@@ -42,31 +50,67 @@ namespace UnityArchitect.Platforms.Unity.Transition
                 throw new ArgumentNullException(nameof(services));
             }
 
-            ValidateViewHierarchy();
+            ValidatePresentationHierarchy();
             _config.Validate();
 
             services.AddSingleton<ITransitionService>(
                 serviceProvider =>
                     new UnityTransitionService(
-                        _view,
+                        _visual,
+                        _inputBlocker,
                         _config));
+
+            services.AddSingletonToCollection<
+                IApplicationCompositionValidator,
+                TransitionCompositionValidator>();
         }
 
-        private void ValidateViewHierarchy()
+        private void ValidatePresentationHierarchy()
         {
-            _view.Validate();
+            _visual.Validate();
+            _inputBlocker.Validate();
 
-            bool belongsToApplicationRoot =
-                _view.transform == _context.Root ||
-                _view.transform.IsChildOf(
-                    _context.Root);
+            bool visualBelongsToApplicationRoot =
+                BelongsToApplicationRoot(_visual.transform);
 
-            if (!belongsToApplicationRoot)
+            if (!visualBelongsToApplicationRoot)
             {
                 throw new InvalidOperationException(
-                    $"{nameof(UnityTransitionView)} must belong to the " +
+                    $"{nameof(UnityTransitionVisual)} must belong to the " +
                     "persistent application root hierarchy.");
             }
+
+            bool blockerBelongsToApplicationRoot =
+                BelongsToApplicationRoot(_inputBlocker.transform);
+
+            if (!blockerBelongsToApplicationRoot)
+            {
+                throw new InvalidOperationException(
+                    $"{nameof(UnityTransitionInputBlocker)} must belong " +
+                    "to the persistent application root hierarchy.");
+            }
+        }
+
+        private bool BelongsToApplicationRoot(Transform candidate)
+        {
+            return candidate == _applicationRoot ||
+                   candidate.IsChildOf(_applicationRoot);
+        }
+    }
+
+    internal sealed class TransitionCompositionValidator :
+        IApplicationCompositionValidator
+    {
+        public TransitionCompositionValidator(
+            ITransitionService transitionService)
+        {
+            _ = transitionService
+                ?? throw new ArgumentNullException(
+                    nameof(transitionService));
+        }
+
+        public void Validate()
+        {
         }
     }
 }
