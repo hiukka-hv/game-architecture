@@ -8,7 +8,7 @@ using UnityArchitect.Systems.UINavigation;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation
 {
-    [AddComponentMenu("Unity Architect/UI Navigation/Installer")]
+    [AddComponentMenu("Unity Architect/UI Navigation/UI Navigation Installer")]
     [DisallowMultipleComponent]
     public sealed class UnityUINavigationInstaller :
         UnitySceneServiceInstaller
@@ -101,6 +101,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                     bool hasCatalogs = catalogSnapshot.Length > 0;
 
                     return new UnityUINavigationTargetProvider(
+                        provider,
                         residentSnapshot,
                         catalogSnapshot,
                         initialScreenRoute,

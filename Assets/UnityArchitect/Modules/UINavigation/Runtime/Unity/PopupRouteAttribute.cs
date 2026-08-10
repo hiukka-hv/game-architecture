@@ -4,15 +4,15 @@ using UnityEngine;
 namespace UnityArchitect.Platforms.Unity.UINavigation
 {
     [AttributeUsage(AttributeTargets.Field)]
-    public sealed class PopupIdAttribute : PropertyAttribute
+    public sealed class PopupRouteAttribute : PropertyAttribute
     {
         public Type RequiredTargetType { get; }
 
-        public PopupIdAttribute()
+        public PopupRouteAttribute()
         {
         }
 
-        public PopupIdAttribute(Type requiredTargetType)
+        public PopupRouteAttribute(Type requiredTargetType)
         {
             RequiredTargetType = requiredTargetType;
         }

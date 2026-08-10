@@ -1,0 +1,250 @@
+using System;
+using System.Collections.Generic;
+using System.Text;
+using UnityEditor;
+using UnityEngine;
+
+namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
+{
+    internal static class UINavigationRouteEditorUtility
+    {
+        public static ScreenOption[] GetRegisteredScreenOptions()
+        {
+            UnityUINavigationInstaller[] installers =
+                Resources.FindObjectsOfTypeAll<UnityUINavigationInstaller>();
+            List<ScreenOption> options = new List<ScreenOption>();
+
+            for (int index = 0; index < installers.Length; index++)
+            {
+                UnityUINavigationInstaller installer = installers[index];
+
+                if (installer == null ||
+                    EditorUtility.IsPersistent(installer) ||
+                    !installer.gameObject.scene.IsValid() ||
+                    !installer.gameObject.scene.isLoaded)
+                {
+                    continue;
+                }
+
+                SerializedObject serializedInstaller =
+                    new SerializedObject(installer);
+                SerializedProperty targets =
+                    serializedInstaller.FindProperty("targets");
+                AddAssignedScreenOptions(options, targets, installer);
+            }
+
+            return Sort(options);
+        }
+
+        public static ScreenOption[] GetAssignedScreenOptions(
+            SerializedProperty targets)
+        {
+            if (targets == null || !targets.isArray)
+            {
+                return Array.Empty<ScreenOption>();
+            }
+
+            List<ScreenOption> options = new List<ScreenOption>();
+            AddAssignedScreenOptions(
+                options,
+                targets,
+                targets.serializedObject.targetObject as
+                    UnityUINavigationInstaller);
+            return Sort(options);
+        }
+
+        public static bool IsRegistered(UnityUINavigationScreen target)
+        {
+            if (target == null)
+            {
+                return false;
+            }
+
+            ScreenOption[] options = GetRegisteredScreenOptions();
+
+            for (int index = 0; index < options.Length; index++)
+            {
+                if (options[index].Target == target)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public static bool TryGetLoadedScreenRouteOwner(
+            string route,
+            UnityUINavigationScreen ignoredTarget,
+            out string owner)
+        {
+            UnityUINavigationScreen[] targets =
+                Resources.FindObjectsOfTypeAll<UnityUINavigationScreen>();
+
+            for (int index = 0; index < targets.Length; index++)
+            {
+                UnityUINavigationScreen target = targets[index];
+
+                if (target == null || target == ignoredTarget ||
+                    EditorUtility.IsPersistent(target) ||
+                    !target.gameObject.scene.IsValid() ||
+                    !target.gameObject.scene.isLoaded ||
+                    !string.Equals(
+                        target.Route,
+                        route,
+                        StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                owner = $"{target.gameObject.scene.name}/{target.name}";
+                return true;
+            }
+
+            owner = null;
+            return false;
+        }
+
+        public static string BuildDefaultScreenRoute(string targetName)
+        {
+            return "screens/" + BuildSlug(targetName, "screen");
+        }
+
+        public static string BuildSlug(
+            string value,
+            string fallback)
+        {
+            string name = (value ?? string.Empty).Trim();
+            StringBuilder result = new StringBuilder(name.Length);
+            bool pendingSeparator = false;
+
+            for (int index = 0; index < name.Length; index++)
+            {
+                char character = name[index];
+
+                if (!char.IsLetterOrDigit(character))
+                {
+                    pendingSeparator = result.Length > 0;
+                    continue;
+                }
+
+                bool startsWord = char.IsUpper(character) &&
+                                  index > 0 &&
+                                  char.IsLower(name[index - 1]);
+
+                if ((pendingSeparator || startsWord) &&
+                    result.Length > 0 &&
+                    result[result.Length - 1] != '-')
+                {
+                    result.Append('-');
+                }
+
+                result.Append(char.ToLowerInvariant(character));
+                pendingSeparator = false;
+            }
+
+            return result.Length > 0 ? result.ToString() : fallback;
+        }
+
+        public static int FindRouteIndex(
+            ScreenOption[] options,
+            string route)
+        {
+            for (int index = 0; index < options.Length; index++)
+            {
+                if (string.Equals(
+                        options[index].Route,
+                        route,
+                        StringComparison.Ordinal))
+                {
+                    return index;
+                }
+            }
+
+            return -1;
+        }
+
+        public static GUIContent[] BuildLabels(
+            ScreenOption[] options,
+            string currentRoute,
+            bool includeMissing)
+        {
+            int extra = includeMissing ? 2 : 1;
+            GUIContent[] labels = new GUIContent[options.Length + extra];
+            labels[0] = new GUIContent("<None>");
+
+            for (int index = 0; index < options.Length; index++)
+            {
+                labels[index + 1] = new GUIContent(options[index].Label);
+            }
+
+            if (includeMissing)
+            {
+                labels[labels.Length - 1] =
+                    new GUIContent($"<Missing: {currentRoute}>");
+            }
+
+            return labels;
+        }
+
+        private static void AddAssignedScreenOptions(
+            List<ScreenOption> options,
+            SerializedProperty targets,
+            UnityUINavigationInstaller installer)
+        {
+            if (targets == null || !targets.isArray)
+            {
+                return;
+            }
+
+            for (int index = 0; index < targets.arraySize; index++)
+            {
+                UnityUINavigationScreen target = targets
+                    .GetArrayElementAtIndex(index)
+                    .objectReferenceValue as UnityUINavigationScreen;
+
+                if (target == null || string.IsNullOrWhiteSpace(target.Route))
+                {
+                    continue;
+                }
+
+                options.Add(
+                    new ScreenOption(
+                        target.Route,
+                        target.Route,
+                        target,
+                        installer));
+            }
+        }
+
+        private static ScreenOption[] Sort(List<ScreenOption> options)
+        {
+            options.Sort(
+                (left, right) => string.Compare(
+                    left.Label,
+                    right.Label,
+                    StringComparison.OrdinalIgnoreCase));
+            return options.ToArray();
+        }
+
+        internal readonly struct ScreenOption
+        {
+            public string Route { get; }
+            public string Label { get; }
+            public UnityUINavigationScreen Target { get; }
+            public UnityUINavigationInstaller Installer { get; }
+
+            public ScreenOption(
+                string route,
+                string label,
+                UnityUINavigationScreen target,
+                UnityUINavigationInstaller installer)
+            {
+                Route = route;
+                Label = label;
+                Target = target;
+                Installer = installer;
+            }
+        }
+    }
+}

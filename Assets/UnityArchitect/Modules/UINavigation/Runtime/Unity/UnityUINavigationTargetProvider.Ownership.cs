@@ -90,7 +90,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             {
                 foreach (LoadedTarget target in _inactiveCache.Values)
                 {
-                    resources.Add(target.Handle);
+                    resources.Add(target);
                 }
 
                 foreach (IResourceHandle<GameObject> handle

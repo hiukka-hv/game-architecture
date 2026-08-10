@@ -10,7 +10,7 @@ namespace UnityArchitect.Platforms.Unity.MVP
     /// <typeparam name="TView">The presenter-owned view contract.</typeparam>
     public abstract class Presenter<TView> :
         IPresenter
-        where TView : class, IView
+        where TView : class, IPresenterView
     {
         protected TView View { get; }
 

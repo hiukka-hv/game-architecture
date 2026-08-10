@@ -11,9 +11,13 @@ MVP has no external package, configuration asset, or service-registration
 requirement. Scene integration is optional; the package does not depend on
 Scene or GameFlow.
 
+Use `IPresenterView` when another system owns visibility. Use `IView` when the
+presenter owns synchronous `Show` and `Hide` behavior.
+
 ## Adoption
 
-Create an `IView`, a presenter derived from `Presenter<TView>`, and a
+Create an `IPresenterView` (or visibility-owning `IView`), a presenter derived
+from `Presenter<TView>`, and a
 `PresenterBinder` that combines serialized view references with scoped
 services. Place binders under their owning `ViewRoot` in explicit authoring
 order.

@@ -6,7 +6,7 @@ using UnityEngine;
 namespace UnityArchitect.Platforms.Unity.UINavigation
 {
     [DisallowMultipleComponent]
-    public sealed class UnityCanvasGroupNavigationTransition :
+    public sealed class UnityUIFadeNavigationTransition :
         UnityUINavigationTransition
     {
         [SerializeField, Min(0f)]

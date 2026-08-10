@@ -1,5 +1,26 @@
 # UI Navigation
 
+## Popup architecture
+
+The Create Popup workflow supports three explicit ownership models:
+
+- Navigation Only uses the built-in `UnityUINavigationPopup` without
+  generating a target script.
+- MVP generates a View, Presenter, and PresenterBinder, then composes them
+  through a `ViewRoot` and `UnityUINavigationScopeLifecycleBridge`.
+- Custom Target generates a `UnityUINavigationPopup` subclass for typed
+  payload or target-specific preparation.
+
+MVP remains optional. UI Navigation does not reference the MVP assembly; the
+scope lifecycle bridge drives Core `IScopeLifecycleParticipant` instances and
+therefore also supports other scoped presentation adapters.
+
+For Addressable targets, the provider initializes an optional lifecycle bridge
+with the owning scene service provider after the target has been validated and
+hidden. Acquiring the navigation lease enters its participants; releasing the
+lease after target exit leaves them before the target is cached or destroyed.
+Final target disposal releases participants before the instance handle.
+
 UI Navigation provides scene-scoped screen and popup navigation without taking
 ownership of scene loading or the persistent transition overlay. The domain
 service serializes all mutations, commits stack state only after visual work
@@ -12,9 +33,12 @@ succeeds, and rolls the previous target back after cancellation or failure.
   stack, replace, and dismiss-all remain explicit policies.
 - `IUINavigationTargetProvider` acquires an owned target lease before visual
   work begins.
-- `UnityUINavigationScreen` owns one CanvasGroup-backed target and optional
-  cancellable animation.
-- `UINavigationCatalog` maps stable popup IDs to Addressable prefab GUIDs and
+- `UnityUINavigationTarget` owns the shared CanvasGroup-backed lifecycle and
+  optional cancellable animation.
+- `UnityUINavigationScreen` is a resident scene screen with one authored
+  route. `UnityUINavigationPopup` is a catalog-owned popup with its own Canvas
+  and deterministic sorting.
+- `UINavigationCatalog` maps stable popup routes to Addressable prefab GUIDs and
   load policies.
 - `UnityUINavigationInstaller` registers one navigation service inside a
   `UnitySceneServiceScope`.
@@ -27,31 +51,70 @@ visual owner for scene swaps.
 
 1. Add a local `UnitySceneServiceScope` beneath the scene root.
 2. Add `UnityUINavigationInstaller` under that scope.
-3. Keep the initial screen resident, attach `UnityUINavigationScreen`, assign
-   its route, and add it to the installer's resident target array.
+3. Keep the initial screen resident, attach `UnityUINavigationScreen`, generate
+   its stable route in the Inspector, add it to the installer's resident target
+   array, then select it from **Initial Screen Route**.
 4. Create one `UINavigationCatalog` per feature or scene. Use **Create
-   Popup...** in its Inspector to create an inactive, Addressable-ready prefab
-   and add its stable catalog entry as one transaction.
-5. For an existing prefab, mark it Addressable, select it in the Project
-   window, then use **Add Selected Addressable Popups**. The tool never scans
-   every popup into every catalog.
+   Popup...** in its Inspector, choose the ownership mode, editable script
+   paths, prefab path, Addressables group, and transition. New popup content is
+   grouped under `Assets/Game/UI/Popups/{PopupName}` by default, with generated
+   scripts in its `Scripts` child folder. The prefab keeps navigation ownership
+   on its shell and presentation content beneath an initially empty `Root`
+   child. MVP mode composes its View, PresenterBinder, and ViewRoot but does not
+   impose buttons or popup-specific interactions.
+5. For an existing saved prefab, click or drag its
+   `UnityUINavigationPopup` component into the catalog's **Popup** field
+   field or select it and use **Add Selected Popups**. The prefab must contain
+   exactly one `UnityUINavigationPopup` component (a derived or typed popup is
+   supported). Registration adds a missing Addressables entry to the default
+   group with address `UI/Popups/{PrefabName}`, generates a route from the
+   prefab name, and adds the catalog entry as one rollback-safe operation. The
+   tool never scans every popup into every catalog.
 6. Assign the required catalogs and Popup Root to the installer.
 7. Resolve `IUIScreenNavigator` or `IUIPopupService` in a presenter and await
    navigation from an explicit cancellable interaction operation.
 
-Popup IDs are generated once by the catalog and remain stable when the prefab,
-display name, or Addressable address changes. A serialized string field can use
-`[PopupId]` to select a compatible Addressable popup from a cached Inspector
-dropdown without maintaining a generated constants class:
+Popup routes are generated once from the popup name by the catalog and remain
+stable when the prefab, display name, or Addressable address changes. They are
+displayed as route identities rather than editable text fields in the normal
+Inspector. Use the focused **Rename...** workflow to change an ID; it previews
+and migrates known serialized route references with Undo, while reporting C#
+string literals and closed scenes for manual review. A serialized
+string field can use `[PopupRoute]` to select a compatible Addressable popup
+from a cached Inspector dropdown without maintaining a generated constants
+class:
 
 ```csharp
-[SerializeField, PopupId]
-private string settingsPopup;
+[SerializeField, PopupRoute]
+private string settingsPopupRoute;
 ```
 
 The dropdown only includes cataloged Addressable prefabs containing exactly
-one `UnityUINavigationScreen` with the Popup layer. Runtime lookup never scans
-the AssetDatabase or reflects over popup types.
+one `UnityUINavigationPopup`. Runtime lookup never scans the AssetDatabase or
+reflects over popup types. `[ScreenRoute]` provides the equivalent `<None>` or
+registered-screen selector. Its choices come only from the `Targets` arrays of
+loaded `UnityUINavigationInstaller` components, matching the runtime
+registration source. Screen, Popup, and initial-route selectors display only
+the actual route ID; owner information remains available to validation rather
+than becoming a nested selection label.
+
+The popup prefab Inspector resolves its catalog owner and displays the popup
+route without duplicating that route on the prefab. A saved popup prefab with
+no catalog owner can be registered into a selected catalog from the same
+Inspector; if it is not Addressable yet, registration adds it to the default
+Addressables group first. Prefab Mode resolves its isolated stage back to the
+saved prefab asset, preventing false missing-owner warnings for cataloged
+Addressables.
+
+Route definitions use a compact `Route ID` plus **Rename...** row. Example
+selector values are `screens/home` and `hello-popup`; users never need to
+navigate scene, installer, or catalog name layers to choose them.
+
+A route identifies a logical destination; it does not store visibility.
+`PresentAsync` makes that route active, while dismiss or pop removes it from
+the active stack. A `KeepAlive` popup may remain cached as an inactive instance
+after dismissal. Its Addressables address can change without changing the
+route used by callers.
 
 Popup targets require a Canvas so the adapter can assign deterministic sorting
 orders. A target may keep the underlying visual visible but non-interactive by
@@ -62,9 +125,10 @@ time, only the first is shown; each next request is presented after the current
 popup is dismissed. Use `UIPopupPresentationMode.Stack` only for an intentional
 nested popup that must pause the current one.
 
-Animation is optional per prefab. Assign any
-`UnityUINavigationTransition` implementation, use the built-in cancellable
-CanvasGroup fade, or leave the field empty for an immediate transition.
+Animation is optional per target. Assign any `UnityUINavigationTransition`
+implementation, use the built-in cancellable
+`UnityUIFadeNavigationTransition`, or leave the field empty for an immediate
+transition.
 
 ## Payloads
 
@@ -73,8 +137,8 @@ domain ID. A typed screen rejects a wrong payload before current visual
 ownership changes:
 
 ```csharp
-public sealed class RewardPopup :
-    UnityUINavigationScreen<RewardPopupArgs>
+public sealed class RewardPopupScreen :
+    UnityUINavigationPopup<RewardPopupArgs>
 {
     protected override UniTask OnPrepareAsync(
         RewardPopupArgs payload,
@@ -86,7 +150,7 @@ public sealed class RewardPopup :
 }
 ```
 
-Present it with `new UINavigationRequest(rewardPopupId, args)`. Do not pass
+Present it with `new UINavigationRequest(rewardPopupRoute, args)`. Do not pass
 Addressable handles, scene objects, mutable services, or ownership through the
 payload; resolve services through the scene scope and let the target provider
 own loaded UI resources.
@@ -132,7 +196,8 @@ operation is active. The default CanvasGroup transition yields through UniTask
 without creating a tween object. Frame time, Canvas rebuilds, and operation-time
 allocations still require Development Build profiling on target devices.
 
-Popup creation, selected-prefab registration, catalog validation, and
-`[PopupId]` selection are Editor-only authoring workflows. The module
-intentionally has no Runtime Debug page because navigation policies and asset
-ownership are not recurring device-side controls.
+Popup script/prefab creation, selected-prefab registration, catalog validation,
+and `[PopupRoute]`/`[ScreenRoute]` selection are Editor-only authoring
+workflows. The module intentionally has no Runtime Debug page because
+navigation policies and asset ownership are not recurring device-side
+controls.

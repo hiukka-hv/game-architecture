@@ -59,19 +59,75 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             }
         }
 
-        private sealed class LoadedTarget
+        private sealed class LoadedTarget :
+            IDisposable
         {
-            public IUnityResourceInstanceHandle Handle { get; }
-            public UnityUINavigationScreen Target { get; }
+            private IUnityResourceInstanceHandle _handle;
+            private UnityUINavigationScopeLifecycleBridge _bridge;
+
+            public UnityUINavigationTarget Target { get; }
 
             public LoadedTarget(
                 IUnityResourceInstanceHandle handle,
-                UnityUINavigationScreen target)
+                UnityUINavigationTarget target,
+                UnityUINavigationScopeLifecycleBridge bridge)
             {
-                Handle = handle
+                _handle = handle
                     ?? throw new ArgumentNullException(nameof(handle));
                 Target = target
                     ?? throw new ArgumentNullException(nameof(target));
+                _bridge = bridge;
+            }
+
+            public void EnterScope()
+            {
+                _bridge?.EnterScope();
+            }
+
+            public void ExitScope()
+            {
+                _bridge?.ExitScope();
+            }
+
+            public void Dispose()
+            {
+                UnityUINavigationScopeLifecycleBridge bridge =
+                    Interlocked.Exchange(ref _bridge, null);
+                IUnityResourceInstanceHandle handle =
+                    Interlocked.Exchange(ref _handle, null);
+                Exception lifecycleException = null;
+
+                try
+                {
+                    bridge?.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    lifecycleException = exception;
+                }
+
+                try
+                {
+                    handle?.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    if (lifecycleException == null)
+                    {
+                        lifecycleException = exception;
+                    }
+                    else
+                    {
+                        lifecycleException = new AggregateException(
+                            lifecycleException,
+                            exception);
+                    }
+                }
+
+                if (lifecycleException != null)
+                {
+                    throw lifecycleException;
+                }
             }
         }
 

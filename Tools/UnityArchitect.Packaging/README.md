@@ -37,6 +37,14 @@ Run commands from the repository root with PowerShell:
 .\Tools\UnityArchitect.Packaging\package.ps1 verify threading
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer threading `
   -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export resource
+.\Tools\UnityArchitect.Packaging\package.ps1 verify resource
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer resource `
+  -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export uinavigation
+.\Tools\UnityArchitect.Packaging\package.ps1 verify uinavigation
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer uinavigation `
+  -Project "C:\Projects\Puzzle Foundation"
 ```
 
 `export` transactionally replaces only the configured package output, supports
@@ -99,6 +107,18 @@ Logging, and declares pinned UniTask as a consumer requirement because Git
 dependencies cannot be resolved transitively. Its default module path needs no
 asset or Editor tool; custom immutable queue and frame-budget options remain a
 code-level, measurement-driven choice.
+
+`resource` exports its engine-independent ownership contracts and Unity
+Addressables adapter together. It depends on Core, Threading, and Addressables,
+and declares pinned UniTask as a consumer requirement. Generic authoring stays
+in Addressables Groups and Analyze; feature-specific tools remain responsible
+for stable addresses and cross-asset validation.
+
+`uinavigation` exports its Domain, Unity Runtime, and focused catalog/popup
+Editor authoring together. It depends directly on Core, Scene, Resource,
+Addressables, and Unity UI, while pinned UniTask remains a consumer requirement.
+Popup creation and registration are transactional; runtime ownership remains
+scene-scoped and rollback-safe.
 
 Core exports its Package Management Editor workflow beside the agent-instruction
 installer. Unity Registry dependencies declared in a package manifest resolve

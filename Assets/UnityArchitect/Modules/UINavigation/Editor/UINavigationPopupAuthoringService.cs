@@ -10,36 +10,55 @@ using UnityArchitect.Systems.UINavigation;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 {
+    internal enum UINavigationPopupAuthoringMode
+    {
+        NavigationOnly = 0,
+        Mvp = 1,
+        CustomTarget = 2
+    }
+
     internal sealed class UINavigationPopupAuthoringRequest
     {
+        public UINavigationPopupAuthoringMode Mode { get; }
         public UINavigationCatalog Catalog { get; }
         public string PopupName { get; }
-        public string PrefabFolder { get; }
+        public string Route { get; }
+        public string PrefabPath { get; }
         public string Address { get; }
         public AddressableAssetGroup Group { get; }
-        public Type ScreenType { get; }
-        public bool AddFadeTransition { get; }
+        public Type PopupType { get; }
+        public Type ViewType { get; }
+        public Type BinderType { get; }
+        public Type TransitionType { get; }
         public UINavigationLoadPolicy LoadPolicy { get; }
         public UINavigationPreloadMode PreloadMode { get; }
 
         public UINavigationPopupAuthoringRequest(
+            UINavigationPopupAuthoringMode mode,
             UINavigationCatalog catalog,
             string popupName,
-            string prefabFolder,
+            string route,
+            string prefabPath,
             string address,
             AddressableAssetGroup group,
-            Type screenType,
-            bool addFadeTransition,
+            Type popupType,
+            Type viewType,
+            Type binderType,
+            Type transitionType,
             UINavigationLoadPolicy loadPolicy,
             UINavigationPreloadMode preloadMode)
         {
+            Mode = mode;
             Catalog = catalog;
             PopupName = popupName;
-            PrefabFolder = prefabFolder;
+            Route = route;
+            PrefabPath = prefabPath;
             Address = address;
             Group = group;
-            ScreenType = screenType;
-            AddFadeTransition = addFadeTransition;
+            PopupType = popupType;
+            ViewType = viewType;
+            BinderType = binderType;
+            TransitionType = transitionType;
             LoadPolicy = loadPolicy;
             PreloadMode = preloadMode;
         }
@@ -48,33 +67,40 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
     internal readonly struct UINavigationPopupAuthoringResult
     {
         public GameObject Prefab { get; }
-        public string PopupId { get; }
+        public string Route { get; }
 
         public UINavigationPopupAuthoringResult(
             GameObject prefab,
-            string popupId)
+            string route)
         {
             Prefab = prefab;
-            PopupId = popupId;
+            Route = route;
         }
     }
 
     internal static class UINavigationPopupAuthoringService
     {
+        private const string PresenterViewTypeName =
+            "UnityArchitect.Platforms.Unity.MVP.IPresenterView, " +
+            "UnityArchitect.Platforms.Unity.MVP";
+        private const string PresenterBinderTypeName =
+            "UnityArchitect.Platforms.Unity.MVP.PresenterBinder, " +
+            "UnityArchitect.Platforms.Unity.MVP";
+        private const string ViewRootTypeName =
+            "UnityArchitect.Platforms.Unity.MVP.ViewRoot, " +
+            "UnityArchitect.Platforms.Unity.MVP";
+
         public static UINavigationPopupAuthoringResult Execute(
             UINavigationPopupAuthoringRequest request)
         {
             Validate(request);
 
-            AddressableAssetSettings settings =
-                AddressableAssetSettingsDefaultObject.Settings;
-            string folder = NormalizeFolder(request.PrefabFolder);
-            string prefabPath = $"{folder}/{request.PopupName}.prefab";
+            string prefabPath = NormalizePrefabPath(
+                request.PrefabPath,
+                request.PopupName);
+            string folder = GetPrefabFolder(prefabPath);
             List<string> createdFolders = new List<string>();
-            string prefabGuid = null;
-            string popupId = null;
-            bool addressableMutationStarted = false;
-            bool catalogEntryAdded = false;
+            string route = null;
             GameObject transientRoot = null;
 
             Undo.IncrementCurrentGroup();
@@ -101,7 +127,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 AssetDatabase.ImportAsset(
                     prefabPath,
                     ImportAssetOptions.ForceSynchronousImport);
-                prefabGuid = AssetDatabase.AssetPathToGUID(prefabPath);
+                ValidateSavedPrefab(prefabPath, request.Mode);
+                string prefabGuid = AssetDatabase.AssetPathToGUID(prefabPath);
 
                 if (string.IsNullOrEmpty(prefabGuid))
                 {
@@ -109,75 +136,29 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                         $"Unity did not create a GUID for '{prefabPath}'.");
                 }
 
-                addressableMutationStarted = true;
-                AddressableAssetEntry addressableEntry =
-                    settings.CreateOrMoveEntry(
-                        prefabGuid,
-                        request.Group,
-                        false,
-                        true);
-
-                if (addressableEntry == null)
-                {
-                    throw new InvalidOperationException(
-                        $"Failed to register '{prefabPath}' as Addressable.");
-                }
-
-                addressableEntry.SetAddress(request.Address, true);
-
-                Undo.RecordObject(request.Catalog, "Add UI Popup Entry");
-                SerializedObject serializedCatalog =
-                    new SerializedObject(request.Catalog);
-                serializedCatalog.Update();
-                popupId = UINavigationCatalogEditorUtility.AppendPopupEntry(
-                    serializedCatalog,
-                    prefabGuid,
-                    ObjectNames.NicifyVariableName(request.PopupName),
-                    request.LoadPolicy,
-                    request.PreloadMode);
-                serializedCatalog.ApplyModifiedProperties();
-                catalogEntryAdded = true;
-
-                EditorUtility.SetDirty(settings);
-                EditorUtility.SetDirty(request.Group);
-                EditorUtility.SetDirty(request.Catalog);
-                AssetDatabase.SaveAssets();
-
-                List<string> errors =
-                    UINavigationCatalogEditorUtility.ValidateCatalog(
-                        request.Catalog);
-
-                if (errors.Count > 0)
-                {
-                    throw new InvalidOperationException(
-                        "Popup creation did not pass validation:\n- " +
-                        string.Join("\n- ", errors));
-                }
+                UINavigationPopupRegistrationResult registration =
+                    UINavigationPopupRegistrationService.Execute(
+                        new UINavigationPopupRegistrationRequest(
+                            request.Catalog,
+                            prefab,
+                            request.Group,
+                            request.Address,
+                            request.Route,
+                            request.LoadPolicy,
+                            request.PreloadMode));
+                route = registration.Route;
 
                 Undo.CollapseUndoOperations(undoGroup);
                 UINavigationCatalogEditorUtility.InvalidateCache();
                 return new UINavigationPopupAuthoringResult(
                     AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath),
-                    popupId);
+                    route);
             }
             catch
             {
                 if (transientRoot != null)
                 {
                     UnityEngine.Object.DestroyImmediate(transientRoot);
-                }
-
-                if (catalogEntryAdded)
-                {
-                    UINavigationCatalogEditorUtility.RemovePopupEntry(
-                        request.Catalog,
-                        prefabGuid);
-                }
-
-                if (addressableMutationStarted &&
-                    !string.IsNullOrEmpty(prefabGuid))
-                {
-                    settings.RemoveAssetEntry(prefabGuid, true);
                 }
 
                 Undo.RevertAllDownToGroup(undoGroup);
@@ -193,11 +174,19 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
         }
 
-        private static void Validate(UINavigationPopupAuthoringRequest request)
+        internal static void Validate(UINavigationPopupAuthoringRequest request)
         {
             if (request == null)
             {
                 throw new ArgumentNullException(nameof(request));
+            }
+
+            if (!Enum.IsDefined(
+                    typeof(UINavigationPopupAuthoringMode),
+                    request.Mode))
+            {
+                throw new InvalidOperationException(
+                    "Popup Architecture selection is invalid.");
             }
 
             if (EditorApplication.isPlayingOrWillChangePlaymode)
@@ -214,8 +203,12 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
 
             ValidateName(request.PopupName);
-            string folder = NormalizeFolder(request.PrefabFolder);
-            string prefabPath = $"{folder}/{request.PopupName}.prefab";
+            UINavigationCatalogEditorUtility.ValidatePopupRouteAvailable(
+                new SerializedObject(request.Catalog),
+                request.Route);
+            string prefabPath = NormalizePrefabPath(
+                request.PrefabPath,
+                request.PopupName);
 
             if (AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(prefabPath) !=
                 null)
@@ -230,15 +223,64 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     "An Addressables address is required.");
             }
 
-            if (request.ScreenType == null ||
-                request.ScreenType.IsAbstract ||
-                request.ScreenType.ContainsGenericParameters ||
-                !typeof(UnityUINavigationScreen).IsAssignableFrom(
-                    request.ScreenType))
+            if (request.PopupType == null ||
+                request.PopupType.IsAbstract ||
+                request.PopupType.ContainsGenericParameters ||
+                !typeof(UnityUINavigationPopup).IsAssignableFrom(
+                    request.PopupType))
             {
                 throw new InvalidOperationException(
-                    "Screen Component must be a concrete " +
-                    "UnityUINavigationScreen type.");
+                    "Popup Script must be a concrete " +
+                    "UnityUINavigationPopup type.");
+            }
+
+            if (request.Mode == UINavigationPopupAuthoringMode.Mvp)
+            {
+                Type presenterViewType = RequireType(
+                    PresenterViewTypeName,
+                    "MVP IPresenterView");
+                Type presenterBinderType = RequireType(
+                    PresenterBinderTypeName,
+                    "MVP PresenterBinder");
+                _ = RequireType(ViewRootTypeName, "MVP ViewRoot");
+
+                if (request.ViewType == null ||
+                    request.ViewType.IsAbstract ||
+                    !typeof(MonoBehaviour).IsAssignableFrom(
+                        request.ViewType) ||
+                    !presenterViewType.IsAssignableFrom(request.ViewType))
+                {
+                    throw new InvalidOperationException(
+                        "MVP View Script must be a concrete MonoBehaviour " +
+                        "that implements IPresenterView.");
+                }
+
+                if (request.BinderType == null ||
+                    request.BinderType.IsAbstract ||
+                    !presenterBinderType.IsAssignableFrom(
+                        request.BinderType))
+                {
+                    throw new InvalidOperationException(
+                        "MVP Binder Script must be a concrete " +
+                        "PresenterBinder.");
+                }
+            }
+            else if (request.ViewType != null || request.BinderType != null)
+            {
+                throw new InvalidOperationException(
+                    "MVP View and Binder types are only valid for MVP " +
+                    "popup authoring.");
+            }
+
+            if (request.TransitionType != null &&
+                (request.TransitionType.IsAbstract ||
+                 request.TransitionType.ContainsGenericParameters ||
+                 !typeof(UnityUINavigationTransition).IsAssignableFrom(
+                     request.TransitionType)))
+            {
+                throw new InvalidOperationException(
+                    "Transition must be None or a concrete " +
+                    "UnityUINavigationTransition type.");
             }
 
             if (!Enum.IsDefined(
@@ -288,61 +330,235 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 request.PopupName,
                 typeof(RectTransform),
                 typeof(Canvas),
-                typeof(CanvasGroup),
                 typeof(GraphicRaycaster));
+            GameObject visualRoot = new GameObject(
+                "Root",
+                typeof(RectTransform),
+                typeof(CanvasGroup));
             int uiLayer = LayerMask.NameToLayer("UI");
 
             if (uiLayer >= 0)
             {
                 root.layer = uiLayer;
+                visualRoot.layer = uiLayer;
             }
 
             RectTransform rect = root.GetComponent<RectTransform>();
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
+            RectTransform visualRect =
+                visualRoot.GetComponent<RectTransform>();
+            ConfigureRootRect(rect);
+            visualRoot.transform.SetParent(root.transform, false);
+            ConfigureRootRect(visualRect);
 
             Canvas canvas = root.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
             canvas.overrideSorting = true;
 
-            CanvasGroup canvasGroup = root.GetComponent<CanvasGroup>();
+            CanvasGroup canvasGroup =
+                visualRoot.GetComponent<CanvasGroup>();
             canvasGroup.alpha = 0f;
             canvasGroup.interactable = false;
             canvasGroup.blocksRaycasts = false;
 
             UnityUINavigationTransition transition =
-                request.AddFadeTransition
-                    ? root.AddComponent<
-                        UnityCanvasGroupNavigationTransition>()
-                    : null;
-            UnityUINavigationScreen screen =
-                root.AddComponent(request.ScreenType) as
-                    UnityUINavigationScreen;
+                request.TransitionType == null
+                    ? null
+                    : root.AddComponent(request.TransitionType) as
+                        UnityUINavigationTransition;
 
-            if (screen == null)
+            if (request.TransitionType != null && transition == null)
             {
                 throw new InvalidOperationException(
-                    $"Could not add '{request.ScreenType.FullName}'.");
+                    $"Could not add transition " +
+                    $"'{request.TransitionType.FullName}'.");
+            }
+            UnityUINavigationPopup popup =
+                root.AddComponent(request.PopupType) as
+                    UnityUINavigationPopup;
+
+            if (popup == null)
+            {
+                throw new InvalidOperationException(
+                    $"Could not add '{request.PopupType.FullName}'.");
             }
 
-            SerializedObject serializedScreen = new SerializedObject(screen);
-            serializedScreen.FindProperty("layer").enumValueIndex =
-                (int)UINavigationLayer.Popup;
-            serializedScreen.FindProperty("canvasGroup").objectReferenceValue =
+            SerializedObject serializedPopup = new SerializedObject(popup);
+            serializedPopup.FindProperty("canvasGroup").objectReferenceValue =
                 canvasGroup;
-            serializedScreen.FindProperty("visualRoot").objectReferenceValue =
-                root;
-            serializedScreen.FindProperty("transition").objectReferenceValue =
+            serializedPopup.FindProperty("visualRoot").objectReferenceValue =
+                visualRoot;
+            serializedPopup.FindProperty("transition").objectReferenceValue =
                 transition;
-            serializedScreen.FindProperty("hideWhenPaused").boolValue = true;
-            serializedScreen.FindProperty("popupCanvas").objectReferenceValue =
+            serializedPopup.FindProperty("hideWhenPaused").boolValue = true;
+            serializedPopup.FindProperty("popupCanvas").objectReferenceValue =
                 canvas;
-            serializedScreen.ApplyModifiedPropertiesWithoutUndo();
+            serializedPopup.ApplyModifiedPropertiesWithoutUndo();
 
-            root.SetActive(false);
+            if (request.Mode == UINavigationPopupAuthoringMode.Mvp)
+            {
+                ConfigureMvpComposition(root, visualRoot, request);
+            }
+
+            // Adding Canvas and navigation components can update a root
+            // RectTransform. Apply the authored layout last so the prefab
+            // persists a visible, full-stretch local transform.
+            ConfigureRootRect(rect);
+            ConfigureRootRect(visualRect);
+            visualRoot.SetActive(false);
             return root;
+        }
+
+        private static void ConfigureRootRect(RectTransform rect)
+        {
+            if (rect == null)
+            {
+                throw new InvalidOperationException(
+                    "Popup root requires a RectTransform.");
+            }
+
+            rect.localPosition = Vector3.zero;
+            rect.localRotation = Quaternion.identity;
+            rect.localScale = Vector3.one;
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = Vector2.zero;
+            rect.sizeDelta = Vector2.zero;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+        }
+
+        private static void ConfigureMvpComposition(
+            GameObject navigationRoot,
+            GameObject visualRoot,
+            UINavigationPopupAuthoringRequest request)
+        {
+            Type viewRootType = RequireType(
+                ViewRootTypeName,
+                "MVP ViewRoot");
+            Component view = visualRoot.AddComponent(request.ViewType);
+            Component binder = visualRoot.AddComponent(request.BinderType);
+            MonoBehaviour viewRoot = visualRoot.AddComponent(viewRootType) as
+                MonoBehaviour;
+            UnityUINavigationScopeLifecycleBridge bridge =
+                navigationRoot.AddComponent<
+                    UnityUINavigationScopeLifecycleBridge>();
+
+            if (view == null || binder == null || viewRoot == null)
+            {
+                throw new InvalidOperationException(
+                    "Could not add the generated MVP popup components.");
+            }
+
+            SetObjectReference(binder, "view", view);
+            SetArrayReference(viewRoot, "binders", binder);
+            SetArrayReference(bridge, "participants", viewRoot);
+        }
+
+        private static void SetObjectReference(
+            UnityEngine.Object target,
+            string propertyName,
+            UnityEngine.Object value)
+        {
+            SerializedObject serialized = new SerializedObject(target);
+            SerializedProperty property =
+                serialized.FindProperty(propertyName)
+                ?? throw new InvalidOperationException(
+                    $"Generated component '{target.GetType().FullName}' " +
+                    $"has no serialized '{propertyName}' field.");
+            property.objectReferenceValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetArrayReference(
+            UnityEngine.Object target,
+            string propertyName,
+            UnityEngine.Object value)
+        {
+            SerializedObject serialized = new SerializedObject(target);
+            SerializedProperty property =
+                serialized.FindProperty(propertyName)
+                ?? throw new InvalidOperationException(
+                    $"Generated component '{target.GetType().FullName}' " +
+                    $"has no serialized '{propertyName}' field.");
+
+            if (!property.isArray)
+            {
+                throw new InvalidOperationException(
+                    $"Generated component '{target.GetType().FullName}' " +
+                    $"field '{propertyName}' is not an array.");
+            }
+
+            property.arraySize = 1;
+            property.GetArrayElementAtIndex(0).objectReferenceValue = value;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static Type RequireType(string typeName, string label)
+        {
+            return Type.GetType(typeName, false)
+                ?? throw new InvalidOperationException(
+                    $"{label} is unavailable. Import " +
+                    "com.unityarchitect.mvp before using MVP popup " +
+                    "authoring.");
+        }
+
+        private static void ValidateSavedPrefab(
+            string prefabPath,
+            UINavigationPopupAuthoringMode mode)
+        {
+            GameObject prefab =
+                AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            RectTransform rect = prefab != null
+                ? prefab.GetComponent<RectTransform>()
+                : null;
+
+            if (rect == null)
+            {
+                throw new InvalidOperationException(
+                    $"Created popup '{prefabPath}' has no root " +
+                    "RectTransform.");
+            }
+
+            if (prefab.GetComponent<UnityUINavigationPopup>() == null)
+            {
+                throw new InvalidOperationException(
+                    $"Created popup '{prefabPath}' has no root " +
+                    "UnityUINavigationPopup.");
+            }
+
+            Transform visualRoot = prefab.transform.Find("Root");
+
+            if (visualRoot == null ||
+                visualRoot.GetComponent<CanvasGroup>() == null)
+            {
+                throw new InvalidOperationException(
+                    $"Created popup '{prefabPath}' must contain a direct " +
+                    "Root child with its CanvasGroup and visual content.");
+            }
+
+            if (mode == UINavigationPopupAuthoringMode.Mvp &&
+                prefab.GetComponent<
+                    UnityUINavigationScopeLifecycleBridge>() == null)
+            {
+                throw new InvalidOperationException(
+                    $"Created MVP popup '{prefabPath}' has no scope " +
+                    "lifecycle bridge.");
+            }
+
+            if (mode == UINavigationPopupAuthoringMode.Mvp)
+            {
+                Type viewRootType = RequireType(
+                    ViewRootTypeName,
+                    "MVP ViewRoot");
+
+                if (visualRoot.GetComponent(viewRootType) == null)
+                {
+                    throw new InvalidOperationException(
+                        $"Created MVP popup '{prefabPath}' has no ViewRoot " +
+                        "on its Root child.");
+                }
+            }
         }
 
         private static void ValidateName(string popupName)
@@ -395,6 +611,52 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
 
             return normalized;
+        }
+
+        private static string NormalizePrefabPath(
+            string prefabPath,
+            string popupName)
+        {
+            string normalized = (prefabPath ?? string.Empty)
+                .Trim()
+                .Replace('\\', '/');
+
+            if (!normalized.EndsWith(
+                    ".prefab",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "Prefab Path must end with '.prefab'.");
+            }
+
+            string folder = GetPrefabFolder(normalized);
+            NormalizeFolder(folder);
+            string fileName = Path.GetFileNameWithoutExtension(normalized);
+
+            if (!string.Equals(
+                    fileName,
+                    popupName,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    $"Prefab Path file name '{fileName}' must match Popup " +
+                    $"Name '{popupName}'.");
+            }
+
+            return normalized;
+        }
+
+        private static string GetPrefabFolder(string prefabPath)
+        {
+            int separator = prefabPath.LastIndexOf('/');
+
+            if (separator <= 0)
+            {
+                throw new InvalidOperationException(
+                    "Prefab Path must be inside the Assets folder.");
+            }
+
+            return prefabPath.Substring(0, separator);
         }
 
         private static void EnsureFolder(

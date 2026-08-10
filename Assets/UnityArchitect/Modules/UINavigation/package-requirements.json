@@ -19,6 +19,14 @@
       "source": "Registry",
       "installIdentifier": "com.unity.addressables@2.9.1",
       "releasePageUrl": "https://docs.unity3d.com/Packages/com.unity.addressables@2.9/manual/index.html"
+    },
+    {
+      "packageName": "com.unity.ugui",
+      "displayName": "Unity UI",
+      "recommendedVersion": "2.0.0",
+      "source": "Registry",
+      "installIdentifier": "com.unity.ugui@2.0.0",
+      "releasePageUrl": "https://docs.unity3d.com/Packages/com.unity.ugui@2.0/manual/index.html"
     }
   ]
 }

@@ -1,8 +1,13 @@
 # MVP
 
-MVP provides scene-owned presenter composition for Unity views. It keeps
+MVP provides scope-owned presenter composition for Unity views. It keeps
 construction and service resolution out of view components while giving scene
 loading one deterministic lifecycle to initialize, enter, exit, and dispose.
+
+Use `IPresenterView` when another system owns visibility, such as a UI
+Navigation target. Use `IView` when the presenter owns synchronous `Show` and
+`Hide` behavior. `IView` extends `IPresenterView`, so existing visibility-owned
+views remain source compatible.
 
 ## New project setup
 
@@ -19,9 +24,13 @@ Scene is installed, but MVP does not depend on Scene.
 
 ## Ownership
 
-The ownership chain is:
+The normal scene ownership chain is:
 
 `UnitySceneRoot -> ViewRoot -> PresenterCollection -> IPresenter`
+
+An instantiated target may instead initialize the same `ViewRoot` through an
+explicit scope-lifecycle bridge. The bridge, not the Addressable prefab or the
+presenter, receives the owning scope's service provider.
 
 When Scene is installed, `UnitySceneRoot` initializes each registered
 participant with the scene service provider without knowing about MVP. A

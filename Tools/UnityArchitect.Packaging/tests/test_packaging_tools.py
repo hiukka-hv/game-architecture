@@ -854,6 +854,255 @@ class PackagingToolTests(unittest.TestCase):
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
+    def create_resource_config(self, root: Path) -> Path:
+        module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Resource"
+        domain = module_root / "Runtime" / "Domain"
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
+            "resource-domain-folder-guid\n", encoding="utf-8"
+        )
+        (domain / "UnityArchitect.Systems.Resource.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Systems.Resource"}),
+            encoding="utf-8",
+        )
+        (domain / "UnityArchitect.Systems.Resource.asmdef.meta").write_text(
+            "resource-domain-asmdef-guid\n", encoding="utf-8"
+        )
+        (domain / "IResourceService.cs").write_text(
+            "public interface IResourceService {}\n", encoding="utf-8"
+        )
+        (domain / "IResourceService.cs.meta").write_text(
+            "resource-interface-guid\n", encoding="utf-8"
+        )
+
+        unity = module_root / "Runtime" / "Unity"
+        unity.mkdir()
+        (unity.parent / "Unity.meta").write_text(
+            "resource-unity-folder-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Resource.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.Resource"}),
+            encoding="utf-8",
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Resource.asmdef.meta").write_text(
+            "resource-unity-asmdef-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityResourceModule.cs").write_text(
+            "public sealed class UnityResourceModule {}\n", encoding="utf-8"
+        )
+        (unity / "UnityResourceModule.cs.meta").write_text(
+            "resource-module-guid\n", encoding="utf-8"
+        )
+
+        (module_root / "package-requirements.json").write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "moduleId": "module.resource",
+                    "packages": [
+                        {"packageName": "com.cysharp.unitask"},
+                        {"packageName": "com.unity.addressables"},
+                    ],
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "resource-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "resource-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.resource",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Resource",
+            "description": "Fixture Resource package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Resource/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Resource/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime/Domain",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Resource/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Resource/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime/Unity",
+                },
+            ],
+            "rootFiles": [
+                {
+                    "source": "Assets/UnityArchitect/Modules/Resource/package-requirements.json",
+                    "target": "package-requirements.json",
+                    "importer": "TextScriptImporter",
+                }
+            ],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.resource",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+                "com.unityarchitect.threading": "0.1.0-beta.1",
+                "com.unity.addressables": "2.9.1",
+            },
+            "consumerDependencies": {"com.cysharp.unitask": "git-url"},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/resource-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/resource-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "resource.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
+    def create_uinavigation_config(self, root: Path) -> Path:
+        module_root = root / "Assets" / "UnityArchitect" / "Modules" / "UINavigation"
+        domain = module_root / "Runtime" / "Domain"
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
+            "uinavigation-domain-folder-guid\n", encoding="utf-8"
+        )
+        (domain / "UnityArchitect.Systems.UINavigation.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Systems.UINavigation"}),
+            encoding="utf-8",
+        )
+        (domain / "UnityArchitect.Systems.UINavigation.asmdef.meta").write_text(
+            "uinavigation-domain-asmdef-guid\n", encoding="utf-8"
+        )
+        (domain / "IUIScreenNavigator.cs").write_text(
+            "public interface IUIScreenNavigator {}\n", encoding="utf-8"
+        )
+        (domain / "IUIScreenNavigator.cs.meta").write_text(
+            "uinavigation-interface-guid\n", encoding="utf-8"
+        )
+
+        unity = module_root / "Runtime" / "Unity"
+        unity.mkdir()
+        (unity.parent / "Unity.meta").write_text(
+            "uinavigation-unity-folder-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityArchitect.Platforms.Unity.UINavigation.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.UINavigation"}),
+            encoding="utf-8",
+        )
+        (unity / "UnityArchitect.Platforms.Unity.UINavigation.asmdef.meta").write_text(
+            "uinavigation-unity-asmdef-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityUINavigationInstaller.cs").write_text(
+            "public sealed class UnityUINavigationInstaller {}\n", encoding="utf-8"
+        )
+        (unity / "UnityUINavigationInstaller.cs.meta").write_text(
+            "uinavigation-installer-guid\n", encoding="utf-8"
+        )
+
+        editor = module_root / "Editor"
+        editor.mkdir()
+        (module_root / "Editor.meta").write_text(
+            "uinavigation-editor-folder-guid\n", encoding="utf-8"
+        )
+        (editor / "UnityArchitect.Platforms.Unity.UINavigation.Editor.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.UINavigation.Editor"}),
+            encoding="utf-8",
+        )
+        (editor / "UnityArchitect.Platforms.Unity.UINavigation.Editor.asmdef.meta").write_text(
+            "uinavigation-editor-asmdef-guid\n", encoding="utf-8"
+        )
+        (editor / "UINavigationCatalogEditor.cs").write_text(
+            "public sealed class UINavigationCatalogEditor {}\n", encoding="utf-8"
+        )
+        (editor / "UINavigationCatalogEditor.cs.meta").write_text(
+            "uinavigation-catalog-editor-guid\n", encoding="utf-8"
+        )
+
+        (module_root / "package-requirements.json").write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "moduleId": "module.ui-navigation",
+                    "packages": [
+                        {"packageName": "com.cysharp.unitask"},
+                        {"packageName": "com.unity.addressables"},
+                        {"packageName": "com.unity.ugui"},
+                    ],
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "uinavigation-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "uinavigation-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.ui-navigation",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect UI Navigation",
+            "description": "Fixture UI Navigation package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/UINavigation/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/UINavigation/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime/Domain",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime/Unity",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/UINavigation/Editor",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/UINavigation/Editor.meta",
+                    "targetDirectory": "Editor",
+                },
+            ],
+            "rootFiles": [
+                {
+                    "source": "Assets/UnityArchitect/Modules/UINavigation/package-requirements.json",
+                    "target": "package-requirements.json",
+                    "importer": "TextScriptImporter",
+                }
+            ],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.ui-navigation",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+                "com.unityarchitect.scene": "0.1.0-beta.3",
+                "com.unityarchitect.resource": "0.1.0-beta.1",
+                "com.unity.addressables": "2.9.1",
+                "com.unity.ugui": "2.0.0",
+            },
+            "consumerDependencies": {"com.cysharp.unitask": "git-url"},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/uinavigation-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/uinavigation-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "uinavigation.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
     def test_export_and_verify_are_deterministic(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -1105,6 +1354,93 @@ class PackagingToolTests(unittest.TestCase):
                 (output / "Runtime" / "Unity" / "UnityMainThreadModule.cs").exists()
             )
             self.assertTrue((output / "package-requirements.json").exists())
+
+    def test_resource_export_contains_domain_unity_and_requirements(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_resource_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.resource"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {
+                    "com.unityarchitect.core": "0.1.0-beta.7",
+                    "com.unityarchitect.threading": "0.1.0-beta.1",
+                    "com.unity.addressables": "2.9.1",
+                },
+            )
+            self.assertEqual(
+                inspector.find_assembly_names(output),
+                [
+                    "UnityArchitect.Systems.Resource",
+                    "UnityArchitect.Platforms.Unity.Resource",
+                ],
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Domain" / "IResourceService.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "UnityResourceModule.cs").exists()
+            )
+            self.assertTrue((output / "package-requirements.json").exists())
+
+    def test_uinavigation_export_contains_runtime_editor_and_requirements(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_uinavigation_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.ui-navigation"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+            requirements = json.loads(
+                (output / "package-requirements.json").read_text(encoding="utf-8")
+            )
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {
+                    "com.unityarchitect.core": "0.1.0-beta.7",
+                    "com.unityarchitect.scene": "0.1.0-beta.3",
+                    "com.unityarchitect.resource": "0.1.0-beta.1",
+                    "com.unity.addressables": "2.9.1",
+                    "com.unity.ugui": "2.0.0",
+                },
+            )
+            self.assertEqual(
+                sorted(inspector.find_assembly_names(output)),
+                [
+                    "UnityArchitect.Platforms.Unity.UINavigation",
+                    "UnityArchitect.Platforms.Unity.UINavigation.Editor",
+                    "UnityArchitect.Systems.UINavigation",
+                ],
+            )
+            self.assertEqual(
+                sorted(item["packageName"] for item in requirements["packages"]),
+                [
+                    "com.cysharp.unitask",
+                    "com.unity.addressables",
+                    "com.unity.ugui",
+                ],
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "UnityUINavigationInstaller.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "UINavigationCatalogEditor.cs").exists()
+            )
 
     def test_consumer_inspector_requires_a_runtime_assembly(self):
         with tempfile.TemporaryDirectory() as temporary:

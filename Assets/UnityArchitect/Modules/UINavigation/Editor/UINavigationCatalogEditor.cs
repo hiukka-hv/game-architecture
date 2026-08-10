@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditor.AddressableAssets;
 using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
@@ -20,7 +21,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             serializedObject.Update();
 
             EditorGUILayout.HelpBox(
-                "Catalog entries map stable UI IDs to Addressable prefabs. " +
+                "Catalog entries map stable UI routes to Addressable prefabs. " +
                 "Use one catalog per feature or scene to avoid a project-wide " +
                 "authoring bottleneck.",
                 MessageType.Info);
@@ -33,6 +34,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             using (new EditorGUI.DisabledScope(
                        EditorApplication.isPlayingOrWillChangePlaymode))
             {
+                DrawPopupDropField();
+
                 if (GUILayout.Button(
                         "Create Popup...",
                         GUILayout.Height(32f)))
@@ -42,10 +45,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 }
 
                 if (GUILayout.Button(
-                        "Add Selected Addressable Popups",
+                        "Add Selected Popups",
                         GUILayout.Height(30f)))
                 {
-                    AddSelectedAddressablePopups();
+                    AddSelectedPopups();
                 }
             }
 
@@ -62,8 +65,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             if (_entries.arraySize == 0)
             {
                 EditorGUILayout.HelpBox(
-                    "No popup entries. Mark popup prefabs Addressable, then " +
-                    "create one here or add the selected Addressable prefabs.",
+                    "No popup entries. Drop a popup prefab below or create " +
+                    "one with the guided workflow.",
                     MessageType.None);
                 return;
             }
@@ -75,8 +78,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             {
                 SerializedProperty entry =
                     _entries.GetArrayElementAtIndex(index);
-                SerializedProperty id =
-                    entry.FindPropertyRelative("id");
+                SerializedProperty route =
+                    entry.FindPropertyRelative("route");
                 SerializedProperty displayName =
                     entry.FindPropertyRelative("displayName");
                 SerializedProperty resourceKey =
@@ -125,9 +128,41 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                                 resourceKey.stringValue),
                             typeof(GameObject),
                             false);
-                        EditorGUILayout.TextField(
-                            "Stable ID",
-                            id.stringValue);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(route.stringValue))
+                    {
+                        using (new EditorGUILayout.HorizontalScope())
+                        {
+                            using (new EditorGUI.DisabledScope(true))
+                            {
+                                EditorGUILayout.Popup(
+                                    "Route ID",
+                                    0,
+                                    new[] { route.stringValue });
+                            }
+
+                            using (new EditorGUI.DisabledScope(!canMutate))
+                            {
+                                if (GUILayout.Button(
+                                        "Rename...",
+                                        GUILayout.Width(84f)))
+                                {
+                                    serializedObject
+                                        .ApplyModifiedProperties();
+
+                                    if (TryGetPopupOwner(
+                                            resourceKey.stringValue,
+                                            route.stringValue,
+                                            out UINavigationCatalogEditorUtility
+                                                .PopupOption owner))
+                                    {
+                                        UINavigationRouteRenameWindow.Open(
+                                            owner);
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     using (new EditorGUI.DisabledScope(!canMutate))
@@ -143,18 +178,113 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
         }
 
-        private void AddSelectedAddressablePopups()
+        private void DrawPopupDropField()
         {
-            Undo.RecordObject(
-                target,
-                "Add Selected Addressable UI Popups");
-            serializedObject.Update();
+            EditorGUILayout.LabelField(
+                "Add Existing Popup",
+                EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox(
+                "Drag a prefab containing exactly one component derived " +
+                "from UnityUINavigationPopup. A non-Addressable prefab is " +
+                "added to the default Addressables group automatically.",
+                MessageType.None);
+            UnityUINavigationPopup droppedPopup =
+                EditorGUILayout.ObjectField(
+                    new GUIContent(
+                        "Popup",
+                        "Click to choose or drag a saved popup prefab."),
+                    null,
+                    typeof(UnityUINavigationPopup),
+                    false,
+                    GUILayout.Height(48f)) as UnityUINavigationPopup;
 
+            if (droppedPopup == null)
+            {
+                return;
+            }
+
+            GameObject droppedPrefab = droppedPopup.gameObject;
+
+            serializedObject.ApplyModifiedProperties();
+
+            try
+            {
+                UINavigationCatalog catalog =
+                    (UINavigationCatalog)target;
+                UINavigationPopupRegistrationResult result =
+                    UINavigationPopupRegistrationService.Execute(
+                        new UINavigationPopupRegistrationRequest(
+                            catalog,
+                            droppedPrefab,
+                            AddressableAssetSettingsDefaultObject.Settings
+                                ?.DefaultGroup,
+                            UINavigationPopupRegistrationService
+                                .BuildDefaultAddress(droppedPrefab),
+                            UINavigationCatalogEditorUtility
+                                .BuildDefaultPopupRoute(droppedPrefab.name),
+                            UINavigationLoadPolicy.KeepAlive,
+                            UINavigationPreloadMode.None));
+
+                Selection.activeObject = result.Prefab;
+                EditorGUIUtility.PingObject(result.Prefab);
+                Debug.Log(
+                    result.Added
+                        ? $"Registered popup '{result.Prefab.name}' with " +
+                          $"route '{result.Route}'."
+                        : $"Popup '{result.Prefab.name}' is already " +
+                          $"registered with route '{result.Route}'.");
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+                EditorUtility.DisplayDialog(
+                    "Add UI Popup",
+                    exception.Message,
+                    "OK");
+            }
+            finally
+            {
+                serializedObject.Update();
+                Repaint();
+            }
+        }
+
+        private bool TryGetPopupOwner(
+            string resourceKey,
+            string route,
+            out UINavigationCatalogEditorUtility.PopupOption owner)
+        {
+            UINavigationCatalogEditorUtility.PopupOption[] options =
+                UINavigationCatalogEditorUtility.GetPopupOptions(null);
+
+            for (int index = 0; index < options.Length; index++)
+            {
+                if (options[index].Catalog == target &&
+                    string.Equals(
+                        options[index].ResourceKey,
+                        resourceKey,
+                        StringComparison.Ordinal) &&
+                    string.Equals(
+                        options[index].Route,
+                        route,
+                        StringComparison.Ordinal))
+                {
+                    owner = options[index];
+                    return true;
+                }
+            }
+
+            owner = default;
+            return false;
+        }
+
+        private void AddSelectedPopups()
+        {
             List<string> warnings = new List<string>();
             int added =
                 UINavigationCatalogEditorUtility
-                    .AddSelectedAddressablePopups(
-                    serializedObject,
+                    .AddSelectedPopups(
+                    (UINavigationCatalog)target,
                     warnings);
 
             string message = $"Added {added} popup entr" +

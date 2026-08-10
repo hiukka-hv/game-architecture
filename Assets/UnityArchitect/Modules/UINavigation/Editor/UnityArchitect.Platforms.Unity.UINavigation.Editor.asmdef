@@ -4,6 +4,7 @@
   "references": [
     "UnityArchitect.Systems.UINavigation",
     "UnityArchitect.Platforms.Unity.UINavigation",
+    "UnityArchitect.Platforms.Unity.Scene",
     "Unity.Addressables.Editor"
   ],
   "includePlatforms": [

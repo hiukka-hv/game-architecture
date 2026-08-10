@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityArchitect.Systems.UINavigation;
 
@@ -23,7 +25,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             Type requiredTargetType)
         {
             Type cacheKey = requiredTargetType
-                ?? typeof(UnityUINavigationScreen);
+                ?? typeof(UnityUINavigationPopup);
 
             if (PopupOptionCache.TryGetValue(
                     cacheKey,
@@ -32,7 +34,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 return cached;
             }
 
-            if (!typeof(UnityUINavigationScreen).IsAssignableFrom(cacheKey))
+            if (!typeof(UnityUINavigationPopup).IsAssignableFrom(cacheKey))
             {
                 cached = Array.Empty<PopupOption>();
                 PopupOptionCache.Add(cacheKey, cached);
@@ -71,9 +73,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                         !TryLoadTarget(
                             entry.ResourceKey,
                             out GameObject prefab,
-                            out UnityUINavigationScreen target,
-                            out string _) ||
-                        target.Layer != UINavigationLayer.Popup)
+                            out UnityUINavigationPopup target,
+                            out string _))
                     {
                         continue;
                     }
@@ -85,9 +86,13 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
                     options.Add(
                         new PopupOption(
-                            entry.Id,
-                            $"{catalog.name}/{entry.DisplayName}",
-                            prefab));
+                            entry.Route,
+                            entry.Route,
+                            prefab,
+                            target,
+                            catalog,
+                            entryIndex,
+                            entry.ResourceKey));
                 }
             }
 
@@ -101,13 +106,80 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             return cached;
         }
 
-        public static int AddSelectedAddressablePopups(
-            SerializedObject serializedCatalog,
+        public static PopupOption[] GetPopupOwners(
+            UnityUINavigationPopup target)
+        {
+            if (target == null)
+            {
+                return Array.Empty<PopupOption>();
+            }
+
+            GameObject prefab = GetPrefabAssetRoot(target);
+
+            if (prefab == null)
+            {
+                return Array.Empty<PopupOption>();
+            }
+
+            UnityUINavigationPopup assetTarget =
+                prefab.GetComponentInChildren<UnityUINavigationPopup>(true);
+
+            if (assetTarget == null)
+            {
+                return Array.Empty<PopupOption>();
+            }
+
+            PopupOption[] options = GetPopupOptions(assetTarget.GetType());
+            List<PopupOption> owners = new List<PopupOption>();
+
+            for (int index = 0; index < options.Length; index++)
+            {
+                if (options[index].Target == assetTarget ||
+                    options[index].Prefab == prefab)
+                {
+                    owners.Add(options[index]);
+                }
+            }
+
+            return owners.ToArray();
+        }
+
+        public static GameObject GetPrefabAssetRoot(
+            UnityUINavigationPopup target)
+        {
+            if (target == null)
+            {
+                return null;
+            }
+
+            if (EditorUtility.IsPersistent(target))
+            {
+                return target.transform.root.gameObject;
+            }
+
+            PrefabStage stage =
+                PrefabStageUtility.GetPrefabStage(target.gameObject);
+
+            if (stage != null && !string.IsNullOrEmpty(stage.assetPath))
+            {
+                return AssetDatabase.LoadAssetAtPath<GameObject>(
+                    stage.assetPath);
+            }
+
+            UnityUINavigationPopup assetTarget =
+                PrefabUtility.GetCorrespondingObjectFromSource(target);
+            return assetTarget != null
+                ? assetTarget.transform.root.gameObject
+                : null;
+        }
+
+        public static int AddSelectedPopups(
+            UINavigationCatalog catalog,
             List<string> warnings)
         {
-            if (serializedCatalog == null)
+            if (catalog == null)
             {
-                throw new ArgumentNullException(nameof(serializedCatalog));
+                throw new ArgumentNullException(nameof(catalog));
             }
 
             if (warnings == null)
@@ -115,52 +187,40 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 throw new ArgumentNullException(nameof(warnings));
             }
 
-            SerializedProperty entries =
-                serializedCatalog.FindProperty("entries");
-            HashSet<string> existingResourceKeys =
-                new HashSet<string>(StringComparer.Ordinal);
-
-            for (int index = 0; index < entries.arraySize; index++)
-            {
-                string resourceKey = entries
-                    .GetArrayElementAtIndex(index)
-                    .FindPropertyRelative("resourceKey")
-                    .stringValue;
-
-                if (!string.IsNullOrWhiteSpace(resourceKey))
-                {
-                    existingResourceKeys.Add(resourceKey);
-                }
-            }
-
-            List<AddressablePopup> popups =
-                FindSelectedAddressablePopups(warnings);
+            List<GameObject> popups =
+                FindSelectedPopupPrefabs(warnings);
             int added = 0;
 
             for (int index = 0; index < popups.Count; index++)
             {
-                AddressablePopup popup = popups[index];
+                GameObject popup = popups[index];
 
-                if (!existingResourceKeys.Add(popup.ResourceKey))
+                try
                 {
-                    continue;
+                    UINavigationPopupRegistrationResult result =
+                        UINavigationPopupRegistrationService.Execute(
+                            new UINavigationPopupRegistrationRequest(
+                                catalog,
+                                popup,
+                                AddressableAssetSettingsDefaultObject.Settings
+                                    ?.DefaultGroup,
+                                UINavigationPopupRegistrationService
+                                    .BuildDefaultAddress(popup),
+                                BuildDefaultPopupRoute(popup.name),
+                                UINavigationLoadPolicy.KeepAlive,
+                                UINavigationPreloadMode.None));
+
+                    if (result.Added)
+                    {
+                        added++;
+                    }
                 }
-
-                AppendPopupEntry(
-                    serializedCatalog,
-                    popup.ResourceKey,
-                    ObjectNames.NicifyVariableName(popup.Prefab.name),
-                    UINavigationLoadPolicy.KeepAlive,
-                    UINavigationPreloadMode.None);
-                added++;
-            }
-
-            if (added > 0)
-            {
-                serializedCatalog.ApplyModifiedProperties();
-                EditorUtility.SetDirty(serializedCatalog.targetObject);
-                AssetDatabase.SaveAssets();
-                InvalidateCache();
+                catch (InvalidOperationException exception)
+                {
+                    warnings.Add(
+                        $"Skipped '{popup.name}': " +
+                        exception.Message);
+                }
             }
 
             return added;
@@ -168,6 +228,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         public static string AppendPopupEntry(
             SerializedObject serializedCatalog,
+            string route,
             string resourceKey,
             string displayName,
             UINavigationLoadPolicy loadPolicy,
@@ -185,6 +246,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     nameof(resourceKey));
             }
 
+            ValidatePopupRouteAvailable(serializedCatalog, route);
             SerializedProperty entries =
                 serializedCatalog.FindProperty("entries");
 
@@ -206,12 +268,11 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 }
             }
 
-            string id = Guid.NewGuid().ToString("N");
             int newIndex = entries.arraySize;
             entries.InsertArrayElementAtIndex(newIndex);
             SerializedProperty entry =
                 entries.GetArrayElementAtIndex(newIndex);
-            entry.FindPropertyRelative("id").stringValue = id;
+            entry.FindPropertyRelative("route").stringValue = route;
             entry.FindPropertyRelative("displayName").stringValue =
                 displayName ?? string.Empty;
             entry.FindPropertyRelative("resourceKey").stringValue =
@@ -220,7 +281,129 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 (int)loadPolicy;
             entry.FindPropertyRelative("preloadMode").enumValueIndex =
                 (int)preloadMode;
-            return id;
+            return route;
+        }
+
+        public static string BuildDefaultPopupRoute(string prefabName)
+        {
+            string name = (prefabName ?? string.Empty).Trim();
+            StringBuilder result = new StringBuilder(name.Length);
+            bool pendingSeparator = false;
+
+            for (int index = 0; index < name.Length; index++)
+            {
+                char character = name[index];
+
+                if (!char.IsLetterOrDigit(character))
+                {
+                    pendingSeparator = result.Length > 0;
+                    continue;
+                }
+
+                bool startsWord = char.IsUpper(character) &&
+                                  index > 0 &&
+                                  char.IsLower(name[index - 1]);
+
+                if ((pendingSeparator || startsWord) &&
+                    result.Length > 0 &&
+                    result[result.Length - 1] != '-')
+                {
+                    result.Append('-');
+                }
+
+                result.Append(char.ToLowerInvariant(character));
+                pendingSeparator = false;
+            }
+
+            return result.Length > 0 ? result.ToString() : "popup";
+        }
+
+        public static void ValidatePopupRouteAvailable(
+            SerializedObject serializedCatalog,
+            string route)
+        {
+            if (serializedCatalog == null)
+            {
+                throw new ArgumentNullException(nameof(serializedCatalog));
+            }
+
+            if (string.IsNullOrWhiteSpace(route) ||
+                !string.Equals(route, route.Trim(), StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "Popup route is required and cannot start or end with " +
+                    "whitespace.");
+            }
+
+            for (int index = 0; index < route.Length; index++)
+            {
+                if (char.IsWhiteSpace(route[index]))
+                {
+                    throw new InvalidOperationException(
+                        "Popup route cannot contain whitespace. Use a " +
+                        "readable route such as 'reward-confirmation'.");
+                }
+            }
+
+            SerializedProperty entries =
+                serializedCatalog.FindProperty("entries");
+
+            for (int index = 0; index < entries.arraySize; index++)
+            {
+                string existingRoute = entries
+                    .GetArrayElementAtIndex(index)
+                    .FindPropertyRelative("route")
+                    .stringValue;
+
+                if (string.Equals(
+                        existingRoute,
+                        route,
+                        StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException(
+                        $"Popup route '{route}' already belongs to catalog " +
+                        $"'{serializedCatalog.targetObject.name}'.");
+                }
+            }
+
+            string[] catalogGuids =
+                AssetDatabase.FindAssets("t:UINavigationCatalog");
+
+            for (int catalogIndex = 0;
+                 catalogIndex < catalogGuids.Length;
+                 catalogIndex++)
+            {
+                UINavigationCatalog catalog =
+                    AssetDatabase.LoadAssetAtPath<UINavigationCatalog>(
+                        AssetDatabase.GUIDToAssetPath(
+                            catalogGuids[catalogIndex]));
+
+                if (catalog == null ||
+                    catalog == serializedCatalog.targetObject)
+                {
+                    continue;
+                }
+
+                for (int entryIndex = 0;
+                     entryIndex < catalog.Entries.Count;
+                     entryIndex++)
+                {
+                    UINavigationCatalogEntry entry =
+                        catalog.Entries[entryIndex];
+
+                    if (entry != null &&
+                        string.Equals(
+                            entry.Route,
+                            route,
+                            StringComparison.Ordinal))
+                    {
+                        throw new InvalidOperationException(
+                            $"Popup route '{route}' already belongs to " +
+                            "catalog " +
+                            $"'{catalog.name}'.");
+                    }
+                }
+            }
         }
 
         public static void RemovePopupEntry(
@@ -304,7 +487,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 if (!TryLoadTarget(
                         entry.ResourceKey,
                         out GameObject _,
-                        out UnityUINavigationScreen target,
+                        out UnityUINavigationPopup target,
                         out string error))
                 {
                     errors.Add(
@@ -316,7 +499,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 {
                     errors.Add(
                         $"'{entry.DisplayName}' is cataloged as " +
-                        $"{entry.Layer}, but its UnityUINavigationScreen " +
+                        $"{entry.Layer}, but its UnityUINavigationPopup " +
                         $"uses {target.Layer}.");
                 }
             }
@@ -341,21 +524,11 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 AssetDatabase.GUIDToAssetPath(resourceKey));
         }
 
-        private static List<AddressablePopup>
-            FindSelectedAddressablePopups(
+        private static List<GameObject>
+            FindSelectedPopupPrefabs(
             List<string> warnings)
         {
-            List<AddressablePopup> result =
-                new List<AddressablePopup>();
-            AddressableAssetSettings settings =
-                AddressableAssetSettingsDefaultObject.Settings;
-
-            if (settings == null)
-            {
-                warnings.Add(
-                    "AddressableAssetSettings is not configured.");
-                return result;
-            }
+            List<GameObject> result = new List<GameObject>();
 
             UnityEngine.Object[] selected = Selection.objects;
             HashSet<string> visited =
@@ -382,45 +555,27 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     continue;
                 }
 
-                AddressableAssetEntry addressableEntry =
-                    settings.FindAssetEntry(guid);
-
-                if (addressableEntry == null)
-                {
-                    warnings.Add(
-                        $"Skipped '{path}': prefab is not Addressable.");
-                    continue;
-                }
-
-                UnityUINavigationScreen[] targets =
+                UnityUINavigationPopup[] targets =
                     prefab.GetComponentsInChildren<
-                        UnityUINavigationScreen>(true);
+                        UnityUINavigationPopup>(true);
 
                 if (targets.Length != 1)
                 {
                     warnings.Add(
-                        $"Skipped '{addressableEntry.address}': prefab " +
+                        $"Skipped '{path}': prefab " +
                         $"contains {targets.Length} " +
-                        "UnityUINavigationScreen components; exactly one " +
+                        "UnityUINavigationPopup components; exactly one " +
                         "is required.");
                     continue;
                 }
 
-                if (targets[0].Layer != UINavigationLayer.Popup)
-                {
-                    warnings.Add(
-                        $"Skipped '{addressableEntry.address}': target is " +
-                        $"configured as {targets[0].Layer}, not Popup.");
-                    continue;
-                }
-
-                result.Add(new AddressablePopup(guid, prefab));
+                result.Add(prefab);
             }
 
             result.Sort(
                 (left, right) => string.Compare(
-                    left.Prefab.name,
-                    right.Prefab.name,
+                    left.name,
+                    right.name,
                     StringComparison.OrdinalIgnoreCase));
             return result;
         }
@@ -428,7 +583,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
         private static bool TryLoadTarget(
             string resourceKey,
             out GameObject prefab,
-            out UnityUINavigationScreen target,
+            out UnityUINavigationPopup target,
             out string error)
         {
             string path = AssetDatabase.GUIDToAssetPath(resourceKey);
@@ -441,14 +596,14 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 return false;
             }
 
-            UnityUINavigationScreen[] targets =
-                prefab.GetComponentsInChildren<UnityUINavigationScreen>(true);
+            UnityUINavigationPopup[] targets =
+                prefab.GetComponentsInChildren<UnityUINavigationPopup>(true);
 
             if (targets.Length != 1)
             {
                 error =
                     $"prefab must contain exactly one " +
-                    $"UnityUINavigationScreen, but found {targets.Length}.";
+                    $"UnityUINavigationPopup, but found {targets.Length}.";
                 return false;
             }
 
@@ -492,12 +647,12 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                         catalog.Entries[entryIndex];
 
                     if (entry == null ||
-                        string.IsNullOrWhiteSpace(entry.Id))
+                        string.IsNullOrWhiteSpace(entry.Route))
                     {
                         continue;
                     }
 
-                    string key = $"{(int)entry.Layer}:{entry.Id}";
+                    string key = $"{(int)entry.Layer}:{entry.Route}";
 
                     if (owners.TryGetValue(
                             key,
@@ -505,7 +660,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                         (owner == current || catalog == current))
                     {
                         errors.Add(
-                            $"ID '{entry.Id}' ({entry.Layer}) is shared by " +
+                            $"Route '{entry.Route}' ({entry.Layer}) is " +
+                            "shared by " +
                             $"catalogs '{owner.name}' and '{catalog.name}'.");
                     }
                     else
@@ -539,33 +695,32 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         internal readonly struct PopupOption
         {
-            public string Id { get; }
+            public string Route { get; }
             public string Label { get; }
             public GameObject Prefab { get; }
+            public UnityUINavigationPopup Target { get; }
+            public UINavigationCatalog Catalog { get; }
+            public int EntryIndex { get; }
+            public string ResourceKey { get; }
 
             public PopupOption(
-                string id,
+                string route,
                 string label,
-                GameObject prefab)
+                GameObject prefab,
+                UnityUINavigationPopup target,
+                UINavigationCatalog catalog,
+                int entryIndex,
+                string resourceKey)
             {
-                Id = id;
+                Route = route;
                 Label = label;
                 Prefab = prefab;
-            }
-        }
-
-        private readonly struct AddressablePopup
-        {
-            public string ResourceKey { get; }
-            public GameObject Prefab { get; }
-
-            public AddressablePopup(
-                string resourceKey,
-                GameObject prefab)
-            {
+                Target = target;
+                Catalog = catalog;
+                EntryIndex = entryIndex;
                 ResourceKey = resourceKey;
-                Prefab = prefab;
             }
         }
+
     }
 }

@@ -16,14 +16,14 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             }
         }
 
-        private static Dictionary<TargetKey, UnityUINavigationScreen>
+        private static Dictionary<TargetKey, UnityUINavigationTarget>
             BuildResidentIndex(
             UnityUINavigationScreen[] targets,
             string initialScreenRoute,
             int popupBaseSortingOrder)
         {
-            Dictionary<TargetKey, UnityUINavigationScreen> result =
-                new Dictionary<TargetKey, UnityUINavigationScreen>(
+            Dictionary<TargetKey, UnityUINavigationTarget> result =
+                new Dictionary<TargetKey, UnityUINavigationTarget>(
                     targets.Length);
             bool initialScreenFound = false;
 
@@ -92,13 +92,13 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 {
                     UINavigationCatalogEntry entry =
                         catalog.Entries[entryIndex];
-                    TargetKey key = new TargetKey(entry.Layer, entry.Id);
+                    TargetKey key = new TargetKey(entry.Layer, entry.Route);
 
                     if (!result.TryAdd(key, entry))
                     {
                         throw new InvalidOperationException(
                             $"UI Navigation catalogs contain duplicate " +
-                            $"{entry.Layer} ID '{entry.Id}'.");
+                            $"{entry.Layer} route '{entry.Route}'.");
                     }
 
                     if (!resourceKeys.Add(entry.ResourceKey))
@@ -115,7 +115,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
         }
 
         private static void ValidateNoRouteCollisions(
-            Dictionary<TargetKey, UnityUINavigationScreen> residentTargets,
+            Dictionary<TargetKey, UnityUINavigationTarget> residentTargets,
             Dictionary<TargetKey, UINavigationCatalogEntry> catalogEntries)
         {
             foreach (TargetKey key in catalogEntries.Keys)

@@ -5,7 +5,8 @@ namespace UnityArchitect.Platforms.Unity.MVP
     /// implementations are called on the Unity main thread and should make
     /// repeated visibility requests safe.
     /// </summary>
-    public interface IView
+    public interface IView :
+        IPresenterView
     {
         /// <summary>
         /// Gets whether the view currently owns visible output.

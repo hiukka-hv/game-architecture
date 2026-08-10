@@ -22,8 +22,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
     [Serializable]
     public sealed class UINavigationCatalogEntry
     {
+        [FormerlySerializedAs("id")]
         [SerializeField, HideInInspector]
-        private string id;
+        private string route;
 
         [SerializeField]
         private string displayName;
@@ -39,11 +40,11 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
         [SerializeField]
         private UINavigationPreloadMode preloadMode;
 
-        public string Id => id;
+        public string Route => route;
 
         public string DisplayName =>
             string.IsNullOrWhiteSpace(displayName)
-                ? id
+                ? route
                 : displayName;
 
         public string ResourceKey => resourceKey;
@@ -53,7 +54,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
         internal void Validate(string catalogName, int index)
         {
-            RequireValue(id, "ID", catalogName, index);
+            RequireValue(route, "route", catalogName, index);
             RequireValue(
                 resourceKey,
                 "resource key",
@@ -125,7 +126,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                     $"UI Navigation catalog '{name}' has no entry list.");
             }
 
-            HashSet<string> ids =
+            HashSet<string> routes =
                 new HashSet<string>(StringComparer.Ordinal);
             HashSet<string> resourceKeys =
                 new HashSet<string>(StringComparer.Ordinal);
@@ -139,11 +140,11 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
                 entry.Validate(name, index);
 
-                if (!ids.Add(entry.Id))
+                if (!routes.Add(entry.Route))
                 {
                     throw new InvalidOperationException(
                         $"UI Navigation catalog '{name}' contains duplicate " +
-                        $"ID '{entry.Id}'.");
+                        $"route '{entry.Route}'.");
                 }
 
                 if (!resourceKeys.Add(entry.ResourceKey))

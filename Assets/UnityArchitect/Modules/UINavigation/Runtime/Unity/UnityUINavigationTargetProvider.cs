@@ -16,7 +16,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
         IDisposable
     {
         private readonly object _stateGate = new object();
-        private readonly Dictionary<TargetKey, UnityUINavigationScreen>
+        private readonly Dictionary<TargetKey, UnityUINavigationTarget>
             _residentTargets;
         private readonly Dictionary<TargetKey, UINavigationCatalogEntry>
             _catalogEntries;
@@ -38,6 +38,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             new SemaphoreSlim(1, 1);
         private readonly CancellationTokenSource _shutdownSource =
             new CancellationTokenSource();
+        private readonly IServiceProvider _serviceProvider;
 
         private int _pendingOperationCount;
         private bool _disposed;
@@ -45,6 +46,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
         private bool _resourcesDisposed;
 
         public UnityUINavigationTargetProvider(
+            IServiceProvider serviceProvider,
             UnityUINavigationScreen[] residentTargets,
             UINavigationCatalog[] catalogs,
             string initialScreenRoute,
@@ -53,6 +55,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             IUnityResourceService instanceResources,
             IResourceService assetResources)
         {
+            _serviceProvider = serviceProvider
+                ?? throw new ArgumentNullException(nameof(serviceProvider));
+
             if (residentTargets == null)
             {
                 throw new ArgumentNullException(nameof(residentTargets));
@@ -124,7 +129,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
                 if (_residentTargets.TryGetValue(
                         key,
-                        out UnityUINavigationScreen target))
+                        out UnityUINavigationTarget target))
                 {
                     return new ResidentLease(target);
                 }
@@ -150,7 +155,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
                 if (_residentTargets.TryGetValue(
                         key,
-                        out UnityUINavigationScreen residentTarget))
+                        out UnityUINavigationTarget residentTarget))
                 {
                     return Task.FromResult<IUINavigationTargetLease>(
                         new ResidentLease(residentTarget));
@@ -191,7 +196,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                         continue;
                     }
 
-                    TargetKey key = new TargetKey(entry.Layer, entry.Id);
+                    TargetKey key = new TargetKey(entry.Layer, entry.Route);
 
                     if (entry.PreloadMode ==
                         UINavigationPreloadMode.WarmInstance)
@@ -263,6 +268,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             CancellationToken cancellationToken)
         {
             IUnityResourceInstanceHandle instanceHandle = null;
+            LoadedTarget loadedTarget = null;
             bool ownershipTransferred = false;
 
             try
@@ -274,9 +280,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                         false,
                         cancellationToken);
                 await UniTask.SwitchToMainThread(cancellationToken);
-                LoadedTarget loadedTarget = CreateLoadedTarget(
+                loadedTarget = CreateLoadedTarget(
                     instanceHandle,
                     entry);
+                instanceHandle = null;
 
                 lock (_stateGate)
                 {
@@ -294,7 +301,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             {
                 if (!ownershipTransferred)
                 {
-                    ReleaseOrDefer(instanceHandle);
+                    ReleaseOrDefer(
+                        (IDisposable)loadedTarget ?? instanceHandle);
                 }
             }
         }
@@ -322,17 +330,27 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
                     if (cachedTarget.Target != null)
                     {
-                        return new DynamicLease(
-                            this,
-                            key,
-                            cachedTarget,
-                            entry.LoadPolicy);
+                        try
+                        {
+                            cachedTarget.EnterScope();
+                            return new DynamicLease(
+                                this,
+                                key,
+                                cachedTarget,
+                                entry.LoadPolicy);
+                        }
+                        catch
+                        {
+                            ReleaseOrDefer(cachedTarget);
+                            throw;
+                        }
                     }
 
-                    ReleaseOrDefer(cachedTarget.Handle);
+                    ReleaseOrDefer(cachedTarget);
                 }
 
                 IUnityResourceInstanceHandle instanceHandle = null;
+                LoadedTarget loadedTarget = null;
                 bool ownershipTransferred = false;
 
                 try
@@ -345,9 +363,11 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                             operationSource.Token);
 
                     await UniTask.SwitchToMainThread(operationSource.Token);
-                    LoadedTarget loadedTarget = CreateLoadedTarget(
+                    loadedTarget = CreateLoadedTarget(
                         instanceHandle,
                         entry);
+                    instanceHandle = null;
+                    loadedTarget.EnterScope();
                     ownershipTransferred = true;
 
                     return new DynamicLease(
@@ -360,7 +380,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 {
                     if (!ownershipTransferred)
                     {
-                        ReleaseOrDefer(instanceHandle);
+                        ReleaseOrDefer(
+                            (IDisposable)loadedTarget ?? instanceHandle);
                     }
                 }
             }
@@ -381,8 +402,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             UINavigationCatalogEntry entry)
         {
             GameObject instance = handle.Instance;
-            UnityUINavigationScreen[] targets =
-                instance.GetComponentsInChildren<UnityUINavigationScreen>(
+            UnityUINavigationPopup[] targets =
+                instance.GetComponentsInChildren<UnityUINavigationPopup>(
                     true);
 
             if (targets.Length != 1)
@@ -390,17 +411,34 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 throw new InvalidOperationException(
                     $"Addressable UI Navigation resource " +
                     $"'{entry.ResourceKey}' must contain exactly one " +
-                    $"UnityUINavigationScreen, but found {targets.Length}.");
+                    $"UnityUINavigationPopup, but found {targets.Length}.");
             }
 
-            UnityUINavigationScreen target = targets[0];
-            target.BindRuntimeRoute(entry.Id, entry.Layer);
+            UnityUINavigationPopup target = targets[0];
+            target.BindRuntimeRoute(entry.Route, entry.Layer);
+            target.NormalizeRuntimeRectTransform();
             target.ValidateConfiguration();
             target.InitializeVisualState(
                 false,
                 _popupBaseSortingOrder);
 
-            return new LoadedTarget(handle, target);
+            UnityUINavigationScopeLifecycleBridge[] bridges =
+                instance.GetComponentsInChildren<
+                    UnityUINavigationScopeLifecycleBridge>(true);
+
+            if (bridges.Length > 1)
+            {
+                throw new InvalidOperationException(
+                    $"Addressable UI Navigation resource " +
+                    $"'{entry.ResourceKey}' contains {bridges.Length} " +
+                    "scope lifecycle bridges; at most one is allowed.");
+            }
+
+            UnityUINavigationScopeLifecycleBridge bridge =
+                bridges.Length == 1 ? bridges[0] : null;
+            bridge?.Initialize(_serviceProvider);
+
+            return new LoadedTarget(handle, target, bridge);
         }
 
         private LoadedTarget TakeCachedTarget(TargetKey key)
@@ -426,6 +464,16 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             LoadedTarget loadedTarget,
             UINavigationLoadPolicy loadPolicy)
         {
+            try
+            {
+                loadedTarget.ExitScope();
+            }
+            catch
+            {
+                ReleaseOrDefer(loadedTarget);
+                throw;
+            }
+
             bool cached = false;
 
             if (loadPolicy == UINavigationLoadPolicy.KeepAlive)
@@ -443,7 +491,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
             if (!cached)
             {
-                ReleaseOrDefer(loadedTarget.Handle);
+                ReleaseOrDefer(loadedTarget);
             }
         }
 
