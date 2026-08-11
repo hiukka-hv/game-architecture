@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.events",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Events",
+  "description": "Thread-safe synchronous in-process events with deterministic priority, stable dispatch snapshots, and ownership-safe subscriptions for Unity Architect projects.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Events/Runtime/Domain",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Events/Runtime/Domain.meta",
+      "targetDirectory": "Runtime"
+    }
+  ],
+  "rootFiles": [],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.events",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.7"
+  },
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/events-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/events-package-CHANGELOG.md"
+  }
+}

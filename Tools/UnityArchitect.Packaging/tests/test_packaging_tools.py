@@ -1016,6 +1016,76 @@ class PackagingToolTests(unittest.TestCase):
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
+    def create_events_config(self, root: Path) -> Path:
+        module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Events"
+        domain = module_root / "Runtime" / "Domain"
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
+            "events-domain-folder-guid\n", encoding="utf-8"
+        )
+        (domain / "UnityArchitect.Systems.Events.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Systems.Events"}),
+            encoding="utf-8",
+        )
+        (domain / "UnityArchitect.Systems.Events.asmdef.meta").write_text(
+            "events-asmdef-guid\n", encoding="utf-8"
+        )
+        (domain / "IEventBus.cs").write_text(
+            "public interface IEventBus {}\n", encoding="utf-8"
+        )
+        (domain / "IEventBus.cs.meta").write_text(
+            "events-interface-guid\n", encoding="utf-8"
+        )
+        (domain / "EventModule.cs").write_text(
+            "public sealed class EventModule {}\n", encoding="utf-8"
+        )
+        (domain / "EventModule.cs.meta").write_text(
+            "events-module-guid\n", encoding="utf-8"
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "events-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "events-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.events",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Events",
+            "description": "Fixture Events package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Events/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Events/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime",
+                }
+            ],
+            "rootFiles": [],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.events",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+            },
+            "consumerDependencies": {},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/events-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/events-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "events.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
     def create_resource_config(self, root: Path) -> Path:
         module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Resource"
         domain = module_root / "Runtime" / "Domain"
@@ -1714,6 +1784,34 @@ class PackagingToolTests(unittest.TestCase):
             self.assertTrue(
                 (output / "Runtime" / "Unity" / "UnityTimeModule.cs").exists()
             )
+            self.assertFalse((output / "Editor").exists())
+            self.assertFalse((output / "package-requirements.json").exists())
+
+    def test_events_export_contains_runtime_and_no_external_requirements(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_events_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.events"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(manifest["version"], "0.1.0-beta.1")
+            self.assertEqual(
+                manifest["dependencies"],
+                {"com.unityarchitect.core": "0.1.0-beta.7"},
+            )
+            self.assertEqual(
+                inspector.find_assembly_names(output),
+                ["UnityArchitect.Systems.Events"],
+            )
+            self.assertTrue((output / "Runtime" / "IEventBus.cs").exists())
+            self.assertTrue((output / "Runtime" / "EventModule.cs").exists())
             self.assertFalse((output / "Editor").exists())
             self.assertFalse((output / "package-requirements.json").exists())
 

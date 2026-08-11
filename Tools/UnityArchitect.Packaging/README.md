@@ -57,6 +57,10 @@ Run commands from the repository root with PowerShell:
 .\Tools\UnityArchitect.Packaging\package.ps1 verify time
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer time `
   -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export events
+.\Tools\UnityArchitect.Packaging\package.ps1 verify events
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer events `
+  -Project "C:\Projects\Puzzle Foundation"
 ```
 
 `export` transactionally replaces only the configured package output, supports
@@ -151,6 +155,12 @@ together. It depends directly on Core and Lifecycle, has no external package
 requirement, and needs no configuration asset or Editor tool. Pause ownership
 is handle-based and nested; optional Runtime Debug controls remain project-owned
 because they depend on the consuming game's debug shell.
+
+`events` exports its engine-independent synchronous event bus as one
+runtime-only assembly. It depends only on Core, has no external package
+requirement, and needs no configuration asset or Editor tool. Subscriptions are
+scope-owned; optional runtime counters remain project-owned so normal dispatch
+does not retain or record generic payloads.
 
 Core exports its Package Management Editor workflow beside the agent-instruction
 installer. Unity Registry dependencies declared in a package manifest resolve

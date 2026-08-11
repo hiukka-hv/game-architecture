@@ -5,6 +5,14 @@ decoupling systems that already share an application or scene-service scope.
 It is not a durable queue, cross-thread dispatcher, network transport, or
 replacement for direct calls when a required response is needed.
 
+## Adoption
+
+Add `EventModule` to application or scoped composition, then resolve
+`IEventBus` in publishers and subscribers. Event messages are ordinary C#
+types; no catalog, asset, scene component, or registration step is required.
+Prefer immutable message values and use direct interfaces when a caller needs a
+required response instead of a notification.
+
 ## Subscription ownership
 
 `Subscribe` returns an `IEventSubscription`. The subscriber owns that handle
@@ -45,3 +53,12 @@ unsubscribe use copy-on-write arrays to keep dispatch stable and thread-safe,
 so they allocate by design and belong at lifecycle boundaries rather than in a
 per-frame loop. Publishing allocates exception collection data only when a
 handler fails.
+
+## Tooling
+
+This zero-configuration infrastructure intentionally has no Editor tool. Active
+subscriptions exist only at runtime, and recording every message or payload for
+a generic inspector would add retention, allocation, and data-exposure risks to
+normal dispatch. The existing application health surface may report service
+availability; a consuming game can add narrowly scoped Runtime Debug counters
+for recurring QA workflows without changing the reusable bus.
