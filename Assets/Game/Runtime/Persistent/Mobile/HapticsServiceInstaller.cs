@@ -29,7 +29,7 @@ namespace Game.Persistent
         protected override void ConfigureServices(
             ServiceCollection services)
         {
-            new UnityHapticsModule(config).ConfigureServices(services);
+            services.AddUnityHaptics(config);
 
             services.AddSingleton<HapticsSettingsSynchronizer>();
             services.AddSingletonToCollection<ISceneServiceLifetime>(

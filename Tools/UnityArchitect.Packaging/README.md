@@ -77,6 +77,10 @@ Run commands from the repository root with PowerShell:
 .\Tools\UnityArchitect.Packaging\package.ps1 verify input
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer input `
   -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export haptics
+.\Tools\UnityArchitect.Packaging\package.ps1 verify haptics
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer haptics `
+  -Project "C:\Projects\Puzzle Foundation"
 ```
 
 `export` transactionally replaces only the configured package output, supports
@@ -205,6 +209,14 @@ It depends directly on Core and Input System `1.19.0`; its root requirements
 manifest lets Package Setup report the Registry dependency after import. Input
 Actions authoring stays in Unity's existing editor, while action assets,
 bindings, rebinding persistence, and character movement remain project-owned.
+
+`haptics` exports semantic feedback contracts, enable/rate-limit policy, and a
+main-thread-safe Unity vibration provider together. It depends directly on Core
+and Threading, while pinned UniTask remains a consumer requirement. Application
+composition uses the two declared modules; scene scopes use the focused
+`AddUnityHaptics` extension so Domain services are registered exactly once. The
+default Inspector is sufficient for the two-field config, and physical output
+remains an Android/iOS device-validation responsibility.
 
 Core exports its Package Management Editor workflow beside the agent-instruction
 installer. Unity Registry dependencies declared in a package manifest resolve

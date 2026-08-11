@@ -11,7 +11,7 @@ namespace UnityArchitect.Platforms.Unity.Haptics
         [SerializeField]
         private bool enabledByDefault = true;
 
-        [Min(0f)]
+        [Range(0f, HapticsOptions.MaximumIntervalSeconds)]
         [SerializeField]
         [Tooltip(
             "Minimum time between accepted vibration requests. " +

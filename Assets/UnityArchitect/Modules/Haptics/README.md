@@ -6,20 +6,34 @@ adapter owns device calls, main-thread enforcement, and rate limiting.
 
 ## Composition
 
-1. Create `Unity Architect/Haptics/Config`.
-2. Add `HapticsServiceInstaller` to Persistent when scene composition is ready.
-3. Resolve `IHapticsService` and call `TryPlay` with a semantic pattern.
+Create `Unity Architect/Haptics/Config`. For application composition, add
+`HapticsModule` and `UnityHapticsModule(config)` after
+`UnityMainThreadModule`. Their declared dependencies provide deterministic
+ordering without relying on hierarchy or Inspector component order.
 
-The project installer synchronizes `GameSettings.VibrationEnabled` during
-scene-service initialization and whenever settings change. The config's
-`Enabled By Default` value remains useful when the shared module is composed by
-a project without `GameSettings`.
+For a scene service scope whose parent already provides
+`IMainThreadDispatcher`, call `services.AddUnityHaptics(config)`. This focused
+extension registers both the provider and engine-independent service because a
+scene service collection does not own an application `ModuleCollection`.
+
+Resolve `IHapticsService` and call `TryPlay` with a semantic pattern. The Core
+game's `HapticsServiceInstaller` uses the scene-service path and synchronizes
+`GameSettings.VibrationEnabled`; consuming projects may implement an equivalent
+settings policy without coupling the reusable package to Game settings.
 
 No scene is modified automatically. The default provider uses
-`Handheld.Vibrate`, reports only `Basic` capability, and is unsupported in the
-Editor. It deliberately does not pretend that `Light`, `Heavy`, or result
-patterns feel different on hardware. A native or SDK provider can implement
+`Handheld.Vibrate`, reports only `Basic` capability on Android and iOS players,
+and reports `Unsupported` in the Editor and on other platforms. The assembly
+remains available on every platform so shared game code continues to compile.
+It deliberately does not pretend that `Light`, `Heavy`, or result patterns feel
+different on hardware. A native or SDK provider can implement
 `IHapticsProvider` later while keeping all gameplay calls unchanged.
+
+The config has only an enable default and a bounded minimum interval, so its
+`CreateAssetMenu` entry and Unity's default Inspector are the complete authoring
+workflow. A custom Editor window would duplicate two clear fields. Runtime
+device testing belongs in a project test script or an existing Device debug
+page rather than a package-owned debug shell.
 
 ## Runtime behavior
 

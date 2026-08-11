@@ -7,11 +7,7 @@
     "UnityArchitect.Systems.Threading",
     "UnityArchitect.Platforms.Unity.Threading"
   ],
-  "includePlatforms": [
-    "Android",
-    "Editor",
-    "iOS"
-  ],
+  "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,
   "overrideReferences": false,

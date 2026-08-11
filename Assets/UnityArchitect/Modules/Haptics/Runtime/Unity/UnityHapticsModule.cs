@@ -4,7 +4,6 @@ using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 using UnityArchitect.Platforms.Unity.Threading;
 using UnityArchitect.Systems.Haptics;
-using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.Haptics
 {
@@ -34,20 +33,7 @@ namespace UnityArchitect.Platforms.Unity.Haptics
                 throw new ArgumentNullException(nameof(services));
             }
 
-            _config.Validate();
-
-            HapticsOptions options = _config.CreateOptions();
-            services.AddSingleton(_config);
-            services.AddSingleton(options);
-            services.AddSingleton<UnityHapticsProvider>(
-                provider => new UnityHapticsProvider(
-                    provider.GetRequiredService<IMainThreadDispatcher>(),
-                    options));
-            services.AddSingleton<IHapticsProvider>(
-                provider => provider.GetRequiredService<
-                    UnityHapticsProvider>());
-
-            new HapticsModule().ConfigureServices(services);
+            services.AddUnityHapticsProvider(_config);
         }
     }
 }

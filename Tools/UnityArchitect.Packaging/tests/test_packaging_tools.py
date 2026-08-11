@@ -1629,6 +1629,130 @@ class PackagingToolTests(unittest.TestCase):
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
+    def create_haptics_config(self, root: Path) -> Path:
+        module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Haptics"
+        domain = module_root / "Runtime" / "Domain"
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
+            "haptics-domain-folder-guid\n", encoding="utf-8"
+        )
+        (domain / "UnityArchitect.Systems.Haptics.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Systems.Haptics"}),
+            encoding="utf-8",
+        )
+        (domain / "UnityArchitect.Systems.Haptics.asmdef.meta").write_text(
+            "haptics-domain-asmdef-guid\n", encoding="utf-8"
+        )
+        (domain / "IHapticsService.cs").write_text(
+            "public interface IHapticsService {}\n", encoding="utf-8"
+        )
+        (domain / "IHapticsService.cs.meta").write_text(
+            "haptics-service-guid\n", encoding="utf-8"
+        )
+
+        unity = module_root / "Runtime" / "Unity"
+        unity.mkdir()
+        (unity.parent / "Unity.meta").write_text(
+            "haptics-unity-folder-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Haptics.asmdef").write_text(
+            json.dumps(
+                {
+                    "name": "UnityArchitect.Platforms.Unity.Haptics",
+                    "includePlatforms": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Haptics.asmdef.meta").write_text(
+            "haptics-unity-asmdef-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityHapticsModule.cs").write_text(
+            "public sealed class UnityHapticsModule {}\n", encoding="utf-8"
+        )
+        (unity / "UnityHapticsModule.cs.meta").write_text(
+            "haptics-module-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityHapticsServiceCollectionExtensions.cs").write_text(
+            "public static class UnityHapticsServiceCollectionExtensions {}\n",
+            encoding="utf-8",
+        )
+        (unity / "UnityHapticsServiceCollectionExtensions.cs.meta").write_text(
+            "haptics-extensions-guid\n", encoding="utf-8"
+        )
+
+        (module_root / "package-requirements.json").write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "moduleId": "module.haptics",
+                    "packages": [
+                        {
+                            "packageName": "com.cysharp.unitask",
+                            "recommendedVersion": "2.5.11",
+                        }
+                    ],
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "haptics-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "haptics-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.haptics",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Haptics",
+            "description": "Fixture Haptics package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Haptics/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Haptics/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime/Domain",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Haptics/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Haptics/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime/Unity",
+                },
+            ],
+            "rootFiles": [
+                {
+                    "source": "Assets/UnityArchitect/Modules/Haptics/package-requirements.json",
+                    "target": "package-requirements.json",
+                    "importer": "TextScriptImporter",
+                }
+            ],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.haptics",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+                "com.unityarchitect.threading": "0.1.0-beta.1",
+            },
+            "consumerDependencies": {"com.cysharp.unitask": "git-url"},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/haptics-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/haptics-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "haptics.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
     def create_uinavigation_config(self, root: Path) -> Path:
         module_root = root / "Assets" / "UnityArchitect" / "Modules" / "UINavigation"
         domain = module_root / "Runtime" / "Domain"
@@ -2462,6 +2586,67 @@ class PackagingToolTests(unittest.TestCase):
             )
             self.assertEqual(
                 requirements["packages"][0]["recommendedVersion"], "1.19.0"
+            )
+            self.assertFalse((output / "Editor").exists())
+
+    def test_haptics_export_contains_runtime_and_unitask_requirement(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_haptics_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.haptics"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+            requirements = json.loads(
+                (output / "package-requirements.json").read_text(encoding="utf-8")
+            )
+            unity_asmdef = json.loads(
+                (
+                    output
+                    / "Runtime"
+                    / "Unity"
+                    / "UnityArchitect.Platforms.Unity.Haptics.asmdef"
+                ).read_text(encoding="utf-8")
+            )
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {
+                    "com.unityarchitect.core": "0.1.0-beta.7",
+                    "com.unityarchitect.threading": "0.1.0-beta.1",
+                },
+            )
+            self.assertEqual(
+                inspector.find_assembly_names(output),
+                [
+                    "UnityArchitect.Systems.Haptics",
+                    "UnityArchitect.Platforms.Unity.Haptics",
+                ],
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Domain" / "IHapticsService.cs").exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Runtime"
+                    / "Unity"
+                    / "UnityHapticsServiceCollectionExtensions.cs"
+                ).exists()
+            )
+            self.assertEqual(unity_asmdef["includePlatforms"], [])
+            self.assertEqual(requirements["moduleId"], "module.haptics")
+            self.assertEqual(
+                requirements["packages"][0]["packageName"],
+                "com.cysharp.unitask",
+            )
+            self.assertEqual(
+                requirements["packages"][0]["recommendedVersion"], "2.5.11"
             )
             self.assertFalse((output / "Editor").exists())
 
