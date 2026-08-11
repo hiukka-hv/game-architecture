@@ -4,7 +4,6 @@ using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 using UnityArchitect.Platforms.Unity.Threading;
 using UnityArchitect.Systems.Quality;
-using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.Quality
 {
@@ -34,17 +33,7 @@ namespace UnityArchitect.Platforms.Unity.Quality
                 throw new ArgumentNullException(nameof(services));
             }
 
-            _config.Validate();
-            services.AddSingleton(_config);
-            services.AddSingleton<UnityQualityProvider>(
-                provider => new UnityQualityProvider(
-                    provider.GetRequiredService<IMainThreadDispatcher>(),
-                    _config));
-            services.AddSingleton<IQualityProvider>(
-                provider => provider.GetRequiredService<
-                    UnityQualityProvider>());
-
-            new QualityModule().ConfigureServices(services);
+            services.AddUnityQualityProvider(_config);
         }
     }
 }

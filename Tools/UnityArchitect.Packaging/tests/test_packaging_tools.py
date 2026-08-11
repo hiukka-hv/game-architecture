@@ -1753,6 +1753,160 @@ class PackagingToolTests(unittest.TestCase):
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
+    def create_quality_config(self, root: Path) -> Path:
+        module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Quality"
+        domain = module_root / "Runtime" / "Domain"
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
+            "quality-domain-folder-guid\n", encoding="utf-8"
+        )
+        (domain / "UnityArchitect.Systems.Quality.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Systems.Quality"}),
+            encoding="utf-8",
+        )
+        (domain / "UnityArchitect.Systems.Quality.asmdef.meta").write_text(
+            "quality-domain-asmdef-guid\n", encoding="utf-8"
+        )
+        (domain / "IQualityService.cs").write_text(
+            "public interface IQualityService {}\n", encoding="utf-8"
+        )
+        (domain / "IQualityService.cs.meta").write_text(
+            "quality-service-guid\n", encoding="utf-8"
+        )
+
+        unity = module_root / "Runtime" / "Unity"
+        unity.mkdir()
+        (unity.parent / "Unity.meta").write_text(
+            "quality-unity-folder-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Quality.asmdef").write_text(
+            json.dumps(
+                {
+                    "name": "UnityArchitect.Platforms.Unity.Quality",
+                    "includePlatforms": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Quality.asmdef.meta").write_text(
+            "quality-unity-asmdef-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityQualityModule.cs").write_text(
+            "public sealed class UnityQualityModule {}\n", encoding="utf-8"
+        )
+        (unity / "UnityQualityModule.cs.meta").write_text(
+            "quality-module-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityQualityServiceCollectionExtensions.cs").write_text(
+            "public static class UnityQualityServiceCollectionExtensions {}\n",
+            encoding="utf-8",
+        )
+        (unity / "UnityQualityServiceCollectionExtensions.cs.meta").write_text(
+            "quality-extensions-guid\n", encoding="utf-8"
+        )
+
+        editor = module_root / "Editor"
+        editor.mkdir()
+        (module_root / "Editor.meta").write_text(
+            "quality-editor-folder-guid\n", encoding="utf-8"
+        )
+        (editor / "UnityArchitect.Platforms.Unity.Quality.Editor.asmdef").write_text(
+            json.dumps(
+                {
+                    "name": "UnityArchitect.Platforms.Unity.Quality.Editor",
+                    "includePlatforms": ["Editor"],
+                }
+            ),
+            encoding="utf-8",
+        )
+        (
+            editor
+            / "UnityArchitect.Platforms.Unity.Quality.Editor.asmdef.meta"
+        ).write_text("quality-editor-asmdef-guid\n", encoding="utf-8")
+        (editor / "QualityConfigEditor.cs").write_text(
+            "public sealed class QualityConfigEditor {}\n", encoding="utf-8"
+        )
+        (editor / "QualityConfigEditor.cs.meta").write_text(
+            "quality-editor-guid\n", encoding="utf-8"
+        )
+
+        (module_root / "package-requirements.json").write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "moduleId": "module.quality",
+                    "packages": [
+                        {
+                            "packageName": "com.cysharp.unitask",
+                            "recommendedVersion": "2.5.11",
+                        }
+                    ],
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "quality-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "quality-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.quality",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Quality",
+            "description": "Fixture Quality package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Quality/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Quality/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime/Domain",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Quality/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Quality/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime/Unity",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Quality/Editor",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Quality/Editor.meta",
+                    "targetDirectory": "Editor",
+                },
+            ],
+            "rootFiles": [
+                {
+                    "source": "Assets/UnityArchitect/Modules/Quality/package-requirements.json",
+                    "target": "package-requirements.json",
+                    "importer": "TextScriptImporter",
+                }
+            ],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.quality",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+                "com.unityarchitect.threading": "0.1.0-beta.1",
+            },
+            "consumerDependencies": {"com.cysharp.unitask": "git-url"},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/quality-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/quality-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "quality.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
     def create_uinavigation_config(self, root: Path) -> Path:
         module_root = root / "Assets" / "UnityArchitect" / "Modules" / "UINavigation"
         domain = module_root / "Runtime" / "Domain"
@@ -2649,6 +2803,70 @@ class PackagingToolTests(unittest.TestCase):
                 requirements["packages"][0]["recommendedVersion"], "2.5.11"
             )
             self.assertFalse((output / "Editor").exists())
+
+    def test_quality_export_contains_runtime_editor_and_unitask_requirement(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_quality_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.quality"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+            requirements = json.loads(
+                (output / "package-requirements.json").read_text(encoding="utf-8")
+            )
+            unity_asmdef = json.loads(
+                (
+                    output
+                    / "Runtime"
+                    / "Unity"
+                    / "UnityArchitect.Platforms.Unity.Quality.asmdef"
+                ).read_text(encoding="utf-8")
+            )
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {
+                    "com.unityarchitect.core": "0.1.0-beta.7",
+                    "com.unityarchitect.threading": "0.1.0-beta.1",
+                },
+            )
+            self.assertEqual(
+                sorted(inspector.find_assembly_names(output)),
+                [
+                    "UnityArchitect.Platforms.Unity.Quality",
+                    "UnityArchitect.Platforms.Unity.Quality.Editor",
+                    "UnityArchitect.Systems.Quality",
+                ],
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Domain" / "IQualityService.cs").exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Runtime"
+                    / "Unity"
+                    / "UnityQualityServiceCollectionExtensions.cs"
+                ).exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "QualityConfigEditor.cs").exists()
+            )
+            self.assertEqual(unity_asmdef["includePlatforms"], [])
+            self.assertEqual(requirements["moduleId"], "module.quality")
+            self.assertEqual(
+                requirements["packages"][0]["packageName"],
+                "com.cysharp.unitask",
+            )
+            self.assertEqual(
+                requirements["packages"][0]["recommendedVersion"], "2.5.11"
+            )
 
     def test_uinavigation_export_contains_runtime_editor_and_requirements(self):
         with tempfile.TemporaryDirectory() as temporary:

@@ -7,12 +7,15 @@ frame rates.
 
 ## Composition
 
-1. Create `Unity Architect/Quality/Config` and define the presets retained by
-   each target platform.
+1. Create `Unity Architect/Quality/Config`. Its focused Inspector selects Unity
+   quality levels from `Project Settings > Quality` instead of storing typed
+   level names.
 2. Keep the config default preset and `GameSettingsDefaults` quality preset
    valid for the target build.
-3. Add `QualityServiceInstaller` to Persistent when scene composition is
-   ready.
+3. In an application `ModuleCollection`, add `QualityModule` and
+   `UnityQualityModule(config)` after `UnityMainThreadModule`. In a scene scope
+   whose parent supplies `IMainThreadDispatcher`, call
+   `services.AddUnityQuality(config)` instead.
 4. Add `ApplyQualityGameFlowStep` after settings load and before the next
    visible screen commits.
 
@@ -26,6 +29,9 @@ data, which could otherwise cause two expensive quality changes during startup.
   `QualitySettings.names` at runtime because platform builds can strip levels.
 - Presets whose Unity quality level is unavailable in the current build are
   omitted. The configured default must remain available.
+- Editor validation proves only that configured names exist in the current
+  project. Validate each target build because platform settings can strip
+  levels.
 - Android and iOS frame pacing uses `Application.targetFrameRate`; the base
   mobile workflow does not configure `vSyncCount`.
 - Applying the already-active Unity level and frame rate is a no-op.

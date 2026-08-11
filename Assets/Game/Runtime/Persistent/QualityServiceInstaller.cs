@@ -29,7 +29,7 @@ namespace Game.Persistent
         protected override void ConfigureServices(
             ServiceCollection services)
         {
-            new UnityQualityModule(config).ConfigureServices(services);
+            services.AddUnityQuality(config);
 
             services.AddSingleton<QualitySettingsSynchronizer>();
             services.AddSingletonToCollection<ISceneServiceLifetime>(
