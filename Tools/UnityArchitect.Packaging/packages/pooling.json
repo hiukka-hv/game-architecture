@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.pooling",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Pooling",
+  "description": "Engine-independent object pools and ownership-safe Addressables GameObject pooling with explicit scene or application lifecycle integration for Unity Architect projects.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Pooling/Runtime/Domain",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Pooling/Runtime/Domain.meta",
+      "targetDirectory": "Runtime/Domain"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Pooling/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Pooling/Runtime/Unity.meta",
+      "targetDirectory": "Runtime/Unity"
+    }
+  ],
+  "rootFiles": [
+    {
+      "source": "Assets/UnityArchitect/Modules/Pooling/package-requirements.json",
+      "target": "package-requirements.json",
+      "importer": "TextScriptImporter"
+    }
+  ],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.pooling",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.7",
+    "com.unityarchitect.platforms.unity.bootstrap": "0.1.0-beta.5",
+    "com.unityarchitect.threading": "0.1.0-beta.1",
+    "com.unityarchitect.resource": "0.1.0-beta.1",
+    "com.unityarchitect.scene": "0.1.0-beta.3"
+  },
+  "consumerDependencies": {
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#ceac8d6946b1125fe782cd171fbcb245b567dbf9"
+  },
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/pooling-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/pooling-package-CHANGELOG.md"
+  }
+}

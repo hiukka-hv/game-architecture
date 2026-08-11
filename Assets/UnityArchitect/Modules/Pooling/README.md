@@ -7,6 +7,30 @@ The Pooling module contains two independent layers:
 - `UnityArchitect.Platforms.Unity.Pooling` provides an Addressables-backed
   GameObject pool for Unity projects.
 
+## Adoption
+
+Add `PoolingModule` when only the engine-independent `IObjectPool<T>` factory is
+needed. Application composition that needs Addressable prefab pooling should
+add `UnityGameObjectPoolModule`; its declared module dependencies install the
+Resource and main-thread services before the pool.
+
+For a scene-owned pool, call `AddSceneScopedUnityGameObjectPooling()` from a
+`UnitySceneServiceInstaller`. The helper registers both the pool service and its
+`ISceneServiceLifetime`, so scene initialization and asynchronous cleanup cannot
+be omitted accidentally. `AddUnityGameObjectPooling()` remains the lower-level
+registration for a custom owner that supplies its own lifecycle integration.
+
+The package root declares pinned UniTask through `package-requirements.json`.
+Addressables is supplied transitively by the Resource package. Unity Architect
+Package Setup reports a missing UniTask requirement after import and otherwise
+shows the module as ready.
+
+Generic pools accept custom create, rent, return, and destroy callbacks for any
+class. Unity prefab behavior stays feature-owned: rent a GameObject inactive,
+configure its components, then activate it. Reset feature state before return.
+The package intentionally does not require every prefab to implement a shared
+pool lifecycle interface.
+
 ## GameObject ownership
 
 `IUnityGameObjectPoolService` owns every GameObject it creates. Callers borrow
@@ -51,7 +75,8 @@ for a key must use the same value until that pool is cleared.
 
 The service supports either application composition through
 `UnityGameObjectPoolModule` or scene composition through
-`AddUnityGameObjectPooling()`. Do not install both scopes for the same owner.
+`AddSceneScopedUnityGameObjectPooling()`. Do not install both scopes for the
+same owner.
 
 Application and scene shutdown stop new operations, wait for the current
 creation, remove all ownership state, and await every Addressables handle

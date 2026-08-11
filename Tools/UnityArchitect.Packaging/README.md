@@ -65,6 +65,10 @@ Run commands from the repository root with PowerShell:
 .\Tools\UnityArchitect.Packaging\package.ps1 verify scheduling
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer scheduling `
   -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export pooling
+.\Tools\UnityArchitect.Packaging\package.ps1 verify pooling
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer pooling `
+  -Project "C:\Projects\Puzzle Foundation"
 ```
 
 `export` transactionally replaces only the configured package output, supports
@@ -171,6 +175,14 @@ update-thread implementation together. It depends directly on Core, Logging,
 Lifecycle, and Time, has no external package requirement, and needs no package
 Editor tool. The default module is zero-configuration; optional scoped
 installers and budget fields remain owned by the consuming project.
+
+`pooling` exports its engine-independent object pool and ownership-safe Unity
+GameObject pool together. It depends directly on Core, Bootstrap, Threading,
+Resource, and Scene, while pinned UniTask remains a consumer requirement.
+Application composition uses the module; scene composition uses one explicit
+scene-scoped helper that registers lifecycle cleanup. Generic Addressables
+authoring remains in Unity's existing tools, so no package Editor window is
+added.
 
 Core exports its Package Management Editor workflow beside the agent-instruction
 installer. Unity Registry dependencies declared in a package manifest resolve

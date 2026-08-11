@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Resource;
+using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.Pooling
@@ -29,6 +30,17 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                     root));
             services.AddSingleton<IUnityGameObjectPoolService>(
                 provider => provider.GetRequiredService<UnityGameObjectPoolService>());
+            return services;
+        }
+
+        public static ServiceCollection AddSceneScopedUnityGameObjectPooling(
+            this ServiceCollection services,
+            Transform root)
+        {
+            services.AddUnityGameObjectPooling(root);
+            services.AddSingletonToCollection<ISceneServiceLifetime>(
+                provider =>
+                    provider.GetRequiredService<UnityGameObjectPoolService>());
             return services;
         }
     }

@@ -1290,6 +1290,123 @@ class PackagingToolTests(unittest.TestCase):
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
+    def create_pooling_config(self, root: Path) -> Path:
+        module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Pooling"
+        domain = module_root / "Runtime" / "Domain"
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
+            "pooling-domain-folder-guid\n", encoding="utf-8"
+        )
+        (domain / "UnityArchitect.Systems.Pooling.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Systems.Pooling"}),
+            encoding="utf-8",
+        )
+        (domain / "UnityArchitect.Systems.Pooling.asmdef.meta").write_text(
+            "pooling-domain-asmdef-guid\n", encoding="utf-8"
+        )
+        (domain / "IObjectPool.cs").write_text(
+            "public interface IObjectPool<T> {}\n", encoding="utf-8"
+        )
+        (domain / "IObjectPool.cs.meta").write_text(
+            "pooling-interface-guid\n", encoding="utf-8"
+        )
+
+        unity = module_root / "Runtime" / "Unity"
+        unity.mkdir()
+        (unity.parent / "Unity.meta").write_text(
+            "pooling-unity-folder-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Pooling.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.Pooling"}),
+            encoding="utf-8",
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Pooling.asmdef.meta").write_text(
+            "pooling-unity-asmdef-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityGameObjectPoolModule.cs").write_text(
+            "public sealed class UnityGameObjectPoolModule {}\n", encoding="utf-8"
+        )
+        (unity / "UnityGameObjectPoolModule.cs.meta").write_text(
+            "pooling-module-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityGameObjectPoolServiceCollectionExtensions.cs").write_text(
+            "public static class UnityGameObjectPoolServiceCollectionExtensions {}\n",
+            encoding="utf-8",
+        )
+        (
+            unity / "UnityGameObjectPoolServiceCollectionExtensions.cs.meta"
+        ).write_text("pooling-extensions-guid\n", encoding="utf-8")
+
+        (module_root / "package-requirements.json").write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "moduleId": "module.pooling",
+                    "packages": [{"packageName": "com.cysharp.unitask"}],
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "pooling-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "pooling-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.pooling",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Pooling",
+            "description": "Fixture Pooling package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Pooling/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Pooling/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime/Domain",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Pooling/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Pooling/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime/Unity",
+                },
+            ],
+            "rootFiles": [
+                {
+                    "source": "Assets/UnityArchitect/Modules/Pooling/package-requirements.json",
+                    "target": "package-requirements.json",
+                    "importer": "TextScriptImporter",
+                }
+            ],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.pooling",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+                "com.unityarchitect.platforms.unity.bootstrap": "0.1.0-beta.5",
+                "com.unityarchitect.threading": "0.1.0-beta.1",
+                "com.unityarchitect.resource": "0.1.0-beta.1",
+                "com.unityarchitect.scene": "0.1.0-beta.3",
+            },
+            "consumerDependencies": {"com.cysharp.unitask": "git-url"},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/pooling-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/pooling-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "pooling.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
     def create_uinavigation_config(self, root: Path) -> Path:
         module_root = root / "Assets" / "UnityArchitect" / "Modules" / "UINavigation"
         domain = module_root / "Runtime" / "Domain"
@@ -1984,6 +2101,58 @@ class PackagingToolTests(unittest.TestCase):
                 (output / "Runtime" / "Unity" / "UnityResourceModule.cs").exists()
             )
             self.assertTrue((output / "package-requirements.json").exists())
+
+    def test_pooling_export_contains_domain_unity_and_requirements(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_pooling_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.pooling"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+            requirements = json.loads(
+                (output / "package-requirements.json").read_text(encoding="utf-8")
+            )
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {
+                    "com.unityarchitect.core": "0.1.0-beta.7",
+                    "com.unityarchitect.platforms.unity.bootstrap": "0.1.0-beta.5",
+                    "com.unityarchitect.threading": "0.1.0-beta.1",
+                    "com.unityarchitect.resource": "0.1.0-beta.1",
+                    "com.unityarchitect.scene": "0.1.0-beta.3",
+                },
+            )
+            self.assertEqual(
+                inspector.find_assembly_names(output),
+                [
+                    "UnityArchitect.Systems.Pooling",
+                    "UnityArchitect.Platforms.Unity.Pooling",
+                ],
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Domain" / "IObjectPool.cs").exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Runtime"
+                    / "Unity"
+                    / "UnityGameObjectPoolModule.cs"
+                ).exists()
+            )
+            self.assertEqual(requirements["moduleId"], "module.pooling")
+            self.assertEqual(
+                requirements["packages"][0]["packageName"],
+                "com.cysharp.unitask",
+            )
+            self.assertFalse((output / "Editor").exists())
 
     def test_uinavigation_export_contains_runtime_editor_and_requirements(self):
         with tempfile.TemporaryDirectory() as temporary:
