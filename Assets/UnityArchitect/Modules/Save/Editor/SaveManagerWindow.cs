@@ -87,6 +87,33 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 EditorGUILayout.HelpBox(
                     "Assign or create a SaveConfig asset.",
                     MessageType.Warning);
+
+                bool editorBusy =
+                    EditorApplication.isPlayingOrWillChangePlaymode ||
+                    EditorApplication.isCompiling ||
+                    EditorApplication.isUpdating;
+
+                using (new EditorGUI.DisabledScope(editorBusy))
+                {
+                    if (GUILayout.Button(
+                            "Create Save Config…",
+                            GUILayout.Height(30f)))
+                    {
+                        try
+                        {
+                            CreateSaveConfig();
+                        }
+                        catch (Exception exception)
+                        {
+                            Debug.LogException(exception);
+                            EditorUtility.DisplayDialog(
+                                "Create Save Config",
+                                exception.Message,
+                                "OK");
+                        }
+                    }
+                }
+
                 return;
             }
 
@@ -144,6 +171,78 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
 
                 GUI.enabled = true;
             }
+        }
+
+        private void CreateSaveConfig()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode ||
+                EditorApplication.isCompiling ||
+                EditorApplication.isUpdating)
+            {
+                throw new InvalidOperationException(
+                    "Wait for the Editor to be idle and exit Play Mode " +
+                    "before creating a SaveConfig asset.");
+            }
+
+            SaveConfig existing = FindDefaultConfig();
+            if (existing != null)
+            {
+                _config = existing;
+                _selectedPath = null;
+                RefreshEntries();
+                Selection.activeObject = existing;
+                EditorGUIUtility.PingObject(existing);
+                return;
+            }
+
+            string assetPath =
+                EditorUtility.SaveFilePanelInProject(
+                    "Create Save Config",
+                    "SaveConfig",
+                    "asset",
+                    "Choose the project folder and name for the SaveConfig asset.",
+                    "Assets");
+
+            if (string.IsNullOrEmpty(assetPath))
+            {
+                return;
+            }
+
+            if (!assetPath.StartsWith(
+                    "Assets/",
+                    StringComparison.Ordinal) ||
+                !string.IsNullOrEmpty(
+                    AssetDatabase.AssetPathToGUID(assetPath)))
+            {
+                throw new InvalidOperationException(
+                    $"Cannot create SaveConfig at '{assetPath}'. Choose " +
+                    "an unused path inside the project's Assets folder.");
+            }
+
+            SaveConfig config =
+                ScriptableObject.CreateInstance<SaveConfig>();
+
+            try
+            {
+                AssetDatabase.CreateAsset(config, assetPath);
+            }
+            catch
+            {
+                UnityEngine.Object.DestroyImmediate(config);
+                throw;
+            }
+
+            Undo.RegisterCreatedObjectUndo(
+                config,
+                "Create Save Config");
+            AssetDatabase.SaveAssets();
+
+            _config = config;
+            _selectedPath = null;
+            RefreshEntries();
+            _status = $"Created SaveConfig at '{assetPath}'.";
+            Selection.activeObject = config;
+            EditorGUIUtility.PingObject(config);
         }
 
         private void DrawSearch()

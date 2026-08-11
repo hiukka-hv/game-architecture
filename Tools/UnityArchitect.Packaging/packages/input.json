@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.input",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Input",
+  "description": "Engine-independent input maps, typed actions, reference-counted ownership and suspension, and an isolated Unity Input System adapter for Unity Architect projects.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Input/Runtime/Domain",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Input/Runtime/Domain.meta",
+      "targetDirectory": "Runtime/Domain"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Input/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Input/Runtime/Unity.meta",
+      "targetDirectory": "Runtime/Unity"
+    }
+  ],
+  "rootFiles": [
+    {
+      "source": "Assets/UnityArchitect/Modules/Input/package-requirements.json",
+      "target": "package-requirements.json",
+      "importer": "TextScriptImporter"
+    }
+  ],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.input",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.7",
+    "com.unity.inputsystem": "1.19.0"
+  },
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/input-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/input-package-CHANGELOG.md"
+  }
+}

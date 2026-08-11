@@ -69,6 +69,14 @@ Run commands from the repository root with PowerShell:
 .\Tools\UnityArchitect.Packaging\package.ps1 verify pooling
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer pooling `
   -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export save
+.\Tools\UnityArchitect.Packaging\package.ps1 verify save
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer save `
+  -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export input
+.\Tools\UnityArchitect.Packaging\package.ps1 verify input
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer input `
+  -Project "C:\Projects\Puzzle Foundation"
 ```
 
 `export` transactionally replaces only the configured package output, supports
@@ -183,6 +191,20 @@ Application composition uses the module; scene composition uses one explicit
 scene-scoped helper that registers lifecycle cleanup. Generic Addressables
 authoring remains in Unity's existing tools, so no package Editor window is
 added.
+
+`save` exports its engine-independent save and migration contracts, Unity JSON
+and atomic file-storage adapters, and focused Save Manager together. It depends
+only on Core and has no external package requirement. Save Manager owns the
+path-selectable `SaveConfig` creation and development-file workflow; payload
+schema, migration registration, shutdown flush, and any real data-protection
+provider remain explicit responsibilities of the consuming project.
+
+`input` exports its engine-independent maps, typed actions, reference-counted
+ownership and suspension together with an isolated Unity Input System adapter.
+It depends directly on Core and Input System `1.19.0`; its root requirements
+manifest lets Package Setup report the Registry dependency after import. Input
+Actions authoring stays in Unity's existing editor, while action assets,
+bindings, rebinding persistence, and character movement remain project-owned.
 
 Core exports its Package Management Editor workflow beside the agent-instruction
 installer. Unity Registry dependencies declared in a package manifest resolve

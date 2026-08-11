@@ -13,6 +13,13 @@ Add `SaveModule` and `UnitySaveModule` to the Persistent service scope.
 dependencies control ordering; scene hierarchy and Inspector component order
 must not.
 
+Open `Tools > Unity Architect > Save > Save Manager` for the shortest setup
+path. When no `SaveConfig` exists, the window offers `Create Save Config…` and
+lets the user choose its project path. Asset creation is Undo-aware, detects an
+existing config instead of duplicating it, and is disabled while the Editor is
+playing, compiling, or updating. Assign that config to project composition,
+then register both modules.
+
 Save keys accept only letters, numbers, hyphens, and underscores. Validate a
 complete immutable snapshot before calling save. The Unity JSON serializer
 supports the normal `JsonUtility` serialization rules, so payload types must be
@@ -39,6 +46,10 @@ older schema.
 
 The checksum detects accidental payload corruption. It is not encryption,
 authentication, cheat prevention, or protection from deliberate modification.
+Do not add a configuration boolean backed by an application-embedded key and
+call it secure encryption. Sensitive data requires an explicit data-protection
+provider with platform key storage and migration policy; authoritative
+anti-cheat state belongs on a trusted server.
 
 ## Atomic replacement and recovery
 

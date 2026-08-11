@@ -100,6 +100,12 @@ namespace UnityArchitect.Systems.Save
 
                 TValue value = _serializer.Deserialize<TValue>(payload);
 
+                if (ReferenceEquals(value, null))
+                {
+                    throw new InvalidOperationException(
+                        $"Serializer returned null while loading '{key}'.");
+                }
+
                 if (storedSchemaVersion < targetSchemaVersion)
                 {
                     try

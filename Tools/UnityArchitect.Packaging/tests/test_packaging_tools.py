@@ -1407,6 +1407,228 @@ class PackagingToolTests(unittest.TestCase):
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
+    def create_save_config(self, root: Path) -> Path:
+        module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Save"
+        domain = module_root / "Runtime" / "Domain"
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
+            "save-domain-folder-guid\n", encoding="utf-8"
+        )
+        (domain / "UnityArchitect.Systems.Save.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Systems.Save"}),
+            encoding="utf-8",
+        )
+        (domain / "UnityArchitect.Systems.Save.asmdef.meta").write_text(
+            "save-domain-asmdef-guid\n", encoding="utf-8"
+        )
+        (domain / "IVersionedSaveService.cs").write_text(
+            "public interface IVersionedSaveService {}\n", encoding="utf-8"
+        )
+        (domain / "IVersionedSaveService.cs.meta").write_text(
+            "save-versioned-interface-guid\n", encoding="utf-8"
+        )
+
+        unity = module_root / "Runtime" / "Unity"
+        unity.mkdir()
+        (unity.parent / "Unity.meta").write_text(
+            "save-unity-folder-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Save.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.Save"}),
+            encoding="utf-8",
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Save.asmdef.meta").write_text(
+            "save-unity-asmdef-guid\n", encoding="utf-8"
+        )
+        (unity / "UnitySaveModule.cs").write_text(
+            "public sealed class UnitySaveModule {}\n", encoding="utf-8"
+        )
+        (unity / "UnitySaveModule.cs.meta").write_text(
+            "save-module-guid\n", encoding="utf-8"
+        )
+
+        editor = module_root / "Editor"
+        editor.mkdir()
+        (module_root / "Editor.meta").write_text(
+            "save-editor-folder-guid\n", encoding="utf-8"
+        )
+        (editor / "UnityArchitect.Platforms.Unity.Save.Editor.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.Save.Editor"}),
+            encoding="utf-8",
+        )
+        (
+            editor / "UnityArchitect.Platforms.Unity.Save.Editor.asmdef.meta"
+        ).write_text("save-editor-asmdef-guid\n", encoding="utf-8")
+        (editor / "SaveManagerWindow.cs").write_text(
+            "public sealed class SaveManagerWindow {}\n", encoding="utf-8"
+        )
+        (editor / "SaveManagerWindow.cs.meta").write_text(
+            "save-manager-guid\n", encoding="utf-8"
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "save-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "save-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.save",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Save",
+            "description": "Fixture Save package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Save/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Save/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime/Domain",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Save/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Save/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime/Unity",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Save/Editor",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Save/Editor.meta",
+                    "targetDirectory": "Editor",
+                },
+            ],
+            "rootFiles": [],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.save",
+            "dependencies": {"com.unityarchitect.core": "0.1.0-beta.7"},
+            "consumerDependencies": {},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/save-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/save-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "save.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
+    def create_input_config(self, root: Path) -> Path:
+        module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Input"
+        domain = module_root / "Runtime" / "Domain"
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
+            "input-domain-folder-guid\n", encoding="utf-8"
+        )
+        (domain / "UnityArchitect.Systems.Input.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Systems.Input"}),
+            encoding="utf-8",
+        )
+        (domain / "UnityArchitect.Systems.Input.asmdef.meta").write_text(
+            "input-domain-asmdef-guid\n", encoding="utf-8"
+        )
+        (domain / "IInputService.cs").write_text(
+            "public interface IInputService {}\n", encoding="utf-8"
+        )
+        (domain / "IInputService.cs.meta").write_text(
+            "input-service-guid\n", encoding="utf-8"
+        )
+
+        unity = module_root / "Runtime" / "Unity"
+        unity.mkdir()
+        (unity.parent / "Unity.meta").write_text(
+            "input-unity-folder-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Input.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.Input"}),
+            encoding="utf-8",
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Input.asmdef.meta").write_text(
+            "input-unity-asmdef-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityInputModule.cs").write_text(
+            "public sealed class UnityInputModule {}\n", encoding="utf-8"
+        )
+        (unity / "UnityInputModule.cs.meta").write_text(
+            "input-module-guid\n", encoding="utf-8"
+        )
+
+        (module_root / "package-requirements.json").write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "moduleId": "module.input",
+                    "packages": [
+                        {
+                            "packageName": "com.unity.inputsystem",
+                            "recommendedVersion": "1.19.0",
+                        }
+                    ],
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "input-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "input-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.input",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Input",
+            "description": "Fixture Input package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Input/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Input/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime/Domain",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Input/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Input/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime/Unity",
+                },
+            ],
+            "rootFiles": [
+                {
+                    "source": "Assets/UnityArchitect/Modules/Input/package-requirements.json",
+                    "target": "package-requirements.json",
+                    "importer": "TextScriptImporter",
+                }
+            ],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.input",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+                "com.unity.inputsystem": "1.19.0",
+            },
+            "consumerDependencies": {},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/input-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/input-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "input.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
     def create_uinavigation_config(self, root: Path) -> Path:
         module_root = root / "Assets" / "UnityArchitect" / "Modules" / "UINavigation"
         domain = module_root / "Runtime" / "Domain"
@@ -2151,6 +2373,95 @@ class PackagingToolTests(unittest.TestCase):
             self.assertEqual(
                 requirements["packages"][0]["packageName"],
                 "com.cysharp.unitask",
+            )
+            self.assertFalse((output / "Editor").exists())
+
+    def test_save_export_contains_domain_unity_editor_and_no_requirements(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_save_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.save"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {"com.unityarchitect.core": "0.1.0-beta.7"},
+            )
+            self.assertEqual(
+                inspector.find_assembly_names(output),
+                [
+                    "UnityArchitect.Systems.Save",
+                    "UnityArchitect.Platforms.Unity.Save",
+                    "UnityArchitect.Platforms.Unity.Save.Editor",
+                ],
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Runtime"
+                    / "Domain"
+                    / "IVersionedSaveService.cs"
+                ).exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "UnitySaveModule.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "SaveManagerWindow.cs").exists()
+            )
+            self.assertFalse((output / "package-requirements.json").exists())
+
+    def test_input_export_contains_domain_unity_and_input_system_requirement(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_input_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.input"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+            requirements = json.loads(
+                (output / "package-requirements.json").read_text(encoding="utf-8")
+            )
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {
+                    "com.unityarchitect.core": "0.1.0-beta.7",
+                    "com.unity.inputsystem": "1.19.0",
+                },
+            )
+            self.assertEqual(
+                inspector.find_assembly_names(output),
+                [
+                    "UnityArchitect.Systems.Input",
+                    "UnityArchitect.Platforms.Unity.Input",
+                ],
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Domain" / "IInputService.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "UnityInputModule.cs").exists()
+            )
+            self.assertEqual(requirements["moduleId"], "module.input")
+            self.assertEqual(
+                requirements["packages"][0]["packageName"],
+                "com.unity.inputsystem",
+            )
+            self.assertEqual(
+                requirements["packages"][0]["recommendedVersion"], "1.19.0"
             )
             self.assertFalse((output / "Editor").exists())
 

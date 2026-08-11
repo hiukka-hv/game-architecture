@@ -16,6 +16,20 @@ The core project intentionally does not provide a default input asset. Action
 maps, control schemes, bindings, and generated input classes are game content
 and should be defined by the project that consumes the architecture.
 
+The package requires Unity Input System `1.19.0`. Unity Package Manager resolves
+that Registry dependency during package import, while Unity Architect Package
+Setup reports whether the requirement is ready. In a fresh consumer, set Active
+Input Handling to **Input System Package (New)** (or **Both** only when legacy
+input is deliberately retained) and complete Unity's requested Editor restart.
+
+Author bindings with Unity's Input Actions editor; this module intentionally
+does not duplicate that workflow with another Editor window. A mobile joystick
+can use Unity Input System's `OnScreenStick` targeting a control such as
+`<Gamepad>/leftStick`, while gameplay reads the same `System.Numerics.Vector2`
+action used by a physical gamepad or a keyboard 2D composite. Character motion,
+dead zones beyond the authored binding, smoothing, and physics remain game
+behavior rather than Input package responsibilities.
+
 The Unity adapter clones the configured `InputActionAsset` once during service
 construction. Runtime enable state, callbacks, and disposal therefore belong
 to the input service and cannot mutate the project asset or a `PlayerInput`
