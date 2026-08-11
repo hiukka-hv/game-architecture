@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 using UnityArchitect.Platforms.Unity.Bootstrap;
@@ -47,6 +48,10 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
                 serviceProvider =>
                     serviceProvider
                         .GetRequiredService<UnityLifecycle>());
+
+            services.AddSingletonToCollection<
+                IApplicationCompositionValidator,
+                UnityLifecycleCompositionValidator>();
         }
 
         private UnityLifecycle CreateLifecycle(
@@ -91,6 +96,22 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
             driver.Initialize(lifecycle);
 
             return lifecycle;
+        }
+    }
+
+    internal sealed class UnityLifecycleCompositionValidator :
+        IApplicationCompositionValidator
+    {
+        public UnityLifecycleCompositionValidator(
+            IUnityLifecycle lifecycle)
+        {
+            _ = lifecycle
+                ?? throw new ArgumentNullException(
+                    nameof(lifecycle));
+        }
+
+        public void Validate()
+        {
         }
     }
 }

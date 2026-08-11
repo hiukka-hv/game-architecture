@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.time",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Time",
+  "description": "Wall-clock and monotonic time, Unity frame timing, time-scale control, and ownership-safe pause handles for Unity Architect projects.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Time/Runtime/Domain",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Time/Runtime/Domain.meta",
+      "targetDirectory": "Runtime/Domain"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Time/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Time/Runtime/Unity.meta",
+      "targetDirectory": "Runtime/Unity"
+    }
+  ],
+  "rootFiles": [],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.time",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.7",
+    "com.unityarchitect.lifecycle": "0.1.0-beta.1"
+  },
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/time-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/time-package-CHANGELOG.md"
+  }
+}

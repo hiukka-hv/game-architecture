@@ -854,6 +854,168 @@ class PackagingToolTests(unittest.TestCase):
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
+    def create_lifecycle_config(self, root: Path) -> Path:
+        module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Lifecycle"
+        unity = module_root / "Runtime" / "Unity"
+        unity.mkdir(parents=True)
+        (unity.parent / "Unity.meta").write_text(
+            "lifecycle-unity-folder-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Lifecycle.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.Lifecycle"}),
+            encoding="utf-8",
+        )
+        (
+            unity / "UnityArchitect.Platforms.Unity.Lifecycle.asmdef.meta"
+        ).write_text("lifecycle-asmdef-guid\n", encoding="utf-8")
+        (unity / "IUnityLifecycle.cs").write_text(
+            "public interface IUnityLifecycle {}\n", encoding="utf-8"
+        )
+        (unity / "IUnityLifecycle.cs.meta").write_text(
+            "lifecycle-interface-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityLifecycleModule.cs").write_text(
+            "public sealed class UnityLifecycleModule {}\n", encoding="utf-8"
+        )
+        (unity / "UnityLifecycleModule.cs.meta").write_text(
+            "lifecycle-module-guid\n", encoding="utf-8"
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "lifecycle-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "lifecycle-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.lifecycle",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Lifecycle",
+            "description": "Fixture Lifecycle package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Lifecycle/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Lifecycle/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime",
+                }
+            ],
+            "rootFiles": [],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.lifecycle",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+                "com.unityarchitect.platforms.unity.bootstrap": "0.1.0-beta.5",
+                "com.unityarchitect.logging": "0.1.0-beta.1",
+                "com.unityarchitect.threading": "0.1.0-beta.1",
+            },
+            "consumerDependencies": {},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/lifecycle-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/lifecycle-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "lifecycle.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
+    def create_time_config(self, root: Path) -> Path:
+        module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Time"
+        domain = module_root / "Runtime" / "Domain"
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
+            "time-domain-folder-guid\n", encoding="utf-8"
+        )
+        (domain / "UnityArchitect.Systems.Time.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Systems.Time"}),
+            encoding="utf-8",
+        )
+        (domain / "UnityArchitect.Systems.Time.asmdef.meta").write_text(
+            "time-domain-asmdef-guid\n", encoding="utf-8"
+        )
+        (domain / "IClock.cs").write_text(
+            "public interface IClock {}\n", encoding="utf-8"
+        )
+        (domain / "IClock.cs.meta").write_text(
+            "time-clock-guid\n", encoding="utf-8"
+        )
+
+        unity = module_root / "Runtime" / "Unity"
+        unity.mkdir()
+        (unity.parent / "Unity.meta").write_text(
+            "time-unity-folder-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Time.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.Time"}),
+            encoding="utf-8",
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Time.asmdef.meta").write_text(
+            "time-unity-asmdef-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityTimeModule.cs").write_text(
+            "public sealed class UnityTimeModule {}\n", encoding="utf-8"
+        )
+        (unity / "UnityTimeModule.cs.meta").write_text(
+            "time-module-guid\n", encoding="utf-8"
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "time-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "time-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.time",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Time",
+            "description": "Fixture Time package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Time/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Time/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime/Domain",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Time/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Time/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime/Unity",
+                },
+            ],
+            "rootFiles": [],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.time",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+                "com.unityarchitect.lifecycle": "0.1.0-beta.1",
+            },
+            "consumerDependencies": {},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/time-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/time-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "time.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
     def create_resource_config(self, root: Path) -> Path:
         module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Resource"
         domain = module_root / "Runtime" / "Domain"
@@ -1483,6 +1645,77 @@ class PackagingToolTests(unittest.TestCase):
                 (output / "Runtime" / "Unity" / "UnityMainThreadModule.cs").exists()
             )
             self.assertTrue((output / "package-requirements.json").exists())
+
+    def test_lifecycle_export_contains_runtime_and_no_external_requirements(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_lifecycle_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.lifecycle"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(manifest["version"], "0.1.0-beta.1")
+            self.assertEqual(
+                manifest["dependencies"],
+                {
+                    "com.unityarchitect.core": "0.1.0-beta.7",
+                    "com.unityarchitect.platforms.unity.bootstrap": "0.1.0-beta.5",
+                    "com.unityarchitect.logging": "0.1.0-beta.1",
+                    "com.unityarchitect.threading": "0.1.0-beta.1",
+                },
+            )
+            self.assertEqual(
+                inspector.find_assembly_names(output),
+                ["UnityArchitect.Platforms.Unity.Lifecycle"],
+            )
+            self.assertTrue((output / "Runtime" / "IUnityLifecycle.cs").exists())
+            self.assertTrue(
+                (output / "Runtime" / "UnityLifecycleModule.cs").exists()
+            )
+            self.assertFalse((output / "Editor").exists())
+            self.assertFalse((output / "package-requirements.json").exists())
+
+    def test_time_export_contains_domain_unity_and_no_external_requirements(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_time_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.time"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(manifest["version"], "0.1.0-beta.1")
+            self.assertEqual(
+                manifest["dependencies"],
+                {
+                    "com.unityarchitect.core": "0.1.0-beta.7",
+                    "com.unityarchitect.lifecycle": "0.1.0-beta.1",
+                },
+            )
+            self.assertEqual(
+                inspector.find_assembly_names(output),
+                [
+                    "UnityArchitect.Systems.Time",
+                    "UnityArchitect.Platforms.Unity.Time",
+                ],
+            )
+            self.assertTrue((output / "Runtime" / "Domain" / "IClock.cs").exists())
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "UnityTimeModule.cs").exists()
+            )
+            self.assertFalse((output / "Editor").exists())
+            self.assertFalse((output / "package-requirements.json").exists())
 
     def test_resource_export_contains_domain_unity_and_requirements(self):
         with tempfile.TemporaryDirectory() as temporary:

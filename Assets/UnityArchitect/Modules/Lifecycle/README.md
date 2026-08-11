@@ -2,9 +2,17 @@
 
 The Lifecycle module exposes Unity application callbacks through one shared
 service without requiring feature services to own `MonoBehaviour` components.
-`UnityLifecycleModule` creates its driver on the application host and declares
-`UnityMainThreadModule` as a dependency, so construction and callback delivery
-remain on the Unity main thread.
+Add `UnityLifecycleModule(context)` after `UnityLoggingModule` and
+`UnityMainThreadModule` in application composition. Its declared dependencies
+preserve that ordering, and its module-owned composition validator resolves the
+shared service during application construction. A fresh consumer therefore
+gets the driver on the application host without a project-specific validator or
+an extra service-resolution call.
+
+Validation composition creates the service but intentionally does not add a
+`MonoBehaviour`. Runtime composition reuses an uninitialized driver already on
+the host or adds one automatically; an already initialized driver is rejected
+as duplicate ownership.
 
 ## Current state
 
@@ -41,4 +49,8 @@ The driver also disconnects from Unity's static low-memory event during every
 disposal path, including application host destruction.
 
 This infrastructure has no dedicated Editor tool or Runtime Debug page. The
-existing application diagnostics page reads the lifecycle state directly.
+default Inspector has no configuration to author, and the existing application
+diagnostics page reads the lifecycle state directly. Consumers only need to
+register the module, resolve `IUnityLifecycle` where callbacks are required,
+unsubscribe lifecycle-bound handlers during disposal, and validate focus,
+pause, low-memory, and quitting behavior on target devices.

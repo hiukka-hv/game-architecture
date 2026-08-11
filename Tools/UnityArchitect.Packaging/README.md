@@ -49,6 +49,14 @@ Run commands from the repository root with PowerShell:
 .\Tools\UnityArchitect.Packaging\package.ps1 verify transition
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer transition `
   -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export lifecycle
+.\Tools\UnityArchitect.Packaging\package.ps1 verify lifecycle
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer lifecycle `
+  -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export time
+.\Tools\UnityArchitect.Packaging\package.ps1 verify time
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer time `
+  -Project "C:\Projects\Puzzle Foundation"
 ```
 
 `export` transactionally replaces only the configured package output, supports
@@ -130,6 +138,19 @@ Bootstrap, Animator, or Spine implementation, while pinned UniTask remains a
 consumer requirement. Setup creates only missing config, visual-driver, blocker,
 and overlay objects; runtime composition validates first-frame coverage plus
 real input blocking before startup continues.
+
+`lifecycle` exports its Unity Runtime callback service and host driver together.
+It depends directly on Core, Unity Bootstrap, Logging, and Threading, has no
+external package requirement, and needs no configuration asset or Editor tool.
+Module-owned composition validation resolves the service during application
+construction so fresh consumers receive the driver without hidden
+project-specific registration.
+
+`time` exports its engine-independent wall/monotonic clock and Unity game clock
+together. It depends directly on Core and Lifecycle, has no external package
+requirement, and needs no configuration asset or Editor tool. Pause ownership
+is handle-based and nested; optional Runtime Debug controls remain project-owned
+because they depend on the consuming game's debug shell.
 
 Core exports its Package Management Editor workflow beside the agent-instruction
 installer. Unity Registry dependencies declared in a package manifest resolve

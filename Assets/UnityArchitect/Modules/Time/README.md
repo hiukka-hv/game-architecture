@@ -4,6 +4,15 @@ The Time module separates wall-clock time, process-relative monotonic time, and
 Unity game time. These clocks have different correctness boundaries and should
 not be substituted for one another.
 
+## Adoption
+
+Add `TimeModule` after Core, then add `UnityTimeModule` after
+`UnityLifecycleModule`. Their declared dependencies preserve that ordering.
+Resolve `IClock` for wall-clock or process-relative measurements and
+`IGameClock` for Unity frame values, time scale, and owned pauses. No
+configuration asset, scene component, or manual service resolution is required
+for registration; services are created when a consumer first resolves them.
+
 ## Wall and monotonic clock
 
 `IClock.UtcNow` and `UnixTimeMilliseconds` read the device wall clock. The value
@@ -47,3 +56,13 @@ resumed game time.
 The Runtime Debug Time page owns its own pause handle. Pause and Resume only
 change that handle. The positive slider and presets update `DesiredTimeScale`
 without releasing feature-owned pause handles.
+
+Every feature must dispose its own pause handle at its lifecycle boundary.
+Repeated handle disposal is safe. Application shutdown disposes the shared game
+clock, clears its subscribers, deactivates remaining handles, and restores the
+entry scale only when no external owner changed the current value afterward.
+
+This zero-configuration infrastructure intentionally has no custom Editor tool.
+The existing Runtime Debug Time page is project-owned because its rendering and
+registration depend on the consuming game's debug shell; it is an optional
+operational example rather than part of the reusable Time package.
