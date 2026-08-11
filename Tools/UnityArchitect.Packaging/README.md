@@ -61,6 +61,10 @@ Run commands from the repository root with PowerShell:
 .\Tools\UnityArchitect.Packaging\package.ps1 verify events
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer events `
   -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export scheduling
+.\Tools\UnityArchitect.Packaging\package.ps1 verify scheduling
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer scheduling `
+  -Project "C:\Projects\Puzzle Foundation"
 ```
 
 `export` transactionally replaces only the configured package output, supports
@@ -161,6 +165,12 @@ runtime-only assembly. It depends only on Core, has no external package
 requirement, and needs no configuration asset or Editor tool. Subscriptions are
 scope-owned; optional runtime counters remain project-owned so normal dispatch
 does not retain or record generic payloads.
+
+`scheduling` exports its engine-independent scheduling contracts and Unity
+update-thread implementation together. It depends directly on Core, Logging,
+Lifecycle, and Time, has no external package requirement, and needs no package
+Editor tool. The default module is zero-configuration; optional scoped
+installers and budget fields remain owned by the consuming project.
 
 Core exports its Package Management Editor workflow beside the agent-instruction
 installer. Unity Registry dependencies declared in a package manifest resolve

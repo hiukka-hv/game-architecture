@@ -5,6 +5,19 @@ Unity update thread. It is intended for gameplay and presentation timing that
 must follow Unity time, not for durable alarms, backend deadlines, or offline
 progress.
 
+## Adoption
+
+Add `UnitySchedulerModule` after Logging, Lifecycle, and Time in application
+composition. Declared module dependencies validate that order. The
+parameterless constructor uses the default callback budget; pass immutable
+`SchedulerOptions` only when measured frame budgets justify another limit.
+
+Resolve `IScheduler` where delayed or repeating Unity-time work is required.
+For a custom scene or service scope, call `AddUnityScheduling(options)` from
+that scope's installer instead of adding another global scheduler. The
+project-owned `SchedulerServiceInstaller` demonstrates this optional scoped
+path and is not required for normal package adoption.
+
 ## Ownership
 
 Every scheduled callback returns an `IScheduledTask`. The feature that creates
@@ -63,3 +76,9 @@ do not retain feature objects unnecessarily.
 Scheduled callbacks should remain short. Slice expensive Unity work across
 frames explicitly, and move only engine-independent computation or I/O off the
 main thread.
+
+This module intentionally has no custom Editor tool or configuration asset.
+One immutable integer budget does not justify a package Editor surface; a
+project-specific installer can expose it through Unity's default Inspector
+when scoped configuration is useful. The existing Service Health page checks
+`IScheduler` availability, so no dedicated Runtime Debug page is required.

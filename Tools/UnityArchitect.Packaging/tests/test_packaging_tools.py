@@ -1086,6 +1086,99 @@ class PackagingToolTests(unittest.TestCase):
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
+    def create_scheduling_config(self, root: Path) -> Path:
+        module_root = (
+            root / "Assets" / "UnityArchitect" / "Modules" / "Scheduling"
+        )
+        domain = module_root / "Runtime" / "Domain"
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
+            "scheduling-domain-folder-guid\n", encoding="utf-8"
+        )
+        (domain / "UnityArchitect.Systems.Scheduling.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Systems.Scheduling"}),
+            encoding="utf-8",
+        )
+        (
+            domain / "UnityArchitect.Systems.Scheduling.asmdef.meta"
+        ).write_text("scheduling-domain-asmdef-guid\n", encoding="utf-8")
+        (domain / "IScheduler.cs").write_text(
+            "public interface IScheduler {}\n", encoding="utf-8"
+        )
+        (domain / "IScheduler.cs.meta").write_text(
+            "scheduling-interface-guid\n", encoding="utf-8"
+        )
+
+        unity = module_root / "Runtime" / "Unity"
+        unity.mkdir()
+        (unity.parent / "Unity.meta").write_text(
+            "scheduling-unity-folder-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Scheduling.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.Scheduling"}),
+            encoding="utf-8",
+        )
+        (
+            unity / "UnityArchitect.Platforms.Unity.Scheduling.asmdef.meta"
+        ).write_text("scheduling-unity-asmdef-guid\n", encoding="utf-8")
+        (unity / "UnitySchedulerModule.cs").write_text(
+            "public sealed class UnitySchedulerModule {}\n", encoding="utf-8"
+        )
+        (unity / "UnitySchedulerModule.cs.meta").write_text(
+            "scheduling-module-guid\n", encoding="utf-8"
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "scheduling-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "scheduling-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.scheduling",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Scheduling",
+            "description": "Fixture Scheduling package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Scheduling/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Scheduling/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime/Domain",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Scheduling/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Scheduling/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime/Unity",
+                },
+            ],
+            "rootFiles": [],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.scheduling",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+                "com.unityarchitect.logging": "0.1.0-beta.1",
+                "com.unityarchitect.lifecycle": "0.1.0-beta.1",
+                "com.unityarchitect.time": "0.1.0-beta.1",
+            },
+            "consumerDependencies": {},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/scheduling-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/scheduling-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "scheduling.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
     def create_resource_config(self, root: Path) -> Path:
         module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Resource"
         domain = module_root / "Runtime" / "Domain"
@@ -1812,6 +1905,46 @@ class PackagingToolTests(unittest.TestCase):
             )
             self.assertTrue((output / "Runtime" / "IEventBus.cs").exists())
             self.assertTrue((output / "Runtime" / "EventModule.cs").exists())
+            self.assertFalse((output / "Editor").exists())
+            self.assertFalse((output / "package-requirements.json").exists())
+
+    def test_scheduling_export_contains_domain_unity_and_no_external_requirements(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_scheduling_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.scheduling"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(manifest["version"], "0.1.0-beta.1")
+            self.assertEqual(
+                manifest["dependencies"],
+                {
+                    "com.unityarchitect.core": "0.1.0-beta.7",
+                    "com.unityarchitect.logging": "0.1.0-beta.1",
+                    "com.unityarchitect.lifecycle": "0.1.0-beta.1",
+                    "com.unityarchitect.time": "0.1.0-beta.1",
+                },
+            )
+            self.assertEqual(
+                inspector.find_assembly_names(output),
+                [
+                    "UnityArchitect.Systems.Scheduling",
+                    "UnityArchitect.Platforms.Unity.Scheduling",
+                ],
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Domain" / "IScheduler.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "UnitySchedulerModule.cs").exists()
+            )
             self.assertFalse((output / "Editor").exists())
             self.assertFalse((output / "package-requirements.json").exists())
 
