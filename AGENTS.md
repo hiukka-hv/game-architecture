@@ -19,6 +19,10 @@ without coupling them to one scene, feature, or title.
 
 ## Working Loop
 
+For beta UPM packaging and fresh-project adoption work, read
+`.agents/knowledge/package-beta-rollout-roadmap.md` before selecting the next
+module. Treat that file as the canonical rollout order and progress record.
+
 1. Inspect the relevant runtime, editor, configuration, scene composition, and
    assembly boundaries before proposing a change.
 2. State the invariant being protected and the failure being fixed.

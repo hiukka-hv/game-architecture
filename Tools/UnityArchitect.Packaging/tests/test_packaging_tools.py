@@ -2085,6 +2085,151 @@ class PackagingToolTests(unittest.TestCase):
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
+    def create_network_config(self, root: Path) -> Path:
+        module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Network"
+        domain = module_root / "Runtime" / "Domain"
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
+            "network-domain-folder-guid\n", encoding="utf-8"
+        )
+        (domain / "UnityArchitect.Systems.Network.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Systems.Network"}),
+            encoding="utf-8",
+        )
+        (domain / "UnityArchitect.Systems.Network.asmdef.meta").write_text(
+            "network-domain-asmdef-guid\n", encoding="utf-8"
+        )
+        (domain / "INetworkStatus.cs").write_text(
+            "public interface INetworkStatus {}\n", encoding="utf-8"
+        )
+        (domain / "INetworkStatus.cs.meta").write_text(
+            "network-status-guid\n", encoding="utf-8"
+        )
+        (domain / "IConnectivityMonitor.cs").write_text(
+            "public interface IConnectivityMonitor {}\n", encoding="utf-8"
+        )
+        (domain / "IConnectivityMonitor.cs.meta").write_text(
+            "network-monitor-contract-guid\n", encoding="utf-8"
+        )
+
+        unity = module_root / "Runtime" / "Unity"
+        unity.mkdir()
+        (unity.parent / "Unity.meta").write_text(
+            "network-unity-folder-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Network.asmdef").write_text(
+            json.dumps(
+                {
+                    "name": "UnityArchitect.Platforms.Unity.Network",
+                    "includePlatforms": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Network.asmdef.meta").write_text(
+            "network-unity-asmdef-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityWebRequestConnectivityProbe.cs").write_text(
+            "public sealed class UnityWebRequestConnectivityProbe {}\n",
+            encoding="utf-8",
+        )
+        (unity / "UnityWebRequestConnectivityProbe.cs.meta").write_text(
+            "network-probe-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityConnectivityMonitor.cs").write_text(
+            "public sealed class UnityConnectivityMonitor {}\n", encoding="utf-8"
+        )
+        (unity / "UnityConnectivityMonitor.cs.meta").write_text(
+            "network-monitor-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityNetworkConfig.cs").write_text(
+            "public sealed class UnityNetworkConfig {}\n", encoding="utf-8"
+        )
+        (unity / "UnityNetworkConfig.cs.meta").write_text(
+            "network-config-guid\n", encoding="utf-8"
+        )
+
+        editor = module_root / "Editor"
+        editor.mkdir()
+        (module_root / "Editor.meta").write_text(
+            "network-editor-folder-guid\n", encoding="utf-8"
+        )
+        (editor / "UnityArchitect.Platforms.Unity.Network.Editor.asmdef").write_text(
+            json.dumps(
+                {
+                    "name": "UnityArchitect.Platforms.Unity.Network.Editor",
+                    "includePlatforms": ["Editor"],
+                }
+            ),
+            encoding="utf-8",
+        )
+        (
+            editor
+            / "UnityArchitect.Platforms.Unity.Network.Editor.asmdef.meta"
+        ).write_text("network-editor-asmdef-guid\n", encoding="utf-8")
+        (editor / "UnityNetworkConfigEditor.cs").write_text(
+            "public sealed class UnityNetworkConfigEditor {}\n", encoding="utf-8"
+        )
+        (editor / "UnityNetworkConfigEditor.cs.meta").write_text(
+            "network-config-editor-guid\n", encoding="utf-8"
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "network-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "network-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.network",
+            "version": "0.1.0-beta.2",
+            "displayName": "Unity Architect Network",
+            "description": "Fixture Network package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Network/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Network/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime/Domain",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Network/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Network/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime/Unity",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Network/Editor",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Network/Editor.meta",
+                    "targetDirectory": "Editor",
+                },
+            ],
+            "rootFiles": [],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.network",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+                "com.unityarchitect.lifecycle": "0.1.0-beta.1",
+                "com.unityarchitect.threading": "0.1.0-beta.1",
+                "com.unity.modules.unitywebrequest": "1.0.0",
+            },
+            "consumerDependencies": {},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/network-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/network-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "network.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
     def create_uinavigation_config(self, root: Path) -> Path:
         module_root = root / "Assets" / "UnityArchitect" / "Modules" / "UINavigation"
         domain = module_root / "Runtime" / "Domain"
@@ -3101,6 +3246,61 @@ class PackagingToolTests(unittest.TestCase):
                 sorted(item["packageName"] for item in requirements["packages"]),
                 ["com.cysharp.unitask", "com.unity.addressables"],
             )
+
+    def test_network_export_contains_config_editor_and_no_external_requirements(
+        self,
+    ):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_network_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.network"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {
+                    "com.unityarchitect.core": "0.1.0-beta.7",
+                    "com.unityarchitect.lifecycle": "0.1.0-beta.1",
+                    "com.unityarchitect.threading": "0.1.0-beta.1",
+                    "com.unity.modules.unitywebrequest": "1.0.0",
+                },
+            )
+            self.assertEqual(
+                sorted(inspector.find_assembly_names(output)),
+                [
+                    "UnityArchitect.Platforms.Unity.Network",
+                    "UnityArchitect.Platforms.Unity.Network.Editor",
+                    "UnityArchitect.Systems.Network",
+                ],
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Domain" / "IConnectivityMonitor.cs").exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Runtime"
+                    / "Unity"
+                    / "UnityWebRequestConnectivityProbe.cs"
+                ).exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "UnityConnectivityMonitor.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "UnityNetworkConfig.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "UnityNetworkConfigEditor.cs").exists()
+            )
+            self.assertFalse((output / "package-requirements.json").exists())
 
     def test_uinavigation_export_contains_runtime_editor_and_requirements(self):
         with tempfile.TemporaryDirectory() as temporary:

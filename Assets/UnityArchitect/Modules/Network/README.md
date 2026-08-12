@@ -1,8 +1,9 @@
 # Network
 
-The Network module provides two reusable infrastructure primitives:
+The Network module provides three reusable infrastructure primitives:
 
 - local network-interface observation through `INetworkStatus`;
+- optional backend connectivity probing through `IConnectivityMonitor`;
 - cancellation-aware retry execution through `IRetryExecutor`.
 
 ## New project setup
@@ -11,10 +12,40 @@ Reference `UnityArchitect.Systems.Network` from code that only needs retry or
 network-status contracts. Reference `UnityArchitect.Platforms.Unity.Network`
 only from Unity composition that installs the platform observer.
 
-When composing through the application module graph, register both
-`NetworkModule` and `UnityNetworkModule`. `UnityNetworkModule` declares its
-dependencies on `NetworkModule` and `UnityLifecycleModule`, so the lifecycle
-module must also be part of the application composition.
+Create a `UnityNetworkConfig` through
+`Assets > Create > Unity Architect > Network > Config`, assign it in the
+project composition root, and keep one stable module registration:
+
+```csharp
+builder.Modules.Add(new UnityNetworkModule(networkConfig));
+```
+
+Choose `Disabled` for no network services, polling, or requests;
+`LocalInterface` for Wi-Fi/carrier/LAN observation; or
+`BackendConnectivity` for local observation plus a project health endpoint.
+The focused Inspector shows and validates only fields used by the selected
+mode. This lets a project switch its adoption policy without deleting or adding
+module code.
+
+Code-driven composition remains available for advanced cases. Register
+`NetworkModule`, `UnityNetworkModule`, and `UnityConnectivityModule` with a
+project-owned endpoint:
+
+```csharp
+new UnityConnectivityModule(
+    new UnityConnectivityProbeOptions(
+        new System.Uri("https://game.example.com/health/connectivity"),
+        System.TimeSpan.FromSeconds(5),
+        expectedStatusCode: 204),
+    new ConnectivityMonitorOptions(
+        onlineCheckInterval: System.TimeSpan.FromSeconds(30),
+        offlineRetryInterval: System.TimeSpan.FromSeconds(3)))
+```
+
+The endpoint should be a small unauthenticated HTTPS health route owned by the
+game backend. It should return the expected status without a response body.
+There is intentionally no default public URL: a third-party site being online
+does not prove that the game's service is usable.
 
 A scene installer can register the same services directly:
 
@@ -25,17 +56,25 @@ services
         new UnityNetworkStatusOptions(System.TimeSpan.FromSeconds(1)));
 ```
 
-Use the overload without options for the one-second default. There is no
-Network config asset or custom Editor because the adapter has only this single
-operational setting; keep a project-specific value in its composition root.
+Use the overload without options for the one-second default.
 `INetworkStatus.Changed` is raised by the Unity lifecycle on the main thread.
 
 ## Availability boundary
 
 `INetworkStatus.HasNetworkInterface` reflects the route reported by the
 platform. It does not prove that the Internet, DNS, authentication service, or
-game backend is reachable. Backend readiness must be established by the
-backend adapter with a bounded request appropriate to that service.
+game backend is reachable. `IConnectivityMonitor` combines that local signal
+with the configured bounded request and publishes `ConnectivitySnapshot`
+changes. The monitor rechecks after focus/resume, immediately reacts to local
+interface loss, uses separate online/offline intervals, deduplicates concurrent
+checks, and never starts more than one request at a time.
+
+The package does not own Loading, popup, or feature policy. A game that requires
+network access can await `CheckNowAsync` from its Loading flow and map later
+`Changed` events to project UI. A game that works offline can select `Disabled`;
+then no interface observer or monitor is registered, no endpoint is requested,
+and no global network notification exists. Individual online features may still
+use a separate code-driven probe and present their own policy.
 
 The Unity adapter polls once per second by default and refreshes immediately
 when the application regains focus or resumes. Projects can pass
@@ -67,7 +106,8 @@ executor but the operation must run exactly once.
 
 ## Diagnostics
 
-The Runtime Debug Health page shows the local interface state and connection
-type. It intentionally does not claim backend health and provides no mutation
-controls. Backend-specific diagnostics belong to the project adapter that owns
-the endpoint and authentication policy.
+The existing Runtime Debug Health page shows only the local interface state and
+connection type. It intentionally does not infer the consuming game's backend
+policy. A project may add the current `ConnectivitySnapshot` to its own Health
+surface or feature diagnostics without giving the Network package ownership of
+UI.

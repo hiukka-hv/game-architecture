@@ -89,6 +89,10 @@ Run commands from the repository root with PowerShell:
 .\Tools\UnityArchitect.Packaging\package.ps1 verify audio
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer audio `
   -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export network
+.\Tools\UnityArchitect.Packaging\package.ps1 verify network
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer network `
+  -Project "C:\Projects\Puzzle Foundation"
 ```
 
 `export` transactionally replaces only the configured package output, supports
@@ -242,6 +246,16 @@ while pinned UniTask remains a consumer requirement. Music and SFX have
 separate option types; Audio Manager registers one clip or recursively scans a
 folder with previewed existing-entry policies and stable relative addresses.
 `AudioAddress` fields select valid entries instead of typing addresses.
+
+`network` exports engine-independent local-interface, retry, connectivity probe,
+and monitor contracts with a lifecycle-aware UnityWebRequest adapter plus a
+focused mode-aware config Inspector. It depends directly on Core, Lifecycle,
+Threading, and UnityWebRequest; Threading continues to own its pinned UniTask
+consumer requirement. A stable `UnityNetworkModule(config)` registration can
+select Disabled, Local Interface, or Backend Connectivity without changing
+composition code. Loading, popup, global notification, backend endpoint values,
+and online-feature policy remain owned by the consuming game; Disabled mode
+registers no observer or monitor and generates no probe traffic.
 
 Core exports its Package Management Editor workflow beside the agent-instruction
 installer. Unity Registry dependencies declared in a package manifest resolve
