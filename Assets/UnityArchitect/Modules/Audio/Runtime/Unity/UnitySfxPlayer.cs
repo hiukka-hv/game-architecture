@@ -38,7 +38,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
         public async Task PlayAsync(
             string key,
-            AudioPlayOptions options,
+            SfxPlayOptions options,
             CancellationToken cancellationToken)
         {
             ThrowIfDisposed();

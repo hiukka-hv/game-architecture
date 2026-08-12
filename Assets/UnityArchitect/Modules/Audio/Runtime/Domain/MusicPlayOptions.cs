@@ -2,18 +2,29 @@ using System;
 
 namespace UnityArchitect.Systems.Audio
 {
-    public sealed class AudioPlayOptions
+    public sealed class MusicPlayOptions
     {
         public float Volume { get; }
-
         public float FadeDuration { get; }
-
         public bool Loop { get; }
 
-        public AudioPlayOptions(
+        public MusicPlayOptions(
             float volume = 1f,
             float fadeDuration = 0f,
-            bool loop = false)
+            bool loop = true)
+        {
+            AudioOptionValidation.ValidateVolume(volume);
+            AudioOptionValidation.ValidateFadeDuration(fadeDuration);
+
+            Volume = volume;
+            FadeDuration = fadeDuration;
+            Loop = loop;
+        }
+    }
+
+    internal static class AudioOptionValidation
+    {
+        public static void ValidateVolume(float volume)
         {
             if (float.IsNaN(volume) ||
                 float.IsInfinity(volume) ||
@@ -25,7 +36,10 @@ namespace UnityArchitect.Systems.Audio
                     volume,
                     "Volume must be between 0 and 1.");
             }
+        }
 
+        public static void ValidateFadeDuration(float fadeDuration)
+        {
             if (float.IsNaN(fadeDuration) ||
                 float.IsInfinity(fadeDuration) ||
                 fadeDuration < 0f)
@@ -35,10 +49,6 @@ namespace UnityArchitect.Systems.Audio
                     fadeDuration,
                     "Fade duration cannot be negative.");
             }
-
-            Volume = volume;
-            FadeDuration = fadeDuration;
-            Loop = loop;
         }
     }
 }

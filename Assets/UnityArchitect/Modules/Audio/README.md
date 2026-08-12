@@ -13,6 +13,26 @@ registers that host. Keep the host in the same Persistent scene as
 `AudioServiceInstaller` and do not move Unity object ownership into the domain
 service.
 
+## Public playback API
+
+Music and SFX use separate options so every exposed field has runtime meaning:
+
+```csharp
+await audio.PlayMusicAsync(
+    musicAddress,
+    new MusicPlayOptions(0.8f, 0.5f, true),
+    cancellationToken);
+
+await audio.PlaySfxAsync(
+    clickAddress,
+    new SfxPlayOptions(0.8f),
+    cancellationToken);
+```
+
+Use `[AudioAddress]` on serialized string fields. The package drawer selects
+only Addressable `AudioClip` entries, retains a missing value for repair, and
+offers `None`; game scripts do not need to type addresses by hand.
+
 ## SFX source pool
 
 The host prewarms SFX sources when Persistent services initialize, while the
@@ -49,12 +69,25 @@ releases retained handles, and destroys pooled sources.
 Music operations are serialized so stop and replacement cannot race handle
 ownership. Cancellation during a fade restores the previous audible level when
 the current track remains active. Unity object mutation and cleanup are always
-marshaled to the main thread.
+marshaled to the main thread. Shutdown also treats a Unity-destroyed audio host
+as an expected lifecycle path: it skips invalid Unity object mutation while
+still releasing every owned Addressable handle exactly once.
 
 ## Settings, Debug, and Editor boundaries
 
 The Game layer owns persistence of volume settings through
 `AudioSettingsSynchronizer`; Audio does not depend on Save. The existing Audio
 Runtime Debug page supports recurring device playback and volume checks. The
-existing Audio Manager editor supports address discovery. Pool counts use
-Unity's normal Inspector and do not justify another custom tool.
+package Audio Manager creates missing Addressables Settings and exposes one
+shared, writable `Destination Group` for both single-clip and folder workflows.
+The selection survives group refreshes by GUID and falls back to the default
+Addressables group when needed. The manager accepts an `AudioClip` by object
+selection or drag-and-drop, proposes an `Audio/{ClipName}` address, and
+registers or updates the entry idempotently. It can also scan a folder
+recursively and preview the effective destination plus register, move, rebuild,
+and keep counts before one batch operation. Folder addresses preserve relative
+paths, and existing entries default to Keep so batch adoption cannot silently
+break serialized addresses or move existing entries; explicit policies explain
+when entries move or rebuild their addresses.
+`UnityAudioHost` keeps Unity's normal Inspector for its two bounded pool counts
+and adds only a shortcut to Audio Manager.

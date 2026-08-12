@@ -82,7 +82,7 @@ namespace Game.Debugging
                     "Play Music",
                     token => AudioService().PlayMusicAsync(
                         RequireAudioKey(),
-                        new AudioPlayOptions(
+                        new MusicPlayOptions(
                             _playbackVolume,
                             _fadeDuration,
                             _loopMusic),
@@ -91,7 +91,7 @@ namespace Game.Debugging
                     "Play SFX",
                     token => AudioService().PlaySfxAsync(
                         RequireAudioKey(),
-                        new AudioPlayOptions(
+                        new SfxPlayOptions(
                             _playbackVolume),
                         token))
                 .Button(

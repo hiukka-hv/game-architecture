@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.Audio.Editor;
 using UnityArchitect.Platforms.Unity.Scene.Editor;
 using UnityArchitect.Platforms.Unity.Save.Editor;
 

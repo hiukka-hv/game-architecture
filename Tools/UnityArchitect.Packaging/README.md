@@ -85,6 +85,10 @@ Run commands from the repository root with PowerShell:
 .\Tools\UnityArchitect.Packaging\package.ps1 verify quality
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer quality `
   -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export audio
+.\Tools\UnityArchitect.Packaging\package.ps1 verify audio
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer audio `
+  -Project "C:\Projects\Puzzle Foundation"
 ```
 
 `export` transactionally replaces only the configured package output, supports
@@ -230,6 +234,14 @@ Application composition uses the two declared modules; scene scopes use
 selects level names from current Project Settings, while platform stripping,
 visible change cost, frame pacing, and thermal behavior remain device-build
 validation responsibilities.
+
+`audio` exports engine-independent playback contracts, lifecycle-safe Unity
+music/SFX ownership, pooled sources, and focused Addressables authoring. It
+depends directly on Core, Resource, Threading, Lifecycle, and Addressables,
+while pinned UniTask remains a consumer requirement. Music and SFX have
+separate option types; Audio Manager registers one clip or recursively scans a
+folder with previewed existing-entry policies and stable relative addresses.
+`AudioAddress` fields select valid entries instead of typing addresses.
 
 Core exports its Package Management Editor workflow beside the agent-instruction
 installer. Unity Registry dependencies declared in a package manifest resolve

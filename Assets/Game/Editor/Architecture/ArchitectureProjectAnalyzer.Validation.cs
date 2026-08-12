@@ -4,6 +4,7 @@ using System.IO;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Core.Modules;
+using UnityArchitect.Platforms.Unity.Audio.Editor;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.Scene.Editor;
 
@@ -230,7 +231,7 @@ namespace Game.Editor
             List<string> issues =
                 new List<string>();
 
-            AudioEditorUtility.CollectEntries(entries, issues);
+            AudioAddressableEditorUtility.CollectEntries(entries, issues);
 
             if (issues.Count == 0)
             {

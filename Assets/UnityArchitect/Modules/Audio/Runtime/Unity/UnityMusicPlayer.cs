@@ -41,7 +41,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
         public async Task PlayAsync(
             string key,
-            AudioPlayOptions options,
+            MusicPlayOptions options,
             CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
@@ -208,8 +208,11 @@ namespace UnityArchitect.Platforms.Unity.Audio
             _fade = null;
             fade?.FailForDisposal();
 
-            _source.Stop();
-            _source.clip = null;
+            if (_source != null)
+            {
+                _source.Stop();
+                _source.clip = null;
+            }
 
             _musicHandle?.Release();
             _musicHandle = null;

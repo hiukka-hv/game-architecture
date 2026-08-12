@@ -3,6 +3,7 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Audio
 {
+    [AddComponentMenu("Unity Architect/Audio/Audio Host")]
     [DisallowMultipleComponent]
     public sealed class UnityAudioHost : MonoBehaviour
     {

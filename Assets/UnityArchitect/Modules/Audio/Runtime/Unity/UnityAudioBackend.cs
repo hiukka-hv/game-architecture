@@ -82,7 +82,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
         public Task PlayMusicAsync(
             string key,
-            AudioPlayOptions options,
+            MusicPlayOptions options,
             CancellationToken cancellationToken = default)
         {
             return PlayMusicWithShutdownAsync(
@@ -102,7 +102,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
         public Task PlaySfxAsync(
             string key,
-            AudioPlayOptions options,
+            SfxPlayOptions options,
             CancellationToken cancellationToken = default)
         {
             return PlaySfxWithShutdownAsync(
@@ -214,7 +214,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
         private async Task PlayMusicWithShutdownAsync(
             string key,
-            AudioPlayOptions options,
+            MusicPlayOptions options,
             CancellationToken cancellationToken)
         {
             ThrowIfDisposed();
@@ -250,7 +250,7 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
         private async Task PlaySfxWithShutdownAsync(
             string key,
-            AudioPlayOptions options,
+            SfxPlayOptions options,
             CancellationToken cancellationToken)
         {
             ThrowIfDisposed();

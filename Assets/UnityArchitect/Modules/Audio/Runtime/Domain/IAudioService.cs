@@ -7,7 +7,7 @@ namespace UnityArchitect.Systems.Audio
     {
         Task PlayMusicAsync(
             string key,
-            AudioPlayOptions options = null,
+            MusicPlayOptions options = null,
             CancellationToken cancellationToken = default);
 
         Task StopMusicAsync(
@@ -16,7 +16,7 @@ namespace UnityArchitect.Systems.Audio
 
         Task PlaySfxAsync(
             string key,
-            AudioPlayOptions options = null,
+            SfxPlayOptions options = null,
             CancellationToken cancellationToken = default);
 
         float GetVolume(

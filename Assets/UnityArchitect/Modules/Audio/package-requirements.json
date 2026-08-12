@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "module.audio",
+  "displayName": "Audio",
+  "description": "Addressable music and SFX playback with lifecycle-safe Unity ownership.",
+  "packages": [
+    {
+      "packageName": "com.cysharp.unitask",
+      "displayName": "UniTask",
+      "recommendedVersion": "2.5.11",
+      "source": "Git",
+      "installIdentifier": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#ceac8d6946b1125fe782cd171fbcb245b567dbf9",
+      "releasePageUrl": "https://github.com/Cysharp/UniTask/releases"
+    },
+    {
+      "packageName": "com.unity.addressables",
+      "displayName": "Addressables",
+      "recommendedVersion": "2.9.1",
+      "source": "Registry",
+      "installIdentifier": "com.unity.addressables@2.9.1",
+      "releasePageUrl": "https://docs.unity3d.com/Packages/com.unity.addressables@2.9/manual/index.html"
+    }
+  ]
+}

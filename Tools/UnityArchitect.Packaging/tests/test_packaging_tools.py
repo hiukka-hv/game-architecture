@@ -1907,6 +1907,184 @@ class PackagingToolTests(unittest.TestCase):
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
+    def create_audio_config(self, root: Path) -> Path:
+        module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Audio"
+        domain = module_root / "Runtime" / "Domain"
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
+            "audio-domain-folder-guid\n", encoding="utf-8"
+        )
+        (domain / "UnityArchitect.Systems.Audio.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Systems.Audio"}),
+            encoding="utf-8",
+        )
+        (domain / "UnityArchitect.Systems.Audio.asmdef.meta").write_text(
+            "audio-domain-asmdef-guid\n", encoding="utf-8"
+        )
+        (domain / "IAudioService.cs").write_text(
+            "public interface IAudioService {}\n", encoding="utf-8"
+        )
+        (domain / "IAudioService.cs.meta").write_text(
+            "audio-service-guid\n", encoding="utf-8"
+        )
+        (domain / "MusicPlayOptions.cs").write_text(
+            "public sealed class MusicPlayOptions {}\n", encoding="utf-8"
+        )
+        (domain / "MusicPlayOptions.cs.meta").write_text(
+            "audio-music-options-guid\n", encoding="utf-8"
+        )
+        (domain / "SfxPlayOptions.cs").write_text(
+            "public sealed class SfxPlayOptions {}\n", encoding="utf-8"
+        )
+        (domain / "SfxPlayOptions.cs.meta").write_text(
+            "audio-sfx-options-guid\n", encoding="utf-8"
+        )
+
+        unity = module_root / "Runtime" / "Unity"
+        unity.mkdir()
+        (unity.parent / "Unity.meta").write_text(
+            "audio-unity-folder-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Audio.asmdef").write_text(
+            json.dumps(
+                {
+                    "name": "UnityArchitect.Platforms.Unity.Audio",
+                    "includePlatforms": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+        (unity / "UnityArchitect.Platforms.Unity.Audio.asmdef.meta").write_text(
+            "audio-unity-asmdef-guid\n", encoding="utf-8"
+        )
+        (unity / "UnityAudioBackend.cs").write_text(
+            "public sealed class UnityAudioBackend {}\n", encoding="utf-8"
+        )
+        (unity / "UnityAudioBackend.cs.meta").write_text(
+            "audio-backend-guid\n", encoding="utf-8"
+        )
+        (unity / "AudioAddressAttribute.cs").write_text(
+            "public sealed class AudioAddressAttribute {}\n", encoding="utf-8"
+        )
+        (unity / "AudioAddressAttribute.cs.meta").write_text(
+            "audio-address-guid\n", encoding="utf-8"
+        )
+
+        editor = module_root / "Editor"
+        editor.mkdir()
+        (module_root / "Editor.meta").write_text(
+            "audio-editor-folder-guid\n", encoding="utf-8"
+        )
+        (editor / "UnityArchitect.Platforms.Unity.Audio.Editor.asmdef").write_text(
+            json.dumps(
+                {
+                    "name": "UnityArchitect.Platforms.Unity.Audio.Editor",
+                    "includePlatforms": ["Editor"],
+                }
+            ),
+            encoding="utf-8",
+        )
+        (
+            editor
+            / "UnityArchitect.Platforms.Unity.Audio.Editor.asmdef.meta"
+        ).write_text("audio-editor-asmdef-guid\n", encoding="utf-8")
+        (editor / "AudioManagerWindow.cs").write_text(
+            "public sealed class AudioManagerWindow {}\n", encoding="utf-8"
+        )
+        (editor / "AudioManagerWindow.cs.meta").write_text(
+            "audio-manager-guid\n", encoding="utf-8"
+        )
+        (editor / "AudioAddressPropertyDrawer.cs").write_text(
+            "public sealed class AudioAddressPropertyDrawer {}\n", encoding="utf-8"
+        )
+        (editor / "AudioAddressPropertyDrawer.cs.meta").write_text(
+            "audio-drawer-guid\n", encoding="utf-8"
+        )
+
+        (module_root / "package-requirements.json").write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "moduleId": "module.audio",
+                    "packages": [
+                        {
+                            "packageName": "com.cysharp.unitask",
+                            "recommendedVersion": "2.5.11",
+                        },
+                        {
+                            "packageName": "com.unity.addressables",
+                            "recommendedVersion": "2.9.1",
+                        },
+                    ],
+                }
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "audio-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "audio-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.audio",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Audio",
+            "description": "Fixture Audio package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Audio/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Audio/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime/Domain",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Audio/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Audio/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime/Unity",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Audio/Editor",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Audio/Editor.meta",
+                    "targetDirectory": "Editor",
+                },
+            ],
+            "rootFiles": [
+                {
+                    "source": "Assets/UnityArchitect/Modules/Audio/package-requirements.json",
+                    "target": "package-requirements.json",
+                    "importer": "TextScriptImporter",
+                }
+            ],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.audio",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+                "com.unityarchitect.resource": "0.1.0-beta.1",
+                "com.unityarchitect.threading": "0.1.0-beta.1",
+                "com.unityarchitect.lifecycle": "0.1.0-beta.1",
+                "com.unity.addressables": "2.9.1",
+            },
+            "consumerDependencies": {"com.cysharp.unitask": "git-url"},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/audio-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/audio-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "audio.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
     def create_uinavigation_config(self, root: Path) -> Path:
         module_root = root / "Assets" / "UnityArchitect" / "Modules" / "UINavigation"
         domain = module_root / "Runtime" / "Domain"
@@ -2866,6 +3044,62 @@ class PackagingToolTests(unittest.TestCase):
             )
             self.assertEqual(
                 requirements["packages"][0]["recommendedVersion"], "2.5.11"
+            )
+
+    def test_audio_export_contains_split_options_editor_and_requirements(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_audio_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.audio"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+            requirements = json.loads(
+                (output / "package-requirements.json").read_text(encoding="utf-8")
+            )
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {
+                    "com.unityarchitect.core": "0.1.0-beta.7",
+                    "com.unityarchitect.resource": "0.1.0-beta.1",
+                    "com.unityarchitect.threading": "0.1.0-beta.1",
+                    "com.unityarchitect.lifecycle": "0.1.0-beta.1",
+                    "com.unity.addressables": "2.9.1",
+                },
+            )
+            self.assertEqual(
+                sorted(inspector.find_assembly_names(output)),
+                [
+                    "UnityArchitect.Platforms.Unity.Audio",
+                    "UnityArchitect.Platforms.Unity.Audio.Editor",
+                    "UnityArchitect.Systems.Audio",
+                ],
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Domain" / "MusicPlayOptions.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Domain" / "SfxPlayOptions.cs").exists()
+            )
+            self.assertFalse(
+                (output / "Runtime" / "Domain" / "AudioPlayOptions.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "AudioManagerWindow.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "AudioAddressPropertyDrawer.cs").exists()
+            )
+            self.assertEqual(requirements["moduleId"], "module.audio")
+            self.assertEqual(
+                sorted(item["packageName"] for item in requirements["packages"]),
+                ["com.cysharp.unitask", "com.unity.addressables"],
             )
 
     def test_uinavigation_export_contains_runtime_editor_and_requirements(self):

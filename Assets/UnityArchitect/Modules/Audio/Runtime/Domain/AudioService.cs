@@ -6,17 +6,11 @@ namespace UnityArchitect.Systems.Audio
 {
     internal sealed class AudioService : IAudioService
     {
-        private static readonly AudioPlayOptions DefaultMusicOptions =
-            new AudioPlayOptions(
-                1f,
-                0f,
-                true);
+        private static readonly MusicPlayOptions DefaultMusicOptions =
+            new MusicPlayOptions();
 
-        private static readonly AudioPlayOptions DefaultSfxOptions =
-            new AudioPlayOptions(
-                1f,
-                0f,
-                false);
+        private static readonly SfxPlayOptions DefaultSfxOptions =
+            new SfxPlayOptions();
 
         private readonly IAudioBackend _backend;
 
@@ -29,12 +23,12 @@ namespace UnityArchitect.Systems.Audio
 
         public Task PlayMusicAsync(
             string key,
-            AudioPlayOptions options = null,
+            MusicPlayOptions options = null,
             CancellationToken cancellationToken = default)
         {
             ValidateKey(key);
 
-            AudioPlayOptions resolvedOptions =
+            MusicPlayOptions resolvedOptions =
                 options ?? DefaultMusicOptions;
 
             return _backend.PlayMusicAsync(
@@ -56,20 +50,13 @@ namespace UnityArchitect.Systems.Audio
 
         public Task PlaySfxAsync(
             string key,
-            AudioPlayOptions options = null,
+            SfxPlayOptions options = null,
             CancellationToken cancellationToken = default)
         {
             ValidateKey(key);
 
-            AudioPlayOptions resolvedOptions =
+            SfxPlayOptions resolvedOptions =
                 options ?? DefaultSfxOptions;
-
-            if (resolvedOptions.Loop)
-            {
-                throw new ArgumentException(
-                    "One-shot sound effects cannot be looped.",
-                    nameof(options));
-            }
 
             return _backend.PlaySfxAsync(
                 key,
