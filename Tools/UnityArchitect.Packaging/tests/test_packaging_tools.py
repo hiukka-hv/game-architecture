@@ -2230,6 +2230,141 @@ class PackagingToolTests(unittest.TestCase):
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
+    def create_localization_config(self, root: Path) -> Path:
+        module_root = (
+            root / "Assets" / "UnityArchitect" / "Modules" / "Localization"
+        )
+
+        def write_asset(path: Path, content: str, guid: str):
+            path.write_text(content, encoding="utf-8")
+            path.with_name(path.name + ".meta").write_text(
+                guid + "\n", encoding="utf-8"
+            )
+
+        domain = module_root / "Runtime" / "Domain"
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
+            "localization-domain-folder-guid\n", encoding="utf-8"
+        )
+        write_asset(
+            domain / "UnityArchitect.Systems.Localization.asmdef",
+            json.dumps({"name": "UnityArchitect.Systems.Localization"}),
+            "localization-domain-asmdef-guid",
+        )
+        write_asset(
+            domain / "ILocalizationService.cs",
+            "public interface ILocalizationService {}\n",
+            "localization-service-guid",
+        )
+
+        unity = module_root / "Runtime" / "Unity"
+        unity.mkdir()
+        (unity.parent / "Unity.meta").write_text(
+            "localization-unity-folder-guid\n", encoding="utf-8"
+        )
+        write_asset(
+            unity / "UnityArchitect.Platforms.Unity.Localization.asmdef",
+            json.dumps(
+                {
+                    "name": "UnityArchitect.Platforms.Unity.Localization",
+                    "includePlatforms": [],
+                }
+            ),
+            "localization-unity-asmdef-guid",
+        )
+        write_asset(
+            unity / "LocalizationConfig.cs",
+            "public sealed class LocalizationConfig {}\n",
+            "localization-config-guid",
+        )
+        write_asset(
+            unity / "UnityLocalizationModule.cs",
+            "public sealed class UnityLocalizationModule {}\n",
+            "localization-module-guid",
+        )
+
+        editor = module_root / "Editor"
+        editor.mkdir()
+        (module_root / "Editor.meta").write_text(
+            "localization-editor-folder-guid\n", encoding="utf-8"
+        )
+        write_asset(
+            editor / "UnityArchitect.Platforms.Unity.Localization.Editor.asmdef",
+            json.dumps(
+                {
+                    "name": "UnityArchitect.Platforms.Unity.Localization.Editor",
+                    "includePlatforms": ["Editor"],
+                }
+            ),
+            "localization-editor-asmdef-guid",
+        )
+        for name in (
+            "LocalizationConfigEditor.cs",
+            "LocalizationConfigEditorUtility.cs",
+            "LocalizationCsvUtility.cs",
+            "GoogleCloudTranslationClient.cs",
+            "LocalizationManagerWindow.cs",
+        ):
+            write_asset(
+                editor / name,
+                f"public sealed class {name[:-3]} {{}}\n",
+                "localization-" + name.lower().replace(".", "-") + "-guid",
+            )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "localization-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "localization-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.localization",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Localization",
+            "description": "Fixture Localization package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Localization/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Localization/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime/Domain",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Localization/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Localization/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime/Unity",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Localization/Editor",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Localization/Editor.meta",
+                    "targetDirectory": "Editor",
+                },
+            ],
+            "rootFiles": [],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.localization",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+                "com.unity.modules.unitywebrequest": "1.0.0",
+            },
+            "consumerDependencies": {},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/localization-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/localization-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "localization.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
     def create_uinavigation_config(self, root: Path) -> Path:
         module_root = root / "Assets" / "UnityArchitect" / "Modules" / "UINavigation"
         domain = module_root / "Runtime" / "Domain"
@@ -3299,6 +3434,54 @@ class PackagingToolTests(unittest.TestCase):
             )
             self.assertTrue(
                 (output / "Editor" / "UnityNetworkConfigEditor.cs").exists()
+            )
+            self.assertFalse((output / "package-requirements.json").exists())
+
+    def test_localization_export_contains_manager_csv_google_and_no_external_requirements(
+        self,
+    ):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_localization_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.localization"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {
+                    "com.unityarchitect.core": "0.1.0-beta.7",
+                    "com.unity.modules.unitywebrequest": "1.0.0",
+                },
+            )
+            self.assertEqual(
+                sorted(inspector.find_assembly_names(output)),
+                [
+                    "UnityArchitect.Platforms.Unity.Localization",
+                    "UnityArchitect.Platforms.Unity.Localization.Editor",
+                    "UnityArchitect.Systems.Localization",
+                ],
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "LocalizationConfig.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "UnityLocalizationModule.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "LocalizationManagerWindow.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "LocalizationCsvUtility.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "GoogleCloudTranslationClient.cs").exists()
             )
             self.assertFalse((output / "package-requirements.json").exists())
 

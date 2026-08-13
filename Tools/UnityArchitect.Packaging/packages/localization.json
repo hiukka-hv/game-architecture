@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.localization",
+  "version": "0.1.0-beta.3",
+  "displayName": "Unity Architect Localization",
+  "description": "Immutable localization tables, deterministic fallback and formatting, config-driven composition, and an Editor workflow for locale authoring, CSV exchange, and reviewed Google Cloud translation.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Localization/Runtime/Domain",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Localization/Runtime/Domain.meta",
+      "targetDirectory": "Runtime/Domain"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Localization/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Localization/Runtime/Unity.meta",
+      "targetDirectory": "Runtime/Unity"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Localization/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Localization/Editor.meta",
+      "targetDirectory": "Editor"
+    }
+  ],
+  "rootFiles": [],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.localization",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.7",
+    "com.unity.ugui": "2.0.0",
+    "com.unity.modules.unitywebrequest": "1.0.0"
+  },
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/localization-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/localization-package-CHANGELOG.md"
+  }
+}

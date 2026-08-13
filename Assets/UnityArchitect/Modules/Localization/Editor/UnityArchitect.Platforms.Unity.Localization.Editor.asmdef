@@ -3,7 +3,8 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Localization.Editor",
   "references": [
     "UnityArchitect.Platforms.Unity.Localization",
-    "UnityArchitect.Systems.Localization"
+    "UnityArchitect.Systems.Localization",
+    "Unity.TextMeshPro"
   ],
   "includePlatforms": [
     "Editor"

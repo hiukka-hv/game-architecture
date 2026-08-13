@@ -27,3 +27,7 @@ MonoBehaviour:
       value: Xin chao tu Unity Architect
     - key: debug.items
       value: Ban co {0} vat pham
+  - locale: ko
+    entries:
+    - key: debug.greeting
+      value: hanooi

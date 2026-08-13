@@ -7,9 +7,16 @@ engine dependency.
 ## Composition
 
 Register `LocalizationModule` with prebuilt tables, or create a
-`LocalizationConfig` and install it from the project's Persistent scene. The
-Game installer depends on Settings and keeps `GameSettings.LanguageCode`
-synchronized with the service.
+`LocalizationConfig` and register `UnityLocalizationModule` in the application
+composition root:
+
+```csharp
+builder.Modules.Add(new UnityLocalizationModule(localizationConfig));
+```
+
+Localization does not depend on a project Settings system. A consuming game
+may synchronize its own language preference with `ILocalizationService`, but
+that policy and persistence remain in the Game layer.
 
 Every key used by any locale must exist in the configured fallback locale.
 Other locales may omit a value and resolve it from that fallback table.
@@ -33,10 +40,68 @@ that modifies Unity objects must switch to the main thread when necessary.
 
 ## Authoring and debug
 
-The existing Inspector validates locale uniqueness, key uniqueness, fallback
-coverage, and displays per-locale coverage. Runtime Debug keeps lookup and
-format diagnostics. Language mutation belongs to Settings Debug so the real
-settings, localization, and persistence path is exercised together.
+The Localization Manager separates Languages, Text & Keys, and Tools
+workflows. A searchable picker adds standard languages by
+readable name and locale code, while an explicit custom-locale path remains
+available for project-defined variants. Language setup owns the runtime locale
+list plus the default and fallback choices. Locale codes are immutable after
+creation; remove and add a language again when its identity was incorrect.
+Languages can be dragged into the project-owned display order, and
+`ILocalizationService.AvailableLocales` preserves that config order for a game
+language selector. The translation workspace follows the same order, keeps
+keys aligned across locales, and shows a compact editable value for every
+configured language without a separate add-entry step. Locale roles and
+missing fallback details remain available as tooltips instead of consuming row
+space. Leaving a non-fallback value empty preserves runtime fallback rather
+than serializing an empty override. Google Cloud can preview one key into every
+configured target language, filling missing values without overwriting
+reviewed translations. Translate All has no overwrite mode: it only targets
+missing or empty values, and applying a preview rechecks the current document
+so a translation entered manually after the request started is preserved. The
+Tools tab links directly to Google's official Cloud Translation
+setup documentation.
+
+`UnityLocalizedText` connects a TextMeshPro label to the active localization
+service without requiring a presenter for static UI copy. Its key is selected
+through a searchable Inspector picker rather than typed as a free-form string.
+The Inspector can reuse a key with the same fallback text or create a new key
+from the current label with Undo. The config selected in Localization Manager
+is the active authoring config; projects with multiple configs must choose one
+before Inspector key selection is available. Key creation is blocked while the
+same Manager document has unsaved changes so two Editor surfaces cannot
+overwrite each other.
+
+Place one `UnityLocalizationScope` on each independently owned Screen, Popup,
+or view root and register it with that owner's `IScopeLifecycleParticipant`
+collection. The scope resolves `ILocalizationService` once, owns the nearest
+localized texts including inactive children, excludes nested scopes, and
+updates only when the locale, key arguments, or owned bindings change. Dynamic
+copy uses composite placeholders and supplies values without repeating the key:
+
+```csharp
+localizedProgressText.SetArguments(current, total);
+```
+
+For other serialized project fields, `[SerializeField, LocalizationKey]`
+provides the same searchable key selector. Runtime code may continue using the
+existing string-key service API. Inspector references currently store the key
+value rather than a stable generated identifier, so Manager rename/removal asks
+for confirmation and missing references are highlighted instead of silently
+rewriting project assets.
+
+CSV import shows updates and new values separately. Individual rows can be
+excluded, selected again in bulk, and validated before all selected changes
+are applied in one operation. Merge Missing treats both absent entries and
+existing empty values as missing.
+Google translation also remains an explicit preview, and all in-memory edits
+remain unsaved until `Save Changes`. Reloading, changing assets, or closing the
+Manager protects unsaved work. The focused Inspector is read-only apart from
+opening the Manager and validation, preventing raw per-locale edits from
+desynchronizing shared keys.
+
+The package does not add Runtime Debug. A game that owns a language setting
+should expose mutation through its existing Settings Debug workflow so the
+real settings, localization, and persistence path is exercised together.
 
 ## Scale boundary
 

@@ -86,13 +86,16 @@ pages remain owned by the Game project.
 
 ## Current progress
 
-Verified progress as of 2026-08-12:
+Verified progress as of 2026-08-13:
 
-- Packages 1 through 20 have been exported and imported into Puzzle.
+- Packages 1 through 21 have been exported and imported into Puzzle.
 - Audio is currently `com.unityarchitect.audio@0.1.0-beta.4`.
 - Audio Play/Stop validation passed for SFX, music fade-in/fade-out, Addressable
   handle release, state restoration, and shutdown cleanup.
-- The next package is **Network** (step 21).
+- Network is `com.unityarchitect.network@0.1.0-beta.3`; package inspection,
+  config-driven composition, endpoint monitoring, HTTP 204 response, and Play
+  Mode validation passed in Puzzle.
+- The current package is **Localization** (step 22).
 
 Update this section after a package finishes consumer validation. The next
 package is always the first unfinished item in the approved order; do not skip

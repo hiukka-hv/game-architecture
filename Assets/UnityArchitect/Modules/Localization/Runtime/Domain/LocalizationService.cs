@@ -40,6 +40,7 @@ namespace UnityArchitect.Systems.Localization
 
             _locales = new Dictionary<string, LocaleState>(
                 StringComparer.OrdinalIgnoreCase);
+            string[] availableLocales = new string[tables.Count];
 
             for (int index = 0; index < tables.Count; index++)
             {
@@ -60,6 +61,7 @@ namespace UnityArchitect.Systems.Localization
                 }
 
                 _locales.Add(state.Locale, state);
+                availableLocales[index] = state.Locale;
             }
 
             if (_locales.Count == 0)
@@ -77,11 +79,6 @@ namespace UnityArchitect.Systems.Localization
                     : fallbackLocale,
                 nameof(fallbackLocale));
 
-            string[] availableLocales = new string[_locales.Count];
-            _locales.Keys.CopyTo(availableLocales, 0);
-            Array.Sort(
-                availableLocales,
-                StringComparer.OrdinalIgnoreCase);
             _availableLocales = Array.AsReadOnly(availableLocales);
         }
 

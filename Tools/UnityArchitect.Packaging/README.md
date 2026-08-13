@@ -93,6 +93,10 @@ Run commands from the repository root with PowerShell:
 .\Tools\UnityArchitect.Packaging\package.ps1 verify network
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer network `
   -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export localization
+.\Tools\UnityArchitect.Packaging\package.ps1 verify localization
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer localization `
+  -Project "C:\Projects\Puzzle Foundation"
 ```
 
 `export` transactionally replaces only the configured package output, supports
@@ -256,6 +260,12 @@ select Disabled, Local Interface, or Backend Connectivity without changing
 composition code. Loading, popup, global notification, backend endpoint values,
 and online-feature policy remain owned by the consuming game; Disabled mode
 registers no observer or monitor and generates no probe traffic.
+
+`localization` exports immutable localization tables, config-driven runtime
+composition, and the Localization Manager. The Editor workflow owns locale and
+key authoring, reviewed CSV exchange, and optional preview-first Google Cloud
+translation. Google credentials are session/environment input only; runtime
+localization has no network or external consumer dependency.
 
 Core exports its Package Management Editor workflow beside the agent-instruction
 installer. Unity Registry dependencies declared in a package manifest resolve
