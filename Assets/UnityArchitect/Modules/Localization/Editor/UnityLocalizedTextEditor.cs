@@ -83,6 +83,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     "Fallback Preview",
                     fallback,
                     EditorStyles.wordWrappedLabel);
+                DrawFontCoverageStatus(binding, config, key);
                 if (GUILayout.Button("Edit in Localization Manager"))
                 {
                     LocalizationManagerWindow.Open(config, key);
@@ -154,6 +155,57 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                             "OK");
                     }
                 }
+            }
+        }
+
+        private static void DrawFontCoverageStatus(
+            UnityLocalizedText binding,
+            LocalizationConfig config,
+            string key)
+        {
+            LocalizationFontCoverageProfile profile =
+                LocalizationFontCoverageUtility.FindProfile(config);
+            if (profile == null)
+            {
+                return;
+            }
+
+            TMP_Text textTarget = binding.Target;
+            if (textTarget != null &&
+                profile.PrimaryFont != null &&
+                textTarget.font != profile.PrimaryFont)
+            {
+                EditorGUILayout.HelpBox(
+                    $"This label uses '{textTarget.font?.name ?? "None"}', " +
+                    $"but the Localization font profile checks " +
+                    $"'{profile.PrimaryFont.name}'.",
+                    MessageType.Warning);
+            }
+
+            if (!LocalizationFontCoverageUtility.AreFallbacksApplied(profile))
+            {
+                EditorGUILayout.HelpBox(
+                    "The Localization font profile fallback chain is not " +
+                    "fully applied to its primary TMP font.",
+                    MessageType.Warning);
+            }
+
+            try
+            {
+                if (LocalizationFontCoverageUtility.TryFindMissingForKey(
+                        profile,
+                        key,
+                        out string message))
+                {
+                    EditorGUILayout.HelpBox(message, MessageType.Warning);
+                }
+            }
+            catch (Exception exception)
+            {
+                EditorGUILayout.HelpBox(
+                    "Font coverage could not be checked: " +
+                    exception.Message,
+                    MessageType.Warning);
             }
         }
 

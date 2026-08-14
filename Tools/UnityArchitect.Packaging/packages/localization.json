@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.localization",
-  "version": "0.1.0-beta.3",
+  "version": "0.1.0-beta.6",
   "displayName": "Unity Architect Localization",
   "description": "Immutable localization tables, deterministic fallback and formatting, config-driven composition, and an Editor workflow for locale authoring, CSV exchange, and reviewed Google Cloud translation.",
   "unity": "6000.3",

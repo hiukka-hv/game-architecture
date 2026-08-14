@@ -2,6 +2,22 @@
 
 ## [{{VERSION}}]
 
+- Makes `Check All Languages` deduplicate Unicode across every key, locale, and
+  extra runtime character, then populate only missing glyphs into configured
+  Dynamic TMP fonts with Undo and dirty-asset detection; repeated checks add no
+  duplicate glyphs while Static font assets remain read-only.
+- Shows Static/Dynamic mode in the configured font chain and gives distinct
+  guidance when a Static atlas is incomplete or a Dynamic source font cannot
+  supply a requested glyph.
+- Clarifies Manager and Inspector key selection with consistent two-line rows,
+  visible fallback copy, and an explicit selected check/highlight instead of
+  mixing unrelated Unity button styles.
+- Adds an Editor-only font coverage profile and Fonts workflow that checks real
+  localized strings by locale, reports missing Unicode glyphs and affected
+  keys, accepts extra runtime character sets, and can optionally block builds.
+- Adds explicit Undo-aware TMP fallback application, static-atlas character-set
+  export, development Dynamic TMP font creation, and focused
+  `UnityLocalizedText` coverage warnings without bundling or downloading fonts.
 - Reworks Localization Manager into focused Languages, Text & Keys, and Tools
   tabs with per-config remembered authoring state.
 - Adds a searchable language picker with readable names, standard locale

@@ -211,13 +211,74 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 value,
                 _current,
                 StringComparison.Ordinal);
-            GUIStyle style = selected
-                ? EditorStyles.toolbarButton
-                : EditorStyles.miniButton;
-            if (GUILayout.Button(
+            float height = string.IsNullOrEmpty(value) ? 30f : 44f;
+            Rect row = GUILayoutUtility.GetRect(
+                0f,
+                height,
+                GUILayout.ExpandWidth(true));
+            row.width = Mathf.Max(0f, row.width - 2f);
+
+            if (Event.current.type == EventType.Repaint)
+            {
+                GUI.Box(row, GUIContent.none, EditorStyles.helpBox);
+                if (selected)
+                {
+                    Color selection = EditorGUIUtility.isProSkin
+                        ? new Color(0.20f, 0.48f, 0.78f, 0.45f)
+                        : new Color(0.18f, 0.45f, 0.82f, 0.28f);
+                    EditorGUI.DrawRect(
+                        new Rect(
+                            row.x + 1f,
+                            row.y + 1f,
+                            row.width - 2f,
+                            row.height - 2f),
+                        selection);
+                    EditorGUI.DrawRect(
+                        new Rect(
+                            row.x + 1f,
+                            row.y + 1f,
+                            3f,
+                            row.height - 2f),
+                        new Color(0.20f, 0.58f, 0.95f, 1f));
+                }
+
+                Rect marker = new Rect(
+                    row.x + 8f,
+                    row.y + 5f,
+                    18f,
+                    EditorGUIUtility.singleLineHeight);
+                GUI.Label(marker, selected ? "✓" : string.Empty);
+
+                Rect keyRect = new Rect(
+                    row.x + 28f,
+                    row.y + (string.IsNullOrEmpty(value) ? 5f : 3f),
+                    row.width - 34f,
+                    EditorGUIUtility.singleLineHeight);
+                GUI.Label(
+                    keyRect,
                     new GUIContent(display, fallback),
-                    style,
-                    GUILayout.Height(24f)))
+                    EditorStyles.label);
+
+                if (!string.IsNullOrEmpty(value))
+                {
+                    Rect previewRect = new Rect(
+                        keyRect.x,
+                        row.y + 21f,
+                        keyRect.width,
+                        EditorGUIUtility.singleLineHeight);
+                    GUI.Label(
+                        previewRect,
+                        new GUIContent(
+                            string.IsNullOrEmpty(fallback)
+                                ? "No fallback text"
+                                : fallback,
+                            fallback),
+                        EditorStyles.miniLabel);
+                }
+            }
+
+            EditorGUIUtility.AddCursorRect(row, MouseCursor.Link);
+            if (GUI.Button(row, GUIContent.none, GUIStyle.none))
             {
                 editorWindow.Close();
                 _onSelected(value);

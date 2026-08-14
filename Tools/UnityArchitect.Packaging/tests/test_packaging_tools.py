@@ -2304,6 +2304,10 @@ class PackagingToolTests(unittest.TestCase):
             "LocalizationCsvUtility.cs",
             "GoogleCloudTranslationClient.cs",
             "LocalizationManagerWindow.cs",
+            "LocalizationFontCoverageProfile.cs",
+            "LocalizationFontCoverageUtility.cs",
+            "LocalizationFontCoverageBuildValidator.cs",
+            "UnityLocalizedTextEditor.cs",
         ):
             write_asset(
                 editor / name,
@@ -3482,6 +3486,19 @@ class PackagingToolTests(unittest.TestCase):
             )
             self.assertTrue(
                 (output / "Editor" / "GoogleCloudTranslationClient.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "LocalizationFontCoverageProfile.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "LocalizationFontCoverageUtility.cs").exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Editor"
+                    / "LocalizationFontCoverageBuildValidator.cs"
+                ).exists()
             )
             self.assertFalse((output / "package-requirements.json").exists())
 

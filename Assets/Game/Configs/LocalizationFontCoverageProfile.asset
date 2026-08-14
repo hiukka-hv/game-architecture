@@ -1,0 +1,20 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 5b2d24d4a3b84e54ba6a3a26f6ad6f41, type: 3}
+  m_Name: LocalizationFontCoverageProfile
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Localization.Editor::UnityArchitect.Platforms.Unity.Localization.Editor.LocalizationFontCoverageProfile
+  localizationConfig: {fileID: 11400000, guid: fcfc4908ca5d4144b59be7e7fcab70ba, type: 2}
+  primaryFont: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  fallbackFonts: []
+  dynamicSourceFont: {fileID: 0}
+  extraRuntimeCharacters: 
+  validateOnBuild: 0

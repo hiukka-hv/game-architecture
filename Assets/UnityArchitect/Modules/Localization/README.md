@@ -40,7 +40,7 @@ that modifies Unity objects must switch to the main thread when necessary.
 
 ## Authoring and debug
 
-The Localization Manager separates Languages, Text & Keys, and Tools
+The Localization Manager separates Languages, Text & Keys, Tools, and Fonts
 workflows. A searchable picker adds standard languages by
 readable name and locale code, while an explicit custom-locale path remains
 available for project-defined variants. Language setup owns the runtime locale
@@ -60,6 +60,29 @@ missing or empty values, and applying a preview rechecks the current document
 so a translation entered manually after the request started is preserved. The
 Tools tab links directly to Google's official Cloud Translation
 setup documentation.
+
+Key lists use one consistent row layout in both Localization Manager and
+Inspector pickers. The selected key has an explicit check mark, accent bar, and
+highlight; every key also shows its fallback copy underneath. `None` remains a
+separate first option in serialized key pickers, so selection state no longer
+depends on subtle differences between Unity button styles.
+
+The Fonts tab keeps font ownership in the consuming game while making glyph
+coverage repeatable. Create one Editor-only coverage profile for a
+`LocalizationConfig`, assign the TMP primary font plus a short ordered fallback
+chain, and run `Check All Languages`. The report checks the real configured
+strings per locale, lists missing Unicode code points and affected keys, and
+accepts extra runtime-generated characters that cannot be discovered from the
+tables. `Apply Fallbacks` explicitly updates the primary TMP font with Undo and
+deduplication; it is never done silently. `Check All Languages` deduplicates
+every Unicode value across all keys/locales and `Extra Runtime Characters`,
+then adds only missing glyphs to configured Dynamic fonts with Undo. Repeated
+checks add nothing when the chain is already current. Static fonts remain
+read-only and must be regenerated from the exported character set when glyphs
+are missing. The same workflow can create a Dynamic TMP font asset from a
+project-owned `.ttf`/`.otf` for development testing. Build blocking is opt-in
+per profile. No font is downloaded, bundled, or selected on the game's behalf,
+and target-device layout and rendering still require QA.
 
 `UnityLocalizedText` connects a TextMeshPro label to the active localization
 service without requiring a presenter for static UI copy. Its key is selected

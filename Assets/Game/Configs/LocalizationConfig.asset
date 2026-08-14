@@ -31,3 +31,5 @@ MonoBehaviour:
     entries:
     - key: debug.greeting
       value: hanooi
+  - locale: ja
+    entries: []

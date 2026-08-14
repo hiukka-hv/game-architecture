@@ -33,6 +33,11 @@ Language roles and fallback details are available from the locale tooltip
 without widening each row. Add, rename, and remove keys there, then save
 explicitly.
 
+Manager and Inspector key lists use the same consistent rows. A selected key
+has a check mark, accent bar, and highlight, while its fallback copy remains
+visible below the key. Serialized key pickers keep `None` as a distinct first
+choice instead of encoding selection through different button styles.
+
 ## TextMeshPro bindings
 
 Add `UnityLocalizedText` beside a TMP Text component and choose its key through
@@ -97,6 +102,27 @@ shown as Session or Environment without displaying the environment-variable
 name in the main form; hover `Environment API Key` to see the optional variable
 name.
 
+## Font coverage
+
+The Fonts tab checks the project's real localized strings against a
+project-owned TMP primary font and ordered fallback list. Create one
+Editor-only `LocalizationFontCoverageProfile` for the active config, assign the
+fonts, then use `Check All Languages`. Results are grouped by locale and include
+missing Unicode code points plus affected keys. Add characters generated only
+at runtime—such as player-name alphabets—to `Extra Runtime Characters`.
+
+`Apply Fallbacks` is an explicit, Undo-aware, duplicate-safe operation on the
+primary TMP font; the package never changes global TMP settings silently.
+`Check All Languages` creates one deduplicated Unicode set from every key and
+locale plus `Extra Runtime Characters`. It adds only missing glyphs to
+configured Dynamic fonts, records Undo, and saves only assets whose character
+tables changed. Repeated checks do not duplicate glyphs. Static fonts remain
+read-only: use `Export Character Set` to regenerate their release atlas, or
+create a Dynamic TMP font from a project-owned `.ttf`/`.otf` for development
+testing. Build blocking is opt-in per profile. The package does not download or
+bundle fonts, and device QA remains responsible for visual quality, layout
+expansion, right-to-left behavior, atlas memory, and worst-frame cost.
+
 ## Google Cloud translation
 
 Google translation is optional Editor tooling. It uses Cloud Translation Basic
@@ -125,11 +151,11 @@ billing, API, credential, and quota setup documentation.
 
 ## Validation boundary
 
-Editor validation proves config structure, fallback coverage, CSV structure,
-placeholder preservation, and package compilation. Review machine-translated
-text with native-language QA. Validate fonts, glyph coverage, pluralization,
-layout expansion, right-to-left behavior, and memory footprint in target-device
-builds. Large catalogs should use a separate asynchronous table provider with
+Editor validation proves config structure, configured font/glyph coverage, CSV
+structure, placeholder preservation, and package compilation. Review
+machine-translated text with native-language QA. Validate font appearance,
+pluralization, layout expansion, right-to-left behavior, and memory footprint
+in target-device builds. Large catalogs should use a separate asynchronous table provider with
 explicit loading and release ownership.
 
 ## Version

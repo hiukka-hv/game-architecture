@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
+using System.Text;
+using TMPro;
 using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
@@ -22,7 +25,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         {
             Languages,
             TextAndKeys,
-            Tools
+            Tools,
+            Fonts
         }
 
         private LocalizationConfig _config;
@@ -30,6 +34,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         private LocalizationEditorDocument _savedDocument;
         private LocalizationCsvPreview _csvPreview;
         private LocalizationTranslationPreview _translationPreview;
+        private LocalizationFontCoverageProfile _fontProfile;
+        private LocalizationFontCoverageReport _fontReport;
         private ReorderableList _localeList;
         private LocalizationCsvImportPolicy _csvPolicy =
             LocalizationCsvImportPolicy.MergeMissing;
@@ -41,6 +47,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         private string _filter = string.Empty;
         private string _translationSource = string.Empty;
         private string _translationPreviewKey = string.Empty;
+        private string _fontPopulationStatus = string.Empty;
         private string _sessionApiKey = string.Empty;
         private string _environmentApiKey = string.Empty;
         private bool _showCustomLocale;
@@ -52,6 +59,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         private Vector2 _keyListScroll;
         private Vector2 _keyDetailScroll;
         private Vector2 _toolsScroll;
+        private Vector2 _fontScroll;
 
         private string EffectiveApiKey =>
             !string.IsNullOrEmpty(_sessionApiKey)
@@ -236,7 +244,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             {
                 "Languages",
                 "Text & Keys",
-                "Tools"
+                "Tools",
+                "Fonts"
             };
             _selectedTab = (ManagerTab)GUILayout.Toolbar(
                 (int)_selectedTab,
@@ -256,6 +265,9 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                         break;
                     case ManagerTab.Tools:
                         DrawToolsTab();
+                        break;
+                    case ManagerTab.Fonts:
+                        DrawFontsTab();
                         break;
                 }
             }
@@ -544,6 +556,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 _keyListScroll = EditorGUILayout.BeginScrollView(
                     _keyListScroll);
                 List<string> keys = _document.GetAllKeys();
+                LocalizationEditorLocale fallbackLocale =
+                    _document.FindLocale(_document.FallbackLocale);
                 for (int index = 0; index < keys.Count; index++)
                 {
                     string key = keys[index];
@@ -556,16 +570,84 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                         key,
                         _selectedKey,
                         StringComparison.Ordinal);
-                    GUIStyle style = selected
-                        ? EditorStyles.toolbarButton
-                        : EditorStyles.miniButton;
-                    if (GUILayout.Button(key, style))
+                    string fallback =
+                        fallbackLocale?.FindEntry(key)?.Value ?? string.Empty;
+                    if (DrawKeyRow(key, fallback, selected))
                     {
                         SelectKey(key);
                     }
                 }
                 EditorGUILayout.EndScrollView();
             }
+        }
+
+        private static bool DrawKeyRow(
+            string key,
+            string fallback,
+            bool selected)
+        {
+            const float rowHeight = 42f;
+            Rect row = GUILayoutUtility.GetRect(
+                0f,
+                rowHeight,
+                GUILayout.ExpandWidth(true));
+            row.width = Mathf.Max(0f, row.width - 2f);
+
+            if (Event.current.type == EventType.Repaint)
+            {
+                GUI.Box(row, GUIContent.none, EditorStyles.helpBox);
+                if (selected)
+                {
+                    Color selection = EditorGUIUtility.isProSkin
+                        ? new Color(0.20f, 0.48f, 0.78f, 0.45f)
+                        : new Color(0.18f, 0.45f, 0.82f, 0.28f);
+                    EditorGUI.DrawRect(
+                        new Rect(
+                            row.x + 1f,
+                            row.y + 1f,
+                            row.width - 2f,
+                            row.height - 2f),
+                        selection);
+                    EditorGUI.DrawRect(
+                        new Rect(
+                            row.x + 1f,
+                            row.y + 1f,
+                            3f,
+                            row.height - 2f),
+                        new Color(0.20f, 0.58f, 0.95f, 1f));
+                }
+
+                Rect marker = new Rect(
+                    row.x + 8f,
+                    row.y + 5f,
+                    18f,
+                    EditorGUIUtility.singleLineHeight);
+                GUI.Label(marker, selected ? "✓" : string.Empty);
+
+                Rect keyRect = new Rect(
+                    row.x + 28f,
+                    row.y + 3f,
+                    row.width - 34f,
+                    EditorGUIUtility.singleLineHeight);
+                GUI.Label(keyRect, key, EditorStyles.label);
+
+                Rect previewRect = new Rect(
+                    keyRect.x,
+                    row.y + 20f,
+                    keyRect.width,
+                    EditorGUIUtility.singleLineHeight);
+                GUI.Label(
+                    previewRect,
+                    new GUIContent(
+                        string.IsNullOrEmpty(fallback)
+                            ? "No fallback text"
+                            : fallback,
+                        fallback),
+                    EditorStyles.miniLabel);
+            }
+
+            EditorGUIUtility.AddCursorRect(row, MouseCursor.Link);
+            return GUI.Button(row, GUIContent.none, GUIStyle.none);
         }
 
         private void DrawSelectedKey()
@@ -911,6 +993,422 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             EditorGUILayout.EndScrollView();
         }
 
+        private void DrawFontsTab()
+        {
+            _fontScroll = EditorGUILayout.BeginScrollView(_fontScroll);
+            EditorGUILayout.HelpBox(
+                "Check every real localized string against the project's " +
+                "TMP primary and fallback fonts. Font files remain owned by " +
+                "the consuming game; Localization never downloads or bundles " +
+                "a font.",
+                MessageType.Info);
+
+            using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+            {
+                LocalizationFontCoverageProfile selected =
+                    (LocalizationFontCoverageProfile)EditorGUILayout.ObjectField(
+                        "Coverage Profile",
+                        _fontProfile,
+                        typeof(LocalizationFontCoverageProfile),
+                        false);
+                if (selected != _fontProfile)
+                {
+                    _fontProfile = selected;
+                    _fontReport = null;
+                    _fontPopulationStatus = string.Empty;
+                }
+
+                if (GUILayout.Button("Create", GUILayout.Width(68f)))
+                {
+                    CreateFontProfile();
+                }
+            }
+
+            if (_fontProfile == null)
+            {
+                EditorGUILayout.HelpBox(
+                    "Create or select one profile for this LocalizationConfig.",
+                    MessageType.Info);
+                EditorGUILayout.EndScrollView();
+                return;
+            }
+
+            if (_fontProfile.LocalizationConfig != _config)
+            {
+                EditorGUILayout.HelpBox(
+                    "The selected profile belongs to a different " +
+                    "LocalizationConfig.",
+                    MessageType.Error);
+            }
+
+            SerializedObject profileObject =
+                new SerializedObject(_fontProfile);
+            profileObject.Update();
+            EditorGUI.BeginChangeCheck();
+            EditorGUILayout.PropertyField(
+                profileObject.FindProperty("primaryFont"),
+                new GUIContent(
+                    "Primary TMP Font",
+                    "The font assigned to localized TMP labels."));
+            EditorGUILayout.PropertyField(
+                profileObject.FindProperty("fallbackFonts"),
+                new GUIContent(
+                    "Fallback TMP Fonts",
+                    "A short, ordered project-owned fallback chain."),
+                true);
+            EditorGUILayout.PropertyField(
+                profileObject.FindProperty("dynamicSourceFont"),
+                new GUIContent(
+                    "Dynamic Source Font",
+                    "Optional .ttf/.otf source used to create a Dynamic TMP " +
+                    "Font Asset for development testing."));
+            EditorGUILayout.PropertyField(
+                profileObject.FindProperty("extraRuntimeCharacters"),
+                new GUIContent(
+                    "Extra Runtime Characters",
+                    "Characters created at runtime and therefore absent from " +
+                    "the localization tables, such as player-name alphabets."));
+            EditorGUILayout.PropertyField(
+                profileObject.FindProperty("validateOnBuild"),
+                new GUIContent(
+                    "Block Build When Invalid",
+                    "Opt-in build validation. Disabled by default."));
+            if (EditorGUI.EndChangeCheck() &&
+                profileObject.ApplyModifiedProperties())
+            {
+                _fontReport = null;
+                _fontPopulationStatus = string.Empty;
+            }
+
+            DrawFontChainSummary();
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                using (new EditorGUI.DisabledScope(
+                           TMP_Settings.instance == null ||
+                           TMP_Settings.defaultFontAsset == null))
+                {
+                    if (GUILayout.Button("Use TMP Default"))
+                    {
+                        profileObject.Update();
+                        profileObject.FindProperty("primaryFont")
+                            .objectReferenceValue =
+                            TMP_Settings.defaultFontAsset;
+                        profileObject.ApplyModifiedProperties();
+                        _fontReport = null;
+                    }
+                }
+
+                using (new EditorGUI.DisabledScope(
+                           _fontProfile.PrimaryFont == null))
+                {
+                    if (GUILayout.Button("Apply Fallbacks"))
+                    {
+                        ExecuteFontAction(
+                            () =>
+                            {
+                                LocalizationFontCoverageUtility
+                                    .ApplyFallbacks(_fontProfile);
+                                _fontReport =
+                                    LocalizationFontCoverageUtility.Analyze(
+                                        _fontProfile);
+                                _status = "TMP fallback chain applied.";
+                            });
+                    }
+
+                    if (GUILayout.Button("Check All Languages"))
+                    {
+                        ExecuteFontAction(
+                            () =>
+                            {
+                                LocalizationFontPopulationResult population =
+                                    LocalizationFontCoverageUtility
+                                        .PopulateDynamicFonts(_fontProfile);
+                                _fontReport =
+                                    LocalizationFontCoverageUtility.Analyze(
+                                        _fontProfile);
+                                _fontPopulationStatus =
+                                    BuildFontPopulationStatus(population);
+                                _status = _fontReport.IsReady
+                                    ? "Font coverage is ready."
+                                    : "Font coverage needs attention.";
+                            });
+                    }
+                }
+            }
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                using (new EditorGUI.DisabledScope(
+                           _fontProfile.LocalizationConfig == null))
+                {
+                    if (GUILayout.Button("Export Character Set..."))
+                    {
+                        ExportFontCharacterSet();
+                    }
+                }
+
+                using (new EditorGUI.DisabledScope(
+                           _fontProfile.DynamicSourceFont == null))
+                {
+                    if (GUILayout.Button("Create Dynamic TMP Font..."))
+                    {
+                        CreateDynamicFontAsset();
+                    }
+                }
+            }
+
+            if (!string.IsNullOrEmpty(_fontPopulationStatus))
+            {
+                EditorGUILayout.HelpBox(
+                    _fontPopulationStatus,
+                    MessageType.Info);
+            }
+
+            DrawFontCoverageReport();
+            EditorGUILayout.EndScrollView();
+        }
+
+        private void CreateFontProfile()
+        {
+            string path = EditorUtility.SaveFilePanelInProject(
+                "Create Localization Font Coverage Profile",
+                "LocalizationFontCoverageProfile",
+                "asset",
+                "Choose where to save the Editor-only font coverage profile.");
+            if (string.IsNullOrEmpty(path))
+            {
+                return;
+            }
+
+            ExecuteFontAction(
+                () =>
+                {
+                    LocalizationFontCoverageProfile profile =
+                        CreateInstance<LocalizationFontCoverageProfile>();
+                    AssetDatabase.CreateAsset(profile, path);
+                    SerializedObject profileObject =
+                        new SerializedObject(profile);
+                    profileObject.FindProperty("localizationConfig")
+                        .objectReferenceValue = _config;
+                    if (TMP_Settings.instance != null)
+                    {
+                        profileObject.FindProperty("primaryFont")
+                            .objectReferenceValue =
+                            TMP_Settings.defaultFontAsset;
+                    }
+                    profileObject.ApplyModifiedPropertiesWithoutUndo();
+                    AssetDatabase.SaveAssets();
+                    _fontProfile = profile;
+                    _fontReport = null;
+                    _fontPopulationStatus = string.Empty;
+                    Selection.activeObject = profile;
+                    _status = $"Created {path}";
+                });
+        }
+
+        private void CreateDynamicFontAsset()
+        {
+            string sourceName = _fontProfile.DynamicSourceFont != null
+                ? _fontProfile.DynamicSourceFont.name
+                : "Localization";
+            string path = EditorUtility.SaveFilePanelInProject(
+                "Create Dynamic TMP Font Asset",
+                sourceName + " SDF Dynamic",
+                "asset",
+                "Choose where to save the development font asset.");
+            if (string.IsNullOrEmpty(path))
+            {
+                return;
+            }
+
+            ExecuteFontAction(
+                () =>
+                {
+                    TMP_FontAsset created =
+                        LocalizationFontCoverageUtility
+                            .CreateDynamicFontAsset(_fontProfile, path);
+                    SerializedObject profileObject =
+                        new SerializedObject(_fontProfile);
+                    SerializedProperty fallbacks =
+                        profileObject.FindProperty("fallbackFonts");
+                    bool exists = false;
+                    for (int index = 0;
+                         index < fallbacks.arraySize;
+                         index++)
+                    {
+                        if (fallbacks.GetArrayElementAtIndex(index)
+                                .objectReferenceValue == created)
+                        {
+                            exists = true;
+                            break;
+                        }
+                    }
+                    if (!exists)
+                    {
+                        int index = fallbacks.arraySize;
+                        fallbacks.InsertArrayElementAtIndex(index);
+                        fallbacks.GetArrayElementAtIndex(index)
+                            .objectReferenceValue = created;
+                        profileObject.ApplyModifiedProperties();
+                    }
+                    _fontReport = null;
+                    _fontPopulationStatus = string.Empty;
+                    Selection.activeObject = created;
+                    _status = $"Created {path} and added it to the profile.";
+                });
+        }
+
+        private void ExportFontCharacterSet()
+        {
+            string path = EditorUtility.SaveFilePanel(
+                "Export Localization Character Set",
+                Application.dataPath,
+                "LocalizationCharacterSet",
+                "txt");
+            if (string.IsNullOrEmpty(path))
+            {
+                return;
+            }
+
+            ExecuteFontAction(
+                () =>
+                {
+                    File.WriteAllText(
+                        path,
+                        LocalizationFontCoverageUtility.BuildCharacterSet(
+                            _fontProfile),
+                        new UTF8Encoding(false));
+                    _status = $"Exported character set to {path}";
+                });
+        }
+
+        private void DrawFontCoverageReport()
+        {
+            if (_fontReport == null)
+            {
+                return;
+            }
+
+            EditorGUILayout.Space(5f);
+            if (!_fontReport.FallbacksApplied)
+            {
+                EditorGUILayout.HelpBox(
+                    "The profile fallback list has not been fully applied " +
+                    "to the primary TMP font. Coverage below describes the " +
+                    "planned chain, not the current runtime chain.",
+                    MessageType.Warning);
+            }
+
+            for (int index = 0; index < _fontReport.Locales.Count; index++)
+            {
+                LocalizationFontCoverageLocaleResult locale =
+                    _fontReport.Locales[index];
+                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                {
+                    EditorGUILayout.LabelField(
+                        locale.IsReady
+                            ? $"{locale.Locale} · Ready · " +
+                              $"{locale.CharacterCount} characters"
+                            : $"{locale.Locale} · " +
+                              $"{locale.MissingCodePoints.Count} missing · " +
+                              $"{locale.CharacterCount} characters",
+                        EditorStyles.boldLabel);
+                    if (!locale.IsReady)
+                    {
+                        EditorGUILayout.SelectableLabel(
+                            LocalizationFontCoverageUtility.FormatCodePoints(
+                                locale.MissingCodePoints,
+                                20),
+                            EditorStyles.wordWrappedMiniLabel,
+                            GUILayout.MinHeight(
+                                EditorGUIUtility.singleLineHeight * 2f));
+                        if (locale.AffectedKeys.Count > 0)
+                        {
+                            EditorGUILayout.LabelField(
+                                "Affected keys: " +
+                                string.Join(", ", locale.AffectedKeys),
+                                EditorStyles.wordWrappedMiniLabel);
+                        }
+                        EditorGUILayout.LabelField(
+                            LocalizationFontCoverageUtility.HasDynamicFonts(
+                                _fontProfile)
+                                ? "Dynamic fonts could not source the " +
+                                  "remaining glyphs. Verify the source font " +
+                                  "supports these Unicode values."
+                                : "The configured chain is Static. Regenerate " +
+                                  "a static atlas from the exported character " +
+                                  "set, or add a Dynamic font.",
+                            EditorStyles.wordWrappedMiniLabel);
+                    }
+                }
+            }
+        }
+
+        private void DrawFontChainSummary()
+        {
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                EditorGUILayout.LabelField(
+                    "Configured Font Chain",
+                    EditorStyles.boldLabel);
+                DrawFontModeRow("Primary", _fontProfile.PrimaryFont);
+                for (int index = 0;
+                     index < _fontProfile.FallbackFonts.Count;
+                     index++)
+                {
+                    DrawFontModeRow(
+                        $"Fallback {index + 1}",
+                        _fontProfile.FallbackFonts[index]);
+                }
+            }
+        }
+
+        private static void DrawFontModeRow(
+            string role,
+            TMP_FontAsset font)
+        {
+            string name = font != null ? font.name : "None";
+            string mode =
+                LocalizationFontCoverageUtility.GetPopulationMode(font);
+            EditorGUILayout.LabelField(
+                role,
+                $"{name} · {mode}",
+                EditorStyles.miniLabel);
+        }
+
+        private static string BuildFontPopulationStatus(
+            LocalizationFontPopulationResult result)
+        {
+            if (result.AddedGlyphCount > 0)
+            {
+                return
+                    $"Checked {result.UniqueCharacterCount} unique " +
+                    $"characters and added {result.AddedGlyphCount} glyphs " +
+                    "to Dynamic font assets: " +
+                    string.Join(", ", result.ChangedFontNames) + ".";
+            }
+
+            return
+                $"Checked {result.UniqueCharacterCount} unique characters. " +
+                "No duplicate glyphs were added; Dynamic fonts were already " +
+                "up to date or the configured chain is Static.";
+        }
+
+        private void ExecuteFontAction(Action action)
+        {
+            try
+            {
+                action();
+                Repaint();
+            }
+            catch (Exception exception)
+            {
+                _status = exception.Message;
+                Debug.LogException(exception);
+            }
+        }
+
         private string GetCredentialStatus()
         {
             if (!string.IsNullOrEmpty(_sessionApiKey))
@@ -1155,6 +1653,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             _savedDocument = _document?.Clone();
             _csvPreview = null;
             ClearTranslationPreview();
+            _fontProfile = LocalizationFontCoverageUtility.FindProfile(config);
+            _fontReport = null;
             hasUnsavedChanges = false;
             _status = config == null
                 ? "Select or create a LocalizationConfig."
@@ -1714,7 +2214,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             _selectedTab = (ManagerTab)Mathf.Clamp(
                 EditorPrefs.GetInt(prefix + "Tab", 0),
                 0,
-                2);
+                3);
             _selectedKey = EditorPrefs.GetString(
                 prefix + "SelectedKey",
                 string.Empty);
