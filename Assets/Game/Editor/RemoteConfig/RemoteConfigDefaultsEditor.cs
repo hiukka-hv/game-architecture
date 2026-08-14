@@ -12,15 +12,12 @@ namespace Game.Editor
         UnityEditor.Editor
     {
         private SerializedProperty _cacheKey;
-        private SerializedProperty _featureFlagPrefix;
         private SerializedProperty _entries;
         private string _filter = string.Empty;
 
         private void OnEnable()
         {
             _cacheKey = serializedObject.FindProperty("cacheKey");
-            _featureFlagPrefix =
-                serializedObject.FindProperty("featureFlagPrefix");
             _entries = serializedObject.FindProperty("entries");
         }
 
@@ -30,8 +27,7 @@ namespace Game.Editor
 
             EditorGUILayout.HelpBox(
                 "Local defaults remain active when cache or remote fetch " +
-                "is unavailable. Keys using the feature flag prefix must " +
-                "contain Boolean values.",
+                "is unavailable.",
                 MessageType.Info);
             _filter = EditorGUILayout.TextField(
                 "Filter Entries",
@@ -41,7 +37,6 @@ namespace Game.Editor
                        EditorApplication.isPlayingOrWillChangePlaymode))
             {
                 EditorGUILayout.PropertyField(_cacheKey);
-                EditorGUILayout.PropertyField(_featureFlagPrefix);
                 EditorGUILayout.Space(8f);
 
                 for (int index = 0;
@@ -244,25 +239,6 @@ namespace Game.Editor
                 }
             }
 
-            string prefix = _featureFlagPrefix.stringValue;
-            if (!string.IsNullOrEmpty(prefix) &&
-                key.StartsWith(prefix, StringComparison.Ordinal))
-            {
-                if (key.Length == prefix.Length)
-                {
-                    return $"Feature flag key '{key}' has no flag name.";
-                }
-
-                RemoteConfigValueType type =
-                    (RemoteConfigValueType)entry
-                        .FindPropertyRelative("type")
-                        .enumValueIndex;
-                if (type != RemoteConfigValueType.Boolean)
-                {
-                    return $"Feature flag key '{key}' must use Boolean.";
-                }
-            }
-
             return string.Empty;
         }
 
@@ -274,22 +250,8 @@ namespace Game.Editor
                 IReadOnlyDictionary<string, RemoteConfigValue> values =
                     ((RemoteConfigDefaults)target).CreateValues();
 
-                int featureFlags = 0;
-                string prefix =
-                    ((RemoteConfigDefaults)target).FeatureFlagPrefix;
-                foreach (string key in values.Keys)
-                {
-                    if (key.StartsWith(
-                            prefix,
-                            StringComparison.Ordinal))
-                    {
-                        featureFlags++;
-                    }
-                }
-
                 EditorGUILayout.HelpBox(
-                    $"{values.Count} defaults · " +
-                    $"{featureFlags} feature flags",
+                    $"{values.Count} defaults",
                     MessageType.None);
             }
             catch (Exception exception)

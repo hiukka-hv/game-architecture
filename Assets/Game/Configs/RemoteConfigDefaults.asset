@@ -13,5 +13,4 @@ MonoBehaviour:
   m_Name: RemoteConfigDefaults
   m_EditorClassIdentifier: UnityArchitect.Game::Game.RemoteConfig.RemoteConfigDefaults
   cacheKey: remote-config
-  featureFlagPrefix: feature_flags.
   entries: []

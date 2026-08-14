@@ -15,28 +15,18 @@ namespace Game.Persistent
         private static readonly IReadOnlyList<Type> PrivacyDependency =
             new[] { typeof(PrivacyConsentServiceInstaller) };
 
-        private static readonly IReadOnlyList<Type>
-            PrivacyAndEntitlementDependencies =
-                new[]
-                {
-                    typeof(PrivacyConsentServiceInstaller),
-                    typeof(EntitlementServiceInstaller)
-                };
-
         [SerializeField]
         private AdvertisingCatalog catalog;
 
         [Tooltip(
             "Required when an enabled placement uses Suppress When Ad Free. " +
-            "The project policy should resolve its entitlement state from " +
+            "The project policy should resolve its access state from " +
             "Save, IAP or a trusted backend service.")]
         [SerializeField]
         private UnityAdvertisingAccessPolicyFactoryAsset accessPolicyFactory;
 
         public override IReadOnlyList<Type> Dependencies =>
-            accessPolicyFactory is EntitlementAdvertisingAccessPolicyFactoryAsset
-                ? PrivacyAndEntitlementDependencies
-                : PrivacyDependency;
+            PrivacyDependency;
 
         protected override void ValidateConfiguration()
         {

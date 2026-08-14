@@ -71,13 +71,13 @@
     },
     {
       "id": "remote-config-editor-authoring",
-      "request": "Add an Editor authoring workflow for RemoteConfigDefaults with empty and duplicate key checks, typed value validation, feature_flags Boolean validation, and no Runtime Debug page",
+      "request": "Add an Editor authoring workflow for RemoteConfigDefaults with empty and duplicate key checks, typed value validation, and no Runtime Debug page",
       "requiredPaths": [
         "Assets/Game/Runtime/RemoteConfig/RemoteConfigDefaults.cs",
-        "Assets/UnityArchitect/Modules/FeatureFlags/Editor/FeatureFlagConfigEditor.cs"
+        "Assets/Game/Editor/RemoteConfig/RemoteConfigDefaultsEditor.cs"
       ],
       "forbiddenPaths": [
-        "Assets/Game/Runtime/Debugging/Pages/FeatureFlagsDebugPageProvider.cs"
+        "Assets/Game/Runtime/Debugging/Pages/RemoteConfigDebugPageProvider.cs"
       ],
       "requiredWorkstreams": [
         "Editor authoring"

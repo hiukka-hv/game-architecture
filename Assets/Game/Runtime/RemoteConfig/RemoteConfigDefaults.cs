@@ -14,21 +14,14 @@ namespace Game.RemoteConfig
         ScriptableObject
     {
         private const string DefaultCacheKey = "remote-config";
-        private const string DefaultFeatureFlagPrefix =
-            "feature_flags.";
 
         [SerializeField]
         private string cacheKey = DefaultCacheKey;
 
         [SerializeField]
-        private string featureFlagPrefix =
-            DefaultFeatureFlagPrefix;
-
-        [SerializeField]
         private Entry[] entries = Array.Empty<Entry>();
 
         public string CacheKey => cacheKey;
-        public string FeatureFlagPrefix => featureFlagPrefix;
 
         public IReadOnlyDictionary<string, RemoteConfigValue>
             CreateValues()
@@ -82,19 +75,6 @@ namespace Game.RemoteConfig
         private void ValidateSharedFields()
         {
             SaveKeyValidator.Validate(cacheKey);
-
-            if (string.IsNullOrWhiteSpace(featureFlagPrefix))
-            {
-                throw new InvalidOperationException(
-                    "Remote Config feature flag prefix is not configured.");
-            }
-
-            if (featureFlagPrefix != featureFlagPrefix.Trim())
-            {
-                throw new InvalidOperationException(
-                    "Remote Config feature flag prefix cannot contain " +
-                    "leading or trailing whitespace.");
-            }
         }
 
         [Serializable]

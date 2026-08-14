@@ -50,8 +50,8 @@ and load and present Unity scenes:
 - `Modules/MVP`, which is a runtime dependency of the Unity scene adapter.
 
 Every other folder under `Modules` is an optional package candidate: Audio,
-Diagnostics, Events, FeatureFlags, Input, Lifecycle, Localization, Logging,
-Network, Pooling, RemoteConfig, Resource, Save, Scheduling, Threading, Time,
+Diagnostics, Events, Input, Lifecycle, Localization, Logging, Network, Pooling,
+RemoteConfig, Resource, Save, Scheduling, Threading, Time,
 and Transition. Installing one of these packages must bring in only the
 dependencies declared by its current assembly graph. For example, RemoteConfig
 depends on Save, while Pooling depends on the shared Bootstrap, Threading,

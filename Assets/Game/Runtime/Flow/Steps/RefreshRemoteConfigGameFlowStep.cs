@@ -2,7 +2,6 @@ using System;
 using System.Runtime.ExceptionServices;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using Game.RemoteConfig;
 using UnityEngine;
 using UnityArchitect.GameFlow;
 using UnityArchitect.Systems.RemoteConfig;
@@ -28,10 +27,6 @@ namespace Game.Flow
             IRemoteConfigService remoteConfig =
                 context.GetRequiredService<
                     IRemoteConfigService>();
-            RemoteConfigFeatureFlagSynchronizer synchronizer =
-                context.GetRequiredService<
-                    RemoteConfigFeatureFlagSynchronizer>();
-
             context.ReportProgress(
                 0f,
                 "Loading Remote Config");
@@ -52,8 +47,6 @@ namespace Game.Flow
             {
                 failure = exception;
             }
-
-            synchronizer.Apply(remoteConfig.Current);
 
             if (failure != null)
             {

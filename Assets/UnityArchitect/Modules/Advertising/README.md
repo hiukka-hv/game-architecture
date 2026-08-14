@@ -53,15 +53,6 @@ remain non-removable. Catalog validation rejects missing/out-of-catalog
 references, duplicate entitlement IDs, and removable placements that belong to
 no package.
 
-When using the Entitlements module, create the project
-`EntitlementAdvertisingAccessPolicy` and select the Entitlement Catalog. Every
-Remove Ads Package entitlement must exist in that catalog. Product fulfillment
-may grant one entitlement that removes several placements; Advertising does
-not depend directly on IAP. Initialize Entitlements before Advertising.
-Removable ads fail closed while any applicable entitlement is unavailable or
-unknown. An entitlement change automatically hides a currently visible Banner
-or MREC; an already-presented full-screen ad is not forcibly closed.
-
 ## AppLovin MAX adapter
 
 The optional `UnityArchitect.Platforms.Unity.Advertising.MAX` assembly targets

@@ -27,10 +27,6 @@ commit boundary.
   requested immediately afterward, keeping persisted and in-memory state
   consistent.
 
-The GameFlow refresh step synchronizes Feature Flags after every completed
-Remote Config commit. A refresh that throws caller or shutdown cancellation
-does not reach that synchronization point.
-
 ## Runtime and allocation notes
 
 Snapshots and payloads own normalized read-only dictionaries. A remote snapshot

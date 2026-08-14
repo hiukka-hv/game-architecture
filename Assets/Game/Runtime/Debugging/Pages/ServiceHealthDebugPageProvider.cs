@@ -9,7 +9,6 @@ using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Audio;
 using UnityArchitect.Systems.Events;
-using UnityArchitect.Systems.FeatureFlags;
 using UnityArchitect.Systems.Localization;
 using UnityArchitect.Systems.Network;
 using UnityArchitect.Systems.Pooling;
@@ -59,7 +58,6 @@ namespace Game.Debugging
                 Probe<IVersionedSaveService>("Persistent", "Versioned Save", accessor),
                 Probe<GameSettings>("Persistent", "Settings", accessor),
                 Probe<IGameSettingsPersistence>("Persistent", "Settings Persistence", accessor),
-                Probe<IFeatureFlagService>("Persistent", "Feature Flags", accessor),
                 Probe<IScheduler>("Persistent", "Scheduler", accessor),
                 Probe<INetworkStatus>("Persistent", "Network Status", accessor),
                 Probe<IRetryExecutor>("Persistent", "Retry Executor", accessor),

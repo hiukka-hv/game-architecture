@@ -5,7 +5,6 @@ using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.RemoteConfig;
 using UnityArchitect.Platforms.Unity.Scene;
-using UnityArchitect.Systems.FeatureFlags;
 using UnityArchitect.Systems.RemoteConfig;
 
 namespace Game.Persistent
@@ -19,8 +18,7 @@ namespace Game.Persistent
         private static readonly IReadOnlyList<Type> ModuleDependencies =
             new[]
             {
-                typeof(SaveServiceInstaller),
-                typeof(FeatureFlagsServiceInstaller)
+                typeof(SaveServiceInstaller)
             };
 
         [SerializeField]
@@ -64,14 +62,6 @@ namespace Game.Persistent
                     defaults.CacheKey,
                     runtimeSource)
                 .ConfigureServices(services);
-
-            services.AddSingleton<
-                RemoteConfigFeatureFlagSynchronizer>(
-                provider =>
-                    new RemoteConfigFeatureFlagSynchronizer(
-                        provider.GetRequiredService<
-                            IFeatureFlagService>(),
-                        defaults.FeatureFlagPrefix));
         }
     }
 }

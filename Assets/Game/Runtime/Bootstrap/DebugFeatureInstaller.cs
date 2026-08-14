@@ -40,8 +40,6 @@ namespace Game.Bootstrap
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new TimeDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new FeatureFlagsDebugPageProvider(provider));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new LocalizationDebugPageProvider(provider));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new SceneDebugPageProvider(

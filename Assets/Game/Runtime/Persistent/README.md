@@ -43,7 +43,7 @@ Current dependency graph:
 
 `SaveServiceInstaller -> SettingsServiceInstaller -> LocalizationServiceInstaller`
 
-`SaveServiceInstaller + FeatureFlagsServiceInstaller -> RemoteConfigServiceInstaller`
+`SaveServiceInstaller -> RemoteConfigServiceInstaller`
 
 `SaveServiceInstaller -> LocalNotificationsServiceInstaller` (mobile assembly)
 
@@ -56,11 +56,10 @@ settings changes, debounces writable saves, and flushes before the scene scope
 is disposed. A newer or unmigratable settings save is read-only for the entire
 session so an older client cannot overwrite it.
 
-Remote Config loads its cache through Save, keeps local defaults valid when no
-provider is assigned, and synchronizes only the `feature_flags.` Boolean subset
-into Feature Flags. Fetch ordering, retry, timeout, and continue behavior remain
-explicit in `RefreshRemoteConfigStep`; the installer does not start network
-work while the Persistent scene is being composed.
+Remote Config loads its cache through Save and keeps local defaults valid when
+no provider is assigned. Fetch ordering, retry, timeout, and continue behavior
+remain explicit in `RefreshRemoteConfigStep`; the installer does not start
+network work while the Persistent scene is being composed.
 
 Local Notifications also keeps initialization passive: composing Persistent
 does not request operating-system permission or schedule content. Features own

@@ -11,7 +11,7 @@ progress surface while startup work continues.
 
 - The transition starts covered and survives all startup scene changes.
 - Loading can initialize and show without Persistent services.
-- Persistent publishes Save, Settings, feature flags, scheduling, network,
+- Persistent publishes Save, Settings, scheduling, network,
   localization, pooling, and audio through a shared scene service scope.
 - Settings load depends on Persistent having published Save and Settings.
 - Menu is loaded inactive and prepared before it becomes the active scene.

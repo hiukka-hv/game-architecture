@@ -45,22 +45,20 @@ package source inside Puzzle.
 20. Audio
 21. Network
 22. Localization
-23. Feature Flags
-24. Entitlements
 
 ### Business and engagement contracts
 
-25. Privacy
-26. Analytics
-27. Advertising
-28. IAP
-29. Local Notifications
-30. Remote Config
+23. Privacy
+24. Analytics
+25. Advertising
+26. IAP
+27. Local Notifications
+28. Remote Config
 
 ### Shared SDK integrations
 
-31. Firebase Integration
-32. AppLovin MAX Integration
+29. Firebase Integration
+30. AppLovin MAX Integration
 
 These packages provide shared SDK bridges without feature policy. Expected
 package identities are `com.unityarchitect.integration.firebase` and
@@ -68,34 +66,40 @@ package identities are `com.unityarchitect.integration.firebase` and
 
 ### Optional provider adapters
 
-33. Privacy App-Owned
-34. Privacy AppLovin MAX
-35. Advertising AppLovin MAX
-36. Analytics Firebase
-37. Remote Config Firebase
+31. Privacy App-Owned
+32. Privacy AppLovin MAX
+33. Advertising AppLovin MAX
+34. Analytics Firebase
+35. Remote Config Firebase
 
 Base contracts must not force consumers to install optional provider SDKs.
 
 ### Final system
 
-38. Diagnostics
-39. Full integration and device testing
+36. Diagnostics
+37. Full integration and device testing
 
 Diagnostics comes last so it can observe the final system. Game-specific debug
 pages remain owned by the Game project.
 
 ## Current progress
 
-Verified progress as of 2026-08-13:
+Verified progress as of 2026-08-14:
 
-- Packages 1 through 21 have been exported and imported into Puzzle.
+- Packages 1 through 22 have been exported and imported into Puzzle.
 - Audio is currently `com.unityarchitect.audio@0.1.0-beta.4`.
 - Audio Play/Stop validation passed for SFX, music fade-in/fade-out, Addressable
   handle release, state restoration, and shutdown cleanup.
 - Network is `com.unityarchitect.network@0.1.0-beta.3`; package inspection,
   config-driven composition, endpoint monitoring, HTTP 204 response, and Play
   Mode validation passed in Puzzle.
-- The current package is **Localization** (step 22).
+- Localization is `com.unityarchitect.localization@0.1.0-beta.6`; package
+  import, typed localization authoring, CSV/translation tooling, Inspector key
+  selection, and deduplicated TMP fallback glyph coverage were validated in
+  Puzzle. Visual font quality and target-device memory remain device QA work.
+- Feature Flags and Entitlements were removed from Core and will not be
+  exported as standalone packages.
+- The current package is **Privacy** (step 23).
 
 Update this section after a package finishes consumer validation. The next
 package is always the first unfinished item in the approved order; do not skip

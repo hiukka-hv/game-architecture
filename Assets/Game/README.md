@@ -136,7 +136,7 @@ architecture evidence.
 
 In Editor and development builds, tap the floating `DEBUG` button to open the
 safe-area-aware Runtime Debug Hub. Its pages focus on recurring app/device
-workflows: application health and startup, time, feature flags, localization,
+workflows: application health and startup, time, localization,
 scenes, settings, save, audio, and resources. Destructive actions
 require a second tap within three seconds. Internal module correctness probes
 belong in tests or logs instead of permanent phone UI.
@@ -160,9 +160,8 @@ sampling only runs in the Editor or a Development Build; use a target-device
 Development Build for cold-start comparison before tuning splash, loading
 minimum time, transition duration, or startup work.
 
-The `Time` page safely controls pause and time scale. The `Feature Flags` page
-shows the complete registry and can change remote and override values. The
-`Localization` page switches locale and checks real key resolution. The
+The `Time` page safely controls pause and time scale. The `Localization` page
+switches locale and checks real key resolution. The
 `Resources` page can load, instantiate, preload, rent, return, and release
 Addressable content by key. Debug controls only cancel or release resources
 they own. Pool preload/rent operations use commit-or-rollback ownership so
@@ -177,12 +176,6 @@ filtering and shows locale coverage; validation requires the fallback locale to
 contain every catalog key. Tables may later move to Addressables or a remote
 source without changing `ILocalizationService` consumers.
 
-Feature flag defaults are configured in `Configs/FeatureFlagConfig.asset` and
-installed by `Persistent/FeatureFlagsServiceInstaller`. Effective values use
-the fixed priority `Override -> Remote -> Default`. Remote snapshots are
-validated completely before the registry changes, so a malformed batch cannot
-leave partially updated state.
-
 Remote Config local defaults are configured in
 `Configs/RemoteConfigDefaults.asset` and installed by
 `Persistent/RemoteConfigServiceInstaller`. The reusable Systems service owns
@@ -194,13 +187,11 @@ GameFlow continues with the committed fallback snapshot.
 
 Provider SDKs implement `RemoteConfigSourceAsset` in the Unity platform layer
 and are assigned to the Persistent installer. With no provider assigned,
-startup still loads cache/defaults without contacting the network. Boolean
-values whose keys begin with `feature_flags.` are applied to
-`IFeatureFlagService` after the complete snapshot has been validated. Other
-typed keys remain provider-neutral for future app consumers.
+startup still loads cache/defaults without contacting the network. Typed keys
+remain provider-neutral for app consumers.
 
 Bootstrap contains only services required to construct the application and load
-the first flow scenes. Save, Settings, feature flags, Remote Config, scheduler, network
+the first flow scenes. Save, Settings, Remote Config, scheduler, network
 status/retry, localization, Addressable GameObject pooling, and audio live in
 the Persistent shared scene scope. `LoadSettingsStep` runs after
 `LoadPersistentServicesStep`, so it resolves Save and Settings from that scope.
