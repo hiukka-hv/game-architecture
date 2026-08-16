@@ -52,6 +52,29 @@ namespace UnityArchitect.Systems.Advertising
         {
             try
             {
+                if (_consent != null)
+                {
+                    await _consent.InitializeAsync(_lifetime.Token)
+                        .ConfigureAwait(false);
+                    AdvertisingConsentSnapshot consentSnapshot =
+                        _consent.Current;
+
+                    lock (_sync)
+                    {
+                        _consentSnapshot = consentSnapshot;
+                    }
+
+                    if (consentSnapshot == null ||
+                        !consentSnapshot.CanInitializeAdvertising)
+                    {
+                        throw new InvalidOperationException(
+                            "Advertising cannot initialize until its " +
+                            "Primary Consent Provider resolves consent. " +
+                            (consentSnapshot?.LastError ??
+                             "The provider returned no consent state."));
+                    }
+                }
+
                 await _gateway.InitializeAsync(
                         _placements,
                         _lifetime.Token)
@@ -69,12 +92,7 @@ namespace UnityArchitect.Systems.Advertising
 
                     _gatewaySnapshot = _gateway.Current
                         ?? AdvertisingGatewaySnapshot.Uninitialized();
-                    _state = _gatewaySnapshot.IsInitialized &&
-                             !_gatewaySnapshot.IsDegraded &&
-                             _gatewaySnapshot.CanRequestAds
-                        ? AdvertisingServiceState.Ready
-                        : AdvertisingServiceState.Degraded;
-                    _lastError = _gatewaySnapshot.LastError;
+                    UpdateOperationalStateLocked();
                     _initializationTask = null;
                     snapshot = CreateSnapshotLocked();
                 }
@@ -133,7 +151,7 @@ namespace UnityArchitect.Systems.Advertising
                 AdvertisingPlacementDefinition placement =
                     _placements[index];
 
-                if (!placement.Enabled || !placement.AutoPreload)
+                if (!placement.AutoPreload)
                 {
                     continue;
                 }

@@ -1,0 +1,201 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Core.Lifecycle;
+using UnityArchitect.Systems.Advertising;
+
+namespace UnityArchitect.Platforms.Unity.Advertising
+{
+    [AddComponentMenu("Unity Architect/Advertising/Advertising Scope")]
+    [DisallowMultipleComponent]
+    public sealed class UnityAdvertisingScope :
+        MonoBehaviour,
+        IScopeLifecycleParticipant
+    {
+        private UnityAdvertisingComponent[] _components =
+            Array.Empty<UnityAdvertisingComponent>();
+        private bool _initialized;
+        private bool _entered;
+        private bool _disposed;
+
+        public int ComponentCount => _components.Length;
+        public bool IsInitialized => _initialized;
+
+        public void Initialize(IServiceProvider serviceProvider)
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(name);
+            }
+
+            if (_initialized)
+            {
+                return;
+            }
+
+            if (serviceProvider == null)
+            {
+                throw new ArgumentNullException(nameof(serviceProvider));
+            }
+
+            IAdvertisingService service =
+                serviceProvider.GetRequiredService<IAdvertisingService>();
+            _components = DiscoverComponents();
+            int initializedCount = 0;
+
+            try
+            {
+                for (int index = 0; index < _components.Length; index++)
+                {
+                    _components[index].Initialize(service);
+                    initializedCount++;
+                }
+
+                _initialized = true;
+            }
+            catch
+            {
+                for (int index = initializedCount - 1; index >= 0; index--)
+                {
+                    _components[index].DisposeRuntime();
+                }
+
+                _components = Array.Empty<UnityAdvertisingComponent>();
+                throw;
+            }
+        }
+
+        public void Enter()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(name);
+            }
+
+            if (!_initialized)
+            {
+                throw new InvalidOperationException(
+                    $"Advertising scope '{name}' must be initialized before entering.");
+            }
+
+            if (_entered)
+            {
+                return;
+            }
+
+            int enteredCount = 0;
+
+            try
+            {
+                for (int index = 0; index < _components.Length; index++)
+                {
+                    _components[index].Enter();
+                    enteredCount++;
+                }
+
+                _entered = true;
+            }
+            catch
+            {
+                for (int index = enteredCount - 1; index >= 0; index--)
+                {
+                    _components[index].Exit();
+                }
+
+                throw;
+            }
+        }
+
+        public void Exit()
+        {
+            if (_disposed || !_entered)
+            {
+                return;
+            }
+
+            List<Exception> exceptions = null;
+
+            for (int index = _components.Length - 1; index >= 0; index--)
+            {
+                try
+                {
+                    _components[index].Exit();
+                }
+                catch (Exception exception)
+                {
+                    if (exceptions == null)
+                    {
+                        exceptions = new List<Exception>();
+                    }
+
+                    exceptions.Add(exception);
+                }
+            }
+
+            _entered = false;
+
+            if (exceptions != null)
+            {
+                throw new AggregateException(
+                    $"Advertising scope '{name}' failed while exiting.",
+                    exceptions);
+            }
+        }
+
+        public void Dispose()
+        {
+            if (_disposed)
+            {
+                return;
+            }
+
+            try
+            {
+                Exit();
+            }
+            finally
+            {
+                for (int index = _components.Length - 1;
+                     index >= 0;
+                     index--)
+                {
+                    _components[index]?.DisposeRuntime();
+                }
+
+                _components = Array.Empty<UnityAdvertisingComponent>();
+                _initialized = false;
+                _entered = false;
+                _disposed = true;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            Dispose();
+        }
+
+        private UnityAdvertisingComponent[] DiscoverComponents()
+        {
+            UnityAdvertisingComponent[] discovered =
+                GetComponentsInChildren<UnityAdvertisingComponent>(true);
+            var owned = new List<UnityAdvertisingComponent>(discovered.Length);
+
+            for (int index = 0; index < discovered.Length; index++)
+            {
+                UnityAdvertisingComponent component = discovered[index];
+
+                if (component != null &&
+                    ReferenceEquals(
+                        component.GetComponentInParent<
+                            UnityAdvertisingScope>(true),
+                        this))
+                {
+                    owned.Add(component);
+                }
+            }
+
+            return owned.ToArray();
+        }
+    }
+}

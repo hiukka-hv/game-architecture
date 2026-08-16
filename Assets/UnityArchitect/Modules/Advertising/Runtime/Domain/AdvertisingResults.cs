@@ -119,24 +119,70 @@ namespace UnityArchitect.Systems.Advertising
     public sealed class AdvertisingImpression
     {
         public string PlacementId { get; }
-        public AdvertisingFormat Format { get; }
+        public string FormatKey { get; }
+        public AdvertisingBehavior Behavior { get; }
+        public string ProviderKey { get; }
         public string Network { get; }
 
         public AdvertisingImpression(
             string placementId,
-            AdvertisingFormat format,
+            string formatKey,
+            AdvertisingBehavior behavior,
+            string providerKey,
             string network)
         {
             PlacementId = AdvertisingPlacementId.Require(
                 placementId,
                 nameof(placementId));
 
-            if (!Enum.IsDefined(typeof(AdvertisingFormat), format))
+            FormatKey = AdvertisingFormatDescriptor.RequireKey(
+                formatKey,
+                nameof(formatKey));
+
+            if (!Enum.IsDefined(typeof(AdvertisingBehavior), behavior))
             {
-                throw new ArgumentOutOfRangeException(nameof(format));
+                throw new ArgumentOutOfRangeException(nameof(behavior));
             }
 
-            Format = format;
+            Behavior = behavior;
+            ProviderKey = AdvertisingTelemetryValue.RequireProviderKey(
+                providerKey,
+                nameof(providerKey));
+            Network = network ?? string.Empty;
+        }
+    }
+
+    public sealed class AdvertisingClick
+    {
+        public string PlacementId { get; }
+        public string FormatKey { get; }
+        public AdvertisingBehavior Behavior { get; }
+        public string ProviderKey { get; }
+        public string Network { get; }
+
+        public AdvertisingClick(
+            string placementId,
+            string formatKey,
+            AdvertisingBehavior behavior,
+            string providerKey,
+            string network)
+        {
+            PlacementId = AdvertisingPlacementId.Require(
+                placementId,
+                nameof(placementId));
+            FormatKey = AdvertisingFormatDescriptor.RequireKey(
+                formatKey,
+                nameof(formatKey));
+
+            if (!Enum.IsDefined(typeof(AdvertisingBehavior), behavior))
+            {
+                throw new ArgumentOutOfRangeException(nameof(behavior));
+            }
+
+            Behavior = behavior;
+            ProviderKey = AdvertisingTelemetryValue.RequireProviderKey(
+                providerKey,
+                nameof(providerKey));
             Network = network ?? string.Empty;
         }
     }
@@ -144,17 +190,24 @@ namespace UnityArchitect.Systems.Advertising
     public sealed class AdvertisingRevenue
     {
         public string PlacementId { get; }
-        public AdvertisingFormat Format { get; }
+        public string FormatKey { get; }
+        public AdvertisingBehavior Behavior { get; }
+        public string ProviderKey { get; }
         public string Network { get; }
         public decimal Value { get; }
         public string CurrencyCode { get; }
+        public AdvertisingRevenuePrecision Precision { get; }
 
         public AdvertisingRevenue(
             string placementId,
-            AdvertisingFormat format,
+            string formatKey,
+            AdvertisingBehavior behavior,
+            string providerKey,
             string network,
             decimal value,
-            string currencyCode)
+            string currencyCode,
+            AdvertisingRevenuePrecision precision =
+                AdvertisingRevenuePrecision.Unknown)
         {
             if (value < 0m)
             {
@@ -167,15 +220,30 @@ namespace UnityArchitect.Systems.Advertising
                 placementId,
                 nameof(placementId));
 
-            if (!Enum.IsDefined(typeof(AdvertisingFormat), format))
+            FormatKey = AdvertisingFormatDescriptor.RequireKey(
+                formatKey,
+                nameof(formatKey));
+
+            if (!Enum.IsDefined(typeof(AdvertisingBehavior), behavior))
             {
-                throw new ArgumentOutOfRangeException(nameof(format));
+                throw new ArgumentOutOfRangeException(nameof(behavior));
             }
 
-            Format = format;
+            if (!Enum.IsDefined(
+                    typeof(AdvertisingRevenuePrecision),
+                    precision))
+            {
+                throw new ArgumentOutOfRangeException(nameof(precision));
+            }
+
+            Behavior = behavior;
+            ProviderKey = AdvertisingTelemetryValue.RequireProviderKey(
+                providerKey,
+                nameof(providerKey));
             Network = network ?? string.Empty;
             Value = value;
             CurrencyCode = NormalizeCurrency(currencyCode);
+            Precision = precision;
         }
 
         private static string NormalizeCurrency(string value)
@@ -207,6 +275,79 @@ namespace UnityArchitect.Systems.Advertising
             }
 
             return normalized;
+        }
+    }
+
+    public sealed class AdvertisingFailure
+    {
+        public string PlacementId { get; }
+        public string ProviderKey { get; }
+        public AdvertisingFailureStage Stage { get; }
+        public string ProviderErrorCode { get; }
+        public string Message { get; }
+        public bool WillRetry { get; }
+        public int RetryAttempt { get; }
+        public double RetryDelaySeconds { get; }
+
+        public AdvertisingFailure(
+            string placementId,
+            string providerKey,
+            AdvertisingFailureStage stage,
+            string providerErrorCode,
+            string message,
+            bool willRetry = false,
+            int retryAttempt = 0,
+            double retryDelaySeconds = 0d)
+        {
+            if (!Enum.IsDefined(typeof(AdvertisingFailureStage), stage))
+            {
+                throw new ArgumentOutOfRangeException(nameof(stage));
+            }
+
+            if (retryAttempt < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(retryAttempt));
+            }
+
+            if (double.IsNaN(retryDelaySeconds) ||
+                double.IsInfinity(retryDelaySeconds) ||
+                retryDelaySeconds < 0d)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(retryDelaySeconds));
+            }
+
+            PlacementId = string.IsNullOrWhiteSpace(placementId)
+                ? string.Empty
+                : AdvertisingPlacementId.Require(
+                    placementId,
+                    nameof(placementId));
+            ProviderKey = AdvertisingTelemetryValue.RequireProviderKey(
+                providerKey,
+                nameof(providerKey));
+            Stage = stage;
+            ProviderErrorCode = providerErrorCode?.Trim() ?? string.Empty;
+            Message = message ?? string.Empty;
+            WillRetry = willRetry;
+            RetryAttempt = retryAttempt;
+            RetryDelaySeconds = retryDelaySeconds;
+        }
+    }
+
+    internal static class AdvertisingTelemetryValue
+    {
+        public static string RequireProviderKey(
+            string value,
+            string parameterName)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                throw new ArgumentException(
+                    "Advertising provider key cannot be empty.",
+                    parameterName);
+            }
+
+            return value.Trim();
         }
     }
 }

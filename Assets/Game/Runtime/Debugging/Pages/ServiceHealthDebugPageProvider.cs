@@ -8,11 +8,11 @@ using UnityArchitect.Platforms.Unity.Pooling;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Audio;
+using UnityArchitect.Systems.Advertising;
 using UnityArchitect.Systems.Events;
 using UnityArchitect.Systems.Localization;
 using UnityArchitect.Systems.Network;
 using UnityArchitect.Systems.Pooling;
-using UnityArchitect.Systems.Privacy;
 using UnityArchitect.Systems.Resource;
 using UnityArchitect.Systems.Scheduling;
 using UnityArchitect.Systems.Save;
@@ -64,9 +64,9 @@ namespace Game.Debugging
                 Probe<ILocalizationService>("Persistent", "Localization", accessor),
                 Probe<IUnityGameObjectPoolService>("Persistent", "GameObject Pool", accessor),
                 Probe<IAudioService>("Persistent", "Audio", accessor),
-                Probe<IPrivacyConsentService>(
+                Probe<IAdvertisingService>(
                     "Persistent",
-                    "Privacy Consent",
+                    "Advertising",
                     accessor),
 
                 Probe<ISceneService>("Bootstrap", "Scene Service", accessor),
@@ -87,35 +87,31 @@ namespace Game.Debugging
                     "Bootstrap",
                     () => GetCategoryStatus("Bootstrap"))
                 .Value("Network", GetNetworkStatus)
-                .Value("Privacy", GetPrivacyStatus)
+                .Value("Advertising", GetAdvertisingStatus)
                 .Build();
         }
 
-        private string GetPrivacyStatus()
+        private string GetAdvertisingStatus()
         {
             try
             {
-                IPrivacyConsentService service =
-                    _accessor.TryGet<IPrivacyConsentService>();
+                IAdvertisingService service =
+                    _accessor.TryGet<IAdvertisingService>();
 
                 if (service == null)
                 {
                     return "UNAVAILABLE";
                 }
 
-                PrivacyConsentServiceSnapshot snapshot = service.Current;
-                int collectable = 0;
-
-                for (int index = 0; index < snapshot.Records.Count; index++)
-                {
-                    if (snapshot.Records[index].CanCollect)
-                    {
-                        collectable++;
-                    }
-                }
+                AdvertisingServiceSnapshot snapshot = service.Current;
+                string requestState =
+                    snapshot.CanRequestAds
+                        ? "REQUESTS ALLOWED"
+                        : "REQUESTS BLOCKED";
 
                 return $"{snapshot.State.ToString().ToUpperInvariant()} · " +
-                       $"{collectable}/{snapshot.Records.Count}";
+                       $"{snapshot.ConsentStatus.ToString().ToUpperInvariant()} · " +
+                       requestState;
             }
             catch (Exception exception)
             {

@@ -106,6 +106,36 @@ namespace UnityArchitect.Editor.PackageManagement
             }
         }
 
+        public UnityArchitectPackageRequirement WithRegistryVersion(
+            UnityArchitectPackageRequirement versionSource)
+        {
+            if (versionSource == null)
+            {
+                throw new ArgumentNullException(nameof(versionSource));
+            }
+
+            return new UnityArchitectPackageRequirement(
+                this,
+                versionSource.Version,
+                versionSource.InstallIdentifier);
+        }
+
+        private UnityArchitectPackageRequirement(
+            UnityArchitectPackageRequirement source,
+            string version,
+            string installIdentifier)
+        {
+            PackageName = source.PackageName;
+            DisplayName = source.DisplayName;
+            Version = version;
+            InstallIdentifier = installIdentifier;
+            LocalArchivePath = source.LocalArchivePath;
+            LocalArchiveFullPath = source.LocalArchiveFullPath;
+            CompatibilityGroup = source.CompatibilityGroup;
+            ReleasePageUrl = source.ReleasePageUrl;
+            Source = source.Source;
+        }
+
         private static string RequireText(
             string value,
             string field,
@@ -122,6 +152,90 @@ namespace UnityArchitect.Editor.PackageManagement
         }
     }
 
+    internal sealed class UnityArchitectScopedRegistryRequirement
+    {
+        public string Name { get; }
+        public string Url { get; }
+        public string[] Scopes { get; }
+
+        public UnityArchitectScopedRegistryRequirement(
+            ScopedRegistryRequirementDto source,
+            string manifestPath)
+        {
+            if (source == null)
+            {
+                throw new ArgumentNullException(nameof(source));
+            }
+
+            Name = RequireText(source.name, "name", manifestPath);
+            Url = NormalizeUrl(
+                RequireText(source.url, "url", manifestPath),
+                manifestPath);
+
+            string[] sourceScopes = source.scopes ?? Array.Empty<string>();
+            if (sourceScopes.Length == 0)
+            {
+                throw new InvalidOperationException(
+                    $"Scoped registry '{Name}' in '{manifestPath}' must " +
+                    "declare at least one scope.");
+            }
+
+            var scopes = new SortedSet<string>(StringComparer.Ordinal);
+            for (int index = 0; index < sourceScopes.Length; index++)
+            {
+                string scope = RequireText(
+                    sourceScopes[index],
+                    $"scopes[{index}]",
+                    manifestPath);
+                if (!scope.Contains("."))
+                {
+                    throw new InvalidOperationException(
+                        $"Scoped registry '{Name}' in '{manifestPath}' has " +
+                        $"invalid scope '{scope}'. Use a reverse-domain " +
+                        "package scope such as 'com.vendor'.");
+                }
+
+                scopes.Add(scope);
+            }
+
+            Scopes = new string[scopes.Count];
+            scopes.CopyTo(Scopes);
+        }
+
+        private static string NormalizeUrl(
+            string value,
+            string manifestPath)
+        {
+            if (!Uri.TryCreate(value, UriKind.Absolute, out Uri uri) ||
+                !string.Equals(
+                    uri.Scheme,
+                    Uri.UriSchemeHttps,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    $"Scoped registry URL '{value}' in '{manifestPath}' " +
+                    "must be an absolute HTTPS URL.");
+            }
+
+            return value.TrimEnd('/');
+        }
+
+        private static string RequireText(
+            string value,
+            string field,
+            string manifestPath)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                throw new InvalidOperationException(
+                    $"Package requirements manifest '{manifestPath}' has " +
+                    $"an empty scoped registry '{field}'.");
+            }
+
+            return value.Trim();
+        }
+    }
+
     internal sealed class UnityArchitectModulePackages
     {
         public string Id { get; }
@@ -129,6 +243,10 @@ namespace UnityArchitect.Editor.PackageManagement
         public string Description { get; }
         public string ManifestPath { get; }
         public UnityArchitectPackageRequirement[] Requirements { get; }
+        public UnityArchitectScopedRegistryRequirement[] ScopedRegistries
+        {
+            get;
+        }
 
         public bool IsInstalledPackageManifest =>
             ManifestPath.StartsWith(
@@ -144,7 +262,7 @@ namespace UnityArchitect.Editor.PackageManagement
                 throw new ArgumentNullException(nameof(source));
             }
 
-            if (source.schemaVersion != 1)
+            if (source.schemaVersion != 1 && source.schemaVersion != 2)
             {
                 throw new InvalidOperationException(
                     $"Package requirements manifest '{manifestPath}' uses " +
@@ -180,6 +298,41 @@ namespace UnityArchitect.Editor.PackageManagement
                 }
 
                 Requirements[index] = requirement;
+            }
+
+            ScopedRegistryRequirementDto[] registryDtos =
+                source.schemaVersion >= 2
+                    ? source.scopedRegistries ??
+                      Array.Empty<ScopedRegistryRequirementDto>()
+                    : Array.Empty<ScopedRegistryRequirementDto>();
+            ScopedRegistries =
+                new UnityArchitectScopedRegistryRequirement[
+                    registryDtos.Length];
+            var registryNames = new HashSet<string>(
+                StringComparer.OrdinalIgnoreCase);
+            var registryUrls = new HashSet<string>(
+                StringComparer.OrdinalIgnoreCase);
+
+            for (int index = 0; index < registryDtos.Length; index++)
+            {
+                var registry = new UnityArchitectScopedRegistryRequirement(
+                    registryDtos[index],
+                    manifestPath);
+                if (!registryNames.Add(registry.Name))
+                {
+                    throw new InvalidOperationException(
+                        $"Scoped registry name '{registry.Name}' appears " +
+                        $"more than once in '{manifestPath}'.");
+                }
+
+                if (!registryUrls.Add(registry.Url))
+                {
+                    throw new InvalidOperationException(
+                        $"Scoped registry URL '{registry.Url}' appears " +
+                        $"more than once in '{manifestPath}'.");
+                }
+
+                ScopedRegistries[index] = registry;
             }
         }
 
@@ -303,7 +456,9 @@ namespace UnityArchitect.Editor.PackageManagement
                     left.Name,
                     right.Name,
                     StringComparison.OrdinalIgnoreCase));
+            ResolveSharedRegistryVersions(modules);
             ValidateCompatibility(modules, issues);
+            ValidateScopedRegistries(modules, issues);
             _modules = modules.ToArray();
             _issues = issues.ToArray();
         }
@@ -361,6 +516,56 @@ namespace UnityArchitect.Editor.PackageManagement
             }
 
             return false;
+        }
+
+        internal static bool IsInstalledVersionSatisfied(
+            UnityArchitectPackageRequirement requirement,
+            string installedVersion)
+        {
+            if (requirement == null)
+            {
+                return false;
+            }
+
+            return IsInstalledVersionSatisfied(
+                requirement.PackageName,
+                requirement.InstallIdentifier,
+                installedVersion,
+                requirement.Version);
+        }
+
+        internal static bool IsInstalledVersionSatisfied(
+            string packageName,
+            string installIdentifier,
+            string installedVersion,
+            string recommendedVersion)
+        {
+            if (string.IsNullOrEmpty(recommendedVersion))
+            {
+                return true;
+            }
+
+            if (string.Equals(
+                    installedVersion,
+                    recommendedVersion,
+                    StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            if (!HasCanonicalRegistryIdentifier(
+                    packageName,
+                    recommendedVersion,
+                    installIdentifier) ||
+                !TryCompareStableVersions(
+                    installedVersion,
+                    recommendedVersion,
+                    out int comparison))
+            {
+                return false;
+            }
+
+            return comparison >= 0;
         }
 
         private static void ValidateCompatibility(
@@ -435,6 +640,176 @@ namespace UnityArchitect.Editor.PackageManagement
             }
         }
 
+        private static void ResolveSharedRegistryVersions(
+            List<UnityArchitectModulePackages> modules)
+        {
+            var selectedVersions = new Dictionary<
+                string,
+                UnityArchitectPackageRequirement>(StringComparer.Ordinal);
+
+            for (int moduleIndex = 0;
+                 moduleIndex < modules.Count;
+                 moduleIndex++)
+            {
+                UnityArchitectPackageRequirement[] requirements =
+                    modules[moduleIndex].Requirements;
+                for (int index = 0; index < requirements.Length; index++)
+                {
+                    UnityArchitectPackageRequirement requirement =
+                        requirements[index];
+                    if (!selectedVersions.TryGetValue(
+                            requirement.PackageName,
+                            out UnityArchitectPackageRequirement selected))
+                    {
+                        selectedVersions.Add(
+                            requirement.PackageName,
+                            requirement);
+                        continue;
+                    }
+
+                    if (TrySelectHigherRegistryVersion(
+                            selected,
+                            requirement,
+                            out UnityArchitectPackageRequirement higher))
+                    {
+                        selectedVersions[requirement.PackageName] = higher;
+                    }
+                }
+            }
+
+            for (int moduleIndex = 0;
+                 moduleIndex < modules.Count;
+                 moduleIndex++)
+            {
+                UnityArchitectPackageRequirement[] requirements =
+                    modules[moduleIndex].Requirements;
+                for (int index = 0; index < requirements.Length; index++)
+                {
+                    UnityArchitectPackageRequirement requirement =
+                        requirements[index];
+                    UnityArchitectPackageRequirement selected =
+                        selectedVersions[requirement.PackageName];
+                    if (TrySelectHigherRegistryVersion(
+                            requirement,
+                            selected,
+                            out _))
+                    {
+                        requirements[index] =
+                            requirement.WithRegistryVersion(selected);
+                    }
+                }
+            }
+        }
+
+        private static bool TrySelectHigherRegistryVersion(
+            UnityArchitectPackageRequirement left,
+            UnityArchitectPackageRequirement right,
+            out UnityArchitectPackageRequirement higher)
+        {
+            higher = left;
+            if (left.Source != UnityArchitectPackageSource.Registry ||
+                right.Source != UnityArchitectPackageSource.Registry ||
+                !string.Equals(
+                    left.PackageName,
+                    right.PackageName,
+                    StringComparison.Ordinal) ||
+                !HasCanonicalRegistryIdentifier(left) ||
+                !HasCanonicalRegistryIdentifier(right) ||
+                !TryCompareStableVersions(
+                    left.Version,
+                    right.Version,
+                    out int comparison))
+            {
+                return false;
+            }
+
+            higher = comparison >= 0
+                ? left
+                : right;
+            return true;
+        }
+
+        private static bool HasCanonicalRegistryIdentifier(
+            UnityArchitectPackageRequirement requirement)
+        {
+            return HasCanonicalRegistryIdentifier(
+                requirement.PackageName,
+                requirement.Version,
+                requirement.InstallIdentifier);
+        }
+
+        private static bool HasCanonicalRegistryIdentifier(
+            string packageName,
+            string version,
+            string installIdentifier)
+        {
+            return string.Equals(
+                installIdentifier,
+                packageName + "@" + version,
+                StringComparison.Ordinal);
+        }
+
+        private static bool TryCompareStableVersions(
+            string left,
+            string right,
+            out int comparison)
+        {
+            comparison = 0;
+            if (!System.Version.TryParse(
+                    left,
+                    out System.Version leftVersion) ||
+                !System.Version.TryParse(
+                    right,
+                    out System.Version rightVersion))
+            {
+                return false;
+            }
+
+            comparison = leftVersion.CompareTo(rightVersion);
+            return true;
+        }
+
+        private static void ValidateScopedRegistries(
+            List<UnityArchitectModulePackages> modules,
+            List<string> issues)
+        {
+            var byName = new Dictionary<
+                string,
+                UnityArchitectScopedRegistryRequirement>(
+                StringComparer.OrdinalIgnoreCase);
+
+            for (int moduleIndex = 0;
+                 moduleIndex < modules.Count;
+                 moduleIndex++)
+            {
+                UnityArchitectScopedRegistryRequirement[] registries =
+                    modules[moduleIndex].ScopedRegistries;
+                for (int index = 0; index < registries.Length; index++)
+                {
+                    UnityArchitectScopedRegistryRequirement registry =
+                        registries[index];
+
+                    if (byName.TryGetValue(
+                            registry.Name,
+                            out UnityArchitectScopedRegistryRequirement named) &&
+                        !string.Equals(
+                            named.Url,
+                            registry.Url,
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        issues.Add(
+                            $"Scoped registry name '{registry.Name}' uses " +
+                            $"conflicting URLs '{named.Url}' and " +
+                            $"'{registry.Url}'.");
+                    }
+                    else
+                    {
+                        byName[registry.Name] = registry;
+                    }
+                }
+            }
+        }
+
     }
 
     [Serializable]
@@ -446,6 +821,8 @@ namespace UnityArchitect.Editor.PackageManagement
         public string description = string.Empty;
         public PackageRequirementDto[] packages =
             Array.Empty<PackageRequirementDto>();
+        public ScopedRegistryRequirementDto[] scopedRegistries =
+            Array.Empty<ScopedRegistryRequirementDto>();
     }
 
     [Serializable]
@@ -459,5 +836,13 @@ namespace UnityArchitect.Editor.PackageManagement
         public string localArchivePath = string.Empty;
         public string compatibilityGroup = string.Empty;
         public string releasePageUrl = string.Empty;
+    }
+
+    [Serializable]
+    internal sealed class ScopedRegistryRequirementDto
+    {
+        public string name = string.Empty;
+        public string url = string.Empty;
+        public string[] scopes = Array.Empty<string>();
     }
 }

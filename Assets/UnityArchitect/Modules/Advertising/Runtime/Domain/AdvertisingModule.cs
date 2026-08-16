@@ -1,16 +1,36 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
+
+[assembly: InternalsVisibleTo(
+    "UnityArchitect.Systems.Advertising.Tests")]
 
 namespace UnityArchitect.Systems.Advertising
 {
     public sealed class AdvertisingModule : IModule
     {
-        private static readonly IReadOnlyList<Type> EmptyDependencies =
+        private static readonly IReadOnlyList<Type> ModuleDependencies =
             Array.Empty<Type>();
+        private readonly Func<IServiceProvider,
+            IAdvertisingPresentationGuard> _presentationGuardFactory;
+        private readonly Func<IServiceProvider,
+            IAdvertisingConsentService> _consentServiceFactory;
 
-        public IReadOnlyList<Type> Dependencies => EmptyDependencies;
+        public IReadOnlyList<Type> Dependencies => ModuleDependencies;
+
+        public AdvertisingModule(
+            Func<IServiceProvider, IAdvertisingPresentationGuard>
+                presentationGuardFactory,
+            Func<IServiceProvider, IAdvertisingConsentService>
+                consentServiceFactory)
+        {
+            _presentationGuardFactory = presentationGuardFactory;
+            _consentServiceFactory = consentServiceFactory
+                ?? throw new ArgumentNullException(
+                    nameof(consentServiceFactory));
+        }
 
         public void ConfigureServices(ServiceCollection services)
         {
@@ -19,6 +39,9 @@ namespace UnityArchitect.Systems.Advertising
                 throw new ArgumentNullException(nameof(services));
             }
 
+            services.AddSingleton<IAdvertisingConsentService>(
+                _consentServiceFactory);
+
             services.AddSingleton<AdvertisingService>(
                 provider =>
                     new AdvertisingService(
@@ -26,7 +49,11 @@ namespace UnityArchitect.Systems.Advertising
                         provider.GetRequiredService<IAdvertisingCatalog>()
                             .Placements,
                         provider.GetRequiredService<
-                            IAdvertisingAccessPolicy>()));
+                            IAdvertisingAccessPolicy>(),
+                        provider.GetRequiredService<
+                            IAdvertisingConsentService>(),
+                        _presentationGuardFactory?.Invoke(provider) ??
+                        NoOpAdvertisingPresentationGuard.Instance));
 
             services.AddSingleton<IAdvertisingService>(
                 provider =>

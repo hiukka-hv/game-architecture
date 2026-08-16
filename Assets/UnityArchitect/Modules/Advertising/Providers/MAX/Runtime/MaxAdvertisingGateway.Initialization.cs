@@ -76,22 +76,22 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     ?? throw new ArgumentException(
                         $"Advertising placement at index {index} is null.",
                         nameof(definitions));
-                string adUnitId = MaxAdvertisingPlacement.SelectAdUnitId(
-                    definition);
-
-                if (!_optionsByPlacementId.TryGetValue(
+                if (!_configurationByPlacementId.TryGetValue(
                         definition.Id,
-                        out MaxAdvertisingPlacementOptions options))
+                        out MaxAdvertisingPlacementConfiguration configuration))
                 {
                     throw new ArgumentException(
-                        $"MAX placement '{definition.Id}' has no provider options.",
+                        $"MAX placement '{definition.Id}' has no provider configuration.",
                         nameof(definitions));
                 }
+
+                string adUnitId = MaxAdvertisingPlacement.SelectAdUnitId(
+                    configuration);
 
                 var placement = new MaxAdvertisingPlacement(
                     definition,
                     adUnitId,
-                    options);
+                    configuration.Options);
 
                 if (!_placementById.TryAdd(definition.Id, placement))
                 {
@@ -101,7 +101,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                         nameof(definitions));
                 }
 
-                if (definition.Enabled && adUnitId.Length == 0)
+                if (adUnitId.Length == 0)
                 {
                     throw new ArgumentException(
                         $"MAX placement '{definition.Id}' has no ad unit ID " +
@@ -133,8 +133,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 {
                     MaxAdvertisingPlacement placement = _placements[index];
 
-                    if (placement.Definition.Enabled &&
-                        placement.AdUnitId.Length > 0)
+                    if (placement.AdUnitId.Length > 0)
                     {
                         adUnitIds.Add(placement.AdUnitId);
                     }
@@ -188,10 +187,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 bool sdkReady =
                     configuration != null &&
                     configuration.IsSuccessfullyInitialized;
-                _consentStatus = ResolveConsentStatus(configuration);
+                _consentStatus = _ownsAdvertisingConsent
+                    ? ResolveConsentStatus(configuration)
+                    : AdvertisingConsentStatus.NotRequired;
                 _isInitialized = true;
                 _canRequestAds = sdkReady &&
-                                 IsConsentResolved(_consentStatus);
+                    (!_ownsAdvertisingConsent ||
+                     MaxAdvertisingConsentStateResolver.IsResolved(
+                         _consentStatus));
                 _isDegraded = !_canRequestAds;
                 _lastError = CreateReadinessError(
                     sdkReady,
@@ -228,36 +231,43 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
             completion.TrySetException(
                 exception ?? new InvalidOperationException(_lastError));
+            ReportFailure(
+                new AdvertisingFailure(
+                    string.Empty,
+                    ProviderKey,
+                    AdvertisingFailureStage.Initialization,
+                    exception?.GetType().Name,
+                    _lastError));
             NotifyChanged();
         }
 
         private static AdvertisingConsentStatus ResolveConsentStatus(
             MaxSdkBase.SdkConfiguration configuration)
         {
+            return MaxAdvertisingConsentStateResolver.Resolve(
+                configuration != null,
+                ResolveConsentGeography(configuration),
+                configuration != null && MaxSdk.IsUserConsentSet(),
+                configuration != null && MaxSdk.CmpService.HasSupportedCmp,
+                configuration != null && MaxSdk.HasUserConsent());
+        }
+
+        private static MaxAdvertisingConsentGeography
+            ResolveConsentGeography(
+                MaxSdkBase.SdkConfiguration configuration)
+        {
             if (configuration == null)
             {
-                return AdvertisingConsentStatus.Unavailable;
+                return MaxAdvertisingConsentGeography.Unknown;
             }
 
-            if (configuration.ConsentFlowUserGeography ==
-                MaxSdkBase.ConsentFlowUserGeography.Other)
-            {
-                return AdvertisingConsentStatus.NotRequired;
-            }
-
-            bool isSet = MaxSdk.IsUserConsentSet();
-
-            if (!isSet)
-            {
-                return configuration.ConsentFlowUserGeography ==
-                       MaxSdkBase.ConsentFlowUserGeography.Gdpr
-                    ? AdvertisingConsentStatus.Required
-                    : AdvertisingConsentStatus.Unknown;
-            }
-
-            return MaxSdk.HasUserConsent()
-                ? AdvertisingConsentStatus.Obtained
-                : AdvertisingConsentStatus.Denied;
+            return configuration.ConsentFlowUserGeography ==
+                   MaxSdkBase.ConsentFlowUserGeography.Gdpr
+                ? MaxAdvertisingConsentGeography.Gdpr
+                : configuration.ConsentFlowUserGeography ==
+                  MaxSdkBase.ConsentFlowUserGeography.Other
+                    ? MaxAdvertisingConsentGeography.Other
+                    : MaxAdvertisingConsentGeography.Unknown;
         }
 
         private void RefreshConsentStateMainThread()
@@ -268,7 +278,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 configuration != null &&
                 configuration.IsSuccessfullyInitialized;
             AdvertisingConsentStatus status =
-                ResolveConsentStatus(configuration);
+                _ownsAdvertisingConsent
+                    ? ResolveConsentStatus(configuration)
+                    : AdvertisingConsentStatus.NotRequired;
 
             lock (_sync)
             {
@@ -278,20 +290,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 }
 
                 _consentStatus = status;
-                _canRequestAds = sdkReady && IsConsentResolved(status);
+                _canRequestAds = sdkReady &&
+                    (!_ownsAdvertisingConsent ||
+                     MaxAdvertisingConsentStateResolver.IsResolved(status));
                 _isDegraded = !_canRequestAds;
                 _lastError = CreateReadinessError(sdkReady, status);
             }
 
             NotifyChanged();
-        }
-
-        private static bool IsConsentResolved(
-            AdvertisingConsentStatus status)
-        {
-            return status == AdvertisingConsentStatus.NotRequired ||
-                   status == AdvertisingConsentStatus.Obtained ||
-                   status == AdvertisingConsentStatus.Denied;
         }
 
         private static string CreateReadinessError(
@@ -304,7 +310,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                        "Check the SDK key and Integration Manager.";
             }
 
-            return IsConsentResolved(consentStatus)
+            return MaxAdvertisingConsentStateResolver.IsResolved(
+                    consentStatus)
                 ? string.Empty
                 : "AppLovin MAX consent is unresolved. Complete the " +
                   "central Privacy flow before requesting ads.";

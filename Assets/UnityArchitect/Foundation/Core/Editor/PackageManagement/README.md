@@ -22,8 +22,10 @@ blindly to the newest online version. Update a module manifest first, validate
 the provider, then run `Install / Update to Recommended`.
 
 To declare requirements for a new module, add `package-requirements.json` at
-the module or provider root. Use schema version `1`, a stable unique
-`moduleId`, a user-facing name and description, then list each package with:
+the module or provider root. Schema version `1` remains valid for package-only
+requirements. Use schema version `2` when the module also needs a scoped
+registry. Declare a stable unique `moduleId`, a user-facing name and
+description, then list each package with:
 
 - `packageName`, `displayName`, and `recommendedVersion`;
 - `source`: `Registry`, `Git`, or `LocalArchive`;
@@ -32,14 +34,33 @@ the module or provider root. Use schema version `1`, a stable unique
 - an optional `compatibilityGroup` for SDK families that must remain aligned;
 - an optional `releasePageUrl` for manually reviewing non-registry updates.
 
-Git identifiers should be pinned to a tag or commit. Local archives must stay
-inside the project. Conflicting recommendations block installation until the
-owning module manifests agree.
+Schema version `2` may also declare `scopedRegistries`. Each entry contains an
+HTTPS `name`, `url`, and one or more reverse-domain `scopes`. Package Setup
+shows the exact mutation for confirmation, merges missing scopes into an
+existing registry with the same URL, preserves unrelated manifest content,
+and resolves the project before continuing its persisted package queue.
+Different display names for the same URL reuse the existing project registry.
+The same display name pointing to different URLs, or malformed existing
+manifest data, blocks setup.
+
+When installed modules recommend different stable versions of the same
+Registry package, Package Setup uses the higher version and shows that effective
+recommendation for every owner. This automatic resolution applies only to
+canonical `package@version` registry identifiers. Git identifiers should be
+pinned to a tag or commit, and Local archives must stay inside the project;
+conflicting non-registry recommendations block installation until the owning
+module manifests agree.
+
+Registry recommendations are minimum compatible versions: an installed stable
+version equal to or higher than the effective recommendation is Ready. A lower
+version remains actionable, while a newer compatible version discovered by
+Check Updates is informational and is never installed automatically. Git,
+archive, non-canonical, and unparseable version identifiers remain exact-match
+requirements.
 
 Firebase Unity archives live under `GooglePackages` and remain explicit local
-artifacts. AppLovin MAX requires its official scoped registry in
-`Packages/manifest.json`. Provider credentials, store-console configuration,
-and Firebase platform configuration files are intentionally not automated.
+artifacts. Provider credentials, store-console configuration, App IDs, and
+Firebase platform configuration files are intentionally not automated.
 
 Future UPM distributions should also declare mandatory registry dependencies
 in each module's `package.json`, allowing Unity Package Manager to resolve

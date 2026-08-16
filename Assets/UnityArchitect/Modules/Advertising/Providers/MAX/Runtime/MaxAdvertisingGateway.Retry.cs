@@ -7,9 +7,31 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 {
     internal sealed partial class MaxAdvertisingGateway
     {
-        private void ScheduleRetry(MaxAdvertisingPlacement placement)
+        private readonly struct MaxAdvertisingRetryDecision
+        {
+            public static readonly MaxAdvertisingRetryDecision None =
+                new MaxAdvertisingRetryDecision(false, 0, 0d);
+
+            public bool Scheduled { get; }
+            public int Attempt { get; }
+            public double DelaySeconds { get; }
+
+            public MaxAdvertisingRetryDecision(
+                bool scheduled,
+                int attempt,
+                double delaySeconds)
+            {
+                Scheduled = scheduled;
+                Attempt = attempt;
+                DelaySeconds = delaySeconds;
+            }
+        }
+
+        private MaxAdvertisingRetryDecision ScheduleRetry(
+            MaxAdvertisingPlacement placement)
         {
             int generation;
+            int attempt;
             double delaySeconds;
             CancellationToken lifetimeToken;
 
@@ -19,15 +41,16 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     placement.Options.MaximumRetryAttempts == 0 ||
                     placement.RetryAttempt >=
                     placement.Options.MaximumRetryAttempts ||
-                    (placement.Definition.IsBanner && placement.IsVisible))
+                    (placement.Definition.IsDisplay && placement.IsVisible))
                 {
-                    return;
+                    return MaxAdvertisingRetryDecision.None;
                 }
 
                 placement.RetryAttempt++;
+                attempt = placement.RetryAttempt;
                 generation = ++placement.RetryGeneration;
                 delaySeconds = Math.Min(
-                    Math.Pow(2d, placement.RetryAttempt - 1),
+                    Math.Pow(2d, attempt - 1),
                     placement.Options.MaximumRetryDelaySeconds);
                 lifetimeToken = _lifetime.Token;
             }
@@ -38,6 +61,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     delaySeconds,
                     lifetimeToken)
                 .Forget();
+
+            return new MaxAdvertisingRetryDecision(
+                true,
+                attempt,
+                delaySeconds);
         }
 
         private async UniTask RetryAfterDelayAsync(

@@ -11,7 +11,7 @@ it is not a substitute for legal review or a complete privacy program.
   fail-closed collection decisions, immutable snapshots, operation
   serialization, cancellation, and lifecycle.
 - `UnityArchitect.Platforms.Unity.Privacy` owns Catalog authoring and the
-  project provider factory boundary.
+  project `PrivacyConfiguration` and provider factory boundary.
 - `Game.Persistent.PrivacyConsentServiceInstaller` composes the shared service.
 - The concrete project provider determines applicable regions and age rules,
   persists consent evidence, integrates the CMP, and owns native consent UI.
@@ -36,18 +36,33 @@ started concurrently. Caller cancellation stops waiting. A consent interaction
 cancelled before presentation does not change service state; once native UI has
 started, service lifetime owns completion and shutdown.
 
+Repeated calls to the same interactive operation share the in-flight task.
+Starting `RequestConsentAsync` while `ShowPrivacyOptionsAsync` is active, or
+the reverse, is rejected immediately with an actionable error instead of
+silently treating the other operation as successful.
+
 ## Startup composition
 
-1. Create `Unity Architect/Privacy/Consent Catalog` and add stable purpose IDs.
-   Do not put unrelated purposes in a provider-specific Catalog.
-2. Implement a project `UnityPrivacyConsentProviderFactoryAsset`, or compose
-   multiple disjoint providers with `CompositePrivacyProvider`. Every catalog
-   purpose must have exactly one owner.
+1. Open `Tools > Unity Architect > Privacy > Manager`. Create or select the
+   one `PrivacyConfiguration`, its Consent Catalog, and its primary consent
+   provider. A new Catalog starts with the stable `ads_personalization`
+   purpose.
+2. Add only purposes the project actually uses. Install a provider package or
+   compose multiple disjoint providers with `CompositePrivacyProvider`; every
+   Catalog purpose must have exactly one owner and at most one provider may
+   present consent UI.
 3. Add `PrivacyConsentServiceInstaller` to the Persistent scene and assign the
-   Catalog and provider factory.
-4. Add `InitializePrivacyConsentGameFlowStep` after the provider's storage or
+   `PrivacyConfiguration`. That single reference is the project source of
+   truth. When Consent Flow is disabled, provider settings remain preserved,
+   every purpose resolves as `NotRequired`, and dependent services may still
+   initialize. The Editor disables every inactive SDK consent flow.
+4. Provider Editor adapters synchronize vendor-global settings from the
+   configuration. The pre-build pass repeats synchronization, validates the
+   written SDK settings, and stops the build if they do not match. Direct SDK
+   setting edits are not a second source of truth.
+5. Add `InitializePrivacyConsentGameFlowStep` after the provider's storage or
    account prerequisites and before Analytics or other optional collection.
-5. If a decision is required, invoke `RequestConsentAsync` while a valid visual
+6. If a decision is required, invoke `RequestConsentAsync` while a valid visual
    owner is active. A provider such as AppLovin MAX may present its initial CMP
    as part of SDK initialization; the GameFlow step itself never requests UI.
 
@@ -78,6 +93,28 @@ setup guide. A build is rejected when a MAX Privacy provider asset exists but
 the consent flow or required Privacy Policy URL is invalid. The AdMob GDPR
 Message and mediated partner list still must be published in the AdMob
 dashboard.
+
+Privacy Manager discovers the MAX provider type after its SDK assembly is
+available, creates the provider asset, embeds its custom settings Inspector,
+and validates Catalog ownership. Provider credentials, dashboard consent
+messages, and project composition remain explicit rather than being inferred
+from the Advertising Catalog.
+
+## Google UMP provider
+
+`UnityArchitect.Platforms.Unity.Privacy.AdMob` uses the Google Mobile Ads UMP
+API. The selected provider calls `ConsentInformation.Update`, presents the
+required consent form, and reopens the provider's Privacy Options form. AdMob
+requests remain blocked until `ConsentInformation.CanRequestAds()` succeeds.
+
+When Google UMP is the scene-referenced Primary CMP, the editor coordinator
+turns off MAX's global Consent Flow. When MAX is selected, Google UMP is no
+longer composed and MAX Consent Flow is enabled. Both providers keep their
+saved settings, but only one may own interactive consent at runtime.
+
+UMP does not expose whether the user granted personalized advertising. Its
+normalized `ads_personalization` record therefore stays conservative even when
+Google can serve a legally selected non-personalized or limited mode.
 
 ## Composite and app-owned decisions
 

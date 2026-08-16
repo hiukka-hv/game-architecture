@@ -26,7 +26,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 : adUnitId.Trim();
             Options = options
                 ?? throw new ArgumentNullException(nameof(options));
-            Availability = definition.Enabled && AdUnitId.Length > 0
+            Availability = AdUnitId.Length > 0
                 ? AdvertisingAvailability.Unknown
                 : AdvertisingAvailability.Unavailable;
         }
@@ -35,48 +35,29 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         {
             return new AdvertisingPlacementSnapshot(
                 Definition.Id,
-                Definition.Format,
+                Definition.FormatKey,
+                Definition.Behavior,
                 Availability,
                 IsVisible);
         }
 
         public static string SelectAdUnitId(
-            AdvertisingPlacementAsset entry)
+            MaxAdvertisingPlacementConfiguration configuration)
         {
-            if (entry == null)
+            if (configuration == null)
             {
                 return string.Empty;
             }
 
 #if UNITY_IOS
-            return Normalize(entry.AppleAdUnitId);
+            return Normalize(configuration.AppleAdUnitId);
 #elif UNITY_ANDROID
-            return Normalize(entry.AndroidAdUnitId);
+            return Normalize(configuration.AndroidAdUnitId);
 #else
-            string android = Normalize(entry.AndroidAdUnitId);
+            string android = Normalize(configuration.AndroidAdUnitId);
             return android.Length > 0
                 ? android
-                : Normalize(entry.AppleAdUnitId);
-#endif
-        }
-
-        public static string SelectAdUnitId(
-            AdvertisingPlacementDefinition definition)
-        {
-            if (definition == null)
-            {
-                return string.Empty;
-            }
-
-#if UNITY_IOS
-            return Normalize(definition.AppleAdUnitId);
-#elif UNITY_ANDROID
-            return Normalize(definition.AndroidAdUnitId);
-#else
-            string android = Normalize(definition.AndroidAdUnitId);
-            return android.Length > 0
-                ? android
-                : Normalize(definition.AppleAdUnitId);
+                : Normalize(configuration.AppleAdUnitId);
 #endif
         }
 
@@ -85,6 +66,24 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             return string.IsNullOrWhiteSpace(value)
                 ? string.Empty
                 : value.Trim();
+        }
+    }
+
+    internal sealed class MaxAdvertisingPlacementConfiguration
+    {
+        public string AndroidAdUnitId { get; }
+        public string AppleAdUnitId { get; }
+        public MaxAdvertisingPlacementOptions Options { get; }
+
+        public MaxAdvertisingPlacementConfiguration(
+            string androidAdUnitId,
+            string appleAdUnitId,
+            MaxAdvertisingPlacementOptions options)
+        {
+            AndroidAdUnitId = androidAdUnitId ?? string.Empty;
+            AppleAdUnitId = appleAdUnitId ?? string.Empty;
+            Options = options
+                ?? throw new ArgumentNullException(nameof(options));
         }
     }
 

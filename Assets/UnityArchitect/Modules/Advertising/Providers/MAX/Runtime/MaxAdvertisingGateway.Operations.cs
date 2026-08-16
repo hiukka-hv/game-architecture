@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
@@ -118,7 +119,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     return ShowResult(
                         request,
                         AdvertisingShowStatus.Failed,
-                        "Use SetBannerVisibleAsync for banner placements.");
+                        "Use SetDisplayVisibleAsync for display placements.");
                 }
 
                 if (!_isInitialized || !_canRequestAds)
@@ -191,6 +192,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                         pendingShow,
                         AdvertisingShowStatus.Failed,
                         exception.Message));
+                ReportFailure(
+                    new AdvertisingFailure(
+                        placement.Definition.Id,
+                        ProviderKey,
+                        AdvertisingFailureStage.Show,
+                        exception.GetType().Name,
+                        exception.Message,
+                        true));
                 NotifyChanged();
                 TryBeginLoadMainThread(placement, true);
             }
@@ -201,7 +210,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 .ConfigureAwait(false);
         }
 
-        public async Task<AdvertisingOperationResult> SetBannerVisibleAsync(
+        public async Task<AdvertisingOperationResult> SetDisplayVisibleAsync(
             string placementId,
             bool visible,
             CancellationToken cancellationToken = default)
@@ -226,7 +235,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                         "Advertising placement is not registered.");
                 }
 
-                if (!placement.Definition.IsBanner)
+                if (!placement.Definition.IsDisplay)
                 {
                     return Operation(
                         normalizedId,
@@ -263,12 +272,19 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 catch (Exception exception)
                 {
                     SetLastError(exception.Message);
+                    ReportFailure(
+                        new AdvertisingFailure(
+                            placement.Definition.Id,
+                            ProviderKey,
+                            AdvertisingFailureStage.Visibility,
+                            exception.GetType().Name,
+                            exception.Message));
                     return Operation(
                         normalizedId,
                         AdvertisingOperationStatus.Failed,
-                        exception.Message);
-                }
+                exception.Message);
             }
+        }
 
             lock (_sync)
             {
@@ -299,7 +315,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 return Operation(
                     normalizedId,
                     AdvertisingOperationStatus.NotReady,
-                    "Banner is loading and is not visible yet.");
+                    "Display placement is loading and is not visible yet.");
             }
 
             try
@@ -319,6 +335,80 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             catch (Exception exception)
             {
                 SetLastError(exception.Message);
+                ReportFailure(
+                    new AdvertisingFailure(
+                        placement.Definition.Id,
+                        ProviderKey,
+                        AdvertisingFailureStage.Visibility,
+                        exception.GetType().Name,
+                        exception.Message));
+                return Operation(
+                    normalizedId,
+                    AdvertisingOperationStatus.Failed,
+                    exception.Message);
+            }
+        }
+
+        public async Task<AdvertisingOperationResult> DestroyDisplayAsync(
+            string placementId,
+            CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+            string normalizedId = AdvertisingPlacementId.Require(
+                placementId,
+                nameof(placementId));
+            cancellationToken.ThrowIfCancellationRequested();
+            await UniTask.SwitchToMainThread(cancellationToken);
+
+            MaxAdvertisingPlacement placement;
+
+            lock (_sync)
+            {
+                if (!_placementById.TryGetValue(normalizedId, out placement))
+                {
+                    return Operation(
+                        normalizedId,
+                        AdvertisingOperationStatus.Failed,
+                        "Advertising placement is not registered.");
+                }
+
+                if (!placement.Definition.IsDisplay)
+                {
+                    return Operation(
+                        normalizedId,
+                        AdvertisingOperationStatus.Failed,
+                        "Only display placements can be destroyed explicitly.");
+                }
+            }
+
+            try
+            {
+                DestroyAdViewMainThread(placement);
+
+                lock (_sync)
+                {
+                    placement.IsCreated = false;
+                    placement.IsVisible = false;
+                    placement.Availability = AdvertisingAvailability.Unknown;
+                    placement.RetryGeneration++;
+                    placement.RetryAttempt = 0;
+                }
+
+                NotifyChanged();
+                return Operation(
+                    normalizedId,
+                    AdvertisingOperationStatus.Completed);
+            }
+            catch (Exception exception)
+            {
+                SetLastError(exception.Message);
+                ReportFailure(
+                    new AdvertisingFailure(
+                        placement.Definition.Id,
+                        ProviderKey,
+                        AdvertisingFailureStage.Visibility,
+                        exception.GetType().Name,
+                        exception.Message));
                 return Operation(
                     normalizedId,
                     AdvertisingOperationStatus.Failed,
@@ -407,7 +497,17 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             }
 
             NotifyChanged();
-            ScheduleRetry(placement);
+            MaxAdvertisingRetryDecision retry = ScheduleRetry(placement);
+            ReportFailure(
+                new AdvertisingFailure(
+                    placement.Definition.Id,
+                    ProviderKey,
+                    AdvertisingFailureStage.Load,
+                    exception?.GetType().Name,
+                    _lastError,
+                    retry.Scheduled,
+                    retry.Attempt,
+                    retry.DelaySeconds));
         }
 
         private void RecreateBannerMainThread(
@@ -425,6 +525,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 IsAdaptive = placement.Options.AdaptiveBanner
             };
             MaxSdk.CreateBanner(placement.AdUnitId, configuration);
+            ConfigureAdViewRefreshMainThread(placement);
             MaxSdk.SetBannerPlacement(
                 placement.AdUnitId,
                 placement.Definition.Id);
@@ -448,6 +549,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             var configuration = new MaxSdkBase.AdViewConfiguration(
                 placement.Options.Position);
             MaxSdk.CreateMRec(placement.AdUnitId, configuration);
+            ConfigureAdViewRefreshMainThread(placement);
             MaxSdk.SetMRecPlacement(
                 placement.AdUnitId,
                 placement.Definition.Id);
@@ -504,12 +606,51 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             if (placement.Definition.Format == AdvertisingFormat.Banner)
             {
                 MaxSdk.ShowBanner(placement.AdUnitId);
-                MaxSdk.StartBannerAutoRefresh(placement.AdUnitId);
+
+                if (placement.Options.AdViewRefreshMode !=
+                    MaxAdvertisingAdViewRefreshMode.Disabled)
+                {
+                    MaxSdk.StartBannerAutoRefresh(placement.AdUnitId);
+                }
+
                 return;
             }
 
             MaxSdk.ShowMRec(placement.AdUnitId);
-            MaxSdk.StartMRecAutoRefresh(placement.AdUnitId);
+
+            if (placement.Options.AdViewRefreshMode !=
+                MaxAdvertisingAdViewRefreshMode.Disabled)
+            {
+                MaxSdk.StartMRecAutoRefresh(placement.AdUnitId);
+            }
+        }
+
+        private static void ConfigureAdViewRefreshMainThread(
+            MaxAdvertisingPlacement placement)
+        {
+            if (placement.Options.AdViewRefreshMode !=
+                MaxAdvertisingAdViewRefreshMode.CustomInterval)
+            {
+                return;
+            }
+
+            string value = placement.Options
+                .CustomAdViewRefreshIntervalSeconds
+                .ToString("0.###", CultureInfo.InvariantCulture);
+
+            if (placement.Definition.Format == AdvertisingFormat.Banner)
+            {
+                MaxSdk.SetBannerExtraParameter(
+                    placement.AdUnitId,
+                    "ad_refresh_seconds",
+                    value);
+                return;
+            }
+
+            MaxSdk.SetMRecExtraParameter(
+                placement.AdUnitId,
+                "ad_refresh_seconds",
+                value);
         }
 
         private static void HideAdViewMainThread(
@@ -529,6 +670,25 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
             MaxSdk.StopMRecAutoRefresh(placement.AdUnitId);
             MaxSdk.HideMRec(placement.AdUnitId);
+        }
+
+        private static void DestroyAdViewMainThread(
+            MaxAdvertisingPlacement placement)
+        {
+            if (!placement.IsCreated)
+            {
+                return;
+            }
+
+            if (placement.Definition.Format == AdvertisingFormat.Banner)
+            {
+                MaxSdk.StopBannerAutoRefresh(placement.AdUnitId);
+                MaxSdk.DestroyBanner(placement.AdUnitId);
+                return;
+            }
+
+            MaxSdk.StopMRecAutoRefresh(placement.AdUnitId);
+            MaxSdk.DestroyMRec(placement.AdUnitId);
         }
 
         private static void DestroyAdViews(

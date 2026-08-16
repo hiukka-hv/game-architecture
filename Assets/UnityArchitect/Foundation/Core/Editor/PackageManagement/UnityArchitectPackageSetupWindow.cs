@@ -17,7 +17,7 @@ namespace UnityArchitect.Editor.PackageManagement
             Open(string.Empty);
         }
 
-        internal static void Open(string moduleId)
+        public static void Open(string moduleId)
         {
             UnityArchitectPackageSetupWindow window =
                 GetWindow<UnityArchitectPackageSetupWindow>();
@@ -76,7 +76,9 @@ namespace UnityArchitect.Editor.PackageManagement
 
                 using (new EditorGUI.DisabledScope(
                            UnityArchitectPackageInstaller.IsBusy ||
-                           UnityArchitectPackageCatalog.Issues.Count > 0))
+                           UnityArchitectPackageCatalog.Issues.Count > 0 ||
+                           !AreScopedRegistriesReady(
+                               UnityArchitectPackageCatalog.Modules)))
                 {
                     if (GUILayout.Button(
                             "Check Updates",
@@ -161,6 +163,18 @@ namespace UnityArchitect.Editor.PackageManagement
             bool conflict = false;
 
             for (int index = 0;
+                 index < module.ScopedRegistries.Length;
+                 index++)
+            {
+                UnityArchitectScopedRegistryStatus registryStatus =
+                    UnityArchitectScopedRegistryManifest.Inspect(
+                        module.ScopedRegistries[index]);
+                ready &= registryStatus.IsReady;
+                conflict |= !registryStatus.IsReady &&
+                            !registryStatus.CanRepair;
+            }
+
+            for (int index = 0;
                  index < module.Requirements.Length;
                  index++)
             {
@@ -208,6 +222,13 @@ namespace UnityArchitect.Editor.PackageManagement
                     module.Description,
                     EditorStyles.wordWrappedMiniLabel);
                 EditorGUILayout.Space(3f);
+
+                for (int index = 0;
+                     index < module.ScopedRegistries.Length;
+                     index++)
+                {
+                    DrawScopedRegistry(module.ScopedRegistries[index]);
+                }
 
                 for (int index = 0;
                      index < module.Requirements.Length;
@@ -342,6 +363,70 @@ namespace UnityArchitect.Editor.PackageManagement
                     "install identifier before installing.",
                     MessageType.Error);
             }
+        }
+
+        private static void DrawScopedRegistry(
+            UnityArchitectScopedRegistryRequirement registry)
+        {
+            UnityArchitectScopedRegistryStatus status =
+                UnityArchitectScopedRegistryManifest.Inspect(registry);
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                EditorGUILayout.LabelField(
+                    $"Registry · {registry.Name}",
+                    GUILayout.MinWidth(180f));
+                EditorGUILayout.LabelField(
+                    registry.Url,
+                    EditorStyles.miniLabel,
+                    GUILayout.MinWidth(220f));
+                EditorGUILayout.LabelField(
+                    status.IsReady ? "Ready" : "Needs setup",
+                    status.IsReady
+                        ? EditorStyles.miniLabel
+                        : EditorStyles.boldLabel,
+                    GUILayout.Width(150f));
+            }
+
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                GUILayout.Space(180f);
+                EditorGUILayout.LabelField(
+                    "Scopes · " + string.Join(", ", registry.Scopes),
+                    EditorStyles.miniLabel);
+            }
+
+            if (!status.IsReady)
+            {
+                EditorGUILayout.HelpBox(
+                    status.Message,
+                    status.CanRepair
+                        ? MessageType.Warning
+                        : MessageType.Error);
+            }
+        }
+
+        private static bool AreScopedRegistriesReady(
+            IReadOnlyList<UnityArchitectModulePackages> modules)
+        {
+            for (int moduleIndex = 0;
+                 moduleIndex < modules.Count;
+                 moduleIndex++)
+            {
+                UnityArchitectScopedRegistryRequirement[] registries =
+                    modules[moduleIndex].ScopedRegistries;
+                for (int index = 0; index < registries.Length; index++)
+                {
+                    if (!UnityArchitectScopedRegistryManifest
+                            .Inspect(registries[index])
+                            .IsReady)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            return true;
         }
 
         private static void DrawCatalogIssues()

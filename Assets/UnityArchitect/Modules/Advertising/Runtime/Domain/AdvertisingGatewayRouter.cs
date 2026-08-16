@@ -37,7 +37,10 @@ namespace UnityArchitect.Systems.Advertising
         }
     }
 
-    public sealed class AdvertisingGatewayRouter : IAdvertisingGateway
+    public sealed class AdvertisingGatewayRouter :
+        IAdvertisingGateway,
+        IAdvertisingNativeOverlayGateway,
+        IAdvertisingProviderExtensionResolver
     {
         private sealed class RouteState
         {
@@ -45,7 +48,9 @@ namespace UnityArchitect.Systems.Advertising
             public AdvertisingGatewaySnapshot Snapshot { get; set; }
             public Action<AdvertisingGatewaySnapshot> ChangedHandler { get; set; }
             public Action<AdvertisingImpression> ImpressionHandler { get; set; }
+            public Action<AdvertisingClick> ClickHandler { get; set; }
             public Action<AdvertisingRevenue> RevenueHandler { get; set; }
+            public Action<AdvertisingFailure> FailureHandler { get; set; }
 
             public RouteState(AdvertisingGatewayRoute route)
             {
@@ -63,7 +68,9 @@ namespace UnityArchitect.Systems.Advertising
 
         public event Action<AdvertisingGatewaySnapshot> Changed;
         public event Action<AdvertisingImpression> ImpressionRecorded;
+        public event Action<AdvertisingClick> ClickRecorded;
         public event Action<AdvertisingRevenue> RevenuePaid;
+        public event Action<AdvertisingFailure> FailureReported;
 
         public AdvertisingGatewaySnapshot Current
         {
@@ -127,11 +134,17 @@ namespace UnityArchitect.Systems.Advertising
                     HandleGatewayChanged(state, snapshot);
                 state.ImpressionHandler = value =>
                     HandleImpression(state, value);
+                state.ClickHandler = value =>
+                    HandleClick(state, value);
                 state.RevenueHandler = value =>
                     HandleRevenue(state, value);
+                state.FailureHandler = value =>
+                    HandleFailure(state, value);
                 route.Gateway.Changed += state.ChangedHandler;
                 route.Gateway.ImpressionRecorded += state.ImpressionHandler;
+                route.Gateway.ClickRecorded += state.ClickHandler;
                 route.Gateway.RevenuePaid += state.RevenueHandler;
+                route.Gateway.FailureReported += state.FailureHandler;
             }
 
             _current = CreateSnapshotLocked();
@@ -228,15 +241,84 @@ namespace UnityArchitect.Systems.Advertising
                 cancellationToken);
         }
 
-        public Task<AdvertisingOperationResult> SetBannerVisibleAsync(
+        public Task<AdvertisingOperationResult> SetDisplayVisibleAsync(
             string placementId,
             bool visible,
             CancellationToken cancellationToken = default)
         {
-            return RequireRoute(placementId).Route.Gateway.SetBannerVisibleAsync(
+            return RequireRoute(placementId).Route.Gateway.SetDisplayVisibleAsync(
                 placementId,
                 visible,
                 cancellationToken);
+        }
+
+        public Task<AdvertisingOperationResult> DestroyDisplayAsync(
+            string placementId,
+            CancellationToken cancellationToken = default)
+        {
+            return RequireRoute(placementId).Route.Gateway
+                .DestroyDisplayAsync(
+                    placementId,
+                    cancellationToken);
+        }
+
+        public Task<AdvertisingOperationResult> UpdateNativeOverlayAsync(
+            AdvertisingNativeOverlayRequest request,
+            CancellationToken cancellationToken = default)
+        {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
+            RouteState route = RequireRoute(request.PlacementId);
+
+            if (!(route.Route.Gateway is
+                    IAdvertisingNativeOverlayGateway nativeGateway))
+            {
+                return Task.FromResult(
+                    new AdvertisingOperationResult(
+                        request.PlacementId,
+                        AdvertisingOperationStatus.Failed,
+                        "The routed advertising provider does not implement Native overlay layout."));
+            }
+
+            return nativeGateway.UpdateNativeOverlayAsync(
+                request,
+                cancellationToken);
+        }
+
+        public bool TryGetProviderExtension<T>(
+            string providerKey,
+            out T extension)
+            where T : class
+        {
+            string normalized = RequireProviderKey(providerKey);
+
+            lock (_sync)
+            {
+                ThrowIfDisposedLocked();
+
+                for (int index = 0; index < _routes.Length; index++)
+                {
+                    IAdvertisingGateway gateway =
+                        _routes[index].Route.Gateway;
+
+                    if (gateway is IAdvertisingProviderGateway identified &&
+                        string.Equals(
+                            identified.ProviderKey,
+                            normalized,
+                            StringComparison.Ordinal) &&
+                        gateway is T typed)
+                    {
+                        extension = typed;
+                        return true;
+                    }
+                }
+            }
+
+            extension = null;
+            return false;
         }
 
         public void Dispose()
@@ -261,7 +343,9 @@ namespace UnityArchitect.Systems.Advertising
                 IAdvertisingGateway gateway = state.Route.Gateway;
                 gateway.Changed -= state.ChangedHandler;
                 gateway.ImpressionRecorded -= state.ImpressionHandler;
+                gateway.ClickRecorded -= state.ClickHandler;
                 gateway.RevenuePaid -= state.RevenueHandler;
+                gateway.FailureReported -= state.FailureHandler;
                 gateway.Dispose();
             }
         }
@@ -330,6 +414,28 @@ namespace UnityArchitect.Systems.Advertising
             if (value != null && Owns(state, value.PlacementId))
             {
                 InvokeSafely(RevenuePaid, value);
+            }
+        }
+
+        private void HandleClick(
+            RouteState state,
+            AdvertisingClick value)
+        {
+            if (value != null && Owns(state, value.PlacementId))
+            {
+                InvokeSafely(ClickRecorded, value);
+            }
+        }
+
+        private void HandleFailure(
+            RouteState state,
+            AdvertisingFailure value)
+        {
+            if (value != null &&
+                (value.PlacementId.Length == 0 ||
+                 Owns(state, value.PlacementId)))
+            {
+                InvokeSafely(FailureReported, value);
             }
         }
 
@@ -491,6 +597,18 @@ namespace UnityArchitect.Systems.Advertising
             throw new ArgumentException(
                 $"Advertising placement '{normalized}' has no provider route.",
                 nameof(placementId));
+        }
+
+        private static string RequireProviderKey(string providerKey)
+        {
+            if (string.IsNullOrWhiteSpace(providerKey))
+            {
+                throw new ArgumentException(
+                    "Advertising provider key cannot be empty.",
+                    nameof(providerKey));
+            }
+
+            return providerKey.Trim();
         }
 
         private void ThrowIfDisposed()

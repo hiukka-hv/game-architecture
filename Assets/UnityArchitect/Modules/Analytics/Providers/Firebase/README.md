@@ -4,11 +4,11 @@ This optional adapter maps `UnityArchitect.Systems.Analytics` events to Google
 Analytics for Firebase. The shared Firebase runtime owns `FirebaseApp`
 initialization; this provider owns Analytics collection and Consent Mode only.
 
-The provider is fail-closed. Platform configuration disables automatic
-collection before application startup, initialization begins with collection
-disabled, and collection becomes active only when the configured Privacy
-purpose can collect. Firebase advertising consent types remain denied; MAX
-advertising consent is not reused as Analytics consent.
+The provider follows `AnalyticsConfig.CollectionEnabled`, which is enabled by
+default and can be disabled per project. Platform configuration must still
+prevent Firebase from collecting before the Unity Architect service applies
+the configured state. Advertising consent is owned by the selected Advertising
+provider and is not reused as Analytics consent.
 
 Firebase accepts at most 25 parameters per event, 40-character event and
 parameter names, and 100-character standard string values. Provider validation

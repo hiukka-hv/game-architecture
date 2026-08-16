@@ -1,0 +1,19 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Privacy.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Privacy.Editor",
+  "references": [
+    "UnityArchitect.Systems.Privacy",
+    "UnityArchitect.Platforms.Unity.Privacy"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

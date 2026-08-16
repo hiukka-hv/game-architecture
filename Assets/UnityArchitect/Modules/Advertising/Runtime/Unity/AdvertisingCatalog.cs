@@ -17,8 +17,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             Array.Empty<AdvertisingPlacementAsset>();
 
         [SerializeField]
-        private AdvertisingRemovalPackageAsset[] removalPackages =
-            Array.Empty<AdvertisingRemovalPackageAsset>();
+        private UnityAdvertisingProviderFactoryAsset[] providers =
+            Array.Empty<UnityAdvertisingProviderFactoryAsset>();
 
         private IReadOnlyList<AdvertisingPlacementDefinition>
             _cachedDefinitions;
@@ -26,8 +26,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         public IReadOnlyList<AdvertisingPlacementAsset> Placements =>
             placements ?? Array.Empty<AdvertisingPlacementAsset>();
 
-        public IReadOnlyList<AdvertisingRemovalPackageAsset> RemovalPackages =>
-            removalPackages ?? Array.Empty<AdvertisingRemovalPackageAsset>();
+        public IReadOnlyList<UnityAdvertisingProviderFactoryAsset> Providers =>
+            providers ?? Array.Empty<UnityAdvertisingProviderFactoryAsset>();
 
         IReadOnlyList<AdvertisingPlacementDefinition>
             IAdvertisingCatalog.Placements => GetPlacements();
@@ -42,33 +42,33 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             }
 
             var definitions =
-                new AdvertisingPlacementDefinition[placements.Length];
+                new AdvertisingPlacementDefinition[Placements.Count];
 
-            for (int index = 0; index < placements.Length; index++)
+            for (int index = 0; index < Placements.Count; index++)
             {
-                definitions[index] = placements[index].CreateDefinition();
+                definitions[index] = Placements[index].CreateDefinition();
             }
 
             _cachedDefinitions = Array.AsReadOnly(definitions);
             return _cachedDefinitions;
         }
 
-        public bool Contains(string placementId)
+        public bool Contains(string placementKey)
         {
-            if (string.IsNullOrWhiteSpace(placementId) || placements == null)
+            if (string.IsNullOrWhiteSpace(placementKey))
             {
                 return false;
             }
 
-            string normalized = placementId.Trim();
+            string normalized = placementKey.Trim();
 
-            for (int index = 0; index < placements.Length; index++)
+            for (int index = 0; index < Placements.Count; index++)
             {
-                AdvertisingPlacementAsset placement = placements[index];
+                AdvertisingPlacementAsset placement = Placements[index];
 
                 if (placement != null &&
                     string.Equals(
-                        placement.Id,
+                        placement.PlacementKey,
                         normalized,
                         StringComparison.Ordinal))
                 {
@@ -81,14 +81,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
         public bool Contains(AdvertisingPlacementAsset placement)
         {
-            if (placement == null || placements == null)
+            if (placement == null)
             {
                 return false;
             }
 
-            for (int index = 0; index < placements.Length; index++)
+            for (int index = 0; index < Placements.Count; index++)
             {
-                if (ReferenceEquals(placements[index], placement))
+                if (ReferenceEquals(Placements[index], placement))
                 {
                     return true;
                 }
@@ -99,120 +99,107 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
         public void Validate()
         {
-            if (placements == null || placements.Length == 0)
+            if (Placements.Count == 0)
             {
                 throw new InvalidOperationException(
                     $"Advertising catalog '{name}' requires at least one placement asset.");
             }
 
-            var assets = new HashSet<AdvertisingPlacementAsset>();
-            var ids = new HashSet<string>(StringComparer.Ordinal);
-            var providerPlacements =
-                new Dictionary<UnityAdvertisingProviderFactoryAsset,
-                    List<AdvertisingPlacementAsset>>();
-
-            for (int index = 0; index < placements.Length; index++)
+            if (Providers.Count == 0)
             {
-                AdvertisingPlacementAsset placement = placements[index]
+                throw new InvalidOperationException(
+                    $"Advertising catalog '{name}' requires at least one provider asset.");
+            }
+
+            var placementAssets = new HashSet<AdvertisingPlacementAsset>();
+            var placementKeys = new HashSet<string>(StringComparer.Ordinal);
+            var providerAssets =
+                new HashSet<UnityAdvertisingProviderFactoryAsset>();
+            var providerTypes = new HashSet<Type>();
+            var bindingOwners =
+                new Dictionary<AdvertisingPlacementAsset,
+                    UnityAdvertisingProviderFactoryAsset>();
+
+            for (int index = 0; index < Placements.Count; index++)
+            {
+                AdvertisingPlacementAsset placement = Placements[index]
                     ?? throw new InvalidOperationException(
                         $"Advertising catalog '{name}' placement at index {index} is missing.");
-
                 placement.Validate();
 
-                if (!assets.Add(placement))
+                if (!placementAssets.Add(placement))
                 {
                     throw new InvalidOperationException(
-                        $"Advertising catalog '{name}' references placement asset '{placement.name}' more than once.");
+                        $"Advertising catalog '{name}' references placement '{placement.name}' more than once.");
                 }
 
-                if (!ids.Add(placement.Id))
+                if (!placementKeys.Add(placement.PlacementKey))
                 {
                     throw new InvalidOperationException(
-                        $"Advertising catalog '{name}' contains duplicate placement id '{placement.Id}'.");
+                        $"Advertising catalog '{name}' contains duplicate placement key '{placement.PlacementKey}'.");
                 }
-
-                if (!providerPlacements.TryGetValue(
-                        placement.ProviderFactory,
-                        out List<AdvertisingPlacementAsset> group))
-                {
-                    group = new List<AdvertisingPlacementAsset>();
-                    providerPlacements.Add(placement.ProviderFactory, group);
-                }
-
-                group.Add(placement);
             }
 
-            foreach (KeyValuePair<UnityAdvertisingProviderFactoryAsset,
-                         List<AdvertisingPlacementAsset>> pair
-                     in providerPlacements)
+            for (int providerIndex = 0;
+                 providerIndex < Providers.Count;
+                 providerIndex++)
             {
-                pair.Key.Validate(pair.Value);
-            }
+                UnityAdvertisingProviderFactoryAsset provider =
+                    Providers[providerIndex]
+                    ?? throw new InvalidOperationException(
+                        $"Advertising catalog '{name}' provider at index {providerIndex} is missing.");
 
-            ValidateRemovalPackages(assets);
-        }
-
-        private void ValidateRemovalPackages(
-            HashSet<AdvertisingPlacementAsset> catalogPlacements)
-        {
-            var packages = new HashSet<AdvertisingRemovalPackageAsset>();
-            var entitlementIds = new HashSet<string>(StringComparer.Ordinal);
-            var removablePlacements = new HashSet<AdvertisingPlacementAsset>();
-
-            if (removalPackages != null)
-            {
-                for (int packageIndex = 0;
-                     packageIndex < removalPackages.Length;
-                     packageIndex++)
+                if (!providerAssets.Add(provider))
                 {
-                    AdvertisingRemovalPackageAsset package =
-                        removalPackages[packageIndex]
+                    throw new InvalidOperationException(
+                        $"Advertising catalog '{name}' references provider '{provider.name}' more than once.");
+                }
+
+                if (!providerTypes.Add(provider.GetType()))
+                {
+                    throw new InvalidOperationException(
+                        $"Advertising catalog '{name}' contains more than one provider of type '{provider.GetType().Name}'. Keep one provider asset per concrete provider type.");
+                }
+
+                var routed = new List<AdvertisingPlacementAsset>();
+
+                for (int bindingIndex = 0;
+                     bindingIndex < provider.Bindings.Count;
+                     bindingIndex++)
+                {
+                    UnityAdvertisingProviderBinding binding =
+                        provider.Bindings[bindingIndex]
                         ?? throw new InvalidOperationException(
-                            $"Advertising catalog '{name}' removal package at index {packageIndex} is missing.");
+                            $"Advertising provider '{provider.name}' binding at index {bindingIndex} is missing.");
+                    AdvertisingPlacementAsset placement = binding.Placement;
 
-                    package.Validate();
-
-                    if (!packages.Add(package))
+                    if (!placementAssets.Contains(placement))
                     {
                         throw new InvalidOperationException(
-                            $"Advertising catalog '{name}' references removal package '{package.name}' more than once.");
+                            $"Advertising provider '{provider.name}' binds a placement outside catalog '{name}'.");
                     }
 
-                    string entitlementId =
-                        AdvertisingRemovalPackageAsset.RequireEntitlementId(
-                            package.EntitlementId);
-
-                    if (!entitlementIds.Add(entitlementId))
+                    if (bindingOwners.TryGetValue(
+                            placement,
+                            out UnityAdvertisingProviderFactoryAsset owner))
                     {
                         throw new InvalidOperationException(
-                            $"Advertising catalog '{name}' contains duplicate removal entitlement '{entitlementId}'.");
+                            $"Advertising placement '{placement.PlacementKey}' is bound by both '{owner.name}' and '{provider.name}'.");
                     }
 
-                    for (int placementIndex = 0;
-                         placementIndex < package.RemovedPlacements.Count;
-                         placementIndex++)
-                    {
-                        AdvertisingPlacementAsset placement =
-                            package.RemovedPlacements[placementIndex];
-
-                        if (!catalogPlacements.Contains(placement))
-                        {
-                            throw new InvalidOperationException(
-                                $"Advertising removal package '{package.name}' references placement '{placement.name}' outside catalog '{name}'.");
-                        }
-
-                        removablePlacements.Add(placement);
-                    }
+                    bindingOwners.Add(placement, provider);
+                    routed.Add(placement);
                 }
+
+                provider.Validate(routed);
             }
 
-            foreach (AdvertisingPlacementAsset placement in catalogPlacements)
+            foreach (AdvertisingPlacementAsset placement in placementAssets)
             {
-                if (placement.IsRemovable &&
-                    !removablePlacements.Contains(placement))
+                if (!bindingOwners.ContainsKey(placement))
                 {
                     throw new InvalidOperationException(
-                        $"Removable advertising placement '{placement.Id}' is not assigned to a removal package.");
+                        $"Advertising placement '{placement.PlacementKey}' has no provider binding.");
                 }
             }
         }

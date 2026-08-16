@@ -9,10 +9,19 @@ namespace UnityArchitect.Systems.Privacy
     {
         public IPrivacyConsentProvider Provider { get; }
         public IReadOnlyList<PrivacyConsentDefinition> Purposes { get; }
+        public bool CanPresentConsentUi { get; }
 
         public CompositePrivacyConsentProviderRegistration(
             IPrivacyConsentProvider provider,
             IReadOnlyList<PrivacyConsentDefinition> purposes)
+            : this(provider, purposes, true)
+        {
+        }
+
+        public CompositePrivacyConsentProviderRegistration(
+            IPrivacyConsentProvider provider,
+            IReadOnlyList<PrivacyConsentDefinition> purposes,
+            bool canPresentConsentUi)
         {
             Provider = provider
                 ?? throw new ArgumentNullException(nameof(provider));
@@ -47,6 +56,7 @@ namespace UnityArchitect.Systems.Privacy
             }
 
             Purposes = Array.AsReadOnly(copy);
+            CanPresentConsentUi = canPresentConsentUi;
         }
     }
 
@@ -92,6 +102,7 @@ namespace UnityArchitect.Systems.Privacy
                     registrations.Count];
             _registrationByPurpose = new Dictionary<string, int>(
                 StringComparer.Ordinal);
+            int interactiveRegistrationIndex = -1;
 
             for (int index = 0; index < registrations.Count; index++)
             {
@@ -102,6 +113,19 @@ namespace UnityArchitect.Systems.Privacy
                         nameof(registrations));
 
                 _registrations[index] = registration;
+
+                if (registration.CanPresentConsentUi)
+                {
+                    if (interactiveRegistrationIndex >= 0)
+                    {
+                        throw new ArgumentException(
+                            "Composite Privacy cannot contain more than " +
+                            "one provider that presents consent UI.",
+                            nameof(registrations));
+                    }
+
+                    interactiveRegistrationIndex = index;
+                }
 
                 for (int purposeIndex = 0;
                      purposeIndex < registration.Purposes.Count;
@@ -118,7 +142,12 @@ namespace UnityArchitect.Systems.Privacy
                     }
                 }
 
-                registration.Provider.Changed += HandleProviderChanged;
+            }
+
+            for (int index = 0; index < _registrations.Length; index++)
+            {
+                _registrations[index].Provider.Changed +=
+                    HandleProviderChanged;
             }
         }
 
@@ -245,8 +274,15 @@ namespace UnityArchitect.Systems.Privacy
             for (int index = 0; index < _registrations.Length; index++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                IPrivacyConsentProvider provider =
-                    _registrations[index].Provider;
+                CompositePrivacyConsentProviderRegistration registration =
+                    _registrations[index];
+
+                if (!registration.CanPresentConsentUi)
+                {
+                    continue;
+                }
+
+                IPrivacyConsentProvider provider = registration.Provider;
                 Task operation = showOptions
                     ? provider.ShowPrivacyOptionsAsync(cancellationToken)
                     : provider.RequestConsentAsync(cancellationToken);

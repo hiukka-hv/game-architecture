@@ -2,14 +2,13 @@ using System;
 using System.Collections.Generic;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
-using UnityArchitect.Systems.Privacy;
 
 namespace UnityArchitect.Systems.Analytics
 {
     public sealed class AnalyticsModule : IModule
     {
         private static readonly IReadOnlyList<Type> ModuleDependencies =
-            new[] { typeof(PrivacyModule) };
+            Array.Empty<Type>();
 
         public IReadOnlyList<Type> Dependencies => ModuleDependencies;
 
@@ -24,8 +23,6 @@ namespace UnityArchitect.Systems.Analytics
                 provider =>
                     new AnalyticsService(
                         provider.GetRequiredService<IAnalyticsProvider>(),
-                        provider.GetRequiredService<
-                            IPrivacyConsentService>(),
                         provider.GetRequiredService<AnalyticsOptions>()));
 
             services.AddSingleton<IAnalyticsService>(

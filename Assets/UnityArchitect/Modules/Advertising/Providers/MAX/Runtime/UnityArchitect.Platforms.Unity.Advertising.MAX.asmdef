@@ -14,7 +14,21 @@
   "overrideReferences": false,
   "precompiledReferences": [],
   "autoReferenced": true,
-  "defineConstraints": [],
-  "versionDefines": [],
+  "defineConstraints": [
+    "UNITYARCHITECT_APPLOVIN_MAX",
+    "UNITYARCHITECT_UNITASK"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.applovin.mediation.ads",
+      "expression": "8.6.4",
+      "define": "UNITYARCHITECT_APPLOVIN_MAX"
+    },
+    {
+      "name": "com.cysharp.unitask",
+      "expression": "2.5.11",
+      "define": "UNITYARCHITECT_UNITASK"
+    }
+  ],
   "noEngineReferences": false
 }

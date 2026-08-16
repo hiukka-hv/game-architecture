@@ -1,8 +1,26 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "moduleId": "provider.advertising.applovin-max",
   "displayName": "Advertising / AppLovin MAX",
-  "description": "AppLovin MAX advertising provider. The MAX scoped registry must be configured.",
+  "description": "Complete AppLovin MAX advertising and Privacy provider. The MAX and OpenUPM scoped registries must be configured.",
+  "scopedRegistries": [
+    {
+      "name": "AppLovin MAX Unity",
+      "url": "https://unity.packages.applovin.com",
+      "scopes": [
+        "com.applovin.mediation.adapters",
+        "com.applovin.mediation.ads",
+        "com.applovin.mediation.dsp"
+      ]
+    },
+    {
+      "name": "OpenUPM",
+      "url": "https://package.openupm.com",
+      "scopes": [
+        "com.google"
+      ]
+    }
+  ],
   "packages": [
     {
       "packageName": "com.cysharp.unitask",
@@ -11,6 +29,15 @@
       "source": "Git",
       "installIdentifier": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#ceac8d6946b1125fe782cd171fbcb245b567dbf9",
       "releasePageUrl": "https://github.com/Cysharp/UniTask/releases"
+    },
+    {
+      "packageName": "com.google.external-dependency-manager",
+      "displayName": "External Dependency Manager for Unity",
+      "recommendedVersion": "1.2.182",
+      "source": "Registry",
+      "installIdentifier": "com.google.external-dependency-manager@1.2.182",
+      "compatibilityGroup": "google-edm4u",
+      "releasePageUrl": "https://github.com/googlesamples/unity-jar-resolver/releases"
     },
     {
       "packageName": "com.applovin.mediation.ads",

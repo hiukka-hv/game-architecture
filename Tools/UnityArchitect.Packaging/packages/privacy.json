@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.privacy",
+  "version": "0.1.0-beta.4",
+  "displayName": "Unity Architect Privacy",
+  "description": "Provider-neutral privacy consent contracts, fail-closed policy, lifecycle-safe operation ownership, and Unity catalog composition.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Privacy/Runtime/Domain",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Privacy/Runtime/Domain.meta",
+      "targetDirectory": "Runtime/Domain"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity.meta",
+      "targetDirectory": "Runtime/Unity"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Privacy/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Privacy/Editor.meta",
+      "targetDirectory": "Editor"
+    }
+  ],
+  "rootFiles": [],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.privacy",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.7"
+  },
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/privacy-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/privacy-package-CHANGELOG.md"
+  }
+}

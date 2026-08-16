@@ -3,7 +3,8 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Advertising.Editor",
   "references": [
     "UnityArchitect.Systems.Advertising",
-    "UnityArchitect.Platforms.Unity.Advertising"
+    "UnityArchitect.Platforms.Unity.Advertising",
+    "UnityArchitect.PackageManagement.Editor"
   ],
   "includePlatforms": [
     "Editor"

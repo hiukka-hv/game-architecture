@@ -1,125 +1,220 @@
 # Advertising
 
-Advertising is a provider-neutral runtime module for production game projects.
-Gameplay depends on stable placement IDs and never calls a vendor SDK directly.
-MAX, AdMob, or another provider belongs in a separate optional adapter assembly.
+Advertising is a provider-neutral placement and presentation module. Gameplay
+selects `AdvertisingPlacementAsset` references; vendor Ad Unit IDs remain in
+provider bindings and never leak into gameplay code.
 
-## Ownership
+## Model
 
-- `UnityArchitect.Systems.Advertising` owns placement policy, frequency limits,
-  full-screen serialization, lifecycle state, immutable snapshots, and results.
-- `UnityArchitect.Platforms.Unity.Advertising` owns Unity catalog authoring and
-  the provider factory boundary.
-- `Game.Persistent.AdvertisingServiceInstaller` composes the shared service.
-- The Privacy module exclusively owns CMP UI and consent decisions.
-- `InitializeAdvertisingGameFlowStep` initializes the SDK through GameFlow
-  after Privacy is ready. It does not wait for every ad cache; enabled
-  auto-preload placements warm in the background after initialization.
+One logical placement contains a stable Placement Key, preload policy,
+cooldown, and session limit. Its concrete asset type declares provider and Ad
+Format identity. Shared abstract format bases own stable runtime behavior:
+Banner and MREC use `Display`, Interstitial and App Open use `Fullscreen`, and
+Rewarded uses `Rewarded`. There is no Enabled field: a placement present in the
+catalog is adopted by the project.
 
-Each placement asset selects one provider factory. The module groups placements
-by provider, creates exactly one gateway per provider asset, and combines those
-gateways behind `AdvertisingGatewayRouter`. Provider names and SDK types never
-leave the Unity adapter. Factory ScriptableObjects must not retain callbacks,
-active requests, or other runtime ownership.
+Native is also a Display format, but it owns a provider-native overlay whose
+screen rectangle follows a Unity UI `RectTransform`. Display placements do not
+use cooldown or a per-session show limit. Fullscreen and Rewarded placements
+use those policies; a maximum of `0` means unlimited.
+
+Provider packages add concrete types such as `MaxBannerAdAsset` or
+`AdMobBannerAdAsset`. The provider tag is declared on that concrete type while
+the Format metadata is inherited from `BannerAdAsset`. Different SDK-specific
+fields therefore stay in different scripts without duplicating shared format
+semantics. A format only appears in authoring when its concrete provider type
+is compiled into the current project.
+
+Each provider owns an explicit binding from placement asset to Android and
+Apple Ad Unit IDs. Catalog validation requires every placement to have exactly
+one provider binding, rejects duplicate placement keys and Ad Unit IDs, and
+checks that the provider supports the selected format and behavior.
 
 ## Authoring
 
-Create an `AdvertisingCatalog`, then use **Create Placement...** in its
-Inspector. Select a provider and format; the tool creates the provider-specific
-placement asset and adds it to the catalog with Undo support. The placement
-asset owns the stable ID, format, platform ad-unit IDs, preload, cooldown,
-session limit, removal eligibility, and provider-specific presentation/retry
-options. The catalog stores references only and remains the explicit runtime
-index and validation root.
+Open `Tools > Unity Architect > Advertising > Manager`. Select or create an
+`AdvertisingCatalog`, then use **Add Provider**. The menu discovers only
+provider packages compiled into the project and prevents more than one asset
+of the same concrete provider type in a catalog.
 
-Gameplay fields can use `[AdvertisingPlacementId]` to select a valid placement.
-Keep placement IDs stable; platform ad unit IDs may change independently.
+Select the provider to see its concrete Ad Types and placement counts. Creating
+an Ad Type constructs that exact provider-specific ScriptableObject, generates
+or accepts its stable key, registers it in the catalog, and adds the provider
+binding in one Undo-aware operation. Provider and Ad Format are read-only in
+the resulting Inspector; provider-specific serialized fields remain editable.
+Adding another placement uses no code. Adding a new SDK format requires a new
+concrete provider ad class and provider runtime implementation first; it then
+appears automatically after domain reload.
 
-For a real provider, create a factory asset from its optional adapter package
-and assign it on each placement that uses that provider. Assign only the
-catalog to the Persistent installer, then insert the initialization step in
-GameFlow. A practical startup position is after remote
-configuration is ready and before the menu transition. Configure a bounded
-timeout/failure policy at the GameFlow level so unavailable ads never hold the
-player indefinitely.
+In the Unity Editor, every production placement is routed automatically through
+the package's visual simulator. Keep the real provider and production placement
+assets selected; do not add a Simulation provider or create parallel test
+placement keys. The simulator supports Banner, MREC, Native, Interstitial,
+Rewarded, and App Open formats, including click, close, reward, and failure
+controls.
+Player builds always use the configured production provider. Production
+providers must still be validated with their target SDK on devices.
 
-No scene or pipeline asset is changed by this module automatically.
+Placements created before `0.1.0-beta.4` remain supported as legacy assets so
+consumer projects do not lose serialized references. Manager never creates new
+legacy assets; recreate them as concrete provider ad types during beta rollout.
 
-For entitlement-based removal, mark a placement **Removable**, then use
-**Create Remove Ads Package...** on the catalog. Each package has one stable
-entitlement ID and references exactly the placement assets it removes. A
-placement may belong to multiple packages, while Rewarded placements normally
-remain non-removable. Catalog validation rejects missing/out-of-catalog
-references, duplicate entitlement IDs, and removable placements that belong to
-no package.
+## Runtime components
 
-## AppLovin MAX adapter
+`UnityAdvertisingScope` resolves `IAdvertisingService` from the containing
+scene lifecycle and owns child Advertising components. Add the scope to the
+scene root lifecycle participants.
 
-The optional `UnityArchitect.Platforms.Unity.Advertising.MAX` assembly targets
-AppLovin MAX Unity plugin `8.6.4`. Configure the application SDK key and install
-the mediated network adapters from **AppLovin > Integration Manager**; the SDK
-key intentionally does not live in the Unity Architect provider asset.
+- `UnityAdvertisingView` owns Display load/show/hide/destroy and remembers
+  requested visibility while temporarily removed.
+- `UnityAdvertisingNativeView` owns a Native Display slot, maps its
+  `RectTransform` to the normalized viewport, and synchronizes the
+  provider-native overlay with its UI owner.
+- `UnityAdvertisingFullscreen` exposes `Show()` and completion/skipped/failure
+  UnityEvents.
+- `UnityAdvertisingRewarded` exposes `Show()` and grants its reward event only
+  when the provider returns `RewardEarned`.
 
-MAX initialization and its process-wide CMP callback are owned by
-`UnityArchitect.Platforms.Unity.AppLovinMAX`. When the Privacy MAX provider is
-installed, initialize Privacy first; Advertising then reuses the completed SDK
-startup. Open or refresh privacy choices only through
-`IPrivacyConsentService`; Advertising exposes consent status but does not own
-consent UI. Do not call `MaxSdk.InitializeSdk` or
-`MaxSdk.CmpService.ShowCmpForExistingUser` from project code.
+Advanced or non-MonoBehaviour callers may still use `IAdvertisingService`
+directly. Display callers use `ShowDisplayAsync` and
+`SetDisplayVisibleAsync`; there are no Banner-specific aliases because Banner
+and MREC share the same behavior. A Display show request starts loading and
+returns `NotReady` immediately when an ad is not ready. The
+`UnityAdvertisingView` observes readiness and retries only after the provider
+reports `Ready`, so gameplay never blocks indefinitely while an SDK loads.
+Hide preserves the provider view so it can be shown again. Destroy releases
+the provider view and returns the placement to `Unknown`; the next Show starts
+its normal create/load path again.
 
-Create **Unity Architect > Advertising > Providers > MAX**, then create MAX
-placement assets from the catalog. Ad-view position, adaptive-banner behavior,
-background color, and bounded retry belong to each MAX placement so two banners
-can use different positions. Every enabled placement must have an ad unit ID
-for the active build platform, and an ad unit ID cannot be shared by multiple
-MAX placement IDs because callbacks identify ads by ad unit ID.
+For a Native placement inside a dynamically loaded UI Navigation popup, add
+its `UnityAdvertisingScope` to the popup's
+`UnityUINavigationScopeLifecycleBridge`. The Native visibility relay hides the
+platform overlay as soon as the popup becomes non-interactable or stops
+blocking raycasts, removing its click surface while another popup is above it.
+It shows again only after the owner resumes and becomes fully interactive.
+Orientation and layout changes update the provider only when the normalized
+rectangle changes. Scope disposal invokes the component's idempotent destroy
+path. The base package supplies the contract and Editor simulator; a vendor is
+not advertised as Native-capable until its adapter implements
+`IAdvertisingNativeOverlayGateway` and passes device tests.
 
-The adapter owns SDK callbacks, main-thread dispatch, manual banner visibility,
-full-screen completion, rewarded confirmation, revenue normalization, and
-capped retry. It does not add a scene object, alter GameFlow, or show app-open
-ads automatically. The Editor's MAX stub is useful for callback plumbing only;
-consent, mediated networks, store configuration, and frame behavior still need
-validation on Android and iOS devices.
+Only one fullscreen request can own presentation at a time. Caller cancellation
+stops waiting; service lifetime owns provider completion and shutdown cleanup.
 
-## Runtime rules
+## Fullscreen presentation ownership
 
-- Only one full-screen request may own the screen at a time.
-- Ad requests fail closed while provider consent is Required, Unknown, or
-  Unavailable. A Denied personalization decision may still allow the provider
-  to serve limited or non-personalized ads according to its CMP state.
-- A reward is granted only from a matching provider completion for a Rewarded
-  placement. Ad-free entitlement must never manufacture a rewarded result.
-- Remove Ads packages are evaluated by the project access policy. Rewarded
-  placements normally leave **Removable** disabled.
-- App-open ads are never automatic. A project lifecycle coordinator must apply
-  foreground eligibility, cooldown, and visual-owner checks before showing.
-- Banner adapters must respect safe areas and the app must reserve layout space
-  before making a banner visible to avoid UI jumps.
-- `ShowBannerAsync` requests preload, waits for the provider's Ready snapshot,
-  then makes the ad view visible. Always pass the owning screen's cancellation
-  token so a banner cannot appear after that screen closes. Hide it with
-  `SetBannerVisibleAsync(placementId, false, token)` during screen cleanup.
-- Full-screen callers grant gameplay rewards only when `RewardEarned` is true;
-  `Succeeded` only means the advertising presentation completed successfully.
-- Caller cancellation stops waiting; it does not pretend that a native
-  full-screen presentation was cancelled. Service shutdown owns final cleanup.
+`IAdvertisingPresentationGuard` is an optional project-composition hook around
+Fullscreen and Rewarded presentation. The Game project uses it to acquire a
+game-clock pause and, when the Input module is installed, an input-suspension
+lease. The service releases both only after the provider reports close,
+completion, failure, or shutdown. Advertising itself does not depend on Time or
+Input, and projects with their own pause policy can supply a different guard.
 
-## Provider adapter checklist
+The Editor simulator uses unscaled IMGUI, so its close/reward/failure controls
+remain responsive while the game clock is paused.
 
-A production adapter must:
+## Provider callbacks
 
-- marshal every Unity/vendor API call to the main thread;
-- finish initialization only after consent state is refreshed and the SDK can
-  determine whether ads may be requested;
-- filter global SDK callbacks by ad unit and active request ID;
-- complete each show request exactly once and dispose/destroy handles exactly
-  once;
-- preload again after close or load/show failure when appropriate;
-- use capped exponential retry without infinite tight loops;
-- normalize impression and paid-revenue events into the domain contracts;
-- remove all callbacks and release every native ad object during disposal.
+Gameplay decisions use operation and show results. In particular, grant a
+reward only from `AdvertisingShowResult.RewardEarned`. Analytics and diagnostics
+may subscribe to the provider-neutral service events:
 
-Compilation validates architecture compatibility only. Smoothness, frame time,
-allocation behavior, consent UI, store policy, and SDK behavior must be profiled
-in a Development Build on target devices after a provider adapter is installed.
+- `ImpressionRecorded` identifies placement, format, behavior, provider, and
+  mediated network.
+- `ClickRecorded` reports the same stable placement/provider identity.
+- `RevenuePaid` adds currency, value, and normalized precision
+  (`Unknown`, `Estimated`, `PublisherDefined`, or `Exact`).
+- `FailureReported` identifies initialization, load, refresh, show, or
+  visibility failure, including provider error code and scheduled retry data.
+
+Provider adapters translate native SDK callbacks into these records. Gameplay
+must not branch on provider error strings or use telemetry callbacks as a
+substitute for a show/reward result.
+
+Advanced analytics or diagnostics that need exact vendor semantics can cast
+`IAdvertisingService` to `IAdvertisingProviderExtensionResolver`. Request
+`IMaxAdvertisingEventSource` with `applovin_max` or
+`IAdMobAdvertisingEventSource` with `admob`. Each interface retains the SDK's
+own event names and immutable DTOs; provider-specific callbacks are never
+collapsed into a shared enum. Reward ownership still comes only from the
+provider's actual reward callback and the final show result.
+
+## MAX Display refresh
+
+MAX Banner and MREC assets expose a provider-specific refresh mode:
+
+- `ProviderDefault` uses the MAX SDK's automatic refresh behavior.
+- `CustomInterval` supplies the SDK refresh interval configured on the asset.
+- `Disabled` stops automatic refresh while the Display remains visible.
+
+Load/refresh retry is separate from automatic Display refresh. Retry policy
+recovers failed loads; refresh policy controls replacement of an already shown
+Banner or MREC. Other provider packages may expose different capabilities
+without changing the provider-neutral placement or service contracts.
+
+## Runtime Removed state
+
+`SetRemoved(placementKey, true)` is session state, not serialized asset state.
+It immediately hides an active Display placement and blocks future preload or
+show requests. `SetRemoved(..., false)` restores availability; an active
+`UnityAdvertisingView` that still wants to show will recover automatically.
+
+This beta deliberately contains no Remove Ads Package or IAP persistence.
+Future User Data, IAP, Remote Config, or debug tooling can drive the same
+`SetRemoved` API without changing placement/provider structure.
+
+## Extensible show conditions
+
+Each placement can reference an ordered **Show Conditions** asset list. Every listed
+condition must allow presentation; an empty list adds no placement-specific
+restriction. Conditions are evaluated for `Present`, not `Preload`, so an ad
+can already be ready when gameplay attempts to show it. Existing global access
+policies remain supported and can distinguish the two operations through
+`IAdvertisingOperationAccessPolicy`.
+
+Project and integration code adds reusable condition asset types by deriving from
+`UnityAdvertisingShowCondition` and returning an
+`IAdvertisingAccessPolicy`. Implement
+`IAdvertisingAccessPolicyChangeSource` when level state, Remote Config, player
+segmentation, or another live source can change. The placement Inspector can
+select or drag existing assets and discovers installed types for **Create
+Condition Asset...**. The same asset can be referenced by multiple placements;
+each reference creates its own runtime policy instance. Advertising Manager lists each
+placement's condition count and opens the exact asset for editing. Advertising
+itself does not reference Game, Save, Remote Config, or a provider SDK.
+
+When a live condition becomes blocked, active Display and Native placements
+are hidden. A later allow change wakes listening components so they can
+reevaluate their existing show intent. Fullscreen and Rewarded placements only
+become eligible; policy changes never present them automatically.
+
+## Ownership boundaries
+
+- `UnityArchitect.Systems.Advertising` owns immutable definitions, snapshots,
+  removal state, frequency policy, fullscreen serialization, and results.
+- `UnityArchitect.Platforms.Unity.Advertising` owns assets, catalog/provider
+  bindings, lifecycle components, automatic Editor Simulation, and Editor
+  workflow.
+- Vendor adapters own SDK initialization, callbacks, native ad instances,
+  provider formats, retries, revenue normalization, and cleanup.
+- The base Advertising package has no App Privacy dependency. Advertising
+  consent belongs to `AdvertisingConfiguration`; no vendor SDK initializes
+  until its selected Primary Consent Provider returns a resolved outcome.
+- Exactly one advertising consent provider owns consent UI. Switching between
+  MAX CMP and Google UMP preserves provider settings while build synchronization
+  disables the unselected interactive flow.
+- Consent changes remain authoritative after initialization. Unresolved or
+  degraded consent immediately blocks new preload, show, Display, and Native
+  provider operations and hides visible Display/Native placements, stopping
+  provider auto-refresh through the normal hide path. `Denied` remains a
+  resolved limited-serving outcome.
+
+Consent is checked again after fullscreen presentation ownership is acquired
+and immediately before the gateway receives `ShowAsync`. An SDK presentation
+already accepted before consent changed cannot be retracted safely; it finishes
+through the provider close/failure callback while every later request remains
+blocked.
+
+Compilation validates contracts and assembly direction only. Consent, real ad
+loading/showing, mediated networks, store policy, frame time, allocation, and
+native cleanup require Development Builds on target devices.

@@ -9,10 +9,10 @@ namespace UnityArchitect.Platforms.Unity.Analytics
     public sealed class AnalyticsConfig : ScriptableObject
     {
         [Tooltip(
-            "Stable purpose id declared in the Privacy Consent catalog.")]
+            "Enables provider initialization and event collection. Enabled " +
+            "by default and can be disabled per project.")]
         [SerializeField]
-        private string privacyPurposeId =
-            AnalyticsOptions.DefaultPrivacyPurposeId;
+        private bool collectionEnabled = true;
 
         [Min(1)]
         [SerializeField]
@@ -33,7 +33,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         private int maximumStringLength =
             AnalyticsOptions.DefaultMaximumStringLength;
 
-        public string PrivacyPurposeId => privacyPurposeId;
+        public bool CollectionEnabled => collectionEnabled;
         public int QueueCapacity => queueCapacity;
         public int BatchSize => batchSize;
         public int MaximumPropertiesPerEvent => maximumPropertiesPerEvent;
@@ -42,7 +42,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         public AnalyticsOptions CreateOptions()
         {
             return new AnalyticsOptions(
-                privacyPurposeId,
+                collectionEnabled,
                 queueCapacity,
                 batchSize,
                 maximumPropertiesPerEvent,

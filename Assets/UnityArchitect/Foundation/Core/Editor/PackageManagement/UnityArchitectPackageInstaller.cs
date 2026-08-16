@@ -29,6 +29,8 @@ namespace UnityArchitect.Editor.PackageManagement
         private static AddRequest _addRequest;
         private static SearchRequest _searchRequest;
         private static bool _scheduled;
+        private static bool _waitingForRegistryResolve;
+        private static int _registryStableFrames;
         private static bool _hasInstalledPackageSnapshot;
         private static int _installedPackageSnapshotVersion;
 
@@ -38,6 +40,7 @@ namespace UnityArchitect.Editor.PackageManagement
             _listRequest != null ||
             _addRequest != null ||
             _searchRequest != null ||
+            _waitingForRegistryResolve ||
             ReadQueue().Count > 0;
 
         public static bool HasInstalledPackageSnapshot =>
@@ -75,7 +78,8 @@ namespace UnityArchitect.Editor.PackageManagement
         {
             if (_listRequest != null ||
                 _addRequest != null ||
-                _searchRequest != null)
+                _searchRequest != null ||
+                _waitingForRegistryResolve)
             {
                 return;
             }
@@ -102,6 +106,53 @@ namespace UnityArchitect.Editor.PackageManagement
                     "Package installation is unavailable while Unity is " +
                     "playing, compiling, or updating.");
                 return;
+            }
+
+            var registriesToConfigure =
+                new List<UnityArchitectScopedRegistryRequirement>();
+            for (int index = 0;
+                 index < module.ScopedRegistries.Length;
+                 index++)
+            {
+                UnityArchitectScopedRegistryRequirement registry =
+                    module.ScopedRegistries[index];
+                UnityArchitectScopedRegistryStatus status =
+                    UnityArchitectScopedRegistryManifest.Inspect(registry);
+                if (status.IsReady)
+                {
+                    continue;
+                }
+
+                if (!status.CanRepair)
+                {
+                    SetStatus(status.Message);
+                    return;
+                }
+
+                registriesToConfigure.Add(registry);
+            }
+
+            if (registriesToConfigure.Count > 0)
+            {
+                if (Application.isBatchMode)
+                {
+                    SetStatus(
+                        "Scoped registry changes require explicit review " +
+                        "and cannot be confirmed in batch mode.");
+                    return;
+                }
+
+                bool confirmed = EditorUtility.DisplayDialog(
+                    "Configure Scoped Registries",
+                    UnityArchitectScopedRegistryManifest.BuildConfirmation(
+                        registriesToConfigure),
+                    "Configure and Continue",
+                    "Cancel");
+                if (!confirmed)
+                {
+                    SetStatus("Scoped registry setup was cancelled.");
+                    return;
+                }
             }
 
             if (UnityArchitectPackageCatalog.Issues.Count > 0)
@@ -158,13 +209,37 @@ namespace UnityArchitect.Editor.PackageManagement
                 queuedNames.Add(requirement.PackageName);
             }
 
-            if (queue.Count == 0)
+            if (!UnityArchitectScopedRegistryManifest.TryEnsure(
+                    registriesToConfigure,
+                    out bool registryChanged,
+                    out string registryError))
+            {
+                SetStatus(
+                    "Scoped registry configuration failed: " +
+                    registryError);
+                return;
+            }
+
+            if (queue.Count == 0 && !registryChanged)
             {
                 SetStatus($"{module.Name} requirements are already ready.");
                 return;
             }
 
             WriteQueue(queue);
+
+            if (registryChanged)
+            {
+                _hasInstalledPackageSnapshot = false;
+                SetStatus(
+                    $"Configured scoped registries for {module.Name}. " +
+                    "Waiting for Unity Package Manager to resolve before " +
+                    "installing packages…");
+                Client.Resolve();
+                ScheduleRefreshAfterRegistryChange();
+                return;
+            }
+
             SetStatus($"Queued package requirements for {module.Name}.");
 
             if (_listRequest == null && _addRequest == null)
@@ -233,11 +308,8 @@ namespace UnityArchitect.Editor.PackageManagement
                 return false;
             }
 
-            return string.IsNullOrEmpty(requirement.Version) ||
-                   string.Equals(
-                       installed,
-                       requirement.Version,
-                       StringComparison.Ordinal);
+            return UnityArchitectPackageCatalog
+                .IsInstalledVersionSatisfied(requirement, installed);
         }
 
         private static void ScheduleRefresh()
@@ -253,6 +325,36 @@ namespace UnityArchitect.Editor.PackageManagement
                 _scheduled = false;
                 Refresh();
             };
+        }
+
+        private static void ScheduleRefreshAfterRegistryChange()
+        {
+            _waitingForRegistryResolve = true;
+            _registryStableFrames = 0;
+            EditorApplication.update -= WaitForRegistryResolve;
+            EditorApplication.update += WaitForRegistryResolve;
+        }
+
+        private static void WaitForRegistryResolve()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode ||
+                EditorApplication.isCompiling ||
+                EditorApplication.isUpdating)
+            {
+                _registryStableFrames = 0;
+                return;
+            }
+
+            _registryStableFrames++;
+            if (_registryStableFrames < 2)
+            {
+                return;
+            }
+
+            EditorApplication.update -= WaitForRegistryResolve;
+            _waitingForRegistryResolve = false;
+            _registryStableFrames = 0;
+            Refresh();
         }
 
         private static void EnsureUpdate()
@@ -450,16 +552,20 @@ namespace UnityArchitect.Editor.PackageManagement
                 return false;
             }
 
-            return string.IsNullOrEmpty(package.Version) ||
-                   string.Equals(
-                       installed,
-                       package.Version,
-                       StringComparison.Ordinal);
+            return UnityArchitectPackageCatalog
+                .IsInstalledVersionSatisfied(
+                    package.Name,
+                    package.Identifier,
+                    installed,
+                    package.Version);
         }
 
         private static void Stop()
         {
             EditorApplication.update -= Poll;
+            EditorApplication.update -= WaitForRegistryResolve;
+            _waitingForRegistryResolve = false;
+            _registryStableFrames = 0;
             Changed?.Invoke();
         }
 

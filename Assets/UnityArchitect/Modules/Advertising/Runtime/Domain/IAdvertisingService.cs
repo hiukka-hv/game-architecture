@@ -11,12 +11,18 @@ namespace UnityArchitect.Systems.Advertising
         event Action<AdvertisingServiceSnapshot> Changed;
         event Action<AdvertisingShowResult> ShowCompleted;
         event Action<AdvertisingImpression> ImpressionRecorded;
+        event Action<AdvertisingClick> ClickRecorded;
         event Action<AdvertisingRevenue> RevenuePaid;
+        event Action<AdvertisingFailure> FailureReported;
 
         Task InitializeAsync(
             CancellationToken cancellationToken = default);
 
         AdvertisingAccessDecision CanShow(string placementId);
+
+        bool IsRemoved(string placementId);
+
+        void SetRemoved(string placementId, bool removed);
 
         Task<AdvertisingOperationResult> PreloadAsync(
             string placementId,
@@ -26,13 +32,21 @@ namespace UnityArchitect.Systems.Advertising
             string placementId,
             CancellationToken cancellationToken = default);
 
-        Task<AdvertisingOperationResult> ShowBannerAsync(
+        Task<AdvertisingOperationResult> ShowDisplayAsync(
             string placementId,
             CancellationToken cancellationToken = default);
 
-        Task<AdvertisingOperationResult> SetBannerVisibleAsync(
+        Task<AdvertisingOperationResult> SetDisplayVisibleAsync(
             string placementId,
             bool visible,
+            CancellationToken cancellationToken = default);
+
+        Task<AdvertisingOperationResult> UpdateNativeOverlayAsync(
+            AdvertisingNativeOverlayRequest request,
+            CancellationToken cancellationToken = default);
+
+        Task<AdvertisingOperationResult> DestroyDisplayAsync(
+            string placementId,
             CancellationToken cancellationToken = default);
     }
 }

@@ -45,23 +45,32 @@ function Resolve-PythonRuntime {
 
     $python = Get-Command python -ErrorAction SilentlyContinue
     if ($python) {
-        & $python.Source --version *> $null
-        if ($LASTEXITCODE -eq 0) {
-            return [PSCustomObject]@{
-                Executable = $python.Source
-                Prefix = @()
+        try {
+            & $python.Source --version *> $null
+            if ($LASTEXITCODE -eq 0) {
+                return [PSCustomObject]@{
+                    Executable = $python.Source
+                    Prefix = @()
+                }
             }
+        } catch {
+            # Microsoft Store shims can exist without a usable Python
+            # runtime. Continue to the launcher and bundled fallback.
         }
     }
 
     $launcher = Get-Command py -ErrorAction SilentlyContinue
     if ($launcher) {
-        & $launcher.Source -3 --version *> $null
-        if ($LASTEXITCODE -eq 0) {
-            return [PSCustomObject]@{
-                Executable = $launcher.Source
-                Prefix = @('-3')
+        try {
+            & $launcher.Source -3 --version *> $null
+            if ($LASTEXITCODE -eq 0) {
+                return [PSCustomObject]@{
+                    Executable = $launcher.Source
+                    Prefix = @('-3')
+                }
             }
+        } catch {
+            # Continue to the bundled runtime.
         }
     }
 

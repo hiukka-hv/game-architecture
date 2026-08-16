@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using UnityArchitect.Systems.Privacy;
 
 namespace UnityArchitect.Systems.Analytics
 {
@@ -12,7 +11,6 @@ namespace UnityArchitect.Systems.Analytics
     {
         private readonly object _sync = new object();
         private readonly IAnalyticsProvider _provider;
-        private readonly IPrivacyConsentService _privacy;
         private readonly AnalyticsOptions _options;
         private readonly Queue<AnalyticsEvent> _pending;
         private readonly CancellationTokenSource _lifetime =
@@ -26,7 +24,6 @@ namespace UnityArchitect.Systems.Analytics
         private Task _flushTask;
         private long _nextSequence;
         private long _droppedEventCount;
-        private long _privacyRevision;
         private bool _providerInitialized;
         private bool _collectionEnabled;
         private bool _disposed;
@@ -46,20 +43,16 @@ namespace UnityArchitect.Systems.Analytics
 
         public AnalyticsService(
             IAnalyticsProvider provider,
-            IPrivacyConsentService privacy,
             AnalyticsOptions options)
         {
             _provider = provider
                 ?? throw new ArgumentNullException(nameof(provider));
-            _privacy = privacy
-                ?? throw new ArgumentNullException(nameof(privacy));
             _options = options
                 ?? throw new ArgumentNullException(nameof(options));
             _pending = new Queue<AnalyticsEvent>(options.QueueCapacity);
             _current = CreateSnapshotLocked(
                 AnalyticsServiceState.Uninitialized,
                 string.Empty);
-            _privacy.Changed += HandlePrivacyChanged;
         }
 
         public AnalyticsTrackResult Track(
@@ -134,98 +127,10 @@ namespace UnityArchitect.Systems.Analytics
                     string.Empty);
             }
 
-            _privacy.Changed -= HandlePrivacyChanged;
             CancelAndDispose(collectionLifetime);
             _lifetime.Cancel();
             _lifetime.Dispose();
             InvokeSafely(Changed, snapshot);
-        }
-
-        private void HandlePrivacyChanged(
-            PrivacyConsentServiceSnapshot privacySnapshot)
-        {
-            if (privacySnapshot == null)
-            {
-                return;
-            }
-
-            AnalyticsServiceSnapshot snapshot = null;
-            CancellationTokenSource collectionLifetime = null;
-            bool synchronize = false;
-
-            lock (_sync)
-            {
-                if (_disposed)
-                {
-                    return;
-                }
-
-                _privacyRevision++;
-                EvaluatePrivacySnapshot(
-                    privacySnapshot,
-                    out bool desired,
-                    out bool privacyReady,
-                    out string error);
-
-                if (!desired)
-                {
-                    collectionLifetime = DisableCollectionLocked(
-                        countPendingAsDropped: true);
-                }
-
-                if (_providerInitialized)
-                {
-                    AnalyticsServiceState state = error == null
-                        ? desired && !_collectionEnabled
-                            ? AnalyticsServiceState.Degraded
-                            : privacyReady
-                            ? AnalyticsServiceState.Ready
-                            : AnalyticsServiceState.Degraded
-                        : AnalyticsServiceState.Failed;
-                    snapshot = CreateSnapshotLocked(
-                        state,
-                        error ?? string.Empty);
-                    synchronize = true;
-                }
-            }
-
-            CancelAndDispose(collectionLifetime);
-            NotifyChanged(snapshot);
-
-            if (synchronize)
-            {
-                _ = ObserveFailureAsync(SynchronizeConsentAsync());
-            }
-        }
-
-        private void EvaluatePrivacySnapshot(
-            PrivacyConsentServiceSnapshot privacySnapshot,
-            out bool desired,
-            out bool privacyReady,
-            out string error)
-        {
-            privacyReady =
-                privacySnapshot.State == PrivacyConsentServiceState.Ready;
-            desired = false;
-            error = null;
-
-            if (!privacySnapshot.TryGet(
-                    _options.PrivacyPurposeId,
-                    out PrivacyConsentRecord record))
-            {
-                if (privacySnapshot.State ==
-                    PrivacyConsentServiceState.Ready)
-                {
-                    error =
-                        $"Analytics privacy purpose " +
-                        $"'{_options.PrivacyPurposeId}' is missing from " +
-                        "the Privacy Consent catalog.";
-                }
-
-                return;
-            }
-
-            desired = privacyReady && record.CanCollect;
         }
 
         private CancellationTokenSource EnableCollectionLocked()
@@ -372,18 +277,6 @@ namespace UnityArchitect.Systems.Analytics
         {
             return new TaskCompletionSource<bool>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
-        }
-
-        private static async Task ObserveFailureAsync(Task task)
-        {
-            try
-            {
-                await task.ConfigureAwait(false);
-            }
-            catch
-            {
-                // Consent synchronization publishes failure through snapshot.
-            }
         }
 
         private static async Task WaitForCallerAsync(

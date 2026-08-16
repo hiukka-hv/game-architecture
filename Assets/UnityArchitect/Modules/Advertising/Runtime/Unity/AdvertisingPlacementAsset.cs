@@ -1,37 +1,26 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 using UnityArchitect.Systems.Advertising;
 
 namespace UnityArchitect.Platforms.Unity.Advertising
 {
-    public abstract class AdvertisingPlacementAsset : ScriptableObject
+    public class AdvertisingPlacementAsset : ScriptableObject
     {
+        [FormerlySerializedAs("id")]
         [SerializeField]
-        private string id;
+        private string placementKey;
 
         [SerializeField]
-        private UnityAdvertisingProviderFactoryAsset provider;
+        private string formatKey = "interstitial";
 
         [SerializeField]
-        private AdvertisingFormat format;
-
-        [SerializeField]
-        private string androidAdUnitId;
-
-        [SerializeField]
-        private string appleAdUnitId;
-
-        [SerializeField]
-        private bool enabled = true;
+        private AdvertisingBehavior behavior =
+            AdvertisingBehavior.Fullscreen;
 
         [SerializeField]
         private bool autoPreload = true;
-
-        [Tooltip(
-            "When enabled, an access-policy package may suppress this " +
-            "placement. Rewarded placements normally leave this disabled.")]
-        [SerializeField]
-        private bool removable = true;
 
         [Min(0f)]
         [SerializeField]
@@ -41,43 +30,50 @@ namespace UnityArchitect.Platforms.Unity.Advertising
         [SerializeField]
         private int maxShowsPerSession;
 
-        public string Id => id;
-        public AdvertisingFormat Format => format;
-        public string AndroidAdUnitId => androidAdUnitId;
-        public string AppleAdUnitId => appleAdUnitId;
-        public bool Enabled => enabled;
+        [SerializeField]
+        private List<UnityAdvertisingShowCondition> showConditions =
+            new List<UnityAdvertisingShowCondition>();
+
+        public string PlacementKey => placementKey;
+        public string Id => placementKey;
+        public virtual string FormatKey => formatKey;
+        public virtual AdvertisingBehavior Behavior => behavior;
+        public AdvertisingFormat Format =>
+            CreateDefinition().Format;
         public bool AutoPreload => autoPreload;
-        public bool IsRemovable => removable;
         public float MinimumIntervalSeconds => minimumIntervalSeconds;
         public int MaxShowsPerSession => maxShowsPerSession;
-
-        public UnityAdvertisingProviderFactoryAsset ProviderFactory =>
-            provider;
+        public IReadOnlyList<UnityAdvertisingShowCondition> ShowConditions =>
+            showConditions != null
+                ? showConditions
+                : Array.Empty<UnityAdvertisingShowCondition>();
 
         public AdvertisingPlacementDefinition CreateDefinition()
         {
             Validate();
 
             return new AdvertisingPlacementDefinition(
-                id,
-                format,
-                androidAdUnitId,
-                appleAdUnitId,
-                enabled,
+                placementKey,
+                FormatKey,
+                Behavior,
                 autoPreload,
-                removable,
                 TimeSpan.FromSeconds(minimumIntervalSeconds),
                 maxShowsPerSession);
         }
 
-        public void Validate()
+        public virtual void Validate()
         {
-            AdvertisingPlacementId.Require(id, nameof(id));
+            AdvertisingPlacementId.Require(
+                placementKey,
+                nameof(placementKey));
+            AdvertisingFormatDescriptor.RequireKey(
+                FormatKey,
+                nameof(formatKey));
 
-            if (!Enum.IsDefined(typeof(AdvertisingFormat), format))
+            if (!Enum.IsDefined(typeof(AdvertisingBehavior), Behavior))
             {
                 throw new InvalidOperationException(
-                    $"Advertising placement '{id}' has an unsupported format.");
+                    $"Advertising placement '{placementKey}' has an unsupported behavior.");
             }
 
             if (float.IsNaN(minimumIntervalSeconds) ||
@@ -85,45 +81,45 @@ namespace UnityArchitect.Platforms.Unity.Advertising
                 minimumIntervalSeconds < 0f)
             {
                 throw new InvalidOperationException(
-                    $"Advertising placement '{id}' minimum interval must be finite and non-negative.");
+                    $"Advertising placement '{placementKey}' minimum interval must be finite and non-negative.");
             }
 
             if (maxShowsPerSession < 0)
             {
                 throw new InvalidOperationException(
-                    $"Advertising placement '{id}' session limit cannot be negative.");
+                    $"Advertising placement '{placementKey}' session limit cannot be negative.");
             }
 
-            if (enabled &&
-                string.IsNullOrWhiteSpace(androidAdUnitId) &&
-                string.IsNullOrWhiteSpace(appleAdUnitId))
+            var uniqueConditions =
+                new HashSet<UnityAdvertisingShowCondition>();
+
+            for (int index = 0; index < ShowConditions.Count; index++)
             {
-                throw new InvalidOperationException(
-                    $"Enabled advertising placement '{id}' requires an Android or Apple ad unit id.");
+                UnityAdvertisingShowCondition condition = ShowConditions[index];
+
+                if (condition == null)
+                {
+                    throw new InvalidOperationException(
+                        $"Advertising placement '{placementKey}' show condition at index {index} is missing. Remove it or restore its condition type.");
+                }
+
+                if (!uniqueConditions.Add(condition))
+                {
+                    throw new InvalidOperationException(
+                        $"Advertising placement '{placementKey}' references show condition asset '{condition.name}' more than once.");
+                }
+
+                try
+                {
+                    condition.Validate(this);
+                }
+                catch (Exception exception)
+                {
+                    throw new InvalidOperationException(
+                        $"Advertising placement '{placementKey}' show condition '{condition.DisplayName}' is invalid: {exception.Message}",
+                        exception);
+                }
             }
-
-            UnityAdvertisingProviderFactoryAsset provider = ProviderFactory;
-
-            if (provider == null)
-            {
-                throw new InvalidOperationException(
-                    $"Advertising placement '{id}' requires a provider asset.");
-            }
-
-            Type placementType = provider.PlacementAssetType;
-
-            if (placementType == null ||
-                !typeof(AdvertisingPlacementAsset).IsAssignableFrom(
-                    placementType) ||
-                !placementType.IsInstanceOfType(this))
-            {
-                throw new InvalidOperationException(
-                    $"Advertising provider '{provider.name}' does not support placement asset type '{GetType().Name}'.");
-            }
-
-            ValidateProviderConfiguration();
         }
-
-        protected abstract void ValidateProviderConfiguration();
     }
 }

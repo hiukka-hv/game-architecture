@@ -14,8 +14,23 @@ namespace UnityArchitect.Platforms.Unity.Privacy
         private readonly PrivacyConsentCatalog _catalog;
         private readonly UnityPrivacyConsentProviderFactoryAsset
             _providerFactory;
+        private readonly bool _consentFlowEnabled;
 
         public IReadOnlyList<Type> Dependencies => ModuleDependencies;
+
+        public UnityPrivacyModule(
+            PrivacyConfiguration configuration)
+        {
+            if (configuration == null)
+            {
+                throw new ArgumentNullException(nameof(configuration));
+            }
+
+            configuration.Validate();
+            _catalog = configuration.Catalog;
+            _providerFactory = configuration.ProviderFactory;
+            _consentFlowEnabled = configuration.ConsentFlowEnabled;
+        }
 
         public UnityPrivacyModule(
             PrivacyConsentCatalog catalog,
@@ -25,6 +40,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy
                 ?? throw new ArgumentNullException(nameof(catalog));
             _providerFactory = providerFactory
                 ?? throw new ArgumentNullException(nameof(providerFactory));
+            _consentFlowEnabled = true;
         }
 
         public void ConfigureServices(ServiceCollection services)
@@ -35,15 +51,21 @@ namespace UnityArchitect.Platforms.Unity.Privacy
             }
 
             _catalog.Validate();
-            _providerFactory.Validate(_catalog);
-            PrivacyConsentProviderFactoryValidation.ValidateCoverage(
-                _providerFactory,
-                _catalog);
+
+            if (_consentFlowEnabled)
+            {
+                _providerFactory.Validate(_catalog);
+                PrivacyConsentProviderFactoryValidation.ValidateCoverage(
+                    _providerFactory,
+                    _catalog);
+            }
 
             services.AddSingleton<IPrivacyConsentCatalog>(_catalog);
             services.AddSingleton<IPrivacyConsentProvider>(
                 provider =>
-                    _providerFactory.CreateProvider(provider, _catalog)
+                    (_consentFlowEnabled
+                        ? _providerFactory.CreateProvider(provider, _catalog)
+                        : new DisabledPrivacyConsentProvider())
                     ?? throw new InvalidOperationException(
                         $"Privacy consent provider factory " +
                         $"'{_providerFactory.name}' returned no provider."));

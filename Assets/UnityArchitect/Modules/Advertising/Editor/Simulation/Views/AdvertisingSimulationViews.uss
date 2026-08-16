@@ -1,0 +1,426 @@
+.ad-surface {
+    position: absolute;
+    overflow: hidden;
+}
+
+.dynamic-accent-border {
+    border-top-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+}
+
+.ad-badge {
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+}
+
+.ad-badge__label {
+    color: white;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.sim-button {
+    margin-top: 0;
+    margin-right: 0;
+    margin-bottom: 0;
+    margin-left: 0;
+    padding-top: 0;
+    padding-right: 12px;
+    padding-bottom: 0;
+    padding-left: 12px;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-size: 12px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    border-top-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-left-width: 1px;
+    border-top-color: rgba(255, 255, 255, 0.12);
+    border-right-color: rgba(255, 255, 255, 0.12);
+    border-bottom-color: rgba(255, 255, 255, 0.12);
+    border-left-color: rgba(255, 255, 255, 0.12);
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+}
+
+.sim-button:hover {
+    opacity: 0.92;
+}
+
+.sim-button:active {
+    opacity: 0.78;
+}
+
+.banner-surface {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 6px;
+    padding-right: 9px;
+    padding-bottom: 6px;
+    padding-left: 9px;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+}
+
+.banner-badge {
+    width: 36px;
+    height: 36px;
+    border-top-left-radius: 8px;
+    border-top-right-radius: 8px;
+    border-bottom-left-radius: 8px;
+    border-bottom-right-radius: 8px;
+}
+
+.banner-badge .ad-badge__label {
+    font-size: 10px;
+}
+
+.banner-copy {
+    flex-grow: 1;
+    flex-shrink: 1;
+    align-self: stretch;
+    justify-content: center;
+    margin-left: 10px;
+    margin-right: 8px;
+}
+
+.banner-title {
+    font-size: 13px;
+    -unity-font-style: bold;
+}
+
+.banner-detail {
+    margin-top: 1px;
+    font-size: 10px;
+}
+
+.banner-cta {
+    width: 88px;
+    height: 34px;
+    flex-shrink: 0;
+}
+
+.mrec-surface {
+    flex-direction: column;
+    align-items: stretch;
+    padding-top: 14px;
+    padding-right: 16px;
+    padding-bottom: 14px;
+    padding-left: 16px;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+}
+
+.mrec-identity {
+    flex-direction: row;
+    align-items: center;
+}
+
+.mrec-badge {
+    width: 42px;
+    height: 42px;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+}
+
+.mrec-badge .ad-badge__label {
+    font-size: 12px;
+}
+
+.mrec-identity-copy {
+    margin-left: 10px;
+}
+
+.mrec-title {
+    font-size: 14px;
+    -unity-font-style: bold;
+}
+
+.mrec-format {
+    font-size: 10px;
+}
+
+.mrec-creative {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+    margin-top: 12px;
+    margin-bottom: 12px;
+    border-top-left-radius: 12px;
+    border-top-right-radius: 12px;
+    border-bottom-left-radius: 12px;
+    border-bottom-right-radius: 12px;
+}
+
+.mrec-creative__label {
+    font-size: 22px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.mrec-placement {
+    margin-bottom: 9px;
+    font-size: 11px;
+    -unity-text-align: middle-center;
+}
+
+.mrec-cta {
+    height: 40px;
+}
+
+.native-surface {
+    flex-direction: row;
+    align-items: center;
+    padding-top: 10px;
+    padding-right: 10px;
+    padding-bottom: 10px;
+    padding-left: 10px;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+}
+
+.native-icon {
+    width: 66px;
+    height: 66px;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    border-top-left-radius: 10px;
+    border-top-right-radius: 10px;
+    border-bottom-left-radius: 10px;
+    border-bottom-right-radius: 10px;
+}
+
+.native-icon__label {
+    font-size: 22px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.native-copy {
+    flex-grow: 1;
+    min-width: 0;
+    margin-left: 10px;
+    margin-right: 10px;
+}
+
+.native-heading {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.native-title {
+    flex-grow: 1;
+    font-size: 14px;
+    -unity-font-style: bold;
+    white-space: normal;
+}
+
+.native-adchoices {
+    margin-left: 6px;
+    font-size: 8px;
+}
+
+.native-body {
+    margin-top: 3px;
+    font-size: 10px;
+    white-space: normal;
+}
+
+.native-placement {
+    margin-top: 4px;
+    font-size: 9px;
+}
+
+.native-cta {
+    width: 72px;
+    height: 38px;
+    flex-shrink: 0;
+}
+
+.fullscreen-surface {
+    flex-direction: column;
+    background-color: rgba(6, 9, 14, 0.995);
+}
+
+.fullscreen-header {
+    height: 58px;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    padding-left: 18px;
+    padding-right: 12px;
+    background-color: rgb(14, 18, 26);
+}
+
+.fullscreen-identity {
+    flex-direction: row;
+    align-items: center;
+}
+
+.fullscreen-badge {
+    width: 28px;
+    height: 22px;
+    border-top-left-radius: 5px;
+    border-top-right-radius: 5px;
+    border-bottom-left-radius: 5px;
+    border-bottom-right-radius: 5px;
+}
+
+.fullscreen-badge .ad-badge__label {
+    font-size: 10px;
+}
+
+.fullscreen-format {
+    margin-left: 9px;
+    color: rgb(224, 237, 255);
+    font-size: 13px;
+    -unity-font-style: bold;
+}
+
+.fullscreen-close {
+    width: 38px;
+    height: 38px;
+    padding-right: 0;
+    padding-left: 0;
+    background-color: rgb(41, 48, 64);
+    font-size: 22px;
+}
+
+.fullscreen-creative {
+    flex-grow: 1;
+    align-items: center;
+    justify-content: center;
+    margin-top: 18px;
+    margin-right: 18px;
+    margin-bottom: 12px;
+    margin-left: 18px;
+    padding-top: 24px;
+    padding-right: 20px;
+    padding-bottom: 20px;
+    padding-left: 20px;
+    background-color: rgb(19, 26, 41);
+    border-top-left-radius: 18px;
+    border-top-right-radius: 18px;
+    border-bottom-left-radius: 18px;
+    border-bottom-right-radius: 18px;
+}
+
+.fullscreen-icon {
+    width: 96px;
+    height: 96px;
+    font-size: 54px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    border-top-left-radius: 48px;
+    border-top-right-radius: 48px;
+    border-bottom-left-radius: 48px;
+    border-bottom-right-radius: 48px;
+}
+
+.fullscreen-title {
+    margin-top: 18px;
+    color: white;
+    font-size: 26px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.fullscreen-placement {
+    margin-top: 8px;
+    color: rgb(163, 184, 214);
+    font-size: 13px;
+    -unity-text-align: middle-center;
+    white-space: normal;
+}
+
+.fullscreen-cta {
+    width: 280px;
+    height: 44px;
+    margin-top: 22px;
+}
+
+.reward-hint {
+    margin-top: 18px;
+    color: rgb(148, 173, 209);
+    font-size: 10px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.reward-track {
+    width: 240px;
+    height: 7px;
+    margin-top: 6px;
+    background-color: rgb(36, 46, 64);
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+}
+
+.reward-fill {
+    width: 72%;
+    height: 100%;
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+}
+
+.fullscreen-controls {
+    flex-shrink: 0;
+    padding-top: 10px;
+    padding-right: 18px;
+    padding-bottom: 16px;
+    padding-left: 18px;
+    background-color: rgb(11, 14, 20);
+}
+
+.fullscreen-controls__title {
+    margin-bottom: 7px;
+    color: rgb(122, 145, 179);
+    font-size: 10px;
+    -unity-font-style: bold;
+}
+
+.complete-button {
+    height: 42px;
+    background-color: rgb(31, 128, 240);
+}
+
+.reward-button {
+    height: 42px;
+    background-color: rgb(26, 158, 87);
+}
+
+.neutral-button {
+    height: 38px;
+    margin-top: 7px;
+    background-color: rgb(46, 56, 77);
+}
+
+.fail-button {
+    height: 34px;
+    margin-top: 7px;
+    background-color: rgb(158, 41, 48);
+}

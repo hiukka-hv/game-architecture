@@ -38,6 +38,9 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
                 PrivacyPurposeId.Require(purposeId, nameof(purposeId))
             };
 
+        public override PrivacyConsentInteractionMode InteractionMode =>
+            PrivacyConsentInteractionMode.Passive;
+
         public override IPrivacyConsentProvider CreateProvider(
             IServiceProvider services,
             PrivacyConsentCatalog catalog)

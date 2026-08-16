@@ -27,7 +27,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             }
 
             AdvertisingCatalogEditorUtility.PlacementOption[] options =
-                AdvertisingCatalogEditorUtility.GetPlacementOptions();
+                GetPlacementOptions();
             int currentIndex = FindCurrentIndex(
                 options,
                 property.stringValue);
@@ -78,7 +78,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                     EditorGUIUtility.singleLineHeight * 2f;
                 EditorGUI.HelpBox(
                     warningRect,
-                    $"Advertising placement ID '{property.stringValue}' is not present in a valid AdvertisingCatalog.",
+                    CreateMissingMessage(property.stringValue),
                     MessageType.Warning);
             }
 
@@ -95,7 +95,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             }
 
             AdvertisingCatalogEditorUtility.PlacementOption[] options =
-                AdvertisingCatalogEditorUtility.GetPlacementOptions();
+                GetPlacementOptions();
             bool missing =
                 !string.IsNullOrEmpty(property.stringValue) &&
                 FindCurrentIndex(options, property.stringValue) < 0;
@@ -103,6 +103,35 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             return missing
                 ? EditorGUIUtility.singleLineHeight * 3f + Spacing
                 : EditorGUIUtility.singleLineHeight;
+        }
+
+        private AdvertisingCatalogEditorUtility.PlacementOption[]
+            GetPlacementOptions()
+        {
+            var placementAttribute =
+                (AdvertisingPlacementIdAttribute)attribute;
+            if (!placementAttribute.HasBehaviorFilter)
+            {
+                return AdvertisingCatalogEditorUtility.GetPlacementOptions();
+            }
+
+            return placementAttribute.HasFormatFilter
+                ? AdvertisingCatalogEditorUtility.GetPlacementOptions(
+                    placementAttribute.Behavior,
+                    placementAttribute.FormatKey)
+                : AdvertisingCatalogEditorUtility.GetPlacementOptions(
+                    placementAttribute.Behavior);
+        }
+
+        private string CreateMissingMessage(string placementId)
+        {
+            var placementAttribute =
+                (AdvertisingPlacementIdAttribute)attribute;
+            return placementAttribute.HasFormatFilter
+                ? $"Advertising placement key '{placementId}' is missing or does not use format '{placementAttribute.FormatKey}'."
+                : placementAttribute.HasBehaviorFilter
+                    ? $"Advertising placement key '{placementId}' is missing or does not use {placementAttribute.Behavior} behavior."
+                : $"Advertising placement key '{placementId}' is not present in a valid AdvertisingCatalog.";
         }
 
         private static int FindCurrentIndex(

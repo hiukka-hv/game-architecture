@@ -85,21 +85,29 @@ namespace UnityArchitect.Systems.Analytics
                 {
                     if (!_providerInitialized)
                     {
-                        ValidatePrivacyPurpose();
                         await _provider.InitializeAsync(
-                                collectionEnabled: false,
+                                _options.CollectionEnabled,
                                 _lifetime.Token)
                             .ConfigureAwait(false);
+
+                        CancellationTokenSource previousLifetime;
 
                         lock (_sync)
                         {
                             ThrowIfDisposedLocked();
                             _providerInitialized = true;
+                            previousLifetime = _options.CollectionEnabled
+                                ? EnableCollectionLocked()
+                                : DisableCollectionLocked(
+                                    countPendingAsDropped: true);
+                            snapshot = CreateSnapshotLocked(
+                                AnalyticsServiceState.Ready,
+                                string.Empty);
                         }
-                    }
 
-                    await SynchronizeConsentWhileGateHeldAsync()
-                        .ConfigureAwait(false);
+                        CancelAndDispose(previousLifetime);
+                        NotifyChanged(snapshot);
+                    }
                 }
                 finally
                 {
@@ -144,142 +152,6 @@ namespace UnityArchitect.Systems.Analytics
                 {
                     _initializationTask = null;
                 }
-            }
-        }
-
-        private void ValidatePrivacyPurpose()
-        {
-            try
-            {
-                _ = _privacy.CanCollect(_options.PrivacyPurposeId);
-            }
-            catch (ArgumentException exception)
-            {
-                throw new InvalidOperationException(
-                    $"Analytics privacy purpose " +
-                    $"'{_options.PrivacyPurposeId}' is not configured in " +
-                    "the Privacy Consent catalog.",
-                    exception);
-            }
-        }
-
-        private async Task SynchronizeConsentAsync()
-        {
-            try
-            {
-                await _providerGate.WaitAsync(_lifetime.Token)
-                    .ConfigureAwait(false);
-
-                try
-                {
-                    lock (_sync)
-                    {
-                        if (_disposed || !_providerInitialized)
-                        {
-                            return;
-                        }
-                    }
-
-                    await SynchronizeConsentWhileGateHeldAsync()
-                        .ConfigureAwait(false);
-                }
-                finally
-                {
-                    _providerGate.Release();
-                }
-            }
-            catch (OperationCanceledException)
-                when (_lifetime.IsCancellationRequested)
-            {
-                return;
-            }
-            catch (Exception exception)
-            {
-                AnalyticsServiceSnapshot snapshot;
-                CancellationTokenSource collectionLifetime;
-
-                lock (_sync)
-                {
-                    if (_disposed)
-                    {
-                        return;
-                    }
-
-                    collectionLifetime = DisableCollectionLocked(
-                        countPendingAsDropped: true);
-                    snapshot = CreateSnapshotLocked(
-                        _current.State == AnalyticsServiceState.Failed
-                            ? AnalyticsServiceState.Failed
-                            : AnalyticsServiceState.Degraded,
-                        exception.Message);
-                }
-
-                CancelAndDispose(collectionLifetime);
-                NotifyChanged(snapshot);
-                throw;
-            }
-        }
-
-        private async Task SynchronizeConsentWhileGateHeldAsync()
-        {
-            while (true)
-            {
-                long revision;
-                bool desired;
-                bool privacyReady;
-                string error;
-
-                lock (_sync)
-                {
-                    ThrowIfDisposedLocked();
-                    revision = _privacyRevision;
-                    EvaluatePrivacySnapshot(
-                        _privacy.Current,
-                        out desired,
-                        out privacyReady,
-                        out error);
-                }
-
-                if (error != null)
-                {
-                    await _provider.SetCollectionEnabledAsync(
-                            enabled: false,
-                            _lifetime.Token)
-                        .ConfigureAwait(false);
-                    throw new InvalidOperationException(error);
-                }
-
-                await _provider.SetCollectionEnabledAsync(
-                        desired,
-                        _lifetime.Token)
-                    .ConfigureAwait(false);
-
-                AnalyticsServiceSnapshot snapshot;
-                CancellationTokenSource previousLifetime;
-
-                lock (_sync)
-                {
-                    ThrowIfDisposedLocked();
-
-                    if (revision != _privacyRevision)
-                    {
-                        continue;
-                    }
-
-                    previousLifetime = desired
-                        ? EnableCollectionLocked()
-                        : DisableCollectionLocked(
-                            countPendingAsDropped: true);
-                    snapshot = CreateSnapshotLocked(
-                        privacyReady
-                            ? AnalyticsServiceState.Ready
-                            : AnalyticsServiceState.Degraded,
-                        string.Empty);
-                }
-
-                CancelAndDispose(previousLifetime);
-                NotifyChanged(snapshot);
-                return;
             }
         }
 
@@ -388,7 +260,7 @@ namespace UnityArchitect.Systems.Analytics
                     throw;
                 }
 
-                // Consent revocation cancels the current collection epoch.
+                // Collection shutdown cancels the current collection epoch.
             }
             catch (Exception exception)
             {

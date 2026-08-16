@@ -1,15 +1,14 @@
 # Analytics
 
-Analytics is a provider-neutral, privacy-gated event pipeline. It owns event
+Analytics is a provider-neutral, configuration-controlled event pipeline. It owns event
 validation, immutable payload snapshots, a bounded in-memory queue, batch
-delivery, explicit flush, consent synchronization, cancellation, and
-lifecycle. Vendor adapters remain optional assemblies outside the shared
-contracts.
+delivery, explicit flush, collection-state synchronization, cancellation, and
+lifecycle. Vendor adapters remain optional assemblies outside the shared contracts.
 
 ## Ownership
 
 - `UnityArchitect.Systems.Analytics` owns contracts, queue policy, batching,
-  provider serialization, state, and the fail-closed Privacy gate.
+  provider serialization, and collection state.
 - `UnityArchitect.Platforms.Unity.Analytics` owns ScriptableObject
   configuration and the project provider factory boundary.
 - `Game.Persistent.AnalyticsServiceInstaller` composes the persistent service.
@@ -17,27 +16,26 @@ contracts.
   destination without leaking its SDK types into Systems or Game code.
 
 The dependency-injection container owns and disposes the registered provider.
-The service only cancels its work and unsubscribes from Privacy; it does not
-dispose an injected provider a second time.
+The service cancels its work without disposing an injected provider a second
+time.
 
 Advertising and IAP integrations belong in project-level synchronizers. The
 Analytics module must not reference those modules because doing so would make
 the shared telemetry contract depend on optional product features.
 
-## Privacy contract
+## Collection control
 
-The configured purpose id must exist in the Privacy Consent catalog. The
-provider is initialized with collection disabled. Collection becomes active
-only when Privacy is `Ready` and the purpose is `Granted` or `NotRequired`.
-Denial, unknown state, degradation, failure, or revocation disables local
-collection immediately, cancels the active send epoch, and discards queued
-events.
+`AnalyticsConfig.CollectionEnabled` is the single project-owned switch for
+provider initialization and event collection. It defaults to enabled. When a
+project disables it, the service keeps provider collection disabled, rejects
+new events, cancels the active send epoch, and discards queued events.
 
 A provider must not enable vendor automatic collection, session capture, or
-identifier gathering outside events explicitly submitted by this service.
-This constraint keeps local fail-closed gating authoritative. Cancellation can
+identifier gathering outside the configured service state. Cancellation can
 stop work that has not been accepted by a provider, but cannot retract a batch
-already accepted by a remote destination.
+already accepted by a remote destination. Product-specific legal or privacy
+policy remains an application concern and is not coupled to this reusable
+pipeline.
 
 ## Queue and delivery
 
@@ -53,16 +51,15 @@ already accepted by a remote destination.
 
 ## Startup composition
 
-1. Add an `analytics` purpose (or another stable id) to the Privacy Consent
-   catalog.
-2. Create `Unity Architect/Analytics/Config` and set bounded queue values.
-3. Create or implement a `UnityAnalyticsProviderFactoryAsset` for the chosen
+1. Create `Unity Architect/Analytics/Config`, choose whether collection is
+   enabled, and set bounded queue values.
+2. Create or implement a `UnityAnalyticsProviderFactoryAsset` for the chosen
    provider. The Firebase adapter is available under
    `Unity Architect/Analytics/Providers/Firebase`.
-4. Add `AnalyticsServiceInstaller` to Persistent after the Privacy installer.
-5. Add `InitializeAnalyticsGameFlowStep` after Privacy initialization when the
-   project is ready to wire the pipeline.
-6. Flush at deliberate lifecycle boundaries such as pause, account handoff,
+3. Add `AnalyticsServiceInstaller` to Persistent.
+4. Add `InitializeAnalyticsGameFlowStep` where the project initializes
+   persistent online services.
+5. Flush at deliberate lifecycle boundaries such as pause, account handoff,
    or clean shutdown; do not flush every frame.
 
 No scene or GameFlow asset is modified automatically. Do not send raw personal
@@ -72,12 +69,10 @@ input as event properties.
 ## Firebase provider
 
 `UnityArchitect.Platforms.Unity.Analytics.Firebase` uses the shared Firebase
-runtime and keeps Analytics collection disabled until the normalized Privacy
-purpose becomes collectable. It also sends Firebase advertising consent types
-as denied; MAX remains the owner of advertising-personalization consent.
-When consent is Unknown or Denied, provider registration completes without
-initializing the Firebase SDK. Firebase initializes lazily only after Granted,
-keeping non-consented startup work out of the loading path.
+runtime and applies `AnalyticsConfig.CollectionEnabled` to Firebase Analytics.
+When collection is disabled, provider registration completes without enabling
+event collection. Advertising consent remains owned by the selected
+Advertising provider and is not inferred from Analytics configuration.
 
 Firebase event and parameter names are validated before enqueue. Events allow
 at most 25 parameters, names use Firebase-compatible characters and reserved
@@ -98,6 +93,6 @@ Firebase Console setup and platform credentials remain explicit manual steps.
 ## Validation boundary
 
 Compilation validates contracts and dependency direction only. Provider SDK
-startup, consent revocation during an in-flight request, offline retry,
-background delivery, store/privacy requirements, payload limits, and frame
-time require testing with the concrete provider on target devices.
+startup, runtime collection changes, offline retry, background delivery,
+store/privacy requirements, payload limits, and frame time require testing
+with the concrete provider on target devices.

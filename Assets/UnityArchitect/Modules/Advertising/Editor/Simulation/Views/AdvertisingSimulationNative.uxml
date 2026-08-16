@@ -1,0 +1,17 @@
+<ui:UXML xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:ui="UnityEngine.UIElements" noNamespaceSchemaLocation="../../../../../UIElementsSchema/UIElements.xsd" editor-extension-mode="False">
+    <Style src="AdvertisingSimulationViews.uss" />
+    <ui:VisualElement name="surface" class="ad-surface native-surface dynamic-accent-border">
+        <ui:VisualElement class="native-icon dynamic-accent-tint">
+            <ui:Label text="UA" class="native-icon__label dynamic-accent-foreground" />
+        </ui:VisualElement>
+        <ui:VisualElement class="native-copy">
+            <ui:VisualElement class="native-heading">
+                <ui:Label text="Sample Game Promotion" class="native-title dynamic-foreground" />
+                <ui:Label text="AdChoices" class="native-adchoices dynamic-muted" />
+            </ui:VisualElement>
+            <ui:Label text="A provider-rendered Native creative placed inside this UI slot." class="native-body dynamic-muted" />
+            <ui:Label name="placement-label" text="Sponsored · preview.native" class="native-placement dynamic-muted" />
+        </ui:VisualElement>
+        <ui:Button name="click-button" text="OPEN" class="sim-button native-cta dynamic-accent-background" />
+    </ui:VisualElement>
+</ui:UXML>

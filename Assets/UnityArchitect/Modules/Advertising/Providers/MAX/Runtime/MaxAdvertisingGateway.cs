@@ -9,11 +9,18 @@ using UnityArchitect.Systems.Advertising;
 namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 {
     internal sealed partial class MaxAdvertisingGateway :
-        IAdvertisingGateway
+        IAdvertisingGateway,
+        IAdvertisingConsentOwnershipAwareGateway,
+        IAdvertisingProviderGateway,
+        IMaxAdvertisingEventSource
     {
+        public const string ProviderId = "applovin_max";
+
+        public string ProviderKey => ProviderId;
+
         private readonly object _sync = new object();
         private readonly IReadOnlyDictionary<string,
-            MaxAdvertisingPlacementOptions> _optionsByPlacementId;
+            MaxAdvertisingPlacementConfiguration> _configurationByPlacementId;
         private readonly CancellationTokenSource _lifetime =
             new CancellationTokenSource();
         private readonly List<MaxAdvertisingPlacement> _placements =
@@ -31,6 +38,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         private bool _isInitialized;
         private bool _isDegraded;
         private bool _canRequestAds;
+        private bool _ownsAdvertisingConsent;
         private AdvertisingConsentStatus _consentStatus =
             AdvertisingConsentStatus.Unknown;
         private string _lastError = string.Empty;
@@ -38,7 +46,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
         public event Action<AdvertisingGatewaySnapshot> Changed;
         public event Action<AdvertisingImpression> ImpressionRecorded;
+        public event Action<AdvertisingClick> ClickRecorded;
         public event Action<AdvertisingRevenue> RevenuePaid;
+        public event Action<AdvertisingFailure> FailureReported;
 
         public AdvertisingGatewaySnapshot Current
         {
@@ -52,33 +62,50 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         }
 
         public MaxAdvertisingGateway(
-            IReadOnlyDictionary<string, MaxAdvertisingPlacementOptions>
-                optionsByPlacementId)
+            IReadOnlyDictionary<string, MaxAdvertisingPlacementConfiguration>
+                configurationByPlacementId)
         {
-            if (optionsByPlacementId == null ||
-                optionsByPlacementId.Count == 0)
+            if (configurationByPlacementId == null ||
+                configurationByPlacementId.Count == 0)
             {
                 throw new ArgumentException(
                     "MAX advertising requires placement options.",
-                    nameof(optionsByPlacementId));
+                    nameof(configurationByPlacementId));
             }
 
-            var options =
-                new Dictionary<string, MaxAdvertisingPlacementOptions>(
+            var configurations =
+                new Dictionary<string, MaxAdvertisingPlacementConfiguration>(
                     StringComparer.Ordinal);
 
-            foreach (KeyValuePair<string, MaxAdvertisingPlacementOptions>
-                     pair in optionsByPlacementId)
+            foreach (KeyValuePair<string, MaxAdvertisingPlacementConfiguration>
+                     pair in configurationByPlacementId)
             {
-                options.Add(
+                configurations.Add(
                     AdvertisingPlacementId.Require(pair.Key),
                     pair.Value ?? throw new ArgumentException(
-                        $"MAX placement options for '{pair.Key}' are missing.",
-                        nameof(optionsByPlacementId)));
+                        $"MAX placement configuration for '{pair.Key}' is missing.",
+                        nameof(configurationByPlacementId)));
             }
 
-            _optionsByPlacementId = options;
+            _configurationByPlacementId = configurations;
             SubscribeCallbacks();
+        }
+
+        public void ConfigureConsentOwnership(
+            bool ownsAdvertisingConsent)
+        {
+            lock (_sync)
+            {
+                ThrowIfDisposedLocked();
+
+                if (_sdkInitializationCompletion != null || _isInitialized)
+                {
+                    throw new InvalidOperationException(
+                        "MAX consent ownership must be configured before SDK initialization.");
+                }
+
+                _ownsAdvertisingConsent = ownsAdvertisingConsent;
+            }
         }
 
         public void Dispose()
@@ -108,7 +135,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     MaxAdvertisingPlacement placement = _placements[index];
                     placement.RetryGeneration++;
 
-                    if (placement.IsCreated && placement.Definition.IsBanner)
+                    if (placement.IsCreated && placement.Definition.IsDisplay)
                     {
                         placement.IsCreated = false;
                         placement.IsVisible = false;
@@ -197,6 +224,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             }
         }
 
+        private void ReportFailure(AdvertisingFailure failure)
+        {
+            InvokeSafely(FailureReported, failure);
+        }
+
         private static void DispatchToMainThread(Action action)
         {
             if (PlayerLoopHelper.IsMainThread)
@@ -224,11 +256,16 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         {
             lock (_sync)
             {
-                if (_disposed)
-                {
-                    throw new ObjectDisposedException(
-                        nameof(MaxAdvertisingGateway));
-                }
+                ThrowIfDisposedLocked();
+            }
+        }
+
+        private void ThrowIfDisposedLocked()
+        {
+            if (_disposed)
+            {
+                throw new ObjectDisposedException(
+                    nameof(MaxAdvertisingGateway));
             }
         }
 

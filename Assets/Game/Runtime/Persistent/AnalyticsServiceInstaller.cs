@@ -13,14 +13,14 @@ namespace Game.Persistent
         UnitySceneServiceInstaller
     {
         private static readonly IReadOnlyList<Type> ModuleDependencies =
-            new[] { typeof(PrivacyConsentServiceInstaller) };
+            Array.Empty<Type>();
 
         [SerializeField]
         private AnalyticsConfig config;
 
         [Tooltip(
-            "Project analytics adapter. It must keep provider-side automatic " +
-            "collection disabled and only submit events received here.")]
+            "Project analytics adapter. Collection follows the assigned " +
+            "Analytics Config and is enabled by default.")]
         [SerializeField]
         private UnityAnalyticsProviderFactoryAsset providerFactory;
 

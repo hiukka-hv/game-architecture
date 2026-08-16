@@ -4,11 +4,13 @@ using UnityArchitect.Platforms.Unity.Advertising;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 {
-    [CreateAssetMenu(
-        fileName = "MAXAdvertisingPlacement",
-        menuName = "Unity Architect/Advertising/Placements/MAX")]
+    [Obsolete(
+        "Use a concrete MAX ad asset such as MaxBannerAdAsset or MaxRewardedAdAsset.")]
+    [AdvertisingProviderAd(
+        typeof(MaxAdvertisingProviderFactoryAsset))]
     public sealed class MaxAdvertisingPlacementAsset :
-        AdvertisingPlacementAsset
+        AdvertisingPlacementAsset,
+        IMaxAdvertisingPlacement
     {
         [Header("Ad View")]
         [SerializeField]
@@ -36,7 +38,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         public int MaximumRetryAttempts => maximumRetryAttempts;
         public float MaximumRetryDelaySeconds => maximumRetryDelaySeconds;
 
-        internal MaxAdvertisingPlacementOptions CreateOptions()
+        public MaxAdvertisingPlacementOptions CreateOptions()
         {
             Validate();
 
@@ -48,8 +50,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 maximumRetryDelaySeconds);
         }
 
-        protected override void ValidateProviderConfiguration()
+        public override void Validate()
         {
+            base.Validate();
+
             if (!Enum.IsDefined(
                     typeof(MaxAdvertisingAdViewPosition),
                     position))
@@ -71,29 +75,6 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 throw new InvalidOperationException(
                     $"MAX placement '{Id}' retry delay must be finite and at least one second.");
             }
-        }
-    }
-
-    internal sealed class MaxAdvertisingPlacementOptions
-    {
-        public MaxSdkBase.AdViewPosition Position { get; }
-        public bool AdaptiveBanner { get; }
-        public Color BannerBackgroundColor { get; }
-        public int MaximumRetryAttempts { get; }
-        public double MaximumRetryDelaySeconds { get; }
-
-        public MaxAdvertisingPlacementOptions(
-            MaxAdvertisingAdViewPosition position,
-            bool adaptiveBanner,
-            Color bannerBackgroundColor,
-            int maximumRetryAttempts,
-            double maximumRetryDelaySeconds)
-        {
-            Position = (MaxSdkBase.AdViewPosition)(int)position;
-            AdaptiveBanner = adaptiveBanner;
-            BannerBackgroundColor = bannerBackgroundColor;
-            MaximumRetryAttempts = maximumRetryAttempts;
-            MaximumRetryDelaySeconds = maximumRetryDelaySeconds;
         }
     }
 }

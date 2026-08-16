@@ -4,52 +4,45 @@ namespace UnityArchitect.Systems.Advertising
 {
     public sealed class AdvertisingPlacementDefinition
     {
-        public string Id { get; }
-        public AdvertisingFormat Format { get; }
-        public string AndroidAdUnitId { get; }
-        public string AppleAdUnitId { get; }
-        public bool Enabled { get; }
+        public string PlacementKey { get; }
+        public string Id => PlacementKey;
+        public string FormatKey { get; }
+        public AdvertisingBehavior Behavior { get; }
+        public AdvertisingFormat Format =>
+            AdvertisingLegacyFormat.Resolve(FormatKey);
         public bool AutoPreload { get; }
-        public bool IsRemovable { get; }
-
+        public bool Enabled => true;
         public TimeSpan MinimumInterval { get; }
         public int MaxShowsPerSession { get; }
 
-        public bool IsFullScreen =>
-            Format == AdvertisingFormat.Interstitial ||
-            Format == AdvertisingFormat.Rewarded ||
-            Format == AdvertisingFormat.AppOpen;
+        public bool IsDisplay =>
+            Behavior == AdvertisingBehavior.Display;
 
-        public bool IsBanner =>
-            Format == AdvertisingFormat.Banner ||
-            Format == AdvertisingFormat.MediumRectangle;
+        public bool IsFullScreen =>
+            Behavior == AdvertisingBehavior.Fullscreen ||
+            Behavior == AdvertisingBehavior.Rewarded;
+
+        public bool GrantsReward =>
+            Behavior == AdvertisingBehavior.Rewarded;
 
         public AdvertisingPlacementDefinition(
-            string id,
-            AdvertisingFormat format,
-            string androidAdUnitId,
-            string appleAdUnitId,
-            bool enabled,
+            string placementKey,
+            string formatKey,
+            AdvertisingBehavior behavior,
             bool autoPreload,
-            bool isRemovable,
             TimeSpan minimumInterval,
             int maxShowsPerSession)
         {
-            Id = AdvertisingPlacementId.Require(id, nameof(id));
-            Format = RequireEnum(format, nameof(format));
-            AndroidAdUnitId = NormalizeOptionalId(
-                androidAdUnitId,
-                nameof(androidAdUnitId));
-            AppleAdUnitId = NormalizeOptionalId(
-                appleAdUnitId,
-                nameof(appleAdUnitId));
+            PlacementKey = AdvertisingPlacementId.Require(
+                placementKey,
+                nameof(placementKey));
+            FormatKey = AdvertisingFormatDescriptor.RequireKey(
+                formatKey,
+                nameof(formatKey));
 
-            if (enabled &&
-                AndroidAdUnitId.Length == 0 &&
-                AppleAdUnitId.Length == 0)
+            if (!Enum.IsDefined(typeof(AdvertisingBehavior), behavior))
             {
-                throw new ArgumentException(
-                    $"Enabled advertising placement '{Id}' requires at least one platform ad unit id.");
+                throw new ArgumentOutOfRangeException(nameof(behavior));
             }
 
             if (minimumInterval < TimeSpan.Zero)
@@ -66,88 +59,85 @@ namespace UnityArchitect.Systems.Advertising
                     "Advertising max shows per session cannot be negative.");
             }
 
-            Enabled = enabled;
+            Behavior = behavior;
             AutoPreload = autoPreload;
-            IsRemovable = isRemovable;
             MinimumInterval = minimumInterval;
             MaxShowsPerSession = maxShowsPerSession;
-        }
-
-        private static string NormalizeOptionalId(
-            string value,
-            string parameterName)
-        {
-            if (string.IsNullOrWhiteSpace(value))
-            {
-                return string.Empty;
-            }
-
-            string normalized = value.Trim();
-
-            for (int index = 0; index < normalized.Length; index++)
-            {
-                if (char.IsWhiteSpace(normalized[index]))
-                {
-                    throw new ArgumentException(
-                        "Advertising ad unit id cannot contain whitespace.",
-                        parameterName);
-                }
-            }
-
-            return normalized;
-        }
-
-        private static T RequireEnum<T>(T value, string parameterName)
-            where T : struct
-        {
-            if (!Enum.IsDefined(typeof(T), value))
-            {
-                throw new ArgumentOutOfRangeException(
-                    parameterName,
-                    value,
-                    $"Unsupported {typeof(T).Name} value.");
-            }
-
-            return value;
         }
     }
 
     public sealed class AdvertisingPlacementSnapshot
     {
-        public string Id { get; }
-        public AdvertisingFormat Format { get; }
+        public string PlacementKey { get; }
+        public string Id => PlacementKey;
+        public string FormatKey { get; }
+        public AdvertisingBehavior Behavior { get; }
         public AdvertisingAvailability Availability { get; }
         public bool IsVisible { get; }
+        public bool IsRemoved { get; }
+        public AdvertisingUnavailableReason UnavailableReason { get; }
+
+        public AdvertisingFormat Format =>
+            AdvertisingLegacyFormat.Resolve(FormatKey);
 
         public AdvertisingPlacementSnapshot(
-            string id,
-            AdvertisingFormat format,
+            string placementKey,
+            string formatKey,
+            AdvertisingBehavior behavior,
             AdvertisingAvailability availability,
-            bool isVisible)
+            bool isVisible,
+            bool isRemoved = false,
+            AdvertisingUnavailableReason unavailableReason =
+                AdvertisingUnavailableReason.None)
         {
-            Id = AdvertisingPlacementId.Require(id, nameof(id));
+            PlacementKey = AdvertisingPlacementId.Require(
+                placementKey,
+                nameof(placementKey));
+            FormatKey = AdvertisingFormatDescriptor.RequireKey(
+                formatKey,
+                nameof(formatKey));
 
-            if (!Enum.IsDefined(typeof(AdvertisingFormat), format))
+            if (!Enum.IsDefined(typeof(AdvertisingBehavior), behavior))
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(format),
-                    format,
-                    "Unsupported advertising format.");
+                throw new ArgumentOutOfRangeException(nameof(behavior));
             }
 
             if (!Enum.IsDefined(
                     typeof(AdvertisingAvailability),
                     availability))
             {
-                throw new ArgumentOutOfRangeException(
-                    nameof(availability),
-                    availability,
-                    "Unsupported advertising availability.");
+                throw new ArgumentOutOfRangeException(nameof(availability));
             }
 
-            Format = format;
+            if (!Enum.IsDefined(
+                    typeof(AdvertisingUnavailableReason),
+                    unavailableReason))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(unavailableReason));
+            }
+
+            Behavior = behavior;
             Availability = availability;
             IsVisible = isVisible;
+            IsRemoved = isRemoved;
+            UnavailableReason = isRemoved
+                ? AdvertisingUnavailableReason.Removed
+                : unavailableReason;
+        }
+
+        public AdvertisingPlacementSnapshot(
+            string placementKey,
+            AdvertisingFormat format,
+            AdvertisingAvailability availability,
+            bool isVisible)
+            : this(
+                placementKey,
+                AdvertisingLegacyFormat.Key(format),
+                AdvertisingLegacyFormat.Behavior(format),
+                availability,
+                isVisible)
+        {
         }
     }
 
@@ -155,12 +145,12 @@ namespace UnityArchitect.Systems.Advertising
     {
         public static string Require(
             string value,
-            string parameterName = "placementId")
+            string parameterName = "placementKey")
         {
             if (string.IsNullOrWhiteSpace(value))
             {
                 throw new ArgumentException(
-                    "Advertising placement id cannot be empty.",
+                    "Advertising placement key cannot be empty.",
                     parameterName);
             }
 
@@ -171,12 +161,67 @@ namespace UnityArchitect.Systems.Advertising
                 if (char.IsWhiteSpace(normalized[index]))
                 {
                     throw new ArgumentException(
-                        "Advertising placement id cannot contain whitespace.",
+                        "Advertising placement key cannot contain whitespace.",
                         parameterName);
                 }
             }
 
             return normalized;
+        }
+    }
+
+    internal static class AdvertisingLegacyFormat
+    {
+        public static AdvertisingFormat Resolve(string formatKey)
+        {
+            switch (formatKey)
+            {
+                case "banner":
+                    return AdvertisingFormat.Banner;
+                case "mrec":
+                    return AdvertisingFormat.MediumRectangle;
+                case "interstitial":
+                    return AdvertisingFormat.Interstitial;
+                case "rewarded":
+                    return AdvertisingFormat.Rewarded;
+                case "app_open":
+                    return AdvertisingFormat.AppOpen;
+                default:
+                    return AdvertisingFormat.Custom;
+            }
+        }
+
+        public static string Key(AdvertisingFormat format)
+        {
+            switch (format)
+            {
+                case AdvertisingFormat.Banner:
+                    return "banner";
+                case AdvertisingFormat.MediumRectangle:
+                    return "mrec";
+                case AdvertisingFormat.Interstitial:
+                    return "interstitial";
+                case AdvertisingFormat.Rewarded:
+                    return "rewarded";
+                case AdvertisingFormat.AppOpen:
+                    return "app_open";
+                default:
+                    return "custom";
+            }
+        }
+
+        public static AdvertisingBehavior Behavior(AdvertisingFormat format)
+        {
+            switch (format)
+            {
+                case AdvertisingFormat.Banner:
+                case AdvertisingFormat.MediumRectangle:
+                    return AdvertisingBehavior.Display;
+                case AdvertisingFormat.Rewarded:
+                    return AdvertisingBehavior.Rewarded;
+                default:
+                    return AdvertisingBehavior.Fullscreen;
+            }
         }
     }
 }

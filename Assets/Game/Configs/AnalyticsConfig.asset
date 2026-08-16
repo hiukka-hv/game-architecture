@@ -12,7 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9d2372d3b56c42fab22ec9cad15fde0f, type: 3}
   m_Name: AnalyticsConfig
   m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Analytics::UnityArchitect.Platforms.Unity.Analytics.AnalyticsConfig
-  privacyPurposeId: analytics
+  collectionEnabled: 1
   queueCapacity: 256
   batchSize: 32
   maximumPropertiesPerEvent: 25

@@ -29,6 +29,7 @@ namespace UnityArchitect.Systems.Privacy
         private Task _initializationTask;
         private Task _refreshTask;
         private Task _interactiveTask;
+        private PrivacyInteractiveOperation? _interactiveOperation;
         private bool _hasProviderSnapshot;
         private bool _disposed;
 

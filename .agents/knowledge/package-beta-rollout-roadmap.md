@@ -58,33 +58,44 @@ package source inside Puzzle.
 ### Shared SDK integrations
 
 29. Firebase Integration
-30. AppLovin MAX Integration
 
-These packages provide shared SDK bridges without feature policy. Expected
-package identities are `com.unityarchitect.integration.firebase` and
-`com.unityarchitect.integration.applovin-max`.
+Firebase provides a shared SDK bridge without feature policy. Its expected
+package identity is `com.unityarchitect.integration.firebase`.
 
 ### Optional provider adapters
 
-31. Privacy App-Owned
-32. Privacy AppLovin MAX
-33. Advertising AppLovin MAX
-34. Analytics Firebase
-35. Remote Config Firebase
+30. Privacy App-Owned
+31. Advertising AppLovin MAX
+32. Advertising AdMob
+33. Analytics Firebase
+34. Remote Config Firebase
+
+By explicit user decision on 2026-08-15, Advertising AppLovin MAX and
+Advertising AdMob are promoted as the current Advertising work before returning
+to Analytics. Each advertising-provider package bundles its own shared SDK
+initialization and Advertising consent service; there is no standalone
+AppLovin integration or provider-specific Privacy package. AdMob remains an
+additional provider adapter and does not change the provider-neutral package
+order above.
+Use
+[advertising-provider-sdk-integration.md](advertising-provider-sdk-integration.md)
+for the verified SDK, callback, package-boundary, and validation decisions.
+Do not mark these provider packages complete until their local UPM imports,
+callback tests, Puzzle flows, and required device checks pass.
 
 Base contracts must not force consumers to install optional provider SDKs.
 
 ### Final system
 
-36. Diagnostics
-37. Full integration and device testing
+35. Diagnostics
+36. Full integration and device testing
 
 Diagnostics comes last so it can observe the final system. Game-specific debug
 pages remain owned by the Game project.
 
 ## Current progress
 
-Verified progress as of 2026-08-14:
+Verified progress as of 2026-08-15:
 
 - Packages 1 through 22 have been exported and imported into Puzzle.
 - Audio is currently `com.unityarchitect.audio@0.1.0-beta.4`.
@@ -99,7 +110,18 @@ Verified progress as of 2026-08-14:
   Puzzle. Visual font quality and target-device memory remain device QA work.
 - Feature Flags and Entitlements were removed from Core and will not be
   exported as standalone packages.
-- The current package is **Privacy** (step 23).
+- Privacy base remains exported as `com.unityarchitect.privacy@0.1.0-beta.4`
+  for app-owned privacy workflows. Advertising consent is now separate and
+  does not depend on this package.
+- Advertising base is exported as
+  `com.unityarchitect.advertising@0.1.0-beta.18`, MAX as
+  `com.unityarchitect.advertising.applovin-max@0.1.0-beta.5`, and AdMob as
+  `com.unityarchitect.advertising.admob@0.1.0-beta.2`. Core consent ownership,
+  live consent gating, assemblies, and packaging tests pass; Google UMP and
+  multi-provider behavior still require the SDK-enabled Puzzle and device
+  checkpoints after the next beta export.
+- By explicit user decision, **Advertising** (step 25) is promoted ahead of
+  Analytics (step 24). The current package is **Advertising**.
 
 Update this section after a package finishes consumer validation. The next
 package is always the first unfinished item in the approved order; do not skip
@@ -127,6 +149,11 @@ For each package:
 
 - Both current projects use Unity `6000.3.12f1`.
 - Prefer local UPM references during beta iteration.
+- Keep Git dependency browsing and installation separate: documentation opens
+  the repository or Releases page, while UPM installs an immutable release tag
+  when one exists. Use a commit SHA only when no trusted immutable tag exists;
+  never ship an unpinned branch or HEAD. Migrate existing SHA pins during the
+  owning package's next beta instead of interrupting the active rollout.
 - Do not require closing Puzzle merely to update a package; reimport the local
   package when Unity does not detect external package source changes.
 - Do not control the Unity UI on the user's behalf.

@@ -1,0 +1,28 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Advertising.AdMob.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Advertising.AdMob.Editor",
+  "references": [
+    "UnityArchitect.Platforms.Unity.Advertising.AdMob",
+    "UnityArchitect.Platforms.Unity.Advertising",
+    "UnityArchitect.Platforms.Unity.Advertising.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "UNITYARCHITECT_ADMOB"
+  ],
+  "versionDefines": [
+    {
+      "name": "com.google.ads.mobile",
+      "expression": "11.3.0",
+      "define": "UNITYARCHITECT_ADMOB"
+    }
+  ],
+  "noEngineReferences": false
+}

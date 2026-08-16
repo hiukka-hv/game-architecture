@@ -5,7 +5,7 @@ namespace UnityArchitect.Systems.Advertising
 {
     internal sealed partial class AdvertisingService
     {
-        public async Task<AdvertisingOperationResult> ShowBannerAsync(
+        public async Task<AdvertisingOperationResult> ShowDisplayAsync(
             string placementId,
             CancellationToken cancellationToken = default)
         {
@@ -14,12 +14,12 @@ namespace UnityArchitect.Systems.Advertising
             ThrowIfDisposed();
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!placement.IsBanner)
+            if (!placement.IsDisplay)
             {
                 return new AdvertisingOperationResult(
                     placement.Id,
                     AdvertisingOperationStatus.Failed,
-                    "Only banner placements can use ShowBannerAsync.");
+                    "Only display placements can use ShowDisplayAsync.");
             }
 
             AdvertisingOperationResult preload =
@@ -34,114 +34,7 @@ namespace UnityArchitect.Systems.Advertising
                 return preload;
             }
 
-            AdvertisingOperationResult readiness =
-                await WaitUntilBannerReadyAsync(
-                        placement,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-
-            if (!readiness.Succeeded)
-            {
-                return readiness;
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-
-            return await SetBannerVisibleAsync(
-                    placement.Id,
-                    true,
-                    cancellationToken)
-                .ConfigureAwait(false);
-        }
-
-        private async Task<AdvertisingOperationResult>
-            WaitUntilBannerReadyAsync(
-                AdvertisingPlacementDefinition placement,
-                CancellationToken cancellationToken)
-        {
-            var completion =
-                new TaskCompletionSource<AdvertisingOperationResult>(
-                    TaskCreationOptions.RunContinuationsAsynchronously);
-
-            void HandleChanged(AdvertisingServiceSnapshot snapshot)
-            {
-                AdvertisingOperationResult result;
-
-                try
-                {
-                    result = EvaluateBannerReadiness(placement, snapshot);
-                }
-                catch (System.Exception exception)
-                {
-                    result = new AdvertisingOperationResult(
-                        placement.Id,
-                        AdvertisingOperationStatus.Failed,
-                        exception.Message);
-                }
-
-                if (result != null)
-                {
-                    completion.TrySetResult(result);
-                }
-            }
-
-            Changed += HandleChanged;
-
-            try
-            {
-                HandleChanged(Current);
-
-                return await WaitForCallerAsync(
-                        completion.Task,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            finally
-            {
-                Changed -= HandleChanged;
-            }
-        }
-
-        private AdvertisingOperationResult EvaluateBannerReadiness(
-            AdvertisingPlacementDefinition placement,
-            AdvertisingServiceSnapshot snapshot)
-        {
-            AdvertisingAccessDecision policyDecision =
-                _accessPolicy.Evaluate(placement);
-
-            if (!placement.Enabled)
-            {
-                return OperationSkipped(
-                    placement.Id,
-                    "Advertising placement is disabled.");
-            }
-
-            if (snapshot.State == AdvertisingServiceState.Failed ||
-                snapshot.State == AdvertisingServiceState.Disposed)
-            {
-                return new AdvertisingOperationResult(
-                    placement.Id,
-                    AdvertisingOperationStatus.Failed,
-                    string.IsNullOrEmpty(snapshot.LastError)
-                        ? "Advertising service is unavailable."
-                        : snapshot.LastError);
-            }
-
-            if (!policyDecision.Allowed)
-            {
-                return OperationSkipped(
-                    placement.Id,
-                    string.IsNullOrWhiteSpace(policyDecision.Reason)
-                        ? "Advertising access policy blocked the placement."
-                        : policyDecision.Reason);
-            }
-
-            if (!snapshot.CanRequestAds)
-            {
-                return OperationNotReady(
-                    placement.Id,
-                    "Advertising consent does not allow ad requests.");
-            }
+            AdvertisingServiceSnapshot snapshot = Current;
 
             if (!snapshot.TryGetPlacement(
                     placement.Id,
@@ -150,14 +43,38 @@ namespace UnityArchitect.Systems.Advertising
                 return new AdvertisingOperationResult(
                     placement.Id,
                     AdvertisingOperationStatus.Failed,
-                    "Advertising provider omitted the banner placement.");
+                    "Advertising provider omitted the display placement.");
             }
 
-            return current.Availability == AdvertisingAvailability.Ready
-                ? new AdvertisingOperationResult(
+            if (current.IsRemoved)
+            {
+                return OperationSkipped(
                     placement.Id,
-                    AdvertisingOperationStatus.Completed)
-                : null;
+                    "Advertising placement is removed.");
+            }
+
+            if (current.Availability == AdvertisingAvailability.Ready)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return await SetDisplayVisibleAsync(
+                        placement.Id,
+                        true,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            }
+
+            if (current.Availability == AdvertisingAvailability.Loading)
+            {
+                return OperationNotReady(
+                    placement.Id,
+                    "Display placement is loading.");
+            }
+
+            return preload.Status == AdvertisingOperationStatus.Skipped
+                ? preload
+                : OperationNotReady(
+                    placement.Id,
+                    "Display placement is not ready.");
         }
     }
 }

@@ -12,11 +12,58 @@ namespace UnityArchitect.Systems.Advertising
                 RequirePlacement(placementId);
             ThrowIfDisposed();
             AdvertisingAccessDecision policyDecision =
-                _accessPolicy.Evaluate(placement);
+                EvaluateAccessPolicy(
+                    placement,
+                    AdvertisingAccessOperation.Present);
 
             lock (_sync)
             {
                 return EvaluateShowLocked(placement, policyDecision);
+            }
+        }
+
+        public bool IsRemoved(string placementId)
+        {
+            AdvertisingPlacementDefinition placement =
+                RequirePlacement(placementId);
+            ThrowIfDisposed();
+
+            lock (_sync)
+            {
+                return _removedPlacementIds.Contains(placement.Id);
+            }
+        }
+
+        public void SetRemoved(string placementId, bool removed)
+        {
+            AdvertisingPlacementDefinition placement =
+                RequirePlacement(placementId);
+            ThrowIfDisposed();
+            AdvertisingServiceSnapshot snapshot;
+            bool changed;
+
+            lock (_sync)
+            {
+                changed = removed
+                    ? _removedPlacementIds.Add(placement.Id)
+                    : _removedPlacementIds.Remove(placement.Id);
+                snapshot = changed ? CreateSnapshotLocked() : null;
+            }
+
+            if (!changed)
+            {
+                return;
+            }
+
+            NotifyChanged(snapshot);
+
+            if (removed && placement.IsDisplay)
+            {
+                _ = ObserveFailureAsync(
+                    SetDisplayVisibleAsync(
+                        placement.Id,
+                        false,
+                        _lifetime.Token));
             }
         }
 
@@ -30,7 +77,9 @@ namespace UnityArchitect.Systems.Advertising
             cancellationToken.ThrowIfCancellationRequested();
 
             AdvertisingAccessDecision policyDecision =
-                _accessPolicy.Evaluate(placement);
+                EvaluateAccessPolicy(
+                    placement,
+                    AdvertisingAccessOperation.Preload);
             AdvertisingAccessDecision decision;
             bool notReady;
 
@@ -39,9 +88,8 @@ namespace UnityArchitect.Systems.Advertising
                 decision = EvaluateBaseAccessLocked(
                     placement,
                     policyDecision);
-                notReady = placement.Enabled &&
-                           (!IsOperationalLocked() ||
-                            !_gatewaySnapshot.CanRequestAds);
+                notReady = !IsOperationalLocked() ||
+                           !CanRequestAdsLocked();
             }
 
             if (!decision.Allowed)
@@ -73,12 +121,14 @@ namespace UnityArchitect.Systems.Advertising
                 return CompleteImmediate(
                     placement.Id,
                     AdvertisingShowStatus.Failed,
-                    "Banner placements use SetBannerVisibleAsync.");
+                    "Display placements use SetDisplayVisibleAsync.");
             }
 
             string requestId = Guid.NewGuid().ToString("N");
             AdvertisingAccessDecision policyDecision =
-                _accessPolicy.Evaluate(placement);
+                EvaluateAccessPolicy(
+                    placement,
+                    AdvertisingAccessOperation.Present);
             AdvertisingAccessDecision decision;
             bool notReady;
             var completion =
@@ -92,7 +142,7 @@ namespace UnityArchitect.Systems.Advertising
                     placement,
                     policyDecision);
                 notReady = !IsOperationalLocked() ||
-                           !_gatewaySnapshot.CanRequestAds ||
+                           !CanRequestAdsLocked() ||
                            !string.IsNullOrEmpty(
                                _activeFullScreenRequestId) ||
                            !TryGetSnapshotLocked(
@@ -133,7 +183,7 @@ namespace UnityArchitect.Systems.Advertising
                 .ConfigureAwait(false);
         }
 
-        public async Task<AdvertisingOperationResult> SetBannerVisibleAsync(
+        public async Task<AdvertisingOperationResult> SetDisplayVisibleAsync(
             string placementId,
             bool visible,
             CancellationToken cancellationToken = default)
@@ -143,18 +193,20 @@ namespace UnityArchitect.Systems.Advertising
             ThrowIfDisposed();
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (!placement.IsBanner)
+            if (!placement.IsDisplay)
             {
                 return new AdvertisingOperationResult(
                     placement.Id,
                     AdvertisingOperationStatus.Failed,
-                    "Only banner placements can change visibility.");
+                    "Only display placements can change visibility.");
             }
 
             if (visible)
             {
                 AdvertisingAccessDecision policyDecision =
-                    _accessPolicy.Evaluate(placement);
+                    EvaluateAccessPolicy(
+                        placement,
+                        AdvertisingAccessOperation.Present);
                 AdvertisingAccessDecision decision;
 
                 lock (_sync)
@@ -173,9 +225,34 @@ namespace UnityArchitect.Systems.Advertising
             }
 
             AdvertisingOperationResult result =
-                await _gateway.SetBannerVisibleAsync(
+                await _gateway.SetDisplayVisibleAsync(
                         placement.Id,
                         visible,
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            return ValidateOperationResult(placement.Id, result);
+        }
+
+        public async Task<AdvertisingOperationResult> DestroyDisplayAsync(
+            string placementId,
+            CancellationToken cancellationToken = default)
+        {
+            AdvertisingPlacementDefinition placement =
+                RequirePlacement(placementId);
+            ThrowIfDisposed();
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (!placement.IsDisplay)
+            {
+                return new AdvertisingOperationResult(
+                    placement.Id,
+                    AdvertisingOperationStatus.Failed,
+                    "Only display placements can be destroyed explicitly.");
+            }
+
+            AdvertisingOperationResult result =
+                await _gateway.DestroyDisplayAsync(
+                        placement.Id,
                         cancellationToken)
                     .ConfigureAwait(false);
             return ValidateOperationResult(placement.Id, result);
@@ -187,12 +264,45 @@ namespace UnityArchitect.Systems.Advertising
             TaskCompletionSource<AdvertisingShowResult> completion)
         {
             AdvertisingShowResult result;
+            IAdvertisingPresentationLease presentationLease = null;
 
             try
             {
-                result = await _gateway.ShowAsync(request, _lifetime.Token)
-                    .ConfigureAwait(false);
-                result = ValidateGatewayResult(placement, request, result);
+                presentationLease =
+                    await _presentationGuard.AcquireAsync(
+                            placement.Id,
+                            placement.Behavior,
+                            _lifetime.Token)
+                        .ConfigureAwait(false)
+                    ?? throw new InvalidOperationException(
+                        "Advertising presentation guard returned no lease.");
+
+                bool canRequestAds;
+
+                lock (_sync)
+                {
+                    canRequestAds = !_disposed && CanRequestAdsLocked();
+                }
+
+                if (!canRequestAds)
+                {
+                    result = new AdvertisingShowResult(
+                        request.RequestId,
+                        placement.Id,
+                        AdvertisingShowStatus.NotReady,
+                        "Advertising consent changed before presentation.");
+                }
+                else
+                {
+                    result = await _gateway.ShowAsync(
+                            request,
+                            _lifetime.Token)
+                        .ConfigureAwait(false);
+                    result = ValidateGatewayResult(
+                        placement,
+                        request,
+                        result);
+                }
             }
             catch (OperationCanceledException)
             {
@@ -209,6 +319,25 @@ namespace UnityArchitect.Systems.Advertising
                     placement.Id,
                     AdvertisingShowStatus.Failed,
                     exception.Message);
+            }
+
+            if (presentationLease != null)
+            {
+                try
+                {
+                    await presentationLease.ReleaseAsync(
+                            CancellationToken.None)
+                        .ConfigureAwait(false);
+                }
+                catch (Exception exception)
+                {
+                    result = new AdvertisingShowResult(
+                        request.RequestId,
+                        placement.Id,
+                        AdvertisingShowStatus.Failed,
+                        $"{result.Message} Presentation cleanup failed: " +
+                        exception.Message);
+                }
             }
 
             AdvertisingServiceSnapshot snapshot;
@@ -272,8 +401,7 @@ namespace UnityArchitect.Systems.Advertising
                     "Advertising gateway returned a result for another request.");
             }
 
-            if (result.RewardEarned &&
-                placement.Format != AdvertisingFormat.Rewarded)
+            if (result.RewardEarned && !placement.GrantsReward)
             {
                 return new AdvertisingShowResult(
                     request.RequestId,
@@ -326,7 +454,7 @@ namespace UnityArchitect.Systems.Advertising
             if (!placement.IsFullScreen)
             {
                 return AdvertisingAccessDecision.Block(
-                    "Banner placements do not use ShowAsync.");
+                    "Display placements do not use ShowAsync.");
             }
 
             if (!string.IsNullOrEmpty(_activeFullScreenRequestId))
@@ -371,10 +499,10 @@ namespace UnityArchitect.Systems.Advertising
             AdvertisingPlacementDefinition placement,
             AdvertisingAccessDecision policyDecision)
         {
-            if (!placement.Enabled)
+            if (_removedPlacementIds.Contains(placement.Id))
             {
                 return AdvertisingAccessDecision.Block(
-                    "Advertising placement is disabled.");
+                    "Advertising placement is removed.");
             }
 
             if (!IsOperationalLocked())
@@ -383,7 +511,7 @@ namespace UnityArchitect.Systems.Advertising
                     "Advertising service is not initialized.");
             }
 
-            if (!_gatewaySnapshot.CanRequestAds)
+            if (!CanRequestAdsLocked())
             {
                 return AdvertisingAccessDecision.Block(
                     "Advertising consent does not allow ad requests.");
@@ -394,6 +522,16 @@ namespace UnityArchitect.Systems.Advertising
                 ? policyDecision
                 : AdvertisingAccessDecision.Block(
                     "Advertising access policy blocked the placement.");
+        }
+
+        private AdvertisingAccessDecision EvaluateAccessPolicy(
+            AdvertisingPlacementDefinition placement,
+            AdvertisingAccessOperation operation)
+        {
+            return _accessPolicy is IAdvertisingOperationAccessPolicy policy
+                ? policy.Evaluate(
+                    new AdvertisingAccessContext(placement, operation))
+                : _accessPolicy.Evaluate(placement);
         }
 
         private bool IsOperationalLocked()

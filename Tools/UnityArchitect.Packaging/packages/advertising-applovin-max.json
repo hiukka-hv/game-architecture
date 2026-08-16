@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.advertising.applovin-max",
+  "version": "0.1.0-beta.8",
+  "displayName": "Unity Architect Advertising AppLovin MAX",
+  "description": "Complete AppLovin MAX provider for Unity Architect Advertising, including shared SDK initialization, advertising consent coordination, provider-native callbacks, and placement assets.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Providers/AppLovinMAX/Runtime",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Providers/AppLovinMAX/Runtime.meta",
+      "targetDirectory": "Runtime/SDK"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Advertising/Providers/MAX/Runtime",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Advertising/Providers/MAX/Runtime.meta",
+      "targetDirectory": "Runtime/Advertising"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Advertising/Providers/MAX/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Advertising/Providers/MAX/Editor.meta",
+      "targetDirectory": "Editor/Advertising"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Advertising/Providers/MAX/Tests/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Advertising/Providers/MAX/Tests/Editor.meta",
+      "targetDirectory": "Tests/Editor"
+    }
+  ],
+  "rootFiles": [
+    {
+      "source": "Assets/UnityArchitect/Modules/Advertising/Providers/MAX/package-requirements.json",
+      "target": "package-requirements.json",
+      "importer": "TextScriptImporter"
+    }
+  ],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.advertising.applovin-max",
+  "dependencies": {
+    "com.unityarchitect.advertising": "0.1.0-beta.21"
+  },
+  "consumerDependencies": {
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#ceac8d6946b1125fe782cd171fbcb245b567dbf9"
+  },
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/advertising-applovin-max-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/advertising-applovin-max-package-CHANGELOG.md"
+  }
+}

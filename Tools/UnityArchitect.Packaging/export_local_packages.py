@@ -9,6 +9,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -21,7 +22,15 @@ VERSION_PATTERN = re.compile(
     r"^0\.1\.0-beta\.[1-9][0-9]*$|^[1-9][0-9]*\.[0-9]+\.[0-9]+$"
 )
 BETA_VERSION_PATTERN = re.compile(r"^0\.1\.0-beta\.([1-9][0-9]*)$")
-ALLOWED_SOURCE_SUFFIXES = {".asmdef", ".cs", ".md", ".meta"}
+ALLOWED_SOURCE_SUFFIXES = {
+    ".asmdef",
+    ".cs",
+    ".md",
+    ".meta",
+    ".prefab",
+    ".uss",
+    ".uxml",
+}
 ALLOWED_ROOT_IMPORTERS = {"TextScriptImporter"}
 
 
@@ -564,6 +573,36 @@ def replace_directory_transactionally(source: Path, target: Path) -> None:
         shutil.rmtree(backup)
 
 
+def inherit_windows_output_permissions(directory: Path) -> None:
+    if sys.platform != "win32":
+        return
+
+    try:
+        result = subprocess.run(
+            [
+                "icacls",
+                str(directory),
+                "/inheritance:e",
+                "/T",
+                "/C",
+            ],
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+    except OSError as error:
+        raise ExportError(
+            f"Could not normalize Windows package permissions for "
+            f"{directory}: {error}"
+        ) from error
+
+    if result.returncode != 0:
+        detail = (result.stderr or result.stdout).strip()
+        raise ExportError(
+            f"Could not normalize Windows package permissions for "
+            f"{directory}: {detail or f'icacls exited with {result.returncode}.'}"
+        )
 def export_package(repository_root: Path, config_path: Path) -> dict[str, Any]:
     definition = validate_definition(
         repository_root,
@@ -635,6 +674,7 @@ def export_package(repository_root: Path, config_path: Path) -> dict[str, Any]:
                 generated_meta_text(definition["name"], generated_name),
             )
 
+        inherit_windows_output_permissions(temporary_directory)
         replace_directory_transactionally(temporary_directory, output_directory)
     except Exception:
         shutil.rmtree(temporary_directory, ignore_errors=True)

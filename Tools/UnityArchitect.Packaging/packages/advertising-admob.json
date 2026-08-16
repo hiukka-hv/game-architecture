@@ -1,0 +1,42 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.advertising.admob",
+  "version": "0.1.0-beta.3",
+  "displayName": "Unity Architect Advertising AdMob",
+  "description": "Google Mobile Ads provider adapter for Unity Architect Advertising, including Google UMP advertising consent, AdMob-native callbacks, and placement assets.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Advertising/Providers/AdMob/Runtime",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Advertising/Providers/AdMob/Runtime.meta",
+      "targetDirectory": "Runtime"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Advertising/Providers/AdMob/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Advertising/Providers/AdMob/Editor.meta",
+      "targetDirectory": "Editor"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Advertising/Providers/AdMob/Tests/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Advertising/Providers/AdMob/Tests/Editor.meta",
+      "targetDirectory": "Tests/Editor"
+    }
+  ],
+  "rootFiles": [
+    {
+      "source": "Assets/UnityArchitect/Modules/Advertising/Providers/AdMob/package-requirements.json",
+      "target": "package-requirements.json",
+      "importer": "TextScriptImporter"
+    }
+  ],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.advertising.admob",
+  "dependencies": {
+    "com.unityarchitect.advertising": "0.1.0-beta.21"
+  },
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/advertising-admob-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/advertising-admob-package-CHANGELOG.md"
+  }
+}

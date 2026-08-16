@@ -11,73 +11,154 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
     public sealed class AdvertisingCatalogEditor : UnityEditor.Editor
     {
         private SerializedProperty _placements;
-        private SerializedProperty _removalPackages;
+        private SerializedProperty _providers;
+        private UnityAdvertisingProviderFactoryAsset _providerToAdd;
 
         private void OnEnable()
         {
             _placements = serializedObject.FindProperty("placements");
-            _removalPackages = serializedObject.FindProperty(
-                "removalPackages");
+            _providers = serializedObject.FindProperty("providers");
         }
 
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
             EditorGUILayout.HelpBox(
-                "The catalog is the explicit runtime index. Each referenced " +
-                "placement asset owns its provider, ad-unit IDs, behavior, " +
-                "and provider-specific settings.",
+                "Concrete ad assets declare Provider and Ad Format identity. " +
+                "Gameplay keeps stable Placement Keys; provider bindings " +
+                "own platform Ad Unit IDs.",
                 MessageType.Info);
 
-            using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode))
+            using (new EditorGUI.DisabledScope(true))
             {
                 EditorGUILayout.PropertyField(
                     _placements,
-                    new GUIContent("Placements"),
+                    new GUIContent("Registered Placements"),
                     true);
                 EditorGUILayout.PropertyField(
-                    _removalPackages,
-                    new GUIContent("Remove Ads Packages"),
+                    _providers,
+                    new GUIContent("Registered Providers"),
                     true);
             }
 
             serializedObject.ApplyModifiedProperties();
-            EditorGUILayout.Space(8f);
+            EditorGUILayout.HelpBox(
+                "Catalog routes are managed as a unit. Add an existing provider below or use Advertising Manager to create providers and placements.",
+                MessageType.None);
 
-            using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode))
+            using (new EditorGUILayout.HorizontalScope(
+                       EditorStyles.helpBox))
             {
-                using (new EditorGUILayout.HorizontalScope())
-                {
-                    if (GUILayout.Button(
-                            "Create Placement...",
-                            GUILayout.Height(30f)))
-                    {
-                        PopupWindow.Show(
-                            GUILayoutUtility.GetLastRect(),
-                            new AdvertisingPlacementCreatePopup(
-                                (AdvertisingCatalog)target));
-                    }
+                _providerToAdd =
+                    (UnityAdvertisingProviderFactoryAsset)
+                    EditorGUILayout.ObjectField(
+                        new GUIContent(
+                            "Add Existing Provider",
+                            "Registers the provider and every placement already referenced by its bindings."),
+                        _providerToAdd,
+                        typeof(UnityAdvertisingProviderFactoryAsset),
+                        false);
 
-                    if (GUILayout.Button(
-                            "Create Remove Ads Package...",
-                            GUILayout.Height(30f)))
+                using (new EditorGUI.DisabledScope(
+                           EditorApplication.isPlayingOrWillChangePlaymode ||
+                           _providerToAdd == null))
+                {
+                    if (GUILayout.Button("Add", GUILayout.Width(54f)))
                     {
-                        PopupWindow.Show(
-                            GUILayoutUtility.GetLastRect(),
-                            new AdvertisingRemovalPackageCreatePopup(
-                                (AdvertisingCatalog)target));
+                        AddExistingProvider();
                     }
                 }
             }
 
+            EditorGUILayout.Space(8f);
+
+            var catalog = (AdvertisingCatalog)target;
+
             if (GUILayout.Button(
-                    "Validate Catalog",
+                    "Open Advertising Manager",
                     GUILayout.Height(30f)))
+            {
+                AdvertisingManagerWindow.Open(catalog);
+            }
+
+            List<string> creationErrors =
+                AdvertisingCatalogEditorUtility.GetCreationBlockingErrors(
+                    catalog);
+
+            if (creationErrors.Count > 0)
+            {
+                EditorGUILayout.HelpBox(
+                    "Create is blocked until invalid provider bindings are repaired.\n\n" +
+                    string.Join("\n", creationErrors),
+                    MessageType.Error);
+
+                using (new EditorGUI.DisabledScope(
+                           EditorApplication.isPlayingOrWillChangePlaymode))
+                {
+                    if (GUILayout.Button("Repair Invalid Bindings"))
+                    {
+                        int removed =
+                            AdvertisingCatalogEditorUtility.RepairInvalidBindings(
+                                catalog);
+                        EditorUtility.DisplayDialog(
+                            "Repair Advertising Bindings",
+                            removed > 0
+                                ? $"Removed {removed} invalid provider binding(s)."
+                                : "No repairable binding was found. Fix missing provider references above.",
+                            "OK");
+                    }
+                }
+            }
+
+            using (new EditorGUI.DisabledScope(
+                       EditorApplication.isPlayingOrWillChangePlaymode ||
+                       catalog.Providers.Count == 0 ||
+                       creationErrors.Count > 0))
+            {
+                if (GUILayout.Button(
+                        "Create Placement...",
+                        GUILayout.Height(30f)))
+                {
+                    PopupWindow.Show(
+                        GUILayoutUtility.GetLastRect(),
+                        new AdvertisingPlacementCreatePopup(
+                            catalog));
+                }
+            }
+
+            if (catalog.Providers.Count == 0)
+            {
+                EditorGUILayout.HelpBox(
+                    "Assign a provider first. Use the Simulation provider " +
+                    "to test without a vendor SDK.",
+                    MessageType.Warning);
+            }
+
+            if (GUILayout.Button("Validate Catalog", GUILayout.Height(30f)))
             {
                 ValidateCatalog();
             }
+        }
+
+        private void AddExistingProvider()
+        {
+            var catalog = (AdvertisingCatalog)target;
+
+            if (!AdvertisingCatalogEditorUtility.TryAdoptExistingProvider(
+                    catalog,
+                    _providerToAdd,
+                    out string error))
+            {
+                EditorUtility.DisplayDialog(
+                    "Add Existing Advertising Provider",
+                    error,
+                    "OK");
+                return;
+            }
+
+            _providerToAdd = null;
+            serializedObject.Update();
+            Repaint();
         }
 
         private void ValidateCatalog()
@@ -90,7 +171,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             EditorUtility.DisplayDialog(
                 "Advertising Catalog Validation",
                 errors.Count == 0
-                    ? "Placements, providers, platform IDs, and Remove Ads packages are valid."
+                    ? "Placements, provider bindings, formats, and platform Ad Unit IDs are valid."
                     : string.Join("\n\n", errors),
                 "OK");
         }
@@ -99,36 +180,61 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
     internal sealed class AdvertisingPlacementCreatePopup :
         PopupWindowContent
     {
-        private const float Width = 470f;
-        private const float Height = 430f;
+        private const float Width = 480f;
+        private const float Height = 440f;
 
         private readonly AdvertisingCatalog _catalog;
         private readonly UnityAdvertisingProviderFactoryAsset[] _providers;
         private readonly string[] _providerNames;
         private int _providerIndex;
-        private string _placementId = string.Empty;
-        private AdvertisingFormat _format = AdvertisingFormat.Interstitial;
+        private readonly UnityAdvertisingProviderFactoryAsset _lockedProvider;
+        private readonly Type _lockedAdAssetType;
+        private int _adTypeIndex;
+        private string _placementName = string.Empty;
+        private string _placementKey = string.Empty;
+        private bool _keyWasEdited;
         private bool _sameAdUnitId;
         private string _androidAdUnitId = string.Empty;
         private string _appleAdUnitId = string.Empty;
-        private bool _enabled = true;
         private bool _autoPreload = true;
-        private bool _removable = true;
         private float _minimumIntervalSeconds;
+        private bool _limitShowsPerSession;
         private int _maxShowsPerSession;
         private string _error = string.Empty;
 
         public AdvertisingPlacementCreatePopup(AdvertisingCatalog catalog)
+            : this(catalog, null, null)
+        {
+        }
+
+        public AdvertisingPlacementCreatePopup(
+            AdvertisingCatalog catalog,
+            UnityAdvertisingProviderFactoryAsset provider,
+            Type adAssetType)
         {
             _catalog = catalog
                 ? catalog
                 : throw new ArgumentNullException(nameof(catalog));
-            _providers = LoadProviders();
+            _lockedProvider = provider;
+            _lockedAdAssetType = adAssetType;
+            _providers = new UnityAdvertisingProviderFactoryAsset[
+                catalog.Providers.Count];
             _providerNames = new string[_providers.Length];
 
             for (int index = 0; index < _providers.Length; index++)
             {
-                _providerNames[index] = _providers[index].name;
+                _providers[index] = catalog.Providers[index];
+                AdvertisingProviderAttribute metadata =
+                    AdvertisingAdMetadata.GetProvider(
+                        _providers[index]?.GetType());
+                _providerNames[index] = _providers[index] == null
+                    ? "Missing Provider"
+                    : metadata?.DisplayName ?? _providers[index].name;
+
+                if (ReferenceEquals(_providers[index], provider))
+                {
+                    _providerIndex = index;
+                }
             }
         }
 
@@ -144,57 +250,193 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 "Create Advertising Placement",
                 EditorStyles.boldLabel);
 
-            if (_providers.Length == 0)
+            List<string> creationErrors =
+                AdvertisingCatalogEditorUtility.GetCreationBlockingErrors(
+                    _catalog);
+
+            if (creationErrors.Count > 0)
             {
                 EditorGUILayout.HelpBox(
-                    "Create a provider factory asset before creating a placement.",
+                    "Repair invalid provider bindings in Advertising Manager before creating a placement.\n\n" +
+                    string.Join("\n", creationErrors),
                     MessageType.Error);
                 return;
             }
 
-            _providerIndex = EditorGUILayout.Popup(
-                "Provider",
-                _providerIndex,
-                _providerNames);
-            _placementId = EditorGUILayout.TextField(
-                "Placement ID",
-                _placementId);
+            if (_providers.Length == 0)
+            {
+                EditorGUILayout.HelpBox(
+                    "Assign a provider to the catalog first.",
+                    MessageType.Error);
+                return;
+            }
+
+            UnityAdvertisingProviderFactoryAsset provider;
+
+            if (_lockedProvider != null)
+            {
+                provider = _lockedProvider;
+                EditorGUILayout.ObjectField(
+                    "Provider",
+                    provider,
+                    provider.GetType(),
+                    false);
+            }
+            else
+            {
+                EditorGUI.BeginChangeCheck();
+                _providerIndex = EditorGUILayout.Popup(
+                    "Provider",
+                    _providerIndex,
+                    _providerNames);
+
+                if (EditorGUI.EndChangeCheck())
+                {
+                    _adTypeIndex = 0;
+                }
+
+                _providerIndex = Mathf.Clamp(
+                    _providerIndex,
+                    0,
+                    _providers.Length - 1);
+                provider = _providers[_providerIndex];
+            }
+
+            AdvertisingCatalogEditorUtility.AdTypeOption[] adTypes =
+                AdvertisingCatalogEditorUtility.GetAdTypeOptions(provider);
+
+            if (provider == null || adTypes.Length == 0)
+            {
+                EditorGUILayout.HelpBox(
+                    "The selected provider does not register any concrete ad types.",
+                    MessageType.Error);
+                return;
+            }
+
+            string previousName = _placementName;
+            _placementName = EditorGUILayout.TextField(
+                "Name",
+                _placementName);
+
+            if (!_keyWasEdited && previousName != _placementName)
+            {
+                _placementKey = CreateKey(_placementName);
+            }
+
             EditorGUI.BeginChangeCheck();
-            _format = (AdvertisingFormat)EditorGUILayout.EnumPopup(
-                "Format",
-                _format);
+            _placementKey = EditorGUILayout.TextField(
+                "Placement Key",
+                _placementKey);
 
-            if (EditorGUI.EndChangeCheck() &&
-                _format == AdvertisingFormat.Rewarded)
+            if (EditorGUI.EndChangeCheck())
             {
-                _removable = false;
+                _keyWasEdited = true;
             }
 
-            _sameAdUnitId = EditorGUILayout.Toggle(
-                "Same Ad Unit ID",
-                _sameAdUnitId);
-            _androidAdUnitId = EditorGUILayout.TextField(
-                _sameAdUnitId ? "Ad Unit ID" : "Android Ad Unit ID",
-                _androidAdUnitId);
+            string[] adTypeNames = new string[adTypes.Length];
+            bool lockedTypeFound = _lockedAdAssetType == null;
 
-            if (!_sameAdUnitId)
+            for (int index = 0; index < adTypes.Length; index++)
             {
-                _appleAdUnitId = EditorGUILayout.TextField(
-                    "Apple Ad Unit ID",
-                    _appleAdUnitId);
+                AdvertisingCatalogEditorUtility.AdTypeOption option =
+                    adTypes[index];
+                adTypeNames[index] = option.Format.DisplayName;
+
+                if (option.Type == _lockedAdAssetType)
+                {
+                    _adTypeIndex = index;
+                    lockedTypeFound = true;
+                }
             }
 
-            _enabled = EditorGUILayout.Toggle("Enabled", _enabled);
+            if (!lockedTypeFound)
+            {
+                EditorGUILayout.HelpBox(
+                    $"Ad type '{_lockedAdAssetType.Name}' is not registered by provider '{provider.name}'.",
+                    MessageType.Error);
+                return;
+            }
+
+            _adTypeIndex = Mathf.Clamp(
+                _adTypeIndex,
+                0,
+                adTypes.Length - 1);
+
+            if (_lockedAdAssetType == null)
+            {
+                _adTypeIndex = EditorGUILayout.Popup(
+                    new GUIContent(
+                        "Ad Type",
+                        "Concrete ad types are registered by the selected provider."),
+                    _adTypeIndex,
+                    adTypeNames);
+            }
+            else
+            {
+                using (new EditorGUI.DisabledScope(true))
+                {
+                    EditorGUILayout.TextField(
+                        "Ad Type",
+                        adTypeNames[_adTypeIndex]);
+                }
+            }
+
+            AdvertisingCatalogEditorUtility.AdTypeOption selectedAdType =
+                adTypes[_adTypeIndex];
+
+            using (new EditorGUI.DisabledScope(true))
+            {
+                EditorGUILayout.TextField(
+                    "Behavior",
+                    selectedAdType.Format.Behavior.ToString());
+            }
+
+            if (provider.RequiresPlatformAdUnitId)
+            {
+                _sameAdUnitId = EditorGUILayout.Toggle(
+                    "Same Ad Unit ID",
+                    _sameAdUnitId);
+                _androidAdUnitId = EditorGUILayout.TextField(
+                    _sameAdUnitId ? "Ad Unit ID" : "Android Ad Unit ID",
+                    _androidAdUnitId);
+
+                if (!_sameAdUnitId)
+                {
+                    _appleAdUnitId = EditorGUILayout.TextField(
+                        "Apple Ad Unit ID",
+                        _appleAdUnitId);
+                }
+            }
+
             _autoPreload = EditorGUILayout.Toggle(
                 "Auto Preload",
                 _autoPreload);
-            _removable = EditorGUILayout.Toggle("Removable", _removable);
-            _minimumIntervalSeconds = EditorGUILayout.FloatField(
-                "Minimum Interval (s)",
-                _minimumIntervalSeconds);
-            _maxShowsPerSession = EditorGUILayout.IntField(
-                "Max Shows Per Session",
-                _maxShowsPerSession);
+
+            if (selectedAdType.Format.Behavior !=
+                AdvertisingBehavior.Display)
+            {
+                _minimumIntervalSeconds = Mathf.Max(
+                    0f,
+                    EditorGUILayout.FloatField(
+                        new GUIContent(
+                            "Minimum Interval (s)",
+                            "Cooldown after a successful show. Zero disables the cooldown."),
+                        _minimumIntervalSeconds));
+                _limitShowsPerSession = EditorGUILayout.Toggle(
+                    new GUIContent(
+                        "Limit Shows Per Session",
+                        "Disabled stores zero, which means Unlimited."),
+                    _limitShowsPerSession);
+
+                if (_limitShowsPerSession)
+                {
+                    _maxShowsPerSession = Mathf.Max(
+                        1,
+                        EditorGUILayout.IntField(
+                            "Maximum Shows",
+                            Mathf.Max(1, _maxShowsPerSession)));
+                }
+            }
 
             if (!string.IsNullOrEmpty(_error))
             {
@@ -211,26 +453,37 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 }
 
                 using (new EditorGUI.DisabledScope(
-                           string.IsNullOrWhiteSpace(_placementId)))
+                           string.IsNullOrWhiteSpace(_placementName) ||
+                           string.IsNullOrWhiteSpace(_placementKey)))
                 {
                     if (GUILayout.Button("Create", GUILayout.Height(28f)))
                     {
-                        TryCreate();
+                        TryCreate(provider, selectedAdType.Type);
                     }
                 }
             }
         }
 
-        private void TryCreate()
+        private void TryCreate(
+            UnityAdvertisingProviderFactoryAsset provider,
+            Type adAssetType)
         {
-            UnityAdvertisingProviderFactoryAsset provider =
-                _providers[_providerIndex];
+            List<string> creationErrors =
+                AdvertisingCatalogEditorUtility.GetCreationBlockingErrors(
+                    _catalog);
+
+            if (creationErrors.Count > 0)
+            {
+                _error = string.Join("\n", creationErrors);
+                return;
+            }
+
             string appleId = _sameAdUnitId
                 ? _androidAdUnitId
                 : _appleAdUnitId;
             string conflict =
                 AdvertisingCatalogEditorUtility.FindPlacementConflict(
-                    _placementId,
+                    _placementKey,
                     _androidAdUnitId,
                     appleId,
                     provider);
@@ -241,48 +494,41 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 return;
             }
 
-            string path = ChooseAssetPath(
-                _catalog,
-                _placementId);
+            string path = ChooseAssetPath(_catalog, _placementName);
 
             if (string.IsNullOrEmpty(path))
             {
                 return;
             }
 
-            AdvertisingPlacementAsset placement =
-                ScriptableObject.CreateInstance(provider.PlacementAssetType)
-                    as AdvertisingPlacementAsset;
+            var placement = ScriptableObject.CreateInstance(adAssetType)
+                as AdvertisingPlacementAsset;
 
             if (placement == null)
             {
                 _error =
-                    $"Provider '{provider.name}' returned an invalid placement type.";
+                    $"Ad type '{adAssetType?.Name}' did not create an AdvertisingPlacementAsset.";
                 return;
             }
-
             bool addedToCatalog = false;
+            bool addedToProvider = false;
 
             try
             {
                 var serialized = new SerializedObject(placement);
-                serialized.FindProperty("id").stringValue =
-                    _placementId.Trim();
-                serialized.FindProperty("provider").objectReferenceValue =
-                    provider;
-                serialized.FindProperty("format").intValue = (int)_format;
-                serialized.FindProperty("androidAdUnitId").stringValue =
-                    _androidAdUnitId.Trim();
-                serialized.FindProperty("appleAdUnitId").stringValue =
-                    appleId.Trim();
-                serialized.FindProperty("enabled").boolValue = _enabled;
+                serialized.FindProperty("placementKey").stringValue =
+                    _placementKey.Trim();
                 serialized.FindProperty("autoPreload").boolValue =
                     _autoPreload;
-                serialized.FindProperty("removable").boolValue = _removable;
                 serialized.FindProperty("minimumIntervalSeconds").floatValue =
-                    _minimumIntervalSeconds;
+                    placement.Behavior == AdvertisingBehavior.Display
+                        ? 0f
+                        : Mathf.Max(0f, _minimumIntervalSeconds);
                 serialized.FindProperty("maxShowsPerSession").intValue =
-                    _maxShowsPerSession;
+                    placement.Behavior == AdvertisingBehavior.Display ||
+                    !_limitShowsPerSession
+                        ? 0
+                        : Mathf.Max(1, _maxShowsPerSession);
                 serialized.ApplyModifiedPropertiesWithoutUndo();
                 placement.Validate();
                 AssetDatabase.CreateAsset(placement, path);
@@ -291,6 +537,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                     "Create Advertising Placement");
                 AddReference(_catalog, "placements", placement);
                 addedToCatalog = true;
+                AddBinding(
+                    provider,
+                    placement,
+                    _androidAdUnitId,
+                    appleId);
+                addedToProvider = true;
+                ValidateCreatedProviderRoute(provider);
                 AssetDatabase.SaveAssets();
                 AdvertisingCatalogEditorUtility.Invalidate();
                 Selection.activeObject = placement;
@@ -299,6 +552,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             catch (Exception exception)
             {
                 _error = exception.Message;
+
+                if (addedToProvider)
+                {
+                    RemoveBinding(provider, placement);
+                }
 
                 if (addedToCatalog)
                 {
@@ -314,35 +572,35 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 {
                     UnityEngine.Object.DestroyImmediate(placement);
                 }
+
+                EditorUtility.DisplayDialog(
+                    "Create Advertising Placement Failed",
+                    $"{_error}\n\nThe incomplete placement was rolled back and no asset was kept.",
+                    "OK");
             }
         }
 
-        private static UnityAdvertisingProviderFactoryAsset[] LoadProviders()
+        private void ValidateCreatedProviderRoute(
+            UnityAdvertisingProviderFactoryAsset provider)
         {
-            string[] guids = AssetDatabase.FindAssets(
-                "t:UnityAdvertisingProviderFactoryAsset");
-            var providers =
-                new List<UnityAdvertisingProviderFactoryAsset>(guids.Length);
+            var placements = new List<AdvertisingPlacementAsset>(
+                provider.Bindings.Count);
 
-            for (int index = 0; index < guids.Length; index++)
+            for (int index = 0; index < provider.Bindings.Count; index++)
             {
-                string path = AssetDatabase.GUIDToAssetPath(guids[index]);
-                UnityAdvertisingProviderFactoryAsset provider =
-                    AssetDatabase.LoadAssetAtPath<
-                        UnityAdvertisingProviderFactoryAsset>(path);
+                AdvertisingPlacementAsset placement =
+                    provider.Bindings[index]?.Placement;
 
-                if (provider != null)
+                if (placement == null || !_catalog.Contains(placement))
                 {
-                    providers.Add(provider);
+                    throw new InvalidOperationException(
+                        $"Provider '{provider.name}' contains an invalid placement binding.");
                 }
+
+                placements.Add(placement);
             }
 
-            providers.Sort(
-                (left, right) => string.Compare(
-                    left.name,
-                    right.name,
-                    StringComparison.OrdinalIgnoreCase));
-            return providers.ToArray();
+            provider.Validate(placements);
         }
 
         internal static string ChooseAssetPath(
@@ -354,10 +612,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 ? "Assets"
                 : Path.GetDirectoryName(ownerPath)?.Replace('\\', '/');
             return EditorUtility.SaveFilePanelInProject(
-                "Create Advertising Asset",
-                defaultName,
+                "Create Advertising Placement",
+                string.IsNullOrWhiteSpace(defaultName)
+                    ? "AdvertisingPlacement"
+                    : defaultName.Trim(),
                 "asset",
-                "Choose where to save the advertising asset.",
+                "Choose where to save the placement asset.",
                 string.IsNullOrEmpty(directory) ? "Assets" : directory);
         }
 
@@ -366,7 +626,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             string propertyName,
             UnityEngine.Object value)
         {
-            Undo.RecordObject(catalog, "Add Advertising Asset");
+            Undo.RecordObject(catalog, "Add Advertising Placement");
             var serialized = new SerializedObject(catalog);
             serialized.Update();
             SerializedProperty array = serialized.FindProperty(propertyName);
@@ -382,16 +642,58 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             string propertyName,
             UnityEngine.Object value)
         {
-            Undo.RecordObject(catalog, "Rollback Advertising Asset");
-            var serialized = new SerializedObject(catalog);
+            RemoveObjectReference(catalog, propertyName, value);
+        }
+
+        private static void AddBinding(
+            UnityAdvertisingProviderFactoryAsset provider,
+            AdvertisingPlacementAsset placement,
+            string androidAdUnitId,
+            string appleAdUnitId)
+        {
+            Undo.RecordObject(provider, "Add Advertising Provider Binding");
+            var serialized = new SerializedObject(provider);
+            serialized.Update();
+            SerializedProperty bindings = serialized.FindProperty("bindings");
+            int index = bindings.arraySize;
+            bindings.arraySize++;
+            SerializedProperty binding = bindings.GetArrayElementAtIndex(index);
+            binding.FindPropertyRelative("placement").objectReferenceValue =
+                placement;
+            binding.FindPropertyRelative("androidAdUnitId").stringValue =
+                androidAdUnitId?.Trim() ?? string.Empty;
+            binding.FindPropertyRelative("appleAdUnitId").stringValue =
+                appleAdUnitId?.Trim() ?? string.Empty;
+            serialized.ApplyModifiedProperties();
+            EditorUtility.SetDirty(provider);
+        }
+
+        private static void RemoveBinding(
+            UnityAdvertisingProviderFactoryAsset provider,
+            AdvertisingPlacementAsset placement)
+        {
+            RemoveObjectReference(provider, "bindings", placement);
+        }
+
+        private static void RemoveObjectReference(
+            UnityEngine.Object owner,
+            string propertyName,
+            UnityEngine.Object value)
+        {
+            Undo.RecordObject(owner, "Rollback Advertising Asset");
+            var serialized = new SerializedObject(owner);
             serialized.Update();
             SerializedProperty array = serialized.FindProperty(propertyName);
 
             for (int index = array.arraySize - 1; index >= 0; index--)
             {
                 SerializedProperty element = array.GetArrayElementAtIndex(index);
+                SerializedProperty reference =
+                    element.propertyType == SerializedPropertyType.ObjectReference
+                        ? element
+                        : element.FindPropertyRelative("placement");
 
-                if (element.objectReferenceValue != value)
+                if (reference?.objectReferenceValue != value)
                 {
                     continue;
                 }
@@ -408,199 +710,39 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             }
 
             serialized.ApplyModifiedProperties();
-            EditorUtility.SetDirty(catalog);
-        }
-    }
-
-    internal sealed class AdvertisingRemovalPackageCreatePopup :
-        PopupWindowContent
-    {
-        private const float Width = 470f;
-        private const float Height = 410f;
-
-        private readonly AdvertisingCatalog _catalog;
-        private readonly bool[] _selected;
-        private string _entitlementId = string.Empty;
-        private Vector2 _scroll;
-        private string _error = string.Empty;
-
-        public AdvertisingRemovalPackageCreatePopup(
-            AdvertisingCatalog catalog)
-        {
-            _catalog = catalog
-                ? catalog
-                : throw new ArgumentNullException(nameof(catalog));
-            _selected = new bool[catalog.Placements.Count];
+            EditorUtility.SetDirty(owner);
         }
 
-        public override Vector2 GetWindowSize()
+        private static string CreateKey(string value)
         {
-            return new Vector2(Width, Height);
-        }
-
-        public override void OnGUI(Rect rect)
-        {
-            EditorGUILayout.Space(6f);
-            EditorGUILayout.LabelField(
-                "Create Remove Ads Package",
-                EditorStyles.boldLabel);
-            _entitlementId = EditorGUILayout.TextField(
-                "Entitlement ID",
-                _entitlementId);
-            EditorGUILayout.LabelField(
-                "Removed Placements",
-                EditorStyles.boldLabel);
-            _scroll = EditorGUILayout.BeginScrollView(_scroll);
-
-            for (int index = 0;
-                 index < _catalog.Placements.Count;
-                 index++)
+            if (string.IsNullOrWhiteSpace(value))
             {
-                AdvertisingPlacementAsset placement =
-                    _catalog.Placements[index];
+                return string.Empty;
+            }
 
-                if (placement == null || !placement.IsRemovable)
+            var characters = new List<char>(value.Length + 4);
+            bool separatorPending = false;
+
+            for (int index = 0; index < value.Length; index++)
+            {
+                char character = value[index];
+
+                if (!char.IsLetterOrDigit(character))
                 {
+                    separatorPending = characters.Count > 0;
                     continue;
                 }
 
-                _selected[index] = EditorGUILayout.ToggleLeft(
-                    $"{placement.Id} ({placement.Format})",
-                    _selected[index]);
-            }
-
-            EditorGUILayout.EndScrollView();
-
-            if (!string.IsNullOrEmpty(_error))
-            {
-                EditorGUILayout.HelpBox(_error, MessageType.Error);
-            }
-
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                if (GUILayout.Button("Cancel", GUILayout.Height(28f)))
+                if (separatorPending)
                 {
-                    editorWindow.Close();
+                    characters.Add('_');
+                    separatorPending = false;
                 }
 
-                using (new EditorGUI.DisabledScope(
-                           string.IsNullOrWhiteSpace(_entitlementId)))
-                {
-                    if (GUILayout.Button("Create", GUILayout.Height(28f)))
-                    {
-                        TryCreate();
-                    }
-                }
-            }
-        }
-
-        private void TryCreate()
-        {
-            string normalizedEntitlementId = _entitlementId.Trim();
-
-            for (int index = 0;
-                 index < _catalog.RemovalPackages.Count;
-                 index++)
-            {
-                AdvertisingRemovalPackageAsset existing =
-                    _catalog.RemovalPackages[index];
-
-                if (existing != null &&
-                    string.Equals(
-                        existing.EntitlementId?.Trim(),
-                        normalizedEntitlementId,
-                        StringComparison.Ordinal))
-                {
-                    _error =
-                        $"Entitlement '{normalizedEntitlementId}' already has a Remove Ads package in this catalog.";
-                    return;
-                }
+                characters.Add(char.ToLowerInvariant(character));
             }
 
-            var placements = new List<AdvertisingPlacementAsset>();
-
-            for (int index = 0; index < _selected.Length; index++)
-            {
-                if (_selected[index])
-                {
-                    placements.Add(_catalog.Placements[index]);
-                }
-            }
-
-            if (placements.Count == 0)
-            {
-                _error = "Select at least one removable placement.";
-                return;
-            }
-
-            string path = AdvertisingPlacementCreatePopup.ChooseAssetPath(
-                _catalog,
-                normalizedEntitlementId);
-
-            if (string.IsNullOrEmpty(path))
-            {
-                return;
-            }
-
-            var package =
-                ScriptableObject.CreateInstance<
-                    AdvertisingRemovalPackageAsset>();
-
-            bool addedToCatalog = false;
-
-            try
-            {
-                var serialized = new SerializedObject(package);
-                serialized.FindProperty("entitlementId").stringValue =
-                    normalizedEntitlementId;
-                SerializedProperty removed = serialized.FindProperty(
-                    "removedPlacements");
-                removed.arraySize = placements.Count;
-
-                for (int index = 0; index < placements.Count; index++)
-                {
-                    removed.GetArrayElementAtIndex(index)
-                        .objectReferenceValue = placements[index];
-                }
-
-                serialized.ApplyModifiedPropertiesWithoutUndo();
-                package.Validate();
-                AssetDatabase.CreateAsset(package, path);
-                Undo.RegisterCreatedObjectUndo(
-                    package,
-                    "Create Remove Ads Package");
-                AdvertisingPlacementCreatePopup.AddReference(
-                    _catalog,
-                    "removalPackages",
-                    package);
-                addedToCatalog = true;
-                AssetDatabase.SaveAssets();
-                AdvertisingCatalogEditorUtility.Invalidate();
-                Selection.activeObject = package;
-                editorWindow.Close();
-            }
-            catch (Exception exception)
-            {
-                _error = exception.Message;
-
-                if (addedToCatalog)
-                {
-                    AdvertisingPlacementCreatePopup.RemoveReference(
-                        _catalog,
-                        "removalPackages",
-                        package);
-                }
-
-                if (AssetDatabase.Contains(package))
-                {
-                    AssetDatabase.DeleteAsset(
-                        AssetDatabase.GetAssetPath(package));
-                }
-                else
-                {
-                    UnityEngine.Object.DestroyImmediate(package);
-                }
-            }
+            return new string(characters.ToArray());
         }
     }
 }

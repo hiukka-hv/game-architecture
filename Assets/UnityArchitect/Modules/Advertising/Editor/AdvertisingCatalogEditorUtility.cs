@@ -1,20 +1,85 @@
 using System;
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEngine;
+using UnityArchitect.Systems.Advertising;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 {
     internal static class AdvertisingCatalogEditorUtility
     {
+        internal readonly struct ProviderTypeOption
+        {
+            public Type Type { get; }
+            public string Key { get; }
+            public string DisplayName { get; }
+
+            public ProviderTypeOption(
+                Type type,
+                string key,
+                string displayName)
+            {
+                Type = type;
+                Key = key;
+                DisplayName = displayName;
+            }
+        }
+
+        internal readonly struct AdTypeOption
+        {
+            public Type Type { get; }
+            public AdvertisingFormatAttribute Format { get; }
+
+            public AdTypeOption(
+                Type type,
+                AdvertisingFormatAttribute format)
+            {
+                Type = type;
+                Format = format;
+            }
+        }
+
+        internal readonly struct PlacementOwner
+        {
+            public AdvertisingCatalog Catalog { get; }
+            public UnityAdvertisingProviderFactoryAsset Provider { get; }
+            public string Error { get; }
+
+            public bool IsValid =>
+                Catalog != null && Provider != null &&
+                string.IsNullOrEmpty(Error);
+
+            public PlacementOwner(
+                AdvertisingCatalog catalog,
+                UnityAdvertisingProviderFactoryAsset provider,
+                string error)
+            {
+                Catalog = catalog;
+                Provider = provider;
+                Error = error ?? string.Empty;
+            }
+        }
+
         internal readonly struct PlacementOption
         {
             public string Id { get; }
             public string Label { get; }
+            public string FormatKey { get; }
+            public AdvertisingBehavior Behavior { get; }
+            public string ProviderName { get; }
 
-            public PlacementOption(string id, string label)
+            public PlacementOption(
+                string id,
+                string label,
+                string formatKey,
+                AdvertisingBehavior behavior,
+                string providerName)
             {
                 Id = id;
                 Label = label;
+                FormatKey = formatKey;
+                Behavior = behavior;
+                ProviderName = providerName;
             }
         }
 
@@ -49,29 +114,437 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                         catalog.Placements[placementIndex];
 
                     if (placement == null ||
-                        string.IsNullOrWhiteSpace(placement.Id))
+                        string.IsNullOrWhiteSpace(placement.PlacementKey))
                     {
                         continue;
                     }
 
-                    string provider = placement.ProviderFactory == null
-                        ? "Missing Provider"
-                        : placement.ProviderFactory.name;
+                    string provider = FindProviderName(catalog, placement);
                     options.Add(
                         new PlacementOption(
-                            placement.Id,
-                            $"{placement.Id} ({placement.Format}, {provider}) — {catalog.name}"));
+                            placement.PlacementKey,
+                            $"{placement.PlacementKey} — {placement.FormatKey} — {provider}",
+                            placement.FormatKey,
+                            placement.Behavior,
+                            provider));
                 }
             }
 
             options.Sort(
-                (left, right) =>
-                    string.Compare(
-                        left.Label,
-                        right.Label,
-                        StringComparison.OrdinalIgnoreCase));
+                (left, right) => string.Compare(
+                    left.Label,
+                    right.Label,
+                    StringComparison.OrdinalIgnoreCase));
             _cachedOptions = options.ToArray();
             return _cachedOptions;
+        }
+
+        public static PlacementOption[] GetPlacementOptions(
+            AdvertisingBehavior behavior)
+        {
+            return GetPlacementOptions(behavior, null);
+        }
+
+        public static PlacementOption[] GetPlacementOptions(
+            AdvertisingBehavior behavior,
+            string formatKey)
+        {
+            PlacementOption[] all = GetPlacementOptions();
+            var filtered = new List<PlacementOption>(all.Length);
+            string normalizedFormat = string.IsNullOrWhiteSpace(formatKey)
+                ? null
+                : AdvertisingFormatDescriptor.RequireKey(formatKey);
+
+            for (int index = 0; index < all.Length; index++)
+            {
+                if (all[index].Behavior == behavior &&
+                    (normalizedFormat == null ||
+                     string.Equals(
+                         all[index].FormatKey,
+                         normalizedFormat,
+                         StringComparison.Ordinal)))
+                {
+                    filtered.Add(all[index]);
+                }
+            }
+
+            return filtered.ToArray();
+        }
+
+        public static ProviderTypeOption[] GetProviderTypeOptions()
+        {
+            var options = new List<ProviderTypeOption>();
+
+            foreach (Type type in TypeCache.GetTypesDerivedFrom<
+                         UnityAdvertisingProviderFactoryAsset>())
+            {
+                if (type.IsAbstract || type.IsGenericTypeDefinition)
+                {
+                    continue;
+                }
+
+                AdvertisingProviderAttribute provider =
+                    AdvertisingAdMetadata.GetProvider(type);
+
+                if (provider == null)
+                {
+                    continue;
+                }
+
+                options.Add(
+                    new ProviderTypeOption(
+                        type,
+                        provider.Key,
+                        provider.DisplayName));
+            }
+
+            options.Sort(
+                (left, right) => string.Compare(
+                    left.DisplayName,
+                    right.DisplayName,
+                    StringComparison.OrdinalIgnoreCase));
+            return options.ToArray();
+        }
+
+        public static bool TryAdoptExistingProvider(
+            AdvertisingCatalog catalog,
+            UnityAdvertisingProviderFactoryAsset provider,
+            out string error)
+        {
+            error = GetProviderAdoptionError(catalog, provider);
+
+            if (!string.IsNullOrEmpty(error))
+            {
+                return false;
+            }
+
+            Undo.RecordObject(catalog, "Add Existing Advertising Provider");
+            var serialized = new SerializedObject(catalog);
+            serialized.Update();
+            SerializedProperty providers = serialized.FindProperty("providers");
+            SerializedProperty placements = serialized.FindProperty("placements");
+            int providerIndex = providers.arraySize;
+            providers.arraySize++;
+            providers.GetArrayElementAtIndex(providerIndex)
+                .objectReferenceValue = provider;
+
+            for (int index = 0; index < provider.Bindings.Count; index++)
+            {
+                AdvertisingPlacementAsset placement =
+                    provider.Bindings[index].Placement;
+
+                if (catalog.Contains(placement))
+                {
+                    continue;
+                }
+
+                int placementIndex = placements.arraySize;
+                placements.arraySize++;
+                placements.GetArrayElementAtIndex(placementIndex)
+                    .objectReferenceValue = placement;
+            }
+
+            serialized.ApplyModifiedProperties();
+            EditorUtility.SetDirty(catalog);
+            AssetDatabase.SaveAssets();
+            Invalidate();
+            return true;
+        }
+
+        private static string GetProviderAdoptionError(
+            AdvertisingCatalog catalog,
+            UnityAdvertisingProviderFactoryAsset provider)
+        {
+            if (catalog == null)
+            {
+                return "Select or create an Advertising Catalog first.";
+            }
+
+            if (provider == null)
+            {
+                return "Choose an existing Advertising provider asset.";
+            }
+
+            if (AdvertisingAdMetadata.GetProvider(provider.GetType()) == null)
+            {
+                return $"Asset '{provider.name}' does not declare Advertising provider metadata.";
+            }
+
+            for (int index = 0; index < catalog.Providers.Count; index++)
+            {
+                UnityAdvertisingProviderFactoryAsset registered =
+                    catalog.Providers[index];
+
+                if (registered == null)
+                {
+                    return $"Catalog '{catalog.name}' has a missing provider at index {index}. Repair it before adding another provider.";
+                }
+
+                if (ReferenceEquals(registered, provider))
+                {
+                    return $"Provider '{provider.name}' is already registered in catalog '{catalog.name}'.";
+                }
+
+                if (registered.GetType() == provider.GetType())
+                {
+                    return $"Catalog '{catalog.name}' already contains provider type '{provider.GetType().Name}'. Keep one asset per concrete provider type.";
+                }
+            }
+
+            AdvertisingCatalog[] catalogs = LoadCatalogs();
+
+            for (int catalogIndex = 0;
+                 catalogIndex < catalogs.Length;
+                 catalogIndex++)
+            {
+                AdvertisingCatalog candidate = catalogs[catalogIndex];
+
+                if (ReferenceEquals(candidate, catalog))
+                {
+                    continue;
+                }
+
+                for (int providerIndex = 0;
+                     providerIndex < candidate.Providers.Count;
+                     providerIndex++)
+                {
+                    if (ReferenceEquals(
+                            candidate.Providers[providerIndex],
+                            provider))
+                    {
+                        return $"Provider '{provider.name}' is already registered in catalog '{candidate.name}'. A provider asset can have only one catalog owner.";
+                    }
+                }
+            }
+
+            var adopted = new HashSet<AdvertisingPlacementAsset>();
+            var adoptedKeys = new HashSet<string>(StringComparer.Ordinal);
+            var routed = new List<AdvertisingPlacementAsset>(
+                provider.Bindings.Count);
+
+            for (int bindingIndex = 0;
+                 bindingIndex < provider.Bindings.Count;
+                 bindingIndex++)
+            {
+                UnityAdvertisingProviderBinding binding =
+                    provider.Bindings[bindingIndex];
+                AdvertisingPlacementAsset placement = binding?.Placement;
+
+                if (placement == null)
+                {
+                    return $"Provider '{provider.name}' binding at index {bindingIndex} has no placement asset.";
+                }
+
+                if (!adopted.Add(placement))
+                {
+                    return $"Provider '{provider.name}' binds placement '{placement.name}' more than once.";
+                }
+
+                if (!provider.SupportsAdAssetType(placement.GetType()))
+                {
+                    return $"Provider '{provider.name}' does not support placement type '{placement.GetType().Name}'.";
+                }
+
+                try
+                {
+                    placement.Validate();
+                }
+                catch (Exception exception)
+                {
+                    return $"Placement '{placement.name}' is invalid: {exception.Message}";
+                }
+
+                if (!adoptedKeys.Add(placement.PlacementKey))
+                {
+                    return $"Provider '{provider.name}' contains more than one placement with key '{placement.PlacementKey}'.";
+                }
+
+                string ownershipError = FindAdoptionOwnershipError(
+                    catalogs,
+                    catalog,
+                    provider,
+                    placement);
+
+                if (!string.IsNullOrEmpty(ownershipError))
+                {
+                    return ownershipError;
+                }
+
+                routed.Add(placement);
+            }
+
+            if (routed.Count == 0)
+            {
+                return string.Empty;
+            }
+
+            try
+            {
+                provider.Validate(routed);
+                return string.Empty;
+            }
+            catch (Exception exception)
+            {
+                return $"Provider '{provider.name}' is invalid: {exception.Message}";
+            }
+        }
+
+        private static string FindAdoptionOwnershipError(
+            AdvertisingCatalog[] catalogs,
+            AdvertisingCatalog targetCatalog,
+            UnityAdvertisingProviderFactoryAsset adoptedProvider,
+            AdvertisingPlacementAsset adoptedPlacement)
+        {
+            for (int catalogIndex = 0;
+                 catalogIndex < catalogs.Length;
+                 catalogIndex++)
+            {
+                AdvertisingCatalog catalog = catalogs[catalogIndex];
+
+                for (int placementIndex = 0;
+                     placementIndex < catalog.Placements.Count;
+                     placementIndex++)
+                {
+                    AdvertisingPlacementAsset existing =
+                        catalog.Placements[placementIndex];
+
+                    if (existing == null)
+                    {
+                        continue;
+                    }
+
+                    bool sameAsset = ReferenceEquals(
+                        existing,
+                        adoptedPlacement);
+                    bool sameKey = string.Equals(
+                        existing.PlacementKey,
+                        adoptedPlacement.PlacementKey,
+                        StringComparison.Ordinal);
+
+                    if (!sameAsset && !sameKey)
+                    {
+                        continue;
+                    }
+
+                    if (!ReferenceEquals(catalog, targetCatalog))
+                    {
+                        return $"Placement '{adoptedPlacement.PlacementKey}' is already registered in catalog '{catalog.name}'.";
+                    }
+
+                    if (!sameAsset)
+                    {
+                        return $"Catalog '{catalog.name}' already contains another placement with key '{adoptedPlacement.PlacementKey}'.";
+                    }
+
+                    for (int providerIndex = 0;
+                         providerIndex < catalog.Providers.Count;
+                         providerIndex++)
+                    {
+                        UnityAdvertisingProviderFactoryAsset provider =
+                            catalog.Providers[providerIndex];
+
+                        if (provider == null ||
+                            ReferenceEquals(provider, adoptedProvider))
+                        {
+                            continue;
+                        }
+
+                        for (int bindingIndex = 0;
+                             bindingIndex < provider.Bindings.Count;
+                             bindingIndex++)
+                        {
+                            if (ReferenceEquals(
+                                    provider.Bindings[bindingIndex]?.Placement,
+                                    existing))
+                            {
+                                return $"Placement '{adoptedPlacement.PlacementKey}' is already owned by provider '{provider.name}' in catalog '{catalog.name}'.";
+                            }
+                        }
+                    }
+                }
+            }
+
+            return string.Empty;
+        }
+
+        public static AdTypeOption[] GetAdTypeOptions(
+            UnityAdvertisingProviderFactoryAsset provider)
+        {
+            if (provider == null)
+            {
+                return Array.Empty<AdTypeOption>();
+            }
+
+            var options = new List<AdTypeOption>();
+            Type providerType = provider.GetType();
+
+            foreach (Type type in TypeCache.GetTypesDerivedFrom<
+                         AdvertisingPlacementAsset>())
+            {
+                if (type.IsAbstract ||
+                    type.IsGenericTypeDefinition ||
+                    type.GetCustomAttributes(typeof(ObsoleteAttribute), false)
+                        .Length > 0)
+                {
+                    continue;
+                }
+
+                AdvertisingProviderAdAttribute providerAd =
+                    AdvertisingAdMetadata.GetProviderAd(type);
+                AdvertisingFormatAttribute format =
+                    AdvertisingAdMetadata.GetFormat(type);
+
+                if (providerAd == null ||
+                    providerAd.ProviderType != providerType ||
+                    format == null ||
+                    !provider.SupportsAdAssetType(type))
+                {
+                    continue;
+                }
+
+                options.Add(new AdTypeOption(type, format));
+            }
+
+            options.Sort(
+                (left, right) =>
+                {
+                    int byFormat = string.Compare(
+                        left.Format.DisplayName,
+                        right.Format.DisplayName,
+                        StringComparison.OrdinalIgnoreCase);
+                    return byFormat != 0
+                        ? byFormat
+                        : string.Compare(
+                            left.Type.Name,
+                            right.Type.Name,
+                            StringComparison.OrdinalIgnoreCase);
+                });
+            return options.ToArray();
+        }
+
+        public static int CountBindingsOfType(
+            UnityAdvertisingProviderFactoryAsset provider,
+            Type adAssetType)
+        {
+            if (provider == null || adAssetType == null)
+            {
+                return 0;
+            }
+
+            int count = 0;
+
+            for (int index = 0; index < provider.Bindings.Count; index++)
+            {
+                AdvertisingPlacementAsset placement =
+                    provider.Bindings[index]?.Placement;
+
+                if (placement != null && placement.GetType() == adAssetType)
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         public static List<string> ValidateCatalog(
@@ -98,8 +571,114 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             return errors;
         }
 
+        public static PlacementOwner FindPlacementOwner(
+            AdvertisingPlacementAsset placement)
+        {
+            if (placement == null)
+            {
+                return new PlacementOwner(
+                    null,
+                    null,
+                    "Advertising placement is missing.");
+            }
+
+            AdvertisingCatalog ownerCatalog = null;
+            AdvertisingCatalog[] catalogs = LoadCatalogs();
+
+            for (int catalogIndex = 0;
+                 catalogIndex < catalogs.Length;
+                 catalogIndex++)
+            {
+                AdvertisingCatalog candidate = catalogs[catalogIndex];
+
+                for (int placementIndex = 0;
+                     placementIndex < candidate.Placements.Count;
+                     placementIndex++)
+                {
+                    if (!ReferenceEquals(
+                            candidate.Placements[placementIndex],
+                            placement))
+                    {
+                        continue;
+                    }
+
+                    if (ownerCatalog != null &&
+                        !ReferenceEquals(ownerCatalog, candidate))
+                    {
+                        return new PlacementOwner(
+                            null,
+                            null,
+                            $"Placement '{placement.name}' is registered in multiple AdvertisingCatalog assets. Keep exactly one catalog owner.");
+                    }
+
+                    ownerCatalog = candidate;
+                    break;
+                }
+            }
+
+            if (ownerCatalog == null)
+            {
+                return new PlacementOwner(
+                    null,
+                    null,
+                    $"Placement '{placement.name}' is not registered in an AdvertisingCatalog. Create or register it through Advertising Manager first.");
+            }
+
+            UnityAdvertisingProviderFactoryAsset ownerProvider = null;
+
+            for (int providerIndex = 0;
+                 providerIndex < ownerCatalog.Providers.Count;
+                 providerIndex++)
+            {
+                UnityAdvertisingProviderFactoryAsset candidate =
+                    ownerCatalog.Providers[providerIndex];
+
+                if (candidate == null)
+                {
+                    continue;
+                }
+
+                for (int bindingIndex = 0;
+                     bindingIndex < candidate.Bindings.Count;
+                     bindingIndex++)
+                {
+                    if (!ReferenceEquals(
+                            candidate.Bindings[bindingIndex]?.Placement,
+                            placement))
+                    {
+                        continue;
+                    }
+
+                    if (ownerProvider != null &&
+                        !ReferenceEquals(ownerProvider, candidate))
+                    {
+                        return new PlacementOwner(
+                            ownerCatalog,
+                            null,
+                            $"Placement '{placement.PlacementKey}' is bound by multiple providers in catalog '{ownerCatalog.name}'. Keep exactly one provider owner.");
+                    }
+
+                    ownerProvider = candidate;
+                    break;
+                }
+            }
+
+            if (ownerProvider == null)
+            {
+                return new PlacementOwner(
+                    ownerCatalog,
+                    null,
+                    $"Placement '{placement.PlacementKey}' has no provider binding in catalog '{ownerCatalog.name}'. Register it through Advertising Manager.");
+            }
+
+            return new PlacementOwner(
+                ownerCatalog,
+                ownerProvider,
+                string.Empty);
+        }
+
         public static string FindPlacementConflict(
-            string placementId,
+            string placementKey,
             string androidAdUnitId,
             string appleAdUnitId,
             UnityAdvertisingProviderFactoryAsset provider)
@@ -120,43 +699,205 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                     AdvertisingPlacementAsset placement =
                         catalog.Placements[placementIndex];
 
-                    if (placement == null)
+                    if (placement != null &&
+                        Matches(placement.PlacementKey, placementKey))
                     {
-                        continue;
+                        return $"Placement key '{placementKey}' already exists in '{path}'.";
                     }
+                }
+            }
 
-                    if (Matches(placement.Id, placementId))
-                    {
-                        return $"Placement id '{placementId}' already exists in '{path}'.";
-                    }
+            if (provider == null)
+            {
+                return "Advertising provider is missing.";
+            }
 
-                    if (!ReferenceEquals(placement.ProviderFactory, provider))
-                    {
-                        continue;
-                    }
+            for (int index = 0; index < provider.Bindings.Count; index++)
+            {
+                UnityAdvertisingProviderBinding binding =
+                    provider.Bindings[index];
 
-                    if (Matches(
-                            placement.AndroidAdUnitId,
-                            androidAdUnitId))
-                    {
-                        return $"Android ad unit id '{androidAdUnitId}' already exists for provider '{provider?.name}' in '{path}'.";
-                    }
+                if (binding == null)
+                {
+                    continue;
+                }
 
-                    if (Matches(
-                            placement.AppleAdUnitId,
-                            appleAdUnitId))
-                    {
-                        return $"Apple ad unit id '{appleAdUnitId}' already exists for provider '{provider?.name}' in '{path}'.";
-                    }
+                if (Matches(binding.AndroidAdUnitId, androidAdUnitId))
+                {
+                    return $"Android Ad Unit ID '{androidAdUnitId}' is already used by provider '{provider.name}'.";
+                }
+
+                if (Matches(binding.AppleAdUnitId, appleAdUnitId))
+                {
+                    return $"Apple Ad Unit ID '{appleAdUnitId}' is already used by provider '{provider.name}'.";
                 }
             }
 
             return string.Empty;
         }
 
+        public static List<string> GetCreationBlockingErrors(
+            AdvertisingCatalog catalog)
+        {
+            var errors = new List<string>();
+
+            if (catalog == null)
+            {
+                errors.Add("Advertising catalog is missing.");
+                return errors;
+            }
+
+            for (int providerIndex = 0;
+                 providerIndex < catalog.Providers.Count;
+                 providerIndex++)
+            {
+                UnityAdvertisingProviderFactoryAsset provider =
+                    catalog.Providers[providerIndex];
+
+                if (provider == null)
+                {
+                    errors.Add(
+                        $"Advertising catalog '{catalog.name}' provider at index {providerIndex} is missing.");
+                    continue;
+                }
+
+                for (int bindingIndex = 0;
+                     bindingIndex < provider.Bindings.Count;
+                     bindingIndex++)
+                {
+                    UnityAdvertisingProviderBinding binding =
+                        provider.Bindings[bindingIndex];
+                    AdvertisingPlacementAsset placement =
+                        binding?.Placement;
+
+                    if (placement == null)
+                    {
+                        errors.Add(
+                            $"Provider '{provider.name}' binding at index {bindingIndex} references a missing placement asset.");
+                    }
+                    else if (!catalog.Contains(placement))
+                    {
+                        errors.Add(
+                            $"Provider '{provider.name}' binds placement '{placement.name}' outside catalog '{catalog.name}'.");
+                    }
+                }
+            }
+
+            return errors;
+        }
+
+        public static int RepairInvalidBindings(
+            AdvertisingCatalog catalog)
+        {
+            if (catalog == null)
+            {
+                return 0;
+            }
+
+            int removed = 0;
+
+            for (int providerIndex = 0;
+                 providerIndex < catalog.Providers.Count;
+                 providerIndex++)
+            {
+                UnityAdvertisingProviderFactoryAsset provider =
+                    catalog.Providers[providerIndex];
+
+                if (provider == null)
+                {
+                    continue;
+                }
+
+                var serialized = new SerializedObject(provider);
+                serialized.Update();
+                SerializedProperty bindings =
+                    serialized.FindProperty("bindings");
+                bool changed = false;
+
+                for (int bindingIndex = bindings.arraySize - 1;
+                     bindingIndex >= 0;
+                     bindingIndex--)
+                {
+                    SerializedProperty binding =
+                        bindings.GetArrayElementAtIndex(bindingIndex);
+                    SerializedProperty placementProperty =
+                        binding.FindPropertyRelative("placement");
+                    var placement = placementProperty?.objectReferenceValue
+                        as AdvertisingPlacementAsset;
+
+                    if (placement != null && catalog.Contains(placement))
+                    {
+                        continue;
+                    }
+
+                    if (!changed)
+                    {
+                        Undo.RecordObject(
+                            provider,
+                            "Repair Advertising Provider Bindings");
+                    }
+
+                    bindings.DeleteArrayElementAtIndex(bindingIndex);
+                    removed++;
+                    changed = true;
+                }
+
+                if (!changed)
+                {
+                    continue;
+                }
+
+                serialized.ApplyModifiedProperties();
+                EditorUtility.SetDirty(provider);
+            }
+
+            if (removed > 0)
+            {
+                AssetDatabase.SaveAssets();
+                Invalidate();
+            }
+
+            return removed;
+        }
+
         public static void Invalidate()
         {
             _cachedOptions = null;
+        }
+
+        private static string FindProviderName(
+            AdvertisingCatalog catalog,
+            AdvertisingPlacementAsset placement)
+        {
+            for (int providerIndex = 0;
+                 providerIndex < catalog.Providers.Count;
+                 providerIndex++)
+            {
+                UnityAdvertisingProviderFactoryAsset provider =
+                    catalog.Providers[providerIndex];
+
+                if (provider == null)
+                {
+                    continue;
+                }
+
+                for (int bindingIndex = 0;
+                     bindingIndex < provider.Bindings.Count;
+                     bindingIndex++)
+                {
+                    if (ReferenceEquals(
+                            provider.Bindings[bindingIndex]?.Placement,
+                            placement))
+                    {
+                        AdvertisingProviderAttribute metadata =
+                            AdvertisingAdMetadata.GetProvider(
+                                provider.GetType());
+                        return metadata?.DisplayName ?? provider.name;
+                    }
+                }
+            }
+
+            return "Missing Provider";
         }
 
         private static void ValidateAcrossCatalogs(List<string> errors)
@@ -180,12 +921,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                         catalog.Placements[placementIndex];
 
                     if (placement == null ||
-                        string.IsNullOrWhiteSpace(placement.Id))
+                        string.IsNullOrWhiteSpace(placement.PlacementKey))
                     {
                         continue;
                     }
 
-                    string normalized = placement.Id.Trim();
+                    string normalized = placement.PlacementKey.Trim();
 
                     if (placementOwners.TryGetValue(
                             normalized,
@@ -196,7 +937,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                             StringComparison.Ordinal))
                     {
                         errors.Add(
-                            $"Advertising placement id '{normalized}' is declared in both '{existingPath}' and '{path}'.");
+                            $"Advertising placement key '{normalized}' is declared in both '{existingPath}' and '{path}'.");
                     }
                     else
                     {

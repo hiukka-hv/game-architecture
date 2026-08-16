@@ -11,7 +11,9 @@ namespace UnityArchitect.Systems.Advertising
 
         event Action<AdvertisingGatewaySnapshot> Changed;
         event Action<AdvertisingImpression> ImpressionRecorded;
+        event Action<AdvertisingClick> ClickRecorded;
         event Action<AdvertisingRevenue> RevenuePaid;
+        event Action<AdvertisingFailure> FailureReported;
 
         Task InitializeAsync(
             IReadOnlyList<AdvertisingPlacementDefinition> placements,
@@ -25,9 +27,13 @@ namespace UnityArchitect.Systems.Advertising
             AdvertisingShowRequest request,
             CancellationToken cancellationToken = default);
 
-        Task<AdvertisingOperationResult> SetBannerVisibleAsync(
+        Task<AdvertisingOperationResult> SetDisplayVisibleAsync(
             string placementId,
             bool visible,
+            CancellationToken cancellationToken = default);
+
+        Task<AdvertisingOperationResult> DestroyDisplayAsync(
+            string placementId,
             CancellationToken cancellationToken = default);
     }
 }

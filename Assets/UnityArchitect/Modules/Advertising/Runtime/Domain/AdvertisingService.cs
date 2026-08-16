@@ -7,11 +7,14 @@ namespace UnityArchitect.Systems.Advertising
 {
     internal sealed partial class AdvertisingService :
         IAdvertisingService,
+        IAdvertisingProviderExtensionResolver,
         IDisposable
     {
         private readonly object _sync = new object();
         private readonly IAdvertisingGateway _gateway;
         private readonly IAdvertisingAccessPolicy _accessPolicy;
+        private readonly IAdvertisingPresentationGuard _presentationGuard;
+        private readonly IAdvertisingConsentService _consent;
         private readonly IReadOnlyList<AdvertisingPlacementDefinition>
             _placements;
         private readonly Dictionary<string, AdvertisingPlacementDefinition>
@@ -20,11 +23,14 @@ namespace UnityArchitect.Systems.Advertising
             new Dictionary<string, int>(StringComparer.Ordinal);
         private readonly Dictionary<string, double> _lastShowTimes =
             new Dictionary<string, double>(StringComparer.Ordinal);
+        private readonly HashSet<string> _removedPlacementIds =
+            new HashSet<string>(StringComparer.Ordinal);
         private readonly IAdvertisingClock _clock;
         private readonly CancellationTokenSource _lifetime =
             new CancellationTokenSource();
 
         private AdvertisingGatewaySnapshot _gatewaySnapshot;
+        private AdvertisingConsentSnapshot _consentSnapshot;
         private AdvertisingServiceState _state =
             AdvertisingServiceState.Uninitialized;
         private string _lastError = string.Empty;
@@ -33,14 +39,16 @@ namespace UnityArchitect.Systems.Advertising
         private TaskCompletionSource<AdvertisingShowResult>
             _activeShowCompletion;
         private Task _initializationTask;
-        private bool _accessPolicyRefreshRequested;
-        private bool _accessPolicyRefreshRunning;
+        private bool _displayRefreshRequested;
+        private bool _displayRefreshRunning;
         private bool _disposed;
 
         public event Action<AdvertisingServiceSnapshot> Changed;
         public event Action<AdvertisingShowResult> ShowCompleted;
         public event Action<AdvertisingImpression> ImpressionRecorded;
+        public event Action<AdvertisingClick> ClickRecorded;
         public event Action<AdvertisingRevenue> RevenuePaid;
+        public event Action<AdvertisingFailure> FailureReported;
 
         public AdvertisingServiceSnapshot Current
         {
@@ -56,11 +64,32 @@ namespace UnityArchitect.Systems.Advertising
         public AdvertisingService(
             IAdvertisingGateway gateway,
             IReadOnlyList<AdvertisingPlacementDefinition> placements,
-            IAdvertisingAccessPolicy accessPolicy)
+            IAdvertisingAccessPolicy accessPolicy,
+            IAdvertisingPresentationGuard presentationGuard = null)
             : this(
                 gateway,
                 placements,
                 accessPolicy,
+                null,
+                presentationGuard ??
+                NoOpAdvertisingPresentationGuard.Instance,
+                new SystemAdvertisingClock())
+        {
+        }
+
+        public AdvertisingService(
+            IAdvertisingGateway gateway,
+            IReadOnlyList<AdvertisingPlacementDefinition> placements,
+            IAdvertisingAccessPolicy accessPolicy,
+            IAdvertisingConsentService consent,
+            IAdvertisingPresentationGuard presentationGuard = null)
+            : this(
+                gateway,
+                placements,
+                accessPolicy,
+                consent ?? throw new ArgumentNullException(nameof(consent)),
+                presentationGuard ??
+                NoOpAdvertisingPresentationGuard.Instance,
                 new SystemAdvertisingClock())
         {
         }
@@ -69,12 +98,17 @@ namespace UnityArchitect.Systems.Advertising
             IAdvertisingGateway gateway,
             IReadOnlyList<AdvertisingPlacementDefinition> placements,
             IAdvertisingAccessPolicy accessPolicy,
+            IAdvertisingConsentService consent,
+            IAdvertisingPresentationGuard presentationGuard,
             IAdvertisingClock clock)
         {
             _gateway = gateway
                 ?? throw new ArgumentNullException(nameof(gateway));
             _accessPolicy = accessPolicy
                 ?? throw new ArgumentNullException(nameof(accessPolicy));
+            _consent = consent;
+            _presentationGuard = presentationGuard
+                ?? throw new ArgumentNullException(nameof(presentationGuard));
             _clock = clock
                 ?? throw new ArgumentNullException(nameof(clock));
             _placements = CopyPlacements(placements, out _placementById);
@@ -83,7 +117,15 @@ namespace UnityArchitect.Systems.Advertising
 
             _gateway.Changed += HandleGatewayChanged;
             _gateway.ImpressionRecorded += HandleImpressionRecorded;
+            _gateway.ClickRecorded += HandleClickRecorded;
             _gateway.RevenuePaid += HandleRevenuePaid;
+            _gateway.FailureReported += HandleFailureReported;
+
+            if (_consent != null)
+            {
+                _consent.Changed += HandleConsentChanged;
+                _consentSnapshot = _consent.Current;
+            }
 
             if (_accessPolicy is IAdvertisingAccessPolicyChangeSource source)
             {
@@ -119,7 +161,14 @@ namespace UnityArchitect.Systems.Advertising
 
             _gateway.Changed -= HandleGatewayChanged;
             _gateway.ImpressionRecorded -= HandleImpressionRecorded;
+            _gateway.ClickRecorded -= HandleClickRecorded;
             _gateway.RevenuePaid -= HandleRevenuePaid;
+            _gateway.FailureReported -= HandleFailureReported;
+
+            if (_consent != null)
+            {
+                _consent.Changed -= HandleConsentChanged;
+            }
 
             if (_accessPolicy is IAdvertisingAccessPolicyChangeSource source)
             {
@@ -143,6 +192,35 @@ namespace UnityArchitect.Systems.Advertising
             InvokeSafely(Changed, snapshot);
         }
 
+        public bool TryGetProviderExtension<T>(
+            string providerKey,
+            out T extension)
+            where T : class
+        {
+            ThrowIfDisposed();
+
+            if (_gateway is IAdvertisingProviderGateway identified &&
+                string.Equals(
+                    identified.ProviderKey,
+                    providerKey?.Trim(),
+                    StringComparison.Ordinal) &&
+                _gateway is T direct)
+            {
+                extension = direct;
+                return true;
+            }
+
+            if (_gateway is IAdvertisingProviderExtensionResolver resolver)
+            {
+                return resolver.TryGetProviderExtension(
+                    providerKey,
+                    out extension);
+            }
+
+            extension = null;
+            return false;
+        }
+
         private void HandleGatewayChanged(
             AdvertisingGatewaySnapshot snapshot)
         {
@@ -162,29 +240,61 @@ namespace UnityArchitect.Systems.Advertising
 
                 _gatewaySnapshot = snapshot;
 
-                if (_state == AdvertisingServiceState.Ready &&
-                    (snapshot.IsDegraded || !snapshot.CanRequestAds))
+                if (_state == AdvertisingServiceState.Ready ||
+                    _state == AdvertisingServiceState.Degraded)
                 {
-                    _state = AdvertisingServiceState.Degraded;
+                    UpdateOperationalStateLocked();
                 }
-                else if (_state == AdvertisingServiceState.Degraded &&
-                         snapshot.IsInitialized &&
-                         !snapshot.IsDegraded &&
-                         snapshot.CanRequestAds)
-                {
-                    _state = AdvertisingServiceState.Ready;
-                }
-
-                _lastError = snapshot.LastError;
                 serviceSnapshot = CreateSnapshotLocked();
             }
 
             NotifyChanged(serviceSnapshot);
         }
 
+        private void HandleConsentChanged(
+            AdvertisingConsentSnapshot snapshot)
+        {
+            if (snapshot == null)
+            {
+                return;
+            }
+
+            AdvertisingServiceSnapshot serviceSnapshot;
+            bool shouldRefreshDisplays;
+
+            lock (_sync)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _consentSnapshot = snapshot;
+
+                if (_state == AdvertisingServiceState.Ready ||
+                    _state == AdvertisingServiceState.Degraded)
+                {
+                    UpdateOperationalStateLocked();
+                }
+
+                shouldRefreshDisplays = !CanRequestAdsLocked();
+                serviceSnapshot = CreateSnapshotLocked();
+            }
+
+            NotifyChanged(serviceSnapshot);
+
+            if (shouldRefreshDisplays)
+            {
+                RequestDisplayReconciliation();
+            }
+        }
+
         private void HandleImpressionRecorded(AdvertisingImpression value)
         {
-            if (IsKnownTelemetry(value?.PlacementId, value?.Format))
+            if (IsKnownTelemetry(
+                    value?.PlacementId,
+                    value?.FormatKey,
+                    value?.Behavior))
             {
                 InvokeIfAlive(ImpressionRecorded, value);
             }
@@ -192,33 +302,180 @@ namespace UnityArchitect.Systems.Advertising
 
         private void HandleRevenuePaid(AdvertisingRevenue value)
         {
-            if (IsKnownTelemetry(value?.PlacementId, value?.Format))
+            if (IsKnownTelemetry(
+                    value?.PlacementId,
+                    value?.FormatKey,
+                    value?.Behavior))
             {
                 InvokeIfAlive(RevenuePaid, value);
             }
         }
 
+        private void HandleClickRecorded(AdvertisingClick value)
+        {
+            if (IsKnownTelemetry(
+                    value?.PlacementId,
+                    value?.FormatKey,
+                    value?.Behavior))
+            {
+                InvokeIfAlive(ClickRecorded, value);
+            }
+        }
+
+        private void HandleFailureReported(AdvertisingFailure value)
+        {
+            if (value == null ||
+                (value.PlacementId.Length > 0 &&
+                 !_placementById.ContainsKey(value.PlacementId)))
+            {
+                return;
+            }
+
+            InvokeIfAlive(FailureReported, value);
+        }
+
         private bool IsKnownTelemetry(
             string placementId,
-            AdvertisingFormat? format)
+            string formatKey,
+            AdvertisingBehavior? behavior)
         {
             return placementId != null &&
-                   format.HasValue &&
+                   formatKey != null &&
+                   behavior.HasValue &&
                    _placementById.TryGetValue(
                        placementId,
                        out AdvertisingPlacementDefinition placement) &&
-                   placement.Format == format.Value;
+                   string.Equals(
+                       placement.FormatKey,
+                       formatKey,
+                       StringComparison.Ordinal) &&
+                   placement.Behavior == behavior.Value;
         }
 
         private AdvertisingServiceSnapshot CreateSnapshotLocked()
         {
+            var placements =
+                new AdvertisingPlacementSnapshot[_placements.Count];
+
+            for (int index = 0; index < _placements.Count; index++)
+            {
+                AdvertisingPlacementDefinition definition =
+                    _placements[index];
+                AdvertisingPlacementSnapshot gatewayPlacement = null;
+
+                for (int snapshotIndex = 0;
+                     snapshotIndex < _gatewaySnapshot.Placements.Count;
+                     snapshotIndex++)
+                {
+                    AdvertisingPlacementSnapshot candidate =
+                        _gatewaySnapshot.Placements[snapshotIndex];
+
+                    if (string.Equals(
+                            candidate.Id,
+                            definition.Id,
+                            StringComparison.Ordinal))
+                    {
+                        gatewayPlacement = candidate;
+                        break;
+                    }
+                }
+
+                bool removed = _removedPlacementIds.Contains(definition.Id);
+                AdvertisingAvailability availability = gatewayPlacement == null
+                    ? AdvertisingAvailability.Unavailable
+                    : gatewayPlacement.Availability;
+                bool visible = gatewayPlacement != null &&
+                               gatewayPlacement.IsVisible &&
+                               !removed;
+                AdvertisingUnavailableReason reason = removed
+                    ? AdvertisingUnavailableReason.Removed
+                    : ResolveUnavailableReasonLocked(availability);
+
+                placements[index] = new AdvertisingPlacementSnapshot(
+                    definition.Id,
+                    definition.FormatKey,
+                    definition.Behavior,
+                    availability,
+                    visible,
+                    removed,
+                    reason);
+            }
+
             return new AdvertisingServiceSnapshot(
                 _state,
-                _gatewaySnapshot.ConsentStatus,
-                _gatewaySnapshot.CanRequestAds,
+                EffectiveConsentStatusLocked(),
+                CanRequestAdsLocked(),
                 !string.IsNullOrEmpty(_activeFullScreenRequestId),
-                _gatewaySnapshot.Placements,
+                placements,
                 _lastError);
+        }
+
+        private AdvertisingUnavailableReason ResolveUnavailableReasonLocked(
+            AdvertisingAvailability availability)
+        {
+            if (!IsOperationalLocked())
+            {
+                return AdvertisingUnavailableReason.NotInitialized;
+            }
+
+            if (!CanRequestAdsLocked())
+            {
+                return AdvertisingUnavailableReason.ConsentBlocked;
+            }
+
+            return availability == AdvertisingAvailability.Unavailable
+                ? AdvertisingUnavailableReason.ProviderUnavailable
+                : availability == AdvertisingAvailability.Unknown ||
+                  availability == AdvertisingAvailability.Loading
+                    ? AdvertisingUnavailableReason.NotLoaded
+                    : AdvertisingUnavailableReason.None;
+        }
+
+        private void UpdateOperationalStateLocked()
+        {
+            bool consentAllowsAdvertising = ConsentAllowsAdvertisingLocked();
+            bool ready = _gatewaySnapshot.IsInitialized &&
+                         !_gatewaySnapshot.IsDegraded &&
+                         _gatewaySnapshot.CanRequestAds &&
+                         consentAllowsAdvertising;
+
+            _state = ready
+                ? AdvertisingServiceState.Ready
+                : AdvertisingServiceState.Degraded;
+            _lastError = consentAllowsAdvertising
+                ? _gatewaySnapshot.LastError
+                : ResolveConsentErrorLocked();
+        }
+
+        private bool CanRequestAdsLocked()
+        {
+            return ConsentAllowsAdvertisingLocked() &&
+                   _gatewaySnapshot.CanRequestAds;
+        }
+
+        private bool ConsentAllowsAdvertisingLocked()
+        {
+            return _consent == null ||
+                   (_consentSnapshot != null &&
+                    _consentSnapshot.CanInitializeAdvertising);
+        }
+
+        private AdvertisingConsentStatus EffectiveConsentStatusLocked()
+        {
+            return _consent == null
+                ? _gatewaySnapshot.ConsentStatus
+                : _consentSnapshot?.Status ??
+                  AdvertisingConsentStatus.Unknown;
+        }
+
+        private string ResolveConsentErrorLocked()
+        {
+            if (!string.IsNullOrWhiteSpace(_consentSnapshot?.LastError))
+            {
+                return _consentSnapshot.LastError;
+            }
+
+            return "Advertising consent does not allow ad requests.";
         }
 
         private AdvertisingPlacementDefinition RequirePlacement(

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.core",
-  "version": "0.1.0-beta.7",
+  "version": "0.1.0-beta.11",
   "displayName": "Unity Architect Core",
   "description": "Engine-independent application lifecycle, dependency injection, module ordering, and diagnostics contracts for Unity Architect projects.",
   "unity": "6000.3",
@@ -30,7 +30,9 @@
     }
   ],
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.core",
-  "dependencies": {},
+  "dependencies": {
+    "com.unity.nuget.newtonsoft-json": "3.2.2"
+  },
   "consumerDependencies": {},
   "managesAgentInstructions": true,
   "documentation": {

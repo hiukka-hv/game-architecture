@@ -17,6 +17,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 HandleInterstitialDisplayFailed;
             MaxSdkCallbacks.Interstitial.OnAdHiddenEvent +=
                 HandleInterstitialHidden;
+            MaxSdkCallbacks.Interstitial.OnAdClickedEvent +=
+                HandleInterstitialClicked;
             MaxSdkCallbacks.Interstitial.OnAdRevenuePaidEvent +=
                 HandleInterstitialRevenuePaid;
 
@@ -30,6 +32,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             MaxSdkCallbacks.Rewarded.OnAdReceivedRewardEvent +=
                 HandleRewardedReceivedReward;
             MaxSdkCallbacks.Rewarded.OnAdHiddenEvent += HandleRewardedHidden;
+            MaxSdkCallbacks.Rewarded.OnAdClickedEvent += HandleRewardedClicked;
             MaxSdkCallbacks.Rewarded.OnAdRevenuePaidEvent +=
                 HandleRewardedRevenuePaid;
 
@@ -41,19 +44,26 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             MaxSdkCallbacks.AppOpen.OnAdDisplayFailedEvent +=
                 HandleAppOpenDisplayFailed;
             MaxSdkCallbacks.AppOpen.OnAdHiddenEvent += HandleAppOpenHidden;
+            MaxSdkCallbacks.AppOpen.OnAdClickedEvent += HandleAppOpenClicked;
             MaxSdkCallbacks.AppOpen.OnAdRevenuePaidEvent +=
                 HandleAppOpenRevenuePaid;
 
             MaxSdkCallbacks.Banner.OnAdLoadedEvent += HandleBannerLoaded;
             MaxSdkCallbacks.Banner.OnAdLoadFailedEvent +=
                 HandleBannerLoadFailed;
+            MaxSdkCallbacks.Banner.OnAdClickedEvent += HandleBannerClicked;
             MaxSdkCallbacks.Banner.OnAdRevenuePaidEvent +=
                 HandleBannerRevenuePaid;
+            MaxSdkCallbacks.Banner.OnAdExpandedEvent += HandleBannerExpanded;
+            MaxSdkCallbacks.Banner.OnAdCollapsedEvent += HandleBannerCollapsed;
 
             MaxSdkCallbacks.MRec.OnAdLoadedEvent += HandleMRecLoaded;
             MaxSdkCallbacks.MRec.OnAdLoadFailedEvent += HandleMRecLoadFailed;
+            MaxSdkCallbacks.MRec.OnAdClickedEvent += HandleMRecClicked;
             MaxSdkCallbacks.MRec.OnAdRevenuePaidEvent +=
                 HandleMRecRevenuePaid;
+            MaxSdkCallbacks.MRec.OnAdExpandedEvent += HandleMRecExpanded;
+            MaxSdkCallbacks.MRec.OnAdCollapsedEvent += HandleMRecCollapsed;
         }
 
         private void UnsubscribeCallbacks()
@@ -68,6 +78,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 HandleInterstitialDisplayFailed;
             MaxSdkCallbacks.Interstitial.OnAdHiddenEvent -=
                 HandleInterstitialHidden;
+            MaxSdkCallbacks.Interstitial.OnAdClickedEvent -=
+                HandleInterstitialClicked;
             MaxSdkCallbacks.Interstitial.OnAdRevenuePaidEvent -=
                 HandleInterstitialRevenuePaid;
 
@@ -81,6 +93,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             MaxSdkCallbacks.Rewarded.OnAdReceivedRewardEvent -=
                 HandleRewardedReceivedReward;
             MaxSdkCallbacks.Rewarded.OnAdHiddenEvent -= HandleRewardedHidden;
+            MaxSdkCallbacks.Rewarded.OnAdClickedEvent -= HandleRewardedClicked;
             MaxSdkCallbacks.Rewarded.OnAdRevenuePaidEvent -=
                 HandleRewardedRevenuePaid;
 
@@ -92,182 +105,434 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             MaxSdkCallbacks.AppOpen.OnAdDisplayFailedEvent -=
                 HandleAppOpenDisplayFailed;
             MaxSdkCallbacks.AppOpen.OnAdHiddenEvent -= HandleAppOpenHidden;
+            MaxSdkCallbacks.AppOpen.OnAdClickedEvent -= HandleAppOpenClicked;
             MaxSdkCallbacks.AppOpen.OnAdRevenuePaidEvent -=
                 HandleAppOpenRevenuePaid;
 
             MaxSdkCallbacks.Banner.OnAdLoadedEvent -= HandleBannerLoaded;
             MaxSdkCallbacks.Banner.OnAdLoadFailedEvent -=
                 HandleBannerLoadFailed;
+            MaxSdkCallbacks.Banner.OnAdClickedEvent -= HandleBannerClicked;
             MaxSdkCallbacks.Banner.OnAdRevenuePaidEvent -=
                 HandleBannerRevenuePaid;
+            MaxSdkCallbacks.Banner.OnAdExpandedEvent -= HandleBannerExpanded;
+            MaxSdkCallbacks.Banner.OnAdCollapsedEvent -= HandleBannerCollapsed;
 
             MaxSdkCallbacks.MRec.OnAdLoadedEvent -= HandleMRecLoaded;
             MaxSdkCallbacks.MRec.OnAdLoadFailedEvent -= HandleMRecLoadFailed;
+            MaxSdkCallbacks.MRec.OnAdClickedEvent -= HandleMRecClicked;
             MaxSdkCallbacks.MRec.OnAdRevenuePaidEvent -=
                 HandleMRecRevenuePaid;
+            MaxSdkCallbacks.MRec.OnAdExpandedEvent -= HandleMRecExpanded;
+            MaxSdkCallbacks.MRec.OnAdCollapsedEvent -= HandleMRecCollapsed;
         }
 
         private void HandleInterstitialLoaded(
             string adUnitId,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishAdEvent(
+                AdLoaded,
+                adUnitId,
+                AdvertisingFormat.Interstitial,
+                adInfo);
             DispatchLoaded(adUnitId, AdvertisingFormat.Interstitial);
+        }
 
         private void HandleRewardedLoaded(
             string adUnitId,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishAdEvent(
+                AdLoaded,
+                adUnitId,
+                AdvertisingFormat.Rewarded,
+                adInfo);
             DispatchLoaded(adUnitId, AdvertisingFormat.Rewarded);
+        }
 
         private void HandleAppOpenLoaded(
             string adUnitId,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishAdEvent(
+                AdLoaded,
+                adUnitId,
+                AdvertisingFormat.AppOpen,
+                adInfo);
             DispatchLoaded(adUnitId, AdvertisingFormat.AppOpen);
+        }
 
         private void HandleBannerLoaded(
             string adUnitId,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishAdEvent(
+                AdLoaded,
+                adUnitId,
+                AdvertisingFormat.Banner,
+                adInfo);
             DispatchLoaded(adUnitId, AdvertisingFormat.Banner);
+        }
 
         private void HandleMRecLoaded(
             string adUnitId,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishAdEvent(
+                AdLoaded,
+                adUnitId,
+                AdvertisingFormat.MediumRectangle,
+                adInfo);
             DispatchLoaded(adUnitId, AdvertisingFormat.MediumRectangle);
+        }
 
         private void HandleInterstitialLoadFailed(
             string adUnitId,
-            MaxSdkBase.ErrorInfo error) =>
+            MaxSdkBase.ErrorInfo error)
+        {
+            PublishErrorEvent(
+                AdLoadFailed,
+                adUnitId,
+                AdvertisingFormat.Interstitial,
+                error);
             DispatchLoadFailed(
                 adUnitId,
                 AdvertisingFormat.Interstitial,
                 error);
+        }
 
         private void HandleRewardedLoadFailed(
             string adUnitId,
-            MaxSdkBase.ErrorInfo error) =>
+            MaxSdkBase.ErrorInfo error)
+        {
+            PublishErrorEvent(
+                AdLoadFailed,
+                adUnitId,
+                AdvertisingFormat.Rewarded,
+                error);
             DispatchLoadFailed(
                 adUnitId,
                 AdvertisingFormat.Rewarded,
                 error);
+        }
 
         private void HandleAppOpenLoadFailed(
             string adUnitId,
-            MaxSdkBase.ErrorInfo error) =>
+            MaxSdkBase.ErrorInfo error)
+        {
+            PublishErrorEvent(
+                AdLoadFailed,
+                adUnitId,
+                AdvertisingFormat.AppOpen,
+                error);
             DispatchLoadFailed(
                 adUnitId,
                 AdvertisingFormat.AppOpen,
                 error);
+        }
 
         private void HandleBannerLoadFailed(
             string adUnitId,
-            MaxSdkBase.ErrorInfo error) =>
+            MaxSdkBase.ErrorInfo error)
+        {
+            PublishErrorEvent(
+                AdLoadFailed,
+                adUnitId,
+                AdvertisingFormat.Banner,
+                error);
             DispatchLoadFailed(adUnitId, AdvertisingFormat.Banner, error);
+        }
 
         private void HandleMRecLoadFailed(
             string adUnitId,
-            MaxSdkBase.ErrorInfo error) =>
+            MaxSdkBase.ErrorInfo error)
+        {
+            PublishErrorEvent(
+                AdLoadFailed,
+                adUnitId,
+                AdvertisingFormat.MediumRectangle,
+                error);
             DispatchLoadFailed(
                 adUnitId,
                 AdvertisingFormat.MediumRectangle,
                 error);
+        }
 
         private void HandleInterstitialDisplayed(
             string adUnitId,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishAdEvent(
+                AdDisplayed,
+                adUnitId,
+                AdvertisingFormat.Interstitial,
+                adInfo);
             DispatchDisplayed(
                 adUnitId,
                 AdvertisingFormat.Interstitial,
                 adInfo);
+        }
 
         private void HandleRewardedDisplayed(
             string adUnitId,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishAdEvent(
+                AdDisplayed,
+                adUnitId,
+                AdvertisingFormat.Rewarded,
+                adInfo);
             DispatchDisplayed(
                 adUnitId,
                 AdvertisingFormat.Rewarded,
                 adInfo);
+        }
 
         private void HandleAppOpenDisplayed(
             string adUnitId,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishAdEvent(
+                AdDisplayed,
+                adUnitId,
+                AdvertisingFormat.AppOpen,
+                adInfo);
             DispatchDisplayed(
                 adUnitId,
                 AdvertisingFormat.AppOpen,
                 adInfo);
+        }
 
         private void HandleInterstitialHidden(
             string adUnitId,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishAdEvent(
+                AdHidden,
+                adUnitId,
+                AdvertisingFormat.Interstitial,
+                adInfo);
             DispatchHidden(adUnitId, AdvertisingFormat.Interstitial);
+        }
 
         private void HandleRewardedHidden(
             string adUnitId,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishAdEvent(
+                AdHidden,
+                adUnitId,
+                AdvertisingFormat.Rewarded,
+                adInfo);
             DispatchHidden(adUnitId, AdvertisingFormat.Rewarded);
+        }
 
         private void HandleAppOpenHidden(
             string adUnitId,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishAdEvent(
+                AdHidden,
+                adUnitId,
+                AdvertisingFormat.AppOpen,
+                adInfo);
             DispatchHidden(adUnitId, AdvertisingFormat.AppOpen);
+        }
 
         private void HandleInterstitialDisplayFailed(
             string adUnitId,
             MaxSdkBase.ErrorInfo error,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishErrorEvent(
+                AdDisplayFailed,
+                adUnitId,
+                AdvertisingFormat.Interstitial,
+                error,
+                adInfo);
             DispatchDisplayFailed(
                 adUnitId,
                 AdvertisingFormat.Interstitial,
                 error);
+        }
 
         private void HandleRewardedDisplayFailed(
             string adUnitId,
             MaxSdkBase.ErrorInfo error,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishErrorEvent(
+                AdDisplayFailed,
+                adUnitId,
+                AdvertisingFormat.Rewarded,
+                error,
+                adInfo);
             DispatchDisplayFailed(
                 adUnitId,
                 AdvertisingFormat.Rewarded,
                 error);
+        }
 
         private void HandleAppOpenDisplayFailed(
             string adUnitId,
             MaxSdkBase.ErrorInfo error,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishErrorEvent(
+                AdDisplayFailed,
+                adUnitId,
+                AdvertisingFormat.AppOpen,
+                error,
+                adInfo);
             DispatchDisplayFailed(
                 adUnitId,
                 AdvertisingFormat.AppOpen,
                 error);
+        }
 
         private void HandleRewardedReceivedReward(
             string adUnitId,
             MaxSdkBase.Reward reward,
             MaxSdkBase.AdInfo adInfo)
         {
+            PublishRewardEvent(adUnitId, reward, adInfo);
             DispatchToMainThread(
                 () => MarkRewardEarnedMainThread(adUnitId));
         }
 
+        private void HandleInterstitialClicked(
+            string adUnitId,
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishAdEvent(
+                AdClicked,
+                adUnitId,
+                AdvertisingFormat.Interstitial,
+                adInfo);
+            DispatchClick(
+                adUnitId,
+                AdvertisingFormat.Interstitial,
+                adInfo);
+        }
+
+        private void HandleRewardedClicked(
+            string adUnitId,
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishAdEvent(AdClicked, adUnitId, AdvertisingFormat.Rewarded, adInfo);
+            DispatchClick(adUnitId, AdvertisingFormat.Rewarded, adInfo);
+        }
+
+        private void HandleAppOpenClicked(
+            string adUnitId,
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishAdEvent(AdClicked, adUnitId, AdvertisingFormat.AppOpen, adInfo);
+            DispatchClick(adUnitId, AdvertisingFormat.AppOpen, adInfo);
+        }
+
+        private void HandleBannerClicked(
+            string adUnitId,
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishAdEvent(AdClicked, adUnitId, AdvertisingFormat.Banner, adInfo);
+            DispatchClick(adUnitId, AdvertisingFormat.Banner, adInfo);
+        }
+
+        private void HandleMRecClicked(
+            string adUnitId,
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishAdEvent(
+                AdClicked,
+                adUnitId,
+                AdvertisingFormat.MediumRectangle,
+                adInfo);
+            DispatchClick(
+                adUnitId,
+                AdvertisingFormat.MediumRectangle,
+                adInfo);
+        }
+
         private void HandleInterstitialRevenuePaid(
             string adUnitId,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishRevenueEvent(adUnitId, AdvertisingFormat.Interstitial, adInfo);
             DispatchRevenue(adUnitId, AdvertisingFormat.Interstitial, adInfo);
+        }
 
         private void HandleRewardedRevenuePaid(
             string adUnitId,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishRevenueEvent(adUnitId, AdvertisingFormat.Rewarded, adInfo);
             DispatchRevenue(adUnitId, AdvertisingFormat.Rewarded, adInfo);
+        }
 
         private void HandleAppOpenRevenuePaid(
             string adUnitId,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishRevenueEvent(adUnitId, AdvertisingFormat.AppOpen, adInfo);
             DispatchRevenue(adUnitId, AdvertisingFormat.AppOpen, adInfo);
+        }
 
         private void HandleBannerRevenuePaid(
             string adUnitId,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishRevenueEvent(adUnitId, AdvertisingFormat.Banner, adInfo);
             DispatchRevenue(adUnitId, AdvertisingFormat.Banner, adInfo);
+        }
 
         private void HandleMRecRevenuePaid(
             string adUnitId,
-            MaxSdkBase.AdInfo adInfo) =>
+            MaxSdkBase.AdInfo adInfo)
+        {
+            PublishRevenueEvent(
+                adUnitId,
+                AdvertisingFormat.MediumRectangle,
+                adInfo);
             DispatchRevenue(
+                adUnitId,
+                AdvertisingFormat.MediumRectangle,
+                adInfo);
+        }
+
+        private void HandleBannerExpanded(
+            string adUnitId,
+            MaxSdkBase.AdInfo adInfo) =>
+            PublishAdEvent(
+                AdExpanded,
+                adUnitId,
+                AdvertisingFormat.Banner,
+                adInfo);
+
+        private void HandleBannerCollapsed(
+            string adUnitId,
+            MaxSdkBase.AdInfo adInfo) =>
+            PublishAdEvent(
+                AdCollapsed,
+                adUnitId,
+                AdvertisingFormat.Banner,
+                adInfo);
+
+        private void HandleMRecExpanded(
+            string adUnitId,
+            MaxSdkBase.AdInfo adInfo) =>
+            PublishAdEvent(
+                AdExpanded,
+                adUnitId,
+                AdvertisingFormat.MediumRectangle,
+                adInfo);
+
+        private void HandleMRecCollapsed(
+            string adUnitId,
+            MaxSdkBase.AdInfo adInfo) =>
+            PublishAdEvent(
+                AdCollapsed,
                 adUnitId,
                 AdvertisingFormat.MediumRectangle,
                 adInfo);
@@ -286,10 +551,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             MaxSdkBase.ErrorInfo error)
         {
             string message = error?.Message;
+            string errorCode = error?.Code.ToString();
             DispatchToMainThread(
                 () => HandleLoadFailedMainThread(
                     adUnitId,
                     format,
+                    errorCode,
                     message));
         }
 
@@ -320,11 +587,23 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
             MaxSdkBase.ErrorInfo error)
         {
             string message = error?.Message;
+            string errorCode = error?.Code.ToString();
             DispatchToMainThread(
                 () => HandleDisplayFailedMainThread(
                     adUnitId,
                     format,
+                    errorCode,
                     message));
+        }
+
+        private void DispatchClick(
+            string adUnitId,
+            AdvertisingFormat format,
+            MaxSdkBase.AdInfo adInfo)
+        {
+            string network = adInfo?.NetworkName;
+            DispatchToMainThread(
+                () => HandleClickMainThread(adUnitId, format, network));
         }
 
         private void DispatchRevenue(
@@ -334,12 +613,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         {
             string network = adInfo?.NetworkName;
             double revenue = adInfo?.Revenue ?? -1d;
+            string precision = adInfo?.RevenuePrecision;
             DispatchToMainThread(
                 () => HandleRevenueMainThread(
                     adUnitId,
                     format,
                     network,
-                    revenue));
+                    revenue,
+                    precision));
         }
 
         private void HandleLoadedMainThread(
@@ -361,7 +642,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 _lastError = string.Empty;
             }
 
-            if (placement.Definition.IsBanner && !placement.IsVisible)
+            if (placement.Definition.IsDisplay && !placement.IsVisible)
             {
                 try
                 {
@@ -373,6 +654,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     {
                         _lastError = exception.Message;
                     }
+
+                    ReportFailure(
+                        new AdvertisingFailure(
+                            placement.Definition.Id,
+                            ProviderKey,
+                            AdvertisingFailureStage.Visibility,
+                            exception.GetType().Name,
+                            exception.Message));
                 }
             }
 
@@ -382,6 +671,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         private void HandleLoadFailedMainThread(
             string adUnitId,
             AdvertisingFormat format,
+            string errorCode,
             string message)
         {
             MaxAdvertisingPlacement placement;
@@ -397,7 +687,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 _lastError = string.IsNullOrEmpty(message)
                     ? $"MAX failed to load '{placement.Definition.Id}'."
                     : message;
-                shouldRetry = !placement.Definition.IsBanner ||
+                shouldRetry = !placement.Definition.IsDisplay ||
                               !placement.IsVisible;
                 placement.Availability = shouldRetry
                     ? AdvertisingAvailability.Unavailable
@@ -406,10 +696,21 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
             NotifyChanged();
 
-            if (shouldRetry)
-            {
-                ScheduleRetry(placement);
-            }
+            MaxAdvertisingRetryDecision retry = shouldRetry
+                ? ScheduleRetry(placement)
+                : MaxAdvertisingRetryDecision.None;
+            ReportFailure(
+                new AdvertisingFailure(
+                    placement.Definition.Id,
+                    ProviderKey,
+                    placement.Definition.IsDisplay && placement.IsVisible
+                        ? AdvertisingFailureStage.Refresh
+                        : AdvertisingFailureStage.Load,
+                    errorCode,
+                    _lastError,
+                    retry.Scheduled,
+                    retry.Attempt,
+                    retry.DelaySeconds));
         }
 
         private void HandleDisplayedMainThread(
@@ -431,7 +732,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
 
                 impression = new AdvertisingImpression(
                     pendingShow.Placement.Definition.Id,
-                    format,
+                    pendingShow.Placement.Definition.FormatKey,
+                    pendingShow.Placement.Definition.Behavior,
+                    ProviderKey,
                     network);
             }
 
@@ -486,6 +789,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
         private void HandleDisplayFailedMainThread(
             string adUnitId,
             AdvertisingFormat format,
+            string errorCode,
             string message)
         {
             MaxAdvertisingPendingShow pendingShow;
@@ -514,15 +818,22 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     pendingShow,
                     AdvertisingShowStatus.Failed,
                     _lastError));
+            ReportFailure(
+                new AdvertisingFailure(
+                    pendingShow.Placement.Definition.Id,
+                    ProviderKey,
+                    AdvertisingFailureStage.Show,
+                    errorCode,
+                    _lastError,
+                    true));
             NotifyChanged();
             TryBeginLoadMainThread(pendingShow.Placement, true);
         }
 
-        private void HandleRevenueMainThread(
+        private void HandleClickMainThread(
             string adUnitId,
             AdvertisingFormat format,
-            string network,
-            double revenue)
+            string network)
         {
             MaxAdvertisingPlacement placement;
 
@@ -534,13 +845,42 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                 }
             }
 
-            if (placement.Definition.IsBanner)
+            InvokeSafely(
+                ClickRecorded,
+                new AdvertisingClick(
+                    placement.Definition.Id,
+                    placement.Definition.FormatKey,
+                    placement.Definition.Behavior,
+                    ProviderKey,
+                    network));
+        }
+
+        private void HandleRevenueMainThread(
+            string adUnitId,
+            AdvertisingFormat format,
+            string network,
+            double revenue,
+            string precision)
+        {
+            MaxAdvertisingPlacement placement;
+
+            lock (_sync)
+            {
+                if (!TryGetPlacementLocked(adUnitId, format, out placement))
+                {
+                    return;
+                }
+            }
+
+            if (placement.Definition.IsDisplay)
             {
                 InvokeSafely(
                     ImpressionRecorded,
                     new AdvertisingImpression(
                         placement.Definition.Id,
-                        format,
+                        placement.Definition.FormatKey,
+                        placement.Definition.Behavior,
+                        ProviderKey,
                         network));
             }
 
@@ -557,14 +897,33 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX
                     RevenuePaid,
                     new AdvertisingRevenue(
                         placement.Definition.Id,
-                        format,
+                        placement.Definition.FormatKey,
+                        placement.Definition.Behavior,
+                        ProviderKey,
                         network,
                         checked((decimal)revenue),
-                        "USD"));
+                        "USD",
+                        ResolveRevenuePrecision(precision)));
             }
             catch (OverflowException)
             {
                 // Ignore invalid vendor revenue instead of breaking callbacks.
+            }
+        }
+
+        private static AdvertisingRevenuePrecision ResolveRevenuePrecision(
+            string value)
+        {
+            switch (value?.Trim().ToLowerInvariant())
+            {
+                case "estimated":
+                    return AdvertisingRevenuePrecision.Estimated;
+                case "publisher_defined":
+                    return AdvertisingRevenuePrecision.PublisherDefined;
+                case "exact":
+                    return AdvertisingRevenuePrecision.Exact;
+                default:
+                    return AdvertisingRevenuePrecision.Unknown;
             }
         }
 

@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 2,
+  "moduleId": "provider.advertising.admob",
+  "displayName": "Advertising / Google AdMob",
+  "description": "Google Mobile Ads provider with AdMob and mediation support.",
+  "scopedRegistries": [
+    {
+      "name": "package.openupm.com",
+      "url": "https://package.openupm.com",
+      "scopes": [
+        "com.google"
+      ]
+    }
+  ],
+  "packages": [
+    {
+      "packageName": "com.google.ads.mobile",
+      "displayName": "Google Mobile Ads",
+      "recommendedVersion": "11.3.0",
+      "source": "Registry",
+      "installIdentifier": "com.google.ads.mobile@11.3.0",
+      "compatibilityGroup": "google-mobile-ads",
+      "releasePageUrl": "https://github.com/googleads/googleads-mobile-unity/releases"
+    }
+  ]
+}

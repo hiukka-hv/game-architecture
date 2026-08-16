@@ -111,6 +111,14 @@ namespace UnityArchitect.Systems.Privacy
                 {
                     owner = CreateCompletionSource();
                     _interactiveTask = owner.Task;
+                    _interactiveOperation = operationKind;
+                }
+                else if (_interactiveOperation != operationKind)
+                {
+                    throw new InvalidOperationException(
+                        $"Privacy consent interaction '{operationKind}' " +
+                        $"cannot start while '{_interactiveOperation}' is " +
+                        "in progress.");
                 }
 
                 operation = _interactiveTask;
@@ -233,6 +241,7 @@ namespace UnityArchitect.Systems.Privacy
                 lock (_sync)
                 {
                     _interactiveTask = null;
+                    _interactiveOperation = null;
                 }
 
                 owner.TrySetResult(true);
@@ -303,6 +312,7 @@ namespace UnityArchitect.Systems.Privacy
             lock (_sync)
             {
                 _interactiveTask = null;
+                _interactiveOperation = null;
                 snapshot = _disposed
                     ? _current
                     : SetFailureLocked(message);
@@ -318,6 +328,7 @@ namespace UnityArchitect.Systems.Privacy
             lock (_sync)
             {
                 _interactiveTask = null;
+                _interactiveOperation = null;
             }
 
             owner.TrySetCanceled();

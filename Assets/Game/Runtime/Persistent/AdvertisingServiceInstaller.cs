@@ -1,9 +1,10 @@
-using System;
-using System.Collections.Generic;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Advertising;
 using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Systems.Input;
+using UnityArchitect.Systems.Threading;
+using UnityArchitect.Systems.Time;
 
 namespace Game.Persistent
 {
@@ -12,67 +13,28 @@ namespace Game.Persistent
     public sealed class AdvertisingServiceInstaller :
         UnitySceneServiceInstaller
     {
-        private static readonly IReadOnlyList<Type> PrivacyDependency =
-            new[] { typeof(PrivacyConsentServiceInstaller) };
-
         [SerializeField]
-        private AdvertisingCatalog catalog;
-
-        [Tooltip(
-            "Required when an enabled placement uses Suppress When Ad Free. " +
-            "The project policy should resolve its access state from " +
-            "Save, IAP or a trusted backend service.")]
-        [SerializeField]
-        private UnityAdvertisingAccessPolicyFactoryAsset accessPolicyFactory;
-
-        public override IReadOnlyList<Type> Dependencies =>
-            PrivacyDependency;
+        private AdvertisingConfiguration configuration;
 
         protected override void ValidateConfiguration()
         {
-            AdvertisingCatalog requiredCatalog =
-                Require(catalog, nameof(catalog));
-            requiredCatalog.Validate();
-
-            if (accessPolicyFactory != null)
-            {
-                accessPolicyFactory.Validate(requiredCatalog);
-            }
-            else if (HasRemovablePlacement(requiredCatalog))
-            {
-                throw new InvalidOperationException(
-                    "Advertising catalog contains an enabled removable " +
-                    "placement, but no access policy factory is assigned.");
-            }
+            Require(configuration, nameof(configuration)).Validate();
         }
 
         protected override void ConfigureServices(
             ServiceCollection services)
         {
             var module = new UnityAdvertisingModule(
-                catalog,
-                accessPolicyFactory: accessPolicyFactory);
+                configuration,
+                presentationGuardFactory: provider =>
+                    new GameAdvertisingPresentationGuard(
+                        provider.GetRequiredService<
+                            IMainThreadDispatcher>(),
+                        provider.GetRequiredService<IGameClock>(),
+                        provider.GetService<IInputService>()));
 
             module.ConfigureServices(services);
         }
 
-        private static bool HasRemovablePlacement(
-            AdvertisingCatalog advertisingCatalog)
-        {
-            for (int index = 0;
-                 index < advertisingCatalog.Placements.Count;
-                 index++)
-            {
-                AdvertisingPlacementAsset placement =
-                    advertisingCatalog.Placements[index];
-
-                if (placement.Enabled && placement.IsRemovable)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
     }
 }

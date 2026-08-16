@@ -5,6 +5,7 @@ import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 
 TOOL_ROOT = Path(__file__).resolve().parents[1]
@@ -25,6 +26,51 @@ inspector = load_module(
 
 
 class PackagingToolTests(unittest.TestCase):
+    def test_windows_output_permissions_enable_inheritance_recursively(self):
+        directory = Path("C:/packages/com.unityarchitect.example")
+        completed = mock.Mock(returncode=0, stdout="processed", stderr="")
+
+        with mock.patch.object(exporter.sys, "platform", "win32"), \
+                mock.patch.object(
+                    exporter.subprocess,
+                    "run",
+                    return_value=completed,
+                ) as run:
+            exporter.inherit_windows_output_permissions(directory)
+
+        run.assert_called_once_with(
+            [
+                "icacls",
+                str(directory),
+                "/inheritance:e",
+                "/T",
+                "/C",
+            ],
+            stdout=exporter.subprocess.PIPE,
+            stderr=exporter.subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+
+    def test_windows_output_permission_failure_blocks_publish(self):
+        directory = Path("C:/packages/com.unityarchitect.example")
+        completed = mock.Mock(
+            returncode=5,
+            stdout="",
+            stderr="Access is denied.",
+        )
+
+        with mock.patch.object(exporter.sys, "platform", "win32"), \
+                mock.patch.object(
+                    exporter.subprocess,
+                    "run",
+                    return_value=completed,
+                ):
+            with self.assertRaisesRegex(
+                    exporter.ExportError,
+                    "Access is denied"):
+                exporter.inherit_windows_output_permissions(directory)
+
     def create_repository(self, root: Path) -> Path:
         source = root / "Assets" / "UnityArchitect" / "Core" / "Runtime" / "Domain"
         source.mkdir(parents=True)
@@ -67,6 +113,20 @@ class PackagingToolTests(unittest.TestCase):
         )
         (editor / "Installer.cs.meta").write_text(
             "editor-source-guid\n", encoding="utf-8"
+        )
+        (editor / "Preview.uxml").write_text(
+            '<ui:UXML xmlns:ui="UnityEngine.UIElements" />\n',
+            encoding="utf-8",
+        )
+        (editor / "Preview.uxml.meta").write_text(
+            "uxml-guid\n", encoding="utf-8"
+        )
+        (editor / "Preview.uss").write_text(
+            ".preview { align-items: center; }\n",
+            encoding="utf-8",
+        )
+        (editor / "Preview.uss.meta").write_text(
+            "uss-guid\n", encoding="utf-8"
         )
         package_management = (
             root
@@ -2230,6 +2290,405 @@ class PackagingToolTests(unittest.TestCase):
         config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
         return config_path
 
+    def create_privacy_config(self, root: Path) -> Path:
+        module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Privacy"
+
+        def write_asset(path: Path, content: str, guid: str):
+            path.write_text(content, encoding="utf-8")
+            path.with_name(path.name + ".meta").write_text(
+                guid + "\n", encoding="utf-8"
+            )
+
+        domain = module_root / "Runtime" / "Domain"
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
+            "privacy-domain-folder-guid\n", encoding="utf-8"
+        )
+        write_asset(
+            domain / "UnityArchitect.Systems.Privacy.asmdef",
+            json.dumps({"name": "UnityArchitect.Systems.Privacy"}),
+            "privacy-domain-asmdef-guid",
+        )
+        write_asset(
+            domain / "IPrivacyConsentService.cs",
+            "public interface IPrivacyConsentService {}\n",
+            "privacy-service-guid",
+        )
+
+        unity = module_root / "Runtime" / "Unity"
+        unity.mkdir()
+        (unity.parent / "Unity.meta").write_text(
+            "privacy-unity-folder-guid\n", encoding="utf-8"
+        )
+        write_asset(
+            unity / "UnityArchitect.Platforms.Unity.Privacy.asmdef",
+            json.dumps(
+                {
+                    "name": "UnityArchitect.Platforms.Unity.Privacy",
+                    "references": ["UnityArchitect.Systems.Privacy"],
+                }
+            ),
+            "privacy-unity-asmdef-guid",
+        )
+        write_asset(
+            unity / "PrivacyConsentCatalog.cs",
+            "public sealed class PrivacyConsentCatalog {}\n",
+            "privacy-catalog-guid",
+        )
+        write_asset(
+            unity / "CompositePrivacyConsentProviderFactoryAsset.cs",
+            "public sealed class CompositePrivacyConsentProviderFactoryAsset {}\n",
+            "privacy-composite-factory-guid",
+        )
+        write_asset(
+            unity / "UnityPrivacyModule.cs",
+            "public sealed class UnityPrivacyModule {}\n",
+            "privacy-module-guid",
+        )
+
+        provider = module_root / "Providers" / "AppOwned" / "Runtime"
+        provider.mkdir(parents=True)
+        write_asset(
+            provider / "AppOwnedPrivacyConsentProvider.cs",
+            "public sealed class AppOwnedPrivacyConsentProvider {}\n",
+            "privacy-app-owned-provider-guid",
+        )
+
+        editor = module_root / "Editor"
+        editor.mkdir()
+        (module_root / "Editor.meta").write_text(
+            "privacy-editor-folder-guid\n", encoding="utf-8"
+        )
+        write_asset(
+            editor / "UnityArchitect.Platforms.Unity.Privacy.Editor.asmdef",
+            json.dumps(
+                {"name": "UnityArchitect.Platforms.Unity.Privacy.Editor"}
+            ),
+            "privacy-editor-asmdef-guid",
+        )
+        write_asset(
+            editor / "PrivacyManagerWindow.cs",
+            "public sealed class PrivacyManagerWindow {}\n",
+            "privacy-editor-guid",
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "privacy-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "privacy-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.privacy",
+            "version": "0.1.0-beta.1",
+            "displayName": "Unity Architect Privacy",
+            "description": "Fixture Privacy package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Privacy/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Privacy/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime/Domain",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime/Unity",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Privacy/Editor",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Privacy/Editor.meta",
+                    "targetDirectory": "Editor",
+                },
+            ],
+            "rootFiles": [],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.privacy",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+            },
+            "consumerDependencies": {},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/privacy-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/privacy-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "privacy.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
+    def create_advertising_config(self, root: Path) -> Path:
+        module_root = (
+            root / "Assets" / "UnityArchitect" / "Modules" / "Advertising"
+        )
+
+        def write_asset(path: Path, content: str, guid: str):
+            path.write_text(content, encoding="utf-8")
+            path.with_name(path.name + ".meta").write_text(
+                guid + "\n", encoding="utf-8"
+            )
+
+        domain = module_root / "Runtime" / "Domain"
+        domain.mkdir(parents=True)
+        (domain.parent / "Domain.meta").write_text(
+            "advertising-domain-folder-guid\n", encoding="utf-8"
+        )
+        write_asset(
+            domain / "UnityArchitect.Systems.Advertising.asmdef",
+            json.dumps({"name": "UnityArchitect.Systems.Advertising"}),
+            "advertising-domain-asmdef-guid",
+        )
+        write_asset(
+            domain / "IAdvertisingService.cs",
+            "public interface IAdvertisingService {}\n",
+            "advertising-service-guid",
+        )
+        write_asset(
+            domain / "AdvertisingFormatDescriptor.cs",
+            "public sealed class AdvertisingFormatDescriptor {}\n",
+            "advertising-format-descriptor-guid",
+        )
+        write_asset(
+            domain / "AdvertisingNativeOverlay.cs",
+            "public interface IAdvertisingNativeOverlayGateway {}\n",
+            "advertising-native-overlay-guid",
+        )
+
+        unity = module_root / "Runtime" / "Unity"
+        unity.mkdir()
+        (unity.parent / "Unity.meta").write_text(
+            "advertising-unity-folder-guid\n", encoding="utf-8"
+        )
+        write_asset(
+            unity / "UnityArchitect.Platforms.Unity.Advertising.asmdef",
+            json.dumps(
+                {
+                    "name": "UnityArchitect.Platforms.Unity.Advertising",
+                    "references": ["UnityArchitect.Systems.Advertising"],
+                }
+            ),
+            "advertising-unity-asmdef-guid",
+        )
+        write_asset(
+            unity / "AdvertisingCatalog.cs",
+            "public sealed class AdvertisingCatalog {}\n",
+            "advertising-catalog-guid",
+        )
+        write_asset(
+            unity / "UnityAdvertisingModule.cs",
+            "public sealed class UnityAdvertisingModule {}\n",
+            "advertising-module-guid",
+        )
+        write_asset(
+            unity / "SimulationAdvertisingProviderFactoryAsset.cs",
+            "public sealed class SimulationAdvertisingProviderFactoryAsset {}\n",
+            "advertising-simulation-provider-guid",
+        )
+        write_asset(
+            unity / "AdvertisingAdMetadata.cs",
+            "public sealed class AdvertisingProviderAdAttribute {}\n",
+            "advertising-ad-metadata-guid",
+        )
+        write_asset(
+            unity / "BannerAdAsset.cs",
+            "public abstract class BannerAdAsset {}\n",
+            "advertising-banner-ad-guid",
+        )
+        write_asset(
+            unity / "SimulationBannerAdAsset.cs",
+            "public sealed class SimulationBannerAdAsset {}\n",
+            "advertising-simulation-banner-ad-guid",
+        )
+        write_asset(
+            unity / "NativeAdAsset.cs",
+            "public abstract class NativeAdAsset {}\n",
+            "advertising-native-ad-guid",
+        )
+        write_asset(
+            unity / "SimulationNativeAdAsset.cs",
+            "public sealed class SimulationNativeAdAsset {}\n",
+            "advertising-simulation-native-ad-guid",
+        )
+        write_asset(
+            unity / "UnityAdvertisingScope.cs",
+            "public sealed class UnityAdvertisingScope {}\n",
+            "advertising-scope-guid",
+        )
+        write_asset(
+            unity / "UnityAdvertisingView.cs",
+            "public sealed class UnityAdvertisingView {}\n",
+            "advertising-view-guid",
+        )
+        write_asset(
+            unity / "UnityAdvertisingNativeView.cs",
+            "public sealed class UnityAdvertisingNativeView {}\n",
+            "advertising-native-view-guid",
+        )
+        write_asset(
+            unity / "AdvertisingSimulationView.cs",
+            "#if UNITY_EDITOR\npublic sealed class AdvertisingSimulationView {}\n#endif\n",
+            "advertising-simulation-view-guid",
+        )
+
+        editor = module_root / "Editor"
+        editor.mkdir()
+        (module_root / "Editor.meta").write_text(
+            "advertising-editor-folder-guid\n", encoding="utf-8"
+        )
+        write_asset(
+            editor / "UnityArchitect.Platforms.Unity.Advertising.Editor.asmdef",
+            json.dumps(
+                {
+                    "name": "UnityArchitect.Platforms.Unity.Advertising.Editor",
+                    "references": [
+                        "UnityArchitect.Systems.Advertising",
+                        "UnityArchitect.Platforms.Unity.Advertising",
+                    ],
+                    "includePlatforms": ["Editor"],
+                }
+            ),
+            "advertising-editor-asmdef-guid",
+        )
+        write_asset(
+            editor / "AdvertisingCatalogEditor.cs",
+            "public sealed class AdvertisingCatalogEditor {}\n",
+            "advertising-catalog-editor-guid",
+        )
+        write_asset(
+            editor / "AdvertisingManagerWindow.cs",
+            "public sealed class AdvertisingManagerWindow {}\n",
+            "advertising-manager-window-guid",
+        )
+        write_asset(
+            editor / "AdvertisingPlacementAssetEditor.cs",
+            "public sealed class AdvertisingPlacementAssetEditor {}\n",
+            "advertising-placement-editor-guid",
+        )
+        write_asset(
+            editor / "AdvertisingCatalogEditorUtility.cs",
+            "internal static class AdvertisingCatalogEditorUtility {}\n",
+            "advertising-catalog-editor-utility-guid",
+        )
+        simulation = editor / "Simulation"
+        simulation.mkdir()
+        (editor / "Simulation.meta").write_text(
+            "advertising-simulation-folder-guid\n", encoding="utf-8"
+        )
+        prefabs = simulation / "Prefabs"
+        prefabs.mkdir()
+        (simulation / "Prefabs.meta").write_text(
+            "advertising-simulation-prefabs-folder-guid\n", encoding="utf-8"
+        )
+        write_asset(
+            prefabs / "AdvertisingSimulationBanner.prefab",
+            "%YAML 1.1\n--- !u!1 &1\nGameObject:\n"
+            "  m_Name: AdvertisingSimulationBanner\n"
+            "  m_Script: {guid: advertising-simulation-view-guid}\n",
+            "advertising-simulation-banner-prefab-guid",
+        )
+        write_asset(
+            prefabs / "AdvertisingSimulationNative.prefab",
+            "%YAML 1.1\n--- !u!1 &1\nGameObject:\n"
+            "  m_Name: AdvertisingSimulationNative\n"
+            "  m_Script: {guid: advertising-simulation-view-guid}\n",
+            "advertising-simulation-native-prefab-guid",
+        )
+        views = simulation / "Views"
+        views.mkdir()
+        (simulation / "Views.meta").write_text(
+            "advertising-simulation-views-folder-guid\n", encoding="utf-8"
+        )
+        write_asset(
+            views / "AdvertisingSimulationNative.uxml",
+            '<ui:UXML xmlns:ui="UnityEngine.UIElements" />\n',
+            "advertising-simulation-native-uxml-guid",
+        )
+
+        provider = module_root / "Providers" / "MAX" / "Runtime"
+        provider.mkdir(parents=True)
+        write_asset(
+            provider / "MaxAdvertisingGateway.cs",
+            "public sealed class MaxAdvertisingGateway {}\n",
+            "advertising-max-gateway-guid",
+        )
+        requirements = provider.parent / "package-requirements.json"
+        requirements.write_text(
+            json.dumps(
+                {
+                    "schemaVersion": 1,
+                    "moduleId": "module.advertising.max",
+                    "displayName": "Advertising / AppLovin MAX",
+                    "description": "Fixture provider requirements.",
+                    "packages": [],
+                }
+            ),
+            encoding="utf-8",
+        )
+        requirements.with_name("package-requirements.json.meta").write_text(
+            "advertising-max-requirements-guid\n", encoding="utf-8"
+        )
+
+        templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
+        templates.mkdir(parents=True, exist_ok=True)
+        (templates / "advertising-package-README.md").write_text(
+            "# {{DISPLAY_NAME}}\n\n{{VERSION}} / {{UNITY_VERSION}}\n",
+            encoding="utf-8",
+        )
+        (templates / "advertising-package-CHANGELOG.md").write_text(
+            "# Changelog\n\n## [{{VERSION}}]\n",
+            encoding="utf-8",
+        )
+
+        config_directory = root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        config_directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "schemaVersion": 3,
+            "name": "com.unityarchitect.advertising",
+            "version": "0.1.0-beta.6",
+            "displayName": "Unity Architect Advertising",
+            "description": "Fixture Advertising package.",
+            "unity": "6000.3",
+            "contentMappings": [
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Advertising/Runtime/Domain",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Advertising/Runtime/Domain.meta",
+                    "targetDirectory": "Runtime/Domain",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Advertising/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Advertising/Runtime/Unity.meta",
+                    "targetDirectory": "Runtime/Unity",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Advertising/Editor",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Advertising/Editor.meta",
+                    "targetDirectory": "Editor",
+                },
+            ],
+            "rootFiles": [],
+            "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.advertising",
+            "dependencies": {
+                "com.unityarchitect.core": "0.1.0-beta.7",
+            },
+            "consumerDependencies": {},
+            "managesAgentInstructions": False,
+            "documentation": {
+                "readmeSource": "Tools/UnityArchitect.Packaging/templates/advertising-package-README.md",
+                "changelogSource": "Tools/UnityArchitect.Packaging/templates/advertising-package-CHANGELOG.md",
+            },
+        }
+        config_path = config_directory / "advertising.json"
+        config_path.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
+        return config_path
+
     def create_localization_config(self, root: Path) -> Path:
         module_root = (
             root / "Assets" / "UnityArchitect" / "Modules" / "Localization"
@@ -2648,6 +3107,12 @@ class PackagingToolTests(unittest.TestCase):
             output = root / "Build" / "UnityArchitectPackages" / "com.unityarchitect.core"
             self.assertTrue(
                 (output / "Editor" / "AgentInstructions" / "Installer.cs").is_file()
+            )
+            self.assertTrue(
+                (output / "Editor" / "AgentInstructions" / "Preview.uxml").is_file()
+            )
+            self.assertTrue(
+                (output / "Editor" / "AgentInstructions" / "Preview.uss").is_file()
             )
             self.assertTrue(
                 (output / "Editor" / "PackageManagement" / "PackageSetup.cs").is_file()
@@ -3441,6 +3906,261 @@ class PackagingToolTests(unittest.TestCase):
             )
             self.assertFalse((output / "package-requirements.json").exists())
 
+    def test_privacy_export_contains_only_base_contracts_and_no_external_requirements(
+        self,
+    ):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_privacy_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.privacy"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {"com.unityarchitect.core": "0.1.0-beta.7"},
+            )
+            self.assertEqual(
+                sorted(inspector.find_assembly_names(output)),
+                [
+                    "UnityArchitect.Platforms.Unity.Privacy",
+                    "UnityArchitect.Platforms.Unity.Privacy.Editor",
+                    "UnityArchitect.Systems.Privacy",
+                ],
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Domain" / "IPrivacyConsentService.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "PrivacyConsentCatalog.cs").exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Runtime"
+                    / "Unity"
+                    / "CompositePrivacyConsentProviderFactoryAsset.cs"
+                ).exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "UnityPrivacyModule.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "PrivacyManagerWindow.cs").exists()
+            )
+            self.assertFalse((output / "Providers").exists())
+            self.assertFalse((output / "package-requirements.json").exists())
+
+    def test_advertising_export_contains_runtime_editor_and_no_provider_requirements(
+        self,
+    ):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            config = self.create_advertising_config(root)
+            result = exporter.export_package(root, config)
+            output = (
+                root
+                / "Build"
+                / "UnityArchitectPackages"
+                / "com.unityarchitect.advertising"
+            )
+            manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
+
+            self.assertTrue(result["verified"])
+            self.assertEqual(
+                manifest["dependencies"],
+                {
+                    "com.unityarchitect.core": "0.1.0-beta.7",
+                },
+            )
+            self.assertEqual(
+                sorted(inspector.find_assembly_names(output)),
+                [
+                    "UnityArchitect.Platforms.Unity.Advertising",
+                    "UnityArchitect.Platforms.Unity.Advertising.Editor",
+                    "UnityArchitect.Systems.Advertising",
+                ],
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Domain" / "IAdvertisingService.cs").exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Runtime"
+                    / "Domain"
+                    / "AdvertisingFormatDescriptor.cs"
+                ).exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Runtime"
+                    / "Domain"
+                    / "AdvertisingNativeOverlay.cs"
+                ).exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "AdvertisingCatalog.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "UnityAdvertisingModule.cs").exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Runtime"
+                    / "Unity"
+                    / "SimulationAdvertisingProviderFactoryAsset.cs"
+                ).exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "NativeAdAsset.cs").exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Runtime"
+                    / "Unity"
+                    / "SimulationNativeAdAsset.cs"
+                ).exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "AdvertisingAdMetadata.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "BannerAdAsset.cs").exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Runtime"
+                    / "Unity"
+                    / "SimulationBannerAdAsset.cs"
+                ).exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "UnityAdvertisingScope.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Runtime" / "Unity" / "UnityAdvertisingView.cs").exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Runtime"
+                    / "Unity"
+                    / "UnityAdvertisingNativeView.cs"
+                ).exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Runtime"
+                    / "Unity"
+                    / "AdvertisingSimulationView.cs"
+                ).exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Editor"
+                    / "Simulation"
+                    / "Prefabs"
+                    / "AdvertisingSimulationNative.prefab"
+                ).exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Editor"
+                    / "Simulation"
+                    / "Views"
+                    / "AdvertisingSimulationNative.uxml"
+                ).exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Runtime"
+                    / "Unity"
+                    / "AdvertisingSimulationView.cs.meta"
+                ).exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "AdvertisingCatalogEditor.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "AdvertisingManagerWindow.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "AdvertisingPlacementAssetEditor.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "AdvertisingCatalogEditorUtility.cs").exists()
+            )
+            self.assertFalse(
+                (
+                    output
+                    / "Editor"
+                    / "Simulation"
+                    / "AdvertisingSimulationView.cs"
+                ).exists()
+            )
+            self.assertFalse(
+                (
+                    output
+                    / "Editor"
+                    / "Simulation"
+                    / "AdvertisingSimulationView.cs.meta"
+                ).exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Editor"
+                    / "Simulation"
+                    / "Prefabs"
+                    / "AdvertisingSimulationBanner.prefab"
+                ).exists()
+            )
+            self.assertTrue(
+                (
+                    output
+                    / "Editor"
+                    / "Simulation"
+                    / "Prefabs"
+                    / "AdvertisingSimulationBanner.prefab.meta"
+                ).exists()
+            )
+            self.assertIn(
+                "guid: advertising-simulation-view-guid",
+                (
+                    output
+                    / "Editor"
+                    / "Simulation"
+                    / "Prefabs"
+                    / "AdvertisingSimulationBanner.prefab"
+                ).read_text(encoding="utf-8"),
+            )
+            self.assertFalse(
+                (
+                    output
+                    / "Runtime"
+                    / "Unity"
+                    / "AdvertisingRemovalPackageAsset.cs"
+                ).exists()
+            )
+            self.assertFalse((output / "Providers").exists())
+            self.assertFalse((output / "package-requirements.json").exists())
+            self.assertNotIn("com.unityarchitect.privacy", manifest["dependencies"])
+
     def test_localization_export_contains_manager_csv_google_and_no_external_requirements(
         self,
     ):
@@ -3904,6 +4624,203 @@ class PackagingToolTests(unittest.TestCase):
             self.assertFalse(
                 missing_dependency["checks"]["consumerDependenciesMatch"]
             )
+
+    def test_advertising_provider_package_definitions_are_sdk_gated(self):
+        repository_root = Path(__file__).resolve().parents[3]
+        package_directory = (
+            repository_root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        )
+
+        expected = {
+            "advertising-applovin-max.json": (
+                "com.unityarchitect.advertising.applovin-max",
+                "0.1.0-beta.8",
+            ),
+            "advertising-admob.json": (
+                "com.unityarchitect.advertising.admob",
+                "0.1.0-beta.3",
+            ),
+        }
+
+        for file_name, identity in expected.items():
+            config_path = package_directory / file_name
+            definition = exporter.read_json(config_path)
+            validated = exporter.validate_definition(
+                repository_root,
+                config_path,
+                definition,
+            )
+            self.assertEqual(validated["name"], identity[0])
+            self.assertEqual(validated["version"], identity[1])
+
+        self.assertFalse(
+            (package_directory / "integration-applovin-max.json").exists()
+        )
+
+        max_package = exporter.read_json(
+            package_directory / "advertising-applovin-max.json"
+        )
+        self.assertEqual(
+            max_package["dependencies"],
+            {
+                "com.unityarchitect.advertising": "0.1.0-beta.21",
+            },
+        )
+        self.assertEqual(
+            [mapping["targetDirectory"] for mapping in max_package["contentMappings"]],
+            [
+                "Runtime/SDK",
+                "Runtime/Advertising",
+                "Editor/Advertising",
+                "Tests/Editor",
+            ],
+        )
+
+        max_requirements = json.loads(
+            (
+                repository_root
+                / "Assets/UnityArchitect/Modules/Advertising/Providers/MAX/package-requirements.json"
+            ).read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            [registry["url"] for registry in max_requirements["scopedRegistries"]],
+            [
+                "https://unity.packages.applovin.com",
+                "https://package.openupm.com",
+            ],
+        )
+        self.assertEqual(
+            max_requirements["scopedRegistries"][1]["scopes"],
+            ["com.google"],
+        )
+        self.assertEqual(
+            [package["packageName"] for package in max_requirements["packages"]],
+            [
+                "com.cysharp.unitask",
+                "com.google.external-dependency-manager",
+                "com.applovin.mediation.ads",
+            ],
+        )
+        self.assertEqual(
+            max_requirements["packages"][1]["installIdentifier"],
+            "com.google.external-dependency-manager@1.2.182",
+        )
+        self.assertEqual(
+            max_requirements["packages"][1]["compatibilityGroup"],
+            "google-edm4u",
+        )
+
+        max_asmdef = json.loads(
+            (
+                repository_root
+                / "Assets/UnityArchitect/Modules/Advertising/Providers/MAX/Runtime"
+                / "UnityArchitect.Platforms.Unity.Advertising.MAX.asmdef"
+            ).read_text(encoding="utf-8")
+        )
+        admob_asmdef = json.loads(
+            (
+                repository_root
+                / "Assets/UnityArchitect/Modules/Advertising/Providers/AdMob/Runtime"
+                / "UnityArchitect.Platforms.Unity.Advertising.AdMob.asmdef"
+            ).read_text(encoding="utf-8")
+        )
+        self.assertIn(
+            "UNITYARCHITECT_APPLOVIN_MAX",
+            max_asmdef["defineConstraints"],
+        )
+        self.assertIn(
+            "UNITYARCHITECT_UNITASK",
+            max_asmdef["defineConstraints"],
+        )
+        self.assertIn("GoogleMobileAds", admob_asmdef["references"])
+        self.assertNotIn("GoogleMobileAds.Api", admob_asmdef["references"])
+        max_editor_asmdef = json.loads(
+            (
+                repository_root
+                / "Assets/UnityArchitect/Modules/Advertising/Providers/MAX/Editor"
+                / "UnityArchitect.Platforms.Unity.Advertising.MAX.Editor.asmdef"
+            ).read_text(encoding="utf-8")
+        )
+        self.assertIn(
+            "UnityArchitect.Platforms.Unity.Advertising.MAX",
+            max_editor_asmdef["references"],
+        )
+        advertising_editor_asmdef = json.loads(
+            (
+                repository_root
+                / "Assets/UnityArchitect/Modules/Advertising/Editor"
+                / "UnityArchitect.Platforms.Unity.Advertising.Editor.asmdef"
+            ).read_text(encoding="utf-8")
+        )
+        self.assertNotIn(
+            "UnityArchitect.Platforms.Unity.Privacy",
+            advertising_editor_asmdef["references"],
+        )
+        self.assertEqual(
+            admob_asmdef["defineConstraints"],
+            ["UNITYARCHITECT_ADMOB"],
+        )
+
+        admob_package = exporter.read_json(
+            package_directory / "advertising-admob.json"
+        )
+        self.assertEqual(
+            admob_package["dependencies"],
+            {
+                "com.unityarchitect.advertising": "0.1.0-beta.21",
+            },
+        )
+        self.assertEqual(
+            [
+                mapping["targetDirectory"]
+                for mapping in admob_package["contentMappings"]
+            ],
+            [
+                "Runtime",
+                "Editor",
+                "Tests/Editor",
+            ],
+        )
+        admob_editor_asmdef = json.loads(
+            (
+                repository_root
+                / "Assets/UnityArchitect/Modules/Advertising/Providers/AdMob/Editor"
+                / "UnityArchitect.Platforms.Unity.Advertising.AdMob.Editor.asmdef"
+            ).read_text(encoding="utf-8")
+        )
+        self.assertIn(
+            "UnityArchitect.Platforms.Unity.Advertising.AdMob",
+            admob_editor_asmdef["references"],
+        )
+        self.assertIn(
+            "UnityArchitect.Platforms.Unity.Advertising.Editor",
+            admob_editor_asmdef["references"],
+        )
+
+        admob_requirements = json.loads(
+            (
+                repository_root
+                / "Assets/UnityArchitect/Modules/Advertising/Providers/AdMob/package-requirements.json"
+            ).read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            admob_requirements["packages"][0]["recommendedVersion"],
+            "11.3.0",
+        )
+        self.assertEqual(
+            admob_requirements["packages"][0]["installIdentifier"],
+            "com.google.ads.mobile@11.3.0",
+        )
+
+        for requirement_path in (
+            repository_root
+            / "Assets/UnityArchitect/Modules/Advertising/Providers/MAX/package-requirements.json",
+            repository_root
+            / "Assets/UnityArchitect/Modules/Advertising/Providers/AdMob/package-requirements.json",
+        ):
+            requirement = json.loads(requirement_path.read_text(encoding="utf-8"))
+            self.assertEqual(requirement["schemaVersion"], 2)
+            self.assertTrue(requirement["scopedRegistries"])
 
 
 if __name__ == "__main__":

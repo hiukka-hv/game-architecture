@@ -2,8 +2,7 @@
   "name": "UnityArchitect.Systems.Analytics",
   "rootNamespace": "UnityArchitect.Systems.Analytics",
   "references": [
-    "UnityArchitect.Core",
-    "UnityArchitect.Systems.Privacy"
+    "UnityArchitect.Core"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

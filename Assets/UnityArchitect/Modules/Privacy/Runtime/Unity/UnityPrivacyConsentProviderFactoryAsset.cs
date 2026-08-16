@@ -5,10 +5,19 @@ using UnityArchitect.Systems.Privacy;
 
 namespace UnityArchitect.Platforms.Unity.Privacy
 {
+    public enum PrivacyConsentInteractionMode
+    {
+        Passive = 0,
+        Interactive = 1
+    }
+
     public abstract class UnityPrivacyConsentProviderFactoryAsset :
         ScriptableObject
     {
         public abstract IReadOnlyList<string> PurposeIds { get; }
+
+        public virtual PrivacyConsentInteractionMode InteractionMode =>
+            PrivacyConsentInteractionMode.Interactive;
 
         public abstract IPrivacyConsentProvider CreateProvider(
             IServiceProvider services,

@@ -97,6 +97,22 @@ Run commands from the repository root with PowerShell:
 .\Tools\UnityArchitect.Packaging\package.ps1 verify localization
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer localization `
   -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export privacy
+.\Tools\UnityArchitect.Packaging\package.ps1 verify privacy
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer privacy `
+  -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export advertising
+.\Tools\UnityArchitect.Packaging\package.ps1 verify advertising
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer advertising `
+  -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export advertising-applovin-max
+.\Tools\UnityArchitect.Packaging\package.ps1 verify advertising-applovin-max
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer advertising-applovin-max `
+  -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export advertising-admob
+.\Tools\UnityArchitect.Packaging\package.ps1 verify advertising-admob
+.\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer advertising-admob `
+  -Project "C:\Projects\Puzzle Foundation"
 ```
 
 `export` transactionally replaces only the configured package output, supports
@@ -107,7 +123,11 @@ source `.meta` files own mapped directories, while shared parent folders receive
 deterministic generated `.meta` files. Multiple mappings may merge into the same
 package directory only when they produce at most one assembly definition there,
 and export fails before writing output if mapped files collide or multiple
-`.asmdef` files would share one directory. `verify` is
+`.asmdef` files would share one directory. On Windows, staging output inherits
+the `UnityArchitectPackages` directory permissions recursively before publish,
+so an already-open local UPM consumer can continue reading `package.json`; a
+permission-normalization failure blocks publish instead of exposing an
+unreadable package. `verify` is
 read-only. A mapping may declare exact `excludedFiles` when operational
 metadata is stored beside its assembly owner but exported separately through
 `rootFiles`; every excluded source path must exist. `bump-beta` requires the exact
@@ -122,6 +142,10 @@ distinguishes an Editor assembly still awaiting
 compilation from instructions that remain missing or mismatched after the
 Editor assembly compiled, and reports whether the one-time backup exists.
 
+Mapped package content may include C# and assembly definitions, prefabs,
+Markdown, and UI Toolkit `.uxml`/`.uss` assets. Every Unity asset must keep its
+source `.meta` file so GUID references remain stable after local UPM export.
+
 Package definitions own their Runtime/Editor mappings, documentation templates,
 UPM package dependencies, project-level consumer requirements, and any
 `package-requirements.json` copied to the package root. Only
@@ -129,6 +153,15 @@ dependencies that Unity supports in a package manifest are emitted to
 `package.json`. Bootstrap records its pinned UniTask Git dependency as a
 consumer requirement because Unity requires Git dependencies to be declared by
 the consuming project's `Packages/manifest.json`.
+
+Git consumer dependencies keep two separate URLs: `releasePageUrl` is the
+human-facing repository or Releases page, while `installIdentifier` is the UPM
+Git URL. Prefer an immutable, human-readable release tag such as `#2.5.11` in
+the install identifier. Use a commit SHA only when the provider has no trusted
+immutable release tag, and never export a beta package against an unpinned
+branch or repository HEAD. Existing SHA-pinned dependencies migrate when their
+owning package next receives a beta version; do not cascade unrelated package
+exports solely for display cleanup.
 
 `scene` exports the engine-independent contracts, Unity Addressables adapter,
 scene-scoped services, catalog assets, and Editor authoring workflow as one
@@ -272,6 +305,12 @@ installer. Unity Registry dependencies declared in a package manifest resolve
 through UPM normally. Git and local requirements that cannot be transitive are
 described by a module's root `package-requirements.json`, allowing Core to
 detect them after import and present the explicit setup workflow.
+Schema-2 requirement manifests may also declare HTTPS scoped registries.
+Package Setup previews and confirms the exact registry mutation, merges scopes
+by URL without losing existing entries, waits for UPM resolution, and then
+resumes its persisted exact-version install queue. Online checks report newer
+compatible versions, but only a provider package update changes the validated
+recommended SDK version.
 
 Core beta packages include a canonical `AGENTS.md` and an Editor-only installer.
 After Unity imports and compiles the package, the installer creates or replaces

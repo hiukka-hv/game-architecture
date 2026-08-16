@@ -58,6 +58,32 @@ namespace UnityArchitect.Platforms.Unity.Privacy
             }
         }
 
+        public override PrivacyConsentInteractionMode InteractionMode
+        {
+            get
+            {
+                if (providers == null)
+                {
+                    return PrivacyConsentInteractionMode.Passive;
+                }
+
+                for (int index = 0; index < providers.Length; index++)
+                {
+                    UnityPrivacyConsentProviderFactoryAsset provider =
+                        providers[index];
+
+                    if (provider != null &&
+                        provider.InteractionMode ==
+                        PrivacyConsentInteractionMode.Interactive)
+                    {
+                        return PrivacyConsentInteractionMode.Interactive;
+                    }
+                }
+
+                return PrivacyConsentInteractionMode.Passive;
+            }
+        }
+
         public override IPrivacyConsentProvider CreateProvider(
             IServiceProvider services,
             PrivacyConsentCatalog catalog)
@@ -110,7 +136,9 @@ namespace UnityArchitect.Platforms.Unity.Privacy
                     registrations.Add(
                         new CompositePrivacyConsentProviderRegistration(
                             provider,
-                            owned));
+                            owned,
+                            factory.InteractionMode ==
+                            PrivacyConsentInteractionMode.Interactive));
                 }
 
                 return new CompositePrivacyConsentProvider(registrations);
@@ -147,6 +175,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy
             var factories =
                 new HashSet<UnityPrivacyConsentProviderFactoryAsset>();
             var ids = new HashSet<string>(StringComparer.Ordinal);
+            UnityPrivacyConsentProviderFactoryAsset interactiveProvider = null;
 
             for (int index = 0; index < providers.Length; index++)
             {
@@ -171,6 +200,32 @@ namespace UnityArchitect.Platforms.Unity.Privacy
                 }
 
                 provider.Validate(catalog);
+
+                if (!Enum.IsDefined(
+                        typeof(PrivacyConsentInteractionMode),
+                        provider.InteractionMode))
+                {
+                    throw new InvalidOperationException(
+                        $"Privacy provider '{provider.name}' declares an " +
+                        "invalid consent interaction mode.");
+                }
+
+                if (provider.InteractionMode ==
+                    PrivacyConsentInteractionMode.Interactive)
+                {
+                    if (interactiveProvider != null)
+                    {
+                        throw new InvalidOperationException(
+                            $"Composite Privacy provider '{name}' cannot " +
+                            "contain more than one interactive consent " +
+                            $"provider. '{interactiveProvider.name}' and " +
+                            $"'{provider.name}' would both be allowed to " +
+                            "present consent UI.");
+                    }
+
+                    interactiveProvider = provider;
+                }
+
                 IReadOnlyList<string> childIds = provider.PurposeIds;
 
                 if (childIds == null || childIds.Count == 0)

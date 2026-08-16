@@ -52,3 +52,10 @@ project root and preserves a one-time `AGENTS.md.pre-unityarchitect` backup when
 replacing different instructions. Package Setup discovers external requirements
 published by Unity Architect modules so Git or local dependencies that UPM
 cannot resolve transitively remain actionable after import.
+
+Schema-2 requirement manifests can also declare scoped registries. Package
+Setup previews the exact HTTPS registry and scopes, requires explicit
+confirmation, merges scopes without duplicating a registry, waits for Unity
+Package Manager resolution, and then resumes its exact-version install queue.
+`Check Updates` reports newer compatible registry versions but does not adopt
+an SDK version until its provider package recommends and validates it.

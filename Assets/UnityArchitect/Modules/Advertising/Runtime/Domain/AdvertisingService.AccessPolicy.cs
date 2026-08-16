@@ -8,6 +8,11 @@ namespace UnityArchitect.Systems.Advertising
     {
         private void HandleAccessPolicyChanged()
         {
+            RequestDisplayReconciliation();
+        }
+
+        private void RequestDisplayReconciliation()
+        {
             bool shouldStart;
 
             lock (_sync)
@@ -17,45 +22,61 @@ namespace UnityArchitect.Systems.Advertising
                     return;
                 }
 
-                _accessPolicyRefreshRequested = true;
-                shouldStart = !_accessPolicyRefreshRunning;
+                _displayRefreshRequested = true;
+                shouldStart = !_displayRefreshRunning;
 
                 if (shouldStart)
                 {
-                    _accessPolicyRefreshRunning = true;
+                    _displayRefreshRunning = true;
                 }
             }
 
             if (shouldStart)
             {
-                _ = ObserveFailureAsync(RefreshBlockedBannersAsync());
+                _ = ObserveFailureAsync(RefreshBlockedDisplaysAsync());
             }
         }
 
-        private async Task RefreshBlockedBannersAsync()
+        private async Task RefreshBlockedDisplaysAsync()
         {
             while (true)
             {
-                AdvertisingPlacementDefinition[] visibleBanners;
+                AdvertisingPlacementDefinition[] visibleDisplays;
 
                 lock (_sync)
                 {
                     if (_disposed)
                     {
-                        _accessPolicyRefreshRunning = false;
+                        _displayRefreshRunning = false;
                         return;
                     }
 
-                    _accessPolicyRefreshRequested = false;
-                    visibleBanners = GetVisibleBannersLocked();
+                    _displayRefreshRequested = false;
+                    visibleDisplays = GetVisibleDisplaysLocked();
                 }
 
-                for (int index = 0; index < visibleBanners.Length; index++)
+                for (int index = 0; index < visibleDisplays.Length; index++)
                 {
                     AdvertisingPlacementDefinition placement =
-                        visibleBanners[index];
-                    AdvertisingAccessDecision decision =
-                        _accessPolicy.Evaluate(placement);
+                        visibleDisplays[index];
+                    AdvertisingAccessDecision policyDecision =
+                        EvaluateAccessPolicy(
+                            placement,
+                            AdvertisingAccessOperation.Present);
+                    AdvertisingAccessDecision decision;
+
+                    lock (_sync)
+                    {
+                        if (_disposed)
+                        {
+                            _displayRefreshRunning = false;
+                            return;
+                        }
+
+                        decision = EvaluateBaseAccessLocked(
+                            placement,
+                            policyDecision);
+                    }
 
                     if (decision.Allowed)
                     {
@@ -64,7 +85,7 @@ namespace UnityArchitect.Systems.Advertising
 
                     try
                     {
-                        await SetBannerVisibleAsync(
+                        await SetDisplayVisibleAsync(
                                 placement.Id,
                                 false,
                                 _lifetime.Token)
@@ -81,18 +102,30 @@ namespace UnityArchitect.Systems.Advertising
                     }
                 }
 
+                AdvertisingServiceSnapshot snapshot;
+
                 lock (_sync)
                 {
-                    if (_disposed || !_accessPolicyRefreshRequested)
+                    snapshot = _disposed ? null : CreateSnapshotLocked();
+                }
+
+                if (snapshot != null)
+                {
+                    NotifyChanged(snapshot);
+                }
+
+                lock (_sync)
+                {
+                    if (_disposed || !_displayRefreshRequested)
                     {
-                        _accessPolicyRefreshRunning = false;
+                        _displayRefreshRunning = false;
                         return;
                     }
                 }
             }
         }
 
-        private AdvertisingPlacementDefinition[] GetVisibleBannersLocked()
+        private AdvertisingPlacementDefinition[] GetVisibleDisplaysLocked()
         {
             var visible = new List<AdvertisingPlacementDefinition>();
 
@@ -107,7 +140,7 @@ namespace UnityArchitect.Systems.Advertising
                     !_placementById.TryGetValue(
                         snapshot.Id,
                         out AdvertisingPlacementDefinition placement) ||
-                    !placement.IsBanner)
+                    !placement.IsDisplay)
                 {
                     continue;
                 }

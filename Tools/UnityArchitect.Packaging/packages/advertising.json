@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.advertising",
+  "version": "0.1.0-beta.21",
+  "displayName": "Unity Architect Advertising",
+  "description": "Provider-neutral advertising contracts, placement policy, lifecycle-safe presentation ownership, Unity catalog authoring, and validation tooling.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Advertising/Runtime/Domain",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Advertising/Runtime/Domain.meta",
+      "targetDirectory": "Runtime/Domain"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Advertising/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Advertising/Runtime/Unity.meta",
+      "targetDirectory": "Runtime/Unity"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Advertising/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Advertising/Editor.meta",
+      "targetDirectory": "Editor"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Advertising/Tests/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Advertising/Tests/Editor.meta",
+      "targetDirectory": "Tests/Editor"
+    }
+  ],
+  "rootFiles": [],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.advertising",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.8"
+  },
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/advertising-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/advertising-package-CHANGELOG.md"
+  }
+}

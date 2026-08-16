@@ -1,0 +1,70 @@
+# Changelog
+
+## 0.1.0-beta.8
+
+- Uses MAX consent as an initialization gate only while MAX is the selected
+  Primary Consent Provider. MAX can remain a secondary ad provider without
+  owning or duplicating consent UI.
+- Depends on `com.unityarchitect.advertising@0.1.0-beta.21` for centralized
+  provider consent ownership.
+
+## 0.1.0-beta.7
+
+- Reports MAX consent SDK synchronization directly below the Catalog-backed
+  Primary Consent Provider selection in Advertising Manager and the
+  Advertising Configuration Inspector.
+- Offers inline repair only while MAX is the selected consent owner; disabled
+  consent or another provider does not run or display the MAX check.
+- Depends on `com.unityarchitect.advertising@0.1.0-beta.20` for the
+  provider-neutral consent Editor integration.
+
+## 0.1.0-beta.6
+
+- Uses one MAX consent-state resolver for both SDK initialization and the
+  Advertising consent service, preventing the two paths from interpreting the
+  same SDK state differently.
+- Keeps missing or incomplete GDPR decisions fail-closed while treating an
+  explicit denial as a resolved limited-serving state.
+- Adds focused EditMode coverage for every normalized MAX consent state.
+
+## 0.1.0-beta.5
+
+- Moves MAX advertising-consent settings onto the existing MAX advertising
+  provider asset and removes the separate Privacy provider adapter.
+- Synchronizes provider-owned consent settings into the MAX SDK settings before
+  build and validates the generated mirror.
+- Self-heals a stale MAX SDK settings mirror once after Editor reload/import,
+  avoids unchanged writes, and exposes synchronized/out-of-sync status with a
+  repair action in the provider Inspector.
+- Disables MAX Consent Flow when Advertising consent is off or another
+  advertising provider owns consent presentation.
+
+## 0.1.0-beta.4
+
+- Depends on `com.unityarchitect.privacy@0.1.0-beta.3`, which adds the shared
+  Privacy Manager used to create, select, and validate the MAX CMP adapter.
+- Keeps Advertising configuration separate from the one project-wide Privacy
+  configuration.
+
+## 0.1.0-beta.3
+
+- Declares the MAX Privacy adapter as an interactive consent provider so a
+  composite configuration cannot activate two consent UIs.
+- Limits MAX Privacy build validation and settings guidance to projects that
+  actually reference the provider from a scene.
+- Depends on `com.unityarchitect.privacy@0.1.0-beta.2` for the provider
+  interaction-mode contract.
+
+## 0.1.0-beta.2
+
+- Adds the OpenUPM `com.google` scope and installs EDM4U `1.2.182` before MAX
+  so the official MAX package dependency resolves on first setup.
+
+## 0.1.0-beta.1
+
+- Adds production AppLovin MAX placement assets and gateway routing.
+- Bundles process-wide MAX SDK initialization and the MAX Privacy/CMP adapter
+  in the provider package; no separate Unity Architect integration package is
+  required.
+- Preserves distinct MAX callback names and immutable provider event data.
+- Adds exact SDK setup requirements with optional assembly gating.

@@ -4,7 +4,6 @@ namespace UnityArchitect.Systems.Analytics
 {
     public sealed class AnalyticsOptions
     {
-        public const string DefaultPrivacyPurposeId = "analytics";
         public const int DefaultQueueCapacity = 256;
         public const int DefaultBatchSize = 32;
         public const int DefaultMaximumPropertiesPerEvent = 32;
@@ -14,14 +13,14 @@ namespace UnityArchitect.Systems.Analytics
         public const int MaximumPropertiesPerEventLimit = 128;
         public const int MaximumStringLengthLimit = 4096;
 
-        public string PrivacyPurposeId { get; }
+        public bool CollectionEnabled { get; }
         public int QueueCapacity { get; }
         public int BatchSize { get; }
         public int MaximumPropertiesPerEvent { get; }
         public int MaximumStringLength { get; }
 
         public AnalyticsOptions(
-            string privacyPurposeId = DefaultPrivacyPurposeId,
+            bool collectionEnabled = true,
             int queueCapacity = DefaultQueueCapacity,
             int batchSize = DefaultBatchSize,
             int maximumPropertiesPerEvent =
@@ -66,10 +65,7 @@ namespace UnityArchitect.Systems.Analytics
                     $"{MaximumStringLengthLimit}.");
             }
 
-            PrivacyPurposeId = RequireName(
-                privacyPurposeId,
-                nameof(privacyPurposeId),
-                "privacy purpose id");
+            CollectionEnabled = collectionEnabled;
             QueueCapacity = queueCapacity;
             BatchSize = batchSize;
             MaximumPropertiesPerEvent = maximumPropertiesPerEvent;

@@ -11,6 +11,8 @@ namespace UnityArchitect.Editor.PackageManagement
     {
         private const string PromptFingerprintKey =
             "UnityArchitect.PackageSetup.MissingPromptFingerprint";
+        private const string InstalledModulesFingerprintKey =
+            "UnityArchitect.PackageSetup.InstalledModulesFingerprint";
         private const double RefreshTimeoutSeconds = 60d;
         private const double RefreshRetrySeconds = 1d;
 
@@ -107,6 +109,7 @@ namespace UnityArchitect.Editor.PackageManagement
 
             var missingModules = new List<UnityArchitectModulePackages>();
             var fingerprintParts = new List<string>();
+            var installedModuleParts = new List<string>();
             IReadOnlyList<UnityArchitectModulePackages> modules =
                 UnityArchitectPackageCatalog.Modules;
 
@@ -119,6 +122,8 @@ namespace UnityArchitect.Editor.PackageManagement
                 {
                     continue;
                 }
+
+                installedModuleParts.Add(module.Id);
 
                 bool missing = false;
                 for (int requirementIndex = 0;
@@ -141,6 +146,25 @@ namespace UnityArchitect.Editor.PackageManagement
                 {
                     missingModules.Add(module);
                 }
+            }
+
+            installedModuleParts.Sort(StringComparer.Ordinal);
+            string installedModulesFingerprint = string.Join(
+                "|",
+                installedModuleParts);
+            string previousInstalledModulesFingerprint =
+                SessionState.GetString(
+                    InstalledModulesFingerprintKey,
+                    string.Empty);
+            if (!string.Equals(
+                    previousInstalledModulesFingerprint,
+                    installedModulesFingerprint,
+                    StringComparison.Ordinal))
+            {
+                SessionState.SetString(
+                    InstalledModulesFingerprintKey,
+                    installedModulesFingerprint);
+                SessionState.EraseString(PromptFingerprintKey);
             }
 
             if (missingModules.Count == 0)
