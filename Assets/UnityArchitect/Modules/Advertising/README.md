@@ -50,8 +50,8 @@ In the Unity Editor, every production placement is routed automatically through
 the package's visual simulator. Keep the real provider and production placement
 assets selected; do not add a Simulation provider or create parallel test
 placement keys. The simulator supports Banner, MREC, Native, Interstitial,
-Rewarded, and App Open formats, including click, close, reward, and failure
-controls.
+Rewarded, Rewarded Interstitial, and App Open formats, including click, close,
+reward, and failure controls.
 Player builds always use the configured production provider. Production
 providers must still be validated with their target SDK on devices.
 

@@ -114,12 +114,14 @@ Verified progress as of 2026-08-15:
   for app-owned privacy workflows. Advertising consent is now separate and
   does not depend on this package.
 - Advertising base is exported as
-  `com.unityarchitect.advertising@0.1.0-beta.18`, MAX as
-  `com.unityarchitect.advertising.applovin-max@0.1.0-beta.5`, and AdMob as
-  `com.unityarchitect.advertising.admob@0.1.0-beta.2`. Core consent ownership,
-  live consent gating, assemblies, and packaging tests pass; Google UMP and
-  multi-provider behavior still require the SDK-enabled Puzzle and device
-  checkpoints after the next beta export.
+  `com.unityarchitect.advertising@0.1.0-beta.25`, MAX as
+  `com.unityarchitect.advertising.applovin-max@0.1.0-beta.13`, and AdMob as
+  `com.unityarchitect.advertising.admob@0.1.0-beta.7`. Core consent ownership,
+  live consent gating, assemblies, package verification, and the SDK-enabled
+  Puzzle consumer compilation pass. Puzzle owns explicit MAX, AdMob Rewarded,
+  Rewarded Interstitial, and Native-overlay test paths. The new Play Mode
+  interactions and real MAX/Google SDK behavior still require their consumer
+  and target-device checkpoints before Advertising is marked complete.
 - By explicit user decision, **Advertising** (step 25) is promoted ahead of
   Analytics (step 24). The current package is **Advertising**.
 

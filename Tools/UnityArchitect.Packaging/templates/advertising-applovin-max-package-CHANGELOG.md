@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-beta.13
+
+- Depends on `com.unityarchitect.advertising@0.1.0-beta.25`.
+- Clarifies that EDM4U `1.2.182` is the minimum validated requirement and that
+  a higher compatible installed version satisfies Package Setup.
+- Describes MAX as the advertising provider and advertising-consent owner,
+  without the obsolete standalone Privacy-provider wording.
+
 ## 0.1.0-beta.12
 
 - Depends on `com.unityarchitect.advertising@0.1.0-beta.24`, which adds the

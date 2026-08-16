@@ -4635,11 +4635,11 @@ class PackagingToolTests(unittest.TestCase):
         expected = {
             "advertising-applovin-max.json": (
                 "com.unityarchitect.advertising.applovin-max",
-                "0.1.0-beta.12",
+                "0.1.0-beta.13",
             ),
             "advertising-admob.json": (
                 "com.unityarchitect.advertising.admob",
-                "0.1.0-beta.6",
+                "0.1.0-beta.7",
             ),
         }
 
@@ -4664,7 +4664,7 @@ class PackagingToolTests(unittest.TestCase):
         self.assertEqual(
             max_package["dependencies"],
             {
-                "com.unityarchitect.advertising": "0.1.0-beta.24",
+                "com.unityarchitect.advertising": "0.1.0-beta.25",
             },
         )
         self.assertEqual(
@@ -4768,7 +4768,7 @@ class PackagingToolTests(unittest.TestCase):
         self.assertEqual(
             admob_package["dependencies"],
             {
-                "com.unityarchitect.advertising": "0.1.0-beta.24",
+                "com.unityarchitect.advertising": "0.1.0-beta.25",
             },
         )
         self.assertEqual(

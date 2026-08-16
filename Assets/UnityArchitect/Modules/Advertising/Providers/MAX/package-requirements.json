@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "moduleId": "provider.advertising.applovin-max",
   "displayName": "Advertising / AppLovin MAX",
-  "description": "Complete AppLovin MAX advertising and Privacy provider. The MAX and OpenUPM scoped registries must be configured.",
+  "description": "Complete AppLovin MAX advertising provider with provider-owned advertising consent. The MAX and OpenUPM scoped registries must be configured.",
   "scopedRegistries": [
     {
       "name": "AppLovin MAX Unity",

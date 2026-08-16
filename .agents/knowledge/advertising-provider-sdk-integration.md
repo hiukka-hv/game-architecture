@@ -3,10 +3,11 @@
 ## Status and evidence boundary
 
 This record captures verified project and vendor facts plus the provider design
-approved on 2026-08-15. Implementation and device behavior remain unverified
-until the corresponding package checkpoints pass. Do not promote device
-behavior, mediation compatibility, or callback ordering to a reusable fact
-from compilation or Editor simulation alone.
+approved on 2026-08-15. The base, MAX, and AdMob implementations are exported
+and consumer-compilable as local beta packages. Device behavior remains
+unverified until the corresponding target checkpoints pass. Do not promote
+device behavior, mediation compatibility, or callback ordering to a reusable
+fact from compilation or Editor simulation alone.
 
 ## Project facts
 
@@ -28,6 +29,10 @@ from compilation or Editor simulation alone.
   advertising-consent service is exported in the same provider package.
 - Package Setup schema 2 supports confirmed scoped-registry changes before it
   queues the pinned external SDK installation.
+- The verified local outputs on 2026-08-16 are Advertising `0.1.0-beta.25`,
+  MAX `0.1.0-beta.13`, and AdMob `0.1.0-beta.7`. All three outputs pass package
+  verification, and the Puzzle consumer compiles against MAX and Google Mobile
+  Ads with explicit Rewarded, Rewarded Interstitial, and Native test content.
 
 ## Approved package boundary
 

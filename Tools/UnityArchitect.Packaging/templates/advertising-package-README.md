@@ -39,9 +39,9 @@ initializes.
 In the Unity Editor, production placements are routed automatically through
 the package's visual simulator. Do not create separate Simulation placements or
 change gameplay placement references for testing. Banner and MREC render at
-their configured size/anchor; Interstitial, Rewarded, and App Open expose click,
-close, reward, and failure controls. Player builds use the configured production
-provider and its Android/Apple Ad Unit IDs.
+their configured size/anchor; Interstitial, Rewarded, Rewarded Interstitial,
+and App Open expose click, close, reward, and failure controls. Player builds
+use the configured production provider and its Android/Apple Ad Unit IDs.
 
 Each simulator prefab references a format-specific UI Toolkit UXML layout under
 `Editor/Simulation/Views`. Select the prefab and use **Open Layout in UI

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.7
+
+- Depends on `com.unityarchitect.advertising@0.1.0-beta.25` for the finalized
+  simulator documentation and consumer validation pass.
+
 ## 0.1.0-beta.6
 
 - Depends on `com.unityarchitect.advertising@0.1.0-beta.24` and presents AdMob

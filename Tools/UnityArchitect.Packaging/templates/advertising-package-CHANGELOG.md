@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+- Completes the consumer-facing simulator documentation for Rewarded
+  Interstitial and keeps all discovered format coverage explicit.
 - Gives Rewarded Interstitial its own Bonus Break UXML presentation, reward
   offer card, styling, and completion controls instead of mirroring Rewarded.
 - Discovers simulator prefabs through the
