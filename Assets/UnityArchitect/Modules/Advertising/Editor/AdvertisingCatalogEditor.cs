@@ -720,8 +720,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 return string.Empty;
             }
 
-            var characters = new List<char>(value.Length + 4);
+            var characters = new List<char>(value.Length + 8);
             bool separatorPending = false;
+            char previousAlphaNumeric = '\0';
 
             for (int index = 0; index < value.Length; index++)
             {
@@ -730,16 +731,44 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 if (!char.IsLetterOrDigit(character))
                 {
                     separatorPending = characters.Count > 0;
+                    previousAlphaNumeric = '\0';
                     continue;
                 }
 
-                if (separatorPending)
+                bool wordBoundary = false;
+
+                if (previousAlphaNumeric != '\0')
+                {
+                    if (char.IsUpper(character))
+                    {
+                        bool nextIsLower = index + 1 < value.Length &&
+                                           char.IsLower(value[index + 1]);
+                        wordBoundary =
+                            char.IsLower(previousAlphaNumeric) ||
+                            char.IsDigit(previousAlphaNumeric) ||
+                            (char.IsUpper(previousAlphaNumeric) &&
+                             nextIsLower);
+                    }
+                    else if (char.IsDigit(character))
+                    {
+                        wordBoundary = char.IsLetter(previousAlphaNumeric);
+                    }
+                    else if (char.IsLetter(character))
+                    {
+                        wordBoundary = char.IsDigit(previousAlphaNumeric);
+                    }
+                }
+
+                if ((separatorPending || wordBoundary) &&
+                    characters.Count > 0 &&
+                    characters[characters.Count - 1] != '_')
                 {
                     characters.Add('_');
-                    separatorPending = false;
                 }
 
                 characters.Add(char.ToLowerInvariant(character));
+                separatorPending = false;
+                previousAlphaNumeric = character;
             }
 
             return new string(characters.ToArray());

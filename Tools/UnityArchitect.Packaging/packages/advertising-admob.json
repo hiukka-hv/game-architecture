@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.advertising.admob",
-  "version": "0.1.0-beta.3",
+  "version": "0.1.0-beta.6",
   "displayName": "Unity Architect Advertising AdMob",
   "description": "Google Mobile Ads provider adapter for Unity Architect Advertising, including Google UMP advertising consent, AdMob-native callbacks, and placement assets.",
   "unity": "6000.3",
@@ -31,7 +31,7 @@
   ],
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.advertising.admob",
   "dependencies": {
-    "com.unityarchitect.advertising": "0.1.0-beta.21"
+    "com.unityarchitect.advertising": "0.1.0-beta.24"
   },
   "consumerDependencies": {},
   "managesAgentInstructions": false,

@@ -2,6 +2,19 @@
 
 ## [{{VERSION}}]
 
+- Gives Rewarded Interstitial its own Bonus Break UXML presentation, reward
+  offer card, styling, and completion controls instead of mirroring Rewarded.
+- Discovers simulator prefabs through the
+  `AdvertisingSimulation{Format}` naming convention instead of maintaining a
+  hard-coded format list in both the presenter and Inspector.
+- Resolves preview behavior from cached installed ad-format metadata, keeping
+  Rewarded Interstitial and future provider formats aligned automatically.
+- Adds a dedicated Rewarded Interstitial Editor simulator prefab while reusing
+  the established Rewarded UI Toolkit presentation and callbacks.
+- Displays placement selectors as `Placement ID — Ad Type — Provider` using
+  human-readable format metadata instead of internal snake-case format keys.
+- Suggests stable snake-case Placement IDs from authoring names, including
+  camel-case, acronym, separator, and letter-number boundaries.
 - Assigns advertising-consent ownership to exactly one configured provider
   gateway. Secondary SDK providers initialize without presenting or gating on
   their own consent UI.

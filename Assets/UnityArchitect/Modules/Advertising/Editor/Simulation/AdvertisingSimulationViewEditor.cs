@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
@@ -10,6 +11,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
     [CustomEditor(typeof(AdvertisingSimulationView))]
     internal sealed class AdvertisingSimulationViewEditor : UnityEditor.Editor
     {
+        private static readonly Dictionary<string, AdvertisingFormatAttribute>
+            FormatMetadata = BuildFormatMetadata();
+
         private SerializedProperty _previewLabel;
         private SerializedProperty _accentColor;
         private SerializedProperty _viewTemplate;
@@ -26,6 +30,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             serializedObject.Update();
             var view = (AdvertisingSimulationView)target;
             bool resolved = TryResolveFormat(view, out string formatKey);
+            bool formatDeclared = resolved &&
+                                  TryGetFormatMetadata(
+                                      formatKey,
+                                      out _);
 
             using (new EditorGUI.DisabledScope(true))
             {
@@ -63,7 +71,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             if (!resolved)
             {
                 EditorGUILayout.HelpBox(
-                    "This prefab name is not one of the five simulator prefabs loaded by Advertising. Rename it back or repair the package before previewing.",
+                    "Simulator prefab names must follow 'AdvertisingSimulation{Format}', for example 'AdvertisingSimulationRewardedInterstitial'.",
+                    MessageType.Error);
+            }
+            else if (!formatDeclared)
+            {
+                EditorGUILayout.HelpBox(
+                    $"No installed Advertising ad type declares format '{formatKey}'. Import the owning provider before previewing this format.",
                     MessageType.Error);
             }
             else
@@ -87,7 +101,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             }
 
             using (new EditorGUI.DisabledScope(
-                       !resolved ||
+                       !formatDeclared ||
                        _viewTemplate.objectReferenceValue == null ||
                        targets.Length != 1))
             {
@@ -108,31 +122,76 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             out string formatKey)
         {
             string prefabName = view == null ? string.Empty : view.gameObject.name;
+            return AdvertisingEditorSimulationPresenter.TryResolveFormatKey(
+                prefabName,
+                out formatKey);
+        }
 
-            switch (prefabName)
+        internal static bool TryGetFormatMetadata(
+            string formatKey,
+            out AdvertisingFormatAttribute format)
+        {
+            if (string.IsNullOrWhiteSpace(formatKey) ||
+                !FormatMetadata.TryGetValue(formatKey, out format) ||
+                format == null)
             {
-                case "AdvertisingSimulationBanner":
-                    formatKey = "banner";
-                    return true;
-                case "AdvertisingSimulationMrec":
-                    formatKey = "mrec";
-                    return true;
-                case "AdvertisingSimulationNative":
-                    formatKey = "native";
-                    return true;
-                case "AdvertisingSimulationInterstitial":
-                    formatKey = "interstitial";
-                    return true;
-                case "AdvertisingSimulationRewarded":
-                    formatKey = "rewarded";
-                    return true;
-                case "AdvertisingSimulationAppOpen":
-                    formatKey = "app_open";
-                    return true;
-                default:
-                    formatKey = null;
-                    return false;
+                format = null;
+                return false;
             }
+
+            return true;
+        }
+
+        private static Dictionary<string, AdvertisingFormatAttribute>
+            BuildFormatMetadata()
+        {
+            var formats =
+                new Dictionary<string, AdvertisingFormatAttribute>(
+                    StringComparer.Ordinal);
+            var types = new List<Type>();
+
+            foreach (Type type in TypeCache.GetTypesDerivedFrom<
+                         AdvertisingPlacementAsset>())
+            {
+                types.Add(type);
+            }
+
+            types.Sort(
+                (left, right) => string.Compare(
+                    left.FullName,
+                    right.FullName,
+                    StringComparison.Ordinal));
+
+            for (int index = 0; index < types.Count; index++)
+            {
+                AdvertisingFormatAttribute format =
+                    AdvertisingAdMetadata.GetFormat(types[index]);
+
+                if (format == null)
+                {
+                    continue;
+                }
+
+                if (formats.TryGetValue(
+                        format.Key,
+                        out AdvertisingFormatAttribute existing) &&
+                    (existing.Behavior != format.Behavior ||
+                     !string.Equals(
+                         existing.DisplayName,
+                         format.DisplayName,
+                         StringComparison.Ordinal)))
+                {
+                    formats[format.Key] = null;
+                    continue;
+                }
+
+                if (!formats.ContainsKey(format.Key))
+                {
+                    formats.Add(format.Key, format);
+                }
+            }
+
+            return formats;
         }
     }
 
@@ -582,17 +641,15 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
         private static AdvertisingBehavior ResolveBehavior(string key)
         {
-            switch (key)
+            if (!AdvertisingSimulationViewEditor.TryGetFormatMetadata(
+                    key,
+                    out AdvertisingFormatAttribute format))
             {
-                case "banner":
-                case "mrec":
-                case "native":
-                    return AdvertisingBehavior.Display;
-                case "rewarded":
-                    return AdvertisingBehavior.Rewarded;
-                default:
-                    return AdvertisingBehavior.Fullscreen;
+                throw new InvalidOperationException(
+                    $"No installed Advertising ad type declares format '{key}'.");
             }
+
+            return format.Behavior;
         }
 
         private void SetStatus(string message, bool error)
@@ -609,9 +666,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         }
 
         private bool IsDisplay =>
-            string.Equals(formatKey, "banner", StringComparison.Ordinal) ||
-            string.Equals(formatKey, "mrec", StringComparison.Ordinal) ||
-            string.Equals(formatKey, "native", StringComparison.Ordinal);
+            AdvertisingSimulationViewEditor.TryGetFormatMetadata(
+                formatKey,
+                out AdvertisingFormatAttribute format) &&
+            format.Behavior == AdvertisingBehavior.Display;
 
         private string FormatKeyOrUnknown => string.IsNullOrWhiteSpace(formatKey)
             ? "unknown"

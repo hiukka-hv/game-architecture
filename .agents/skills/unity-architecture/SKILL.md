@@ -16,6 +16,10 @@ the actual architecture decision.
 ## Workflow
 
 1. Read the repository `AGENTS.md` and obey its change protocol.
+   Before auditing a slow Editor UI, read
+   [editor-ui-performance-boundary.md](../../knowledge/editor-ui-performance-boundary.md).
+   Before compiling more than one Unity-generated project, read
+   [unity-generated-project-builds.md](../../knowledge/unity-generated-project-builds.md).
 2. Locate the Unity project root containing `Assets` and `ProjectSettings`.
 3. Load `.agents/unity-architecture.json`; keep its ordered assembly layers
    aligned with the repository architecture.

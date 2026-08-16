@@ -122,10 +122,15 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                     }
 
                     string provider = FindProviderName(catalog, placement);
+                    AdvertisingFormatAttribute format =
+                        AdvertisingAdMetadata.GetFormat(
+                            placement.GetType());
+                    string formatName = format?.DisplayName ??
+                                        placement.FormatKey;
                     options.Add(
                         new PlacementOption(
                             placement.PlacementKey,
-                            $"{placement.PlacementKey} — {placement.FormatKey} — {provider}",
+                            $"{placement.PlacementKey} — {formatName} — {provider}",
                             placement.FormatKey,
                             placement.Behavior,
                             provider));

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.0-beta.12
+
+- Depends on `com.unityarchitect.advertising@0.1.0-beta.24`, which adds the
+  distinct Rewarded Interstitial simulator presentation.
+
+## 0.1.0-beta.11
+
+- Depends on `com.unityarchitect.advertising@0.1.0-beta.23` for data-driven
+  simulator prefab discovery and shared format metadata resolution.
+
+## 0.1.0-beta.10
+
+- Depends on `com.unityarchitect.advertising@0.1.0-beta.22` for the updated
+  placement selector and complete Editor simulator format coverage.
+
 ## 0.1.0-beta.9
 
 - Replaces the opaque UniTask commit SHA with the immutable, human-readable

@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.0-beta.6
+
+- Depends on `com.unityarchitect.advertising@0.1.0-beta.24` and presents AdMob
+  Rewarded Interstitial with its own Bonus Break simulator layout.
+
+## 0.1.0-beta.5
+
+- Depends on `com.unityarchitect.advertising@0.1.0-beta.23`, allowing Rewarded
+  Interstitial simulation and preview without a duplicated format whitelist.
+
+## 0.1.0-beta.4
+
+- Depends on `com.unityarchitect.advertising@0.1.0-beta.22` and gains the
+  dedicated Rewarded Interstitial Editor simulator view.
+
 ## 0.1.0-beta.3
 
 - Updates the validated Google Mobile Ads package to `11.3.0`.

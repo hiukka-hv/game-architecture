@@ -22,6 +22,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
     internal sealed class AdvertisingEditorSimulationPresenter :
         IAdvertisingSimulationPresentation
     {
+        private const string PrefabNamePrefix = "AdvertisingSimulation";
         private const string PrefabFolderSuffix =
             "/Editor/Simulation/Prefabs/";
 
@@ -71,12 +72,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 _assets.Add(placement.PlacementKey, placement);
             }
 
-            LoadPrefab("banner", "AdvertisingSimulationBanner");
-            LoadPrefab("mrec", "AdvertisingSimulationMrec");
-            LoadPrefab("native", "AdvertisingSimulationNative");
-            LoadPrefab("interstitial", "AdvertisingSimulationInterstitial");
-            LoadPrefab("rewarded", "AdvertisingSimulationRewarded");
-            LoadPrefab("app_open", "AdvertisingSimulationAppOpen");
+            LoadPrefabs();
         }
 
         public void Initialize(
@@ -438,40 +434,120 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             _inactiveRoot.SetActive(false);
         }
 
-        private void LoadPrefab(string formatKey, string prefabName)
+        private void LoadPrefabs()
         {
             string[] guids = AssetDatabase.FindAssets(
-                $"{prefabName} t:Prefab");
-            GameObject match = null;
+                $"{PrefabNamePrefix} t:Prefab");
 
             for (int index = 0; index < guids.Length; index++)
             {
                 string path = AssetDatabase.GUIDToAssetPath(guids[index])
                     .Replace('\\', '/');
 
-                if (!path.EndsWith(
-                        PrefabFolderSuffix + prefabName + ".prefab",
-                        StringComparison.Ordinal))
+                if (path.IndexOf(
+                        PrefabFolderSuffix,
+                        StringComparison.Ordinal) < 0)
                 {
                     continue;
                 }
 
-                if (match != null)
+                GameObject prefab =
+                    AssetDatabase.LoadAssetAtPath<GameObject>(path);
+
+                if (prefab == null ||
+                    !TryResolveFormatKey(prefab.name, out string formatKey))
                 {
-                    throw new InvalidOperationException(
-                        $"More than one Advertising simulator prefab named '{prefabName}' is installed.");
+                    continue;
                 }
 
-                match = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                if (prefab.GetComponent<AdvertisingSimulationView>() == null)
+                {
+                    throw new InvalidOperationException(
+                        $"Advertising simulator prefab '{path}' is missing AdvertisingSimulationView.");
+                }
+
+                if (_prefabs.TryGetValue(
+                        formatKey,
+                        out GameObject existing))
+                {
+                    string existingPath = AssetDatabase.GetAssetPath(existing);
+                    throw new InvalidOperationException(
+                        $"Advertising simulator format '{formatKey}' is declared by both '{existingPath}' and '{path}'. Keep one prefab per format.");
+                }
+
+                _prefabs.Add(formatKey, prefab);
             }
 
-            if (match == null)
+            if (_prefabs.Count == 0)
             {
                 throw new InvalidOperationException(
-                    $"Advertising simulator prefab '{prefabName}' is missing. Reimport com.unityarchitect.advertising.");
+                    "No Advertising simulator prefabs were discovered. Reimport com.unityarchitect.advertising.");
+            }
+        }
+
+        internal static bool TryResolveFormatKey(
+            string prefabName,
+            out string formatKey)
+        {
+            if (string.IsNullOrWhiteSpace(prefabName) ||
+                !prefabName.StartsWith(
+                    PrefabNamePrefix,
+                    StringComparison.Ordinal) ||
+                prefabName.Length == PrefabNamePrefix.Length)
+            {
+                formatKey = null;
+                return false;
             }
 
-            _prefabs.Add(formatKey, match);
+            string formatName = prefabName.Substring(
+                PrefabNamePrefix.Length);
+            var characters = new List<char>(formatName.Length + 4);
+
+            for (int index = 0; index < formatName.Length; index++)
+            {
+                char character = formatName[index];
+
+                if (!char.IsLetterOrDigit(character))
+                {
+                    if (characters.Count > 0 &&
+                        characters[characters.Count - 1] != '_')
+                    {
+                        characters.Add('_');
+                    }
+
+                    continue;
+                }
+
+                if (char.IsUpper(character) && characters.Count > 0)
+                {
+                    char previous = formatName[index - 1];
+                    bool nextIsLower = index + 1 < formatName.Length &&
+                                       char.IsLower(formatName[index + 1]);
+                    bool startsWord =
+                        char.IsLower(previous) ||
+                        char.IsDigit(previous) ||
+                        (char.IsUpper(previous) && nextIsLower);
+
+                    if (startsWord &&
+                        characters[characters.Count - 1] != '_')
+                    {
+                        characters.Add('_');
+                    }
+                }
+
+                characters.Add(char.ToLowerInvariant(character));
+            }
+
+            while (characters.Count > 0 &&
+                   characters[characters.Count - 1] == '_')
+            {
+                characters.RemoveAt(characters.Count - 1);
+            }
+
+            formatKey = characters.Count == 0
+                ? null
+                : new string(characters.ToArray());
+            return formatKey != null;
         }
 
         private void EnsureMainThread()
