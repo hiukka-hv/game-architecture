@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.gameflow",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-beta.3",
   "displayName": "Unity Architect GameFlow",
   "description": "Ordered application startup, scene-flow steps, progress, diagnostics, failure policy, and Editor pipeline authoring for Unity Architect projects.",
   "unity": "6000.3",
@@ -31,7 +31,7 @@
     "com.unityarchitect.scene": "0.1.0-beta.3"
   },
   "consumerDependencies": {
-    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#ceac8d6946b1125fe782cd171fbcb245b567dbf9"
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11"
   },
   "managesAgentInstructions": false,
   "documentation": {

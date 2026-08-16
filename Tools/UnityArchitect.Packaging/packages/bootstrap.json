@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.platforms.unity.bootstrap",
-  "version": "0.1.0-beta.5",
+  "version": "0.1.0-beta.6",
   "displayName": "Unity Architect Unity Bootstrap",
   "description": "Unity application bootstrap, installer composition, scene consumer initialization, and initial-scene release ownership for Unity Architect projects.",
   "unity": "6000.3",
@@ -33,7 +33,7 @@
     "com.unityarchitect.core": "0.1.0-beta.7"
   },
   "consumerDependencies": {
-    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#ceac8d6946b1125fe782cd171fbcb245b567dbf9"
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11"
   },
   "managesAgentInstructions": false,
   "documentation": {

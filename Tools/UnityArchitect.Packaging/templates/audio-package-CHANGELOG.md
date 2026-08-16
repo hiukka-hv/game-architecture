@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+- Replaces the opaque UniTask commit SHA with the immutable, human-readable
+  `2.5.11` release tag.
 - Exports engine-independent audio services and lifecycle-safe Unity music/SFX
   playback with explicit Addressable handle ownership.
 - Separates `MusicPlayOptions` and `SfxPlayOptions` so every public option has

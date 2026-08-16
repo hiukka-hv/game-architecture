@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.transition",
-  "version": "0.1.0-beta.3",
+  "version": "0.1.0-beta.4",
   "displayName": "Unity Architect Transition",
   "description": "Persistent startup and scene-handoff cover with serialized, cancellation-safe transitions and guided Unity setup.",
   "unity": "6000.3",
@@ -30,7 +30,7 @@
     "com.unity.ugui": "2.0.0"
   },
   "consumerDependencies": {
-    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#ceac8d6946b1125fe782cd171fbcb245b567dbf9"
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11"
   },
   "managesAgentInstructions": false,
   "documentation": {

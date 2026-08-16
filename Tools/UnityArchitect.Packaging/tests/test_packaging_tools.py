@@ -4485,42 +4485,43 @@ class PackagingToolTests(unittest.TestCase):
         self.assertEqual(failed[0], "missing-after-editor-compile")
         self.assertEqual(missing[0], "package-instructions-missing")
 
-    def test_consumer_dependency_matches_pinned_git_lock_hash(self):
-        expected_hash = "ceac8d6946b1125fe782cd171fbcb245b567dbf9"
+    def test_consumer_dependency_matches_pinned_git_release_tag(self):
+        resolved_hash = "a" * 40
         reference = (
             "https://github.com/Cysharp/UniTask.git?"
             "path=src/UniTask/Assets/Plugins/UniTask"
         )
+        tagged_reference = f"{reference}#2.5.11"
         status = inspector.inspect_consumer_dependency(
             "com.cysharp.unitask",
-            f"{reference}#{expected_hash}",
-            {"com.cysharp.unitask": reference},
+            tagged_reference,
+            {"com.cysharp.unitask": tagged_reference},
             {
                 "com.cysharp.unitask": {
                     "version": reference,
                     "source": "git",
-                    "hash": expected_hash,
+                    "hash": resolved_hash,
                 }
             },
         )
 
         self.assertTrue(status["matches"])
-        self.assertEqual(status["actual"], reference)
-        self.assertEqual(status["actualHash"], expected_hash)
+        self.assertEqual(status["actual"], tagged_reference)
+        self.assertEqual(status["actualHash"], resolved_hash)
 
-        wrong_hash = inspector.inspect_consumer_dependency(
+        wrong_tag = inspector.inspect_consumer_dependency(
             "com.cysharp.unitask",
-            f"{reference}#{'0' * 40}",
-            {"com.cysharp.unitask": reference},
+            tagged_reference,
+            {"com.cysharp.unitask": f"{reference}#2.5.10"},
             {
                 "com.cysharp.unitask": {
                     "version": reference,
                     "source": "git",
-                    "hash": expected_hash,
+                    "hash": resolved_hash,
                 }
             },
         )
-        self.assertFalse(wrong_hash["matches"])
+        self.assertFalse(wrong_tag["matches"])
 
     def test_bootstrap_export_and_consumer_dependency_inspection(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -4634,7 +4635,7 @@ class PackagingToolTests(unittest.TestCase):
         expected = {
             "advertising-applovin-max.json": (
                 "com.unityarchitect.advertising.applovin-max",
-                "0.1.0-beta.8",
+                "0.1.0-beta.9",
             ),
             "advertising-admob.json": (
                 "com.unityarchitect.advertising.admob",

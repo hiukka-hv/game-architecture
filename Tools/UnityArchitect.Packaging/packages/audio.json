@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.audio",
-  "version": "0.1.0-beta.4",
+  "version": "0.1.0-beta.5",
   "displayName": "Unity Architect Audio",
   "description": "Engine-independent audio contracts, lifecycle-safe Addressable music and SFX playback, pooled Unity sources, and focused audio authoring tools for Unity Architect projects.",
   "unity": "6000.3",
@@ -38,7 +38,7 @@
     "com.unity.addressables": "2.9.1"
   },
   "consumerDependencies": {
-    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#ceac8d6946b1125fe782cd171fbcb245b567dbf9"
+    "com.cysharp.unitask": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11"
   },
   "managesAgentInstructions": false,
   "documentation": {

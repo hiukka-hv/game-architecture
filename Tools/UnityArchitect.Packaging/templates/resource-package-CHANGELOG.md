@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+- Replaces the opaque UniTask commit SHA with the immutable, human-readable
+  `2.5.11` release tag.
 - Exports engine-independent resource ownership contracts and the Unity
   Addressables adapter as one adoption unit.
 - Declares Core, Threading, Addressables, and pinned UniTask requirements.

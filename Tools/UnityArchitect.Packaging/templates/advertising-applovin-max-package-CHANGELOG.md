@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.9
+
+- Replaces the opaque UniTask commit SHA with the immutable, human-readable
+  `2.5.11` release tag.
+
 ## 0.1.0-beta.8
 
 - Uses MAX consent as an initialization gate only while MAX is the selected

@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+- Replaces the opaque UniTask commit SHA with the immutable, human-readable
+  `2.5.11` release tag.
 - Exports Scene domain, Unity Addressables adapter, and Editor authoring
   assemblies as one adoption unit.
 - Uses the Core scope lifecycle contract instead of depending on MVP.

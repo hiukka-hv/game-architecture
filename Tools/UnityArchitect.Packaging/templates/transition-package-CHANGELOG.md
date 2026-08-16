@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.4
+
+- Replaces the opaque UniTask commit SHA with the immutable, human-readable
+  `2.5.11` release tag.
+
 ## 0.1.0-beta.3
 
 - Adds an explicit Repair Presentation workflow for imported Canvas state and

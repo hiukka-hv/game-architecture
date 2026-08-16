@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.13
+
+- Replaces the opaque UniTask commit SHA with the immutable, human-readable
+  `2.5.11` release tag.
+
 ## 0.1.0-beta.12
 
 - Replaced the generic popup drop input with a large, clickable and draggable
