@@ -193,21 +193,42 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
     {
         private const string ActiveConfigPreferencePrefix =
             "UnityArchitect.Localization.ActiveConfig.";
+        private static bool _firstConfigResolved;
+        private static bool _activeConfigResolved;
+        private static LocalizationConfig _firstConfig;
+        private static LocalizationConfig _activeConfig;
+
+        static LocalizationConfigEditorUtility()
+        {
+            EditorApplication.projectChanged += InvalidateConfigCache;
+        }
 
         public static LocalizationConfig FindFirstConfig()
         {
+            if (_firstConfigResolved)
+            {
+                return _firstConfig;
+            }
+
             string[] guids = AssetDatabase.FindAssets(
                 "t:LocalizationConfig");
             Array.Sort(guids, StringComparer.Ordinal);
 
-            return guids.Length == 0
+            _firstConfig = guids.Length == 0
                 ? null
                 : AssetDatabase.LoadAssetAtPath<LocalizationConfig>(
                     AssetDatabase.GUIDToAssetPath(guids[0]));
+            _firstConfigResolved = true;
+            return _firstConfig;
         }
 
         public static LocalizationConfig GetActiveConfig()
         {
+            if (_activeConfigResolved)
+            {
+                return _activeConfig;
+            }
+
             string activeGuid = EditorPrefs.GetString(
                 GetActiveConfigPreferenceKey(),
                 string.Empty);
@@ -218,7 +239,9 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                         AssetDatabase.GUIDToAssetPath(activeGuid));
                 if (active != null)
                 {
-                    return active;
+                    _activeConfig = active;
+                    _activeConfigResolved = true;
+                    return _activeConfig;
                 }
             }
 
@@ -227,11 +250,15 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             Array.Sort(guids, StringComparer.Ordinal);
             if (guids.Length == 0)
             {
+                _activeConfig = null;
+                _activeConfigResolved = true;
                 return null;
             }
 
             if (guids.Length != 1)
             {
+                _activeConfig = null;
+                _activeConfigResolved = true;
                 return null;
             }
 
@@ -248,6 +275,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             if (config == null)
             {
                 EditorPrefs.DeleteKey(key);
+                _activeConfig = null;
+                _activeConfigResolved = false;
                 return;
             }
 
@@ -256,7 +285,21 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             if (!string.IsNullOrEmpty(guid))
             {
                 EditorPrefs.SetString(key, guid);
+                _activeConfig = config;
+                _activeConfigResolved = true;
+                return;
             }
+
+            _activeConfig = null;
+            _activeConfigResolved = false;
+        }
+
+        private static void InvalidateConfigCache()
+        {
+            _firstConfigResolved = false;
+            _activeConfigResolved = false;
+            _firstConfig = null;
+            _activeConfig = null;
         }
 
         public static List<string> GetKeys(LocalizationConfig config)
@@ -521,6 +564,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             serialized.ApplyModifiedProperties();
             EditorUtility.SetDirty(config);
+            LocalizationKeyCatalogCache.Invalidate(config);
 
             if (saveAssets)
             {

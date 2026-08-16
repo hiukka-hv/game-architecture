@@ -10,19 +10,41 @@ using UnityArchitect.Platforms.Unity.Scene;
 
 namespace UnityArchitect.Platforms.Unity.Scene.Editor
 {
+    [InitializeOnLoad]
     public static class SceneCatalogEditorUtility
     {
+        private static bool _defaultCatalogResolved;
+        private static SceneCatalog _defaultCatalog;
+        private static AddressableAssetSettings _indexedSettings;
+        private static Dictionary<string, SceneAddressRecord> _sceneAddresses;
+
+        static SceneCatalogEditorUtility()
+        {
+            EditorApplication.projectChanged += InvalidateCaches;
+            AddressableAssetSettings.OnModificationGlobal +=
+                HandleAddressablesModification;
+        }
+
         public static SceneCatalog FindDefaultCatalog()
         {
+            if (_defaultCatalogResolved)
+            {
+                return _defaultCatalog;
+            }
+
             string[] guids = AssetDatabase.FindAssets("t:SceneCatalog");
             if (guids.Length == 0)
             {
+                _defaultCatalogResolved = true;
+                _defaultCatalog = null;
                 return null;
             }
 
             Array.Sort(guids, StringComparer.Ordinal);
-            return AssetDatabase.LoadAssetAtPath<SceneCatalog>(
+            _defaultCatalog = AssetDatabase.LoadAssetAtPath<SceneCatalog>(
                 AssetDatabase.GUIDToAssetPath(guids[0]));
+            _defaultCatalogResolved = true;
+            return _defaultCatalog;
         }
 
         public static SceneCatalog CreateCatalogAsset()
@@ -78,6 +100,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 catalog,
                 "Create Scene Catalog");
             AssetDatabase.SaveAssets();
+            _defaultCatalog = catalog;
+            _defaultCatalogResolved = true;
             Selection.activeObject = catalog;
             EditorGUIUtility.PingObject(catalog);
             return catalog;
@@ -111,6 +135,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             }
 
             AssetDatabase.SaveAssets();
+            InvalidateSceneIndex();
             Selection.activeObject = settings;
             EditorGUIUtility.PingObject(settings);
             return settings;
@@ -141,9 +166,70 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 return false;
             }
 
+            EnsureSceneIndex(settings);
+            string address = scene.Address ?? string.Empty;
+            if (!_sceneAddresses.TryGetValue(
+                    address,
+                    out SceneAddressRecord record))
+            {
+                error =
+                    $"Address '{scene.Address}' is not present in Addressables settings.";
+                return false;
+            }
+
+            if (record.Duplicate)
+            {
+                error =
+                    $"Address '{scene.Address}' exists more than once " +
+                    "in Addressables settings.";
+                return false;
+            }
+
+            record.ResolveAsset();
+            scenePath = record.ScenePath;
+            sceneAsset = record.SceneAsset;
+            groupName = record.GroupName;
+
+            if (sceneAsset == null)
+            {
+                error =
+                    $"Address '{scene.Address}' does not reference a SceneAsset.";
+                return false;
+            }
+
+            error = null;
+            return true;
+        }
+
+        internal static void InvalidateCaches()
+        {
+            _defaultCatalogResolved = false;
+            _defaultCatalog = null;
+            InvalidateSceneIndex();
+        }
+
+        private static void InvalidateSceneIndex()
+        {
+            _indexedSettings = null;
+            _sceneAddresses = null;
+        }
+
+        private static void HandleAddressablesModification(
+            AddressableAssetSettings settings,
+            AddressableAssetSettings.ModificationEvent modificationEvent,
+            object eventData) => InvalidateSceneIndex();
+
+        private static void EnsureSceneIndex(
+            AddressableAssetSettings settings)
+        {
+            if (_sceneAddresses != null && _indexedSettings == settings)
+            {
+                return;
+            }
+
+            var records = new Dictionary<string, SceneAddressRecord>(
+                StringComparer.Ordinal);
             IReadOnlyList<AddressableAssetGroup> groups = settings.groups;
-            AddressableAssetEntry matchedEntry = null;
-            AddressableAssetGroup matchedGroup = null;
 
             for (int groupIndex = 0;
                  groupIndex < groups.Count;
@@ -157,49 +243,60 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
                 foreach (AddressableAssetEntry entry in group.entries)
                 {
-                    if (entry == null ||
-                        !string.Equals(
-                            entry.address,
-                            scene.Address,
-                            StringComparison.Ordinal))
+                    if (entry == null)
                     {
                         continue;
                     }
 
-                    if (matchedEntry != null)
+                    string entryAddress = entry.address ?? string.Empty;
+                    if (records.TryGetValue(
+                            entryAddress,
+                            out SceneAddressRecord existing))
                     {
-                        error =
-                            $"Address '{scene.Address}' exists more than once " +
-                            "in Addressables settings.";
-                        return false;
+                        existing.Duplicate = true;
+                        continue;
                     }
 
-                    matchedEntry = entry;
-                    matchedGroup = group;
+                    records.Add(
+                        entryAddress,
+                        new SceneAddressRecord(
+                            entry.guid,
+                            group.Name));
                 }
             }
 
-            if (matchedEntry == null)
+            _indexedSettings = settings;
+            _sceneAddresses = records;
+        }
+
+        private sealed class SceneAddressRecord
+        {
+            private readonly string _guid;
+            private bool _assetResolved;
+
+            public string GroupName { get; }
+            public bool Duplicate { get; set; }
+            public string ScenePath { get; private set; }
+            public SceneAsset SceneAsset { get; private set; }
+
+            public SceneAddressRecord(string guid, string groupName)
             {
-                error =
-                    $"Address '{scene.Address}' is not present in Addressables settings.";
-                return false;
+                _guid = guid;
+                GroupName = groupName;
             }
 
-            scenePath = AssetDatabase.GUIDToAssetPath(matchedEntry.guid);
-            sceneAsset =
-                AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath);
-            groupName = matchedGroup.Name;
-
-            if (sceneAsset == null)
+            public void ResolveAsset()
             {
-                error =
-                    $"Address '{scene.Address}' does not reference a SceneAsset.";
-                return false;
-            }
+                if (_assetResolved)
+                {
+                    return;
+                }
 
-            error = null;
-            return true;
+                ScenePath = AssetDatabase.GUIDToAssetPath(_guid);
+                SceneAsset =
+                    AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
+                _assetResolved = true;
+            }
         }
 
         public static bool OpenScene(GameScene scene)

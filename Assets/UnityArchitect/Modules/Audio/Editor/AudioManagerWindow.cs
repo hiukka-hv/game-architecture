@@ -28,6 +28,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         private AudioFolderPreview _folderPreview;
         private string _search = string.Empty;
         private Vector2 _scroll;
+        private bool _refreshScheduled;
 
         [MenuItem("Tools/Unity Architect/Audio/Audio Manager")]
         public static void Open()
@@ -42,13 +43,37 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         {
             titleContent = new GUIContent("Audio Manager");
             minSize = new Vector2(680f, 480f);
-            EditorApplication.projectChanged += Refresh;
+            EditorApplication.projectChanged += ScheduleRefresh;
             Refresh();
         }
 
         private void OnDisable()
         {
-            EditorApplication.projectChanged -= Refresh;
+            EditorApplication.projectChanged -= ScheduleRefresh;
+            EditorApplication.delayCall -= RunScheduledRefresh;
+            _refreshScheduled = false;
+        }
+
+        private void ScheduleRefresh()
+        {
+            if (_refreshScheduled)
+            {
+                return;
+            }
+
+            _refreshScheduled = true;
+            EditorApplication.delayCall += RunScheduledRefresh;
+        }
+
+        private void RunScheduledRefresh()
+        {
+            EditorApplication.delayCall -= RunScheduledRefresh;
+            _refreshScheduled = false;
+
+            if (this != null)
+            {
+                Refresh();
+            }
         }
 
         private void OnGUI()
@@ -513,6 +538,8 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
         private void Refresh()
         {
+            EditorApplication.delayCall -= RunScheduledRefresh;
+            _refreshScheduled = false;
             RefreshGroups();
             AudioAddressableEditorUtility.CollectEntries(
                 _entries,

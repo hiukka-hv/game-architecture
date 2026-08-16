@@ -8,8 +8,26 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 {
     internal static class UINavigationRouteEditorUtility
     {
+        private static ScreenOption[] _registeredScreenOptions;
+        private static UnityUINavigationScreen[] _loadedScreens;
+
+        static UINavigationRouteEditorUtility()
+        {
+            EditorApplication.hierarchyChanged += InvalidateSceneCache;
+            EditorApplication.projectChanged += InvalidateSceneCache;
+            EditorApplication.playModeStateChanged += _ =>
+                InvalidateSceneCache();
+            Undo.undoRedoPerformed += InvalidateSceneCache;
+            Undo.postprocessModifications += HandlePostprocessModifications;
+        }
+
         public static ScreenOption[] GetRegisteredScreenOptions()
         {
+            if (_registeredScreenOptions != null)
+            {
+                return _registeredScreenOptions;
+            }
+
             UnityUINavigationInstaller[] installers =
                 Resources.FindObjectsOfTypeAll<UnityUINavigationInstaller>();
             List<ScreenOption> options = new List<ScreenOption>();
@@ -33,7 +51,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 AddAssignedScreenOptions(options, targets, installer);
             }
 
-            return Sort(options);
+            _registeredScreenOptions = Sort(options);
+            return _registeredScreenOptions;
         }
 
         public static ScreenOption[] GetAssignedScreenOptions(
@@ -78,8 +97,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             UnityUINavigationScreen ignoredTarget,
             out string owner)
         {
-            UnityUINavigationScreen[] targets =
-                Resources.FindObjectsOfTypeAll<UnityUINavigationScreen>();
+            UnityUINavigationScreen[] targets = GetLoadedScreens();
 
             for (int index = 0; index < targets.Length; index++)
             {
@@ -103,6 +121,31 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
             owner = null;
             return false;
+        }
+
+        internal static void InvalidateSceneCache()
+        {
+            _registeredScreenOptions = null;
+            _loadedScreens = null;
+        }
+
+        private static UnityUINavigationScreen[] GetLoadedScreens()
+        {
+            if (_loadedScreens == null)
+            {
+                _loadedScreens =
+                    Resources.FindObjectsOfTypeAll<UnityUINavigationScreen>();
+            }
+
+            return _loadedScreens;
+        }
+
+        private static UndoPropertyModification[]
+            HandlePostprocessModifications(
+                UndoPropertyModification[] modifications)
+        {
+            InvalidateSceneCache();
+            return modifications;
         }
 
         public static string BuildDefaultScreenRoute(string targetName)

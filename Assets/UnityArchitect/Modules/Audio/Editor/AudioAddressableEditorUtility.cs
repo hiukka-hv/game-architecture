@@ -8,8 +8,18 @@ using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Audio.Editor
 {
+    [InitializeOnLoad]
     public static class AudioAddressableEditorUtility
     {
+        private static AudioEntryInfo[] _cachedEntries;
+
+        static AudioAddressableEditorUtility()
+        {
+            EditorApplication.projectChanged += InvalidateEntryCache;
+            AddressableAssetSettings.OnModificationGlobal +=
+                HandleAddressablesModification;
+        }
+
         public static AddressableAssetSettings CreateDefaultSettings()
         {
             EnsureEditorCanMutate();
@@ -30,6 +40,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             }
 
             AssetDatabase.SaveAssets();
+            InvalidateEntryCache();
             Selection.activeObject = settings;
             EditorGUIUtility.PingObject(settings);
             return settings;
@@ -113,6 +124,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 EditorUtility.SetDirty(group);
                 AssetDatabase.SaveAssets();
                 existing = entry;
+                InvalidateEntryCache();
             }
 
             return new AudioEntryInfo(
@@ -341,6 +353,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             EditorUtility.SetDirty(settings);
             EditorUtility.SetDirty(group);
             AssetDatabase.SaveAssets();
+            InvalidateEntryCache();
 
             return new AudioFolderRegistrationResult(
                 registered,
@@ -436,11 +449,27 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
         public static AudioEntryInfo[] GetEntries()
         {
+            if (_cachedEntries != null)
+            {
+                return _cachedEntries;
+            }
+
             var entries = new List<AudioEntryInfo>();
             var issues = new List<string>();
             CollectEntries(entries, issues);
-            return entries.ToArray();
+            _cachedEntries = entries.ToArray();
+            return _cachedEntries;
         }
+
+        internal static void InvalidateEntryCache()
+        {
+            _cachedEntries = null;
+        }
+
+        private static void HandleAddressablesModification(
+            AddressableAssetSettings settings,
+            AddressableAssetSettings.ModificationEvent modificationEvent,
+            object eventData) => InvalidateEntryCache();
 
         public static string BuildDefaultAddress(AudioClip clip)
         {

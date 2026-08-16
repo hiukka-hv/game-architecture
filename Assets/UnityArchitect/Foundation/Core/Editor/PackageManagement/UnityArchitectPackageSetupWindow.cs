@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
+using UnityEditor.PackageManager;
 using UnityEngine;
 
 namespace UnityArchitect.Editor.PackageManagement
@@ -10,6 +11,7 @@ namespace UnityArchitect.Editor.PackageManagement
         private Vector2 _scroll;
         [SerializeField]
         private string _focusedModuleId = string.Empty;
+        private bool _catalogRefreshScheduled;
 
         [MenuItem("Tools/Unity Architect/Package Setup")]
         public static void Open()
@@ -36,6 +38,7 @@ namespace UnityArchitect.Editor.PackageManagement
             minSize = new Vector2(620f, 420f);
             UnityArchitectPackageInstaller.Changed += Repaint;
             EditorApplication.projectChanged += HandleProjectChanged;
+            Events.registeredPackages += HandleRegisteredPackages;
             UnityArchitectPackageCatalog.Refresh();
             UnityArchitectPackageInstaller.Refresh();
         }
@@ -44,9 +47,38 @@ namespace UnityArchitect.Editor.PackageManagement
         {
             UnityArchitectPackageInstaller.Changed -= Repaint;
             EditorApplication.projectChanged -= HandleProjectChanged;
+            Events.registeredPackages -= HandleRegisteredPackages;
+            EditorApplication.delayCall -= RefreshCatalogAfterProjectChanged;
+            _catalogRefreshScheduled = false;
         }
 
         private void HandleProjectChanged()
+        {
+            if (_catalogRefreshScheduled)
+            {
+                return;
+            }
+
+            _catalogRefreshScheduled = true;
+            EditorApplication.delayCall += RefreshCatalogAfterProjectChanged;
+        }
+
+        private void RefreshCatalogAfterProjectChanged()
+        {
+            EditorApplication.delayCall -= RefreshCatalogAfterProjectChanged;
+            _catalogRefreshScheduled = false;
+
+            if (this == null)
+            {
+                return;
+            }
+
+            UnityArchitectPackageCatalog.Refresh();
+            Repaint();
+        }
+
+        private void HandleRegisteredPackages(
+            PackageRegistrationEventArgs packageChanges)
         {
             UnityArchitectPackageCatalog.Refresh();
             UnityArchitectPackageInstaller.Refresh();

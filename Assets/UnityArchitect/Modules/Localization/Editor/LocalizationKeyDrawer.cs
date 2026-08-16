@@ -308,7 +308,6 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
     internal sealed class LocalizationKeyCatalogSnapshot
     {
-        public Hash128 AssetHash;
         public List<string> Keys;
         public Dictionary<string, string> FallbackValues;
     }
@@ -319,16 +318,18 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             Snapshots =
                 new Dictionary<int, LocalizationKeyCatalogSnapshot>();
 
+        static LocalizationKeyCatalogCache()
+        {
+            EditorApplication.projectChanged += InvalidateAll;
+        }
+
         public static LocalizationKeyCatalogSnapshot Get(
             LocalizationConfig config)
         {
-            string path = AssetDatabase.GetAssetPath(config);
-            Hash128 hash = AssetDatabase.GetAssetDependencyHash(path);
             int instanceId = config.GetInstanceID();
             if (Snapshots.TryGetValue(
                     instanceId,
-                    out LocalizationKeyCatalogSnapshot cached) &&
-                cached.AssetHash == hash)
+                    out LocalizationKeyCatalogSnapshot cached))
             {
                 return cached;
             }
@@ -350,12 +351,24 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             LocalizationKeyCatalogSnapshot snapshot =
                 new LocalizationKeyCatalogSnapshot
                 {
-                    AssetHash = hash,
                     Keys = keys,
                     FallbackValues = fallbackValues
                 };
             Snapshots[instanceId] = snapshot;
             return snapshot;
+        }
+
+        public static void Invalidate(LocalizationConfig config)
+        {
+            if (config != null)
+            {
+                Snapshots.Remove(config.GetInstanceID());
+            }
+        }
+
+        private static void InvalidateAll()
+        {
+            Snapshots.Clear();
         }
     }
 }

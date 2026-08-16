@@ -13,19 +13,61 @@ namespace Game.Editor
 {
     internal static class SettingsEditorUtility
     {
+        private static bool _defaultsResolved;
+        private static bool _localizationResolved;
+        private static bool _qualityResolved;
+        private static GameSettingsDefaults _defaults;
+        private static LocalizationConfig _localization;
+        private static QualityConfig _quality;
+
+        static SettingsEditorUtility()
+        {
+            EditorApplication.projectChanged += InvalidateAssetCache;
+        }
+
         public static GameSettingsDefaults FindDefaults()
         {
-            return FindFirstAsset<GameSettingsDefaults>("t:GameSettingsDefaults");
+            if (!_defaultsResolved)
+            {
+                _defaults = FindFirstAsset<GameSettingsDefaults>(
+                    "t:GameSettingsDefaults");
+                _defaultsResolved = true;
+            }
+
+            return _defaults;
         }
 
         public static LocalizationConfig FindLocalization()
         {
-            return FindFirstAsset<LocalizationConfig>("t:LocalizationConfig");
+            if (!_localizationResolved)
+            {
+                _localization = FindFirstAsset<LocalizationConfig>(
+                    "t:LocalizationConfig");
+                _localizationResolved = true;
+            }
+
+            return _localization;
         }
 
         public static QualityConfig FindQuality()
         {
-            return FindFirstAsset<QualityConfig>("t:QualityConfig");
+            if (!_qualityResolved)
+            {
+                _quality = FindFirstAsset<QualityConfig>("t:QualityConfig");
+                _qualityResolved = true;
+            }
+
+            return _quality;
+        }
+
+        private static void InvalidateAssetCache()
+        {
+            _defaultsResolved = false;
+            _localizationResolved = false;
+            _qualityResolved = false;
+            _defaults = null;
+            _localization = null;
+            _quality = null;
         }
 
         public static void Validate(

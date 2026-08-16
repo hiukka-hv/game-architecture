@@ -34,10 +34,25 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
         private void OnDisable()
         {
             EditorApplication.projectChanged -= HandleProjectChanged;
+            EditorApplication.delayCall -= RefreshAfterProjectChanged;
         }
 
         private void HandleProjectChanged()
         {
+            SceneCatalogEditorUtility.InvalidateCaches();
+            EditorApplication.delayCall -= RefreshAfterProjectChanged;
+            EditorApplication.delayCall += RefreshAfterProjectChanged;
+        }
+
+        private void RefreshAfterProjectChanged()
+        {
+            EditorApplication.delayCall -= RefreshAfterProjectChanged;
+
+            if (this == null)
+            {
+                return;
+            }
+
             RefreshCatalogState();
             Repaint();
         }

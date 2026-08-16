@@ -13,6 +13,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         private UnityAdvertisingProviderFactoryAsset _providerToAdd;
         private int _providerIndex;
         private Vector2 _scroll;
+        private List<string> _creationErrors;
+        private AdvertisingCatalog _creationHealthCatalog;
 
         [MenuItem("Tools/Unity Architect/Advertising/Manager")]
         public static void Open()
@@ -38,6 +40,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
         private void OnEnable()
         {
+            EditorApplication.projectChanged += HandleProjectChanged;
             if (_configuration == null)
             {
                 _configuration = FindFirstAsset<AdvertisingConfiguration>();
@@ -51,6 +54,17 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             {
                 _catalog = FindFirstAsset<AdvertisingCatalog>();
             }
+        }
+
+        private void OnDisable()
+        {
+            EditorApplication.projectChanged -= HandleProjectChanged;
+        }
+
+        private void HandleProjectChanged()
+        {
+            InvalidateCreationHealth();
+            Repaint();
         }
 
         private void OnGUI()
@@ -83,6 +97,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             {
                 _catalog = _configuration?.Catalog;
                 _providerIndex = 0;
+                InvalidateCreationHealth();
             }
 
             if (_configuration == null)
@@ -136,7 +151,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
             DrawAdTypes(provider, canCreate);
             EditorGUILayout.Space(8f);
-            DrawBindings(provider);
+            if (DrawBindings(provider))
+            {
+                InvalidateCreationHealth();
+            }
             EditorGUILayout.Space(8f);
             DrawShowConditions(provider);
             EditorGUILayout.Space(8f);
@@ -454,9 +472,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
         private bool DrawCreationHealth()
         {
-            List<string> errors =
-                AdvertisingCatalogEditorUtility.GetCreationBlockingErrors(
-                    _catalog);
+            List<string> errors = GetCreationErrors();
 
             if (errors.Count == 0)
             {
@@ -482,6 +498,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                             ? $"Removed {removed} invalid provider binding(s)."
                             : "No repairable binding was found. Fix missing provider references in the Catalog Inspector.",
                         "OK");
+                    InvalidateCreationHealth();
                     Repaint();
                 }
             }
@@ -489,7 +506,26 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             return false;
         }
 
-        private static void DrawBindings(
+        private List<string> GetCreationErrors()
+        {
+            if (_creationErrors == null ||
+                _creationHealthCatalog != _catalog)
+            {
+                _creationErrors = AdvertisingCatalogEditorUtility
+                    .GetCreationBlockingErrors(_catalog);
+                _creationHealthCatalog = _catalog;
+            }
+
+            return _creationErrors;
+        }
+
+        private void InvalidateCreationHealth()
+        {
+            _creationErrors = null;
+            _creationHealthCatalog = null;
+        }
+
+        private static bool DrawBindings(
             UnityAdvertisingProviderFactoryAsset provider)
         {
             EditorGUILayout.LabelField(
@@ -507,7 +543,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                     true);
             }
 
-            serialized.ApplyModifiedProperties();
+            return serialized.ApplyModifiedProperties();
         }
 
         private static void DrawShowConditions(

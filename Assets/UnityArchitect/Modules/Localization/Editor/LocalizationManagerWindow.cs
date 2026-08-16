@@ -253,6 +253,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 GUILayout.Height(28f));
             EditorGUILayout.Space(5f);
 
+            EditorGUI.BeginChangeCheck();
             using (new EditorGUI.DisabledScope(IsEditorBusy()))
             {
                 switch (_selectedTab)
@@ -272,7 +273,11 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 }
             }
 
-            RefreshDirtyState();
+            if (EditorGUI.EndChangeCheck())
+            {
+                RefreshDirtyState();
+            }
+
             DrawFooter();
         }
 

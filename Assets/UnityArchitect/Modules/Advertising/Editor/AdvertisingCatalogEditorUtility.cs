@@ -84,6 +84,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         }
 
         private static PlacementOption[] _cachedOptions;
+        private static ProviderTypeOption[] _cachedProviderTypes;
+        private static Type[] _cachedAdAssetTypes;
 
         static AdvertisingCatalogEditorUtility()
         {
@@ -173,6 +175,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
         public static ProviderTypeOption[] GetProviderTypeOptions()
         {
+            if (_cachedProviderTypes != null)
+            {
+                return _cachedProviderTypes;
+            }
+
             var options = new List<ProviderTypeOption>();
 
             foreach (Type type in TypeCache.GetTypesDerivedFrom<
@@ -203,7 +210,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                     left.DisplayName,
                     right.DisplayName,
                     StringComparison.OrdinalIgnoreCase));
-            return options.ToArray();
+            _cachedProviderTypes = options.ToArray();
+            return _cachedProviderTypes;
         }
 
         public static bool TryAdoptExistingProvider(
@@ -478,9 +486,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             var options = new List<AdTypeOption>();
             Type providerType = provider.GetType();
 
-            foreach (Type type in TypeCache.GetTypesDerivedFrom<
-                         AdvertisingPlacementAsset>())
+            Type[] adAssetTypes = GetAdAssetTypes();
+            for (int index = 0; index < adAssetTypes.Length; index++)
             {
+                Type type = adAssetTypes[index];
                 if (type.IsAbstract ||
                     type.IsGenericTypeDefinition ||
                     type.GetCustomAttributes(typeof(ObsoleteAttribute), false)
@@ -520,6 +529,24 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                             StringComparison.OrdinalIgnoreCase);
                 });
             return options.ToArray();
+        }
+
+        private static Type[] GetAdAssetTypes()
+        {
+            if (_cachedAdAssetTypes != null)
+            {
+                return _cachedAdAssetTypes;
+            }
+
+            var types = new List<Type>();
+            foreach (Type type in TypeCache.GetTypesDerivedFrom<
+                         AdvertisingPlacementAsset>())
+            {
+                types.Add(type);
+            }
+
+            _cachedAdAssetTypes = types.ToArray();
+            return _cachedAdAssetTypes;
         }
 
         public static int CountBindingsOfType(
@@ -863,6 +890,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         public static void Invalidate()
         {
             _cachedOptions = null;
+            _cachedProviderTypes = null;
+            _cachedAdAssetTypes = null;
         }
 
         private static string FindProviderName(
