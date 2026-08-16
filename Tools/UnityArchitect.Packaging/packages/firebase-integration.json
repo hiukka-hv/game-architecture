@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.integration.firebase",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Firebase Integration",
+  "description": "Shared process-wide Firebase App dependency validation and initialization for optional Unity Architect provider adapters.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Providers/Firebase/Runtime",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Providers/Firebase/Runtime.meta",
+      "targetDirectory": "Runtime"
+    }
+  ],
+  "rootFiles": [
+    {
+      "source": "Assets/UnityArchitect/Providers/Firebase/package-requirements.json",
+      "target": "package-requirements.json",
+      "importer": "TextScriptImporter"
+    }
+  ],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.integration.firebase",
+  "dependencies": {},
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/firebase-integration-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/firebase-integration-package-CHANGELOG.md"
+  }
+}

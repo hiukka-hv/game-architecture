@@ -1,0 +1,413 @@
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
+using System.Runtime.CompilerServices;
+using UnityEditor;
+using UnityEditor.Compilation;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+[assembly: InternalsVisibleTo(
+    "UnityArchitect.Platforms.Unity.Events.Tests")]
+
+namespace UnityArchitect.Platforms.Unity.Events.Editor
+{
+    internal static class ScriptableAssetCreationUtility
+    {
+        private static readonly Dictionary<Type, Type[]> TypeCacheByBase =
+            new Dictionary<Type, Type[]>();
+        private static HashSet<string> _playerAssemblyNames;
+
+        public static Type ResolveFieldAssetType(FieldInfo field)
+        {
+            if (field == null)
+            {
+                return null;
+            }
+
+            Type type = field.FieldType;
+            if (type.IsArray)
+            {
+                return type.GetElementType();
+            }
+
+            if (type.IsGenericType &&
+                typeof(IList).IsAssignableFrom(type))
+            {
+                Type[] arguments = type.GetGenericArguments();
+                return arguments.Length == 1 ? arguments[0] : null;
+            }
+
+            return type;
+        }
+
+        public static Type ResolveReferenceVariableType(
+            Type referenceType)
+        {
+            Type current = referenceType;
+
+            while (current != null && current != typeof(object))
+            {
+                if (current.IsGenericType &&
+                    current.GetGenericTypeDefinition() ==
+                    typeof(ScriptableReference<,>))
+                {
+                    return current.GetGenericArguments()[1];
+                }
+
+                current = current.BaseType;
+            }
+
+            return null;
+        }
+
+        public static bool CanMutate(SerializedProperty property)
+        {
+            return property != null &&
+                   property.propertyType ==
+                   SerializedPropertyType.ObjectReference &&
+                   property.objectReferenceValue == null &&
+                   !property.serializedObject.isEditingMultipleObjects &&
+                   !EditorApplication.isPlayingOrWillChangePlaymode &&
+                   !EditorApplication.isCompiling &&
+                   !EditorApplication.isUpdating;
+        }
+
+        public static bool HasCreatableType(Type fieldType)
+        {
+            return GetCreatableTypes(fieldType).Length > 0;
+        }
+
+        public static void ShowCreateWorkflow(
+            SerializedProperty property,
+            Type fieldType)
+        {
+            if (!CanMutate(property))
+            {
+                return;
+            }
+
+            Type[] types = GetCreatableTypes(fieldType);
+            if (types.Length == 0)
+            {
+                return;
+            }
+
+            Object target = property.serializedObject.targetObject;
+            string propertyPath = property.propertyPath;
+            string suggestedName = GetSuggestedAssetName(
+                property.displayName,
+                types.Length == 1 ? types[0] : fieldType);
+            string defaultFolder = ResolveDefaultFolder(target);
+
+            if (types.Length == 1)
+            {
+                CreateAndAssign(
+                    target,
+                    propertyPath,
+                    types[0],
+                    suggestedName,
+                    defaultFolder);
+                return;
+            }
+
+            var menu = new GenericMenu();
+            for (int index = 0; index < types.Length; index++)
+            {
+                Type assetType = types[index];
+                menu.AddItem(
+                    new GUIContent(GetTypeDisplayName(assetType)),
+                    false,
+                    () => CreateAndAssign(
+                        target,
+                        propertyPath,
+                        assetType,
+                        GetSuggestedAssetName(
+                            property.displayName,
+                            assetType),
+                        defaultFolder));
+            }
+
+            menu.ShowAsContext();
+        }
+
+        internal static string ResolveDefaultFolder(Object target)
+        {
+            string scriptPath = ResolveScriptPath(target);
+            if (TryGetUserContentFolder(scriptPath, out string folder))
+            {
+                return folder;
+            }
+
+            string targetPath = AssetDatabase.GetAssetPath(target);
+            if (TryGetUserContentFolder(targetPath, out folder))
+            {
+                return folder;
+            }
+
+            string selectionPath =
+                AssetDatabase.GetAssetPath(Selection.activeObject);
+            if (AssetDatabase.IsValidFolder(selectionPath) &&
+                IsUserContentPath(selectionPath))
+            {
+                return NormalizePath(selectionPath);
+            }
+
+            if (TryGetUserContentFolder(selectionPath, out folder))
+            {
+                return folder;
+            }
+
+            return "Assets";
+        }
+
+        internal static string GetSuggestedAssetName(
+            string propertyDisplayName,
+            Type assetType)
+        {
+            string value = propertyDisplayName;
+            if (string.IsNullOrWhiteSpace(value) ||
+                value.StartsWith("Element ", StringComparison.Ordinal))
+            {
+                value = assetType == null
+                    ? "New Scriptable Asset"
+                    : ObjectNames.NicifyVariableName(assetType.Name);
+            }
+
+            return value.Trim();
+        }
+
+        internal static Type[] GetCreatableTypes(Type fieldType)
+        {
+            if (fieldType == null ||
+                !typeof(ScriptableObject).IsAssignableFrom(fieldType))
+            {
+                return Array.Empty<Type>();
+            }
+
+            if (IsCreatable(fieldType))
+            {
+                return new[] { fieldType };
+            }
+
+            if (TypeCacheByBase.TryGetValue(
+                    fieldType,
+                    out Type[] cached))
+            {
+                return cached;
+            }
+
+            var types = new List<Type>();
+            foreach (Type type in
+                     UnityEditor.TypeCache.GetTypesDerivedFrom(fieldType))
+            {
+                if (IsCreatable(type))
+                {
+                    types.Add(type);
+                }
+            }
+
+            types.Sort(
+                (left, right) => string.Compare(
+                    GetTypeDisplayName(left),
+                    GetTypeDisplayName(right),
+                    StringComparison.Ordinal));
+            cached = types.ToArray();
+            TypeCacheByBase[fieldType] = cached;
+            return cached;
+        }
+
+        private static bool IsCreatable(Type type)
+        {
+            return type != null &&
+                   typeof(ScriptableObject).IsAssignableFrom(type) &&
+                   !type.IsAbstract &&
+                   !type.ContainsGenericParameters &&
+                   (type.IsPublic || type.IsNestedPublic) &&
+                   GetPlayerAssemblyNames().Contains(
+                       type.Assembly.GetName().Name);
+        }
+
+        private static HashSet<string> GetPlayerAssemblyNames()
+        {
+            if (_playerAssemblyNames != null)
+            {
+                return _playerAssemblyNames;
+            }
+
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            UnityEditor.Compilation.Assembly[] assemblies =
+                CompilationPipeline.GetAssemblies(AssembliesType.Player);
+
+            for (int index = 0; index < assemblies.Length; index++)
+            {
+                names.Add(assemblies[index].name);
+            }
+
+            _playerAssemblyNames = names;
+            return _playerAssemblyNames;
+        }
+
+        private static string ResolveScriptPath(Object target)
+        {
+            MonoScript script = null;
+
+            if (target is MonoBehaviour behaviour)
+            {
+                script = MonoScript.FromMonoBehaviour(behaviour);
+            }
+            else if (target is ScriptableObject scriptableObject)
+            {
+                script = MonoScript.FromScriptableObject(scriptableObject);
+            }
+
+            return script == null
+                ? string.Empty
+                : AssetDatabase.GetAssetPath(script);
+        }
+
+        private static bool TryGetUserContentFolder(
+            string path,
+            out string folder)
+        {
+            folder = string.Empty;
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return false;
+            }
+
+            string normalized = NormalizePath(path);
+            if (AssetDatabase.IsValidFolder(normalized))
+            {
+                if (!IsUserContentPath(normalized))
+                {
+                    return false;
+                }
+
+                folder = normalized;
+                return true;
+            }
+
+            string directory = NormalizePath(
+                Path.GetDirectoryName(normalized));
+            if (!AssetDatabase.IsValidFolder(directory) ||
+                !IsUserContentPath(directory))
+            {
+                return false;
+            }
+
+            folder = directory;
+            return true;
+        }
+
+        internal static bool IsUserContentPath(string path)
+        {
+            string normalized = NormalizePath(path);
+            return (string.Equals(
+                        normalized,
+                        "Assets",
+                        StringComparison.Ordinal) ||
+                    normalized.StartsWith(
+                        "Assets/",
+                        StringComparison.Ordinal)) &&
+                   !normalized.StartsWith(
+                       "Assets/UnityArchitect",
+                       StringComparison.Ordinal);
+        }
+
+        private static string NormalizePath(string path)
+        {
+            return string.IsNullOrWhiteSpace(path)
+                ? string.Empty
+                : path.Replace('\\', '/').TrimEnd('/');
+        }
+
+        private static string GetTypeDisplayName(Type type)
+        {
+            return ObjectNames.NicifyVariableName(type.Name);
+        }
+
+        private static void CreateAndAssign(
+            Object target,
+            string propertyPath,
+            Type assetType,
+            string suggestedName,
+            string defaultFolder)
+        {
+            if (target == null ||
+                EditorApplication.isPlayingOrWillChangePlaymode ||
+                EditorApplication.isCompiling ||
+                EditorApplication.isUpdating)
+            {
+                return;
+            }
+
+            string path = EditorUtility.SaveFilePanelInProject(
+                $"Create {GetTypeDisplayName(assetType)}",
+                suggestedName,
+                "asset",
+                "Choose where to save the Scriptable asset.",
+                defaultFolder);
+
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return;
+            }
+
+            path = NormalizePath(path);
+            if (!path.StartsWith("Assets/", StringComparison.Ordinal) ||
+                path.StartsWith(
+                    "Assets/UnityArchitect/",
+                    StringComparison.Ordinal) ||
+                !string.IsNullOrEmpty(
+                    AssetDatabase.AssetPathToGUID(path)))
+            {
+                EditorUtility.DisplayDialog(
+                    "Cannot Create Asset",
+                    "Choose an unused path under the project's Assets " +
+                    "folder, outside Assets/UnityArchitect.",
+                    "OK");
+                return;
+            }
+
+            ScriptableObject asset =
+                ScriptableObject.CreateInstance(assetType);
+            asset.name = Path.GetFileNameWithoutExtension(path);
+
+            try
+            {
+                AssetDatabase.CreateAsset(asset, path);
+            }
+            catch
+            {
+                Object.DestroyImmediate(asset);
+                throw;
+            }
+
+            Undo.RegisterCreatedObjectUndo(
+                asset,
+                $"Create {GetTypeDisplayName(assetType)}");
+
+            var serialized = new SerializedObject(target);
+            SerializedProperty property =
+                serialized.FindProperty(propertyPath);
+            if (property == null ||
+                property.propertyType !=
+                SerializedPropertyType.ObjectReference)
+            {
+                Undo.DestroyObjectImmediate(asset);
+                throw new InvalidOperationException(
+                    $"Serialized field '{propertyPath}' is no longer available.");
+            }
+
+            Undo.RecordObject(target, "Assign Scriptable Asset");
+            property.objectReferenceValue = asset;
+            serialized.ApplyModifiedProperties();
+            EditorUtility.SetDirty(target);
+            AssetDatabase.SaveAssetIfDirty(asset);
+            EditorGUIUtility.PingObject(asset);
+        }
+    }
+}

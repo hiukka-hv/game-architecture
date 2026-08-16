@@ -95,7 +95,7 @@ pages remain owned by the Game project.
 
 ## Current progress
 
-Verified progress as of 2026-08-15:
+Verified progress as of 2026-08-16:
 
 - Packages 1 through 22 have been exported and imported into Puzzle.
 - Audio is currently `com.unityarchitect.audio@0.1.0-beta.4`.
@@ -122,8 +122,25 @@ Verified progress as of 2026-08-15:
   Rewarded Interstitial, and Native-overlay test paths. The new Play Mode
   interactions and real MAX/Google SDK behavior still require their consumer
   and target-device checkpoints before Advertising is marked complete.
+- Analytics base is exported as
+  `com.unityarchitect.analytics@0.1.0-beta.1`. Core validation covers bounded
+  pre-initialization queueing, initialization retry retention, single-flight
+  batch and lifecycle flush, runtime collection changes, immutable default
+  properties, and sent/dropped snapshot accounting. The 9 focused Analytics
+  tests, all affected assembly builds, and package verification pass; Puzzle
+  import and Play Mode lifecycle validation remain pending.
+- Shared Firebase Integration is exported as
+  `com.unityarchitect.integration.firebase@0.1.0-beta.1`, and the Analytics
+  adapter as `com.unityarchitect.analytics.firebase@0.1.0-beta.1`. Common
+  Firebase App/EDM4U/UniTask requirements are owned by Integration; the
+  Analytics adapter owns only Firebase Analytics and changes only
+  `AnalyticsStorage` consent. Both packages verify in Core and await Puzzle
+  import plus real Firebase/device validation.
 - By explicit user decision, **Advertising** (step 25) is promoted ahead of
-  Analytics (step 24). The current package is **Advertising**.
+  Analytics (step 24). Advertising Editor/consumer work is complete for the
+  current beta, with device validation deferred. The current package is
+  **Analytics**, followed by its shared Firebase and Firebase Analytics adapter
+  adoption checks.
 
 Update this section after a package finishes consumer validation. The next
 package is always the first unfinished item in the approved order; do not skip

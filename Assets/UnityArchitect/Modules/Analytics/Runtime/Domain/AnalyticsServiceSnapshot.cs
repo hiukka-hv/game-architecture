@@ -5,15 +5,21 @@ namespace UnityArchitect.Systems.Analytics
     public sealed class AnalyticsServiceSnapshot
     {
         public AnalyticsServiceState State { get; }
+        public bool IsInitialized { get; }
         public bool CollectionEnabled { get; }
+        public bool IsFlushing { get; }
         public int PendingEventCount { get; }
+        public long SentEventCount { get; }
         public long DroppedEventCount { get; }
         public string LastError { get; }
 
         public AnalyticsServiceSnapshot(
             AnalyticsServiceState state,
+            bool isInitialized,
             bool collectionEnabled,
+            bool isFlushing,
             int pendingEventCount,
+            long sentEventCount,
             long droppedEventCount,
             string lastError = null)
         {
@@ -34,9 +40,18 @@ namespace UnityArchitect.Systems.Analytics
                     nameof(droppedEventCount));
             }
 
+            if (sentEventCount < 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(sentEventCount));
+            }
+
             State = state;
+            IsInitialized = isInitialized;
             CollectionEnabled = collectionEnabled;
+            IsFlushing = isFlushing;
             PendingEventCount = pendingEventCount;
+            SentEventCount = sentEventCount;
             DroppedEventCount = droppedEventCount;
             LastError = lastError ?? string.Empty;
         }

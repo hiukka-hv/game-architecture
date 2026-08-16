@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
+
+[assembly: InternalsVisibleTo(
+    "UnityArchitect.Systems.Analytics.Tests")]
 
 namespace UnityArchitect.Systems.Analytics
 {
@@ -23,7 +27,9 @@ namespace UnityArchitect.Systems.Analytics
                 provider =>
                     new AnalyticsService(
                         provider.GetRequiredService<IAnalyticsProvider>(),
-                        provider.GetRequiredService<AnalyticsOptions>()));
+                        provider.GetRequiredService<AnalyticsOptions>(),
+                        provider.GetService(typeof(IAnalyticsFlushTrigger))
+                            as IAnalyticsFlushTrigger));
 
             services.AddSingleton<IAnalyticsService>(
                 provider =>

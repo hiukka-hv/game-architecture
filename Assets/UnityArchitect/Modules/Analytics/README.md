@@ -1,9 +1,10 @@
 # Analytics
 
-Analytics is a provider-neutral, configuration-controlled event pipeline. It owns event
-validation, immutable payload snapshots, a bounded in-memory queue, batch
-delivery, explicit flush, collection-state synchronization, cancellation, and
-lifecycle. Vendor adapters remain optional assemblies outside the shared contracts.
+Analytics is a provider-neutral, configuration-controlled event pipeline. It
+owns validation, immutable payload snapshots, a bounded in-memory queue,
+single-flight batch delivery, runtime collection control, cancellation, and
+lifecycle-triggered flush. Vendor adapters remain optional packages outside
+the shared contracts.
 
 ## Ownership
 
@@ -25,10 +26,12 @@ the shared telemetry contract depend on optional product features.
 
 ## Collection control
 
-`AnalyticsConfig.CollectionEnabled` is the single project-owned switch for
-provider initialization and event collection. It defaults to enabled. When a
-project disables it, the service keeps provider collection disabled, rejects
-new events, cancels the active send epoch, and discards queued events.
+`AnalyticsConfig.CollectionEnabled` is the project default and starts enabled.
+`SetCollectionEnabledAsync` can change the active session state after startup.
+Disabling is fail-closed: it rejects new events, cancels the active send epoch,
+and counts queued events as dropped. Enabling becomes visible only after the
+provider accepts the change. The project config remains authoritative on the
+next startup.
 
 A provider must not enable vendor automatic collection, session capture, or
 identifier gathering outside the configured service state. Cancellation can
@@ -39,15 +42,25 @@ pipeline.
 
 ## Queue and delivery
 
-- `Track` validates and snapshots the complete event before enqueueing it.
+- `Track` validates and snapshots the complete event before enqueueing it,
+  including before provider initialization completes.
 - The queue rejects the newest event when full, preserving order and bounded
   memory.
-- `FlushAsync` is explicit; there is no `Update`, timer, or per-frame polling.
+- Successful initialization flushes startup events. Reaching `BatchSize`
+  starts one service-owned flush without an `Update`, timer, or per-frame poll.
+- Pause, focus loss, low memory, and quit request a best-effort flush through
+  Unity Lifecycle. `FlushAsync` remains available for explicit boundaries.
 - Events leave the queue only after `SendBatchAsync` succeeds. An ambiguous
   provider/network failure therefore has at-least-once semantics; providers
   should use vendor idempotency support when exact deduplication is required.
 - Caller cancellation stops waiting while service-owned provider work follows
-  the service and consent lifetimes.
+  the service and active collection lifetime.
+
+`SetDefaultProperties` replaces the defaults applied to subsequent events.
+Event properties override a matching default key, and queued events remain
+immutable when defaults change. Use this for project context such as content
+version, build variant, or experiment cohort. Do not duplicate provider-owned
+app, device, or session parameters on every event.
 
 ## Startup composition
 
@@ -59,8 +72,8 @@ pipeline.
 3. Add `AnalyticsServiceInstaller` to Persistent.
 4. Add `InitializeAnalyticsGameFlowStep` where the project initializes
    persistent online services.
-5. Flush at deliberate lifecycle boundaries such as pause, account handoff,
-   or clean shutdown; do not flush every frame.
+5. Use explicit flush for account handoff or another domain boundary; Unity
+   pause/focus/low-memory lifecycle flush is automatic.
 
 No scene or GameFlow asset is modified automatically. Do not send raw personal
 data, credentials, receipt payloads, consent evidence, or unrestricted user
@@ -68,11 +81,12 @@ input as event properties.
 
 ## Firebase provider
 
-`UnityArchitect.Platforms.Unity.Analytics.Firebase` uses the shared Firebase
-runtime and applies `AnalyticsConfig.CollectionEnabled` to Firebase Analytics.
+`UnityArchitect.Platforms.Unity.Analytics.Firebase` uses the shared
+`com.unityarchitect.integration.firebase` runtime and applies the active
+collection state to Firebase Analytics.
 When collection is disabled, provider registration completes without enabling
-event collection. Advertising consent remains owned by the selected
-Advertising provider and is not inferred from Analytics configuration.
+event collection. Only Firebase `AnalyticsStorage` is changed; `AdStorage`,
+`AdUserData`, and `AdPersonalization` remain owned by Advertising consent.
 
 Firebase event and parameter names are validated before enqueue. Events allow
 at most 25 parameters, names use Firebase-compatible characters and reserved

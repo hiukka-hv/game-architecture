@@ -1,22 +1,25 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.events",
-  "version": "0.1.0-beta.1",
-  "displayName": "Unity Architect Events",
-  "description": "Thread-safe synchronous in-process events with deterministic priority, stable dispatch snapshots, and ownership-safe subscriptions for Unity Architect projects.",
+  "version": "0.1.0-beta.2",
+  "displayName": "Unity Architect Events & Variables",
+  "description": "Authoring-friendly ScriptableObject event channels, runtime variables, constant-or-variable references, and inspectable ownership-safe subscriptions.",
   "unity": "6000.3",
   "contentMappings": [
     {
-      "sourceDirectory": "Assets/UnityArchitect/Modules/Events/Runtime/Domain",
-      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Events/Runtime/Domain.meta",
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Events/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Events/Runtime/Unity.meta",
       "targetDirectory": "Runtime"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Events/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Events/Editor.meta",
+      "targetDirectory": "Editor"
     }
   ],
   "rootFiles": [],
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.events",
-  "dependencies": {
-    "com.unityarchitect.core": "0.1.0-beta.7"
-  },
+  "dependencies": {},
   "consumerDependencies": {},
   "managesAgentInstructions": false,
   "documentation": {

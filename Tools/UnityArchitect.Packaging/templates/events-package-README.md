@@ -5,39 +5,60 @@
 ## Requirements
 
 - Unity {{UNITY_VERSION}} or a compatible release.
-- `com.unityarchitect.core@0.1.0-beta.7`.
-
-Events has no external package requirement and owns no configuration asset.
+- No Unity Architect or external package dependency.
 
 ## Adoption
 
-Add `EventModule` to application or scoped composition and resolve `IEventBus`.
-Messages are ordinary C# values. Subscribe with an optional priority, retain
-the returned `IEventSubscription`, and dispose it when the subscriber's scope
-ends.
+Create a built-in Event Channel or Variable asset from
+`Assets > Create > Unity Architect`. Event publishers call `Raise`; code
+subscribers call `Subscribe` and dispose the returned
+`IScriptableSubscription`. For codeless scene or prefab wiring, add the
+matching Event Channel Listener component and assign its UnityEvent response.
+Unassigned Event Channel and Variable fields include a `Create` action. It
+creates the exact concrete type or offers compatible built-in and custom
+project types when the field uses a base type. The save dialog starts beside a
+writable game script and never defaults content into package source.
 
-`Publish` is synchronous on the calling thread. Higher priorities run first;
-equal priorities keep subscription order. Marshal through the main-thread
-dispatcher before publishing when handlers access Unity objects.
+Use Event Channels for notifications and fire-and-forget requests. Continue to
+call service interfaces directly when an operation needs a result,
+cancellation, failure handling, or transactional ownership.
 
-Dispatch uses a stable snapshot. New subscriptions begin on the next publish,
-a subscription disposed before its turn is skipped, and nested publish is
-allowed. Every active handler is attempted before failures are rethrown in one
+Variables expose a serialized initial value and a non-serialized runtime value
+that resets for each Play session even when Domain Reload is disabled. Built-in
+Reference fields select a local Constant or a shared Variable in one compact
+Inspector row.
+
+Matching Variable Listener components optionally invoke the current value when
+enabled and then forward real changes through a typed UnityEvent.
+
+## Runtime diagnostics
+
+Select an Event Channel while in Play Mode to inspect its active subscribers,
+priority, target type, method, and optional owner. Listener components identify
+their GameObject and can be selected or pinged from the channel Inspector.
+Disabled listeners are absent because they are not currently subscribed.
+
+Diagnostics refresh only when subscription ownership changes or the user asks
+for a refresh. They do not scan scenes, prefabs, or `AssetDatabase`, and event
+payloads are not retained.
+
+## Dispatch and lifecycle
+
+Dispatch is synchronous on the calling thread. Higher priorities run first and
+equal priorities preserve subscription order. New subscriptions start on the
+next raise; subscriptions disposed before their turn are skipped. Every active
+handler is attempted before failures are reported together through an
 `AggregateException`.
 
-## Tooling
+Event Channels do not marshal to Unity's main thread. Use the owning
+main-thread dispatcher before raising a channel whose listeners access Unity
+objects.
 
-Events is zero-configuration infrastructure and intentionally has no Editor
-tool. Active subscriptions exist only at runtime; generic payload capture would
-add retention and allocation to normal dispatch. Add narrowly scoped counters
-to a consuming game's Runtime Debug shell only when recurring QA work needs
-them.
-
-## Validation boundary
-
-Compilation validates API and assembly compatibility. Verify priority, equal
-ordering, disposal during publish, nested publish, exception aggregation,
-thread ownership, and scope cleanup in focused tests or Play Mode.
+Subscription changes use copy-on-write arrays at lifecycle boundaries. Normal
+event raises do not copy the subscriber collection. Session generation clears
+stale subscriptions and variable values when a new Play session starts.
+Compatible custom asset types are cached through `TypeCache`; Inspector repaint
+does not scan the project.
 
 ## Version
 

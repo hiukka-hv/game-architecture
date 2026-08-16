@@ -18,6 +18,13 @@ namespace UnityArchitect.Systems.Analytics
             string eventName,
             IReadOnlyDictionary<string, AnalyticsValue> properties = null);
 
+        void SetDefaultProperties(
+            IReadOnlyDictionary<string, AnalyticsValue> properties);
+
+        Task SetCollectionEnabledAsync(
+            bool enabled,
+            CancellationToken cancellationToken = default);
+
         Task FlushAsync(
             CancellationToken cancellationToken = default);
     }

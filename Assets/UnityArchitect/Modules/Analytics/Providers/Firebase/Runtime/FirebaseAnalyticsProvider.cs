@@ -267,11 +267,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
                 : FirebaseConsentStatus.Denied;
             var consent = new Dictionary<ConsentType, FirebaseConsentStatus>
             {
-                [ConsentType.AnalyticsStorage] = analyticsStatus,
-                [ConsentType.AdStorage] = FirebaseConsentStatus.Denied,
-                [ConsentType.AdUserData] = FirebaseConsentStatus.Denied,
-                [ConsentType.AdPersonalization] =
-                    FirebaseConsentStatus.Denied
+                [ConsentType.AnalyticsStorage] = analyticsStatus
             };
             FirebaseAnalytics.SetConsent(consent);
         }

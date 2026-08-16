@@ -64,7 +64,6 @@ namespace Game.Editor
         {
             string[] requiredModules =
             {
-                "UnityArchitect.Systems.Events.EventModule",
                 "UnityArchitect.Systems.Time.TimeModule",
                 "UnityArchitect.Systems.Pooling.PoolingModule",
                 "UnityArchitect.Platforms.Unity.Timing.UnityTimeModule",

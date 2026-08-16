@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
+using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Systems.Analytics;
 
 namespace UnityArchitect.Platforms.Unity.Analytics
@@ -9,7 +10,11 @@ namespace UnityArchitect.Platforms.Unity.Analytics
     public sealed class UnityAnalyticsModule : IModule
     {
         private static readonly IReadOnlyList<Type> ModuleDependencies =
-            new[] { typeof(AnalyticsModule) };
+            new[]
+            {
+                typeof(AnalyticsModule),
+                typeof(UnityLifecycleModule)
+            };
 
         private readonly AnalyticsConfig _config;
         private readonly UnityAnalyticsProviderFactoryAsset _providerFactory;
@@ -43,6 +48,15 @@ namespace UnityArchitect.Platforms.Unity.Analytics
                     ?? throw new InvalidOperationException(
                         $"Analytics provider factory " +
                         $"'{_providerFactory.name}' returned no provider."));
+
+            services.AddSingleton<UnityAnalyticsLifecycleFlushTrigger>(
+                provider =>
+                    new UnityAnalyticsLifecycleFlushTrigger(
+                        provider.GetRequiredService<IUnityLifecycle>()));
+            services.AddSingleton<IAnalyticsFlushTrigger>(
+                provider =>
+                    provider.GetRequiredService<
+                        UnityAnalyticsLifecycleFlushTrigger>());
 
             new AnalyticsModule().ConfigureServices(services);
         }

@@ -40,6 +40,7 @@ namespace UnityArchitect.Systems.Analytics
         {
             cancellationToken.ThrowIfCancellationRequested();
             Task operation;
+            AnalyticsServiceSnapshot snapshot = null;
 
             lock (_sync)
             {
@@ -56,16 +57,74 @@ namespace UnityArchitect.Systems.Analytics
                 {
                     operation = FlushOwnedAsync();
                     _flushTask = operation;
+                    snapshot = RefreshSnapshotLocked();
                 }
             }
 
+            NotifyChanged(snapshot);
             return WaitForCallerAsync(operation, cancellationToken);
+        }
+
+        public Task SetCollectionEnabledAsync(
+            bool enabled,
+            CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            AnalyticsServiceSnapshot snapshot = null;
+            CancellationTokenSource previousLifetime = null;
+            Task operation = null;
+
+            lock (_sync)
+            {
+                ThrowIfDisposedLocked();
+                _desiredCollectionEnabled = enabled;
+
+                if (!_providerInitialized)
+                {
+                    if (_collectionEnabled != enabled)
+                    {
+                        previousLifetime = enabled
+                            ? EnableCollectionLocked()
+                            : DisableCollectionLocked(
+                                countPendingAsDropped: true);
+                        snapshot = RefreshSnapshotLocked();
+                    }
+                }
+                else
+                {
+                    if (!enabled && _collectionEnabled)
+                    {
+                        previousLifetime = DisableCollectionLocked(
+                            countPendingAsDropped: true);
+                        snapshot = RefreshSnapshotLocked();
+                    }
+
+                    operation = _collectionChangeTask;
+
+                    if (operation == null &&
+                        (_providerCollectionEnabled !=
+                         _desiredCollectionEnabled ||
+                         _collectionEnabled !=
+                         _desiredCollectionEnabled))
+                    {
+                        operation = ApplyCollectionStateOwnedAsync();
+                        _collectionChangeTask = operation;
+                    }
+                }
+            }
+
+            CancelAndDispose(previousLifetime);
+            NotifyChanged(snapshot);
+            return operation == null
+                ? Task.CompletedTask
+                : WaitForCallerAsync(operation, cancellationToken);
         }
 
         private async Task InitializeOwnedAsync()
         {
             await Task.Yield();
             AnalyticsServiceSnapshot snapshot;
+            bool requestFlush = false;
 
             lock (_sync)
             {
@@ -85,27 +144,58 @@ namespace UnityArchitect.Systems.Analytics
                 {
                     if (!_providerInitialized)
                     {
+                        bool initialCollectionEnabled;
+
+                        lock (_sync)
+                        {
+                            ThrowIfDisposedLocked();
+                            initialCollectionEnabled =
+                                _collectionEnabled;
+                        }
+
                         await _provider.InitializeAsync(
-                                _options.CollectionEnabled,
+                                initialCollectionEnabled,
                                 _lifetime.Token)
                             .ConfigureAwait(false);
 
-                        CancellationTokenSource previousLifetime;
+                        bool requestedCollectionEnabled;
 
                         lock (_sync)
                         {
                             ThrowIfDisposedLocked();
                             _providerInitialized = true;
-                            previousLifetime = _options.CollectionEnabled
-                                ? EnableCollectionLocked()
-                                : DisableCollectionLocked(
-                                    countPendingAsDropped: true);
+                            _providerCollectionEnabled =
+                                initialCollectionEnabled;
+                            requestedCollectionEnabled =
+                                _desiredCollectionEnabled;
+                        }
+
+                        if (requestedCollectionEnabled !=
+                            initialCollectionEnabled)
+                        {
+                            await _provider.SetCollectionEnabledAsync(
+                                    requestedCollectionEnabled,
+                                    _lifetime.Token)
+                                .ConfigureAwait(false);
+
+                            lock (_sync)
+                            {
+                                ThrowIfDisposedLocked();
+                                _providerCollectionEnabled =
+                                    requestedCollectionEnabled;
+                            }
+                        }
+
+                        lock (_sync)
+                        {
+                            ThrowIfDisposedLocked();
                             snapshot = CreateSnapshotLocked(
                                 AnalyticsServiceState.Ready,
                                 string.Empty);
+                            requestFlush = _collectionEnabled &&
+                                           _pending.Count > 0;
                         }
 
-                        CancelAndDispose(previousLifetime);
                         NotifyChanged(snapshot);
                     }
                 }
@@ -121,19 +211,14 @@ namespace UnityArchitect.Systems.Analytics
             }
             catch (Exception exception)
             {
-                CancellationTokenSource collectionLifetime;
-
                 lock (_sync)
                 {
                     if (_disposed)
                     {
-                        collectionLifetime = null;
                         snapshot = null;
                     }
                     else
                     {
-                        collectionLifetime = DisableCollectionLocked(
-                            countPendingAsDropped: true);
                         snapshot = CreateSnapshotLocked(
                             _providerInitialized
                                 ? AnalyticsServiceState.Degraded
@@ -142,7 +227,6 @@ namespace UnityArchitect.Systems.Analytics
                     }
                 }
 
-                CancelAndDispose(collectionLifetime);
                 NotifyChanged(snapshot);
                 throw;
             }
@@ -151,6 +235,121 @@ namespace UnityArchitect.Systems.Analytics
                 lock (_sync)
                 {
                     _initializationTask = null;
+                }
+            }
+
+            if (requestFlush)
+            {
+                RequestBackgroundFlush();
+            }
+        }
+
+        private async Task ApplyCollectionStateOwnedAsync()
+        {
+            await Task.Yield();
+            AnalyticsServiceSnapshot snapshot = null;
+            bool completedNormally = false;
+
+            try
+            {
+                while (true)
+                {
+                    bool target;
+
+                    lock (_sync)
+                    {
+                        ThrowIfDisposedLocked();
+                        target = _desiredCollectionEnabled;
+
+                        if (_providerCollectionEnabled == target &&
+                            _collectionEnabled == target)
+                        {
+                            break;
+                        }
+                    }
+
+                    await _providerGate.WaitAsync(_lifetime.Token)
+                        .ConfigureAwait(false);
+
+                    try
+                    {
+                        await _provider.SetCollectionEnabledAsync(
+                                target,
+                                _lifetime.Token)
+                            .ConfigureAwait(false);
+                    }
+                    finally
+                    {
+                        _providerGate.Release();
+                    }
+
+                    CancellationTokenSource previousLifetime = null;
+
+                    lock (_sync)
+                    {
+                        ThrowIfDisposedLocked();
+                        _providerCollectionEnabled = target;
+
+                        if (target && _desiredCollectionEnabled)
+                        {
+                            previousLifetime = EnableCollectionLocked();
+                        }
+
+                        snapshot = CreateSnapshotLocked(
+                            AnalyticsServiceState.Ready,
+                            string.Empty);
+                    }
+
+                    CancelAndDispose(previousLifetime);
+                    NotifyChanged(snapshot);
+                }
+
+                completedNormally = true;
+            }
+            catch (OperationCanceledException)
+                when (_lifetime.IsCancellationRequested)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                lock (_sync)
+                {
+                    if (!_disposed)
+                    {
+                        snapshot = CreateSnapshotLocked(
+                            AnalyticsServiceState.Degraded,
+                            exception.Message);
+                    }
+                }
+
+                NotifyChanged(snapshot);
+                throw;
+            }
+            finally
+            {
+                Task followUp = null;
+
+                lock (_sync)
+                {
+                    _collectionChangeTask = null;
+
+                    if (completedNormally &&
+                        !_disposed &&
+                        _providerInitialized &&
+                        (_providerCollectionEnabled !=
+                         _desiredCollectionEnabled ||
+                         _collectionEnabled !=
+                         _desiredCollectionEnabled))
+                    {
+                        followUp = ApplyCollectionStateOwnedAsync();
+                        _collectionChangeTask = followUp;
+                    }
+                }
+
+                if (followUp != null)
+                {
+                    await followUp.ConfigureAwait(false);
                 }
             }
         }
@@ -199,6 +398,8 @@ namespace UnityArchitect.Systems.Analytics
 
                         lock (_sync)
                         {
+                            int sentCount = 0;
+
                             for (int index = 0;
                                  index < batch.Length &&
                                  _pending.Count > 0;
@@ -212,8 +413,10 @@ namespace UnityArchitect.Systems.Analytics
                                 }
 
                                 _pending.Dequeue();
+                                sentCount++;
                             }
 
+                            AddSentLocked(sentCount);
                             snapshot = RefreshSnapshotLocked();
                         }
 
@@ -279,11 +482,40 @@ namespace UnityArchitect.Systems.Analytics
             }
             finally
             {
+                bool requestAnotherFlush;
+
                 lock (_sync)
                 {
                     _flushTask = null;
+                    requestAnotherFlush = !_disposed &&
+                                          _providerInitialized &&
+                                          _collectionEnabled &&
+                                          _pending.Count >=
+                                              _options.BatchSize;
+                    snapshot = _disposed
+                        ? null
+                        : RefreshSnapshotLocked();
+                }
+
+                NotifyChanged(snapshot);
+
+                if (requestAnotherFlush)
+                {
+                    RequestBackgroundFlush();
                 }
             }
+        }
+
+        private void AddSentLocked(int count)
+        {
+            if (count <= 0 || _sentEventCount == long.MaxValue)
+            {
+                return;
+            }
+
+            _sentEventCount = count > long.MaxValue - _sentEventCount
+                ? long.MaxValue
+                : _sentEventCount + count;
         }
     }
 }

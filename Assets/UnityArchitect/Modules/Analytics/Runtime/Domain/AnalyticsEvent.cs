@@ -23,6 +23,7 @@ namespace UnityArchitect.Systems.Analytics
             long sequence,
             string name,
             IReadOnlyDictionary<string, AnalyticsValue> properties,
+            IReadOnlyDictionary<string, AnalyticsValue> defaultProperties,
             DateTimeOffset timestampUtc,
             AnalyticsOptions options)
         {
@@ -50,38 +51,80 @@ namespace UnityArchitect.Systems.Analytics
                     nameof(name));
             }
 
-            Properties = CopyProperties(properties, options);
+            Properties = CopyProperties(
+                defaultProperties,
+                properties,
+                options);
             TimestampUtc = timestampUtc.ToUniversalTime();
+        }
+
+        internal static IReadOnlyDictionary<string, AnalyticsValue>
+            CopyDefaultProperties(
+                IReadOnlyDictionary<string, AnalyticsValue> properties,
+                AnalyticsOptions options)
+        {
+            return CopyProperties(properties, null, options);
         }
 
         private static IReadOnlyDictionary<string, AnalyticsValue>
             CopyProperties(
+                IReadOnlyDictionary<string, AnalyticsValue> defaults,
                 IReadOnlyDictionary<string, AnalyticsValue> properties,
                 AnalyticsOptions options)
         {
-            if (properties == null || properties.Count == 0)
+            if ((defaults == null || defaults.Count == 0) &&
+                (properties == null || properties.Count == 0))
             {
                 return EmptyProperties;
             }
 
-            if (properties.Count > options.MaximumPropertiesPerEvent)
+            var copy = new Dictionary<string, AnalyticsValue>(
+                (defaults?.Count ?? 0) + (properties?.Count ?? 0),
+                StringComparer.Ordinal);
+
+            AddProperties(
+                copy,
+                defaults,
+                options,
+                overwriteExisting: false);
+            AddProperties(
+                copy,
+                properties,
+                options,
+                overwriteExisting: true);
+
+            if (copy.Count > options.MaximumPropertiesPerEvent)
             {
                 throw new ArgumentException(
-                    $"Analytics event has {properties.Count} properties; " +
+                    $"Analytics event has {copy.Count} properties after " +
+                    "default properties are applied; " +
                     $"the configured maximum is " +
                     $"{options.MaximumPropertiesPerEvent}.",
                     nameof(properties));
             }
 
-            var copy = new Dictionary<string, AnalyticsValue>(
-                properties.Count,
+            return new ReadOnlyDictionary<string, AnalyticsValue>(copy);
+        }
+
+        private static void AddProperties(
+            Dictionary<string, AnalyticsValue> destination,
+            IReadOnlyDictionary<string, AnalyticsValue> source,
+            AnalyticsOptions options,
+            bool overwriteExisting)
+        {
+            if (source == null || source.Count == 0)
+            {
+                return;
+            }
+
+            var normalizedKeys = new HashSet<string>(
                 StringComparer.Ordinal);
 
-            foreach (KeyValuePair<string, AnalyticsValue> pair in properties)
+            foreach (KeyValuePair<string, AnalyticsValue> pair in source)
             {
                 string key = AnalyticsOptions.RequireName(
                     pair.Key,
-                    nameof(properties),
+                    nameof(source),
                     "property name");
 
                 if (key.Length > options.MaximumStringLength)
@@ -90,21 +133,30 @@ namespace UnityArchitect.Systems.Analytics
                         $"Analytics property name '{key}' exceeds the " +
                         $"configured length of " +
                         $"{options.MaximumStringLength}.",
-                        nameof(properties));
+                        nameof(source));
                 }
 
                 pair.Value.Validate(key, options.MaximumStringLength);
 
-                if (!copy.TryAdd(key, pair.Value))
+                if (!normalizedKeys.Add(key))
                 {
                     throw new ArgumentException(
                         $"Analytics property '{key}' is duplicated after " +
                         "normalization.",
-                        nameof(properties));
+                        nameof(source));
+                }
+
+                if (overwriteExisting)
+                {
+                    destination[key] = pair.Value;
+                }
+                else if (!destination.TryAdd(key, pair.Value))
+                {
+                    throw new ArgumentException(
+                        $"Analytics default property '{key}' is duplicated.",
+                        nameof(source));
                 }
             }
-
-            return new ReadOnlyDictionary<string, AnalyticsValue>(copy);
         }
     }
 }

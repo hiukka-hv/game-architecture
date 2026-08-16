@@ -7,7 +7,6 @@ using UnityArchitect.Platforms.Unity.Logging;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Threading;
 using UnityArchitect.Platforms.Unity.Timing;
-using UnityArchitect.Systems.Events;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Pooling;
 using UnityArchitect.Systems.Resource;
@@ -46,9 +45,6 @@ namespace Game.Bootstrap
                 new UnityLifecycleModule(context));
 
             builder.Modules.Add(
-                new EventModule());
-
-            builder.Modules.Add(
                 new TimeModule());
 
             builder.Modules.Add(
@@ -78,7 +74,6 @@ namespace Game.Bootstrap
             IMainThreadDispatcher mainThreadDispatcher,
             ILogger logger,
             IUnityLifecycle lifecycle,
-            IEventBus eventBus,
             IClock clock,
             IGameClock gameClock,
             IObjectPoolFactory objectPoolFactory)
@@ -102,10 +97,6 @@ namespace Game.Bootstrap
             _ = lifecycle
                 ?? throw new ArgumentNullException(
                     nameof(lifecycle));
-
-            _ = eventBus
-                ?? throw new ArgumentNullException(
-                    nameof(eventBus));
 
             _ = clock
                 ?? throw new ArgumentNullException(

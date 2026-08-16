@@ -13,6 +13,7 @@ namespace UnityArchitect.Systems.Analytics
         private readonly IAnalyticsProvider _provider;
         private readonly AnalyticsOptions _options;
         private readonly Queue<AnalyticsEvent> _pending;
+        private readonly IAnalyticsFlushTrigger _flushTrigger;
         private readonly CancellationTokenSource _lifetime =
             new CancellationTokenSource();
         private readonly SemaphoreSlim _providerGate =
@@ -22,9 +23,15 @@ namespace UnityArchitect.Systems.Analytics
         private CancellationTokenSource _collectionLifetime;
         private Task _initializationTask;
         private Task _flushTask;
+        private Task _collectionChangeTask;
+        private IReadOnlyDictionary<string, AnalyticsValue>
+            _defaultProperties;
         private long _nextSequence;
+        private long _sentEventCount;
         private long _droppedEventCount;
         private bool _providerInitialized;
+        private bool _providerCollectionEnabled;
+        private bool _desiredCollectionEnabled;
         private bool _collectionEnabled;
         private bool _disposed;
 
@@ -43,13 +50,33 @@ namespace UnityArchitect.Systems.Analytics
 
         public AnalyticsService(
             IAnalyticsProvider provider,
-            AnalyticsOptions options)
+            AnalyticsOptions options,
+            IAnalyticsFlushTrigger flushTrigger = null)
         {
             _provider = provider
                 ?? throw new ArgumentNullException(nameof(provider));
             _options = options
                 ?? throw new ArgumentNullException(nameof(options));
             _pending = new Queue<AnalyticsEvent>(options.QueueCapacity);
+            _defaultProperties = AnalyticsEvent.CopyDefaultProperties(
+                null,
+                options);
+            _flushTrigger = flushTrigger;
+            _desiredCollectionEnabled = options.CollectionEnabled;
+            _collectionEnabled = options.CollectionEnabled;
+
+            if (_collectionEnabled)
+            {
+                _collectionLifetime =
+                    CancellationTokenSource.CreateLinkedTokenSource(
+                        _lifetime.Token);
+            }
+
+            if (_flushTrigger != null)
+            {
+                _flushTrigger.FlushRequested += HandleFlushRequested;
+            }
+
             _current = CreateSnapshotLocked(
                 AnalyticsServiceState.Uninitialized,
                 string.Empty);
@@ -59,16 +86,28 @@ namespace UnityArchitect.Systems.Analytics
             string eventName,
             IReadOnlyDictionary<string, AnalyticsValue> properties = null)
         {
+            IReadOnlyDictionary<string, AnalyticsValue> defaults;
+
+            lock (_sync)
+            {
+                ThrowIfDisposedLocked();
+                defaults = _defaultProperties;
+            }
+
             long sequence = Interlocked.Increment(ref _nextSequence);
             var analyticsEvent = new AnalyticsEvent(
                 sequence,
                 eventName,
                 properties,
+                defaults,
                 DateTimeOffset.UtcNow,
                 _options);
 
+            _provider.ValidateEvent(analyticsEvent);
+
             AnalyticsTrackResult result;
             AnalyticsServiceSnapshot snapshot;
+            bool requestFlush;
 
             lock (_sync)
             {
@@ -76,12 +115,7 @@ namespace UnityArchitect.Systems.Analytics
 
                 AnalyticsTrackStatus status;
 
-                if (!_providerInitialized)
-                {
-                    status = AnalyticsTrackStatus.DroppedNotReady;
-                    AddDroppedLocked(1);
-                }
-                else if (!_collectionEnabled)
+                if (!_collectionEnabled)
                 {
                     status =
                         AnalyticsTrackStatus.DroppedCollectionDisabled;
@@ -94,17 +128,38 @@ namespace UnityArchitect.Systems.Analytics
                 }
                 else
                 {
-                    _provider.ValidateEvent(analyticsEvent);
                     _pending.Enqueue(analyticsEvent);
                     status = AnalyticsTrackStatus.Accepted;
                 }
 
+                requestFlush = status == AnalyticsTrackStatus.Accepted &&
+                               _providerInitialized &&
+                               _pending.Count >= _options.BatchSize;
                 snapshot = RefreshSnapshotLocked();
                 result = new AnalyticsTrackResult(status, _pending.Count);
             }
 
             NotifyChanged(snapshot);
+
+            if (requestFlush)
+            {
+                RequestBackgroundFlush();
+            }
+
             return result;
+        }
+
+        public void SetDefaultProperties(
+            IReadOnlyDictionary<string, AnalyticsValue> properties)
+        {
+            IReadOnlyDictionary<string, AnalyticsValue> copy =
+                AnalyticsEvent.CopyDefaultProperties(properties, _options);
+
+            lock (_sync)
+            {
+                ThrowIfDisposedLocked();
+                _defaultProperties = copy;
+            }
         }
 
         public void Dispose()
@@ -125,6 +180,11 @@ namespace UnityArchitect.Systems.Analytics
                 snapshot = CreateSnapshotLocked(
                     AnalyticsServiceState.Disposed,
                     string.Empty);
+            }
+
+            if (_flushTrigger != null)
+            {
+                _flushTrigger.FlushRequested -= HandleFlushRequested;
             }
 
             CancelAndDispose(collectionLifetime);
@@ -184,8 +244,11 @@ namespace UnityArchitect.Systems.Analytics
         {
             _current = new AnalyticsServiceSnapshot(
                 _current.State,
+                _providerInitialized,
                 _collectionEnabled,
+                IsFlushRunningLocked(),
                 _pending.Count,
+                _sentEventCount,
                 _droppedEventCount,
                 _current.LastError);
             return _current;
@@ -197,11 +260,77 @@ namespace UnityArchitect.Systems.Analytics
         {
             _current = new AnalyticsServiceSnapshot(
                 state,
+                _providerInitialized,
                 _collectionEnabled,
+                IsFlushRunningLocked(),
                 _pending.Count,
+                _sentEventCount,
                 _droppedEventCount,
                 error);
             return _current;
+        }
+
+        private bool IsFlushRunningLocked()
+        {
+            return _flushTask != null && !_flushTask.IsCompleted;
+        }
+
+        private void HandleFlushRequested()
+        {
+            RequestBackgroundFlush();
+        }
+
+        private void RequestBackgroundFlush()
+        {
+            Task operation;
+            AnalyticsServiceSnapshot snapshot = null;
+
+            lock (_sync)
+            {
+                if (_disposed ||
+                    !_providerInitialized ||
+                    !_collectionEnabled ||
+                    _pending.Count == 0)
+                {
+                    return;
+                }
+
+                operation = _flushTask;
+
+                if (operation == null)
+                {
+                    operation = FlushOwnedAsync();
+                    _flushTask = operation;
+                    _current = new AnalyticsServiceSnapshot(
+                        _current.State,
+                        _providerInitialized,
+                        _collectionEnabled,
+                        true,
+                        _pending.Count,
+                        _sentEventCount,
+                        _droppedEventCount,
+                        _current.LastError);
+                    snapshot = _current;
+                }
+            }
+
+            NotifyChanged(snapshot);
+            ObserveBackgroundOperation(operation);
+        }
+
+        private static void ObserveBackgroundOperation(Task operation)
+        {
+            if (operation == null)
+            {
+                return;
+            }
+
+            _ = operation.ContinueWith(
+                task => _ = task.Exception,
+                CancellationToken.None,
+                TaskContinuationOptions.ExecuteSynchronously |
+                TaskContinuationOptions.OnlyOnFaulted,
+                TaskScheduler.Default);
         }
 
         private void ThrowIfDisposedLocked()

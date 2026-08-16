@@ -3,7 +3,8 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Analytics",
   "references": [
     "UnityArchitect.Core",
-    "UnityArchitect.Systems.Analytics"
+    "UnityArchitect.Systems.Analytics",
+    "UnityArchitect.Platforms.Unity.Lifecycle"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

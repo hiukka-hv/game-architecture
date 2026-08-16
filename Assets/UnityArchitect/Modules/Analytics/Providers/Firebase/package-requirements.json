@@ -2,35 +2,8 @@
   "schemaVersion": 1,
   "moduleId": "provider.analytics.firebase",
   "displayName": "Analytics / Firebase",
-  "description": "Firebase Analytics provider using project-owned local SDK archives.",
+  "description": "Google Analytics for Firebase adapter using the shared Firebase Integration package.",
   "packages": [
-    {
-      "packageName": "com.cysharp.unitask",
-      "displayName": "UniTask",
-      "recommendedVersion": "2.5.11",
-      "source": "Git",
-      "installIdentifier": "https://github.com/Cysharp/UniTask.git?path=src/UniTask/Assets/Plugins/UniTask#2.5.11",
-      "releasePageUrl": "https://github.com/Cysharp/UniTask/releases"
-    },
-    {
-      "packageName": "com.google.external-dependency-manager",
-      "displayName": "External Dependency Manager",
-      "recommendedVersion": "1.2.186",
-      "source": "LocalArchive",
-      "installIdentifier": "file:../GooglePackages/com.google.external-dependency-manager-1.2.186.tgz",
-      "localArchivePath": "GooglePackages/com.google.external-dependency-manager-1.2.186.tgz",
-      "releasePageUrl": "https://github.com/googlesamples/unity-jar-resolver/releases"
-    },
-    {
-      "packageName": "com.google.firebase.app",
-      "displayName": "Firebase App",
-      "recommendedVersion": "13.15.0",
-      "source": "LocalArchive",
-      "installIdentifier": "file:../GooglePackages/com.google.firebase.app-13.15.0.tgz",
-      "localArchivePath": "GooglePackages/com.google.firebase.app-13.15.0.tgz",
-      "compatibilityGroup": "firebase",
-      "releasePageUrl": "https://developers.google.com/unity/archive"
-    },
     {
       "packageName": "com.google.firebase.analytics",
       "displayName": "Firebase Analytics",

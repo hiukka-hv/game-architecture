@@ -9,7 +9,6 @@ using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Audio;
 using UnityArchitect.Systems.Advertising;
-using UnityArchitect.Systems.Events;
 using UnityArchitect.Systems.Localization;
 using UnityArchitect.Systems.Network;
 using UnityArchitect.Systems.Pooling;
@@ -40,7 +39,6 @@ namespace Game.Debugging
 
             _probes = new[]
             {
-                Probe<IEventBus>("Core", "Event Bus", accessor),
                 Probe<IClock>("Core", "Clock", accessor),
                 Probe<IGameClock>("Core", "Game Clock", accessor),
                 Probe<IObjectPoolFactory>("Core", "Object Pool Factory", accessor),

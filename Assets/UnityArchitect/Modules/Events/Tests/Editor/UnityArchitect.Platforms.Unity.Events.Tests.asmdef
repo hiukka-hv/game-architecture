@@ -1,0 +1,22 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Events.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Events.Tests",
+  "references": [
+    "UnityArchitect.Platforms.Unity.Events",
+    "UnityArchitect.Platforms.Unity.Events.Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

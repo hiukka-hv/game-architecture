@@ -1078,29 +1078,48 @@ class PackagingToolTests(unittest.TestCase):
 
     def create_events_config(self, root: Path) -> Path:
         module_root = root / "Assets" / "UnityArchitect" / "Modules" / "Events"
-        domain = module_root / "Runtime" / "Domain"
-        domain.mkdir(parents=True)
-        (domain.parent / "Domain.meta").write_text(
-            "events-domain-folder-guid\n", encoding="utf-8"
+        runtime = module_root / "Runtime" / "Unity"
+        runtime.mkdir(parents=True)
+        (runtime.parent / "Unity.meta").write_text(
+            "events-runtime-folder-guid\n", encoding="utf-8"
         )
-        (domain / "UnityArchitect.Systems.Events.asmdef").write_text(
-            json.dumps({"name": "UnityArchitect.Systems.Events"}),
+        (runtime / "UnityArchitect.Platforms.Unity.Events.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.Events"}),
             encoding="utf-8",
         )
-        (domain / "UnityArchitect.Systems.Events.asmdef.meta").write_text(
+        (runtime / "UnityArchitect.Platforms.Unity.Events.asmdef.meta").write_text(
             "events-asmdef-guid\n", encoding="utf-8"
         )
-        (domain / "IEventBus.cs").write_text(
-            "public interface IEventBus {}\n", encoding="utf-8"
+        events = runtime / "Events"
+        events.mkdir()
+        (runtime / "Events.meta").write_text(
+            "events-folder-guid\n", encoding="utf-8"
         )
-        (domain / "IEventBus.cs.meta").write_text(
-            "events-interface-guid\n", encoding="utf-8"
+        (events / "VoidEventChannel.cs").write_text(
+            "public sealed class VoidEventChannel {}\n", encoding="utf-8"
         )
-        (domain / "EventModule.cs").write_text(
-            "public sealed class EventModule {}\n", encoding="utf-8"
+        (events / "VoidEventChannel.cs.meta").write_text(
+            "events-channel-guid\n", encoding="utf-8"
         )
-        (domain / "EventModule.cs.meta").write_text(
-            "events-module-guid\n", encoding="utf-8"
+
+        editor = module_root / "Editor"
+        editor.mkdir(parents=True)
+        (module_root / "Editor.meta").write_text(
+            "events-editor-folder-guid\n", encoding="utf-8"
+        )
+        (editor / "UnityArchitect.Platforms.Unity.Events.Editor.asmdef").write_text(
+            json.dumps({"name": "UnityArchitect.Platforms.Unity.Events.Editor"}),
+            encoding="utf-8",
+        )
+        (
+            editor / "UnityArchitect.Platforms.Unity.Events.Editor.asmdef.meta"
+        ).write_text("events-editor-asmdef-guid\n", encoding="utf-8")
+        (editor / "ScriptableEventChannelEditor.cs").write_text(
+            "public sealed class ScriptableEventChannelEditor {}\n",
+            encoding="utf-8",
+        )
+        (editor / "ScriptableEventChannelEditor.cs.meta").write_text(
+            "events-editor-script-guid\n", encoding="utf-8"
         )
 
         templates = root / "Tools" / "UnityArchitect.Packaging" / "templates"
@@ -1119,22 +1138,25 @@ class PackagingToolTests(unittest.TestCase):
         config = {
             "schemaVersion": 3,
             "name": "com.unityarchitect.events",
-            "version": "0.1.0-beta.1",
-            "displayName": "Unity Architect Events",
+            "version": "0.1.0-beta.2",
+            "displayName": "Unity Architect Events & Variables",
             "description": "Fixture Events package.",
             "unity": "6000.3",
             "contentMappings": [
                 {
-                    "sourceDirectory": "Assets/UnityArchitect/Modules/Events/Runtime/Domain",
-                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Events/Runtime/Domain.meta",
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Events/Runtime/Unity",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Events/Runtime/Unity.meta",
                     "targetDirectory": "Runtime",
+                },
+                {
+                    "sourceDirectory": "Assets/UnityArchitect/Modules/Events/Editor",
+                    "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Events/Editor.meta",
+                    "targetDirectory": "Editor",
                 }
             ],
             "rootFiles": [],
             "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.events",
-            "dependencies": {
-                "com.unityarchitect.core": "0.1.0-beta.7",
-            },
+            "dependencies": {},
             "consumerDependencies": {},
             "managesAgentInstructions": False,
             "documentation": {
@@ -3438,18 +3460,21 @@ class PackagingToolTests(unittest.TestCase):
             manifest = json.loads((output / "package.json").read_text(encoding="utf-8"))
 
             self.assertTrue(result["verified"])
-            self.assertEqual(manifest["version"], "0.1.0-beta.1")
-            self.assertEqual(
-                manifest["dependencies"],
-                {"com.unityarchitect.core": "0.1.0-beta.7"},
-            )
+            self.assertEqual(manifest["version"], "0.1.0-beta.2")
+            self.assertEqual(manifest.get("dependencies", {}), {})
             self.assertEqual(
                 inspector.find_assembly_names(output),
-                ["UnityArchitect.Systems.Events"],
+                [
+                    "UnityArchitect.Platforms.Unity.Events",
+                    "UnityArchitect.Platforms.Unity.Events.Editor",
+                ],
             )
-            self.assertTrue((output / "Runtime" / "IEventBus.cs").exists())
-            self.assertTrue((output / "Runtime" / "EventModule.cs").exists())
-            self.assertFalse((output / "Editor").exists())
+            self.assertTrue(
+                (output / "Runtime" / "Events" / "VoidEventChannel.cs").exists()
+            )
+            self.assertTrue(
+                (output / "Editor" / "ScriptableEventChannelEditor.cs").exists()
+            )
             self.assertFalse((output / "package-requirements.json").exists())
 
     def test_scheduling_export_contains_domain_unity_and_no_external_requirements(self):
@@ -4822,6 +4847,152 @@ class PackagingToolTests(unittest.TestCase):
             requirement = json.loads(requirement_path.read_text(encoding="utf-8"))
             self.assertEqual(requirement["schemaVersion"], 2)
             self.assertTrue(requirement["scopedRegistries"])
+
+    def test_analytics_firebase_package_boundaries_and_sdk_gates(self):
+        repository_root = Path(__file__).resolve().parents[3]
+        package_directory = (
+            repository_root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        )
+        expected = {
+            "analytics.json": (
+                "com.unityarchitect.analytics",
+                "0.1.0-beta.1",
+            ),
+            "firebase-integration.json": (
+                "com.unityarchitect.integration.firebase",
+                "0.1.0-beta.1",
+            ),
+            "analytics-firebase.json": (
+                "com.unityarchitect.analytics.firebase",
+                "0.1.0-beta.1",
+            ),
+        }
+
+        for file_name, identity in expected.items():
+            config_path = package_directory / file_name
+            definition = exporter.read_json(config_path)
+            validated = exporter.validate_definition(
+                repository_root,
+                config_path,
+                definition,
+            )
+            self.assertEqual(validated["name"], identity[0])
+            self.assertEqual(validated["version"], identity[1])
+
+        analytics = exporter.read_json(package_directory / "analytics.json")
+        self.assertEqual(
+            analytics["dependencies"],
+            {
+                "com.unityarchitect.core": "0.1.0-beta.11",
+                "com.unityarchitect.lifecycle": "0.1.0-beta.1",
+            },
+        )
+        self.assertEqual(
+            [
+                mapping["targetDirectory"]
+                for mapping in analytics["contentMappings"]
+            ],
+            ["Runtime/Domain", "Runtime/Unity", "Tests/Editor"],
+        )
+
+        integration = exporter.read_json(
+            package_directory / "firebase-integration.json"
+        )
+        self.assertEqual(integration["dependencies"], {})
+        integration_requirements = json.loads(
+            (
+                repository_root
+                / "Assets/UnityArchitect/Providers/Firebase/package-requirements.json"
+            ).read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            [
+                package["packageName"]
+                for package in integration_requirements["packages"]
+            ],
+            [
+                "com.cysharp.unitask",
+                "com.google.external-dependency-manager",
+                "com.google.firebase.app",
+            ],
+        )
+
+        adapter = exporter.read_json(
+            package_directory / "analytics-firebase.json"
+        )
+        self.assertEqual(
+            adapter["dependencies"],
+            {
+                "com.unityarchitect.analytics": "0.1.0-beta.1",
+                "com.unityarchitect.integration.firebase": "0.1.0-beta.1",
+            },
+        )
+        adapter_requirements = json.loads(
+            (
+                repository_root
+                / "Assets/UnityArchitect/Modules/Analytics/Providers/Firebase"
+                / "package-requirements.json"
+            ).read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            [
+                package["packageName"]
+                for package in adapter_requirements["packages"]
+            ],
+            ["com.google.firebase.analytics"],
+        )
+
+        integration_asmdef = json.loads(
+            (
+                repository_root
+                / "Assets/UnityArchitect/Providers/Firebase/Runtime"
+                / "UnityArchitect.Platforms.Unity.FirebaseIntegration.asmdef"
+            ).read_text(encoding="utf-8")
+        )
+        adapter_runtime_asmdef = json.loads(
+            (
+                repository_root
+                / "Assets/UnityArchitect/Modules/Analytics/Providers/Firebase/Runtime"
+                / "UnityArchitect.Platforms.Unity.Analytics.Firebase.asmdef"
+            ).read_text(encoding="utf-8")
+        )
+        adapter_editor_asmdef = json.loads(
+            (
+                repository_root
+                / "Assets/UnityArchitect/Modules/Analytics/Providers/Firebase/Editor"
+                / "UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor.asmdef"
+            ).read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            integration_asmdef["defineConstraints"],
+            ["UNITYARCHITECT_FIREBASE_APP", "UNITYARCHITECT_UNITASK"],
+        )
+        expected_adapter_constraints = [
+            "UNITYARCHITECT_FIREBASE_ANALYTICS",
+            "UNITYARCHITECT_FIREBASE_APP",
+            "UNITYARCHITECT_UNITASK",
+        ]
+        self.assertEqual(
+            adapter_runtime_asmdef["defineConstraints"],
+            expected_adapter_constraints,
+        )
+        self.assertEqual(
+            adapter_editor_asmdef["defineConstraints"],
+            expected_adapter_constraints,
+        )
+
+        provider_source = (
+            repository_root
+            / "Assets/UnityArchitect/Modules/Analytics/Providers/Firebase/Runtime"
+            / "FirebaseAnalyticsProvider.cs"
+        ).read_text(encoding="utf-8")
+        consent_block = provider_source.split(
+            "private static void ApplyConsent", 1
+        )[1]
+        self.assertIn("ConsentType.AnalyticsStorage", consent_block)
+        self.assertNotIn("ConsentType.AdStorage", consent_block)
+        self.assertNotIn("ConsentType.AdUserData", consent_block)
+        self.assertNotIn("ConsentType.AdPersonalization", consent_block)
 
 
 if __name__ == "__main__":

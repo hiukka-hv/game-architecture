@@ -1,0 +1,14 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Events",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Events",
+  "references": [],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

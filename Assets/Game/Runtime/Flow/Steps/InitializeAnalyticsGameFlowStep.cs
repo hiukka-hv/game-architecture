@@ -34,8 +34,8 @@ namespace Game.Flow
                 snapshot.State == AnalyticsServiceState.Ready
                     ? snapshot.CollectionEnabled
                         ? "Analytics ready"
-                        : "Analytics disabled by privacy choice"
-                    : "Analytics waiting for privacy readiness");
+                        : "Analytics collection disabled"
+                    : $"Analytics {snapshot.State.ToString().ToLowerInvariant()}");
         }
     }
 }

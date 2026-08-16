@@ -220,11 +220,14 @@ The framework provides reusable engine-independent primitives in
   starting alpha instead of exposing content before the caller commits, while
   disposal cancels and drains queued operations before synchronization
   resources are released.
-- `EventModule` registers a thread-safe `IEventBus`. Subscribers run by priority
-  and registration order. Copy-on-write subscription snapshots keep normal
-  publishing allocation-free, including struct events without boxing.
-  Publishing invokes every active subscriber and aggregates handler failures
-  so one bad handler does not hide later failures.
+- Scriptable Event Channels provide explicit asset-based notifications and
+  fire-and-forget requests without a generic DI-owned event bus. Subscribers
+  run by priority and registration order; copy-on-write snapshots keep normal
+  raises allocation-free and aggregate handler failures after every active
+  subscriber is attempted. Variable assets keep serialized initial values and
+  session-safe runtime values, while compact References choose a local
+  Constant or a shared Variable. The Event Channel Inspector identifies active
+  Play Mode subscribers without continuously scanning project content.
 - `TimeModule` registers `IClock` for UTC and monotonic elapsed time.
   `UnityTimeModule` adds `IGameClock` for delta time, time scale, pause, and
   resume without making Systems depend on UnityEngine. Positive scales,

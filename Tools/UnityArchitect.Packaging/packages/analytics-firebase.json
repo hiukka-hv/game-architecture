@@ -1,0 +1,38 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.analytics.firebase",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Analytics Firebase",
+  "description": "Google Analytics for Firebase provider adapter with SDK-shaped validation, collection synchronization, platform build checks, and shared Firebase initialization.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Analytics/Providers/Firebase/Runtime",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Analytics/Providers/Firebase/Runtime.meta",
+      "targetDirectory": "Runtime"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Analytics/Providers/Firebase/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Analytics/Providers/Firebase/Editor.meta",
+      "targetDirectory": "Editor"
+    }
+  ],
+  "rootFiles": [
+    {
+      "source": "Assets/UnityArchitect/Modules/Analytics/Providers/Firebase/package-requirements.json",
+      "target": "package-requirements.json",
+      "importer": "TextScriptImporter"
+    }
+  ],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.analytics.firebase",
+  "dependencies": {
+    "com.unityarchitect.analytics": "0.1.0-beta.1",
+    "com.unityarchitect.integration.firebase": "0.1.0-beta.1"
+  },
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/analytics-firebase-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/analytics-firebase-package-CHANGELOG.md"
+  }
+}
