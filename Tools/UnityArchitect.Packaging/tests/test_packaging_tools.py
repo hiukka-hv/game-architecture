@@ -4888,7 +4888,7 @@ class PackagingToolTests(unittest.TestCase):
         expected = {
             "analytics.json": (
                 "com.unityarchitect.analytics",
-                "0.1.0-beta.2",
+                "0.1.0-beta.3",
             ),
             "firebase-integration.json": (
                 "com.unityarchitect.integration.firebase",
@@ -4896,7 +4896,7 @@ class PackagingToolTests(unittest.TestCase):
             ),
             "analytics-firebase.json": (
                 "com.unityarchitect.analytics.firebase",
-                "0.1.0-beta.6",
+                "0.1.0-beta.7",
             ),
         }
 
@@ -4985,7 +4985,7 @@ class PackagingToolTests(unittest.TestCase):
         self.assertEqual(
             adapter["dependencies"],
             {
-                "com.unityarchitect.analytics": "0.1.0-beta.2",
+                "com.unityarchitect.analytics": "0.1.0-beta.3",
                 "com.unityarchitect.integration.firebase": "0.1.0-beta.5",
             },
         )
@@ -5048,13 +5048,18 @@ class PackagingToolTests(unittest.TestCase):
             / "Assets/UnityArchitect/Modules/Analytics/Providers/Firebase/Runtime"
             / "FirebaseAnalyticsProvider.cs"
         ).read_text(encoding="utf-8")
-        consent_block = provider_source.split(
-            "private static void ApplyConsent", 1
-        )[1]
-        self.assertIn("ConsentType.AnalyticsStorage", consent_block)
-        self.assertNotIn("ConsentType.AdStorage", consent_block)
-        self.assertNotIn("ConsentType.AdUserData", consent_block)
-        self.assertNotIn("ConsentType.AdPersonalization", consent_block)
+        self.assertIn(
+            "FirebaseAnalytics.SetAnalyticsCollectionEnabled(false)",
+            provider_source,
+        )
+        self.assertIn(
+            "FirebaseAnalytics.SetAnalyticsCollectionEnabled(true)",
+            provider_source,
+        )
+        self.assertNotIn(
+            "FirebaseAnalytics.SetConsent",
+            provider_source,
+        )
 
 
 if __name__ == "__main__":

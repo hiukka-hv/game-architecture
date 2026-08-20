@@ -34,17 +34,25 @@ namespace UnityArchitect.Platforms.Unity.Analytics
                 _bindings.Length + retired.Length];
             _subscriptions = new IScriptableSubscription[_bindings.Length];
 
-            for (int index = 0; index < _bindings.Length; index++)
+            try
             {
-                AnalyticsUserPropertyBinding binding = _bindings[index];
-                current[index] = binding.ReadCurrent();
-                _subscriptions[index] = binding.Source
-                    .SubscribeChangedUntyped(
-                        value => HandleChanged(binding, value),
-                        owner: config,
-                        description:
-                            $"Analytics User Property " +
-                            $"'{binding.PropertyName}'");
+                for (int index = 0; index < _bindings.Length; index++)
+                {
+                    AnalyticsUserPropertyBinding binding = _bindings[index];
+                    current[index] = binding.ReadCurrent();
+                    _subscriptions[index] = binding.Source
+                        .SubscribeChangedUntyped(
+                            value => HandleChanged(binding, value),
+                            owner: config,
+                            description:
+                                $"Analytics User Property " +
+                                $"'{binding.PropertyName}'");
+                }
+            }
+            catch
+            {
+                DisposeSubscriptions();
+                throw;
             }
 
             for (int index = 0; index < retired.Length; index++)
@@ -63,15 +71,20 @@ namespace UnityArchitect.Platforms.Unity.Analytics
                 return;
             }
 
+            DisposeSubscriptions();
+
+            Changed = null;
+            Failed = null;
+            _disposed = true;
+        }
+
+        private void DisposeSubscriptions()
+        {
             for (int index = 0; index < _subscriptions.Length; index++)
             {
                 _subscriptions[index]?.Dispose();
                 _subscriptions[index] = null;
             }
-
-            Changed = null;
-            Failed = null;
-            _disposed = true;
         }
 
         private void HandleChanged(

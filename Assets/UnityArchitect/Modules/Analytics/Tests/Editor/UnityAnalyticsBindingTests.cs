@@ -73,6 +73,30 @@ namespace UnityArchitect.Systems.Analytics.Tests
             }
         }
 
+        [Test]
+        public void InvalidLaterBindingReleasesEarlierSubscriptions()
+        {
+            IntVariable valid = CreateIntVariable(2);
+            FloatVariable invalid = CreateFloatVariable(float.NaN);
+            AnalyticsConfig config = CreateConfig(
+                new[] { "player_level", "invalid_number" },
+                new ScriptableVariableBase[] { valid, invalid });
+
+            try
+            {
+                Assert.That(valid.SubscriberCount, Is.Zero);
+                Assert.Throws<ArgumentOutOfRangeException>(
+                    () => new UnityAnalyticsUserPropertySource(config));
+                Assert.That(valid.SubscriberCount, Is.Zero);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(config);
+                UnityEngine.Object.DestroyImmediate(invalid);
+                UnityEngine.Object.DestroyImmediate(valid);
+            }
+        }
+
         private static IntVariable CreateIntVariable(int initialValue)
         {
             IntVariable variable =
@@ -83,22 +107,53 @@ namespace UnityArchitect.Systems.Analytics.Tests
             return variable;
         }
 
+        private static FloatVariable CreateFloatVariable(float initialValue)
+        {
+            FloatVariable variable =
+                ScriptableObject.CreateInstance<FloatVariable>();
+            var serialized = new SerializedObject(variable);
+            serialized.FindProperty("initialValue").floatValue = initialValue;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return variable;
+        }
+
         private static AnalyticsConfig CreateConfig(
             string propertyName,
             ScriptableVariableBase source)
         {
+            return CreateConfig(
+                new[] { propertyName },
+                new[] { source });
+        }
+
+        private static AnalyticsConfig CreateConfig(
+            string[] propertyNames,
+            ScriptableVariableBase[] sources)
+        {
+            if (propertyNames == null || sources == null ||
+                propertyNames.Length != sources.Length)
+            {
+                throw new ArgumentException(
+                    "Property names and Variable sources must match.");
+            }
+
             AnalyticsConfig config =
                 ScriptableObject.CreateInstance<AnalyticsConfig>();
             var serialized = new SerializedObject(config);
             SerializedProperty properties =
                 serialized.FindProperty("userProperties");
-            properties.arraySize = 1;
-            SerializedProperty binding =
-                properties.GetArrayElementAtIndex(0);
-            binding.FindPropertyRelative("propertyName").stringValue =
-                propertyName;
-            binding.FindPropertyRelative("source").objectReferenceValue =
-                source;
+            properties.arraySize = propertyNames.Length;
+
+            for (int index = 0; index < propertyNames.Length; index++)
+            {
+                SerializedProperty binding =
+                    properties.GetArrayElementAtIndex(index);
+                binding.FindPropertyRelative("propertyName").stringValue =
+                    propertyNames[index];
+                binding.FindPropertyRelative("source").objectReferenceValue =
+                    sources[index];
+            }
+
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return config;
         }

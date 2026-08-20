@@ -16,6 +16,7 @@ outside gameplay and provider-neutral Analytics contracts.
 
 The adapter validates Firebase event and User Property limits before delivery,
 applies User Properties through `FirebaseAnalytics.SetUserProperty`, applies
-runtime collection changes, and controls only `AnalyticsStorage` consent.
-Advertising consent types remain owned by Advertising. Register reportable User
-Properties under Analytics > Custom Definitions in the Firebase console.
+runtime collection changes, and does not call Firebase `SetConsent`.
+Application consent policy remains separate and must be applied before
+collection is enabled when required. Register reportable User Properties under
+Analytics > Custom Definitions in the Firebase console.

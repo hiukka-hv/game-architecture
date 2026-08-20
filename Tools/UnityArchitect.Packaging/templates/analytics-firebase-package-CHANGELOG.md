@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.7
+
+- Keeps Firebase collection state separate from application consent state and
+  no longer calls `FirebaseAnalytics.SetConsent`.
+- Depends on `com.unityarchitect.analytics@0.1.0-beta.3`.
+
 ## 0.1.0-beta.6
 
 - Depends on `com.unityarchitect.integration.firebase@0.1.0-beta.5`, which

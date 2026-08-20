@@ -17,7 +17,9 @@ and focused Editor tests.
 Events tracked before initialization remain queued. Successful initialization,
 reaching `BatchSize`, pause, focus loss, low memory, or quit requests a flush.
 The queue is memory-only; provider SDKs own durable upload storage after they
-accept a batch.
+accept a batch. A provider failure retains queued events and marks the service
+degraded, but does not immediately retry in a tight loop. A later explicit
+flush, lifecycle request, or newly accepted event can request another attempt.
 
 Use `SetCollectionEnabledAsync` for runtime collection changes and
 `SetDefaultProperties` for project context such as content version. Do not send

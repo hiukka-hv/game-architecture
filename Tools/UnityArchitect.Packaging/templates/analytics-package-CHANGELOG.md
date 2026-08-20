@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.0-beta.3
+
+- Stops automatic batch retries after a provider failure while retaining the
+  queue for an explicit, lifecycle, or later event trigger.
+- Releases Variable subscriptions if User Property source construction fails.
+- Prevents Analytics Config mutation while the Editor is playing, compiling,
+  or updating.
+
 ## 0.1.0-beta.2
 
 - Added immutable typed Analytics event requests and one optional shared

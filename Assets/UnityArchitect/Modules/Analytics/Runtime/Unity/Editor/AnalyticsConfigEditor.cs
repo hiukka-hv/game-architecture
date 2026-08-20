@@ -41,31 +41,38 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
         {
             serializedObject.Update();
 
-            EditorGUILayout.LabelField(
-                "Collection & Delivery",
-                EditorStyles.boldLabel);
-            EditorGUILayout.PropertyField(_collectionEnabled);
-            EditorGUILayout.PropertyField(_queueCapacity);
-            EditorGUILayout.PropertyField(_batchSize);
-            EditorGUILayout.PropertyField(_maximumPropertiesPerEvent);
-            EditorGUILayout.PropertyField(_maximumStringLength);
+            bool editorBusy =
+                EditorApplication.isPlayingOrWillChangePlaymode ||
+                EditorApplication.isCompiling ||
+                EditorApplication.isUpdating;
+            using (new EditorGUI.DisabledScope(editorBusy))
+            {
+                EditorGUILayout.LabelField(
+                    "Collection & Delivery",
+                    EditorStyles.boldLabel);
+                EditorGUILayout.PropertyField(_collectionEnabled);
+                EditorGUILayout.PropertyField(_queueCapacity);
+                EditorGUILayout.PropertyField(_batchSize);
+                EditorGUILayout.PropertyField(_maximumPropertiesPerEvent);
+                EditorGUILayout.PropertyField(_maximumStringLength);
 
-            EditorGUILayout.Space();
-            EditorGUILayout.LabelField(
-                "Typed Events",
-                EditorStyles.boldLabel);
-            EditorGUILayout.PropertyField(
-                _analyticsEventChannel,
-                new GUIContent("Event Request Channel"));
-            EditorGUILayout.HelpBox(
-                "Gameplay raises immutable AnalyticsEventRequest objects " +
-                "through this optional shared channel. Direct service calls " +
-                "remain available.",
-                MessageType.Info);
+                EditorGUILayout.Space();
+                EditorGUILayout.LabelField(
+                    "Typed Events",
+                    EditorStyles.boldLabel);
+                EditorGUILayout.PropertyField(
+                    _analyticsEventChannel,
+                    new GUIContent("Event Request Channel"));
+                EditorGUILayout.HelpBox(
+                    "Gameplay raises immutable AnalyticsEventRequest objects " +
+                    "through this optional shared channel. Direct service " +
+                    "calls remain available.",
+                    MessageType.Info);
 
-            EditorGUILayout.Space();
-            DrawUserProperties();
-            DrawRetiredNames();
+                EditorGUILayout.Space();
+                DrawUserProperties();
+                DrawRetiredNames();
+            }
 
             bool changed = serializedObject.ApplyModifiedProperties();
             if (changed)

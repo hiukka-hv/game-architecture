@@ -410,6 +410,7 @@ namespace UnityArchitect.Systems.Analytics
         {
             await Task.Yield();
             AnalyticsServiceSnapshot snapshot = null;
+            bool completedNormally = false;
 
             try
             {
@@ -506,6 +507,7 @@ namespace UnityArchitect.Systems.Analytics
                     }
 
                     NotifyChanged(snapshot);
+                    completedNormally = true;
                 }
                 finally
                 {
@@ -543,7 +545,8 @@ namespace UnityArchitect.Systems.Analytics
                 lock (_sync)
                 {
                     _flushTask = null;
-                    requestAnotherFlush = !_disposed &&
+                    requestAnotherFlush = completedNormally &&
+                                          !_disposed &&
                                           _providerInitialized &&
                                           _collectionEnabled &&
                                           _pending.Count >=

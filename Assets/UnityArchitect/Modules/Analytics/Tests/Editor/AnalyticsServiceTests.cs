@@ -198,6 +198,54 @@ namespace UnityArchitect.Systems.Analytics.Tests
         }
 
         [Test]
+        public async Task FailedAutomaticFlushWaitsForANewRetryTrigger()
+        {
+            var provider = new RecordingAnalyticsProvider
+            {
+                SendFailuresRemaining = 1
+            };
+            using var service = CreateService(provider, batchSize: 1);
+            await service.InitializeAsync();
+
+            var degraded = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            void HandleChanged(AnalyticsServiceSnapshot snapshot)
+            {
+                if (snapshot.State == AnalyticsServiceState.Degraded)
+                {
+                    degraded.TrySetResult(true);
+                }
+            }
+
+            service.Changed += HandleChanged;
+            try
+            {
+                service.Track("automatic_retry_guard");
+                Task completed = await Task.WhenAny(
+                    degraded.Task,
+                    Task.Delay(TimeSpan.FromSeconds(5)));
+
+                Assert.That(
+                    completed,
+                    Is.SameAs(degraded.Task),
+                    "Automatic flush did not report its provider failure.");
+                await Task.Delay(50);
+
+                Assert.That(provider.SendAttemptCount, Is.EqualTo(1));
+                Assert.That(provider.SentEvents, Is.Empty);
+                Assert.That(service.Current.PendingEventCount, Is.EqualTo(1));
+            }
+            finally
+            {
+                service.Changed -= HandleChanged;
+            }
+
+            await service.FlushAsync();
+            Assert.That(provider.SendAttemptCount, Is.EqualTo(2));
+            Assert.That(service.Current.PendingEventCount, Is.Zero);
+        }
+
+        [Test]
         public async Task SnapshotReportsFlushInProgress()
         {
             var provider = new RecordingAnalyticsProvider
@@ -457,6 +505,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
             new TaskCompletionSource<bool>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
         private int _activeSends;
+        private int _sendAttemptCount;
         private bool _disposed;
 
         public int InitializeFailuresRemaining { get; set; }
@@ -464,6 +513,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
         public int UserPropertyFailuresRemaining { get; set; }
         public bool BlockSends { get; set; }
         public int MaximumConcurrentSends { get; private set; }
+        public int SendAttemptCount => Volatile.Read(ref _sendAttemptCount);
 
         public List<bool> CollectionStates { get; } = new List<bool>();
         public List<AnalyticsEvent> SentEvents { get; } =
@@ -521,6 +571,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
             CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
+            Interlocked.Increment(ref _sendAttemptCount);
             int active = Interlocked.Increment(ref _activeSends);
             MaximumConcurrentSends = Math.Max(MaximumConcurrentSends, active);
             _sendStarted.TrySetResult(true);

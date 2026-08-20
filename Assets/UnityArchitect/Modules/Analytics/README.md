@@ -54,6 +54,9 @@ pipeline.
 - Events leave the queue only after `SendBatchAsync` succeeds. An ambiguous
   provider/network failure therefore has at-least-once semantics; providers
   should use vendor idempotency support when exact deduplication is required.
+- A failed automatic flush leaves the queue in `Degraded` state without a
+  tight retry loop. A later explicit flush, lifecycle request, or newly
+  accepted event may trigger the next attempt.
 - Caller cancellation stops waiting while service-owned provider work follows
   the service and active collection lifetime.
 
@@ -99,8 +102,9 @@ input as event properties.
 `com.unityarchitect.integration.firebase` runtime and applies the active
 collection state to Firebase Analytics.
 When collection is disabled, provider registration completes without enabling
-event collection. Only Firebase `AnalyticsStorage` is changed; `AdStorage`,
-`AdUserData`, and `AdPersonalization` remain owned by Advertising consent.
+event collection. The adapter does not call Firebase `SetConsent`; application
+consent policy remains separate and must apply the required consent state
+before collection is enabled.
 
 Firebase event and parameter names are validated before enqueue. Events allow
 at most 25 parameters, names use Firebase-compatible characters and reserved

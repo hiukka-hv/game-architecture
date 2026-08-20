@@ -5,7 +5,6 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using global::Firebase.Analytics;
 using UnityArchitect.Systems.Analytics;
-using FirebaseConsentStatus = global::Firebase.Analytics.ConsentStatus;
 using FirebaseRuntimeHost =
     global::UnityArchitect.Platforms.Unity.Firebase.FirebaseRuntime;
 
@@ -151,14 +150,12 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
 
                 await UniTask.SwitchToMainThread(cancellationToken);
                 FirebaseAnalytics.SetAnalyticsCollectionEnabled(false);
-                ApplyConsent(enabled: false);
                 return;
             }
 
             await EnsureFirebaseInitializedAsync(cancellationToken)
                 .ConfigureAwait(false);
             await UniTask.SwitchToMainThread(cancellationToken);
-            ApplyConsent(enabled: true);
             FirebaseAnalytics.SetAnalyticsCollectionEnabled(true);
         }
 
@@ -277,7 +274,6 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
                 try
                 {
                     FirebaseAnalytics.SetAnalyticsCollectionEnabled(false);
-                    ApplyConsent(enabled: false);
                 }
                 catch
                 {
@@ -302,7 +298,6 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
                 .ConfigureAwait(false);
             await UniTask.SwitchToMainThread(cancellationToken);
             FirebaseAnalytics.SetAnalyticsCollectionEnabled(false);
-            ApplyConsent(enabled: false);
             _firebaseInitialized = true;
         }
 
@@ -350,18 +345,6 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
             }
 
             return result;
-        }
-
-        private static void ApplyConsent(bool enabled)
-        {
-            FirebaseConsentStatus analyticsStatus = enabled
-                ? FirebaseConsentStatus.Granted
-                : FirebaseConsentStatus.Denied;
-            var consent = new Dictionary<ConsentType, FirebaseConsentStatus>
-            {
-                [ConsentType.AnalyticsStorage] = analyticsStatus
-            };
-            FirebaseAnalytics.SetConsent(consent);
         }
 
         private static void ValidateName(
