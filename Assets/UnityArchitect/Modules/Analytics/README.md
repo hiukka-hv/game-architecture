@@ -2,9 +2,10 @@
 
 Analytics is a provider-neutral, configuration-controlled event pipeline. It
 owns validation, immutable payload snapshots, a bounded in-memory queue,
-single-flight batch delivery, runtime collection control, cancellation, and
-lifecycle-triggered flush. Vendor adapters remain optional packages outside
-the shared contracts.
+single-flight batch delivery, typed ScriptableObject request routing,
+Variable-backed User Properties, runtime collection control, cancellation,
+and lifecycle-triggered flush. Vendor adapters remain optional packages
+outside the shared contracts.
 
 ## Ownership
 
@@ -62,6 +63,19 @@ immutable when defaults change. Use this for project context such as content
 version, build variant, or experiment cohort. Do not duplicate provider-owned
 app, device, or session parameters on every event.
 
+This is separate from provider User Properties. Analytics Config binds a User
+Property name to a Scriptable Variable, reads its initial value, and observes
+real changes. Updates made before provider startup collapse to the latest value
+per key and synchronize before queued events. Rename and Remove retain the old
+key as a migration entry so providers can clear values persisted by previous
+app releases.
+
+Gameplay may also raise an immutable `AnalyticsEventRequest` through the one
+optional `AnalyticsEventRequestChannel` assigned in Analytics Config. A typed
+request class owns its event name and parameter schema, while the shared bridge
+keeps provider SDK types out of Game code. Direct `IAnalyticsService.Track`
+remains available when the returned acceptance status matters.
+
 ## Startup composition
 
 1. Create `Unity Architect/Analytics/Config`, choose whether collection is
@@ -92,6 +106,9 @@ Firebase event and parameter names are validated before enqueue. Events allow
 at most 25 parameters, names use Firebase-compatible characters and reserved
 prefixes are rejected. Standard string values are limited to 100 characters.
 The supplied `AnalyticsConfig` must use limits no larger than those values.
+Firebase User Properties use the cross-platform limit of 25 active names,
+24-character names, and 36-character values. A null value clears a retired
+property.
 
 Install the official Firebase App and Analytics UPM archives, assign the
 Firebase provider asset to Persistent, and add the platform config file:

@@ -8,6 +8,8 @@
   listener components.
 - Adds Bool, Int, Float, and String runtime Variable assets and compact
   Constant-or-Variable references.
+- Adds type-erased runtime value and change subscription access so generic
+  adapters can bind built-in and custom Variables without per-property code.
 - Adds typed Variable Listener components with optional current-value delivery.
 - Adds one-click creation beside unassigned Event Channel, Variable, and
   Variable Reference fields, including cached discovery of custom project

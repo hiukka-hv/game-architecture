@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.1.0-beta.2
+
+- Added immutable typed Analytics event requests and one optional shared
+  ScriptableObject request channel.
+- Added Variable-backed User Property bindings with initial synchronization,
+  latest-value coalescing, retry retention, and collection re-enable recovery.
+- Added retired-name cleanup for provider values persisted across sessions.
+- Added an Analytics Config Inspector for event channel and User Property
+  authoring without project-wide scans during repaint.
+- Added focused domain and Unity binding tests.
+
 ## 0.1.0-beta.1
 
 - Added provider-neutral Analytics contracts and Unity composition.

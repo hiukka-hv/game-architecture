@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "moduleId": "provider.advertising.applovin-max",
   "displayName": "Advertising / AppLovin MAX",
-  "description": "Complete AppLovin MAX advertising provider with provider-owned advertising consent. The MAX and OpenUPM scoped registries must be configured.",
+  "description": "Complete AppLovin MAX advertising provider with provider-owned advertising consent. Package Setup installs shared SDK dependencies directly into the project manifest.",
   "scopedRegistries": [
     {
       "name": "AppLovin MAX Unity",
@@ -11,13 +11,6 @@
         "com.applovin.mediation.adapters",
         "com.applovin.mediation.ads",
         "com.applovin.mediation.dsp"
-      ]
-    },
-    {
-      "name": "OpenUPM",
-      "url": "https://package.openupm.com",
-      "scopes": [
-        "com.google"
       ]
     }
   ],
@@ -33,9 +26,9 @@
     {
       "packageName": "com.google.external-dependency-manager",
       "displayName": "External Dependency Manager for Unity",
-      "recommendedVersion": "1.2.182",
-      "source": "Registry",
-      "installIdentifier": "com.google.external-dependency-manager@1.2.182",
+      "recommendedVersion": "1.2.188",
+      "source": "Git",
+      "installIdentifier": "https://github.com/googlesamples/unity-jar-resolver.git?path=upm",
       "compatibilityGroup": "google-edm4u",
       "releasePageUrl": "https://github.com/googlesamples/unity-jar-resolver/releases"
     },

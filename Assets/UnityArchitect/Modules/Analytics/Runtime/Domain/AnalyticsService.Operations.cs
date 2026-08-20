@@ -18,7 +18,8 @@ namespace UnityArchitect.Systems.Analytics
 
                 if (_providerInitialized &&
                     (_current.State == AnalyticsServiceState.Ready ||
-                     _current.State == AnalyticsServiceState.Degraded))
+                     (_current.State == AnalyticsServiceState.Degraded &&
+                      _dirtyUserPropertyNames.Count == 0)))
                 {
                     return Task.CompletedTask;
                 }
@@ -186,6 +187,43 @@ namespace UnityArchitect.Systems.Analytics
                             }
                         }
 
+                        if (requestedCollectionEnabled)
+                        {
+                            await ApplyDirtyUserPropertiesUnderGateAsync(
+                                    _lifetime.Token,
+                                    allowWhileEnabling: true)
+                                .ConfigureAwait(false);
+                        }
+
+                        lock (_sync)
+                        {
+                            ThrowIfDisposedLocked();
+                            snapshot = CreateSnapshotLocked(
+                                AnalyticsServiceState.Ready,
+                                string.Empty);
+                            requestFlush = _collectionEnabled &&
+                                           _pending.Count > 0;
+                        }
+
+                        NotifyChanged(snapshot);
+                    }
+                    else
+                    {
+                        bool collectionEnabled;
+
+                        lock (_sync)
+                        {
+                            ThrowIfDisposedLocked();
+                            collectionEnabled = _collectionEnabled;
+                        }
+
+                        if (collectionEnabled)
+                        {
+                            await ApplyDirtyUserPropertiesUnderGateAsync(
+                                    _lifetime.Token)
+                                .ConfigureAwait(false);
+                        }
+
                         lock (_sync)
                         {
                             ThrowIfDisposedLocked();
@@ -277,6 +315,20 @@ namespace UnityArchitect.Systems.Analytics
                                 target,
                                 _lifetime.Token)
                             .ConfigureAwait(false);
+
+                        if (target)
+                        {
+                            lock (_sync)
+                            {
+                                ThrowIfDisposedLocked();
+                                MarkAllUserPropertiesDirtyLocked();
+                            }
+
+                            await ApplyDirtyUserPropertiesUnderGateAsync(
+                                    _lifetime.Token,
+                                    allowWhileEnabling: true)
+                                .ConfigureAwait(false);
+                        }
                     }
                     finally
                     {
@@ -366,6 +418,10 @@ namespace UnityArchitect.Systems.Analytics
 
                 try
                 {
+                    await ApplyDirtyUserPropertiesUnderGateAsync(
+                            _lifetime.Token)
+                        .ConfigureAwait(false);
+
                     while (true)
                     {
                         AnalyticsEvent[] batch;

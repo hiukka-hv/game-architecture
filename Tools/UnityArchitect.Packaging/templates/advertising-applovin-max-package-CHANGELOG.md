@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.1.0-beta.17
+
+- Installs EDM4U from its official clean Git UPM URL instead of OpenUPM.
+- Raises the validated EDM4U minimum to `1.2.188` and relies on Core's shared
+  unpinned-Git minimum-version resolution.
+
+## 0.1.0-beta.16
+
+- Restores EDM4U as a direct Package Setup requirement instead of depending on
+  a Unity Architect wrapper package.
+- Package Setup writes the selected EDM4U version directly to the consumer
+  manifest and keeps only the highest shared registry requirement.
+
+## 0.1.0-beta.15
+
+- Depends on `com.unityarchitect.dependency.edm4u@0.1.0-beta.1` for the single
+  project-wide EDM4U requirement.
+- Removes the repeated OpenUPM scope and EDM4U row from MAX Package Setup.
+- Keeps MAX-specific UniTask and AppLovin SDK requirements unchanged.
+
+## 0.1.0-beta.14
+
+- Keeps EDM4U as a separate UPM package and installs the validated `1.2.186`
+  requirement before AppLovin MAX instead of bundling its files.
+- Narrows the OpenUPM scope to `com.google.external-dependency-manager`, so it
+  does not claim unrelated Google packages.
+- Validates `com.applovin.mediation.ads@8.6.4`; Unity may still resolve a higher
+  compatible EDM4U version shared by another SDK.
+
 ## 0.1.0-beta.13
 
 - Depends on `com.unityarchitect.advertising@0.1.0-beta.25`.

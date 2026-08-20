@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.1.0-beta.10
+
+- Installs EDM4U from its official clean Git UPM URL at minimum `1.2.188`.
+- Keeps the AdMob OpenUPM registry scoped only to `com.google.ads.mobile`.
+
+## 0.1.0-beta.9
+
+- Declares EDM4U directly in AdMob Package Setup and removes the Unity
+  Architect wrapper dependency.
+- Keeps OpenUPM scopes limited to EDM4U and Google Mobile Ads package IDs.
+
+## 0.1.0-beta.8
+
+- Depends on `com.unityarchitect.dependency.edm4u@0.1.0-beta.1` instead of
+  repeating shared dependency ownership.
+- Narrows the AdMob OpenUPM scope to `com.google.ads.mobile`.
+
 ## 0.1.0-beta.7
 
 - Depends on `com.unityarchitect.advertising@0.1.0-beta.25` for the finalized

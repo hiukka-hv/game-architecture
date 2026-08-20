@@ -138,10 +138,11 @@ namespace UnityArchitect.Editor.PackageManagement
 
             EditorGUILayout.Space(6f);
             DrawCatalogIssues();
-            _scroll = EditorGUILayout.BeginScrollView(_scroll);
 
             IReadOnlyList<UnityArchitectModulePackages> modules =
                 UnityArchitectPackageCatalog.Modules;
+            DrawLocalArchiveImport(modules);
+            _scroll = EditorGUILayout.BeginScrollView(_scroll);
             if (modules.Count == 0)
             {
                 EditorGUILayout.HelpBox(
@@ -163,6 +164,49 @@ namespace UnityArchitect.Editor.PackageManagement
             }
 
             EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawLocalArchiveImport(
+            IReadOnlyList<UnityArchitectModulePackages> modules)
+        {
+            if (!UnityArchitectLocalArchiveImporter
+                    .HasMissingArchives(modules))
+            {
+                return;
+            }
+
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                EditorGUILayout.HelpBox(
+                    "One or more provider SDK archives are missing. " +
+                    "Select the downloaded SDK folder once; Package Setup " +
+                    "will find, validate, and copy only the archives " +
+                    "declared by imported module requirements.",
+                    MessageType.Warning);
+
+                using (new EditorGUI.DisabledScope(
+                           UnityArchitectPackageInstaller.IsBusy ||
+                           EditorApplication.isPlayingOrWillChangePlaymode ||
+                           EditorApplication.isCompiling ||
+                           EditorApplication.isUpdating))
+                {
+                    if (GUILayout.Button(
+                            "Import SDK Archives…",
+                            GUILayout.Height(28f)) &&
+                        UnityArchitectLocalArchiveImporter
+                            .TryImportMissingArchives(
+                                modules,
+                                out string message))
+                    {
+                        ShowNotification(new GUIContent(message));
+                        UnityArchitectPackageCatalog.Refresh();
+                        UnityArchitectPackageInstaller.Refresh();
+                        Repaint();
+                    }
+                }
+            }
+
+            EditorGUILayout.Space(4f);
         }
 
         private void DrawFocusedModule(
@@ -212,9 +256,11 @@ namespace UnityArchitect.Editor.PackageManagement
             {
                 UnityArchitectPackageRequirement requirement =
                     module.Requirements[index];
-                ready &= UnityArchitectPackageInstaller.IsSatisfied(
-                    requirement);
-                archiveMissing |= requirement.RequiresLocalArchive &&
+                bool satisfied =
+                    UnityArchitectPackageInstaller.IsSatisfied(requirement);
+                ready &= satisfied;
+                archiveMissing |= !satisfied &&
+                                  requirement.RequiresLocalArchive &&
                                   !File.Exists(
                                       requirement.LocalArchiveFullPath);
                 conflict |= UnityArchitectPackageCatalog.HasConflict(
@@ -268,11 +314,12 @@ namespace UnityArchitect.Editor.PackageManagement
                 {
                     UnityArchitectPackageRequirement requirement =
                         module.Requirements[index];
-                    bool satisfied =
-                        UnityArchitectPackageInstaller.IsSatisfied(requirement);
-                    bool missing = requirement.RequiresLocalArchive &&
-                                   !File.Exists(
-                                       requirement.LocalArchiveFullPath);
+                bool satisfied =
+                    UnityArchitectPackageInstaller.IsSatisfied(requirement);
+                bool missing = !satisfied &&
+                               requirement.RequiresLocalArchive &&
+                               !File.Exists(
+                                   requirement.LocalArchiveFullPath);
 
                     DrawRequirement(requirement, satisfied, missing);
                 }

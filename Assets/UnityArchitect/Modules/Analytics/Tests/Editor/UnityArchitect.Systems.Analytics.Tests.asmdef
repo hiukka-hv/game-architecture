@@ -1,7 +1,9 @@
 {
   "name": "UnityArchitect.Systems.Analytics.Tests",
   "references": [
-    "UnityArchitect.Systems.Analytics"
+    "UnityArchitect.Systems.Analytics",
+    "UnityArchitect.Platforms.Unity.Analytics",
+    "UnityArchitect.Platforms.Unity.Events"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

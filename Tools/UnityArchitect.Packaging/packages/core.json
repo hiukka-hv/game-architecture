@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.core",
-  "version": "0.1.0-beta.11",
+  "version": "0.1.0-beta.14",
   "displayName": "Unity Architect Core",
   "description": "Engine-independent application lifecycle, dependency injection, module ordering, and diagnostics contracts for Unity Architect projects.",
   "unity": "6000.3",

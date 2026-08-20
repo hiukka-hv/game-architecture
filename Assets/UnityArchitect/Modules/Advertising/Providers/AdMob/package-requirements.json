@@ -8,11 +8,20 @@
       "name": "package.openupm.com",
       "url": "https://package.openupm.com",
       "scopes": [
-        "com.google"
+        "com.google.ads.mobile"
       ]
     }
   ],
   "packages": [
+    {
+      "packageName": "com.google.external-dependency-manager",
+      "displayName": "External Dependency Manager for Unity",
+      "recommendedVersion": "1.2.188",
+      "source": "Git",
+      "installIdentifier": "https://github.com/googlesamples/unity-jar-resolver.git?path=upm",
+      "compatibilityGroup": "google-edm4u",
+      "releasePageUrl": "https://github.com/googlesamples/unity-jar-resolver/releases"
+    },
     {
       "packageName": "com.google.ads.mobile",
       "displayName": "Google Mobile Ads",

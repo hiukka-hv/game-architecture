@@ -115,8 +115,8 @@ Verified progress as of 2026-08-16:
   does not depend on this package.
 - Advertising base is exported as
   `com.unityarchitect.advertising@0.1.0-beta.25`, MAX as
-  `com.unityarchitect.advertising.applovin-max@0.1.0-beta.13`, and AdMob as
-  `com.unityarchitect.advertising.admob@0.1.0-beta.7`. Core consent ownership,
+  `com.unityarchitect.advertising.applovin-max@0.1.0-beta.17`, and AdMob as
+  `com.unityarchitect.advertising.admob@0.1.0-beta.10`. Core consent ownership,
   live consent gating, assemblies, package verification, and the SDK-enabled
   Puzzle consumer compilation pass. Puzzle owns explicit MAX, AdMob Rewarded,
   Rewarded Interstitial, and Native-overlay test paths. The new Play Mode
@@ -130,12 +130,17 @@ Verified progress as of 2026-08-16:
   tests, all affected assembly builds, and package verification pass; Puzzle
   import and Play Mode lifecycle validation remain pending.
 - Shared Firebase Integration is exported as
-  `com.unityarchitect.integration.firebase@0.1.0-beta.1`, and the Analytics
-  adapter as `com.unityarchitect.analytics.firebase@0.1.0-beta.1`. Common
-  Firebase App/EDM4U/UniTask requirements are owned by Integration; the
-  Analytics adapter owns only Firebase Analytics and changes only
+  `com.unityarchitect.integration.firebase@0.1.0-beta.5`, and the Analytics
+  adapter as `com.unityarchitect.analytics.firebase@0.1.0-beta.6`. Common
+  Firebase App/EDM4U/UniTask requirements are owned by Integration; the Analytics
+  adapter owns only Firebase Analytics and changes only
   `AnalyticsStorage` consent. Both packages verify in Core and await Puzzle
   import plus real Firebase/device validation.
+- SDK modules declare EDM4U in their own `package-requirements.json` using the
+  official clean Git UPM URL. Package Setup deduplicates identical URLs by
+  package name, selects the highest stable recommended minimum, and writes the
+  unchanged URL directly to the consumer manifest; Unity locks the resolved
+  revision in `packages-lock.json` and no dependency wrapper is used.
 - By explicit user decision, **Advertising** (step 25) is promoted ahead of
   Analytics (step 24). Advertising Editor/consumer work is complete for the
   current beta, with device validation deferred. The current package is
@@ -171,8 +176,11 @@ For each package:
 - Keep Git dependency browsing and installation separate: documentation opens
   the repository or Releases page, while UPM installs an immutable release tag
   when one exists. Use a commit SHA only when no trusted immutable tag exists;
-  never ship an unpinned branch or HEAD. Migrate existing SHA pins during the
-  owning package's next beta instead of interrupting the active rollout.
+  do not ship an unpinned branch or HEAD without an explicit product decision.
+  EDM4U's official clean `?path=upm` URL is the approved exception; treat its
+  declared stable version as a minimum and rely on `packages-lock.json` for the
+  resolved revision. Migrate existing SHA pins during the owning package's next
+  beta instead of interrupting the active rollout.
 - Do not require closing Puzzle merely to update a package; reimport the local
   package when Unity does not detect external package source changes.
 - Do not control the Unity UI on the user's behalf.

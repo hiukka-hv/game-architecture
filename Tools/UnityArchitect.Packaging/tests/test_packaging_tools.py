@@ -163,6 +163,12 @@ class PackagingToolTests(unittest.TestCase):
         (package_management / "PackageSetup.cs.meta").write_text(
             "package-management-source-guid\n", encoding="utf-8"
         )
+        (package_management / "LocalArchiveImporter.cs").write_text(
+            "internal static class LocalArchiveImporter {}\n", encoding="utf-8"
+        )
+        (package_management / "LocalArchiveImporter.cs.meta").write_text(
+            "local-archive-importer-guid\n", encoding="utf-8"
+        )
         (package_management / "README.md").write_text(
             "# Package Setup\n", encoding="utf-8"
         )
@@ -3140,6 +3146,14 @@ class PackagingToolTests(unittest.TestCase):
                 (output / "Editor" / "PackageManagement" / "PackageSetup.cs").is_file()
             )
             self.assertTrue(
+                (
+                    output
+                    / "Editor"
+                    / "PackageManagement"
+                    / "LocalArchiveImporter.cs"
+                ).is_file()
+            )
+            self.assertTrue(
                 (output / "Editor" / "PackageManagement" / "README.md").is_file()
             )
             self.assertEqual(
@@ -4660,11 +4674,11 @@ class PackagingToolTests(unittest.TestCase):
         expected = {
             "advertising-applovin-max.json": (
                 "com.unityarchitect.advertising.applovin-max",
-                "0.1.0-beta.13",
+                "0.1.0-beta.17",
             ),
             "advertising-admob.json": (
                 "com.unityarchitect.advertising.admob",
-                "0.1.0-beta.7",
+                "0.1.0-beta.10",
             ),
         }
 
@@ -4681,6 +4695,9 @@ class PackagingToolTests(unittest.TestCase):
 
         self.assertFalse(
             (package_directory / "integration-applovin-max.json").exists()
+        )
+        self.assertFalse(
+            (package_directory / "edm4u-dependency.json").exists()
         )
 
         max_package = exporter.read_json(
@@ -4712,12 +4729,7 @@ class PackagingToolTests(unittest.TestCase):
             [registry["url"] for registry in max_requirements["scopedRegistries"]],
             [
                 "https://unity.packages.applovin.com",
-                "https://package.openupm.com",
             ],
-        )
-        self.assertEqual(
-            max_requirements["scopedRegistries"][1]["scopes"],
-            ["com.google"],
         )
         self.assertEqual(
             [package["packageName"] for package in max_requirements["packages"]],
@@ -4729,11 +4741,19 @@ class PackagingToolTests(unittest.TestCase):
         )
         self.assertEqual(
             max_requirements["packages"][1]["installIdentifier"],
-            "com.google.external-dependency-manager@1.2.182",
+            "https://github.com/googlesamples/unity-jar-resolver.git?path=upm",
         )
         self.assertEqual(
-            max_requirements["packages"][1]["compatibilityGroup"],
-            "google-edm4u",
+            max_requirements["packages"][1]["recommendedVersion"],
+            "1.2.188",
+        )
+        self.assertEqual(
+            max_requirements["packages"][1]["source"],
+            "Git",
+        )
+        self.assertEqual(
+            max_requirements["packages"][2]["installIdentifier"],
+            "com.applovin.mediation.ads@8.6.4",
         )
 
         max_asmdef = json.loads(
@@ -4830,12 +4850,24 @@ class PackagingToolTests(unittest.TestCase):
             ).read_text(encoding="utf-8")
         )
         self.assertEqual(
-            admob_requirements["packages"][0]["recommendedVersion"],
+            admob_requirements["packages"][1]["recommendedVersion"],
             "11.3.0",
         )
         self.assertEqual(
-            admob_requirements["packages"][0]["installIdentifier"],
+            admob_requirements["packages"][1]["installIdentifier"],
             "com.google.ads.mobile@11.3.0",
+        )
+        self.assertEqual(
+            admob_requirements["scopedRegistries"][0]["scopes"],
+            ["com.google.ads.mobile"],
+        )
+        self.assertEqual(
+            admob_requirements["packages"][0]["installIdentifier"],
+            "https://github.com/googlesamples/unity-jar-resolver.git?path=upm",
+        )
+        self.assertEqual(
+            admob_requirements["packages"][0],
+            max_requirements["packages"][1],
         )
 
         for requirement_path in (
@@ -4856,15 +4888,15 @@ class PackagingToolTests(unittest.TestCase):
         expected = {
             "analytics.json": (
                 "com.unityarchitect.analytics",
-                "0.1.0-beta.1",
+                "0.1.0-beta.2",
             ),
             "firebase-integration.json": (
                 "com.unityarchitect.integration.firebase",
-                "0.1.0-beta.1",
+                "0.1.0-beta.5",
             ),
             "analytics-firebase.json": (
                 "com.unityarchitect.analytics.firebase",
-                "0.1.0-beta.1",
+                "0.1.0-beta.6",
             ),
         }
 
@@ -4885,6 +4917,7 @@ class PackagingToolTests(unittest.TestCase):
             {
                 "com.unityarchitect.core": "0.1.0-beta.11",
                 "com.unityarchitect.lifecycle": "0.1.0-beta.1",
+                "com.unityarchitect.events": "0.1.0-beta.3",
             },
         )
         self.assertEqual(
@@ -4916,6 +4949,35 @@ class PackagingToolTests(unittest.TestCase):
                 "com.google.firebase.app",
             ],
         )
+        self.assertEqual(integration_requirements["schemaVersion"], 2)
+        self.assertEqual(integration_requirements["scopedRegistries"], [])
+        self.assertEqual(
+            integration_requirements["packages"][1]["installIdentifier"],
+            "https://github.com/googlesamples/unity-jar-resolver.git?path=upm",
+        )
+        self.assertEqual(
+            integration_requirements["packages"][1]["recommendedVersion"],
+            "1.2.188",
+        )
+        self.assertEqual(
+            integration_requirements["packages"][1]["source"],
+            "Git",
+        )
+
+        remote_config_requirements = json.loads(
+            (
+                repository_root
+                / "Assets/UnityArchitect/Modules/RemoteConfig/Providers/Firebase"
+                / "package-requirements.json"
+            ).read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            [
+                package["packageName"]
+                for package in remote_config_requirements["packages"]
+            ],
+            ["com.google.firebase.remote-config"],
+        )
 
         adapter = exporter.read_json(
             package_directory / "analytics-firebase.json"
@@ -4923,8 +4985,8 @@ class PackagingToolTests(unittest.TestCase):
         self.assertEqual(
             adapter["dependencies"],
             {
-                "com.unityarchitect.analytics": "0.1.0-beta.1",
-                "com.unityarchitect.integration.firebase": "0.1.0-beta.1",
+                "com.unityarchitect.analytics": "0.1.0-beta.2",
+                "com.unityarchitect.integration.firebase": "0.1.0-beta.5",
             },
         )
         adapter_requirements = json.loads(

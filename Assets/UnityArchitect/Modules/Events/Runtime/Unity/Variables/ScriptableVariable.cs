@@ -14,7 +14,15 @@ namespace UnityArchitect.Platforms.Unity.Events
         public string Description => description;
         public abstract string InitialValueDisplay { get; }
         public abstract string RuntimeValueDisplay { get; }
+        public abstract Type ValueType { get; }
+        public abstract object RuntimeValue { get; }
         public abstract int SubscriberCount { get; }
+
+        public abstract IScriptableSubscription SubscribeChangedUntyped(
+            Action<object> handler,
+            int priority = 0,
+            Object owner = null,
+            string description = null);
 
         public abstract void ResetRuntimeValue();
     }
@@ -35,6 +43,8 @@ namespace UnityArchitect.Platforms.Unity.Events
         private int _runtimeGeneration = int.MinValue;
 
         public T InitialValue => initialValue;
+        public override Type ValueType => typeof(T);
+        public override object RuntimeValue => Value;
 
         public T Value
         {
@@ -79,6 +89,26 @@ namespace UnityArchitect.Platforms.Unity.Events
                 priority,
                 owner,
                 description);
+        }
+
+        public override IScriptableSubscription SubscribeChangedUntyped(
+            Action<object> handler,
+            int priority = 0,
+            Object owner = null,
+            string description = null)
+        {
+            if (handler == null)
+            {
+                throw new ArgumentNullException(nameof(handler));
+            }
+
+            EnsureRuntimeSession();
+            return _changed.Subscribe(
+                value => handler(value),
+                priority,
+                owner,
+                description,
+                handler);
         }
 
         public bool SetValue(T value)

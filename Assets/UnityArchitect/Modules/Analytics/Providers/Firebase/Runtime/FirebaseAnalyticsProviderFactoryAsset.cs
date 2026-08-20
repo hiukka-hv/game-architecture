@@ -45,6 +45,31 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
                     "characters. Reduce AnalyticsConfig's maximum string " +
                     "length value.");
             }
+
+            if (config.UserProperties.Count >
+                FirebaseAnalyticsProvider.MaximumUserPropertyCount)
+            {
+                throw new InvalidOperationException(
+                    $"Firebase Analytics supports at most " +
+                    $"{FirebaseAnalyticsProvider.MaximumUserPropertyCount} " +
+                    "active User Properties.");
+            }
+
+            for (int index = 0;
+                 index < config.UserProperties.Count;
+                 index++)
+            {
+                FirebaseAnalyticsProvider.ValidateUserPropertyDefinition(
+                    config.UserProperties[index].ReadCurrent());
+            }
+
+            for (int index = 0;
+                 index < config.RetiredUserPropertyNames.Count;
+                 index++)
+            {
+                FirebaseAnalyticsProvider.ValidateUserPropertyName(
+                    config.RetiredUserPropertyNames[index]);
+            }
         }
     }
 }

@@ -14,7 +14,16 @@ Firebase accepts at most 25 parameters per event, 40-character event and
 parameter names, and 100-character standard string values. Provider validation
 rejects invalid events before they enter the queue.
 
+User Properties are synchronized with `FirebaseAnalytics.SetUserProperty`.
+The adapter enforces at most 25 active properties, 24-character names, and
+36-character values for consistent Android/iOS behavior. Retired bindings send
+a null value so Firebase clears data persisted by an older release. Register
+reportable properties under Analytics > Custom Definitions in Firebase
+Console.
+
 Fresh-project setup imports `com.unityarchitect.integration.firebase`, then
-installs the official Firebase App and Analytics UPM archives through Package
-Setup. Add `google-services.json` for Android or `GoogleService-Info.plist` for
-iOS. Do not mix Firebase UPM and `.unitypackage` installation methods.
+this adapter. Package Setup installs the shared EDM4U requirement from its
+official Git UPM path and installs the official Firebase App and Analytics UPM
+archives. Add
+`google-services.json` for Android or `GoogleService-Info.plist` for iOS. Do not
+mix Firebase UPM and `.unitypackage` installation methods.

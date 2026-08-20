@@ -1,8 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "moduleId": "integration.firebase",
   "displayName": "Firebase Integration",
   "description": "Shared Firebase App initialization for Unity Architect provider adapters.",
+  "scopedRegistries": [],
   "packages": [
     {
       "packageName": "com.cysharp.unitask",
@@ -15,10 +16,10 @@
     {
       "packageName": "com.google.external-dependency-manager",
       "displayName": "External Dependency Manager for Unity",
-      "recommendedVersion": "1.2.186",
-      "source": "LocalArchive",
-      "installIdentifier": "file:../GooglePackages/com.google.external-dependency-manager-1.2.186.tgz",
-      "localArchivePath": "GooglePackages/com.google.external-dependency-manager-1.2.186.tgz",
+      "recommendedVersion": "1.2.188",
+      "source": "Git",
+      "installIdentifier": "https://github.com/googlesamples/unity-jar-resolver.git?path=upm",
+      "compatibilityGroup": "google-edm4u",
       "releasePageUrl": "https://github.com/googlesamples/unity-jar-resolver/releases"
     },
     {

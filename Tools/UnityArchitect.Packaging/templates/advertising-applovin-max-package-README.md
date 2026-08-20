@@ -37,9 +37,9 @@ official MAX Unity API does not provide the Native adapter used by the base
 overlay contract.
 
 Open `Tools > Unity Architect > Package Setup`, review the official AppLovin
-scoped registry and the OpenUPM `com.google` scope. Package Setup requires at
-least External Dependency Manager for Unity `1.2.182` before the validated MAX
-`8.6.4`; a higher compatible installed EDM4U version satisfies the requirement.
-It also installs the pinned UniTask requirement. Provider credentials, privacy
-URLs, consent messages, mediated network adapters, and store-console work
-remain explicit dashboard/device setup.
+registry, then install UniTask `2.5.11`, EDM4U `1.2.188` from its official Git
+UPM path, and MAX `8.6.4`. Package Setup deduplicates the shared EDM4U Git URL
+by package name and selects the highest stable minimum requested by installed
+modules. Provider credentials, privacy URLs, consent messages, mediated
+network adapters, and store-console work remain explicit dashboard/device
+setup.

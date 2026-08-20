@@ -59,3 +59,17 @@ confirmation, merges scopes without duplicating a registry, waits for Unity
 Package Manager resolution, and then resumes its exact-version install queue.
 `Check Updates` reports newer compatible registry versions but does not adopt
 an SDK version until its provider package recommends and validates it.
+Shared dependencies declared with the same unpinned Git URL also converge on
+the highest recommended minimum version. Install keeps the clean Git URL in
+`Packages/manifest.json`; Unity owns its resolved revision in
+`packages-lock.json`.
+
+When an imported provider declares missing local `.tgz` archives, use `Import
+SDK Archives…` in Package Setup and select the downloaded vendor SDK folder.
+The tool validates exact package names and versions, previews the destination
+paths, and copies only missing archives into the project without overwriting
+existing files. Package installation remains an explicit follow-up action.
+Once the declared package name is installed, Package Setup treats a local
+archive dependency as Ready regardless of its installed version and no longer
+requires the original `.tgz`. Update archive-installed SDKs explicitly through
+Unity Package Manager when needed.

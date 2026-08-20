@@ -9,6 +9,7 @@ namespace UnityArchitect.Systems.Analytics
         public bool CollectionEnabled { get; }
         public bool IsFlushing { get; }
         public int PendingEventCount { get; }
+        public int PendingUserPropertyCount { get; }
         public long SentEventCount { get; }
         public long DroppedEventCount { get; }
         public string LastError { get; }
@@ -19,6 +20,7 @@ namespace UnityArchitect.Systems.Analytics
             bool collectionEnabled,
             bool isFlushing,
             int pendingEventCount,
+            int pendingUserPropertyCount,
             long sentEventCount,
             long droppedEventCount,
             string lastError = null)
@@ -32,6 +34,12 @@ namespace UnityArchitect.Systems.Analytics
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(pendingEventCount));
+            }
+
+            if (pendingUserPropertyCount < 0)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(pendingUserPropertyCount));
             }
 
             if (droppedEventCount < 0)
@@ -51,6 +59,7 @@ namespace UnityArchitect.Systems.Analytics
             CollectionEnabled = collectionEnabled;
             IsFlushing = isFlushing;
             PendingEventCount = pendingEventCount;
+            PendingUserPropertyCount = pendingUserPropertyCount;
             SentEventCount = sentEventCount;
             DroppedEventCount = droppedEventCount;
             LastError = lastError ?? string.Empty;

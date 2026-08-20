@@ -17,6 +17,12 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
         public const int MaximumParameterNameLength = 40;
         public const int MaximumParameterCount = 25;
         public const int MaximumStringValueLength = 100;
+        public const int MaximumUserPropertyCount = 25;
+        public const int MaximumUserPropertyNameLength = 24;
+        public const int MaximumUserPropertyValueLength = 36;
+
+        private readonly HashSet<string> _activeUserPropertyNames =
+            new HashSet<string>(StringComparer.Ordinal);
 
         private bool _initialized;
         private bool _firebaseInitialized;
@@ -59,6 +65,32 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
                         $"exceeds {MaximumStringValueLength} characters.",
                         nameof(analyticsEvent));
                 }
+            }
+        }
+
+        public void ValidateUserProperty(AnalyticsUserProperty property)
+        {
+            ValidateUserPropertyDefinition(property);
+        }
+
+        internal static void ValidateUserPropertyDefinition(
+            AnalyticsUserProperty property)
+        {
+            ValidateUserPropertyName(property.Name);
+
+            if (!property.HasValue)
+            {
+                return;
+            }
+
+            string value = property.Value.ToString();
+            if (string.IsNullOrEmpty(value) ||
+                value.Length > MaximumUserPropertyValueLength)
+            {
+                throw new ArgumentException(
+                    $"Firebase Analytics User Property '{property.Name}' " +
+                    $"must have a value between 1 and " +
+                    $"{MaximumUserPropertyValueLength} characters.");
             }
         }
 
@@ -161,6 +193,66 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
                     analyticsEvent.Name,
                     CreateParameters(analyticsEvent));
             }
+        }
+
+        public async Task ApplyUserPropertiesAsync(
+            IReadOnlyList<AnalyticsUserProperty> properties,
+            CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+
+            if (!_initialized || !_firebaseInitialized)
+            {
+                throw new InvalidOperationException(
+                    "Firebase Analytics collection is not initialized.");
+            }
+
+            if (properties == null)
+            {
+                throw new ArgumentNullException(nameof(properties));
+            }
+
+            var resultingNames = new HashSet<string>(
+                _activeUserPropertyNames,
+                StringComparer.Ordinal);
+
+            for (int index = 0; index < properties.Count; index++)
+            {
+                AnalyticsUserProperty property = properties[index];
+                ValidateUserProperty(property);
+
+                if (property.HasValue)
+                {
+                    resultingNames.Add(property.Name);
+                }
+                else
+                {
+                    resultingNames.Remove(property.Name);
+                }
+            }
+
+            if (resultingNames.Count > MaximumUserPropertyCount)
+            {
+                throw new InvalidOperationException(
+                    $"Firebase Analytics supports at most " +
+                    $"{MaximumUserPropertyCount} active User Properties.");
+            }
+
+            await UniTask.SwitchToMainThread(cancellationToken);
+
+            for (int index = 0; index < properties.Count; index++)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                AnalyticsUserProperty property = properties[index];
+                FirebaseAnalytics.SetUserProperty(
+                    property.Name,
+                    property.HasValue
+                        ? property.Value.ToString()
+                        : null);
+            }
+
+            _activeUserPropertyNames.Clear();
+            _activeUserPropertyNames.UnionWith(resultingNames);
         }
 
         public Task FlushAsync(
@@ -308,6 +400,29 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase
                 throw new ArgumentException(
                     $"Firebase Analytics {label} name '{value}' uses a " +
                     "reserved prefix.");
+            }
+        }
+
+        internal static void ValidateUserPropertyName(string value)
+        {
+            ValidateName(
+                value,
+                MaximumUserPropertyNameLength,
+                "User Property");
+
+            if (string.Equals(value, "age", StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(
+                    value,
+                    "gender",
+                    StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(
+                    value,
+                    "interest",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ArgumentException(
+                    $"Firebase Analytics User Property name '{value}' is " +
+                    "reserved by Google.");
             }
         }
 

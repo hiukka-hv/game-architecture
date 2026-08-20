@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityArchitect.Systems.Analytics;
 
@@ -33,11 +35,39 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         private int maximumStringLength =
             AnalyticsOptions.DefaultMaximumStringLength;
 
+        [Tooltip(
+            "Optional shared channel for immutable, typed Analytics event " +
+            "requests raised by gameplay.")]
+        [SerializeField]
+        private AnalyticsEventRequestChannel analyticsEventChannel;
+
+        [Tooltip(
+            "User Properties synchronized from Scriptable Variable runtime " +
+            "values. The latest value wins while the provider is not ready.")]
+        [SerializeField]
+        private List<AnalyticsUserPropertyBinding> userProperties =
+            new List<AnalyticsUserPropertyBinding>();
+
+        [Tooltip(
+            "Previous User Property names retained so providers clear values " +
+            "that may persist across app sessions.")]
+        [SerializeField]
+        private List<string> retiredUserPropertyNames =
+            new List<string>();
+
         public bool CollectionEnabled => collectionEnabled;
         public int QueueCapacity => queueCapacity;
         public int BatchSize => batchSize;
         public int MaximumPropertiesPerEvent => maximumPropertiesPerEvent;
         public int MaximumStringLength => maximumStringLength;
+        public AnalyticsEventRequestChannel AnalyticsEventChannel =>
+            analyticsEventChannel;
+        public IReadOnlyList<AnalyticsUserPropertyBinding> UserProperties =>
+            userProperties;
+        public IReadOnlyList<string> RetiredUserPropertyNames =>
+            retiredUserPropertyNames;
+        internal bool HasUserPropertyConfiguration =>
+            userProperties.Count > 0 || retiredUserPropertyNames.Count > 0;
 
         public AnalyticsOptions CreateOptions()
         {
@@ -52,6 +82,55 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         public void Validate()
         {
             _ = CreateOptions();
+
+            var names = new HashSet<string>(StringComparer.Ordinal);
+
+            for (int index = 0; index < userProperties.Count; index++)
+            {
+                AnalyticsUserPropertyBinding binding = userProperties[index]
+                    ?? throw new InvalidOperationException(
+                        $"Analytics User Property binding at index {index} " +
+                        "is missing.");
+                binding.Validate();
+
+                if (!names.Add(binding.PropertyName))
+                {
+                    throw new InvalidOperationException(
+                        $"Analytics User Property '{binding.PropertyName}' " +
+                        "is duplicated.");
+                }
+            }
+
+            for (int index = 0;
+                 index < retiredUserPropertyNames.Count;
+                 index++)
+            {
+                string name = AnalyticsUserProperty.Clear(
+                    retiredUserPropertyNames[index]).Name;
+
+                if (!names.Add(name))
+                {
+                    throw new InvalidOperationException(
+                        $"Retired Analytics User Property '{name}' is " +
+                        "duplicated or still active.");
+                }
+            }
+        }
+
+        internal AnalyticsUserPropertyBinding[] CopyUserPropertyBindings()
+        {
+            return userProperties.ToArray();
+        }
+
+        internal string[] CopyRetiredUserPropertyNames()
+        {
+            var result = new string[retiredUserPropertyNames.Count];
+            for (int index = 0; index < result.Length; index++)
+            {
+                result[index] = retiredUserPropertyNames[index].Trim();
+            }
+
+            return result;
         }
     }
 }

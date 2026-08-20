@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.advertising.admob",
-  "version": "0.1.0-beta.7",
+  "version": "0.1.0-beta.10",
   "displayName": "Unity Architect Advertising AdMob",
   "description": "Google Mobile Ads provider adapter for Unity Architect Advertising, including Google UMP advertising consent, AdMob-native callbacks, and placement assets.",
   "unity": "6000.3",

@@ -159,9 +159,12 @@ human-facing repository or Releases page, while `installIdentifier` is the UPM
 Git URL. Prefer an immutable, human-readable release tag such as `#2.5.11` in
 the install identifier. Use a commit SHA only when the provider has no trusted
 immutable release tag, and never export a beta package against an unpinned
-branch or repository HEAD. Existing SHA-pinned dependencies migrate when their
-owning package next receives a beta version; do not cascade unrelated package
-exports solely for display cleanup.
+branch or repository HEAD without an explicit product decision. EDM4U is the
+approved exception: its official `?path=upm` URL stays clean in the consumer
+manifest, `recommendedVersion` is a validated minimum, and Unity records the
+resolved revision in `packages-lock.json`. Existing SHA-pinned dependencies
+migrate when their owning package next receives a beta version; do not cascade
+unrelated package exports solely for display cleanup.
 
 `scene` exports the engine-independent contracts, Unity Addressables adapter,
 scene-scoped services, catalog assets, and Editor authoring workflow as one
@@ -311,6 +314,20 @@ by URL without losing existing entries, waits for UPM resolution, and then
 resumes its persisted exact-version install queue. Online checks report newer
 compatible versions, but only a provider package update changes the validated
 recommended SDK version.
+
+Identical unpinned Git requirements are also shared by package name and exact
+URL. Package Setup selects their highest stable `recommendedVersion` as the
+minimum, writes the unchanged Git URL to the consumer manifest, and accepts an
+installed stable package version equal to or higher than that minimum. It does
+not query Git for updates; Unity owns the resolved commit in
+`packages-lock.json`.
+
+For `LocalArchive` requirements, Package Setup can import declared `.tgz`
+files from a downloaded vendor SDK folder. Discovery runs only after an
+explicit folder selection, validates the package name and exact recommended
+version stored in each archive, previews the copy plan, never overwrites an
+existing archive, and rolls back a partial multi-file copy. It does not
+download SDKs, accept credentials, or install packages silently.
 
 Core beta packages include a canonical `AGENTS.md` and an Editor-only installer.
 After Unity imports and compiles the package, the installer creates or replaces

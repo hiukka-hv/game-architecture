@@ -44,6 +44,11 @@ and a non-serialized runtime value. Runtime values reset lazily for every Play
 session, including when Domain Reload is disabled. `SubscribeChanged` fires
 only when the effective value changes.
 
+`ScriptableVariableBase` also exposes the runtime value type, boxed current
+value, and a type-erased change subscription. Generic adapters such as
+Analytics can bind built-in or project-defined primitive Variables without one
+adapter class per Variable type.
+
 Matching Variable Listener components provide codeless UnityEvent responses.
 They can invoke the current value once when enabled, then observe only real
 changes until disabled.

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.analytics",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "displayName": "Unity Architect Analytics",
-  "description": "Provider-neutral analytics contracts, bounded pre-initialization queueing, automatic lifecycle-aware delivery, runtime collection control, and Unity composition.",
+  "description": "Provider-neutral analytics contracts, immutable typed requests, Variable-backed User Properties, bounded pre-initialization queueing, lifecycle-aware delivery, and Unity composition.",
   "unity": "6000.3",
   "contentMappings": [
     {
@@ -26,7 +26,8 @@
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.analytics",
   "dependencies": {
     "com.unityarchitect.core": "0.1.0-beta.11",
-    "com.unityarchitect.lifecycle": "0.1.0-beta.1"
+    "com.unityarchitect.lifecycle": "0.1.0-beta.1",
+    "com.unityarchitect.events": "0.1.0-beta.3"
   },
   "consumerDependencies": {},
   "managesAgentInstructions": false,

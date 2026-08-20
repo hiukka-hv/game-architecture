@@ -14,6 +14,8 @@ outside gameplay and provider-neutral Analytics contracts.
 4. Add `Assets/google-services.json` for Android or
    `Assets/GoogleService-Info.plist` for iOS.
 
-The adapter validates Firebase event limits before enqueue, applies runtime
-collection changes, and controls only `AnalyticsStorage` consent. Advertising
-consent types remain owned by Advertising.
+The adapter validates Firebase event and User Property limits before delivery,
+applies User Properties through `FirebaseAnalytics.SetUserProperty`, applies
+runtime collection changes, and controls only `AnalyticsStorage` consent.
+Advertising consent types remain owned by Advertising. Register reportable User
+Properties under Analytics > Custom Definitions in the Firebase console.

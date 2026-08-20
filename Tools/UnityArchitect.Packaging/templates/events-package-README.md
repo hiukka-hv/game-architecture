@@ -28,6 +28,11 @@ that resets for each Play session even when Domain Reload is disabled. Built-in
 Reference fields select a local Constant or a shared Variable in one compact
 Inspector row.
 
+`ScriptableVariableBase` exposes the runtime value type, boxed current value,
+and a type-erased change subscription for generic adapters. Built-in and custom
+primitive Variables can therefore feed systems such as Analytics without one
+adapter class per property.
+
 Matching Variable Listener components optionally invoke the current value when
 enabled and then forward real changes through a typed UnityEvent.
 

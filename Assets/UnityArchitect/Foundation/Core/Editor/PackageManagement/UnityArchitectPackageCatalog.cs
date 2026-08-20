@@ -106,7 +106,7 @@ namespace UnityArchitect.Editor.PackageManagement
             }
         }
 
-        public UnityArchitectPackageRequirement WithRegistryVersion(
+        public UnityArchitectPackageRequirement WithSelectedVersion(
             UnityArchitectPackageRequirement versionSource)
         {
             if (versionSource == null)
@@ -456,7 +456,7 @@ namespace UnityArchitect.Editor.PackageManagement
                     left.Name,
                     right.Name,
                     StringComparison.OrdinalIgnoreCase));
-            ResolveSharedRegistryVersions(modules);
+            ResolveSharedVersions(modules);
             ValidateCompatibility(modules, issues);
             ValidateScopedRegistries(modules, issues);
             _modules = modules.ToArray();
@@ -527,6 +527,11 @@ namespace UnityArchitect.Editor.PackageManagement
                 return false;
             }
 
+            if (requirement.RequiresLocalArchive)
+            {
+                return !string.IsNullOrWhiteSpace(installedVersion);
+            }
+
             return IsInstalledVersionSatisfied(
                 requirement.PackageName,
                 requirement.InstallIdentifier,
@@ -553,10 +558,11 @@ namespace UnityArchitect.Editor.PackageManagement
                 return true;
             }
 
-            if (!HasCanonicalRegistryIdentifier(
-                    packageName,
-                    recommendedVersion,
-                    installIdentifier) ||
+            if ((!HasCanonicalRegistryIdentifier(
+                     packageName,
+                     recommendedVersion,
+                     installIdentifier) &&
+                 !HasUnpinnedGitIdentifier(installIdentifier)) ||
                 !TryCompareStableVersions(
                     installedVersion,
                     recommendedVersion,
@@ -640,7 +646,7 @@ namespace UnityArchitect.Editor.PackageManagement
             }
         }
 
-        private static void ResolveSharedRegistryVersions(
+        private static void ResolveSharedVersions(
             List<UnityArchitectModulePackages> modules)
         {
             var selectedVersions = new Dictionary<
@@ -667,7 +673,7 @@ namespace UnityArchitect.Editor.PackageManagement
                         continue;
                     }
 
-                    if (TrySelectHigherRegistryVersion(
+                    if (TrySelectHigherVersion(
                             selected,
                             requirement,
                             out UnityArchitectPackageRequirement higher))
@@ -689,32 +695,29 @@ namespace UnityArchitect.Editor.PackageManagement
                         requirements[index];
                     UnityArchitectPackageRequirement selected =
                         selectedVersions[requirement.PackageName];
-                    if (TrySelectHigherRegistryVersion(
+                    if (TrySelectHigherVersion(
                             requirement,
                             selected,
                             out _))
                     {
                         requirements[index] =
-                            requirement.WithRegistryVersion(selected);
+                            requirement.WithSelectedVersion(selected);
                     }
                 }
             }
         }
 
-        private static bool TrySelectHigherRegistryVersion(
+        private static bool TrySelectHigherVersion(
             UnityArchitectPackageRequirement left,
             UnityArchitectPackageRequirement right,
             out UnityArchitectPackageRequirement higher)
         {
             higher = left;
-            if (left.Source != UnityArchitectPackageSource.Registry ||
-                right.Source != UnityArchitectPackageSource.Registry ||
-                !string.Equals(
+            if (!string.Equals(
                     left.PackageName,
                     right.PackageName,
                     StringComparison.Ordinal) ||
-                !HasCanonicalRegistryIdentifier(left) ||
-                !HasCanonicalRegistryIdentifier(right) ||
+                !CanShareSelectedVersion(left, right) ||
                 !TryCompareStableVersions(
                     left.Version,
                     right.Version,
@@ -727,6 +730,29 @@ namespace UnityArchitect.Editor.PackageManagement
                 ? left
                 : right;
             return true;
+        }
+
+        private static bool CanShareSelectedVersion(
+            UnityArchitectPackageRequirement left,
+            UnityArchitectPackageRequirement right)
+        {
+            if (left.Source != right.Source)
+            {
+                return false;
+            }
+
+            if (left.Source == UnityArchitectPackageSource.Registry)
+            {
+                return HasCanonicalRegistryIdentifier(left) &&
+                       HasCanonicalRegistryIdentifier(right);
+            }
+
+            return left.Source == UnityArchitectPackageSource.Git &&
+                   string.Equals(
+                       left.InstallIdentifier,
+                       right.InstallIdentifier,
+                       StringComparison.Ordinal) &&
+                   HasUnpinnedGitIdentifier(left.InstallIdentifier);
         }
 
         private static bool HasCanonicalRegistryIdentifier(
@@ -747,6 +773,28 @@ namespace UnityArchitect.Editor.PackageManagement
                 installIdentifier,
                 packageName + "@" + version,
                 StringComparison.Ordinal);
+        }
+
+        private static bool HasUnpinnedGitIdentifier(
+            string installIdentifier)
+        {
+            if (string.IsNullOrWhiteSpace(installIdentifier) ||
+                installIdentifier.IndexOf(
+                    "#",
+                    StringComparison.Ordinal) >= 0)
+            {
+                return false;
+            }
+
+            return (installIdentifier.StartsWith(
+                        "https://",
+                        StringComparison.OrdinalIgnoreCase) ||
+                    installIdentifier.StartsWith(
+                        "http://",
+                        StringComparison.OrdinalIgnoreCase)) &&
+                   installIdentifier.IndexOf(
+                       ".git",
+                       StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private static bool TryCompareStableVersions(

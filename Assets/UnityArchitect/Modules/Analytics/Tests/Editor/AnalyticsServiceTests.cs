@@ -38,8 +38,8 @@ namespace UnityArchitect.Systems.Analytics.Tests
             using var service = CreateService(provider, batchSize: 8);
             service.Track("startup_begin");
 
-            Assert.ThrowsAsync<InvalidOperationException>(
-                async () => await service.InitializeAsync());
+            await AssertThrowsAsync<InvalidOperationException>(
+                () => service.InitializeAsync());
 
             Assert.That(service.Current.PendingEventCount, Is.EqualTo(1));
             Assert.That(service.Current.DroppedEventCount, Is.Zero);
@@ -180,8 +180,8 @@ namespace UnityArchitect.Systems.Analytics.Tests
             await service.InitializeAsync();
             service.Track("retry_me");
 
-            Assert.ThrowsAsync<InvalidOperationException>(
-                async () => await service.FlushAsync());
+            await AssertThrowsAsync<InvalidOperationException>(
+                () => service.FlushAsync());
 
             Assert.That(service.Current.PendingEventCount, Is.EqualTo(1));
             Assert.That(
@@ -219,11 +219,137 @@ namespace UnityArchitect.Systems.Analytics.Tests
             Assert.That(service.Current.IsFlushing, Is.False);
         }
 
+        [Test]
+        public async Task PreInitializationUserPropertyKeepsLatestValue()
+        {
+            var provider = new RecordingAnalyticsProvider();
+            using var service = CreateService(provider);
+
+            service.SetUserProperty(
+                "player_level",
+                AnalyticsValue.FromInteger(3));
+            service.SetUserProperty(
+                "player_level",
+                AnalyticsValue.FromInteger(8));
+
+            Assert.That(
+                service.Current.PendingUserPropertyCount,
+                Is.EqualTo(1));
+
+            await service.InitializeAsync();
+            await provider.WaitForUserPropertyCountAsync(1);
+
+            AnalyticsUserProperty applied =
+                provider.AppliedUserProperties[0];
+            Assert.That(applied.Name, Is.EqualTo("player_level"));
+            Assert.That(applied.Value.TryGetInteger(out long value), Is.True);
+            Assert.That(value, Is.EqualTo(8));
+            Assert.That(
+                service.Current.PendingUserPropertyCount,
+                Is.Zero);
+        }
+
+        [Test]
+        public async Task UserPropertySourceSynchronizesInitialAndChangedValues()
+        {
+            var provider = new RecordingAnalyticsProvider();
+            var source = new ManualAnalyticsUserPropertySource(
+                AnalyticsUserProperty.Set(
+                    "is_vip",
+                    AnalyticsValue.FromBoolean(false)));
+            using var service = CreateService(
+                provider,
+                userPropertySource: source);
+
+            await service.InitializeAsync();
+            await provider.WaitForUserPropertyCountAsync(1);
+
+            source.Raise(
+                AnalyticsUserProperty.Set(
+                    "is_vip",
+                    AnalyticsValue.FromBoolean(true)));
+            await provider.WaitForUserPropertyCountAsync(2);
+
+            Assert.That(
+                provider.AppliedUserProperties[1].Value.TryGetBoolean(
+                    out bool isVip),
+                Is.True);
+            Assert.That(isVip, Is.True);
+        }
+
+        [Test]
+        public async Task UserPropertyInitializationFailureRetainsDirtyValue()
+        {
+            var provider = new RecordingAnalyticsProvider
+            {
+                UserPropertyFailuresRemaining = 1
+            };
+            using var service = CreateService(provider);
+            service.SetUserProperty(
+                "player_level",
+                AnalyticsValue.FromInteger(5));
+
+            await AssertThrowsAsync<InvalidOperationException>(
+                () => service.InitializeAsync());
+            Assert.That(
+                service.Current.PendingUserPropertyCount,
+                Is.EqualTo(1));
+
+            await service.InitializeAsync();
+            await provider.WaitForUserPropertyCountAsync(1);
+
+            Assert.That(
+                service.Current.PendingUserPropertyCount,
+                Is.Zero);
+            Assert.That(
+                service.Current.State,
+                Is.EqualTo(AnalyticsServiceState.Ready));
+        }
+
+        [Test]
+        public async Task TypedEventSourceQueuesImmutableRequest()
+        {
+            var provider = new RecordingAnalyticsProvider();
+            var source = new ManualAnalyticsEventSource();
+            using var service = CreateService(provider, eventSource: source);
+
+            source.Raise(new LevelCompletedEvent(4, 12.5, 900));
+
+            Assert.That(service.Current.PendingEventCount, Is.EqualTo(1));
+            await service.InitializeAsync();
+            await provider.WaitForSentCountAsync(1);
+
+            AnalyticsEvent sent = provider.SentEvents[0];
+            Assert.That(sent.Name, Is.EqualTo("level_complete"));
+            Assert.That(
+                sent.Properties["level"].TryGetInteger(out long level),
+                Is.True);
+            Assert.That(level, Is.EqualTo(4));
+        }
+
+        [Test]
+        public void InvalidTypedEventDoesNotEscapeSourceDispatch()
+        {
+            var provider = new RecordingAnalyticsProvider();
+            var source = new ManualAnalyticsEventSource();
+            using var service = new AnalyticsService(
+                provider,
+                new AnalyticsOptions(maximumStringLength: 4),
+                eventSource: source);
+
+            Assert.DoesNotThrow(
+                () => source.Raise(new LevelCompletedEvent(1, 1d, 1)));
+            Assert.That(service.Current.DroppedEventCount, Is.EqualTo(1));
+            Assert.That(service.Current.LastError, Is.Not.Empty);
+        }
+
         private static AnalyticsService CreateService(
             RecordingAnalyticsProvider provider,
             int queueCapacity = 16,
             int batchSize = 4,
-            IAnalyticsFlushTrigger flushTrigger = null)
+            IAnalyticsFlushTrigger flushTrigger = null,
+            IAnalyticsUserPropertySource userPropertySource = null,
+            IAnalyticsEventSource eventSource = null)
         {
             return new AnalyticsService(
                 provider,
@@ -231,7 +357,79 @@ namespace UnityArchitect.Systems.Analytics.Tests
                     collectionEnabled: true,
                     queueCapacity: queueCapacity,
                     batchSize: batchSize),
-                flushTrigger);
+                flushTrigger,
+                userPropertySource,
+                eventSource);
+        }
+
+        private static async Task AssertThrowsAsync<TException>(
+            Func<Task> action)
+            where TException : Exception
+        {
+            Exception observed = null;
+
+            try
+            {
+                await action();
+            }
+            catch (Exception exception)
+            {
+                observed = exception;
+            }
+
+            Assert.That(observed, Is.TypeOf<TException>());
+        }
+
+        private sealed class LevelCompletedEvent : AnalyticsEventRequest
+        {
+            public LevelCompletedEvent(
+                int level,
+                double durationSeconds,
+                int score)
+                : base(
+                    "level_complete",
+                    new AnalyticsParameter("level", level),
+                    new AnalyticsParameter(
+                        "duration_seconds",
+                        durationSeconds),
+                    new AnalyticsParameter("score", score))
+            {
+            }
+        }
+    }
+
+    internal sealed class ManualAnalyticsEventSource : IAnalyticsEventSource
+    {
+        public event Action<AnalyticsEventRequest> Requested;
+
+        public void Raise(AnalyticsEventRequest request)
+        {
+            Requested?.Invoke(request);
+        }
+    }
+
+    internal sealed class ManualAnalyticsUserPropertySource :
+        IAnalyticsUserPropertySource
+    {
+        public IReadOnlyList<AnalyticsUserProperty> Current { get; }
+
+        public event Action<AnalyticsUserProperty> Changed;
+        public event Action<Exception> Failed;
+
+        public ManualAnalyticsUserPropertySource(
+            params AnalyticsUserProperty[] current)
+        {
+            Current = current;
+        }
+
+        public void Raise(AnalyticsUserProperty property)
+        {
+            Changed?.Invoke(property);
+        }
+
+        public void RaiseFailure(Exception exception)
+        {
+            Failed?.Invoke(exception);
         }
     }
 
@@ -250,6 +448,8 @@ namespace UnityArchitect.Systems.Analytics.Tests
     {
         private readonly object _sync = new object();
         private readonly SemaphoreSlim _sentSignal = new SemaphoreSlim(0);
+        private readonly SemaphoreSlim _userPropertySignal =
+            new SemaphoreSlim(0);
         private readonly TaskCompletionSource<bool> _sendStarted =
             new TaskCompletionSource<bool>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
@@ -261,18 +461,31 @@ namespace UnityArchitect.Systems.Analytics.Tests
 
         public int InitializeFailuresRemaining { get; set; }
         public int SendFailuresRemaining { get; set; }
+        public int UserPropertyFailuresRemaining { get; set; }
         public bool BlockSends { get; set; }
         public int MaximumConcurrentSends { get; private set; }
 
         public List<bool> CollectionStates { get; } = new List<bool>();
         public List<AnalyticsEvent> SentEvents { get; } =
             new List<AnalyticsEvent>();
+        public List<AnalyticsUserProperty> AppliedUserProperties { get; } =
+            new List<AnalyticsUserProperty>();
 
         public void ValidateEvent(AnalyticsEvent analyticsEvent)
         {
             if (analyticsEvent == null)
             {
                 throw new ArgumentNullException(nameof(analyticsEvent));
+            }
+        }
+
+        public void ValidateUserProperty(AnalyticsUserProperty property)
+        {
+            if (string.IsNullOrWhiteSpace(property.Name))
+            {
+                throw new ArgumentException(
+                    "User Property name is required.",
+                    nameof(property));
             }
         }
 
@@ -346,6 +559,32 @@ namespace UnityArchitect.Systems.Analytics.Tests
             }
         }
 
+        public Task ApplyUserPropertiesAsync(
+            IReadOnlyList<AnalyticsUserProperty> properties,
+            CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (UserPropertyFailuresRemaining > 0)
+            {
+                UserPropertyFailuresRemaining--;
+                throw new InvalidOperationException(
+                    "User Property synchronization failed.");
+            }
+
+            lock (_sync)
+            {
+                for (int index = 0; index < properties.Count; index++)
+                {
+                    AppliedUserProperties.Add(properties[index]);
+                    _userPropertySignal.Release();
+                }
+            }
+
+            return Task.CompletedTask;
+        }
+
         public Task FlushAsync(
             CancellationToken cancellationToken = default)
         {
@@ -376,6 +615,28 @@ namespace UnityArchitect.Systems.Analytics.Tests
             }
         }
 
+        public async Task WaitForUserPropertyCountAsync(int count)
+        {
+            while (true)
+            {
+                lock (_sync)
+                {
+                    if (AppliedUserProperties.Count >= count)
+                    {
+                        return;
+                    }
+                }
+
+                bool signaled = await _userPropertySignal.WaitAsync(
+                    TimeSpan.FromSeconds(5));
+                if (!signaled)
+                {
+                    Assert.Fail(
+                        $"Timed out waiting for {count} User Properties.");
+                }
+            }
+        }
+
         public async Task WaitForSendStartedAsync()
         {
             Task completed = await Task.WhenAny(
@@ -397,6 +658,7 @@ namespace UnityArchitect.Systems.Analytics.Tests
         {
             _disposed = true;
             _sentSignal.Dispose();
+            _userPropertySignal.Dispose();
         }
 
         private void ThrowIfDisposed()

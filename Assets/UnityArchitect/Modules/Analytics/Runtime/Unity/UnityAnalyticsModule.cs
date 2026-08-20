@@ -1,9 +1,13 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Systems.Analytics;
+
+[assembly: InternalsVisibleTo(
+    "UnityArchitect.Systems.Analytics.Tests")]
 
 namespace UnityArchitect.Platforms.Unity.Analytics
 {
@@ -42,6 +46,28 @@ namespace UnityArchitect.Platforms.Unity.Analytics
             _providerFactory.Validate(_config);
 
             services.AddSingleton(_config.CreateOptions());
+
+            if (_config.HasUserPropertyConfiguration)
+            {
+                services.AddSingleton<UnityAnalyticsUserPropertySource>(
+                    _ => new UnityAnalyticsUserPropertySource(_config));
+                services.AddSingleton<IAnalyticsUserPropertySource>(
+                    provider =>
+                        provider.GetRequiredService<
+                            UnityAnalyticsUserPropertySource>());
+            }
+
+            if (_config.AnalyticsEventChannel != null)
+            {
+                services.AddSingleton<UnityAnalyticsEventBridge>(
+                    _ => new UnityAnalyticsEventBridge(
+                        _config.AnalyticsEventChannel));
+                services.AddSingleton<IAnalyticsEventSource>(
+                    provider =>
+                        provider.GetRequiredService<
+                            UnityAnalyticsEventBridge>());
+            }
+
             services.AddSingleton<IAnalyticsProvider>(
                 provider =>
                     _providerFactory.CreateProvider(provider)

@@ -37,6 +37,32 @@ namespace UnityArchitect.Platforms.Unity.Events.Tests
         }
 
         [Test]
+        public void UntypedAccessSupportsGenericRuntimeBinding()
+        {
+            IntVariable variable = CreateIntVariable(3);
+            object observed = null;
+
+            try
+            {
+                using IScriptableSubscription subscription =
+                    variable.SubscribeChangedUntyped(
+                        value => observed = value);
+
+                Assert.That(variable.ValueType, Is.EqualTo(typeof(int)));
+                Assert.That(variable.RuntimeValue, Is.EqualTo(3));
+
+                variable.Value = 9;
+
+                Assert.That(observed, Is.EqualTo(9));
+                Assert.That(subscription.IsActive, Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(variable);
+            }
+        }
+
+        [Test]
         public void NewRuntimeSessionRestoresSerializedInitialValue()
         {
             IntVariable variable = CreateIntVariable(5);

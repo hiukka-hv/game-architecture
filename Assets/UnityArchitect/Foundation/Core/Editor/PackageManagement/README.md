@@ -44,23 +44,38 @@ The same display name pointing to different URLs, or malformed existing
 manifest data, blocks setup.
 
 When installed modules recommend different stable versions of the same
-Registry package, Package Setup uses the higher version and shows that effective
-recommendation for every owner. This automatic resolution applies only to
-canonical `package@version` registry identifiers. Git identifiers should be
-pinned to a tag or commit, and Local archives must stay inside the project;
-conflicting non-registry recommendations block installation until the owning
-module manifests agree.
+canonical Registry package, Package Setup uses the higher version and shows
+that effective recommendation for every owner. It applies the same minimum
+version rule to identical unpinned Git URLs, while keeping the shared URL
+unchanged in `Packages/manifest.json`. Pinned Git identifiers, different Git
+URLs, Local archives, and unparseable versions remain fail-closed conflicts.
+Local archives must stay inside the project.
 
-Registry recommendations are minimum compatible versions: an installed stable
-version equal to or higher than the effective recommendation is Ready. A lower
-version remains actionable, while a newer compatible version discovered by
-Check Updates is informational and is never installed automatically. Git,
-archive, non-canonical, and unparseable version identifiers remain exact-match
-requirements.
+Canonical Registry and identical unpinned Git recommendations are minimum
+compatible versions: an installed stable version equal to or higher than the
+effective recommendation is Ready. A lower version remains actionable, while
+a newer compatible Registry version discovered by Check Updates is
+informational and is never installed automatically. Unity records an unpinned
+Git URL in `Packages/manifest.json` and locks its resolved revision in
+`packages-lock.json`; Package Setup does not query Git for newer releases.
+Pinned Git, non-canonical, and unparseable version identifiers remain
+exact-match requirements. Local archives are presence-managed: once the
+declared package name is installed, Package Setup reports it Ready regardless
+of the installed version and no longer requires the source `.tgz`. Updating or
+replacing an archive-installed SDK remains an explicit Package Manager
+workflow.
 
 Firebase Unity archives live under `GooglePackages` and remain explicit local
-artifacts. Provider credentials, store-console configuration, App IDs, and
-Firebase platform configuration files are intentionally not automated.
+artifacts. When an imported module declares a missing `LocalArchive`, Package
+Setup shows `Import SDK Archives…`. Select the downloaded vendor SDK folder;
+the tool scans only on that explicit action, finds the exact declared `.tgz`
+filenames, validates each archive's package name and version, previews the
+copies, and transactionally places them at their declared project paths without
+overwriting existing files. Already installed package names are excluded from
+the import request even when their original archive is no longer present.
+Installation remains a separate explicit Package Setup action. Provider
+credentials, store-console configuration, App IDs, and Firebase platform
+configuration files are intentionally not automated.
 
 Future UPM distributions should also declare mandatory registry dependencies
 in each module's `package.json`, allowing Unity Package Manager to resolve

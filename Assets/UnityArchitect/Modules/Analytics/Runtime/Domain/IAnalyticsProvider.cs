@@ -9,6 +9,8 @@ namespace UnityArchitect.Systems.Analytics
     {
         void ValidateEvent(AnalyticsEvent analyticsEvent);
 
+        void ValidateUserProperty(AnalyticsUserProperty property);
+
         Task InitializeAsync(
             bool collectionEnabled,
             CancellationToken cancellationToken = default);
@@ -19,6 +21,10 @@ namespace UnityArchitect.Systems.Analytics
 
         Task SendBatchAsync(
             IReadOnlyList<AnalyticsEvent> events,
+            CancellationToken cancellationToken = default);
+
+        Task ApplyUserPropertiesAsync(
+            IReadOnlyList<AnalyticsUserProperty> properties,
             CancellationToken cancellationToken = default);
 
         Task FlushAsync(

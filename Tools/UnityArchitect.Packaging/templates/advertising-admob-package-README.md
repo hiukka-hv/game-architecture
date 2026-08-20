@@ -5,10 +5,13 @@ Interstitial, App Open, and Native Overlay placement assets to
 `com.unityarchitect.advertising`.
 
 Use `Tools > Unity Architect > Advertising > Manager` to open `SDK Setup`,
-review the OpenUPM `com.google` scope, and install the validated Google Mobile
-Ads `11.3.0`. Configure Android and iOS App IDs in the official Google Mobile
-Ads settings before a device build. The adapter assembly remains disabled
-until the SDK is installed.
+install EDM4U `1.2.188` from its official Git UPM path, review the narrow
+OpenUPM scope used only by Google Mobile Ads, then install the validated Google
+Mobile Ads `11.3.0`. Shared EDM4U Git requirements are deduplicated by package
+name and resolve to the highest stable minimum requested by installed modules.
+Configure Android and iOS App IDs in the official Google Mobile Ads settings
+before a device build. The adapter assembly remains disabled until the SDK is
+installed.
 
 The existing AdMob advertising provider also owns Google UMP settings and can
 create the advertising-consent service. In Advertising Manager, enable consent

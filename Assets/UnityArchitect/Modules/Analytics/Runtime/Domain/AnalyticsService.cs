@@ -14,6 +14,14 @@ namespace UnityArchitect.Systems.Analytics
         private readonly AnalyticsOptions _options;
         private readonly Queue<AnalyticsEvent> _pending;
         private readonly IAnalyticsFlushTrigger _flushTrigger;
+        private readonly IAnalyticsUserPropertySource _userPropertySource;
+        private readonly IAnalyticsEventSource _eventSource;
+        private readonly Dictionary<string, AnalyticsUserProperty>
+            _userProperties =
+                new Dictionary<string, AnalyticsUserProperty>(
+                    StringComparer.Ordinal);
+        private readonly HashSet<string> _dirtyUserPropertyNames =
+            new HashSet<string>(StringComparer.Ordinal);
         private readonly CancellationTokenSource _lifetime =
             new CancellationTokenSource();
         private readonly SemaphoreSlim _providerGate =
@@ -24,6 +32,7 @@ namespace UnityArchitect.Systems.Analytics
         private Task _initializationTask;
         private Task _flushTask;
         private Task _collectionChangeTask;
+        private Task _userPropertySyncTask;
         private IReadOnlyDictionary<string, AnalyticsValue>
             _defaultProperties;
         private long _nextSequence;
@@ -51,7 +60,9 @@ namespace UnityArchitect.Systems.Analytics
         public AnalyticsService(
             IAnalyticsProvider provider,
             AnalyticsOptions options,
-            IAnalyticsFlushTrigger flushTrigger = null)
+            IAnalyticsFlushTrigger flushTrigger = null,
+            IAnalyticsUserPropertySource userPropertySource = null,
+            IAnalyticsEventSource eventSource = null)
         {
             _provider = provider
                 ?? throw new ArgumentNullException(nameof(provider));
@@ -62,6 +73,8 @@ namespace UnityArchitect.Systems.Analytics
                 null,
                 options);
             _flushTrigger = flushTrigger;
+            _userPropertySource = userPropertySource;
+            _eventSource = eventSource;
             _desiredCollectionEnabled = options.CollectionEnabled;
             _collectionEnabled = options.CollectionEnabled;
 
@@ -75,6 +88,19 @@ namespace UnityArchitect.Systems.Analytics
             if (_flushTrigger != null)
             {
                 _flushTrigger.FlushRequested += HandleFlushRequested;
+            }
+
+            LoadInitialUserProperties();
+
+            if (_userPropertySource != null)
+            {
+                _userPropertySource.Changed += HandleUserPropertyChanged;
+                _userPropertySource.Failed += RecordSourceFailure;
+            }
+
+            if (_eventSource != null)
+            {
+                _eventSource.Requested += HandleEventRequested;
             }
 
             _current = CreateSnapshotLocked(
@@ -187,6 +213,17 @@ namespace UnityArchitect.Systems.Analytics
                 _flushTrigger.FlushRequested -= HandleFlushRequested;
             }
 
+            if (_userPropertySource != null)
+            {
+                _userPropertySource.Changed -= HandleUserPropertyChanged;
+                _userPropertySource.Failed -= RecordSourceFailure;
+            }
+
+            if (_eventSource != null)
+            {
+                _eventSource.Requested -= HandleEventRequested;
+            }
+
             CancelAndDispose(collectionLifetime);
             _lifetime.Cancel();
             _lifetime.Dispose();
@@ -248,6 +285,7 @@ namespace UnityArchitect.Systems.Analytics
                 _collectionEnabled,
                 IsFlushRunningLocked(),
                 _pending.Count,
+                _dirtyUserPropertyNames.Count,
                 _sentEventCount,
                 _droppedEventCount,
                 _current.LastError);
@@ -264,6 +302,7 @@ namespace UnityArchitect.Systems.Analytics
                 _collectionEnabled,
                 IsFlushRunningLocked(),
                 _pending.Count,
+                _dirtyUserPropertyNames.Count,
                 _sentEventCount,
                 _droppedEventCount,
                 error);
@@ -307,6 +346,7 @@ namespace UnityArchitect.Systems.Analytics
                         _collectionEnabled,
                         true,
                         _pending.Count,
+                        _dirtyUserPropertyNames.Count,
                         _sentEventCount,
                         _droppedEventCount,
                         _current.LastError);
