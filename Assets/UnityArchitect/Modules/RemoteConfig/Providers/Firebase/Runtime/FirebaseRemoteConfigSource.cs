@@ -61,9 +61,11 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
             await WaitForCallerAsync(
                     remoteConfig.SetConfigSettingsAsync(settings),
                     cancellationToken);
+            await UniTask.SwitchToMainThread(cancellationToken);
             await WaitForCallerAsync(
                     remoteConfig.SetDefaultsAsync(CreateFirebaseDefaults()),
                     cancellationToken);
+            await UniTask.SwitchToMainThread(cancellationToken);
             await WaitForCallerAsync(
                     remoteConfig.FetchAndActivateAsync(),
                     cancellationToken);

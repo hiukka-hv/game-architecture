@@ -1,0 +1,11 @@
+# Changelog
+
+## 0.1.0-beta.1
+
+- Added Firebase defaults registration, fetch-and-activate, typed schema
+  conversion, configurable fetch interval/timeout, and shared Firebase startup.
+- Added SDK-gated Runtime, Editor, and focused test assemblies.
+- Added active-config Android/iOS build validation and a focused provider
+  inspector.
+- Added Firebase Remote Config Package Setup requirement without duplicating
+  Firebase App, EDM4U, or UniTask ownership.

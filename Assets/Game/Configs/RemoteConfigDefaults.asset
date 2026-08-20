@@ -11,6 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f7f74bc9c936e1c199f1b8bd4297bcb2, type: 3}
   m_Name: RemoteConfigDefaults
-  m_EditorClassIdentifier: UnityArchitect.Game::Game.RemoteConfig.RemoteConfigDefaults
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.RemoteConfig::UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigConfig
   cacheKey: remote-config
+  source: {fileID: 11400000, guid: d1ab65c51172415c8991668537703b0f, type: 2}
   entries: []

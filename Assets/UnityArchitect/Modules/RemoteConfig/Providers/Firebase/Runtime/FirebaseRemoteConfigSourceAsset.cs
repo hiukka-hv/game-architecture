@@ -21,17 +21,26 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
         private const double ProductionIntervalHours = 12d;
 
         [SerializeField]
+        [Tooltip(
+            "Production uses Firebase's 12-hour minimum interval. " +
+            "Development fetches whenever startup refresh runs. Custom " +
+            "uses the interval below.")]
         private FirebaseRemoteConfigFetchPolicy fetchPolicy =
             FirebaseRemoteConfigFetchPolicy.Production;
 
         [SerializeField]
         [Min(0f)]
+        [Tooltip(
+            "Minimum hours between backend fetches when policy is Custom.")]
         private float customMinimumFetchIntervalHours = 1f;
 
         [SerializeField]
         [Min(1f)]
+        [Tooltip(
+            "Firebase fetch timeout in seconds. Valid range: 1 to 60.")]
         private float fetchTimeoutSeconds = 4f;
 
+        public override string DisplayName => "Firebase Remote Config";
         public FirebaseRemoteConfigFetchPolicy FetchPolicy => fetchPolicy;
         public float FetchTimeoutSeconds => fetchTimeoutSeconds;
 

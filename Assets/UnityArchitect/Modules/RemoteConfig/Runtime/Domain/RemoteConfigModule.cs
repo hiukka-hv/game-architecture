@@ -18,23 +18,26 @@ namespace UnityArchitect.Systems.RemoteConfig
             RemoteConfigValue> _defaults;
         private readonly string _cacheKey;
         private readonly IRemoteConfigSource _source;
+        private readonly IRemoteConfigSnapshotApplier _snapshotApplier;
 
         public IReadOnlyList<Type> Dependencies =>
             ModuleDependencies;
 
         public RemoteConfigModule()
-            : this(null, DefaultCacheKey, null)
+            : this(null, DefaultCacheKey, null, null)
         {
         }
 
         public RemoteConfigModule(
             IReadOnlyDictionary<string, RemoteConfigValue> defaults,
             string cacheKey,
-            IRemoteConfigSource source = null)
+            IRemoteConfigSource source = null,
+            IRemoteConfigSnapshotApplier snapshotApplier = null)
         {
             _defaults = defaults;
             _cacheKey = cacheKey;
             _source = source;
+            _snapshotApplier = snapshotApplier;
         }
 
         public void ConfigureServices(
@@ -48,7 +51,8 @@ namespace UnityArchitect.Systems.RemoteConfig
             services.AddRemoteConfig(
                 _defaults,
                 _cacheKey,
-                _source);
+                _source,
+                _snapshotApplier);
         }
     }
 }

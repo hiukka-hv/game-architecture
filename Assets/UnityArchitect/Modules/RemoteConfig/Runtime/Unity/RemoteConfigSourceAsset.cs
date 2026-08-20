@@ -7,6 +7,8 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
     public abstract class RemoteConfigSourceAsset :
         ScriptableObject
     {
+        public virtual string DisplayName => name;
+
         public virtual void Validate(
             IReadOnlyDictionary<string, RemoteConfigValue> defaults)
         {

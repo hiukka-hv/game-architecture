@@ -3,7 +3,6 @@
   "rootNamespace": "Game.Editor",
   "references": [
     "UnityArchitect.Systems.Localization",
-    "UnityArchitect.Systems.RemoteConfig",
     "UnityArchitect.Core",
     "UnityArchitect.Game",
     "UnityArchitect.GameFlow",

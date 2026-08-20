@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
-using Game.RemoteConfig;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.RemoteConfig;
 using UnityArchitect.Platforms.Unity.Scene;
-using UnityArchitect.Systems.RemoteConfig;
 
 namespace Game.Persistent
 {
@@ -22,45 +20,20 @@ namespace Game.Persistent
             };
 
         [SerializeField]
-        private RemoteConfigDefaults defaults;
-
-        [Tooltip(
-            "Optional provider adapter. Without one, cache and local " +
-            "defaults remain active.")]
-        [SerializeField]
-        private RemoteConfigSourceAsset source;
+        private RemoteConfigConfig config;
 
         public override IReadOnlyList<Type> Dependencies =>
             ModuleDependencies;
 
         protected override void ValidateConfiguration()
         {
-            RemoteConfigDefaults requiredDefaults =
-                Require(defaults, nameof(defaults));
-            IReadOnlyDictionary<string, RemoteConfigValue> values =
-                requiredDefaults.CreateValues();
-            source?.Validate(values);
+            Require(config, nameof(config)).Validate();
         }
 
         protected override void ConfigureServices(
             ServiceCollection services)
         {
-            IReadOnlyDictionary<string, RemoteConfigValue> values =
-                defaults.CreateValues();
-            IRemoteConfigSource runtimeSource =
-                source?.CreateSource(values);
-
-            if (source != null && runtimeSource == null)
-            {
-                throw new InvalidOperationException(
-                    $"Remote Config source '{source.name}' returned no " +
-                    "runtime provider.");
-            }
-
-            new RemoteConfigModule(
-                    values,
-                    defaults.CacheKey,
-                    runtimeSource)
+            new UnityRemoteConfigModule(config)
                 .ConfigureServices(services);
         }
     }

@@ -11,7 +11,8 @@ namespace UnityArchitect.Systems.RemoteConfig
             this ServiceCollection services,
             IReadOnlyDictionary<string, RemoteConfigValue> defaults,
             string cacheKey,
-            IRemoteConfigSource source = null)
+            IRemoteConfigSource source = null,
+            IRemoteConfigSnapshotApplier snapshotApplier = null)
         {
             if (services == null)
             {
@@ -31,7 +32,11 @@ namespace UnityArchitect.Systems.RemoteConfig
                     provider.GetRequiredService<ISaveService>(),
                     normalizedDefaults,
                     cacheKey,
-                    source));
+                    source,
+                    snapshotApplier ??
+                    provider.GetService(
+                        typeof(IRemoteConfigSnapshotApplier)) as
+                        IRemoteConfigSnapshotApplier));
             services.AddSingleton<IRemoteConfigService>(
                 provider => provider.GetRequiredService<
                     RemoteConfigService>());

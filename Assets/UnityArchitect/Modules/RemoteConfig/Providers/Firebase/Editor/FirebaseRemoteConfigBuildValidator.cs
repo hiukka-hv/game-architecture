@@ -1,7 +1,9 @@
+using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
+using UnityArchitect.Platforms.Unity.RemoteConfig;
 
 namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Editor
 {
@@ -17,10 +19,16 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Editor
 
         public void OnPreprocessBuild(BuildReport report)
         {
-            if (AssetDatabase.FindAssets(
-                    "t:FirebaseRemoteConfigSourceAsset").Length == 0)
+            IReadOnlyList<RemoteConfigConfig> configs =
+                FindConfiguredRemoteConfigs();
+            if (configs.Count == 0)
             {
                 return;
+            }
+
+            for (int index = 0; index < configs.Count; index++)
+            {
+                configs[index].Validate();
             }
 
             switch (report.summary.platform)
@@ -32,6 +40,27 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Editor
                     RequireFile(IosConfig, "Firebase iOS config");
                     break;
             }
+        }
+
+        private static IReadOnlyList<RemoteConfigConfig>
+            FindConfiguredRemoteConfigs()
+        {
+            string[] guids = AssetDatabase.FindAssets(
+                "t:RemoteConfigConfig");
+            var configs = new List<RemoteConfigConfig>();
+
+            for (int index = 0; index < guids.Length; index++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[index]);
+                RemoteConfigConfig config =
+                    AssetDatabase.LoadAssetAtPath<RemoteConfigConfig>(path);
+                if (config?.Source is FirebaseRemoteConfigSourceAsset)
+                {
+                    configs.Add(config);
+                }
+            }
+
+            return configs;
         }
 
         private static void RequireFile(string path, string label)

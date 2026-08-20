@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -59,6 +60,64 @@ namespace UnityArchitect.Systems.RemoteConfig
                 key.Trim(),
                 out value);
         }
+
+        public string GetString(string key)
+        {
+            return GetRequiredValue(key).GetString(key);
+        }
+
+        public bool GetBoolean(string key)
+        {
+            return GetRequiredValue(key).GetBoolean(key);
+        }
+
+        public long GetInteger(string key)
+        {
+            return GetRequiredValue(key).GetInteger(key);
+        }
+
+        public double GetNumber(string key)
+        {
+            return GetRequiredValue(key).GetNumber(key);
+        }
+
+        internal bool HasSameValues(RemoteConfigSnapshot other)
+        {
+            if (other == null || Values.Count != other.Values.Count)
+            {
+                return false;
+            }
+
+            foreach (KeyValuePair<string, RemoteConfigValue> pair in Values)
+            {
+                if (!other.Values.TryGetValue(pair.Key, out RemoteConfigValue value) ||
+                    !pair.Value.Equals(value))
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        private RemoteConfigValue GetRequiredValue(string key)
+        {
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                throw new ArgumentException(
+                    "Remote Config key cannot be empty.",
+                    nameof(key));
+            }
+
+            string normalizedKey = key.Trim();
+            if (!Values.TryGetValue(normalizedKey, out RemoteConfigValue value))
+            {
+                throw new KeyNotFoundException(
+                    $"Remote Config key '{normalizedKey}' is not declared in the current schema.");
+            }
+
+            return value;
+        }
     }
 
     public interface IRemoteConfigService
@@ -66,6 +125,8 @@ namespace UnityArchitect.Systems.RemoteConfig
         RemoteConfigSnapshot Current { get; }
         bool HasRemoteSource { get; }
         string LastError { get; }
+
+        event Action<RemoteConfigSnapshot> Changed;
 
         Task<RemoteConfigSnapshot> RefreshAsync(
             CancellationToken cancellationToken = default);

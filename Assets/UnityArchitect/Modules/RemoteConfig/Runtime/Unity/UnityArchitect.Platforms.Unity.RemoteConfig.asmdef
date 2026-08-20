@@ -2,7 +2,12 @@
   "name": "UnityArchitect.Platforms.Unity.RemoteConfig",
   "rootNamespace": "UnityArchitect.Platforms.Unity.RemoteConfig",
   "references": [
-    "UnityArchitect.Systems.RemoteConfig"
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.RemoteConfig",
+    "UnityArchitect.Systems.Save",
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Platforms.Unity.Events",
+    "UnityArchitect.Platforms.Unity.Threading"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

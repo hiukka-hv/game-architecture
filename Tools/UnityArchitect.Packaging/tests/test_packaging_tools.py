@@ -5061,6 +5061,127 @@ class PackagingToolTests(unittest.TestCase):
             provider_source,
         )
 
+    def test_remote_config_package_boundaries_and_sdk_gates(self):
+        repository_root = Path(__file__).resolve().parents[3]
+        package_directory = (
+            repository_root / "Tools" / "UnityArchitect.Packaging" / "packages"
+        )
+
+        base_path = package_directory / "remote-config.json"
+        base = exporter.validate_definition(
+            repository_root,
+            base_path,
+            exporter.read_json(base_path),
+        )
+        self.assertEqual(base["name"], "com.unityarchitect.remote-config")
+        self.assertEqual(base["version"], "0.1.0-beta.1")
+        self.assertEqual(
+            base["dependencies"],
+            {
+                "com.unityarchitect.core": "0.1.0-beta.14",
+                "com.unityarchitect.save": "0.1.0-beta.1",
+                "com.unityarchitect.threading": "0.1.0-beta.2",
+                "com.unityarchitect.events": "0.1.0-beta.3",
+            },
+        )
+        self.assertEqual(
+            [
+                mapping["targetDirectory"]
+                for mapping in base["contentMappings"]
+            ],
+            ["Runtime/Domain", "Runtime/Unity", "Editor", "Tests/Editor"],
+        )
+
+        adapter_path = package_directory / "remote-config-firebase.json"
+        adapter = exporter.validate_definition(
+            repository_root,
+            adapter_path,
+            exporter.read_json(adapter_path),
+        )
+        self.assertEqual(
+            adapter["name"],
+            "com.unityarchitect.remote-config.firebase",
+        )
+        self.assertEqual(adapter["version"], "0.1.0-beta.1")
+        self.assertEqual(
+            adapter["dependencies"],
+            {
+                "com.unityarchitect.remote-config": "0.1.0-beta.1",
+                "com.unityarchitect.integration.firebase": "0.1.0-beta.5",
+            },
+        )
+        self.assertEqual(
+            [
+                mapping["targetDirectory"]
+                for mapping in adapter["contentMappings"]
+            ],
+            ["Runtime", "Editor", "Tests/Editor"],
+        )
+
+        requirements = json.loads(
+            (
+                repository_root
+                / "Assets/UnityArchitect/Modules/RemoteConfig/Providers/Firebase"
+                / "package-requirements.json"
+            ).read_text(encoding="utf-8")
+        )
+        self.assertEqual(requirements["schemaVersion"], 2)
+        self.assertEqual(requirements["scopedRegistries"], [])
+        self.assertEqual(
+            [package["packageName"] for package in requirements["packages"]],
+            ["com.google.firebase.remote-config"],
+        )
+
+        expected_constraints = [
+            "UNITYARCHITECT_FIREBASE_REMOTE_CONFIG",
+            "UNITYARCHITECT_FIREBASE_APP",
+            "UNITYARCHITECT_UNITASK",
+        ]
+        asmdef_paths = [
+            repository_root
+            / "Assets/UnityArchitect/Modules/RemoteConfig/Providers/Firebase"
+            / "Runtime/UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.asmdef",
+            repository_root
+            / "Assets/UnityArchitect/Modules/RemoteConfig/Providers/Firebase"
+            / "Editor/UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Editor.asmdef",
+            repository_root
+            / "Assets/UnityArchitect/Modules/RemoteConfig/Providers/Firebase"
+            / "Tests/Editor/UnityArchitect.RemoteConfig.Firebase.Tests.asmdef",
+        ]
+        for asmdef_path in asmdef_paths:
+            asmdef = json.loads(asmdef_path.read_text(encoding="utf-8"))
+            self.assertEqual(asmdef["defineConstraints"], expected_constraints)
+            self.assertEqual(
+                [definition["name"] for definition in asmdef["versionDefines"]],
+                [
+                    "com.google.firebase.remote-config",
+                    "com.google.firebase.app",
+                    "com.cysharp.unitask",
+                ],
+            )
+
+        validator_source = (
+            repository_root
+            / "Assets/UnityArchitect/Modules/RemoteConfig/Providers/Firebase"
+            / "Editor/FirebaseRemoteConfigBuildValidator.cs"
+        ).read_text(encoding="utf-8")
+        self.assertIn('"t:RemoteConfigConfig"', validator_source)
+        self.assertNotIn(
+            '"t:FirebaseRemoteConfigSourceAsset"',
+            validator_source,
+        )
+
+        manager_source = (
+            repository_root
+            / "Assets/UnityArchitect/Modules/RemoteConfig/Editor"
+            / "RemoteConfigManagerWindow.cs"
+        ).read_text(encoding="utf-8")
+        self.assertIn(
+            "TypeCache.GetTypesDerivedFrom<",
+            manager_source,
+        )
+        self.assertIn("CreateProvider(providerType)", manager_source)
+
 
 if __name__ == "__main__":
     unittest.main()

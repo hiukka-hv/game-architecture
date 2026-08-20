@@ -111,6 +111,46 @@ namespace UnityArchitect.Systems.RemoteConfig
             return Type == RemoteConfigValueType.Number;
         }
 
+        public string GetString(string key = null)
+        {
+            if (TryGetString(out string value))
+            {
+                return value;
+            }
+
+            throw CreateTypeMismatch(key, RemoteConfigValueType.String);
+        }
+
+        public bool GetBoolean(string key = null)
+        {
+            if (TryGetBoolean(out bool value))
+            {
+                return value;
+            }
+
+            throw CreateTypeMismatch(key, RemoteConfigValueType.Boolean);
+        }
+
+        public long GetInteger(string key = null)
+        {
+            if (TryGetInteger(out long value))
+            {
+                return value;
+            }
+
+            throw CreateTypeMismatch(key, RemoteConfigValueType.Integer);
+        }
+
+        public double GetNumber(string key = null)
+        {
+            if (TryGetNumber(out double value))
+            {
+                return value;
+            }
+
+            throw CreateTypeMismatch(key, RemoteConfigValueType.Number);
+        }
+
         public bool Equals(RemoteConfigValue other)
         {
             return Type == other.Type &&
@@ -183,6 +223,17 @@ namespace UnityArchitect.Systems.RemoteConfig
                 throw new InvalidOperationException(
                     $"Remote Config key '{key}' has a non-finite number.");
             }
+        }
+
+        private InvalidOperationException CreateTypeMismatch(
+            string key,
+            RemoteConfigValueType expected)
+        {
+            string label = string.IsNullOrWhiteSpace(key)
+                ? "Remote Config value"
+                : $"Remote Config key '{key.Trim()}'";
+            return new InvalidOperationException(
+                $"{label} is {Type}, not {expected}.");
         }
     }
 

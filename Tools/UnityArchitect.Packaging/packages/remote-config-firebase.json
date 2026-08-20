@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.remote-config.firebase",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Remote Config Firebase",
+  "description": "Firebase Remote Config provider adapter with typed schema conversion, configurable fetch policy, active-config build validation, and shared Firebase initialization.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/RemoteConfig/Providers/Firebase/Runtime",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/RemoteConfig/Providers/Firebase/Runtime.meta",
+      "targetDirectory": "Runtime"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/RemoteConfig/Providers/Firebase/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/RemoteConfig/Providers/Firebase/Editor.meta",
+      "targetDirectory": "Editor"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/RemoteConfig/Providers/Firebase/Tests/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/RemoteConfig/Providers/Firebase/Tests/Editor.meta",
+      "targetDirectory": "Tests/Editor"
+    }
+  ],
+  "rootFiles": [
+    {
+      "source": "Assets/UnityArchitect/Modules/RemoteConfig/Providers/Firebase/package-requirements.json",
+      "target": "package-requirements.json",
+      "importer": "TextScriptImporter"
+    }
+  ],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.remote-config.firebase",
+  "dependencies": {
+    "com.unityarchitect.remote-config": "0.1.0-beta.1",
+    "com.unityarchitect.integration.firebase": "0.1.0-beta.5"
+  },
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/remote-config-firebase-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/remote-config-firebase-package-CHANGELOG.md"
+  }
+}

@@ -1,8 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "moduleId": "provider.remote-config.firebase",
   "displayName": "Remote Config / Firebase",
   "description": "Firebase Remote Config provider using the shared Firebase Integration package and a project-owned Remote Config SDK archive.",
+  "scopedRegistries": [],
   "packages": [
     {
       "packageName": "com.google.firebase.remote-config",

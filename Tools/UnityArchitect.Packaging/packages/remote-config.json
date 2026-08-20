@@ -1,0 +1,44 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.remote-config",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Remote Config",
+  "description": "Provider-neutral typed Remote Config snapshots, defaults and cache fallback, Scriptable Variable outputs, Unity composition, and cached Editor authoring.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain.meta",
+      "targetDirectory": "Runtime/Domain"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity.meta",
+      "targetDirectory": "Runtime/Unity"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/RemoteConfig/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/RemoteConfig/Editor.meta",
+      "targetDirectory": "Editor"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/RemoteConfig/Tests/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/RemoteConfig/Tests/Editor.meta",
+      "targetDirectory": "Tests/Editor"
+    }
+  ],
+  "rootFiles": [],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.remote-config",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.14",
+    "com.unityarchitect.save": "0.1.0-beta.1",
+    "com.unityarchitect.threading": "0.1.0-beta.2",
+    "com.unityarchitect.events": "0.1.0-beta.3"
+  },
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/remote-config-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/remote-config-package-CHANGELOG.md"
+  }
+}
