@@ -1,4 +1,4 @@
 interface:
-  display_name: "Unity Architecture Agent"
-  short_description: "Plan, run, and validate safe Unity changes"
-  default_prompt: "Use $unity-architecture to plan, run, validate, and safely apply an approved Unity feature change."
+  display_name: "Unity Architecture Orchestrator"
+  short_description: "Route bounded, approval-safe Unity work"
+  default_prompt: "Use $unity-architecture to route this Unity request through a Codex-owned Work Order and the smallest safe evidence path."

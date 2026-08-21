@@ -5,10 +5,10 @@
       "id": "scene-catalog-authoring",
       "request": "Create a Scene Catalog authoring workflow that atomically creates a scene, Addressable entry, SceneConfig and catalog registration",
       "requiredPaths": [
-        "Assets/Game/Runtime/Bootstrap/SceneCatalog.cs",
-        "Assets/Game/Editor/Scenes/SceneCatalogEditorUtility.cs",
-        "Assets/Game/Editor/Scenes/SceneCatalogWindow.cs",
-        "Assets/Game/Editor/Scenes/SceneAuthoringService.cs"
+        "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/SceneCatalog.cs",
+        "Assets/UnityArchitect/Modules/Scene/Editor/SceneCatalogEditorUtility.cs",
+        "Assets/UnityArchitect/Modules/Scene/Editor/SceneCatalogWindow.cs",
+        "Assets/UnityArchitect/Modules/Scene/Editor/SceneAuthoringService.cs"
       ],
       "forbiddenPaths": [
         "Assets/UnityArchitect/Foundation/Core/Runtime/Domain/Modules/IModuleCatalog.cs"
@@ -27,7 +27,7 @@
       "requiredPaths": [
         "Assets/UnityArchitect/Modules/Save/Runtime/Domain/SaveMigrationRegistry.cs",
         "Assets/UnityArchitect/Modules/Save/Runtime/Unity/UnitySaveModule.cs",
-        "Assets/UnityArchitect/Modules/Save/Runtime/Domain/SaveModule.cs"
+        "Assets/Game/Runtime/Persistent/SaveServiceInstaller.cs"
       ],
       "forbiddenPaths": [
         "Assets/Game/Runtime/Debugging/Pages/SaveDebugPageProvider.cs",
@@ -48,9 +48,8 @@
       "id": "save-runtime-debug",
       "request": "Add mobile Runtime Debug controls to inspect save health and recover corrupted slots without growing a god page",
       "requiredPaths": [
-        "Assets/Game/Runtime/Debugging/Pages/SaveDebugPageProvider.cs",
         "Assets/Game/Runtime/Debugging/Pages/ServiceHealthDebugPageProvider.cs",
-        "Assets/UnityArchitect/Modules/Save/Runtime/Domain/SaveModule.cs"
+        "Assets/Game/Runtime/Persistent/SaveServiceInstaller.cs"
       ],
       "forbiddenPaths": [
         "Assets/Game/Runtime/Debugging/Pages/AudioDebugPageProvider.cs",
@@ -73,8 +72,8 @@
       "id": "remote-config-editor-authoring",
       "request": "Add an Editor authoring workflow for RemoteConfigDefaults with empty and duplicate key checks, typed value validation, and no Runtime Debug page",
       "requiredPaths": [
-        "Assets/Game/Runtime/RemoteConfig/RemoteConfigDefaults.cs",
-        "Assets/Game/Editor/RemoteConfig/RemoteConfigDefaultsEditor.cs"
+        "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs",
+        "Assets/UnityArchitect/Modules/RemoteConfig/Editor/RemoteConfigKeyDrawer.cs"
       ],
       "forbiddenPaths": [
         "Assets/Game/Runtime/Debugging/Pages/RemoteConfigDebugPageProvider.cs"

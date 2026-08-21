@@ -17,6 +17,53 @@ without coupling them to one scene, feature, or title.
 - Do not edit generated Unity files such as `Library`, `Temp`, `Logs`, IDE
   projects, or solution files.
 
+## Codex Orchestration
+
+Codex is the single logic owner for repository work. It classifies the request,
+selects evidence and tools, activates specialist roles, owns the plan and
+approval state, and produces the final result. A specialist is a bounded role,
+tool, or optional delegated worker; it is not another controller.
+
+- Only Codex may dispatch work. Specialists must not call, create, or hand work
+  to other specialists.
+- Keep logical roles separate from execution threads. Run roles inline by
+  default, use deterministic tools for repeatable mechanics, and delegate only
+  an independent bounded workstream whose benefit exceeds coordination cost.
+- Start from one Work Order containing the goal, task kind, risk, knowledge
+  state, required capabilities, invariants, exact scope, approval state, and
+  validation obligations. Pass bounded evidence from that Work Order instead
+  of letting each role rescan the repository.
+- Select the cheapest evidence source authoritative enough for the decision:
+  verified repository knowledge, focused source or assets, architecture
+  manifest queries, Unity MCP live observation, official web documentation,
+  then an approved external advisor or connected service.
+- External AI is advisory. It cannot define project facts, expand scope,
+  authorize mutation, or replace Codex's final reasoning.
+- Keep local file, Unity Editor, external write, connection/install, and device
+  permissions distinct. Observation permission never implies mutation
+  permission.
+- Preserve `mutationAuthorized: false` until Codex has produced an exact change
+  list and the user has approved the relevant mutation target. Bind that
+  approval to the router-computed SHA-256 fingerprint; a changed list requires
+  approval again.
+
+Choose one route rather than running the full process for every task:
+
+- **Fast** — clear, low-risk, fresh evidence; Codex handles roles inline and
+  validates only the affected surface.
+- **Standard** — ordinary diagnosis, architecture, authoring, or code work;
+  Codex builds bounded evidence, obtains approval when mutation is requested,
+  implements, and runs focused assurance.
+- **Deep** — high-risk, conflicting or time-sensitive knowledge, live Unity
+  state, external integration, device behavior, or a justified second opinion;
+  Codex adds only the capabilities required by those triggers.
+
+Use `.agents/agent-orchestration.json` as the machine-readable routing policy
+and the `unity-architecture` skill for the detailed Work Order lifecycle. The
+routing helper is advisory and deterministic: it may propose roles,
+capabilities, approvals, and validation, but it must never spawn workers, call
+external systems, or mutate the project.
+
 ## Working Loop
 
 For beta UPM packaging and fresh-project adoption work, read
