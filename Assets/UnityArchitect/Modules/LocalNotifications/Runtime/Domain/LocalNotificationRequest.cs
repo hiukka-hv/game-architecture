@@ -10,8 +10,9 @@ namespace UnityArchitect.Systems.LocalNotifications
         public const int MaximumPayloadLength = 4096;
 
         public string Id { get; }
-        public string Title { get; }
-        public string Body { get; }
+        public LocalNotificationContent Content { get; }
+        public string Title => Content.Title;
+        public string Body => Content.Body;
         public LocalNotificationSchedule Schedule { get; }
         public string Payload { get; }
         public int Badge { get; }
@@ -27,16 +28,29 @@ namespace UnityArchitect.Systems.LocalNotifications
             int badge = 0,
             bool showInForeground = false,
             string group = "")
+            : this(
+                id,
+                new LocalNotificationContent(title, body),
+                schedule,
+                payload,
+                badge,
+                showInForeground,
+                group)
+        {
+        }
+
+        public LocalNotificationRequest(
+            string id,
+            LocalNotificationContent content,
+            LocalNotificationSchedule schedule,
+            string payload = "",
+            int badge = 0,
+            bool showInForeground = false,
+            string group = "")
         {
             Id = RequireId(id);
-            Title = RequireText(
-                title,
-                nameof(title),
-                MaximumTitleLength);
-            Body = RequireText(
-                body,
-                nameof(body),
-                MaximumBodyLength);
+            content.Validate();
+            Content = content;
             Schedule = schedule;
             Schedule.ValidateForScheduling();
             Payload = RequireOptionalText(
@@ -51,10 +65,7 @@ namespace UnityArchitect.Systems.LocalNotifications
 
             Badge = badge;
             ShowInForeground = showInForeground;
-            Group = RequireOptionalText(
-                group,
-                nameof(group),
-                MaximumIdLength);
+            Group = RequireOptionalGroup(group);
         }
 
         internal static string RequireId(string id)
@@ -96,7 +107,7 @@ namespace UnityArchitect.Systems.LocalNotifications
             return normalized;
         }
 
-        private static string RequireText(
+        internal static string RequireText(
             string value,
             string parameterName,
             int maximumLength)
@@ -132,6 +143,43 @@ namespace UnityArchitect.Systems.LocalNotifications
                 throw new ArgumentException(
                     $"Notification value cannot exceed {maximumLength} characters.",
                     parameterName);
+            }
+
+            return normalized;
+        }
+
+        private static string RequireOptionalGroup(string group)
+        {
+            if (string.IsNullOrWhiteSpace(group))
+            {
+                return string.Empty;
+            }
+
+            string normalized = group.Trim();
+            if (normalized.Length > MaximumIdLength)
+            {
+                throw new ArgumentException(
+                    $"Notification group cannot exceed {MaximumIdLength} " +
+                    "characters.",
+                    nameof(group));
+            }
+
+            for (int index = 0; index < normalized.Length; index++)
+            {
+                char character = normalized[index];
+                bool valid =
+                    char.IsLetterOrDigit(character) ||
+                    character == '.' ||
+                    character == '-' ||
+                    character == '_';
+
+                if (!valid)
+                {
+                    throw new ArgumentException(
+                        "Notification group may only contain letters, " +
+                        "numbers, periods, hyphens and underscores.",
+                        nameof(group));
+                }
             }
 
             return normalized;

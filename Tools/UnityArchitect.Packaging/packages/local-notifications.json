@@ -1,0 +1,50 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.local-notifications",
+  "version": "0.1.0-beta.6",
+  "displayName": "Unity Architect Local Notifications",
+  "description": "Provider-neutral local notification ownership and data-driven scheduling with Android/iOS Unity adapters, explicit permission lifecycle, and focused setup tooling.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/LocalNotifications/Runtime/Domain",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/LocalNotifications/Runtime/Domain.meta",
+      "targetDirectory": "Runtime/Domain"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/LocalNotifications/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/LocalNotifications/Runtime/Unity.meta",
+      "targetDirectory": "Runtime/Unity"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/LocalNotifications/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/LocalNotifications/Editor.meta",
+      "targetDirectory": "Editor"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/LocalNotifications/Tests/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/LocalNotifications/Tests/Editor.meta",
+      "targetDirectory": "Tests/Editor"
+    }
+  ],
+  "rootFiles": [
+    {
+      "source": "Assets/UnityArchitect/Modules/LocalNotifications/package-requirements.json",
+      "target": "package-requirements.json",
+      "importer": "TextScriptImporter"
+    }
+  ],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.local-notifications",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.14",
+    "com.unityarchitect.save": "0.1.0-beta.1",
+    "com.unityarchitect.threading": "0.1.0-beta.2",
+    "com.unity.mobile.notifications": "2.4.2"
+  },
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/local-notifications-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/local-notifications-package-CHANGELOG.md"
+  }
+}

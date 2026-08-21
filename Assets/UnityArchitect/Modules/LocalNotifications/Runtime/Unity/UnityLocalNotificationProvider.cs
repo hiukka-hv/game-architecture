@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using UnityEngine;
 #if UNITYARCHITECT_MOBILE_NOTIFICATIONS
 using Unity.Notifications;
 #endif
@@ -26,6 +27,12 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
         private LocalNotificationAuthorizationStatus _authorization =
             LocalNotificationAuthorizationStatus.Unknown;
         private bool _initialized;
+        private bool _lifecycleSubscribed;
+        private int _openedQueryActive;
+#if UNITY_ANDROID && !UNITY_EDITOR
+        private bool _hasAndroidIntentIdentity;
+        private int _lastAndroidIntentIdentity;
+#endif
 
         public event Action<LocalNotificationProviderOpened> Opened;
 
@@ -102,6 +109,10 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
             await RefreshAuthorizationAsync(cancellationToken)
                 .ConfigureAwait(false);
             await QueryOpenedNotificationAsync(cancellationToken)
+                .ConfigureAwait(false);
+            await _dispatcher.InvokeAsync(
+                    SubscribeLifecycleOnMainThread,
+                    cancellationToken)
                 .ConfigureAwait(false);
         }
 
@@ -362,6 +373,18 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
         private async Task QueryOpenedNotificationAsync(
             CancellationToken cancellationToken)
         {
+#if UNITY_ANDROID && !UNITY_EDITOR
+            bool shouldQuery = await _dispatcher.InvokeAsync(
+                    ShouldQueryAndroidIntentOnMainThread,
+                    cancellationToken)
+                .ConfigureAwait(false);
+
+            if (!shouldQuery)
+            {
+                return;
+            }
+#endif
+
             QueryLastRespondedNotificationOp operation =
                 await _dispatcher.InvokeAsync(
                         NotificationCenter.QueryLastRespondedNotification,
@@ -407,6 +430,94 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
                 return;
             }
         }
+
+        private void SubscribeLifecycleOnMainThread()
+        {
+            if (_lifecycleSubscribed)
+            {
+                return;
+            }
+
+            Application.focusChanged += HandleApplicationFocusChanged;
+            Application.quitting += HandleApplicationQuitting;
+            _lifecycleSubscribed = true;
+        }
+
+        private void HandleApplicationFocusChanged(bool hasFocus)
+        {
+            if (hasFocus)
+            {
+                ObserveOpenedQueryAsync();
+            }
+        }
+
+        private void HandleApplicationQuitting()
+        {
+            if (!_lifecycleSubscribed)
+            {
+                return;
+            }
+
+            Application.focusChanged -= HandleApplicationFocusChanged;
+            Application.quitting -= HandleApplicationQuitting;
+            _lifecycleSubscribed = false;
+        }
+
+        private async void ObserveOpenedQueryAsync()
+        {
+            if (Interlocked.CompareExchange(
+                    ref _openedQueryActive,
+                    1,
+                    0) != 0)
+            {
+                return;
+            }
+
+            try
+            {
+                await QueryOpenedNotificationAsync(CancellationToken.None)
+                    .ConfigureAwait(false);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
+            finally
+            {
+                Volatile.Write(ref _openedQueryActive, 0);
+            }
+        }
+
+#if UNITY_ANDROID && !UNITY_EDITOR
+        private bool ShouldQueryAndroidIntentOnMainThread()
+        {
+            using (var unityPlayer = new AndroidJavaClass(
+                       "com.unity3d.player.UnityPlayer"))
+            using (AndroidJavaObject activity =
+                   unityPlayer.GetStatic<AndroidJavaObject>(
+                       "currentActivity"))
+            using (AndroidJavaObject intent =
+                   activity?.Call<AndroidJavaObject>("getIntent"))
+            {
+                if (intent == null)
+                {
+                    return false;
+                }
+
+                int identity = intent.Call<int>("hashCode");
+
+                if (_hasAndroidIntentIdentity &&
+                    identity == _lastAndroidIntentIdentity)
+                {
+                    return false;
+                }
+
+                _hasAndroidIntentIdentity = true;
+                _lastAndroidIntentIdentity = identity;
+                return true;
+            }
+        }
+#endif
 
         private LocalNotificationAuthorizationStatus SetAuthorization(
             LocalNotificationAuthorizationStatus status)

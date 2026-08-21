@@ -8,6 +8,16 @@ namespace UnityArchitect.Systems.LocalNotifications
     internal sealed partial class LocalNotificationService
     {
         public Task<LocalNotificationAuthorizationStatus>
+            RefreshAuthorizationAsync(
+                CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            Task<LocalNotificationAuthorizationStatus> operation =
+                RefreshAuthorizationCoreAsync();
+            return WaitForCallerAsync(operation, cancellationToken);
+        }
+
+        public Task<LocalNotificationAuthorizationStatus>
             RequestAuthorizationAsync(
                 CancellationToken cancellationToken = default)
         {
@@ -74,6 +84,37 @@ namespace UnityArchitect.Systems.LocalNotifications
         }
 
         private async Task<LocalNotificationAuthorizationStatus>
+            RefreshAuthorizationCoreAsync()
+        {
+            await InitializeAsync(_lifetime.Token).ConfigureAwait(false);
+            await _operationGate.WaitAsync(_lifetime.Token)
+                .ConfigureAwait(false);
+
+            try
+            {
+                if (!_provider.IsSupported)
+                {
+                    return LocalNotificationAuthorizationStatus.Unsupported;
+                }
+
+                LocalNotificationAuthorizationStatus authorization =
+                    await _provider.RefreshAuthorizationAsync(_lifetime.Token)
+                        .ConfigureAwait(false);
+                PublishReady(authorization);
+                return authorization;
+            }
+            catch (Exception exception)
+            {
+                PublishFailure(exception);
+                throw;
+            }
+            finally
+            {
+                _operationGate.Release();
+            }
+        }
+
+        private async Task<LocalNotificationAuthorizationStatus>
             RequestAuthorizationCoreAsync()
         {
             await InitializeAsync(_lifetime.Token).ConfigureAwait(false);
@@ -87,6 +128,8 @@ namespace UnityArchitect.Systems.LocalNotifications
                     return LocalNotificationAuthorizationStatus.Unsupported;
                 }
 
+                PublishReady(
+                    LocalNotificationAuthorizationStatus.Requesting);
                 LocalNotificationAuthorizationStatus authorization =
                     await _provider.RequestAuthorizationAsync(_lifetime.Token)
                         .ConfigureAwait(false);

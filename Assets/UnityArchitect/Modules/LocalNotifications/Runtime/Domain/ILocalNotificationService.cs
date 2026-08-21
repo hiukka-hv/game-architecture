@@ -14,6 +14,9 @@ namespace UnityArchitect.Systems.LocalNotifications
         Task InitializeAsync(
             CancellationToken cancellationToken = default);
 
+        Task<LocalNotificationAuthorizationStatus> RefreshAuthorizationAsync(
+            CancellationToken cancellationToken = default);
+
         Task<LocalNotificationAuthorizationStatus> RequestAuthorizationAsync(
             CancellationToken cancellationToken = default);
 

@@ -1,8 +1,9 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "moduleId": "module.local-notifications",
   "displayName": "Local Notifications",
   "description": "Android and iOS local-notification provider.",
+  "scopedRegistries": [],
   "packages": [
     {
       "packageName": "com.unity.mobile.notifications",

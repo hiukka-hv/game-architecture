@@ -33,30 +33,90 @@ initialize the service safely on first use. Call `RequestAuthorizationAsync`
 only from an explicit user-facing action or a clearly explained onboarding
 moment.
 
-The Editor guard disables the package's iOS automatic authorization-on-launch
-setting and rejects a build if it is enabled again. This keeps the runtime
-permission prompt under feature ownership instead of package startup code.
+Open `Tools > Unity Architect > Local Notifications > Local Notifications
+Manager` to create or select the configuration, edit the Android channel and
+presentation options, and configure Unity Mobile Notifications platform
+settings. Its **Notifications** tab creates and edits reusable
+`LocalNotificationTemplate` assets, reports duplicate logical IDs, and keeps
+runtime loading explicit through direct references instead of a global catalog.
+The Create menu starts from one of four clear authoring modes: Daily, Delayed,
+Scheduled local date/time, or Runtime. Each template appears as an independent
+foldout row with a compact schedule, ID and validation summary; list order has
+no runtime meaning.
+The Manager applies Android restart recovery, exact scheduling and custom
+activity only after an explicit **Apply Unity Settings** action. Android
+Small/Large Icons remain in Unity's own Mobile Notifications settings, which
+the Manager opens directly because Unity owns their import and build pipeline.
+
+The Editor guard rejects a build when Unity's iOS automatic
+authorization-on-launch setting is enabled. The Manager reports that conflict
+and offers an explicit Repair action; it never mutates Project Settings during
+domain reload. This keeps the runtime permission prompt under feature
+ownership instead of package startup code.
+
+After returning from system settings, call `RefreshAuthorizationAsync` to
+publish the current OS permission in `Current`. The Unity adapter also checks
+for notification-open responses when the application regains focus. Android
+deduplicates the unchanged Activity Intent used by normal recent-list resumes.
 
 ## Scheduling
 
-Use stable logical IDs so scheduling the same reminder updates the same native
-notification:
+Create a reusable template in the Manager and assign it to a serialized
+`LocalNotificationReference`. The property drawer offers the same four Create
+options when the reference is empty. A template with a Daily, Delayed or
+Scheduled preset can be scheduled directly:
 
 ```csharp
-var request = new LocalNotificationRequest(
-    "daily_reward",
-    "Reward ready",
-    "Your daily reward is available.",
-    LocalNotificationSchedule.Daily(9, 0),
-    payload: "daily_reward");
+[SerializeField]
+private LocalNotificationReference dailyRewardNotification;
 
 LocalNotificationOperationResult result =
-    await notifications.ScheduleAsync(request, cancellationToken);
+    await notifications.ScheduleAsync(
+        dailyRewardNotification,
+        payload: "daily_reward",
+        cancellationToken);
 ```
+
+Choose Runtime when Game state owns the exact occurrence, such as energy
+recovery. Runtime templates require an explicit schedule so an omitted value
+cannot silently create the wrong reminder:
+
+```csharp
+await notifications.ScheduleAsync(
+    energyFullNotification,
+    LocalNotificationSchedule.At(energyReadyAt),
+    payload: "energy_full",
+    cancellationToken);
+```
+
+For localized or dynamic content, resolve the text in Game and override only
+that occurrence:
+
+```csharp
+var content = new LocalNotificationContent(localizedTitle, localizedBody);
+
+await notifications.ScheduleAsync(
+    dailyRewardNotification,
+    content,
+    LocalNotificationSchedule.Daily(9, 0),
+    payload: "daily_reward",
+    cancellationToken);
+```
+
+This module does not depend on Localization. The operating system stores the
+resolved text at schedule time; changing the app language later does not rewrite
+an already scheduled notification. The raw
+`ScheduleAsync(LocalNotificationRequest)` API remains available for advanced
+or generated runtime content.
 
 Supported schedules are delay, absolute `DateTimeOffset`, and daily local time.
 One-time ownership is removed after a verified notification-open response;
 daily ownership remains so it can be cancelled later.
+
+`Group` is optional. Blank means no operating-system grouping. Reuse a stable
+key such as `daily_rewards` when related notifications should share an Android
+group and iOS thread. Keys allow letters, numbers, periods, hyphens and
+underscores; duplicate Group values are intentional.
 
 ## Boundaries
 
@@ -66,6 +126,11 @@ daily ownership remains so it can be cancelled later.
   not put secrets or sensitive personal data in them.
 - Android channel importance is effectively immutable after creation. Use a
   new channel ID when changing importance-related presentation behavior.
+- Android Small Icons must use a monochrome alpha silhouette. Large Icons may
+  use color. iOS uses the application icon for standard local notifications.
+- Exact Android scheduling adds restricted permissions. Leave it disabled
+  unless exact delivery is essential to the product and store policy permits
+  it.
 - Device delivery timing is controlled by the operating system. Compilation
   cannot prove delivery timing; verify permission, delivery, tap payload,
   reboot persistence and timezone changes on target Android and iOS devices.

@@ -146,7 +146,7 @@ Verified progress as of 2026-08-21:
   `com.unityarchitect.remote-config.firebase@0.1.0-beta.1`. Core focused tests
   and package validation pass; Puzzle adoption is intentionally deferred by
   the user.
-- IAP is the current package. Core exported and deterministically verified
+- IAP is exported and deterministically verified as
   `com.unityarchitect.iap@0.1.0-beta.6` with Unity IAP `5.4.2`, explicit
   project-owned fulfillment, bounded callbacks, and no direct UniTask
   dependency. The IAP Manager now embeds compact Catalog authoring, inline
@@ -163,6 +163,26 @@ Verified progress as of 2026-08-21:
   plus Manager foldout and drag-reorder validation for beta.6.
   Real-store sandbox, restore, interruption, backend idempotency, and
   target-device validation remain pending.
+- Local Notifications is exported and deterministically verified as
+  `com.unityarchitect.local-notifications@0.1.0-beta.6`. Beta.6 refreshes the
+  visible schedule fields, row summary, and validation immediately when the
+  schedule type changes. Beta.5 replaces
+  schedule range sliders with numeric fields, clamps bounded date/time
+  segments, and preserves negative Delay values as an immediate validation
+  error. Beta.4 fixed the
+  segmented Delayed/Scheduled date-time drawer so captions no longer consume
+  or overlap numeric inputs while serialized range/minimum constraints remain
+  active. The package also includes beta.3's template-owned
+  Daily, Delayed and Scheduled presets while retaining explicit Runtime
+  schedules, a four-type Create workflow, compact independent foldout rows,
+  stable cross-platform Group authoring, and a dedicated Template Inspector.
+  Beta.6 Editor and test assemblies build sequentially with zero
+  warnings/errors, and package export verifies 74 files. Its focused suite now
+  contains 21 tests, including negative and out-of-range Delay coverage; the
+  previous interactive beta.3 run passed all 19 tests, but beta.5 execution is
+  pending because Core is currently closed. The live Console, numeric-entry UI,
+  Puzzle import, permission UI, delivery, tap payload, reboot, timezone, icons,
+  exact scheduling, and target-device validation remain pending.
 
 Update this section after a package finishes consumer validation. The next
 package is always the first unfinished item in the approved order; do not skip
