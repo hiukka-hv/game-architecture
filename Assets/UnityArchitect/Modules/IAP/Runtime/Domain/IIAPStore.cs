@@ -8,6 +8,7 @@ namespace UnityArchitect.Systems.IAP
     public interface IIAPStore : IDisposable
     {
         IReadOnlyList<IAPProductSnapshot> Products { get; }
+        bool CanPurchase { get; }
         bool IsDegraded { get; }
         string LastError { get; }
 

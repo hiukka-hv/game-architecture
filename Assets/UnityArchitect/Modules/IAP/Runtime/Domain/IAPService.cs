@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
+
+[assembly: InternalsVisibleTo("UnityArchitect.IAP.Tests")]
 
 namespace UnityArchitect.Systems.IAP
 {
@@ -30,6 +33,7 @@ namespace UnityArchitect.Systems.IAP
         private IReadOnlyList<IAPProductSnapshot> _products =
             Array.Empty<IAPProductSnapshot>();
         private IAPServiceState _state = IAPServiceState.Uninitialized;
+        private bool _canPurchase;
         private string _lastError = string.Empty;
         private Task _initializationTask;
         private bool _disposed;
@@ -81,6 +85,7 @@ namespace UnityArchitect.Systems.IAP
 
                 _disposed = true;
                 _state = IAPServiceState.Disposed;
+                _canPurchase = false;
                 _lastError = string.Empty;
                 requests = new KeyValuePair<
                     string,
@@ -133,6 +138,7 @@ namespace UnityArchitect.Systems.IAP
                 }
 
                 _products = CopyProducts(products);
+                _canPurchase = _store.CanPurchase;
                 snapshot = CreateSnapshotLocked();
             }
 
@@ -155,6 +161,7 @@ namespace UnityArchitect.Systems.IAP
                     _state = IAPServiceState.Degraded;
                 }
 
+                _canPurchase = false;
                 _lastError = string.IsNullOrWhiteSpace(message)
                     ? "IAP store disconnected."
                     : message;
@@ -169,6 +176,7 @@ namespace UnityArchitect.Systems.IAP
             return new IAPServiceSnapshot(
                 _state,
                 _products,
+                _canPurchase,
                 _pendingOrders.Count,
                 _lastError);
         }

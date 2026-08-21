@@ -1,0 +1,319 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using NUnit.Framework;
+using UnityArchitect.Systems.IAP;
+
+namespace UnityArchitect.IAP.Tests
+{
+    [Timeout(5000)]
+    public sealed class IAPServiceTests
+    {
+        private const string ProductId = "coins_small";
+
+        [Test]
+        public async Task Initialize_UsesStorePurchaseCapability()
+        {
+            FakeStore store = CreateStore(canPurchase: true);
+            using (IAPService service = CreateService(store))
+            {
+                await service.InitializeAsync();
+
+                Assert.That(
+                    service.Current.State,
+                    Is.EqualTo(IAPServiceState.Ready));
+                Assert.That(service.Current.CanPurchase, Is.True);
+
+                store.Disconnect("offline");
+
+                Assert.That(
+                    service.Current.State,
+                    Is.EqualTo(IAPServiceState.Degraded));
+                Assert.That(service.Current.CanPurchase, Is.False);
+                Assert.That(service.Current.LastError, Is.EqualTo("offline"));
+            }
+        }
+
+        [Test]
+        public async Task Initialize_DegradedFetchCanRemainPurchasable()
+        {
+            FakeStore store = CreateStore(canPurchase: true);
+            store.IsDegradedValue = true;
+            store.LastErrorValue = "purchase history unavailable";
+
+            using (IAPService service = CreateService(store))
+            {
+                await service.InitializeAsync();
+
+                Assert.That(
+                    service.Current.State,
+                    Is.EqualTo(IAPServiceState.Degraded));
+                Assert.That(service.Current.CanPurchase, Is.True);
+            }
+        }
+
+        [Test]
+        public async Task Purchase_FulfillsBeforeConfirming()
+        {
+            FakeStore store = CreateStore(canPurchase: true);
+            RecordingProcessor processor = new RecordingProcessor();
+            using (IAPService service = CreateService(store, processor))
+            {
+                await service.InitializeAsync();
+                Task<IAPPurchaseResult> purchase =
+                    service.PurchaseAsync(ProductId);
+
+                store.PublishPending(CreateOrder());
+                IAPPurchaseResult result = await purchase;
+
+                Assert.That(result.Succeeded, Is.True);
+                Assert.That(processor.ProcessedOrderIds, Is.EqualTo(
+                    new[] { "order-1" }));
+                Assert.That(store.ConfirmedTokens, Is.EqualTo(
+                    new[] { "order-1" }));
+                Assert.That(service.Current.PendingOrderCount, Is.Zero);
+            }
+        }
+
+        [Test]
+        public async Task DeferredOrder_RemainsPendingAndCanRetry()
+        {
+            FakeStore store = CreateStore(canPurchase: true);
+            RecordingProcessor processor = new RecordingProcessor
+            {
+                Result = IAPPurchaseProcessingResult.Deferred("retry")
+            };
+            using (IAPService service = CreateService(store, processor))
+            {
+                await service.InitializeAsync();
+                store.PublishPending(CreateOrder());
+
+                Assert.That(service.Current.PendingOrderCount, Is.EqualTo(1));
+                Assert.That(processor.ProcessedOrderIds, Has.Count.EqualTo(1));
+                Assert.That(store.ConfirmedTokens, Is.Empty);
+
+                processor.Result = IAPPurchaseProcessingResult.Fulfilled();
+                await service.RetryPendingAsync();
+
+                Assert.That(service.Current.PendingOrderCount, Is.Zero);
+                Assert.That(store.ConfirmedTokens, Is.EqualTo(
+                    new[] { "order-1" }));
+            }
+        }
+
+        [Test]
+        public async Task CallerCancellation_DoesNotCancelAcceptedOrder()
+        {
+            FakeStore store = CreateStore(canPurchase: true);
+            RecordingProcessor processor = new RecordingProcessor();
+            using (IAPService service = CreateService(store, processor))
+            {
+                await service.InitializeAsync();
+                using (CancellationTokenSource cancellation =
+                       new CancellationTokenSource())
+                {
+                    Task<IAPPurchaseResult> purchase =
+                        service.PurchaseAsync(
+                            ProductId,
+                            cancellation.Token);
+                    cancellation.Cancel();
+
+                    Assert.CatchAsync<OperationCanceledException>(
+                        async () => await purchase);
+                }
+
+                store.PublishPending(CreateOrder());
+
+                Assert.That(store.ConfirmedTokens, Has.Count.EqualTo(1));
+                Assert.That(processor.ProcessedOrderIds, Has.Count.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public async Task Restore_DelegatesToStore()
+        {
+            FakeStore store = CreateStore(canPurchase: true);
+            using (IAPService service = CreateService(store))
+            {
+                await service.InitializeAsync();
+                IAPRestoreResult result = await service.RestoreAsync();
+
+                Assert.That(result.RequestSucceeded, Is.True);
+                Assert.That(store.RestoreCalls, Is.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public async Task VerifierReject_DoesNotRunFulfillment()
+        {
+            RecordingVerifier verifier = new RecordingVerifier
+            {
+                Result = IAPPurchaseVerificationResult.Rejected("invalid")
+            };
+            RecordingProcessor fulfillment = new RecordingProcessor();
+            IAPVerifyingPurchaseProcessor processor =
+                new IAPVerifyingPurchaseProcessor(
+                    verifier,
+                    fulfillment);
+
+            IAPPurchaseProcessingResult result =
+                await processor.ProcessAsync(CreateOrder());
+
+            Assert.That(
+                result.Decision,
+                Is.EqualTo(IAPPurchaseProcessingDecision.Rejected));
+            Assert.That(fulfillment.ProcessedOrderIds, Is.Empty);
+        }
+
+        private static IAPService CreateService(
+            FakeStore store,
+            IIAPPurchaseProcessor processor = null)
+        {
+            return new IAPService(
+                store,
+                processor ?? new RecordingProcessor(),
+                new[]
+                {
+                    new IAPProductDefinition(
+                        ProductId,
+                        IAPProductType.Consumable)
+                });
+        }
+
+        private static FakeStore CreateStore(bool canPurchase)
+        {
+            return new FakeStore
+            {
+                CanPurchaseValue = canPurchase,
+                ProductsValue = new[]
+                {
+                    new IAPProductSnapshot(
+                        ProductId,
+                        IAPProductType.Consumable,
+                        IAPProductAvailability.Available,
+                        "Coins",
+                        string.Empty,
+                        "$0.99",
+                        0.99m,
+                        "USD")
+                }
+            };
+        }
+
+        private static IAPPurchaseOrder CreateOrder()
+        {
+            return new IAPPurchaseOrder(
+                "order-1",
+                "transaction-1",
+                new[] { ProductId },
+                "FakeStore",
+                "receipt",
+                string.Empty,
+                false,
+                true);
+        }
+
+        private sealed class FakeStore : IIAPStore
+        {
+            public IReadOnlyList<IAPProductSnapshot> Products => ProductsValue;
+            public bool CanPurchase => CanPurchaseValue;
+            public bool IsDegraded => IsDegradedValue;
+            public string LastError => LastErrorValue;
+
+            public IReadOnlyList<IAPProductSnapshot> ProductsValue =
+                Array.Empty<IAPProductSnapshot>();
+            public bool CanPurchaseValue;
+            public bool IsDegradedValue;
+            public string LastErrorValue = string.Empty;
+            public int RestoreCalls;
+            public readonly List<string> ConfirmedTokens =
+                new List<string>();
+
+            public event Action<IReadOnlyList<IAPProductSnapshot>>
+                ProductsChanged;
+            public event Action<IAPStoreOrder> OrderDiscovered;
+            public event Action<IAPStorePurchaseFailure> PurchaseFailed
+            {
+                add { }
+                remove { }
+            }
+            public event Action<string> Disconnected;
+
+            public Task InitializeAsync(
+                IReadOnlyList<IAPProductDefinition> products,
+                CancellationToken cancellationToken = default)
+            {
+                ProductsChanged?.Invoke(ProductsValue);
+                return Task.CompletedTask;
+            }
+
+            public Task PurchaseAsync(
+                string productId,
+                CancellationToken cancellationToken = default)
+            {
+                return Task.CompletedTask;
+            }
+
+            public Task<IAPRestoreResult> RestoreAsync(
+                CancellationToken cancellationToken = default)
+            {
+                RestoreCalls++;
+                return Task.FromResult(new IAPRestoreResult(true));
+            }
+
+            public Task ConfirmAsync(
+                string orderToken,
+                CancellationToken cancellationToken = default)
+            {
+                ConfirmedTokens.Add(orderToken);
+                return Task.CompletedTask;
+            }
+
+            public void PublishPending(IAPPurchaseOrder order)
+            {
+                OrderDiscovered?.Invoke(
+                    new IAPStoreOrder(order.OrderId, order));
+            }
+
+            public void Disconnect(string message)
+            {
+                CanPurchaseValue = false;
+                Disconnected?.Invoke(message);
+            }
+
+            public void Dispose()
+            {
+            }
+        }
+
+        private sealed class RecordingProcessor : IIAPPurchaseProcessor
+        {
+            public IAPPurchaseProcessingResult Result =
+                IAPPurchaseProcessingResult.Fulfilled();
+            public readonly List<string> ProcessedOrderIds =
+                new List<string>();
+
+            public Task<IAPPurchaseProcessingResult> ProcessAsync(
+                IAPPurchaseOrder order,
+                CancellationToken cancellationToken = default)
+            {
+                ProcessedOrderIds.Add(order.OrderId);
+                return Task.FromResult(Result);
+            }
+        }
+
+        private sealed class RecordingVerifier : IIAPPurchaseVerifier
+        {
+            public IAPPurchaseVerificationResult Result =
+                IAPPurchaseVerificationResult.Verified();
+
+            public Task<IAPPurchaseVerificationResult> VerifyAsync(
+                IAPPurchaseOrder order,
+                CancellationToken cancellationToken = default)
+            {
+                return Task.FromResult(Result);
+            }
+        }
+    }
+}

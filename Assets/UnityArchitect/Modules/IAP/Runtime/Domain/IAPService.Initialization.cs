@@ -85,6 +85,7 @@ namespace UnityArchitect.Systems.IAP
                     _state = _store.IsDegraded
                         ? IAPServiceState.Degraded
                         : IAPServiceState.Ready;
+                    _canPurchase = _store.CanPurchase;
                     _lastError = _store.LastError ?? string.Empty;
                     _initializationTask = null;
                     snapshot = CreateSnapshotLocked();
@@ -108,6 +109,7 @@ namespace UnityArchitect.Systems.IAP
                     else
                     {
                         _state = IAPServiceState.Failed;
+                        _canPurchase = false;
                         _lastError = "IAP initialization was cancelled.";
                         snapshot = CreateSnapshotLocked();
                     }
@@ -127,6 +129,7 @@ namespace UnityArchitect.Systems.IAP
                     if (!_disposed)
                     {
                         _state = IAPServiceState.Failed;
+                        _canPurchase = false;
                         _lastError = exception.Message;
                     }
 

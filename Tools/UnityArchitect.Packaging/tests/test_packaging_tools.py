@@ -5182,6 +5182,71 @@ class PackagingToolTests(unittest.TestCase):
         )
         self.assertIn("CreateProvider(providerType)", manager_source)
 
+    def test_iap_package_boundaries_and_requirements(self):
+        repository_root = Path(__file__).resolve().parents[3]
+        config_path = (
+            repository_root
+            / "Tools/UnityArchitect.Packaging/packages/iap.json"
+        )
+        package = exporter.validate_definition(
+            repository_root,
+            config_path,
+            exporter.read_json(config_path),
+        )
+
+        self.assertEqual(package["name"], "com.unityarchitect.iap")
+        self.assertEqual(package["version"], "0.1.0-beta.2")
+        self.assertEqual(
+            package["dependencies"],
+            {
+                "com.unityarchitect.core": "0.1.0-beta.14",
+                "com.unityarchitect.threading": "0.1.0-beta.2",
+                "com.unity.purchasing": "5.4.2",
+            },
+        )
+        self.assertEqual(package["consumerDependencies"], {})
+        self.assertEqual(
+            [
+                mapping["targetDirectory"]
+                for mapping in package["contentMappings"]
+            ],
+            ["Runtime/Domain", "Runtime/Unity", "Editor", "Tests/Editor"],
+        )
+
+        requirements = json.loads(
+            (
+                repository_root
+                / "Assets/UnityArchitect/Modules/IAP/package-requirements.json"
+            ).read_text(encoding="utf-8")
+        )
+        self.assertEqual(requirements["schemaVersion"], 2)
+        self.assertEqual(requirements["scopedRegistries"], [])
+        self.assertEqual(
+            [item["packageName"] for item in requirements["packages"]],
+            ["com.unity.purchasing"],
+        )
+
+        runtime_asmdef = json.loads(
+            (
+                repository_root
+                / "Assets/UnityArchitect/Modules/IAP/Runtime/Unity"
+                / "UnityArchitect.Platforms.Unity.IAP.asmdef"
+            ).read_text(encoding="utf-8")
+        )
+        self.assertIn(
+            "UnityArchitect.Systems.Threading",
+            runtime_asmdef["references"],
+        )
+        self.assertNotIn("UniTask", runtime_asmdef["references"])
+
+        reference_source = (
+            repository_root
+            / "Assets/UnityArchitect/Modules/IAP/Runtime/Unity"
+            / "IAPProductReference.cs"
+        ).read_text(encoding="utf-8")
+        self.assertIn("struct IAPProductReference", reference_source)
+        self.assertIn("this IIAPService service", reference_source)
+
 
 if __name__ == "__main__":
     unittest.main()

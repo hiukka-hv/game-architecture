@@ -4,8 +4,9 @@
   "references": [
     "UnityArchitect.Core",
     "UnityArchitect.Systems.IAP",
-    "Unity.Purchasing",
-    "UniTask"
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Platforms.Unity.Threading",
+    "Unity.Purchasing"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

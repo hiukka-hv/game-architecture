@@ -95,7 +95,7 @@ pages remain owned by the Game project.
 
 ## Current progress
 
-Verified progress as of 2026-08-16:
+Verified progress as of 2026-08-21:
 
 - Packages 1 through 22 have been exported and imported into Puzzle.
 - Audio is currently `com.unityarchitect.audio@0.1.0-beta.4`.
@@ -123,7 +123,7 @@ Verified progress as of 2026-08-16:
   interactions and real MAX/Google SDK behavior still require their consumer
   and target-device checkpoints before Advertising is marked complete.
 - Analytics base is exported as
-  `com.unityarchitect.analytics@0.1.0-beta.1`. Core validation covers bounded
+  `com.unityarchitect.analytics@0.1.0-beta.3`. Core validation covers bounded
   pre-initialization queueing, initialization retry retention, single-flight
   batch and lifecycle flush, runtime collection changes, immutable default
   properties, and sent/dropped snapshot accounting. The 9 focused Analytics
@@ -141,11 +141,28 @@ Verified progress as of 2026-08-16:
   package name, selects the highest stable recommended minimum, and writes the
   unchanged URL directly to the consumer manifest; Unity locks the resolved
   revision in `packages-lock.json` and no dependency wrapper is used.
-- By explicit user decision, **Advertising** (step 25) is promoted ahead of
-  Analytics (step 24). Advertising Editor/consumer work is complete for the
-  current beta, with device validation deferred. The current package is
-  **Analytics**, followed by its shared Firebase and Firebase Analytics adapter
-  adoption checks.
+- Remote Config base and its Firebase adapter are exported as
+  `com.unityarchitect.remote-config@0.1.0-beta.1` and
+  `com.unityarchitect.remote-config.firebase@0.1.0-beta.1`. Core focused tests
+  and package validation pass; Puzzle adoption is intentionally deferred by
+  the user.
+- IAP is the current package. Core exported and deterministically verified
+  `com.unityarchitect.iap@0.1.0-beta.6` with Unity IAP `5.4.2`, explicit
+  project-owned fulfillment, bounded callbacks, and no direct UniTask
+  dependency. The IAP Manager now embeds compact Catalog authoring, inline
+  validation, debounced discovery, and concrete asset or fail-closed project
+  script creation for purchase processing and optional server verification.
+  Product rows use standard independent Unity foldouts, keep their compact
+  summaries visible, and reorder through drag handles instead of Up/Down
+  controls; dragging is disabled while search filtering hides entries. Generated
+  implementations remain `Deferred` until Game-owned logic is implemented. The
+  affected Editor and test assemblies compile with zero warnings and errors. The
+  prior beta.4 source passed all 18 focused Edit Mode tests; the beta.5 batch
+  rerun stalled in Unity Test Runner at `RunStarted` before executing tests and
+  remains an explicit validation retry. Puzzle now needs a local package refresh
+  plus Manager foldout and drag-reorder validation for beta.6.
+  Real-store sandbox, restore, interruption, backend idempotency, and
+  target-device validation remain pending.
 
 Update this section after a package finishes consumer validation. The next
 package is always the first unfinished item in the approved order; do not skip

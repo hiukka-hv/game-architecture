@@ -9,74 +9,65 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
     [CustomEditor(typeof(IAPCatalog))]
     public sealed class IAPCatalogEditor : UnityEditor.Editor
     {
-        private SerializedProperty _entries;
+        private IAPProductListGUI _productList;
+        private List<string> _validationMessages = new List<string>();
 
         private void OnEnable()
         {
-            _entries = serializedObject.FindProperty("entries");
+            _productList = new IAPProductListGUI();
+            RefreshValidation();
         }
 
         public override void OnInspectorGUI()
         {
-            serializedObject.Update();
-
             EditorGUILayout.HelpBox(
                 "Use stable app product IDs in gameplay code. Store-specific " +
                 "IDs are selected by the Unity adapter at runtime. Local " +
                 "metadata is only a fallback until the store responds.",
                 MessageType.Info);
 
-            using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode))
+            if (_productList.Draw((IAPCatalog)target))
             {
-                EditorGUILayout.PropertyField(
-                    _entries,
-                    new GUIContent("Products"),
-                    true);
+                RefreshValidation();
             }
 
-            serializedObject.ApplyModifiedProperties();
-
             EditorGUILayout.Space(8f);
+            DrawValidation();
 
-            using (new EditorGUILayout.HorizontalScope())
+            if (GUILayout.Button(
+                    "Refresh Validation",
+                    GUILayout.Height(28f)))
             {
-                using (new EditorGUI.DisabledScope(
-                           EditorApplication.isPlayingOrWillChangePlaymode))
-                {
-                    if (GUILayout.Button(
-                            "Create Product...",
-                            GUILayout.Height(30f)))
-                    {
-                        PopupWindow.Show(
-                            GUILayoutUtility.GetLastRect(),
-                            new IAPProductCreatePopup(
-                                (IAPCatalog)target));
-                    }
-                }
-
-                if (GUILayout.Button(
-                        "Validate Catalog",
-                        GUILayout.Height(30f)))
-                {
-                    ValidateCatalog();
-                }
+                RefreshValidation();
             }
         }
 
-        private void ValidateCatalog()
+        private void RefreshValidation()
         {
             IAPCatalogEditorUtility.Invalidate();
-            List<string> errors =
-                IAPCatalogEditorUtility.ValidateCatalog(
-                    (IAPCatalog)target);
+            _validationMessages = IAPCatalogEditorUtility.ValidateCatalog(
+                (IAPCatalog)target);
+        }
 
-            EditorUtility.DisplayDialog(
-                "IAP Catalog Validation",
-                errors.Count == 0
-                    ? "Catalog product IDs, store mappings and fallback metadata are valid."
-                    : string.Join("\n\n", errors),
-                "OK");
+        private void DrawValidation()
+        {
+            if (_validationMessages.Count == 0)
+            {
+                EditorGUILayout.HelpBox(
+                    "Catalog product IDs, store mappings and fallback " +
+                    "metadata are valid.",
+                    MessageType.Info);
+                return;
+            }
+
+            for (int index = 0;
+                 index < _validationMessages.Count;
+                 index++)
+            {
+                EditorGUILayout.HelpBox(
+                    _validationMessages[index],
+                    MessageType.Error);
+            }
         }
     }
 

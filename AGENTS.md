@@ -152,6 +152,10 @@ project.
 
 ## Editor Tool Rules
 
+- Before designing or changing a non-trivial Editor workflow, read
+  `.agents/knowledge/editor-authoring-workflow-standard.md`. When the task
+  includes slow or repeated Editor UI work, also read
+  `.agents/knowledge/editor-ui-performance-boundary.md`.
 - Editor tools must improve a real authoring or diagnostic workflow.
 - Do not create an Editor tool merely because a module exists. Prioritize
   Systems/content modules with meaningful app-level configuration, discovery,

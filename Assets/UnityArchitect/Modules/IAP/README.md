@@ -30,23 +30,25 @@ and grant failures leave the order pending so it can be reconciled again.
 
 ## Authoring
 
-1. Create `Unity Architect/IAP/Catalog`.
-2. Select the Catalog and use **Create Product...** to enter the stable app ID,
-   product type, optional Google/Apple IDs, and offline metadata. The popup
-   rejects invalid or project-wide duplicate IDs and rolls the asset back if
-   final validation fails.
-3. Use **Validate Catalog** to detect invalid or duplicate IDs.
-4. Derive a project fulfillment asset from
-   `UnityIAPPurchaseProcessorAsset`. Entitlement grants or synchronization must
-   be idempotent by transaction/order ID.
-5. Add `IAPServiceInstaller` to the Persistent scene and assign the Catalog and
-   processor asset.
+1. Open `Tools > Unity Architect > IAP > IAP Manager` and create an
+   `IAPConfiguration` plus its Catalog.
+2. Add and edit stable app IDs, product types, store IDs, ordering, and offline
+   fallback metadata directly in the Manager's compact product list. Validation
+   is shown inline after real edits or an explicit refresh.
+3. Assign an existing concrete `UnityIAPPurchaseProcessorAsset`, or use
+   **Create / Generate Processor...**. A generated project script is editable
+   and deliberately returns `Deferred` until its TODO grants and persists the
+   entitlement idempotently by transaction/order ID.
+4. Assign the Catalog and processor to `IAPConfiguration`, then let the
+   consuming project's Persistent installer compose
+   `new UnityIAPModule(configuration)`.
 
-To enable S2S verification, derive a project adapter from
-`UnityIAPServerVerificationAsset`, enable **Use Server To Server Verification**
-on the installer, and assign that asset. The adapter sends the store proof to
-your backend; the backend owns Apple/Google credentials and store verification.
-The client asset must contain no backend or store secret.
+To enable S2S verification, enable **Use Server Verification** and assign an
+existing concrete `UnityIAPServerVerificationAsset`, or generate an editable
+project adapter from the same section. Its safe template returns `Deferred`
+until implemented. The adapter sends store proof to your backend; the backend
+owns Apple/Google credentials and store verification. The client asset must
+contain no backend or store secret.
 
 Verification decisions have explicit ownership:
 
@@ -59,8 +61,21 @@ the order remains retryable. A server verifier returning `Verified` must bind
 the response to the requested product and transaction/order ID; a generic HTTP
 success is not sufficient evidence.
 
-Use `[IAPProductId]` on serialized string fields to select Catalog products
-instead of retyping IDs.
+Prefer `IAPProductReference` on serialized gameplay fields. Its Inspector
+selects from valid Catalog products and reports a removed ID without creating a
+second product asset:
+
+```csharp
+[SerializeField]
+private IAPProductReference removeAdsProduct;
+
+IAPPurchaseResult result = await iap.PurchaseAsync(
+    removeAdsProduct,
+    cancellationToken);
+```
+
+The original `PurchaseAsync(string, ...)` overload and `[IAPProductId]` string
+selector remain available for code-driven and backward-compatible usage.
 
 ## Startup flow
 
@@ -72,7 +87,10 @@ the Loading screen indefinitely or prevent entry to Menu.
 Initialization connects to the current store, fetches localized products, and
 then reconciles existing purchases. A purchase-fetch failure produces a
 `Degraded` snapshot: localized products can remain visible, while the app can
-retry initialization or pending reconciliation later.
+remain purchasable when the store still reports available products and can
+retry initialization or pending reconciliation later. All Unity Purchasing
+calls are marshalled through `IMainThreadDispatcher`; initialization, restore,
+and confirmation callbacks are bounded by the Configuration timeouts.
 
 No scene or pipeline asset is wired automatically by the module.
 

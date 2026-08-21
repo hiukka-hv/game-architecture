@@ -2,9 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Cysharp.Threading.Tasks;
 using UnityEngine.Purchasing;
 using UnityArchitect.Systems.IAP;
+using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.IAP
 {
@@ -13,6 +13,9 @@ namespace UnityArchitect.Platforms.Unity.IAP
         private readonly object _sync = new object();
         private readonly SemaphoreSlim _initializationGate =
             new SemaphoreSlim(1, 1);
+        private readonly IMainThreadDispatcher _dispatcher;
+        private readonly TimeSpan _initializationTimeout;
+        private readonly TimeSpan _callbackTimeout;
         private readonly Dictionary<string, IAPProductDefinition>
             _definitionsById =
                 new Dictionary<string, IAPProductDefinition>(
@@ -24,6 +27,8 @@ namespace UnityArchitect.Platforms.Unity.IAP
             _confirmationWaiters =
                 new Dictionary<string, TaskCompletionSource<bool>>(
                     StringComparer.Ordinal);
+        private readonly HashSet<string> _confirmedUnityOrders =
+            new HashSet<string>(StringComparer.Ordinal);
 
         private StoreController _controller;
         private IReadOnlyList<IAPProductSnapshot> _products =
@@ -34,6 +39,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
         private TaskCompletionSource<bool> _purchaseFetch;
         private bool _handlersAttached;
         private bool _degraded;
+        private bool _canPurchase;
         private string _lastError = string.Empty;
         private bool _disposed;
 
@@ -65,6 +71,17 @@ namespace UnityArchitect.Platforms.Unity.IAP
             }
         }
 
+        public bool CanPurchase
+        {
+            get
+            {
+                lock (_sync)
+                {
+                    return _canPurchase;
+                }
+            }
+        }
+
         public string LastError
         {
             get
@@ -76,6 +93,21 @@ namespace UnityArchitect.Platforms.Unity.IAP
             }
         }
 
+        public UnityIAPStore(
+            IMainThreadDispatcher dispatcher,
+            TimeSpan initializationTimeout,
+            TimeSpan callbackTimeout)
+        {
+            _dispatcher = dispatcher
+                ?? throw new ArgumentNullException(nameof(dispatcher));
+            _initializationTimeout = RequireTimeout(
+                initializationTimeout,
+                nameof(initializationTimeout));
+            _callbackTimeout = RequireTimeout(
+                callbackTimeout,
+                nameof(callbackTimeout));
+        }
+
         public async Task InitializeAsync(
             IReadOnlyList<IAPProductDefinition> products,
             CancellationToken cancellationToken = default)
@@ -83,89 +115,131 @@ namespace UnityArchitect.Platforms.Unity.IAP
             RequireProducts(products);
             ThrowIfDisposed();
 
-            await _initializationGate
-                .WaitAsync(cancellationToken)
-                .ConfigureAwait(false);
-
-            try
+            using (CancellationTokenSource timeout =
+                   CreateTimeoutSource(
+                       cancellationToken,
+                       _initializationTimeout))
             {
-                await UniTask.SwitchToMainThread(cancellationToken);
-                ThrowIfDisposed();
+                CancellationToken operationToken = timeout.Token;
 
-                EnsureController();
-                SetDefinitions(products);
-                SetFallbackProducts(products);
+                await _initializationGate
+                    .WaitAsync(operationToken)
+                    .ConfigureAwait(false);
 
-                lock (_sync)
+                try
                 {
-                    _degraded = false;
-                    _lastError = string.Empty;
-                }
-
-                if (_controller.GetConnectionState() !=
-                    ConnectionState.Connected)
-                {
-                    await WaitForCallerAsync(
-                            _controller.Connect(),
-                            cancellationToken)
+                    await _dispatcher.InvokeAsync(
+                            () =>
+                            {
+                                ThrowIfDisposed();
+                                EnsureController();
+                                SetDefinitions(products);
+                                SetFallbackProducts(products);
+                            },
+                            operationToken)
                         .ConfigureAwait(false);
 
-                    await UniTask.SwitchToMainThread(cancellationToken);
-
-                    if (_controller.GetConnectionState() !=
-                        ConnectionState.Connected)
+                    lock (_sync)
                     {
-                        throw new InvalidOperationException(
-                            string.IsNullOrWhiteSpace(LastError)
-                                ? "Unity IAP store failed to connect."
-                                : LastError);
+                        _degraded = false;
+                        _canPurchase = false;
+                        _lastError = string.Empty;
                     }
+
+                    ConnectionState connection =
+                        await _dispatcher.InvokeAsync(
+                                () => _controller.GetConnectionState(),
+                                operationToken)
+                            .ConfigureAwait(false);
+
+                    if (connection != ConnectionState.Connected)
+                    {
+                        Task connect = await _dispatcher.InvokeAsync(
+                                () => _controller.Connect(),
+                                operationToken)
+                            .ConfigureAwait(false);
+
+                        await WaitForCallerAsync(
+                                connect,
+                                operationToken)
+                            .ConfigureAwait(false);
+
+                        connection = await _dispatcher.InvokeAsync(
+                                () => _controller.GetConnectionState(),
+                                operationToken)
+                            .ConfigureAwait(false);
+
+                        if (connection != ConnectionState.Connected)
+                        {
+                            throw new InvalidOperationException(
+                                string.IsNullOrWhiteSpace(LastError)
+                                    ? "Unity IAP store failed to connect."
+                                    : LastError);
+                        }
+                    }
+
+                    TaskCompletionSource<bool> productFetch =
+                        new TaskCompletionSource<bool>(
+                            TaskCreationOptions.RunContinuationsAsynchronously);
+
+                    lock (_sync)
+                    {
+                        _productFetch = productFetch;
+                    }
+
+                    await _dispatcher.InvokeAsync(
+                            () =>
+                                _controller.FetchProductsWithNoRetries(
+                                    CreateStoreDefinitions(products)),
+                            operationToken)
+                        .ConfigureAwait(false);
+
+                    await WaitForCallerAsync(
+                            productFetch.Task,
+                            operationToken)
+                        .ConfigureAwait(false);
+
+                    TaskCompletionSource<bool> purchaseFetch =
+                        new TaskCompletionSource<bool>(
+                            TaskCreationOptions.RunContinuationsAsynchronously);
+
+                    lock (_sync)
+                    {
+                        _purchaseFetch = purchaseFetch;
+                    }
+
+                    await _dispatcher.InvokeAsync(
+                            _controller.FetchPurchases,
+                            operationToken)
+                        .ConfigureAwait(false);
+
+                    await WaitForCallerAsync(
+                            purchaseFetch.Task,
+                            operationToken)
+                        .ConfigureAwait(false);
                 }
-
-                TaskCompletionSource<bool> productFetch =
-                    new TaskCompletionSource<bool>(
-                        TaskCreationOptions.RunContinuationsAsynchronously);
-
-                lock (_sync)
+                catch (OperationCanceledException)
                 {
-                    _productFetch = productFetch;
+                    if (!cancellationToken.IsCancellationRequested)
+                    {
+                        throw new TimeoutException(
+                            $"Unity IAP initialization exceeded " +
+                            $"{_initializationTimeout.TotalSeconds:0.##} " +
+                            "seconds.");
+                    }
+
+                    throw;
                 }
-
-                _controller.FetchProductsWithNoRetries(
-                    CreateStoreDefinitions(products));
-
-                await WaitForCallerAsync(
-                        productFetch.Task,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-                await UniTask.SwitchToMainThread(cancellationToken);
-
-                TaskCompletionSource<bool> purchaseFetch =
-                    new TaskCompletionSource<bool>(
-                        TaskCreationOptions.RunContinuationsAsynchronously);
-
-                lock (_sync)
+                finally
                 {
-                    _purchaseFetch = purchaseFetch;
+                    lock (_sync)
+                    {
+                        _productFetch = null;
+                        _purchaseFetch = null;
+                    }
+
+                    _initializationGate.Release();
                 }
-
-                _controller.ProcessPendingOrdersOnPurchasesFetched(false);
-                _controller.FetchPurchases();
-
-                await WaitForCallerAsync(
-                        purchaseFetch.Task,
-                        cancellationToken)
-                    .ConfigureAwait(false);
-            }
-            finally
-            {
-                lock (_sync)
-                {
-                    _productFetch = null;
-                    _purchaseFetch = null;
-                }
-
-                _initializationGate.Release();
             }
         }
 
@@ -174,29 +248,42 @@ namespace UnityArchitect.Platforms.Unity.IAP
             CancellationToken cancellationToken = default)
         {
             string normalized = IAPProductId.Require(productId);
-            await UniTask.SwitchToMainThread(cancellationToken);
-            ThrowIfDisposed();
+            await _dispatcher.InvokeAsync(
+                    () =>
+                    {
+                        ThrowIfDisposed();
+                        Product product = _controller?
+                            .GetProductByCatalogListingId(normalized);
 
-            Product product =
-                _controller?.GetProductByCatalogListingId(normalized);
+                        if (product == null ||
+                            !product.availableToPurchase)
+                        {
+                            throw new InvalidOperationException(
+                                $"Unity IAP product '{normalized}' is " +
+                                "unavailable.");
+                        }
 
-            if (product == null || !product.availableToPurchase)
-            {
-                throw new InvalidOperationException(
-                    $"Unity IAP product '{normalized}' is unavailable.");
-            }
-
-            _controller.PurchaseProduct(product);
+                        _controller.PurchaseProduct(product);
+                    },
+                    cancellationToken)
+                .ConfigureAwait(false);
         }
 
         public async Task<IAPRestoreResult> RestoreAsync(
             CancellationToken cancellationToken = default)
         {
-            await UniTask.SwitchToMainThread(cancellationToken);
-            ThrowIfDisposed();
+            bool connected = await _dispatcher.InvokeAsync(
+                    () =>
+                    {
+                        ThrowIfDisposed();
+                        return _controller != null &&
+                               _controller.GetConnectionState() ==
+                               ConnectionState.Connected;
+                    },
+                    cancellationToken)
+                .ConfigureAwait(false);
 
-            if (_controller == null ||
-                _controller.GetConnectionState() != ConnectionState.Connected)
+            if (!connected)
             {
                 return new IAPRestoreResult(
                     false,
@@ -207,14 +294,21 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 new TaskCompletionSource<IAPRestoreResult>(
                     TaskCreationOptions.RunContinuationsAsynchronously);
 
-            _controller.RestoreTransactions(
-                (success, message) =>
-                    completion.TrySetResult(
-                        new IAPRestoreResult(success, message)));
-
-            return await WaitForCallerAsync(
-                    completion.Task,
+            await _dispatcher.InvokeAsync(
+                    () =>
+                        _controller.RestoreTransactions(
+                            (success, message) =>
+                                completion.TrySetResult(
+                                    new IAPRestoreResult(
+                                        success,
+                                        message))),
                     cancellationToken)
+                .ConfigureAwait(false);
+
+            return await WaitForCallbackAsync(
+                    completion.Task,
+                    cancellationToken,
+                    "restore transactions")
                 .ConfigureAwait(false);
         }
 
@@ -229,14 +323,19 @@ namespace UnityArchitect.Platforms.Unity.IAP
                     nameof(orderToken));
             }
 
-            await UniTask.SwitchToMainThread(cancellationToken);
-            ThrowIfDisposed();
-
             PendingOrder pending;
             TaskCompletionSource<bool> completion;
+            bool startConfirmation = false;
 
             lock (_sync)
             {
+                ThrowIfDisposed();
+
+                if (_confirmedUnityOrders.Contains(orderToken))
+                {
+                    return;
+                }
+
                 if (!_pendingUnityOrders.TryGetValue(
                         orderToken,
                         out pending))
@@ -245,34 +344,51 @@ namespace UnityArchitect.Platforms.Unity.IAP
                         $"Unity IAP pending order '{orderToken}' is no longer available.");
                 }
 
-                if (_confirmationWaiters.ContainsKey(orderToken))
+                if (!_confirmationWaiters.TryGetValue(
+                        orderToken,
+                        out completion))
                 {
-                    throw new InvalidOperationException(
-                        $"Unity IAP order '{orderToken}' is already being confirmed.");
+                    completion = new TaskCompletionSource<bool>(
+                        TaskCreationOptions.RunContinuationsAsynchronously);
+                    _confirmationWaiters.Add(orderToken, completion);
+                    startConfirmation = true;
                 }
-
-                completion = new TaskCompletionSource<bool>(
-                    TaskCreationOptions.RunContinuationsAsynchronously);
-                _confirmationWaiters.Add(orderToken, completion);
             }
 
-            try
+            if (startConfirmation)
             {
-                _controller.ConfirmPurchase(pending);
-            }
-            catch
-            {
-                lock (_sync)
+                try
                 {
-                    _confirmationWaiters.Remove(orderToken);
+                    await _dispatcher.InvokeAsync(
+                            () =>
+                            {
+                                ThrowIfDisposed();
+                                _controller.ConfirmPurchase(pending);
+                            },
+                            cancellationToken)
+                        .ConfigureAwait(false);
                 }
+                catch
+                {
+                    lock (_sync)
+                    {
+                        if (_confirmationWaiters.TryGetValue(
+                                orderToken,
+                                out TaskCompletionSource<bool> active) &&
+                            ReferenceEquals(active, completion))
+                        {
+                            _confirmationWaiters.Remove(orderToken);
+                        }
+                    }
 
-                throw;
+                    throw;
+                }
             }
 
-            await WaitForCallerAsync(
+            await WaitForCallbackAsync(
                     completion.Task,
-                    cancellationToken)
+                    cancellationToken,
+                    $"confirm order '{orderToken}'")
                 .ConfigureAwait(false);
         }
 
@@ -293,11 +409,22 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 _confirmationWaiters.Values.CopyTo(confirmations, 0);
                 _confirmationWaiters.Clear();
                 _pendingUnityOrders.Clear();
+                _confirmedUnityOrders.Clear();
+                _canPurchase = false;
                 _productFetch?.TrySetCanceled();
                 _purchaseFetch?.TrySetCanceled();
             }
 
-            DetachHandlers();
+            if (_dispatcher.IsMainThread)
+            {
+                DetachHandlers();
+            }
+            else if (!_dispatcher.TryPost(DetachHandlers))
+            {
+                // Shutdown must not retain StoreController callbacks when the
+                // dispatcher has already stopped accepting work.
+                DetachHandlers();
+            }
 
             for (int index = 0; index < confirmations.Length; index++)
             {
@@ -368,6 +495,81 @@ namespace UnityArchitect.Platforms.Unity.IAP
             }
 
             InvokeSafely(Disconnected, message ?? string.Empty);
+        }
+
+        private async Task<T> WaitForCallbackAsync<T>(
+            Task<T> task,
+            CancellationToken cancellationToken,
+            string operation)
+        {
+            using (CancellationTokenSource timeout =
+                   CreateTimeoutSource(
+                       cancellationToken,
+                       _callbackTimeout))
+            {
+                try
+                {
+                    return await WaitForCallerAsync(
+                            task,
+                            timeout.Token)
+                        .ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    if (!cancellationToken.IsCancellationRequested)
+                    {
+                        throw new TimeoutException(
+                            $"Unity IAP {operation} exceeded " +
+                            $"{_callbackTimeout.TotalSeconds:0.##} seconds.");
+                    }
+
+                    throw;
+                }
+            }
+        }
+
+        private async Task WaitForCallbackAsync(
+            Task task,
+            CancellationToken cancellationToken,
+            string operation)
+        {
+            await WaitForCallbackAsync(
+                    WrapTask(task),
+                    cancellationToken,
+                    operation)
+                .ConfigureAwait(false);
+        }
+
+        private static async Task<bool> WrapTask(Task task)
+        {
+            await task.ConfigureAwait(false);
+            return true;
+        }
+
+        private static CancellationTokenSource CreateTimeoutSource(
+            CancellationToken cancellationToken,
+            TimeSpan timeout)
+        {
+            CancellationTokenSource source =
+                CancellationTokenSource.CreateLinkedTokenSource(
+                    cancellationToken);
+            source.CancelAfter(timeout);
+            return source;
+        }
+
+        private static TimeSpan RequireTimeout(
+            TimeSpan value,
+            string parameterName)
+        {
+            if (value < TimeSpan.FromSeconds(1d) ||
+                value > TimeSpan.FromMinutes(5d))
+            {
+                throw new ArgumentOutOfRangeException(
+                    parameterName,
+                    "Unity IAP timeouts must be between 1 and 300 seconds.");
+            }
+
+            return value;
         }
 
         private void HandleCallbackFailure(

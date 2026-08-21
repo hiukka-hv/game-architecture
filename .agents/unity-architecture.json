@@ -85,6 +85,7 @@
     "UnityArchitect.Platforms.Unity.Advertising.MAX.Tests",
     "UnityArchitect.Platforms.Unity.Privacy.Tests",
     "UnityArchitect.RemoteConfig.Tests",
+    "UnityArchitect.IAP.Tests",
     "UnityArchitect.Systems.Advertising.Tests",
     "UnityArchitect.Systems.Analytics.Tests",
     "UnityArchitect.GameFlow",

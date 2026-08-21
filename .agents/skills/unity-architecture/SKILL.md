@@ -16,6 +16,9 @@ the actual architecture decision.
 ## Workflow
 
 1. Read the repository `AGENTS.md` and obey its change protocol.
+   Before designing, reviewing, or implementing a non-trivial Editor window,
+   inspector, property drawer, or asset-generation workflow, read
+   [editor-authoring-workflow-standard.md](../../knowledge/editor-authoring-workflow-standard.md).
    Before auditing a slow Editor UI, read
    [editor-ui-performance-boundary.md](../../knowledge/editor-ui-performance-boundary.md).
    Before compiling more than one Unity-generated project, read

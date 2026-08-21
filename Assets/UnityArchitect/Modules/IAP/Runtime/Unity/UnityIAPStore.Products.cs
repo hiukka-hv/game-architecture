@@ -15,6 +15,11 @@ namespace UnityArchitect.Platforms.Unity.IAP
         private void HandleStoreDisconnected(
             StoreConnectionFailureDescription failure)
         {
+            lock (_sync)
+            {
+                _canPurchase = false;
+            }
+
             string message = failure?.Message;
             MarkDegraded(
                 string.IsNullOrWhiteSpace(message)
@@ -44,6 +49,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
                     }
 
                     _products = snapshots;
+                    _canPurchase = HasAvailableProduct(snapshots);
                 }
 
                 InvokeSafely(ProductsChanged, snapshots);
@@ -79,6 +85,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
                 _degraded = true;
                 _lastError = message;
+                _canPurchase = HasAvailableProduct(_products);
                 completion = _productFetch;
                 definitionCount = _definitionsById.Count;
             }
@@ -133,6 +140,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
             lock (_sync)
             {
                 _products = readOnly;
+                _canPurchase = false;
             }
 
             InvokeSafely(ProductsChanged, readOnly);
@@ -281,6 +289,21 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 default:
                     return StoreProductType.Consumable;
             }
+        }
+
+        private static bool HasAvailableProduct(
+            IReadOnlyList<IAPProductSnapshot> products)
+        {
+            for (int index = 0; index < products.Count; index++)
+            {
+                if (products[index].Availability ==
+                    IAPProductAvailability.Available)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

@@ -1,0 +1,105 @@
+using System;
+using UnityEngine;
+
+namespace UnityArchitect.Platforms.Unity.IAP
+{
+    [CreateAssetMenu(
+        fileName = "IAPConfiguration",
+        menuName = "Unity Architect/IAP/Configuration")]
+    public sealed class IAPConfiguration : ScriptableObject
+    {
+        private const float DefaultInitializationTimeoutSeconds = 60f;
+        private const float DefaultCallbackTimeoutSeconds = 30f;
+
+        [SerializeField]
+        private IAPCatalog catalog;
+
+        [Tooltip(
+            "Project-owned fulfillment processor. It must grant and persist " +
+            "each order idempotently before returning Fulfilled.")]
+        [SerializeField]
+        private UnityIAPPurchaseProcessorAsset purchaseProcessor;
+
+        [Tooltip(
+            "Verify store proof with the project backend before fulfillment.")]
+        [SerializeField]
+        private bool useServerToServerVerification;
+
+        [Tooltip(
+            "Optional project backend adapter. Never store credentials or " +
+            "backend secrets in this asset.")]
+        [SerializeField]
+        private UnityIAPServerVerificationAsset serverVerification;
+
+        [Header("Store Timeouts")]
+        [SerializeField, Min(1f)]
+        private float initializationTimeoutSeconds =
+            DefaultInitializationTimeoutSeconds;
+
+        [SerializeField, Min(1f)]
+        private float callbackTimeoutSeconds =
+            DefaultCallbackTimeoutSeconds;
+
+        public IAPCatalog Catalog => catalog;
+        public UnityIAPPurchaseProcessorAsset PurchaseProcessor =>
+            purchaseProcessor;
+        public bool UseServerToServerVerification =>
+            useServerToServerVerification;
+        public UnityIAPServerVerificationAsset ServerVerification =>
+            serverVerification;
+        public TimeSpan InitializationTimeout =>
+            TimeSpan.FromSeconds(initializationTimeoutSeconds);
+        public TimeSpan CallbackTimeout =>
+            TimeSpan.FromSeconds(callbackTimeoutSeconds);
+
+        public void Validate()
+        {
+            if (catalog == null)
+            {
+                throw new InvalidOperationException(
+                    $"IAP configuration '{name}' requires a Catalog.");
+            }
+
+            catalog.Validate();
+
+            if (purchaseProcessor == null)
+            {
+                throw new InvalidOperationException(
+                    $"IAP configuration '{name}' requires a project " +
+                    "Purchase Processor.");
+            }
+
+            purchaseProcessor.Validate();
+
+            if (useServerToServerVerification)
+            {
+                if (serverVerification == null)
+                {
+                    throw new InvalidOperationException(
+                        $"IAP configuration '{name}' enables server " +
+                        "verification but has no Server Verification asset.");
+                }
+
+                serverVerification.Validate();
+            }
+
+            ValidateTimeout(
+                initializationTimeoutSeconds,
+                "initialization");
+            ValidateTimeout(callbackTimeoutSeconds, "callback");
+        }
+
+        private static void ValidateTimeout(float value, string label)
+        {
+            if (float.IsNaN(value) ||
+                float.IsInfinity(value) ||
+                value < 1f ||
+                value > 300f)
+            {
+                throw new InvalidOperationException(
+                    $"IAP {label} timeout must be between 1 and 300 " +
+                    "seconds.");
+            }
+        }
+    }
+}

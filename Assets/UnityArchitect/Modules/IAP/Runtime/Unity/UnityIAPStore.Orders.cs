@@ -39,15 +39,6 @@ namespace UnityArchitect.Platforms.Unity.IAP
                     }
 
                     for (int index = 0;
-                         index < orders.PendingOrders.Count;
-                         index++)
-                    {
-                        PublishPendingOrder(
-                            orders.PendingOrders[index],
-                            true);
-                    }
-
-                    for (int index = 0;
                          index < orders.DeferredOrders.Count;
                          index++)
                     {
@@ -129,7 +120,11 @@ namespace UnityArchitect.Platforms.Unity.IAP
                         _confirmationWaiters.Remove(token);
                     }
 
-                    _pendingUnityOrders.Remove(token);
+                    if (order is ConfirmedOrder)
+                    {
+                        _pendingUnityOrders.Remove(token);
+                        _confirmedUnityOrders.Add(token);
+                    }
                 }
 
                 if (completion == null)
@@ -145,9 +140,16 @@ namespace UnityArchitect.Platforms.Unity.IAP
                                 ? failed.FailureReason.ToString()
                                 : failed.Details));
                 }
-                else
+                else if (order is ConfirmedOrder)
                 {
                     completion.TrySetResult(true);
+                }
+                else
+                {
+                    completion.TrySetException(
+                        new InvalidOperationException(
+                            $"Unity IAP returned unsupported confirmation " +
+                            $"type '{order.GetType().Name}'."));
                 }
             }
             catch (Exception exception)

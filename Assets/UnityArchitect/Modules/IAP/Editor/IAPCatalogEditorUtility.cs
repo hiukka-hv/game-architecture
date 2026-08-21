@@ -19,6 +19,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         }
 
         private static ProductOption[] _cachedOptions;
+        private static IAPCatalog[] _cachedCatalogs;
 
         static IAPCatalogEditorUtility()
         {
@@ -156,6 +157,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         public static void Invalidate()
         {
             _cachedOptions = null;
+            _cachedCatalogs = null;
         }
 
         public static string FindProductConflict(
@@ -254,6 +256,11 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
         private static IAPCatalog[] LoadCatalogs()
         {
+            if (_cachedCatalogs != null)
+            {
+                return _cachedCatalogs;
+            }
+
             string[] guids = AssetDatabase.FindAssets("t:IAPCatalog");
             List<IAPCatalog> catalogs =
                 new List<IAPCatalog>(guids.Length);
@@ -270,7 +277,8 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 }
             }
 
-            return catalogs.ToArray();
+            _cachedCatalogs = catalogs.ToArray();
+            return _cachedCatalogs;
         }
     }
 }

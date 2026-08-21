@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.iap",
+  "version": "0.1.0-beta.6",
+  "displayName": "Unity Architect IAP",
+  "description": "Provider-neutral purchase contracts, Unity IAP v5 adapter, explicit idempotent fulfillment, bounded lifecycle handling, and focused configuration authoring.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/IAP/Runtime/Domain",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/IAP/Runtime/Domain.meta",
+      "targetDirectory": "Runtime/Domain"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/IAP/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/IAP/Runtime/Unity.meta",
+      "targetDirectory": "Runtime/Unity"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/IAP/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/IAP/Editor.meta",
+      "targetDirectory": "Editor"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/IAP/Tests/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/IAP/Tests/Editor.meta",
+      "targetDirectory": "Tests/Editor"
+    }
+  ],
+  "rootFiles": [
+    {
+      "source": "Assets/UnityArchitect/Modules/IAP/package-requirements.json",
+      "target": "package-requirements.json",
+      "importer": "TextScriptImporter"
+    }
+  ],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.iap",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.14",
+    "com.unityarchitect.threading": "0.1.0-beta.2",
+    "com.unity.purchasing": "5.4.2"
+  },
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/iap-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/iap-package-CHANGELOG.md"
+  }
+}

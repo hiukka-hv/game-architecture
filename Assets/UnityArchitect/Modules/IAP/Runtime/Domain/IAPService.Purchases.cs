@@ -20,8 +20,7 @@ namespace UnityArchitect.Systems.IAP
 
             lock (_sync)
             {
-                if (_state != IAPServiceState.Ready &&
-                    _state != IAPServiceState.Degraded)
+                if (!_canPurchase)
                 {
                     immediate = new IAPPurchaseResult(
                         IAPPurchaseStatus.Unavailable,

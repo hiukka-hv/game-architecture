@@ -11,14 +11,12 @@ namespace UnityArchitect.Systems.IAP
         public IReadOnlyList<IAPProductSnapshot> Products => _products;
         public int PendingOrderCount { get; }
         public string LastError { get; }
-
-        public bool CanPurchase =>
-            State == IAPServiceState.Ready ||
-            State == IAPServiceState.Degraded;
+        public bool CanPurchase { get; }
 
         public IAPServiceSnapshot(
             IAPServiceState state,
             IReadOnlyList<IAPProductSnapshot> products,
+            bool canPurchase,
             int pendingOrderCount,
             string lastError)
         {
@@ -39,8 +37,23 @@ namespace UnityArchitect.Systems.IAP
 
             State = state;
             _products = CopyProducts(products);
+            CanPurchase = canPurchase;
             PendingOrderCount = pendingOrderCount;
             LastError = lastError ?? string.Empty;
+        }
+
+        public IAPServiceSnapshot(
+            IAPServiceState state,
+            IReadOnlyList<IAPProductSnapshot> products,
+            int pendingOrderCount,
+            string lastError)
+            : this(
+                state,
+                products,
+                state == IAPServiceState.Ready,
+                pendingOrderCount,
+                lastError)
+        {
         }
 
         public bool TryGetProduct(
