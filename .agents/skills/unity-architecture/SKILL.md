@@ -87,8 +87,8 @@ State each planned action, its purpose, expected result, dependency, risk, and
 validation. Reconcile architecture and authoring rules before proposing
 mutation. Read
 [unity-authoring-conventions.md](references/unity-authoring-conventions.md)
-before creating, moving, or renaming files, folders, assets, types, assemblies,
-tests, Editor tools, or package content.
+before creating or editing code, or creating, moving, or renaming files,
+folders, assets, types, assemblies, tests, Editor tools, or package content.
 
 Keep `mutationAuthorized: false` until Codex has:
 
@@ -105,6 +105,20 @@ exact list must expand.
 
 Apply only the approved operations and preserve unrelated changes. Never
 auto-commit. Inspect the exact diff immediately.
+
+Run the authoring validator only on the exact approved paths. Pass newly
+created paths separately so stricter new-file checks apply:
+
+```powershell
+python .agents/skills/unity-architecture/scripts/validate_authoring.py `
+  --paths <changed-path> [<changed-path> ...] `
+  --new-paths <created-path> [<created-path> ...]
+```
+
+Omit `--new-paths` when no file or folder was created. The validator is
+read-only and never discovers descendants of a supplied directory. It checks
+mechanical evidence only; Codex still owns placement, architecture, semantic
+naming, compatibility, and migration decisions.
 
 Validate in proportion to the changed surface:
 

@@ -64,6 +64,24 @@ routing helper is advisory and deterministic: it may propose roles,
 capabilities, approvals, and validation, but it must never spawn workers, call
 external systems, or mutate the project.
 
+## Coding and Authoring Standard
+
+Use
+`.agents/skills/unity-architecture/references/unity-authoring-conventions.md`
+as the canonical standard for project-authored code, folders, Unity assets,
+runtime identifiers, formatting, tests, and file placement.
+
+- Read the standard before creating or editing code, or creating, moving, or
+  renaming files, folders, assets, assemblies, tests, or package content.
+- Apply the complete standard to new files and newly changed lines. Preserve
+  compatible legacy APIs, serialized data, and unrelated formatting unless an
+  approved migration explicitly includes them.
+- Do not mass-format, mass-rename, or reorganize existing content under a
+  feature change. Give mechanical migrations their own exact change list.
+- After authoring, run the bounded authoring validator against the approved
+  changed paths. Treat it as mechanical evidence, not a substitute for Codex's
+  architecture and semantic naming review.
+
 ## Working Loop
 
 For beta UPM packaging and fresh-project adoption work, read
