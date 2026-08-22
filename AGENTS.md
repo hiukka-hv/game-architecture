@@ -113,10 +113,12 @@ project with different layers, replace this section explicitly instead of
 forcing incompatible dependency rules onto that project.
 
 - Keep dependency direction:
-  `Core -> Systems -> Platforms.Unity -> GameFlow -> Game`.
+  `Core -> Systems -> Platforms.Unity -> GameFlow -> Genres -> Game`.
 - Keep engine-independent contracts and policies out of Unity platform code.
 - Keep Unity adapters, `MonoBehaviour` hosts, Addressables, and main-thread
   behavior inside the Unity platform layer.
+- Keep reusable genre session flow, default policies, and genre contracts
+  inside optional `Genres` packages. A genre must not depend on `Game`.
 - Keep project composition, feature installers, presenters, and content
   configuration inside `Game`.
 - Bootstrap constructs the application and starts GameFlow. Do not let feature
@@ -132,6 +134,32 @@ forcing incompatible dependency rules onto that project.
 - Avoid visible gaps during startup and scene changes. A valid visual owner
   must remain active until the next screen is ready and its transition commits.
 
+## Genre Template and Consumer Rules
+
+Read `.agents/knowledge/genre-template-extension-architecture.md` before
+designing or changing a genre package, starter template, application
+composition override, or consumer extension point.
+
+- Foundation owns cross-genre lifecycle invariants and execution mechanics.
+- Reusable modules own independent capabilities and provider boundaries.
+- A genre owns reusable genre flow, contracts, safe defaults, and validation.
+- A game owns final composition, replacements, extensions, presentation,
+  mechanics, content, scenes, and product-specific policy.
+- Apply defaults in this order: Foundation, reusable modules, genre, then Game.
+  Validate the complete composition before building the service provider.
+- Give each extension point one explicit semantic: `Configure`, `Replace`,
+  ordered `Add`, or `Decorate`. Do not rely on ambiguous duplicate
+  registrations or Inspector order.
+- Prefer composition, narrow interfaces, policies, factories, ordered steps,
+  and presenters over a large virtual base application or genre class.
+- Keep lifecycle ownership, cancellation, cleanup, dependency validation,
+  resource release, and visual handoff non-overridable unless a narrower
+  verified contract preserves the invariant.
+- Keep reusable logic in versioned packages. Keep copied starter content thin
+  and project-owned so package updates do not overwrite game customization.
+- Require a consumer proof that replaces at least one default policy, one
+  gameplay implementation, and one presentation without modifying package
+  source before calling a genre template reusable.
 ## Runtime Quality Rules
 
 - Define a target-device frame budget for every visible runtime feature and

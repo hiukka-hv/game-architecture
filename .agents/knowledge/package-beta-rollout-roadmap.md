@@ -1,4 +1,16 @@
-# Unity Architect Beta Package Rollout Roadmap
+# Unity Architect Beta Package Rollout Roadmap (Archived)
+
+## Current status
+
+The separate Puzzle consumer workflow has been retired by user decision. The
+current product is developed directly in this repository through `Assets/Game`
+against the source modules in `Assets/UnityArchitect`. Do not recreate or
+continue the Puzzle consumer, and do not select another rollout item from this
+record unless the user explicitly resumes package-consumer validation.
+
+The remaining sections preserve the approved rollout order and historical
+validation evidence. References to Puzzle below describe that completed or
+deferred historical consumer work; they are not current implementation steps.
 
 ## Context and decision
 

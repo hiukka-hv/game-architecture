@@ -8,7 +8,7 @@ using UnityArchitect.GameFlow;
 namespace Game.Flow
 {
     [CreateAssetMenu(
-        fileName = "LoadingPhaseScope",
+        fileName = "LoadingGameFlowPhaseScope",
         menuName = "Unity Architect/Game Flow/Scopes/Loading")]
     public sealed class LoadingGameFlowPhaseScope :
         GameFlowPhaseScope

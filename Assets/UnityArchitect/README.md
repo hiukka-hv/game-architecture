@@ -238,10 +238,6 @@ The framework provides reusable engine-independent primitives in
   and reentrant-return protection, deterministic clear, and disposal. Factory
   duplicates are rejected, failed lifecycle callbacks roll ownership back, and
   cleanup attempts every affected object before aggregating errors.
-- `FeatureFlagModule` registers catalog defaults, transactional remote
-  snapshots, nullable local overrides, immutable sorted snapshots, and change
-  notifications. It stays independent from the vendor SDK supplying remote
-  values.
 - `UnitySchedulerModule` runs one-shot or repeating callbacks on the Unity main
   thread with scaled or unscaled time. Scheduled handles are independently
   cancellable, including after becoming due but before invocation. Repeating

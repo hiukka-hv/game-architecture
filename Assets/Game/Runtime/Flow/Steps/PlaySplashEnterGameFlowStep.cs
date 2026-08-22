@@ -8,7 +8,7 @@ using UnityArchitect.Platforms.Unity.Transition;
 namespace Game.Flow
 {
     [CreateAssetMenu(
-        fileName = "PlaySplashEnterStep",
+        fileName = "PlaySplashEnterGameFlowStep",
         menuName = "Unity Architect/Game Flow/Steps/Play Splash Enter")]
     public sealed class PlaySplashEnterGameFlowStep :
         GameFlowStep

@@ -9,7 +9,7 @@ using UnityArchitect.Systems.Quality;
 namespace Game.Flow
 {
     [CreateAssetMenu(
-        fileName = "ApplyQualityStep",
+        fileName = "ApplyQualityGameFlowStep",
         menuName = "Unity Architect/Game Flow/Steps/Apply Quality")]
     public sealed class ApplyQualityGameFlowStep : GameFlowStep
     {

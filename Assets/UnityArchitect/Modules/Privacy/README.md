@@ -12,7 +12,8 @@ it is not a substitute for legal review or a complete privacy program.
   serialization, cancellation, and lifecycle.
 - `UnityArchitect.Platforms.Unity.Privacy` owns Catalog authoring and the
   project `PrivacyConfiguration` and provider factory boundary.
-- `Game.Persistent.PrivacyConsentServiceInstaller` composes the shared service.
+- The Game application owns Persistent composition when it adopts Privacy;
+  the reusable module does not provide a title-specific installer.
 - The concrete project provider determines applicable regions and age rules,
   persists consent evidence, integrates the CMP, and owns native consent UI.
 
@@ -51,9 +52,10 @@ silently treating the other operation as successful.
    compose multiple disjoint providers with `CompositePrivacyProvider`; every
    Catalog purpose must have exactly one owner and at most one provider may
    present consent UI.
-3. Add `PrivacyConsentServiceInstaller` to the Persistent scene and assign the
-   `PrivacyConfiguration`. That single reference is the project source of
-   truth. When Consent Flow is disabled, provider settings remain preserved,
+3. In Game, add a project-owned Persistent installer that configures
+   `UnityPrivacyModule` with the selected `PrivacyConfiguration`. That single
+   reference is the project source of truth. When Consent Flow is disabled,
+   provider settings remain preserved,
    every purpose resolves as `NotRequired`, and dependent services may still
    initialize. The Editor disables every inactive SDK consent flow.
 4. Provider Editor adapters synchronize vendor-global settings from the

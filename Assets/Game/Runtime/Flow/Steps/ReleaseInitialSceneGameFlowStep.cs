@@ -8,7 +8,7 @@ using UnityArchitect.Platforms.Unity.Bootstrap;
 namespace Game.Flow
 {
     [CreateAssetMenu(
-        fileName = "ReleaseInitialSceneStep",
+        fileName = "ReleaseInitialSceneGameFlowStep",
         menuName = "Unity Architect/Game Flow/Steps/Release Initial Scene")]
     public sealed class ReleaseInitialSceneGameFlowStep :
         GameFlowStep

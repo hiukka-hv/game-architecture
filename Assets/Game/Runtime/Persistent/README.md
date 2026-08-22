@@ -1,7 +1,17 @@
 # Persistent scene rules
 
 The Persistent scene owns long-lived services that are not required before
-`LoadPersistentServicesStep` completes.
+`LoadPersistentServicesGameFlowStep` completes.
+
+## Source layout convention
+
+- Group each project adapter under `Runtime/Persistent/<Module>` even when the
+  module currently has only one installer. Add synchronizers and other
+  project-owned integration behavior beside that installer.
+- Keep mobile-only adapters under `Runtime/Persistent/Mobile/<Module>` and keep
+  `UnityArchitect.Game.Mobile.asmdef` at the shared `Mobile` boundary.
+- These folders express module ownership, not new assembly boundaries. Do not
+  create an empty module folder before its first project-owned implementation.
 
 ## Hierarchy convention
 
@@ -35,7 +45,7 @@ The Persistent scene owns long-lived services that are not required before
 
 Keep a service in Bootstrap only when GameFlow needs it before the Persistent
 scene is initialized. Moving such a service requires moving its dependent flow
-step after `LoadPersistentServicesStep` first.
+step after `LoadPersistentServicesGameFlowStep` first.
 
 Current dependency graph:
 
@@ -48,7 +58,7 @@ Current dependency graph:
 `SaveServiceInstaller -> LocalNotificationsServiceInstaller` (mobile assembly)
 
 Settings registers its schema migrations during scene lifetime initialization,
-before `LoadSettingsStep` runs. Add exactly one migration for each adjacent
+before `LoadSettingsGameFlowStep` runs. Add exactly one migration for each adjacent
 schema version; never skip versions or silently downgrade a newer save.
 
 `GameSettingsPersistence` initializes after the schema registry, subscribes to
@@ -58,7 +68,7 @@ session so an older client cannot overwrite it.
 
 Remote Config loads its cache through Save and keeps local defaults valid when
 no provider is assigned. Fetch ordering, retry, timeout, and continue behavior
-remain explicit in `RefreshRemoteConfigStep`; the installer does not start
+remain explicit in `RefreshRemoteConfigGameFlowStep`; the installer does not start
 network work while the Persistent scene is being composed.
 
 Local Notifications also keeps initialization passive: composing Persistent

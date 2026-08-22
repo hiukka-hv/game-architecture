@@ -7,7 +7,7 @@ using UnityArchitect.GameFlow;
 namespace Game.Flow
 {
     [CreateAssetMenu(
-        fileName = "SplashEnabledCondition",
+        fileName = "SplashEnabledGameFlowCondition",
         menuName = "Unity Architect/Game Flow/Conditions/Splash Enabled")]
     public sealed class SplashEnabledGameFlowCondition :
         GameFlowCondition

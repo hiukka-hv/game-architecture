@@ -161,7 +161,7 @@ namespace Game.Editor
             if (GUILayout.Button("Select Persistent Services Scene", GUILayout.Height(30f)))
             {
                 Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(
-                    "Assets/Scenes/Persistent.unity");
+                    "Assets/Game/Scenes/Application/Persistent.unity");
             }
         }
 

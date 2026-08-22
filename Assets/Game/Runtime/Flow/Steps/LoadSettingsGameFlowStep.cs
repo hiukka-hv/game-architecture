@@ -9,7 +9,7 @@ using UnityArchitect.Systems.Save;
 namespace Game.Flow
 {
     [CreateAssetMenu(
-        fileName = "LoadSettingsStep",
+        fileName = "LoadSettingsGameFlowStep",
         menuName = "Unity Architect/Game Flow/Steps/Load Settings")]
     public sealed class LoadSettingsGameFlowStep :
         GameFlowStep

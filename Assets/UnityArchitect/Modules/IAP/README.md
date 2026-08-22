@@ -79,10 +79,11 @@ selector remain available for code-driven and backward-compatible usage.
 
 ## Startup flow
 
-Create an `InitializeIAPGameFlowStep` asset only after the Persistent installer
-is configured. Put it in the parallel **Preload Menu and Startup Data** phase.
-Use a bounded timeout and `RetryThenContinue`; Store availability must not hold
-the Loading screen indefinitely or prevent entry to Menu.
+After a project-owned Persistent installer configures `UnityIAPModule`, add a
+project-owned `GameFlowStep` that resolves `IIAPService` and awaits
+`InitializeAsync`. Put it in the parallel **Preload Menu and Startup Data**
+phase with a bounded timeout and `RetryThenContinue`; Store availability must
+not hold the Loading screen indefinitely or prevent entry to Menu.
 
 Initialization connects to the current store, fetches localized products, and
 then reconciles existing purchases. A purchase-fetch failure produces a

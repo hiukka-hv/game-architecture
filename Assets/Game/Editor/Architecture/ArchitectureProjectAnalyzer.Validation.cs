@@ -15,7 +15,8 @@ namespace Game.Editor
         private static void ValidatePersistentServiceLayout(
             List<ArchitectureValidationResult> results)
         {
-            const string scenePath = "Assets/Scenes/Persistent.unity";
+            const string scenePath =
+                "Assets/Game/Scenes/Application/Persistent.unity";
 
             if (!File.Exists(scenePath))
             {

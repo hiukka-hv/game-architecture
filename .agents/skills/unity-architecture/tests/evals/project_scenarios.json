@@ -27,7 +27,7 @@
       "requiredPaths": [
         "Assets/UnityArchitect/Modules/Save/Runtime/Domain/SaveMigrationRegistry.cs",
         "Assets/UnityArchitect/Modules/Save/Runtime/Unity/UnitySaveModule.cs",
-        "Assets/Game/Runtime/Persistent/SaveServiceInstaller.cs"
+        "Assets/Game/Runtime/Persistent/Save/SaveServiceInstaller.cs"
       ],
       "forbiddenPaths": [
         "Assets/Game/Runtime/Debugging/Pages/SaveDebugPageProvider.cs",
@@ -49,13 +49,13 @@
       "request": "Add mobile Runtime Debug controls to inspect save health and recover corrupted slots without growing a god page",
       "requiredPaths": [
         "Assets/Game/Runtime/Debugging/Pages/ServiceHealthDebugPageProvider.cs",
-        "Assets/Game/Runtime/Persistent/SaveServiceInstaller.cs"
+        "Assets/Game/Runtime/Persistent/Save/SaveServiceInstaller.cs"
       ],
       "forbiddenPaths": [
         "Assets/Game/Runtime/Debugging/Pages/AudioDebugPageProvider.cs",
         "Assets/Game/Runtime/Debugging/Pages/ApplicationDebugPageProvider.cs",
         "Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/LoadSceneGameFlowStep.cs",
-        "Assets/Scenes/Persistent.unity"
+        "Assets/Game/Scenes/Application/Persistent.unity"
       ],
       "requiredWorkstreams": [
         "Runtime Debug",
@@ -116,7 +116,7 @@
       "id": "menu-start-game-navigation",
       "request": "tạo button start game ở menu scene, nó sẽ vào gameplay scene",
       "requiredPaths": [
-        "Assets/Scenes/Menu.unity",
+        "Assets/Game/Scenes/Application/Menu.unity",
         "Assets/UnityArchitect/Modules/Transition/Runtime/Unity/ITransitionService.cs"
       ],
       "forbiddenPaths": [

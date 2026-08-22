@@ -8,7 +8,7 @@ using UnityArchitect.Systems.Analytics;
 namespace Game.Flow
 {
     [CreateAssetMenu(
-        fileName = "InitializeAnalyticsStep",
+        fileName = "InitializeAnalyticsGameFlowStep",
         menuName =
             "Unity Architect/Game Flow/Steps/Initialize Analytics")]
     public sealed class InitializeAnalyticsGameFlowStep : GameFlowStep

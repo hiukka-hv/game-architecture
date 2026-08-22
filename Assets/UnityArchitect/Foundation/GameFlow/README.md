@@ -23,7 +23,8 @@ requirement through **Tools > Unity Architect > Package Setup**.
 
 The reusable installer registers only the pipeline and `GameFlowModule`.
 Project-specific failure handlers and feature services remain in project
-composition. Do not export `Assets/Game/Runtime/Bootstrap/GameFlowFeatureInstaller.cs`.
+composition. Do not export
+`Assets/Game/Runtime/Bootstrap/Installers/GameFlowFeatureInstaller.cs`.
 
 ## Lifecycle
 

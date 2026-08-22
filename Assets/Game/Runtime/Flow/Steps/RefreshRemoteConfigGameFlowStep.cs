@@ -9,7 +9,7 @@ using UnityArchitect.Systems.RemoteConfig;
 namespace Game.Flow
 {
     [CreateAssetMenu(
-        fileName = "RefreshRemoteConfigStep",
+        fileName = "RefreshRemoteConfigGameFlowStep",
         menuName =
             "Unity Architect/Game Flow/Steps/Refresh Remote Config")]
     public sealed class RefreshRemoteConfigGameFlowStep :

@@ -10,7 +10,7 @@ using UnityArchitect.Systems.Scene;
 namespace Game.Flow
 {
     [CreateAssetMenu(
-        fileName = "EnterMenuStep",
+        fileName = "EnterMenuGameFlowStep",
         menuName = "Unity Architect/Game Flow/Steps/Enter Menu")]
     public sealed class EnterMenuGameFlowStep :
         GameFlowStep

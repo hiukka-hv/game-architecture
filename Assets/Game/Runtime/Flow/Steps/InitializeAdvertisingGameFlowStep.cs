@@ -8,7 +8,7 @@ using UnityArchitect.Systems.Advertising;
 namespace Game.Flow
 {
     [CreateAssetMenu(
-        fileName = "InitializeAdvertisingStep",
+        fileName = "InitializeAdvertisingGameFlowStep",
         menuName =
             "Unity Architect/Game Flow/Steps/Initialize Advertising")]
     public sealed class InitializeAdvertisingGameFlowStep : GameFlowStep

@@ -36,7 +36,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
         [SerializeField]
         private string _scenePath =
-            "Assets/Scenes/NewScene.unity";
+            "Assets/Game/Scenes/NewScene.unity";
 
         [SerializeField]
         private string _configPath =
@@ -631,7 +631,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
             _sceneName = normalized;
             _scenePath =
-                $"Assets/Scenes/{normalized}.unity";
+                $"Assets/Game/Scenes/{normalized}.unity";
             _configPath =
                 $"Assets/Game/Configs/Scenes/{normalized}Scene.asset";
             _id =
@@ -655,11 +655,11 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
             if (string.Equals(
                     _scenePath,
-                    $"Assets/Scenes/{previous}.unity",
+                    $"Assets/Game/Scenes/{previous}.unity",
                     StringComparison.Ordinal))
             {
                 _scenePath =
-                    $"Assets/Scenes/{current}.unity";
+                    $"Assets/Game/Scenes/{current}.unity";
             }
 
             if (string.Equals(

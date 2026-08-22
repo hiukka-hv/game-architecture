@@ -13,7 +13,7 @@ namespace Game.Editor
     public sealed class StartupSettingsWindow : EditorWindow
     {
         private const string BootstrapScenePath =
-            "Assets/Scenes/Bootstrap.unity";
+            "Assets/Game/Scenes/Application/Bootstrap.unity";
 
         private SplashConfig _splashConfig;
         private LoadingConfig _loadingConfig;

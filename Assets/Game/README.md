@@ -4,18 +4,39 @@ This directory is the editable layer for the current game.
 
 ## Structure
 
-- `Runtime/Bootstrap`: feature composition and project installers.
-- `Runtime/Persistent`: shared scene services and their synchronizers.
-- `Runtime/RemoteConfig`: project defaults and app-level consumers of the
-  provider-neutral Remote Config contract.
+- `Runtime/Bootstrap`: application composition, lifecycle ownership, and boot
+  failure handling; thin project installers live in `Bootstrap/Installers`.
+- `Runtime/Persistent/<Module>`: shared scene service adapters and their
+  synchronizers, grouped by their owning module.
 - `Runtime/Debugging/Pages`: app/device workflows exposed in Runtime Debug.
 - `Runtime/Flow`: project conditions, scopes, and ordered startup steps.
-- `Runtime/Loading`, `Splash`, `Settings`: game features.
+- `Runtime/Loading`, `Splash`: application-screen features with behavior under
+  `Flow` and UI ownership under `Presentation`; config and module types stay at
+  the feature root.
+- `Runtime/Settings`: project settings contracts and state.
 - `Editor`: project setup and validation tooling.
-- `Configs`: ScriptableObject composition and tuning data.
-- `Assets/Scenes`: Bootstrap plus Addressable game scenes. These stay outside
-  `Assets/Game` so scene content remains easy to find without mixing it with
-  code and configuration assets.
+- `Configs/Flow`: application startup conditions, scopes, and ordered steps.
+- `Configs/Presentation`: application-shell presentation tuning.
+- `Configs/Scenes`: application scene catalog and descriptors.
+- `Configs/Services/<Module>`: project-level service configuration.
+- `Scenes/Application`: Bootstrap plus the application-owned Splash, Loading,
+  Persistent, and Menu scenes.
+- `Rendering`: project-wide render pipeline and volume assets.
+- `Features/<Feature>`: game-specific code and content grouped by ownership.
+
+Keep assets used by only one game feature inside that feature. Use focused
+subfolders such as `Runtime`, `Configs`, `Prefabs`, `UI`, `Art`, `Audio`,
+`Scenes`, `Editor`, and `Tests` only when the feature owns matching content.
+Models, textures, materials, animations, and prefabs that form one imported or
+authored unit should remain together beneath their feature. Promote an asset to
+a project-wide owner such as `Presentation`, `Rendering`, or `Audio` only after
+multiple features genuinely depend on it. Do not create catch-all `Common`,
+`Misc`, `Managers`, or `Helpers` folders.
+
+Vendor-owned packages and generated provider paths keep their original layout
+so upgrades and dependency resolution remain safe. A game-owned derivative may
+move into its feature when licensing permits, but direct vendor content should
+not be reformatted to match project conventions.
 
 Prefer adding a config asset, flow step, or feature installer here. Only change
 `Assets/UnityArchitect` when the improvement is generic enough to reuse in every
@@ -24,6 +45,9 @@ project.
 Game runtime code belongs to `UnityArchitect.Game`; project editor tools belong
 to `UnityArchitect.Game.Editor`. Add framework references explicitly to the
 corresponding asmdef instead of relying on `Assembly-CSharp`.
+A feature outside the current assembly directory must use an Assembly Definition
+Reference to join its owning Game assembly unless a real dependency, packaging,
+platform, or test boundary justifies a separate assembly.
 
 ## Startup flow
 
@@ -147,7 +171,7 @@ game-specific maps/actions before composing it; do not invent gameplay action
 names in infrastructure. Register an Input debug page only after the service
 exists and there is a recurring device workflow to expose.
 
-Logging is configured by `Configs/LogConfig.asset`. The master switch disables
+Logging is configured by `Configs/Services/Logging/LogConfig.asset`. The master switch disables
 all output, while each level can be filtered independently. Its custom
 inspector provides bulk level controls. Bootstrap requires and registers the
 config so every service observes the same filter used by `ILogger`.
@@ -169,20 +193,20 @@ cancellation after instantiation cannot orphan an Addressable instance or lose
 an inactive pooled object. The editor dashboard's `Modules` tab remains the
 place to inspect compiled module composition.
 
-Localization content is configured in `Configs/LocalizationConfig.asset` and
-installed by `Persistent/LocalizationServiceInstaller` inside the Persistent scene.
+Localization content is configured in `Configs/Services/Localization/LocalizationConfig.asset` and
+installed by `Persistent/Localization/LocalizationServiceInstaller` inside the Persistent scene.
 Keep stable localization keys in code. The custom inspector supports key/value
 filtering and shows locale coverage; validation requires the fallback locale to
 contain every catalog key. Tables may later move to Addressables or a remote
 source without changing `ILocalizationService` consumers.
 
 Remote Config local defaults are configured in
-`Configs/RemoteConfigDefaults.asset` and installed by
-`Persistent/RemoteConfigServiceInstaller`. The reusable Systems service owns
+`Configs/Services/RemoteConfig/RemoteConfigDefaults.asset` and installed by
+`Persistent/RemoteConfig/RemoteConfigServiceInstaller`. The reusable Systems service owns
 immutable typed snapshots and uses the fallback order
 `Remote -> Cache -> Local Defaults`. Cache data is stored through `ISaveService`;
 a corrupt or unavailable cache leaves local defaults active. A provider failure
-is retried once by `RefreshRemoteConfigStep` with a five-second timeout, then
+is retried once by `RefreshRemoteConfigGameFlowStep` with a five-second timeout, then
 GameFlow continues with the committed fallback snapshot.
 
 Provider SDKs implement `RemoteConfigSourceAsset` in the Unity platform layer
@@ -193,9 +217,9 @@ remain provider-neutral for app consumers.
 Bootstrap contains only services required to construct the application and load
 the first flow scenes. Save, Settings, Remote Config, scheduler, network
 status/retry, localization, Addressable GameObject pooling, and audio live in
-the Persistent shared scene scope. `LoadSettingsStep` runs after
-`LoadPersistentServicesStep`, so it resolves Save and Settings from that scope.
-`RefreshRemoteConfigStep` then resolves the Persistent Remote Config service
+the Persistent shared scene scope. `LoadSettingsGameFlowStep` runs after
+`LoadPersistentServicesGameFlowStep`, so it resolves Save and Settings from that scope.
+`RefreshRemoteConfigGameFlowStep` then resolves the Persistent Remote Config service
 before Menu loading begins.
 Settings reads through `IVersionedSaveService`: existing raw JSON is schema
 zero and migrates to schema one in memory. Corrupt, unsupported-newer, or
@@ -262,7 +286,7 @@ Persistent installer order is topologically sorted from each installer's
 in dependency order and shut down in reverse order.
 
 Tune availability, initial visibility, UI scale, and value refresh rate in
-`Configs/RuntimeDebugConfig.asset`. Release builds keep the hub disabled by
+`Configs/Services/Diagnostics/RuntimeDebugConfig.asset`. Release builds keep the hub disabled by
 default. Add a project-specific page by implementing `IDebugPageProvider` and
 registering it in `DebugFeatureInstaller`; no renderer changes are required.
 Keep each provider in its own file under `Runtime/Debugging/Pages`; shared
