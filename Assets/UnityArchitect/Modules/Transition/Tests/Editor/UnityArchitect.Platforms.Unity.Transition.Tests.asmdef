@@ -1,0 +1,23 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Transition.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Transition.Tests",
+  "references": [
+    "UnityArchitect.Platforms.Unity.Transition",
+    "UniTask",
+    "UnityEngine.UI"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

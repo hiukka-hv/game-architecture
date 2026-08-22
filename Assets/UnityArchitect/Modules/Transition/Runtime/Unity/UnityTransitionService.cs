@@ -1,6 +1,10 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+
+[assembly: InternalsVisibleTo(
+    "UnityArchitect.Platforms.Unity.Transition.Tests")]
 
 namespace UnityArchitect.Platforms.Unity.Transition
 {
@@ -167,13 +171,14 @@ namespace UnityArchitect.Platforms.Unity.Transition
                     WriteCovered(false);
                 }
             }
-            catch (OperationCanceledException)
+            catch (Exception)
             {
                 if (ownsPresentationState)
                 {
                     await UniTask.SwitchToMainThread();
-                    _inputBlocker.SetBlocked(startBlocked);
-                    WriteCovered(startCovered);
+                    RestorePresentationState(
+                        startCovered,
+                        startBlocked);
                 }
 
                 throw;
@@ -295,6 +300,34 @@ namespace UnityArchitect.Platforms.Unity.Transition
             Volatile.Write(
                 ref _covered,
                 covered ? 1 : 0);
+        }
+
+        private void RestorePresentationState(
+            bool covered,
+            bool blocked)
+        {
+            try
+            {
+                if (covered)
+                {
+                    _visual.SetCoveredImmediate();
+                }
+                else
+                {
+                    _visual.SetRevealedImmediate();
+                }
+            }
+            finally
+            {
+                try
+                {
+                    _inputBlocker.SetBlocked(blocked);
+                }
+                finally
+                {
+                    WriteCovered(covered);
+                }
+            }
         }
 
         private static void ValidateDuration(float duration)

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.5
+
+- Restores the previous visual, input-blocking, and covered state after any
+  transition exception or cancellation before releasing the operation gate.
+
 ## 0.1.0-beta.4
 
 - Replaces the opaque UniTask commit SHA with the immutable, human-readable

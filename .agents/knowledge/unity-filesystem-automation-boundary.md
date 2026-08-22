@@ -35,7 +35,9 @@ performance evidence.
 
 ## Reusable procedure
 
-1. Finish the approved filesystem batch before requesting Unity evidence.
+1. Finish the complete approved filesystem batch before requesting Unity
+   evidence. Use one bridge request for the batch rather than refreshing or
+   running global validation after each file.
 2. Run deterministic source, Python, authoring, and temporary compiler checks
    first so obvious failures do not enter the Editor.
 3. Invoke the client with every changed source path that binds the evidence and
@@ -50,7 +52,9 @@ performance evidence.
 
 4. Accept only a terminal JSON result with matching schema, operation, token,
    and source hash. Require compiler error count zero, every requested assembly
-   in discovery, and a nonzero test count.
+   in discovery, and a nonzero test count. Use the compact result for the
+   normal gate and request `--full-result` only when diagnosis requires the
+   complete assembly catalog or raw evidence.
 5. Preserve the NUnit XML path when full per-test evidence is useful.
 6. For architecture changes, separately refresh the architecture manifest and
    require its request and import marker to be cleaned.
@@ -86,6 +90,9 @@ Both the C# bridge and Python client lock this format with the same test vector.
 - The bridge reports compiler diagnostics produced during its observed
   compilation cycle. Existing Editor Console history remains a separate live
   evidence surface.
+- Compact client output reduces protocol and review overhead, not Unity import,
+  compilation, domain reload, or Test Runner time. C# and assembly-definition
+  changes still incur those Editor-owned costs.
 
 ## Validation evidence
 
@@ -98,6 +105,11 @@ Test Framework `1.6.0`:
   hash; 0 compiler errors, 0 compiler warnings.
 - Requested Editor test assembly was present in Unity assembly discovery.
 - Focused Unity Edit Mode suite: 14/14 passed, with NUnit XML emitted.
+- The grouped bridge run completed in about 33 seconds. The recorded Unity
+  refresh and domain reload took about 8.984 seconds, while the focused tests
+  took about 1.094 seconds. Its raw result was 11,033 bytes and listed 230
+  discovered assemblies, which justified compact default output without
+  claiming a Unity execution-time improvement.
 - Architecture Doctor: 9/9, fresh manifest.
 - Architecture evaluation: 6/6.
 - Unity architecture skill suite: 86/86.

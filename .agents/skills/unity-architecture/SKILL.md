@@ -106,6 +106,12 @@ exact list must expand.
 Apply only the approved operations and preserve unrelated changes. Never
 auto-commit. Inspect the exact diff immediately.
 
+Finish the complete approved filesystem batch and deterministic local checks
+before invoking Unity. Use one bridge request for that batch instead of
+refreshing or running global validation after each file. The client prints a
+compact fail-closed summary by default; request the full result only for
+diagnosis. Re-run the bridge only when a failed gate requires a source fix.
+
 Before live Unity validation of externally edited C# or assembly-definition
 files, prove that the owning Editor imported the current source. When
 `Tools/UnityArchitect.Automation/unity_automation.py` exists, prefer that

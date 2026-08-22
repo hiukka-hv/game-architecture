@@ -1,10 +1,13 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityArchitect.GameFlow;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Transition;
+
+[assembly: InternalsVisibleTo("UnityArchitect.Game.Tests")]
 
 namespace Game.Bootstrap
 {
@@ -45,7 +48,19 @@ namespace Game.Bootstrap
                 await _transitionService.CoverAsync(
                     0f,
                     cancellationToken);
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+            catch (Exception exception)
+            {
+                Debug.LogException(exception);
+            }
 
+            try
+            {
                 await UniTask.SwitchToMainThread(
                     cancellationToken);
 
@@ -62,6 +77,10 @@ namespace Game.Bootstrap
 
                 overlay.Show(
                     "Unable to start the game. Please restart and try again.");
+            }
+            catch (OperationCanceledException)
+                when (cancellationToken.IsCancellationRequested)
+            {
             }
             catch (Exception exception)
             {

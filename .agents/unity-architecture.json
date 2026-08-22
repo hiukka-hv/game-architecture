@@ -82,6 +82,7 @@
     "UnityArchitect.Platforms.Unity.Privacy.Editor",
     "UnityArchitect.Platforms.Unity.Quality.Editor",
     "UnityArchitect.Platforms.Unity.Transition.Editor",
+    "UnityArchitect.Platforms.Unity.Transition.Tests",
     "UnityArchitect.Platforms.Unity.Events.PlayModeTests",
     "UnityArchitect.Platforms.Unity.Automation.Editor.Tests",
     "UnityArchitect.Platforms.Unity.Events.Tests",
@@ -96,7 +97,8 @@
     "UnityArchitect.GameFlow.Editor",
     "UnityArchitect.Game",
     "UnityArchitect.Game.Mobile",
-    "UnityArchitect.Game.Editor"
+    "UnityArchitect.Game.Editor",
+    "UnityArchitect.Game.Tests"
   ],
   "manifestExporterSource": "Assets/Game/Editor/Architecture/ArchitectureManifestExporter.cs",
   "manifestExporterMethod": "Game.Editor.ArchitectureManifestExporter.ExportForAutomation"
