@@ -7,6 +7,7 @@ the Core source before another beta is exported.
 Run commands from the repository root with PowerShell:
 
 ```powershell
+.\Tools\UnityArchitect.Packaging\package.ps1 validate-catalog
 .\Tools\UnityArchitect.Packaging\package.ps1 export core
 .\Tools\UnityArchitect.Packaging\package.ps1 verify core
 .\Tools\UnityArchitect.Packaging\package.ps1 bump-beta core `
@@ -141,6 +142,16 @@ healthy while Unity still has an older assembly loaded. Its report
 distinguishes an Editor assembly still awaiting
 compilation from instructions that remain missing or mismatched after the
 Editor assembly compiled, and reports whether the one-time backup exists.
+
+`validate-catalog` validates every package definition as one release graph. It
+rejects duplicate package identities or output directories, unknown internal
+dependencies, cycles, future internal dependency versions, Unity target drift,
+and invalid documentation or root-file mappings. The catalog policy treats a
+lower internal dependency version as the package's declared minimum-compatible
+contract, not as an automatic request to bump that dependency. Compatibility
+with that minimum remains a release-test obligation. Packages listed as
+pending in `catalog-policy.json` must receive definitions before a stable
+release, but do not make the current beta catalog invalid.
 
 Mapped package content may include C# and assembly definitions, prefabs,
 Markdown, and UI Toolkit `.uxml`/`.uss` assets. Every Unity asset must keep its

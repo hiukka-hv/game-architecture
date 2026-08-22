@@ -23,6 +23,9 @@ exporter = load_module("export_local_packages", TOOL_ROOT / "export_local_packag
 inspector = load_module(
     "inspect_consumer_package", TOOL_ROOT / "inspect_consumer_package.py"
 )
+catalog_validator = load_module(
+    "validate_package_catalog", TOOL_ROOT / "validate_package_catalog.py"
+)
 
 
 class PackagingToolTests(unittest.TestCase):
@@ -5195,7 +5198,7 @@ class PackagingToolTests(unittest.TestCase):
         )
 
         self.assertEqual(package["name"], "com.unityarchitect.iap")
-        self.assertEqual(package["version"], "0.1.0-beta.2")
+        self.assertEqual(package["version"], "0.1.0-beta.6")
         self.assertEqual(
             package["dependencies"],
             {
@@ -5246,6 +5249,138 @@ class PackagingToolTests(unittest.TestCase):
         ).read_text(encoding="utf-8")
         self.assertIn("struct IAPProductReference", reference_source)
         self.assertIn("this IIAPService service", reference_source)
+
+
+class PackageCatalogTests(unittest.TestCase):
+    @staticmethod
+    def create_package(
+        name: str,
+        version: str = "0.1.0-beta.2",
+        dependencies: dict[str, str] | None = None,
+        output: str | None = None,
+    ) -> dict[str, object]:
+        return {
+            "name": name,
+            "version": version,
+            "unity": "6000.3",
+            "outputDirectory": output or f"Build/UnityArchitectPackages/{name}",
+            "dependencies": dependencies or {},
+            "configPath": f"packages/{name}.json",
+        }
+
+    @staticmethod
+    def create_policy() -> dict[str, object]:
+        return {
+            "packageNamePrefix": "com.unityarchitect.",
+            "unity": "6000.3",
+            "internalDependencyVersionPolicy": "minimum-compatible",
+            "pendingPackages": [],
+        }
+
+    def test_current_repository_catalog_is_valid(self):
+        repository_root = Path(__file__).resolve().parents[3]
+        report = catalog_validator.validate_catalog(
+            repository_root,
+            repository_root / "Tools/UnityArchitect.Packaging/packages",
+            repository_root / "Tools/UnityArchitect.Packaging/catalog-policy.json",
+        )
+
+        self.assertEqual(report["status"], "valid")
+        self.assertEqual(report["summary"]["packageDefinitions"], 33)
+        self.assertEqual(report["summary"]["dependencyCycles"], 0)
+        self.assertEqual(report["summary"]["pendingPackages"], 2)
+        self.assertEqual(report["summary"]["errors"], 0)
+
+    def test_duplicate_identity_and_output_are_rejected(self):
+        packages = [
+            self.create_package("com.unityarchitect.core"),
+            self.create_package("com.unityarchitect.core"),
+        ]
+
+        report = catalog_validator.validate_catalog_relationships(
+            packages,
+            self.create_policy(),
+        )
+
+        self.assertEqual(report["status"], "invalid")
+        self.assertTrue(
+            any("Duplicate package name" in error for error in report["errors"])
+        )
+        self.assertTrue(
+            any("Duplicate output directory" in error for error in report["errors"])
+        )
+
+    def test_unknown_internal_dependency_is_rejected(self):
+        package = self.create_package(
+            "com.unityarchitect.gameflow",
+            dependencies={"com.unityarchitect.missing": "0.1.0-beta.1"},
+        )
+
+        report = catalog_validator.validate_catalog_relationships(
+            [package],
+            self.create_policy(),
+        )
+
+        self.assertEqual(report["status"], "invalid")
+        self.assertTrue(
+            any("unknown internal package" in error for error in report["errors"])
+        )
+
+    def test_dependency_cycle_is_rejected(self):
+        packages = [
+            self.create_package(
+                "com.unityarchitect.core",
+                dependencies={"com.unityarchitect.scene": "0.1.0-beta.2"},
+            ),
+            self.create_package(
+                "com.unityarchitect.scene",
+                dependencies={"com.unityarchitect.core": "0.1.0-beta.2"},
+            ),
+        ]
+
+        report = catalog_validator.validate_catalog_relationships(
+            packages,
+            self.create_policy(),
+        )
+
+        self.assertEqual(report["status"], "invalid")
+        self.assertEqual(report["summary"]["dependencyCycles"], 1)
+
+    def test_minimum_version_is_allowed_but_future_version_is_rejected(self):
+        core = self.create_package(
+            "com.unityarchitect.core",
+            version="0.1.0-beta.14",
+        )
+        compatible = self.create_package(
+            "com.unityarchitect.scene",
+            dependencies={"com.unityarchitect.core": "0.1.0-beta.7"},
+        )
+        future = self.create_package(
+            "com.unityarchitect.gameflow",
+            dependencies={"com.unityarchitect.core": "0.1.0-beta.15"},
+        )
+
+        compatible_report = catalog_validator.validate_catalog_relationships(
+            [core, compatible],
+            self.create_policy(),
+        )
+        future_report = catalog_validator.validate_catalog_relationships(
+            [core, future],
+            self.create_policy(),
+        )
+
+        self.assertEqual(compatible_report["status"], "valid")
+        self.assertEqual(
+            compatible_report["summary"]["minimumCompatibleInternalDependencies"],
+            1,
+        )
+        self.assertEqual(future_report["status"], "invalid")
+        self.assertTrue(
+            any(
+                "newer than catalog version" in error
+                for error in future_report["errors"]
+            )
+        )
 
 
 if __name__ == "__main__":

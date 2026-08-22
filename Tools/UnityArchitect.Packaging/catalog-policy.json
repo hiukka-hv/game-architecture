@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "configSchemaVersion": 3,
+  "packageNamePrefix": "com.unityarchitect.",
+  "unity": "6000.3",
+  "internalDependencyVersionPolicy": "minimum-compatible",
+  "pendingPackages": [
+    {
+      "name": "com.unityarchitect.privacy.app-owned",
+      "roadmapPosition": 30,
+      "requiredBeforeStable": true
+    },
+    {
+      "name": "com.unityarchitect.diagnostics",
+      "roadmapPosition": 35,
+      "requiredBeforeStable": true
+    }
+  ]
+}

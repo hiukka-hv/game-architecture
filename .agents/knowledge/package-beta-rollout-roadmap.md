@@ -93,12 +93,22 @@ Base contracts must not force consumers to install optional provider SDKs.
 Diagnostics comes last so it can observe the final system. Game-specific debug
 pages remain owned by the Game project.
 
+Privacy App-Owned and Diagnostics remain required rollout entries. Until their
+package definitions exist, `Tools/UnityArchitect.Packaging/catalog-policy.json`
+tracks them as pending packages that must be resolved before a stable release.
+
+Package acceptance evidence is keyed by package identity, version, dependency
+set, and source hash. Packages 1-22 do not need a broad repeat review while all
+four values remain unchanged. A changed source hash, version, or dependency
+invalidates only that package and its affected dependents; consumer and device
+evidence is rerun according to the affected behavior rather than folder order.
+
 ## Current progress
 
 Verified progress as of 2026-08-21:
 
 - Packages 1 through 22 have been exported and imported into Puzzle.
-- Audio is currently `com.unityarchitect.audio@0.1.0-beta.4`.
+- Audio is currently `com.unityarchitect.audio@0.1.0-beta.5`.
 - Audio Play/Stop validation passed for SFX, music fade-in/fade-out, Addressable
   handle release, state restoration, and shutdown cleanup.
 - Network is `com.unityarchitect.network@0.1.0-beta.3`; package inspection,
@@ -131,7 +141,7 @@ Verified progress as of 2026-08-21:
   import and Play Mode lifecycle validation remain pending.
 - Shared Firebase Integration is exported as
   `com.unityarchitect.integration.firebase@0.1.0-beta.5`, and the Analytics
-  adapter as `com.unityarchitect.analytics.firebase@0.1.0-beta.6`. Common
+  adapter as `com.unityarchitect.analytics.firebase@0.1.0-beta.7`. Common
   Firebase App/EDM4U/UniTask requirements are owned by Integration; the Analytics
   adapter owns only Firebase Analytics and changes only
   `AnalyticsStorage` consent. Both packages verify in Core and await Puzzle

@@ -1,10 +1,10 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory = $true, Position = 0)]
-    [ValidateSet('export', 'verify', 'bump-beta', 'inspect-consumer')]
+    [ValidateSet('export', 'verify', 'bump-beta', 'inspect-consumer', 'validate-catalog')]
     [string]$Action,
 
-    [Parameter(Mandatory = $true, Position = 1)]
+    [Parameter(Position = 1)]
     [string]$Package,
 
     [string]$ExpectedVersion,
@@ -18,11 +18,17 @@ $packageConfigs = Get-ChildItem `
     -LiteralPath $packageDirectory `
     -Filter '*.json' `
     -File
-$selectedConfig = $packageConfigs |
-    Where-Object { $_.BaseName -eq $Package } |
-    Select-Object -First 1
+$selectedConfig = $null
+if ($Action -ne 'validate-catalog') {
+    if (-not $Package) {
+        throw "$Action requires a package name."
+    }
+    $selectedConfig = $packageConfigs |
+        Where-Object { $_.BaseName -eq $Package } |
+        Select-Object -First 1
+}
 
-if (-not $selectedConfig) {
+if ($Action -ne 'validate-catalog' -and -not $selectedConfig) {
     $availablePackages = $packageConfigs |
         ForEach-Object { $_.BaseName } |
         Sort-Object
@@ -127,5 +133,8 @@ switch ($Action) {
         }
         Invoke-PythonTool -Script (Join-Path $toolRoot 'inspect_consumer_package.py') `
             -Arguments @('--project', $Project, '--package-config', $config)
+    }
+    'validate-catalog' {
+        Invoke-PythonTool -Script (Join-Path $toolRoot 'validate_package_catalog.py')
     }
 }
