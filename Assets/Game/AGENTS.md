@@ -17,6 +17,12 @@ layer conventions.
 - Keep thin project feature installers under `Runtime/Bootstrap/Installers`.
   Keep bootstrap lifecycle owners and failure handling directly under
   `Runtime/Bootstrap`.
+- Keep exactly one `GameApplicationCompositionRoot` in the Bootstrap
+  hierarchy. It is the only Game component that derives from
+  `UnityApplicationInstaller`.
+- Treat `GameFeatureInstaller` components as root-owned composition
+  contributions. Declare required ordering with `InstallAfter`; never use
+  hierarchy, Inspector, or component order as a dependency.
 - For application screens such as Loading and Splash, keep the feature config
   and module at the feature root, execution contracts and services under
   `Flow`, and presenters, binders, views, and presentation contracts under

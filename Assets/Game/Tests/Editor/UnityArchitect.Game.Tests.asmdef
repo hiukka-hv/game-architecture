@@ -2,10 +2,13 @@
   "name": "UnityArchitect.Game.Tests",
   "rootNamespace": "Game.Tests",
   "references": [
+    "UnityArchitect.Core",
     "UnityArchitect.Game",
     "UnityArchitect.GameFlow",
     "UnityArchitect.Platforms.Unity.Bootstrap",
+    "UnityArchitect.Platforms.Unity.Scene",
     "UnityArchitect.Platforms.Unity.Transition",
+    "UnityArchitect.Systems.Scene",
     "UniTask"
   ],
   "includePlatforms": [

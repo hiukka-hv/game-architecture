@@ -6,6 +6,7 @@ This directory is the editable layer for the current game.
 
 - `Runtime/Bootstrap`: application composition, lifecycle ownership, and boot
   failure handling; thin project installers live in `Bootstrap/Installers`.
+  `GameApplicationCompositionRoot` is the sole project composition root.
 - `Runtime/Persistent/<Module>`: shared scene service adapters and their
   synchronizers, grouped by their owning module.
 - `Runtime/Debugging/Pages`: app/device workflows exposed in Runtime Debug.
@@ -23,6 +24,14 @@ This directory is the editable layer for the current game.
   Persistent, and Menu scenes.
 - `Rendering`: project-wide render pipeline and volume assets.
 - `Features/<Feature>`: game-specific code and content grouped by ownership.
+
+The Foundation `UnityApplicationBootstrap` owns lifecycle construction,
+startup, cancellation, shutdown, and disposal. It invokes only the
+Game-owned `GameApplicationCompositionRoot`, which discovers project feature
+installers within its hierarchy, validates their `InstallAfter` contracts,
+topologically sorts them, and completes all project registrations before the
+service provider is built. Hierarchy and component order define neither
+installation order nor runtime initialization order.
 
 Keep assets used by only one game feature inside that feature. Use focused
 subfolders such as `Runtime`, `Configs`, `Prefabs`, `UI`, `Art`, `Audio`,

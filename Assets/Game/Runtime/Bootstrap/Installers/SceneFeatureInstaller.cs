@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
@@ -11,6 +13,15 @@ namespace Game.Bootstrap
     public sealed class SceneFeatureInstaller :
         GameFeatureInstaller
     {
+        private static readonly IReadOnlyList<Type> InstallationDependencies =
+            new[]
+            {
+                typeof(CoreInfrastructureFeatureInstaller)
+            };
+
+        public override IReadOnlyList<Type> InstallAfter =>
+            InstallationDependencies;
+
         [UnityEngine.SerializeField]
         private SceneCatalog sceneCatalog;
 

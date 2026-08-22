@@ -17,6 +17,9 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
         MonoBehaviour,
         IUnityApplicationLifetime
     {
+        private const string ShutdownSceneName =
+            "__UnityArchitectShutdown";
+
         private static UnityApplicationBootstrap _instance;
 
         private readonly object _lifetimeLock = new object();
@@ -275,6 +278,18 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             {
                 try
                 {
+                    await EnsureNeutralShutdownSceneAsync(
+                        application);
+                }
+                catch (Exception exception)
+                {
+                    AddException(
+                        ref exceptions,
+                        exception);
+                }
+
+                try
+                {
                     await application
                         .ShutdownAsync(CancellationToken.None);
                 }
@@ -302,6 +317,54 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 throw new AggregateException(
                     "Unity application failed during shutdown.",
                     exceptions);
+            }
+        }
+
+        private static async UniTask EnsureNeutralShutdownSceneAsync(
+            IApplication application)
+        {
+            if (application == null)
+            {
+                throw new ArgumentNullException(
+                    nameof(application));
+            }
+
+            IInitialSceneReleaseService initialSceneReleaseService =
+                application.Services
+                    .GetRequiredService<
+                        IInitialSceneReleaseService>();
+
+            if (!initialSceneReleaseService.IsReleased)
+            {
+                return;
+            }
+
+            await UniTask.SwitchToMainThread();
+
+            UnityScene shutdownScene =
+                SceneManager.GetSceneByName(
+                    ShutdownSceneName);
+
+            if (!shutdownScene.IsValid() ||
+                !shutdownScene.isLoaded)
+            {
+                shutdownScene =
+                    SceneManager.CreateScene(
+                        ShutdownSceneName);
+            }
+
+            if (!shutdownScene.IsValid() ||
+                !shutdownScene.isLoaded)
+            {
+                throw new InvalidOperationException(
+                    "Unity did not create the neutral shutdown scene.");
+            }
+
+            if (SceneManager.GetActiveScene() != shutdownScene &&
+                !SceneManager.SetActiveScene(shutdownScene))
+            {
+                throw new InvalidOperationException(
+                    "Unity could not activate the neutral shutdown scene.");
             }
         }
 

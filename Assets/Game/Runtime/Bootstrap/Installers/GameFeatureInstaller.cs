@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Platforms.Unity.Bootstrap;
@@ -6,9 +7,15 @@ using UnityArchitect.Platforms.Unity.Bootstrap;
 namespace Game.Bootstrap
 {
     public abstract class GameFeatureInstaller :
-        UnityApplicationInstaller
+        MonoBehaviour
     {
-        public sealed override void Install(
+        private static readonly IReadOnlyList<Type> NoInstallDependencies =
+            Array.Empty<Type>();
+
+        public virtual IReadOnlyList<Type> InstallAfter =>
+            NoInstallDependencies;
+
+        internal void Install(
             ApplicationBuilder builder,
             UnityApplicationContext context)
         {

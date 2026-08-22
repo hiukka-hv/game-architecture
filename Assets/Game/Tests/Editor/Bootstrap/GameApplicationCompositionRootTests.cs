@@ -1,0 +1,257 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityArchitect.Core.Application;
+using UnityArchitect.GameFlow;
+using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityScene = UnityEngine.SceneManagement.Scene;
+
+namespace Game.Bootstrap.Tests
+{
+    public sealed class GameApplicationCompositionRootTests
+    {
+        private const string BootstrapScenePath =
+            "Assets/Game/Scenes/Application/Bootstrap.unity";
+
+        private GameObject _rootObject;
+
+        [SetUp]
+        public void SetUp()
+        {
+            RecordingFeatureInstaller.Calls.Clear();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            if (_rootObject != null)
+            {
+                UnityEngine.Object.DestroyImmediate(_rootObject);
+                _rootObject = null;
+            }
+        }
+
+        [Test]
+        public void Install_WhenHierarchyOrderIsReversed_UsesDeclaredOrder()
+        {
+            GameApplicationCompositionRoot root = CreateRoot();
+            _rootObject.AddComponent<FinalFeatureInstaller>();
+            _rootObject.AddComponent<MiddleFeatureInstaller>();
+            _rootObject.AddComponent<FirstFeatureInstaller>();
+
+            root.Install(
+                new ApplicationBuilder(),
+                CreateContext());
+
+            Assert.That(
+                RecordingFeatureInstaller.Calls,
+                Is.EqualTo(
+                    new[]
+                    {
+                        nameof(FirstFeatureInstaller),
+                        nameof(MiddleFeatureInstaller),
+                        nameof(FinalFeatureInstaller)
+                    }));
+        }
+
+        [Test]
+        public void BootstrapScene_WhenValidated_UsesOneRootAndStartupOwner()
+        {
+            UnityScene scene =
+                EditorSceneManager.OpenPreviewScene(BootstrapScenePath);
+
+            try
+            {
+                GameObject[] sceneRoots = scene.GetRootGameObjects();
+                List<UnityApplicationBootstrap> bootstraps =
+                    new List<UnityApplicationBootstrap>();
+                List<GameApplicationCompositionRoot> compositionRoots =
+                    new List<GameApplicationCompositionRoot>();
+                List<IUnityApplicationStartConsumer> startupOwners =
+                    new List<IUnityApplicationStartConsumer>();
+
+                for (int index = 0;
+                     index < sceneRoots.Length;
+                     index++)
+                {
+                    bootstraps.AddRange(
+                        sceneRoots[index].GetComponentsInChildren<
+                            UnityApplicationBootstrap>(true));
+                    compositionRoots.AddRange(
+                        sceneRoots[index].GetComponentsInChildren<
+                            GameApplicationCompositionRoot>(true));
+
+                    MonoBehaviour[] behaviours =
+                        sceneRoots[index].GetComponentsInChildren<
+                            MonoBehaviour>(true);
+
+                    for (int behaviourIndex = 0;
+                         behaviourIndex < behaviours.Length;
+                         behaviourIndex++)
+                    {
+                        if (behaviours[behaviourIndex] is
+                            IUnityApplicationStartConsumer startupOwner)
+                        {
+                            startupOwners.Add(startupOwner);
+                        }
+                    }
+                }
+
+                Assert.That(bootstraps, Has.Count.EqualTo(1));
+                Assert.That(compositionRoots, Has.Count.EqualTo(1));
+                Assert.That(startupOwners, Has.Count.EqualTo(1));
+                Assert.That(startupOwners[0], Is.TypeOf<GameFlowRunner>());
+
+                bootstraps[0].ValidateComposition();
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        [Test]
+        public void Install_WhenDependencyIsMissing_FailsBeforeInstalling()
+        {
+            GameApplicationCompositionRoot root = CreateRoot();
+            _rootObject.AddComponent<MiddleFeatureInstaller>();
+
+            InvalidOperationException exception =
+                Assert.Throws<InvalidOperationException>(
+                    () => root.Install(
+                        new ApplicationBuilder(),
+                        CreateContext()));
+
+            StringAssert.Contains("missing feature installer", exception.Message);
+            Assert.That(RecordingFeatureInstaller.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void Install_WhenDependencyCycleExists_FailsBeforeInstalling()
+        {
+            GameApplicationCompositionRoot root = CreateRoot();
+            _rootObject.AddComponent<CycleFirstFeatureInstaller>();
+            _rootObject.AddComponent<CycleSecondFeatureInstaller>();
+
+            InvalidOperationException exception =
+                Assert.Throws<InvalidOperationException>(
+                    () => root.Install(
+                        new ApplicationBuilder(),
+                        CreateContext()));
+
+            StringAssert.Contains("contains a cycle", exception.Message);
+            Assert.That(RecordingFeatureInstaller.Calls, Is.Empty);
+        }
+
+        [Test]
+        public void Install_WhenFeatureTypeIsDuplicated_FailsBeforeInstalling()
+        {
+            GameApplicationCompositionRoot root = CreateRoot();
+            _rootObject.AddComponent<FirstFeatureInstaller>();
+            _rootObject.AddComponent<FirstFeatureInstaller>();
+
+            InvalidOperationException exception =
+                Assert.Throws<InvalidOperationException>(
+                    () => root.Install(
+                        new ApplicationBuilder(),
+                        CreateContext()));
+
+            StringAssert.Contains("more than one", exception.Message);
+            Assert.That(RecordingFeatureInstaller.Calls, Is.Empty);
+        }
+
+        private GameApplicationCompositionRoot CreateRoot()
+        {
+            _rootObject = new GameObject(
+                nameof(GameApplicationCompositionRootTests));
+
+            return _rootObject.AddComponent<
+                GameApplicationCompositionRoot>();
+        }
+
+        private UnityApplicationContext CreateContext()
+        {
+            return new UnityApplicationContext(
+                _rootObject,
+                _rootObject.transform,
+                true);
+        }
+
+        private abstract class RecordingFeatureInstaller :
+            GameFeatureInstaller
+        {
+            public static readonly List<string> Calls =
+                new List<string>();
+
+            protected override void InstallFeature(
+                ApplicationBuilder builder,
+                UnityApplicationContext context)
+            {
+                Calls.Add(GetType().Name);
+            }
+        }
+
+        private sealed class FirstFeatureInstaller :
+            RecordingFeatureInstaller
+        {
+        }
+
+        private sealed class MiddleFeatureInstaller :
+            RecordingFeatureInstaller
+        {
+            private static readonly IReadOnlyList<Type>
+                InstallationDependencies =
+                    new[]
+                    {
+                        typeof(FirstFeatureInstaller)
+                    };
+
+            public override IReadOnlyList<Type> InstallAfter =>
+                InstallationDependencies;
+        }
+
+        private sealed class FinalFeatureInstaller :
+            RecordingFeatureInstaller
+        {
+            private static readonly IReadOnlyList<Type>
+                InstallationDependencies =
+                    new[]
+                    {
+                        typeof(MiddleFeatureInstaller)
+                    };
+
+            public override IReadOnlyList<Type> InstallAfter =>
+                InstallationDependencies;
+        }
+
+        private sealed class CycleFirstFeatureInstaller :
+            RecordingFeatureInstaller
+        {
+            private static readonly IReadOnlyList<Type>
+                InstallationDependencies =
+                    new[]
+                    {
+                        typeof(CycleSecondFeatureInstaller)
+                    };
+
+            public override IReadOnlyList<Type> InstallAfter =>
+                InstallationDependencies;
+        }
+
+        private sealed class CycleSecondFeatureInstaller :
+            RecordingFeatureInstaller
+        {
+            private static readonly IReadOnlyList<Type>
+                InstallationDependencies =
+                    new[]
+                    {
+                        typeof(CycleFirstFeatureInstaller)
+                    };
+
+            public override IReadOnlyList<Type> InstallAfter =>
+                InstallationDependencies;
+        }
+    }
+}

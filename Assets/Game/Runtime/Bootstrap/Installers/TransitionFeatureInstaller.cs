@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Platforms.Unity.Bootstrap;
@@ -10,6 +12,15 @@ namespace Game.Bootstrap
     public sealed class TransitionFeatureInstaller :
         GameFeatureInstaller
     {
+        private static readonly IReadOnlyList<Type> InstallationDependencies =
+            new[]
+            {
+                typeof(CoreInfrastructureFeatureInstaller)
+            };
+
+        public override IReadOnlyList<Type> InstallAfter =>
+            InstallationDependencies;
+
         [SerializeField]
         private UnityTransitionSetup transitionSetup;
 

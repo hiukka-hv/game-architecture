@@ -1,0 +1,232 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityArchitect.Core.Application;
+using UnityArchitect.Platforms.Unity.Bootstrap;
+
+namespace Game.Bootstrap
+{
+    [AddComponentMenu("Unity Architect/Application Composition Root")]
+    [DisallowMultipleComponent]
+    public sealed class GameApplicationCompositionRoot :
+        UnityApplicationInstaller
+    {
+        public override void Install(
+            ApplicationBuilder builder,
+            UnityApplicationContext context)
+        {
+            if (builder == null)
+            {
+                throw new ArgumentNullException(nameof(builder));
+            }
+
+            if (context == null)
+            {
+                throw new ArgumentNullException(nameof(context));
+            }
+
+            GameFeatureInstaller[] featureInstallers =
+                GetComponentsInChildren<GameFeatureInstaller>(true);
+
+            IReadOnlyList<GameFeatureInstaller> orderedInstallers =
+                ResolveInstallOrder(featureInstallers);
+
+            for (int index = 0;
+                 index < orderedInstallers.Count;
+                 index++)
+            {
+                orderedInstallers[index].Install(
+                    builder,
+                    context);
+            }
+        }
+
+        private static IReadOnlyList<GameFeatureInstaller> ResolveInstallOrder(
+            IReadOnlyList<GameFeatureInstaller> featureInstallers)
+        {
+            if (featureInstallers == null)
+            {
+                throw new ArgumentNullException(
+                    nameof(featureInstallers));
+            }
+
+            if (featureInstallers.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    "Game application composition must contain at least " +
+                    "one feature installer.");
+            }
+
+            Dictionary<Type, GameFeatureInstaller> installerByType =
+                new Dictionary<Type, GameFeatureInstaller>();
+
+            for (int index = 0;
+                 index < featureInstallers.Count;
+                 index++)
+            {
+                GameFeatureInstaller installer =
+                    featureInstallers[index];
+
+                if (installer == null)
+                {
+                    throw new InvalidOperationException(
+                        $"Game application composition contains a null " +
+                        $"feature installer at index {index}.");
+                }
+
+                Type installerType = installer.GetType();
+
+                if (!installerByType.TryAdd(
+                        installerType,
+                        installer))
+                {
+                    throw new InvalidOperationException(
+                        $"Game application composition contains more than " +
+                        $"one feature installer of type " +
+                        $"'{installerType.FullName}'.");
+                }
+            }
+
+            ValidateInstallAfterContracts(installerByType);
+
+            List<Type> unresolvedTypes =
+                new List<Type>(installerByType.Keys);
+            unresolvedTypes.Sort(CompareTypes);
+
+            HashSet<Type> installedTypes =
+                new HashSet<Type>();
+            List<GameFeatureInstaller> orderedInstallers =
+                new List<GameFeatureInstaller>(featureInstallers.Count);
+
+            while (unresolvedTypes.Count > 0)
+            {
+                int readyIndex = FindReadyInstallerIndex(
+                    unresolvedTypes,
+                    installerByType,
+                    installedTypes);
+
+                if (readyIndex < 0)
+                {
+                    throw new InvalidOperationException(
+                        "Game feature installer order contains a cycle: " +
+                        string.Join(
+                            ", ",
+                            unresolvedTypes.ConvertAll(
+                                type => type.FullName)) +
+                        ".");
+                }
+
+                Type readyType = unresolvedTypes[readyIndex];
+                unresolvedTypes.RemoveAt(readyIndex);
+                installedTypes.Add(readyType);
+                orderedInstallers.Add(installerByType[readyType]);
+            }
+
+            return orderedInstallers;
+        }
+
+        private static void ValidateInstallAfterContracts(
+            IReadOnlyDictionary<Type, GameFeatureInstaller> installerByType)
+        {
+            foreach (KeyValuePair<Type, GameFeatureInstaller> pair
+                     in installerByType)
+            {
+                IReadOnlyList<Type> dependencies =
+                    pair.Value.InstallAfter;
+
+                if (dependencies == null)
+                {
+                    throw new InvalidOperationException(
+                        $"Feature installer '{pair.Key.FullName}' returned " +
+                        $"a null {nameof(GameFeatureInstaller.InstallAfter)} " +
+                        "collection.");
+                }
+
+                HashSet<Type> uniqueDependencies =
+                    new HashSet<Type>();
+
+                for (int index = 0;
+                     index < dependencies.Count;
+                     index++)
+                {
+                    Type dependencyType = dependencies[index];
+
+                    if (dependencyType == null)
+                    {
+                        throw new InvalidOperationException(
+                            $"Feature installer '{pair.Key.FullName}' has a " +
+                            $"null {nameof(GameFeatureInstaller.InstallAfter)} " +
+                            $"entry at index {index}.");
+                    }
+
+                    if (dependencyType == pair.Key)
+                    {
+                        throw new InvalidOperationException(
+                            $"Feature installer '{pair.Key.FullName}' cannot " +
+                            "install after itself.");
+                    }
+
+                    if (!uniqueDependencies.Add(dependencyType))
+                    {
+                        throw new InvalidOperationException(
+                            $"Feature installer '{pair.Key.FullName}' declares " +
+                            $"'{dependencyType.FullName}' more than once in " +
+                            $"{nameof(GameFeatureInstaller.InstallAfter)}.");
+                    }
+
+                    if (!installerByType.ContainsKey(dependencyType))
+                    {
+                        throw new InvalidOperationException(
+                            $"Feature installer '{pair.Key.FullName}' must " +
+                            $"install after missing feature installer " +
+                            $"'{dependencyType.FullName}'.");
+                    }
+                }
+            }
+        }
+
+        private static int FindReadyInstallerIndex(
+            IReadOnlyList<Type> unresolvedTypes,
+            IReadOnlyDictionary<Type, GameFeatureInstaller> installerByType,
+            ISet<Type> installedTypes)
+        {
+            for (int index = 0;
+                 index < unresolvedTypes.Count;
+                 index++)
+            {
+                IReadOnlyList<Type> dependencies =
+                    installerByType[unresolvedTypes[index]].InstallAfter;
+                bool isReady = true;
+
+                for (int dependencyIndex = 0;
+                     dependencyIndex < dependencies.Count;
+                     dependencyIndex++)
+                {
+                    if (!installedTypes.Contains(
+                            dependencies[dependencyIndex]))
+                    {
+                        isReady = false;
+                        break;
+                    }
+                }
+
+                if (isReady)
+                {
+                    return index;
+                }
+            }
+
+            return -1;
+        }
+
+        private static int CompareTypes(
+            Type left,
+            Type right)
+        {
+            return string.Compare(
+                left.FullName,
+                right.FullName,
+                StringComparison.Ordinal);
+        }
+    }
+}

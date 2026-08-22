@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using UnityArchitect.GameFlow;
 using UnityEngine;
 using UnityArchitect.Core.Application;
@@ -11,6 +13,16 @@ namespace Game.Bootstrap
     public sealed class GameFlowFeatureInstaller :
         GameFeatureInstaller
     {
+        private static readonly IReadOnlyList<Type> InstallationDependencies =
+            new[]
+            {
+                typeof(LoadingFeatureInstaller),
+                typeof(SplashFeatureInstaller)
+            };
+
+        public override IReadOnlyList<Type> InstallAfter =>
+            InstallationDependencies;
+
         [SerializeField]
         private GameFlowPipelineConfig pipelineConfig;
 

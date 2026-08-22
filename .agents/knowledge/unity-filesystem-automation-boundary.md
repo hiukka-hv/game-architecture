@@ -55,7 +55,12 @@ performance evidence.
    in discovery, and a nonzero test count. Use the compact result for the
    normal gate and request `--full-result` only when diagnosis requires the
    complete assembly catalog or raw evidence.
-5. Preserve the NUnit XML path when full per-test evidence is useful.
+5. Preserve the NUnit XML path when full per-test evidence is useful. For an
+   Edit Mode test that enters Play Mode, record the XML timestamp before the
+   request. If domain reload prevents a terminal bridge callback, accept only a
+   newly written XML result containing the exact requested test name, expected
+   test count, and passing result. Report this as composite runtime evidence,
+   never as a successful bridge terminal result.
 6. For architecture changes, separately refresh the architecture manifest and
    require its request and import marker to be cleaned.
 7. Escalate to live Unity, Play Mode, or device evidence only for facts the
@@ -81,6 +86,15 @@ Both the C# bridge and Python client lock this format with the same test vector.
 - Test Runner callbacks do not expose the run identifier on each callback.
   Avoid concurrent manual Test Runner work and verify the requested assembly
   tree at `RunStarted`.
+- An Edit Mode test that enters Play Mode can complete and persist NUnit XML
+  after its bridge callback instance is lost during domain reload. The bridge
+  then expires the outer request even though the exact test passed. Require the
+  current exact XML evidence described above and keep the bridge timeout
+  visible as a separate tool result.
+- `EnterPlayMode` can restore the Editor's already-open startup scene. A test
+  must reuse its loaded bootstrap owner and load the startup scene only when no
+  valid loaded owner exists; unconditional loading can create duplicate
+  bootstrap lifecycles and invalidate the proof.
 - A nested DTO property can shadow an outer protocol constant. Constructors
   must assign `UnityAutomationProtocol.SchemaVersion` explicitly; assigning
   the unqualified instance property produced schema `0` and was correctly
@@ -105,6 +119,11 @@ Test Framework `1.6.0`:
   hash; 0 compiler errors, 0 compiler warnings.
 - Requested Editor test assembly was present in Unity assembly discovery.
 - Focused Unity Edit Mode suite: 14/14 passed, with NUnit XML emitted.
+- A real application startup-and-shutdown proof passed 1/1 through Bootstrap,
+  Splash, Loading, Persistent, and Menu, then released Menu and Persistent.
+  Its exact current NUnit XML was saved after the request began; the outer
+  bridge request separately timed out because Play Mode domain reload removed
+  the callback owner.
 - The grouped bridge run completed in about 33 seconds. The recorded Unity
   refresh and domain reload took about 8.984 seconds, while the focused tests
   took about 1.094 seconds. Its raw result was 11,033 bytes and listed 230

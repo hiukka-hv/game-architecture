@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using Game.Debugging;
 using UnityEngine;
 using UnityArchitect.Core.Application;
@@ -15,6 +17,15 @@ namespace Game.Bootstrap
     [DisallowMultipleComponent]
     public sealed class DebugFeatureInstaller : GameFeatureInstaller
     {
+        private static readonly IReadOnlyList<Type> InstallationDependencies =
+            new[]
+            {
+                typeof(GameFlowFeatureInstaller)
+            };
+
+        public override IReadOnlyList<Type> InstallAfter =>
+            InstallationDependencies;
+
         [SerializeField]
         private RuntimeDebugConfig debugConfig;
 

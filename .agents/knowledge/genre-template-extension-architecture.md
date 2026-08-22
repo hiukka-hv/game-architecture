@@ -8,6 +8,31 @@ Dependency Injection, Module Catalog, GameFlow, Unity Bootstrap, reusable
 modules, and project-owned Game layer. It does not yet contain a `Genres`
 package or a genre consumer proof.
 
+Phase 1 now has one verified Game-owned application composition root. The
+Foundation `UnityApplicationBootstrap` remains the lifecycle host and invokes
+only `GameApplicationCompositionRoot`; project `GameFeatureInstaller`
+contributions declare `InstallAfter` relationships that are validated and
+topologically sorted before the service provider is built. The Bootstrap scene
+retains `GameFlowRunner` as its sole startup owner. Current-source compilation
+completed with zero errors and warnings, and the focused Game Edit Mode contract
+suite passed 7/7 on 2026-08-22.
+
+The real startup-and-shutdown proof passed 1/1 on 2026-08-22. It traversed
+Bootstrap, Splash, Loading, Persistent, and Menu; verified that Menu became the
+active scene, Persistent and Menu were initialized, Bootstrap, Splash, and
+Loading were released, and the final transition was revealed; then shut the
+application down and verified that Menu and Persistent were both released.
+Foundation now creates and activates a reserved neutral runtime scene during
+shutdown when the initial Bootstrap scene has already been released. This
+preserves Unity's last-loaded-scene invariant without moving game content,
+services, or provider state into the neutral scene. Phase 1A is complete.
+
+The proof is an Edit Mode test that enters Play Mode. Unity Test Framework
+persisted the current one-test passing result, but the filesystem automation
+callback did not survive the Play Mode domain reload and its outer request
+timed out. Treat the exact, current NUnit result as composite runtime evidence,
+not as a successful automation-bridge terminal result.
+
 Treat the ownership and extension rules below as approved project decisions.
 Do not describe a genre package or starter as implementation-verified until a
 consumer project proves the required replacement and extension paths without
@@ -215,8 +240,9 @@ implemented starter, not as a verified reusable template.
 
 ## Current implementation sequence
 
-1. Complete the Foundation Host and game-owned Application composition owner.
-2. Verify the base application path from Bootstrap through Loading to Menu.
+1. **Complete** — Foundation Host and game-owned Application composition owner.
+2. **Complete** — verified the base application path from Bootstrap through
+   Loading to Menu and closed the last-scene shutdown boundary.
 3. Define the explicit Configure, Replace, Add, and Decorate composition APIs.
 4. Implement the Puzzle genre contracts and session coordinator.
 5. Produce the Puzzle starter with a complete Menu, Gameplay, Win/Lose,
