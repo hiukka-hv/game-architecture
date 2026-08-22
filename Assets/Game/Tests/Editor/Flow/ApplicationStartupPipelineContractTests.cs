@@ -1,0 +1,104 @@
+using System.Collections.Generic;
+using Game.Flow;
+using NUnit.Framework;
+using UnityEditor;
+using UnityArchitect.GameFlow;
+
+namespace Game.Flow.Tests
+{
+    [TestFixture]
+    public sealed class ApplicationStartupPipelineContractTests
+    {
+        private const string PipelinePath =
+            "Assets/Game/Configs/Flow/GameFlowPipelineConfig.asset";
+
+        [Test]
+        public void Pipeline_WhenConfigured_AppliesSettingsBeforeProviders()
+        {
+            GameFlowPipelineConfig pipeline =
+                AssetDatabase.LoadAssetAtPath<GameFlowPipelineConfig>(
+                    PipelinePath);
+
+            Assert.That(
+                pipeline,
+                Is.Not.Null,
+                $"Application startup pipeline was not found at '{PipelinePath}'.");
+
+            Assert.DoesNotThrow(pipeline.Validate);
+
+            IReadOnlyList<GameFlowPhase> phases = pipeline.Phases;
+
+            Assert.That(
+                PhaseNames(phases),
+                Is.EqualTo(
+                    new[]
+                    {
+                        "Splash",
+                        "Prepare Loading",
+                        "Enter Loading",
+                        "Initialize Persistent",
+                        "Load Settings",
+                        "Apply Saved Quality",
+                        "Refresh Remote Config and Preload Menu",
+                        "Initialize Analytics and Advertising",
+                        "Prepare Menu",
+                        "Enter Menu"
+                    }));
+
+            AssertPhase<LoadSettingsGameFlowStep>(
+                phases[4],
+                GameFlowExecutionMode.Sequential);
+
+            AssertPhase<ApplyQualityGameFlowStep>(
+                phases[5],
+                GameFlowExecutionMode.Sequential);
+
+            AssertPhase<
+                RefreshRemoteConfigGameFlowStep,
+                LoadSceneGameFlowStep>(
+                phases[6],
+                GameFlowExecutionMode.Parallel);
+
+            AssertPhase<
+                InitializeAnalyticsGameFlowStep,
+                InitializeAdvertisingGameFlowStep>(
+                phases[7],
+                GameFlowExecutionMode.Parallel);
+        }
+
+        private static string[] PhaseNames(
+            IReadOnlyList<GameFlowPhase> phases)
+        {
+            string[] names = new string[phases.Count];
+
+            for (int index = 0; index < phases.Count; index++)
+            {
+                names[index] = phases[index].Name;
+            }
+
+            return names;
+        }
+
+        private static void AssertPhase<TStep>(
+            GameFlowPhase phase,
+            GameFlowExecutionMode executionMode)
+            where TStep : GameFlowStep
+        {
+            Assert.That(phase.ExecutionMode, Is.EqualTo(executionMode));
+            Assert.That(phase.Steps.Count, Is.EqualTo(1));
+            Assert.That(phase.Steps[0], Is.TypeOf<TStep>());
+        }
+
+        private static void AssertPhase<TFirstStep, TSecondStep>(
+            GameFlowPhase phase,
+            GameFlowExecutionMode executionMode)
+            where TFirstStep : GameFlowStep
+            where TSecondStep : GameFlowStep
+        {
+            Assert.That(phase.ExecutionMode, Is.EqualTo(executionMode));
+            Assert.That(phase.Steps.Count, Is.EqualTo(2));
+            Assert.That(phase.Steps[0], Is.TypeOf<TFirstStep>());
+            Assert.That(phase.Steps[1], Is.TypeOf<TSecondStep>());
+        }
+    }
+}

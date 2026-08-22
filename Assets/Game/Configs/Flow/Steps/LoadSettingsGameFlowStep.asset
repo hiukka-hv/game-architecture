@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 5e3d48561e504746ae8f3042594c135a, type: 3}
   m_Name: LoadSettingsGameFlowStep
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Flow.LoadSettingsGameFlowStep
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Flow.LoadSettingsGameFlowStep
   failureMode: 3
   maxRetryCount: 1
   retryDelaySeconds: 0.25

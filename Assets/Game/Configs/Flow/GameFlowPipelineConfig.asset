@@ -11,7 +11,7 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 21d69d873e674569bcfe15427173e18f, type: 3}
   m_Name: GameFlowPipelineConfig
-  m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.GameFlow.GameFlowPipelineConfig
+  m_EditorClassIdentifier: UnityArchitect.GameFlow::UnityArchitect.GameFlow.GameFlowPipelineConfig
   phases:
   - name: Splash
     executionMode: 0
@@ -39,6 +39,25 @@ MonoBehaviour:
     scope: {fileID: 0}
     steps:
     - {fileID: 11400000, guid: 0cc8ce3022a33f34a834ecc20ee54ad9, type: 2}
+  - name: Load Settings
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: a03f9fa67f096f44095586e72c4be620, type: 2}
+  - name: Apply Saved Quality
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: 3f21a4368d74459db073c5ad9f63d91d, type: 2}
+  - name: Refresh Remote Config and Preload Menu
+    executionMode: 1
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: 587b1650f541441fd0d360754d260cbf, type: 2}
+    - {fileID: 11400000, guid: 4be0af19ba88d8143a91821d23b14144, type: 2}
   - name: Initialize Analytics and Advertising
     executionMode: 1
     condition: {fileID: 0}
@@ -46,20 +65,6 @@ MonoBehaviour:
     steps:
     - {fileID: 11400000, guid: b3ab538538d84b098738a04107fcde44, type: 2}
     - {fileID: 11400000, guid: ad5e003000034e99a001000000000103, type: 2}
-  - name: Preload Menu and Startup Data
-    executionMode: 1
-    condition: {fileID: 0}
-    scope: {fileID: 0}
-    steps:
-    - {fileID: 11400000, guid: a03f9fa67f096f44095586e72c4be620, type: 2}
-    - {fileID: 11400000, guid: 587b1650f541441fd0d360754d260cbf, type: 2}
-    - {fileID: 11400000, guid: 4be0af19ba88d8143a91821d23b14144, type: 2}
-  - name: Apply Saved Quality
-    executionMode: 0
-    condition: {fileID: 0}
-    scope: {fileID: 0}
-    steps:
-    - {fileID: 11400000, guid: 3f21a4368d74459db073c5ad9f63d91d, type: 2}
   - name: Prepare Menu
     executionMode: 0
     condition: {fileID: 0}

@@ -205,6 +205,15 @@ A mature module should normally provide:
 - a clear fresh-project adoption path with minimal hidden setup;
 - concise operational documentation.
 
+Before calling a module complete, read
+.agents/knowledge/public-api-verification-standard.md and reconcile every
+project-authored public API with
+.agents/knowledge/module-public-api-coverage-ledger.md. Each API must have an
+explicit evidence classification. Registration, compilation, test-file
+presence, and a coverage percentage do not by themselves prove an API's
+behavior. Update the ledger after each bounded module slice so its verified,
+device-pending, and uncovered limits remain current.
+
 Keep each Runtime Debug provider in its own file under
 `Assets/Game/Runtime/Debugging/Pages`. Shared debug helpers belong in the parent
 `Debugging` directory. Do not recreate a single provider god file.
@@ -371,6 +380,9 @@ Before handing off:
 - fresh-project adoption is clear and repeated setup is automated when useful;
 - new C# files have unique Unity `.meta` files;
 - affected assemblies compile;
+- changed public API surfaces are reconciled with the public API coverage
+  ledger and have proportionate contract, lifecycle, integration, Editor, or
+  device evidence;
 - documentation and learned knowledge match the implemented behavior;
 - the final report distinguishes verified results from work intentionally
   deferred.
