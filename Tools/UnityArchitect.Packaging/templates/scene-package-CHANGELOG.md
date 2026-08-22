@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+- Makes scene participant and scene-service initialization failure-atomic by
+  cleaning the currently failing item before earlier items in reverse order.
 - Replaces the opaque UniTask commit SHA with the immutable, human-readable
   `2.5.11` release tag.
 - Exports Scene domain, Unity Addressables adapter, and Editor authoring

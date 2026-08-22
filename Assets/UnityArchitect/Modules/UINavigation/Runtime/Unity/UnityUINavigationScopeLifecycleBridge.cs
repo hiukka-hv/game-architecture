@@ -49,8 +49,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                      index < runtimeParticipants.Length;
                      index++)
                 {
-                    runtimeParticipants[index].Initialize(serviceProvider);
                     initializedCount++;
+                    runtimeParticipants[index].Initialize(serviceProvider);
                 }
 
                 _runtimeParticipants = runtimeParticipants;

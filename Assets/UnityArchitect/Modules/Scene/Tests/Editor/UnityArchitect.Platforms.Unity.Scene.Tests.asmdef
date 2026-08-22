@@ -1,0 +1,24 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Scene.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Scene.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Scene",
+    "UnityArchitect.Platforms.Unity.Scene",
+    "UniTask"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

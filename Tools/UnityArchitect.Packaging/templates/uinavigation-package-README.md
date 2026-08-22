@@ -49,6 +49,9 @@ Resolve `IUINavigationPreloader` only after the destination scene scope exists.
 Preloaded assets, warm instances, and keep-alive entries remain scene-scoped
 and are released during scope disposal.
 
+The lifecycle bridge also disposes the participant whose initialization fails,
+then cleans earlier participants in reverse order before releasing the target.
+
 ## Editor tooling
 
 Create a `UINavigationCatalog`, then use its Inspector's **Create Popup...**

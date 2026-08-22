@@ -1,0 +1,22 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.UINavigation.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.UINavigation.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Platforms.Unity.UINavigation"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

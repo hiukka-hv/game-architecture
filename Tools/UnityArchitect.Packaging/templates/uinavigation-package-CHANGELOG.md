@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.14
+
+- Makes lifecycle-bridge initialization failure-atomic by disposing the
+  currently failing participant before earlier participants in reverse order.
+
 ## 0.1.0-beta.13
 
 - Replaces the opaque UniTask commit SHA with the immutable, human-readable

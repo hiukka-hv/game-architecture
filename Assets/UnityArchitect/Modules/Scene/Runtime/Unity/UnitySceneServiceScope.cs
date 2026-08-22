@@ -75,10 +75,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
+                    _initializedLifetimeCount++;
+
                     await _lifetimes[index]
                         .InitializeAsync(cancellationToken);
-
-                    _initializedLifetimeCount++;
                 }
 
                 cancellationToken.ThrowIfCancellationRequested();

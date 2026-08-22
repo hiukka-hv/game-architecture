@@ -2,6 +2,8 @@
 
 ## [{{VERSION}}]
 
+- Defines failure-atomic scope lifecycle ownership: containers dispose the
+  currently failing participant as well as previously initialized participants.
 - Resolves identical unpinned Git requirements to the highest stable minimum
   version while preserving the shared clean URL written to the consumer
   manifest.

@@ -29,6 +29,10 @@ official default settings and groups without leaving the workflow.
 MVP is installed, `ViewRoot` implements that contract and can be assigned as a
 participant; other presentation frameworks can implement the same contract.
 
+When a participant or scene-service lifetime fails or is cancelled during
+initialization, its owner cleans that currently failing item and all earlier
+items in reverse order while preserving the original failure.
+
 ## Version
 
 `{{VERSION}}` targets Unity {{UNITY_VERSION}}.

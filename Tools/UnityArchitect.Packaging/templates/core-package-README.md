@@ -44,6 +44,10 @@ not registration or Inspector order. A caller cancellation token passed to
 through every handler in reverse registration order. Always await shutdown
 before disposing the application.
 
+Implementations of `IScopeLifecycleParticipant` must make disposal safe before,
+during, and after initialization. A containing scope disposes the participant
+whose initialization throws, followed by earlier participants in reverse order.
+
 ## Version
 
 `{{VERSION}}` targets Unity {{UNITY_VERSION}}. After Unity imports the package,

@@ -67,10 +67,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
+                    initializedParticipantCount++;
+
                     GetLifecycleParticipant(index).Initialize(
                         sceneProvider);
-
-                    initializedParticipantCount++;
                 }
 
                 await UniTask.Yield(

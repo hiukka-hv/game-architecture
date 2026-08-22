@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.ui-navigation",
-  "version": "0.1.0-beta.13",
+  "version": "0.1.0-beta.14",
   "displayName": "Unity Architect UI Navigation",
   "description": "Scene-scoped screen and popup navigation, Addressable target ownership, rollback-safe transitions, catalog authoring, and transactional popup tooling for Unity Architect projects.",
   "unity": "6000.3",
