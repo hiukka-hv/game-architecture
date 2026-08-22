@@ -105,9 +105,18 @@ evidence is rerun according to the affected behavior rather than folder order.
 
 ## Current progress
 
-Verified progress as of 2026-08-21:
+Verified progress as of 2026-08-22:
 
 - Packages 1 through 22 have been exported and imported into Puzzle.
+- Foundation lifecycle hardening re-exports Bootstrap as
+  `com.unityarchitect.platforms.unity.bootstrap@0.1.0-beta.7` and GameFlow as
+  `com.unityarchitect.gameflow@0.1.0-beta.4`. Current-source compilation of all
+  six affected runtime, Editor, and test assemblies reports zero errors and
+  warnings. The focused Bootstrap and GameFlow Edit Mode suites pass 12/12,
+  both package exports verify, the packaging suite passes 44/44, Architecture
+  Doctor passes 9/9 with a fresh manifest, and architecture evaluation passes
+  6/6. Puzzle reimport and Play Mode/device shutdown evidence remain pending;
+  affected Bootstrap/GameFlow consumer evidence is therefore not current yet.
 - Audio is currently `com.unityarchitect.audio@0.1.0-beta.5`.
 - Audio Play/Stop validation passed for SFX, music fade-in/fade-out, Addressable
   handle release, state restoration, and shutdown cleanup.

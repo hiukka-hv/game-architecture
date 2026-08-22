@@ -7,10 +7,4 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
         void Initialize(
             IServiceProvider serviceProvider);
     }
-
-    public interface IUnityApplicationStartConsumer :
-        IUnityApplicationConsumer
-    {
-        void StartApplication();
-    }
 }

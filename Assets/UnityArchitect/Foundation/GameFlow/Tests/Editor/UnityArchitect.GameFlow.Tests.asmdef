@@ -1,0 +1,24 @@
+{
+  "name": "UnityArchitect.GameFlow.Tests",
+  "rootNamespace": "UnityArchitect.GameFlow.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Platforms.Unity.Bootstrap",
+    "UnityArchitect.GameFlow",
+    "UniTask"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

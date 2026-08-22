@@ -17,16 +17,21 @@
 2. Add `UnityApplicationBootstrap` to one root GameObject in the initial scene.
 3. Add at least one game-owned component derived from
    `UnityApplicationInstaller` under the bootstrap hierarchy.
-4. Keep persistence enabled only when the bootstrap GameObject is a scene root.
-5. Use **Validate Composition** in the Bootstrap Inspector before Play Mode.
-6. Enter Play Mode to verify consumer initialization, startup, scene release,
-   and asynchronous shutdown behavior.
+4. Add exactly one `IUnityApplicationStartConsumer` to the initial loaded
+   composition. GameFlow's `GameFlowRunner` is the standard owner.
+5. Keep persistence enabled only when the bootstrap GameObject is a scene root.
+6. Use **Validate Composition** in the Bootstrap Inspector before Play Mode.
+7. Enter Play Mode to verify consumer initialization, startup, scene release,
+   and explicit shutdown behavior.
 
 Installer and module dependencies determine composition order. Hierarchy order
-and Inspector component order are not dependency contracts. The bootstrap owns
-the application lifetime, initializes `IUnityApplicationConsumer` components,
-starts `IUnityApplicationStartConsumer` components after initialization, and
-awaits application shutdown before disposal when its host is destroyed.
+and Inspector component order are not dependency contracts. The bootstrap
+initializes `IUnityApplicationConsumer` components, awaits the single startup
+owner, and exposes readiness plus shared shutdown through
+`IUnityApplicationLifetime`. A game-owned quit or restart flow should await
+`ShutdownAsync` before removing the host or quitting. `OnDestroy` invokes the
+same cleanup only as a best-effort emergency fallback because Unity cannot
+await that message.
 
 ## Version
 

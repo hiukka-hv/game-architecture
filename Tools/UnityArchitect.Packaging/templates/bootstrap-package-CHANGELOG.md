@@ -2,9 +2,10 @@
 
 ## [{{VERSION}}]
 
-- Replaces the opaque UniTask commit SHA with the immutable, human-readable
-  `2.5.11` release tag.
-- Exports the Bootstrap UniTask requirement for Core Package Setup discovery.
-- Requires Unity Architect Core `0.1.0-beta.7` with package-only catalog discovery.
-- Includes Unity application ownership, installer composition, scene consumer
-  initialization, initial-scene release, and Inspector composition validation.
+- Requires exactly one application startup owner instead of relying on
+  hierarchy or Inspector order.
+- Adds awaitable startup readiness and shared explicit shutdown through
+  `IUnityApplicationLifetime`.
+- Cancels and joins active startup before application shutdown and disposal.
+- Treats host destruction as a best-effort fallback rather than a guaranteed
+  asynchronous shutdown boundary.

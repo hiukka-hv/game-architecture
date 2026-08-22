@@ -6,7 +6,7 @@
 
 - Unity {{UNITY_VERSION}} or a compatible release.
 - `com.unityarchitect.core@0.1.0-beta.7`.
-- `com.unityarchitect.platforms.unity.bootstrap@0.1.0-beta.5`.
+- `com.unityarchitect.platforms.unity.bootstrap@0.1.0-beta.7`.
 - `com.unityarchitect.scene@0.1.0-beta.3`.
 - A project-level `com.cysharp.unitask` Git dependency. Resolve it through
   **Tools > Unity Architect > Package Setup**.
@@ -17,8 +17,9 @@ Import Core, Bootstrap, Scene, and then this package. Create a pipeline through
 **Assets > Create > Unity Architect > Game Flow > Pipeline Config**. Add
 **Unity Architect > Game Flow > Game Flow Installer** under the
 `UnityApplicationBootstrap` hierarchy and assign the pipeline. This packaged
-`UnityGameFlowInstaller` requires a `GameFlowRunner`, which starts the pipeline
-after application composition.
+`UnityGameFlowInstaller` requires a `GameFlowRunner`, which is the single
+application startup owner. Bootstrap awaits its pipeline result and exposes
+readiness or failure through `IUnityApplicationLifetime`.
 
 The pipeline inspector is the authoring surface for validation, phases, and
 step assets. It supports creating, cloning, selecting, reordering, and removing

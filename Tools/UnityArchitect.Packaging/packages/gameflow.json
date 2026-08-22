@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.gameflow",
-  "version": "0.1.0-beta.3",
+  "version": "0.1.0-beta.4",
   "displayName": "Unity Architect GameFlow",
   "description": "Ordered application startup, scene-flow steps, progress, diagnostics, failure policy, and Editor pipeline authoring for Unity Architect projects.",
   "unity": "6000.3",
@@ -27,7 +27,7 @@
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.gameflow",
   "dependencies": {
     "com.unityarchitect.core": "0.1.0-beta.7",
-    "com.unityarchitect.platforms.unity.bootstrap": "0.1.0-beta.5",
+    "com.unityarchitect.platforms.unity.bootstrap": "0.1.0-beta.7",
     "com.unityarchitect.scene": "0.1.0-beta.3"
   },
   "consumerDependencies": {

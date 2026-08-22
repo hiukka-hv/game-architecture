@@ -27,11 +27,14 @@ composition. Do not export `Assets/Game/Runtime/Bootstrap/GameFlowFeatureInstall
 
 ## Lifecycle
 
-Bootstrap initializes `GameFlowRunner` after application composition and then
-starts the pipeline once. Destroying the runner cancels the active run; the
-application container owns service disposal. Scene load, activation, entry,
-exit, and unload remain explicit steps so a valid visual owner can stay active
-until the next screen commits.
+Bootstrap initializes `GameFlowRunner` as the single application startup owner
+and awaits the pipeline result. Resolve `IUnityApplicationLifetime` when a
+game-owned quit or restart flow must await startup readiness and deterministic
+application cleanup. Destroying the host remains an emergency best-effort
+fallback; it cannot guarantee that asynchronous cleanup finishes before Unity
+removes the host or process. Scene load, activation, entry, exit, and unload
+remain explicit steps so a valid visual owner can stay active until the next
+screen commits.
 
 The Editor inspector validates pipeline structure and disables mutations in
 Play Mode. A newly created pipeline may be inspected before Unity has assigned

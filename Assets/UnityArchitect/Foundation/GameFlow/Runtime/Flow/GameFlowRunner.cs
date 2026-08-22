@@ -1,4 +1,6 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Unity.Profiling;
 using UnityEngine;
@@ -14,7 +16,7 @@ namespace UnityArchitect.GameFlow
     {
         private IGameFlow _gameFlow;
         private bool _initialized;
-        private bool _started;
+        private Task _startupTask;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         private GameFlowDiagnostics _diagnostics;
@@ -50,7 +52,8 @@ namespace UnityArchitect.GameFlow
             _initialized = true;
         }
 
-        public void StartApplication()
+        public UniTask StartApplicationAsync(
+            CancellationToken cancellationToken = default)
         {
             if (!_initialized)
             {
@@ -58,17 +61,17 @@ namespace UnityArchitect.GameFlow
                     "Game flow runner must be initialized before startup.");
             }
 
-            if (_started)
+            if (_startupTask == null)
             {
-                return;
+                _startupTask = RunGameFlowAsync(
+                        cancellationToken)
+                    .AsTask();
             }
 
-            _started = true;
-
-            RunGameFlowAsync(
-                    this.GetCancellationTokenOnDestroy())
-                .Forget(
-                    Debug.LogException);
+            return _startupTask
+                .AsUniTask()
+                .AttachExternalCancellation(
+                    cancellationToken);
         }
 
         private async UniTask RunGameFlowAsync(
