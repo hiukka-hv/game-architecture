@@ -107,7 +107,13 @@ Apply only the approved operations and preserve unrelated changes. Never
 auto-commit. Inspect the exact diff immediately.
 
 Before live Unity validation of externally edited C# or assembly-definition
-files, prove that the owning Editor imported the current source:
+files, prove that the owning Editor imported the current source. When
+`Tools/UnityArchitect.Automation/unity_automation.py` exists, prefer that
+filesystem bridge for non-UI import, compiler diagnostics, assembly discovery,
+and focused Edit Mode tests. Accept a bridge result only when its token and
+canonical source hash match the request, required assemblies are discovered,
+and the test count is nonzero. The bridge does not establish scene, Console,
+Play Mode, device, visual, or performance facts:
 
 - read Editor readiness and current test or type discovery;
 - when external changes are pending or discovery does not reflect the changed

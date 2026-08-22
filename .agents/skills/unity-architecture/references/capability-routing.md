@@ -55,6 +55,14 @@ Do not control visible Unity UI. Scene, asset, component, Play Mode, package,
 menu, and project-setting mutations require a separate exact plan and explicit
 Unity mutation approval. A read connection does not authorize any of them.
 
+When `Tools/UnityArchitect.Automation/unity_automation.py` is installed, use
+its filesystem request/result protocol before MCP for non-UI source import,
+compiler diagnostics, assembly discovery, and focused Edit Mode tests. Require
+a matching token and canonical source hash, every requested assembly, and a
+nonzero test count. Keep one request active at a time and do not run it
+concurrently with a manual Test Runner session. This evidence does not replace
+live Console, scene, Play Mode, device, visual, or performance observation.
+
 If MCP is unavailable, continue with bounded static evidence when it is enough;
 otherwise report the exact live fact that remains unverified and the required
 manual or future MCP validation.

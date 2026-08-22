@@ -1,0 +1,21 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Automation.Editor.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Automation.Editor.Tests",
+  "references": [
+    "UnityArchitect.Platforms.Unity.Automation.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

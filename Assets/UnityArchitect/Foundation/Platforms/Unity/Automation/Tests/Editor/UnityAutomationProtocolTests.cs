@@ -1,0 +1,130 @@
+using System;
+using NUnit.Framework;
+
+namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
+{
+    public sealed class UnityAutomationProtocolTests
+    {
+        [Test]
+        public void TryValidateRequest_WhenCompileRequestIsCurrent_ReturnsTrue()
+        {
+            DateTime utcNow = DateTime.UtcNow;
+            UnityAutomationProtocol.Request request = CreateRequest(
+                UnityAutomationProtocol.CompileOperation,
+                null,
+                utcNow);
+
+            bool passed = UnityAutomationProtocol.TryValidateRequest(
+                request,
+                utcNow,
+                out string reason);
+
+            Assert.That(passed, Is.True, reason);
+        }
+
+        [Test]
+        public void TryValidateRequest_WhenRequestExpired_ReturnsFalse()
+        {
+            DateTime utcNow = DateTime.UtcNow;
+            UnityAutomationProtocol.Request request = CreateRequest(
+                UnityAutomationProtocol.CompileOperation,
+                null,
+                utcNow.AddMinutes(-2d),
+                5);
+
+            bool passed = UnityAutomationProtocol.TryValidateRequest(
+                request,
+                utcNow,
+                out string reason);
+
+            Assert.That(passed, Is.False);
+            Assert.That(reason, Does.Contain("expired"));
+        }
+
+        [Test]
+        public void TryValidateRequest_WhenTestModeIsMissing_ReturnsFalse()
+        {
+            DateTime utcNow = DateTime.UtcNow;
+            UnityAutomationProtocol.Request request = CreateRequest(
+                UnityAutomationProtocol.TestOperation,
+                null,
+                utcNow);
+
+            bool passed = UnityAutomationProtocol.TryValidateRequest(
+                request,
+                utcNow,
+                out string reason);
+
+            Assert.That(passed, Is.False);
+            Assert.That(reason, Does.Contain("Edit Mode"));
+        }
+
+        [Test]
+        public void TryValidateRequest_WhenAssemblyIsDuplicated_ReturnsFalse()
+        {
+            DateTime utcNow = DateTime.UtcNow;
+            UnityAutomationProtocol.Request request = CreateRequest(
+                UnityAutomationProtocol.CompileOperation,
+                null,
+                utcNow,
+                requiredAssemblies: new[] { "Tests", "Tests" });
+
+            bool passed = UnityAutomationProtocol.TryValidateRequest(
+                request,
+                utcNow,
+                out string reason);
+
+            Assert.That(passed, Is.False);
+            Assert.That(reason, Does.Contain("Duplicate required assembly"));
+        }
+
+        [Test]
+        public void TryValidateRequest_WhenSourceHashDoesNotMatch_ReturnsFalse()
+        {
+            DateTime utcNow = DateTime.UtcNow;
+            UnityAutomationProtocol.Request request = CreateRequest(
+                UnityAutomationProtocol.CompileOperation,
+                null,
+                utcNow,
+                sourceHash: new string('0', 64));
+
+            bool passed = UnityAutomationProtocol.TryValidateRequest(
+                request,
+                utcNow,
+                out string reason);
+
+            Assert.That(passed, Is.False);
+            Assert.That(reason, Does.Contain("does not match"));
+        }
+
+        private static UnityAutomationProtocol.Request CreateRequest(
+            string operation,
+            string testMode,
+            DateTime requestedUtc,
+            int timeoutSeconds = 60,
+            string[] requiredAssemblies = null,
+            string sourceHash = null)
+        {
+            UnityAutomationProtocol.SourceEntry[] entries =
+            {
+                new UnityAutomationProtocol.SourceEntry(
+                    "Assets/Example.cs",
+                    true,
+                    new string('a', 64))
+            };
+
+            return new UnityAutomationProtocol.Request(
+                "0123456789abcdef0123456789abcdef",
+                operation,
+                sourceHash ??
+                UnityAutomationSourceSnapshot.ComputeAggregateHash(
+                    entries),
+                entries,
+                requiredAssemblies ?? new[] { "Tests" },
+                testMode,
+                Array.Empty<string>(),
+                timeoutSeconds,
+                UnityAutomationProtocol.UtcTimestamp(requestedUtc));
+        }
+    }
+}
