@@ -1,0 +1,16 @@
+{
+  "name": "UnityArchitect.Systems.Presentation",
+  "rootNamespace": "UnityArchitect.Systems.Presentation",
+  "references": [
+    "UnityArchitect.Core"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": true
+}

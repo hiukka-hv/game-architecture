@@ -60,6 +60,15 @@ of complete coverage until that reconciliation is recorded.
   - Gap: connectivity snapshots, changes, failure, and platform behavior.
 - **Pooling — Inventory Pending**
   - Gap: ownership, reuse, capacity, release, and disposal.
+- **Presentation — Evidence Mapping**
+  - Verified (C1A): async interaction gate acquisition, rejection, release,
+    repeated disposal, and owner-disposal contracts have focused Edit Mode tests.
+  - Verified (C1A): semantic feedback cue values and the provider-neutral
+    feedback interface have contract evidence.
+  - Validation: current-source Unity compile 0 errors/0 warnings, Edit Mode
+    contracts 8/8 passed, and the generated test project built 0 errors/0 warnings.
+  - Gap: Unity theme, text, safe-area, button feedback, Game adapter, prefab,
+    and runtime integration evidence remain in Phase C1B/C1C.
 - **Privacy — Inventory Pending**
   - Evidence candidate: Editor and composite-provider tests exist.
   - Gap: consent lifecycle, persistence, policy, and provider checkpoints.
