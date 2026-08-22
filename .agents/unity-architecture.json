@@ -32,6 +32,7 @@
     "UnityArchitect.Platforms.Unity.Bootstrap.Tests",
     "UnityArchitect.Platforms.Unity.Automation.Editor",
     "UnityArchitect.Platforms.Unity.MVP",
+    "UnityArchitect.Platforms.Unity.Presentation",
     "UnityArchitect.Platforms.Unity.Logging",
     "UnityArchitect.Platforms.Unity.Threading",
     "UnityArchitect.Platforms.Unity.Lifecycle",

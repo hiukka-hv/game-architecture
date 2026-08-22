@@ -34,3 +34,23 @@ consumer can use `AsyncInteractionGate` directly. Register one project-owned
 No custom Editor is needed because this contract batch has no authored asset
 or repeated setup workflow. Unity components, theme assets, prefab variants,
 and their authoring validation belong to later Presentation batches.
+## Unity presentation components
+
+`PresentationTheme` defines reusable typography roles. `UnityThemedText`
+applies one role to a TMP target and can coexist with `UnityLocalizedText` on
+the same object: Presentation owns appearance while Localization owns content.
+
+`UnitySafeAreaFitter` normalizes the current screen safe area and updates only
+when its source geometry changes. Horizontal and vertical application can be
+configured independently.
+
+`UnityButtonFeedback` is an `IScopeLifecycleParticipant`. Add it to the
+owning UI Navigation lifecycle bridge. It attaches its listener only while the
+scope is entered, cancels in-flight feedback on exit, and resolves
+`IUiFeedbackService` only when its cue is not `None`.
+
+The Unity layer requires Unity UI 2.0.0 through
+`package-requirements.json`. The default Inspector is sufficient: create a
+Game-owned `PresentationTheme`, assign roles and TMP fonts, then configure
+components on project-owned prefabs. Foundation does not create or overwrite
+theme assets, animation controllers, scenes, or prefab variants.

@@ -1,7 +1,11 @@
 {
   "name": "UnityArchitect.Systems.Presentation.Tests",
   "references": [
-    "UnityArchitect.Systems.Presentation"
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Presentation",
+    "UnityArchitect.Platforms.Unity.Presentation",
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"
