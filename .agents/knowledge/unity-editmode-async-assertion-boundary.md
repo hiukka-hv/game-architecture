@@ -1,0 +1,66 @@
+# Unity Edit Mode Async Assertion Boundary
+
+## Problem and Context
+
+The project uses `com.unity.ext.nunit` 2.0.5, a Unity-customized package based
+on NUnit 3.5. Its public `Assert.CatchAsync` overloads return an exception
+synchronously rather than a `Task`.
+
+During Core contract-test validation, an async Edit Mode test that wrapped a
+pending shutdown task in `Assert.CatchAsync` did not complete after caller
+cancellation. The same contract completed when the test directly awaited the
+task, captured the exception with `try`/`catch`, and asserted its observable
+properties. The complete Core Edit Mode suite then passed 12 of 12 tests.
+
+## Invariant
+
+An async Edit Mode test must not introduce a synchronous assertion boundary
+around work that is still pending and may need the Unity test runner's
+synchronization context to complete.
+
+## Reusable Procedure
+
+For expected exceptions from pending async work in this project:
+
+1. Make the test method return `Task` and await the operation directly.
+2. Capture the expected exception with a narrow `try`/`catch` block.
+3. Assert the exception type and contract-specific data, such as its
+   `CancellationToken` or message.
+4. Keep deterministic cleanup in `finally` so a failed assertion cannot leave
+   shared lifecycle work incomplete.
+5. Retain a bounded test timeout to turn future runner stalls into actionable
+   failures.
+
+## Failure Modes and Boundaries
+
+- A broad `catch` can hide the wrong failure. Catch the expected exception type
+  and assert the properties that define the contract.
+- This record does not claim that every `Assert.CatchAsync` call deadlocks.
+  It records a boundary for pending context-sensitive work under the project's
+  current Unity-customized NUnit version.
+- NUnit release history notes later synchronization-context improvements in
+  NUnit 3.12. Re-evaluate this boundary if Unity changes the embedded NUnit or
+  Test Framework implementation.
+- Thread-pool-only tasks and tasks that are already complete may not exhibit
+  the same behavior; do not generalize the observed stall beyond the tested
+  runner boundary.
+
+## Validation Evidence
+
+- `Library/PackageCache/com.unity.ext.nunit@d8c07649098d/package.json` identifies
+  version 2.0.5 as based on NUnit 3.5.
+- Reflection over the installed `nunit.framework.dll` shows that all six public
+  `Assert.CatchAsync` overloads return `Exception` or `TActual`, not `Task`.
+- `Assets/UnityArchitect/Foundation/Core/Tests/Editor/ApplicationTests.cs`
+  directly awaits caller cancellation and performs deterministic cleanup.
+- Unity 6000.3.12f1 with Test Framework 1.6.0 passed all 12 focused Core Edit
+  Mode tests after the direct-await form was applied.
+- Official NUnit release history records improved `SynchronizationContext`
+  handling in NUnit 3.12:
+  <https://github.com/nunit/nunit/blob/main/CHANGES.md#nunit-312---may-14-2019>.
+
+## Project-Specific Assumptions
+
+This decision applies to the current Unity Test Framework 1.6.0 and Unity's
+custom NUnit package 2.0.5. It is a tested project rule, not a universal claim
+about current upstream NUnit versions or every Unity runner configuration.

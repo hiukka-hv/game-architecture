@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "assemblyLayers": [
     "UnityArchitect.Core",
+    "UnityArchitect.Core.Tests",
     "UnityArchitect.Core.AgentInstructions.Editor",
     "UnityArchitect.PackageManagement.Editor",
     "UnityArchitect.Systems.Logging",

@@ -106,6 +106,20 @@ exact list must expand.
 Apply only the approved operations and preserve unrelated changes. Never
 auto-commit. Inspect the exact diff immediately.
 
+Before live Unity validation of externally edited C# or assembly-definition
+files, prove that the owning Editor imported the current source:
+
+- read Editor readiness and current test or type discovery;
+- when external changes are pending or discovery does not reflect the changed
+  source, request a non-UI script refresh and compilation, then wait for import
+  and domain reload to finish;
+- after reload, reconnect as needed and read readiness, Console, and discovery
+  again before running tests;
+- require the expected changed tests or types to appear in discovery. A passing
+  run against a stale assembly or old test count is not validation evidence;
+- when architecture inputs changed, refresh the manifest, rerun Doctor, and
+  confirm that refresh request and import-marker files were cleaned up.
+
 Run the authoring validator only on the exact approved paths. Pass newly
 created paths separately so stricter new-file checks apply:
 

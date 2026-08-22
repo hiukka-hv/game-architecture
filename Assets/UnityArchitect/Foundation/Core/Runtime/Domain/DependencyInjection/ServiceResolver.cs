@@ -43,7 +43,7 @@ namespace UnityArchitect.Core.DependencyInjection
         public object GetService(
             Type serviceType)
         {
-            return ResolveWithContext(
+            return ResolveRoot(
                 serviceType,
                 new ResolutionContext());
         }
@@ -55,6 +55,40 @@ namespace UnityArchitect.Core.DependencyInjection
             service = GetService(serviceType);
 
             return service != null;
+        }
+
+        private object ResolveRoot(
+            Type serviceType,
+            ResolutionContext context)
+        {
+            if (serviceType == null)
+            {
+                throw new ArgumentNullException(nameof(serviceType));
+            }
+
+            lock (_syncRoot)
+            {
+                ThrowIfDisposed();
+
+                int ownershipStartIndex = _ownedDisposables.Count;
+                HashSet<ServiceDescriptor> singletonSnapshot =
+                    new HashSet<ServiceDescriptor>(_singletons.Keys);
+
+                try
+                {
+                    return TryResolve(
+                        serviceType,
+                        context);
+                }
+                catch (Exception exception)
+                {
+                    RollbackFailedResolution(
+                        ownershipStartIndex,
+                        singletonSnapshot,
+                        exception);
+                    throw;
+                }
+            }
         }
 
         private object ResolveWithContext(
@@ -458,6 +492,63 @@ namespace UnityArchitect.Core.DependencyInjection
                 serviceType.GetGenericArguments()[0];
 
             return true;
+        }
+
+        private void RollbackFailedResolution(
+            int ownershipStartIndex,
+            HashSet<ServiceDescriptor> singletonSnapshot,
+            Exception resolutionFailure)
+        {
+            List<ServiceDescriptor> addedSingletons =
+                new List<ServiceDescriptor>();
+
+            foreach (ServiceDescriptor descriptor in _singletons.Keys)
+            {
+                if (!singletonSnapshot.Contains(descriptor))
+                {
+                    addedSingletons.Add(descriptor);
+                }
+            }
+
+            foreach (ServiceDescriptor descriptor in addedSingletons)
+            {
+                _singletons.Remove(descriptor);
+            }
+
+            List<Exception> cleanupFailures = null;
+
+            for (int index = _ownedDisposables.Count - 1;
+                 index >= ownershipStartIndex;
+                 index--)
+            {
+                IDisposable disposable = _ownedDisposables[index];
+                _ownedDisposables.RemoveAt(index);
+
+                try
+                {
+                    disposable.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    if (cleanupFailures == null)
+                    {
+                        cleanupFailures = new List<Exception>();
+                    }
+
+                    cleanupFailures.Add(exception);
+                }
+            }
+
+            if (cleanupFailures == null)
+            {
+                return;
+            }
+
+            cleanupFailures.Insert(0, resolutionFailure);
+
+            throw new AggregateException(
+                "Service resolution failed and rollback cleanup also failed.",
+                cleanupFailures);
         }
 
         private void TrackOwnedDisposable(
