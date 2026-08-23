@@ -11,29 +11,56 @@ of complete coverage until that reconciliation is recorded.
 
 ### Foundation
 
-- **Core — Inventory Pending**
-  - Evidence candidate: Core safety-net tests exist.
-  - Verified lifecycle slice: `IScopeLifecycleParticipant` defines safe
-    owner-driven rollback after a partial `Enter` attempt. Scene, UI Navigation,
-    and Advertising owners include the currently failing participant, continue
-    reverse cleanup after exit failures, preserve the original error first,
-    and retain retry after successful rollback. The current-source focused
-    fixtures passed 12/12 on 2026-08-23 at source hash
+- **Core — Runtime Verified**
+  - Inventory: `ApplicationBuilder`, `IApplication`,
+    `IApplicationShutdownHandler`, and `IApplicationCompositionValidator`;
+    `ServiceCollection`, all public registration and provider extensions,
+    `ServiceLifetime`, and `ISharedServiceProvider`; `IModule`,
+    `ModuleCollection`, `IModuleCatalog`, and `ModuleRegistration`; the
+    `DebugPage` and `DebugControl` family with `DebugPageBuilder`; and
+    `IScopeLifecycleParticipant` including inherited disposal.
+  - Application evidence: builder configuration is stable until the first
+    build attempt, then both successful and failed builds seal module and
+    service mutation. Module configuration failures preserve their cause.
+    Shutdown is shared, caller-cancellation-isolated, reverse ordered,
+    repeat-safe, failure-aggregating, and required to finish before disposal;
+    disposal is repeat-safe and closes subsequent resolution and shutdown.
+    Composition validators remain an authored-order contract whose invocation
+    is owned and verified by the Bootstrap host.
+  - Dependency-injection evidence: every public single and collection
+    registration shape resolves its declared service and lifetime. Invalid,
+    duplicate, and single-versus-collection registrations fail before build;
+    missing services, null arguments, factory null/failure and retry,
+    constructor shape, circular paths, parent/child ownership, ordered
+    collections, failed-graph rollback, reverse disposal, cleanup aggregation,
+    caller-owned instances, provider self-resolution, shared-provider marking,
+    and disposed-provider rejection have contract or lifecycle evidence.
+  - Module and diagnostics evidence: module dependencies are captured once,
+    ordered deterministically, published as immutable catalog snapshots, and
+    rejected with owner/path context when missing, null, duplicate, throwing,
+    or circular. Catalog membership validates input. Debug controls validate
+    required inputs, preserve trimmed identity and authored order, forward
+    cancellation and values, normalize nullable text, reject null async tasks,
+    clamp finite slider values, and reject non-finite mutation.
+  - Scope lifecycle evidence: Scene, UI Navigation, and Advertising owners
+    include the currently failing participant, continue reverse cleanup after
+    exit failures, preserve the original error first, and retain retry after
+    successful rollback. The current-source focused fixtures passed 12/12 on
+    2026-08-23 at source hash
     `e6c71e0d4624443c116fc6d60a907157b0e396f19e329f3fd9b24a26546bffc4`.
-  - Verified contract slice: `DebugPage`, the `DebugControl` family, and
-    `DebugPageBuilder` validate required inputs, preserve trimmed identity and
-    authored order through immutable page snapshots, forward cancellation and
-    callback values, normalize nullable text boundaries, reject null async
-    results, clamp finite slider values, and reject non-finite slider input
-    before observable mutation.
-  - Validation: the current-source Unity bridge compiled with 0 errors and 0
-    warnings and passed 10/10 focused `DebugPageTests` on 2026-08-23 at source
-    hash
-    `c887ecff2783cee76d308bb374aa08fcdf32401d52de21d271f19e54e9b41a38`.
-    Both generated Core projects then built sequentially with 0 errors and 0
-    warnings. Provider registration and Runtime Debug hosting are not promoted
-    by this engine-independent contract slice.
-  - Gap: reconcile every public member and lifecycle path.
+  - Validation: the complete current-source Core Edit Mode suite passed 57/57
+    with 0 compiler errors and 0 warnings on 2026-08-23 at source hash
+    `2b6bcaecbd78fab2d55bd3bce034c6553bfc0b992d82b12126dad3bb926f5f18`
+    and token `f2094bda89e34239bae90bff5a964a8d`. The generated
+    `UnityArchitect.Core` and `UnityArchitect.Core.Tests` projects both built
+    with 0 errors and 0 warnings.
+  - Adoption: zero-configuration engine-independent infrastructure. A consumer
+    creates `ApplicationBuilder`, adds explicit modules and registrations,
+    builds once, awaits shutdown, then disposes. Core requires no scene object,
+    Addressable, catalog asset, provider, platform setting, or custom Editor;
+    those belong to consuming Unity hosts and modules. Runtime Debug hosting,
+    package-management tooling, and device performance remain outside this
+    Core runtime verification claim.
 - **GameFlow — Integration Complete / Device Pending**
   - Verified configuration slice: `GameFlowPipelineConfig.Phases` and
     `GameFlowPhase.Steps` preserve authored order through immutable snapshots
@@ -180,7 +207,7 @@ of complete coverage until that reconciliation is recorded.
   - Device pending: target-device frame-budget and allocation measurements
     remain outstanding and must not be inferred from the verified local
     performance aggregation contract.
-- **Platforms.Unity.Bootstrap — Evidence Mapping**
+- **Platforms.Unity.Bootstrap — Integration Complete / Device Pending**
   - Inventory: `IUnityApplicationConsumer.Initialize`,
     `IUnityApplicationStartConsumer.StartApplicationAsync`,
     `IUnityApplicationLifetime.WaitForStartupAsync` and `ShutdownAsync`,
@@ -192,10 +219,9 @@ of complete coverage until that reconciliation is recorded.
     covers missing and duplicate runtime startup owners, consumer failure
     cleanup, readiness, startup failure, active-startup cancellation, caller
     cancellation isolation, repeated shutdown, and shared shutdown failure.
-  - Existing Unity integration evidence: `ApplicationStartupFlowTests` owns the
-    current Bootstrap-to-Menu startup, initial-scene release, and explicit
-    shutdown proof. That proof must be rerun against the current working tree
-    before promotion because the Game-owned Bootstrap scene has changed.
+  - Unity integration evidence: `ApplicationStartupFlowTests` owns the current
+    Bootstrap-to-Menu startup, initial-scene release, transition handoff, and
+    explicit shutdown proof against the Game-owned startup scenes.
   - Verified in the current slice: owning-contract evidence covers
     `UnityApplicationContext`; composition validation now rejects missing or
     duplicate startup owners before installers run; repeated validation uses a
@@ -217,10 +243,17 @@ of complete coverage until that reconciliation is recorded.
     scene fixture passed 5/5 with token
     `4217172c90564882a04af413f94eb24a` and source hash
     `5565055b1265ac48925d9098837f9fee406ac8c8efbb2a0791cc07483861b46f`.
-    The current-scene Play Mode startup/shutdown rerun still has no acceptable
-    result: Unity Test Runner reported an unexpected assembly reload while
-    entering Play Mode and cancelled the test before producing NUnit XML. No
-    runtime pass is inferred from that harness failure.
+    The current-scene Play Mode startup/shutdown proof then passed 1/1 in 37.84
+    seconds through Bootstrap, Splash, Loading, Persistent, and Menu before
+    explicit shutdown. The fresh exact NUnit XML was written at
+    `2026-08-23T09:15:34.7176546Z` for test
+    `Game.Bootstrap.Tests.ApplicationStartupFlowTests.Startup_WhenBootstrapSceneRuns_ReachesMenuAndShutsDownCleanly`.
+    Its filesystem request used source hash
+    `9835346bac2d5b3006446412a3028d692ece2de38461cd871a2ab456e6e5979d`
+    and token `fb1d3244908f482d871336686c349de0`. The outer bridge callback
+    separately timed out after the Enter Play Mode domain reload; the runtime
+    pass is accepted only as the documented composite exact-XML evidence, not
+    as a successful bridge terminal result.
   - Adoption: configured Unity host. A fresh project requires one root
     `UnityApplicationBootstrap`, at least one project-owned installer, exactly
     one startup owner, the pinned UniTask requirement, and explicit awaited
