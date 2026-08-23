@@ -277,6 +277,23 @@ of complete coverage until that reconciliation is recorded.
   - Gap: collection policy, buffering, failure, and provider checkpoint.
 - **Audio — Inventory Pending**
   - Evidence candidate: runtime startup uses the audio service.
+  - Verified Editor authoring slice: `[AudioAddress]` fields use a searchable
+    catalog picker backed only by Addressable `AudioClip` entries. Search is
+    case-insensitive across address, group, clip name, and asset path; `None`,
+    missing-value repair, multi-object editing, and Undo are preserved. Drawer
+    layout and repaint read an event-refreshed snapshot rather than performing
+    Addressables discovery. The runtime string attribute and Audio runtime
+    assemblies remain unchanged.
+  - Validation (Audio address picker): the current-source Unity bridge
+    compiled with 0 errors and 0 warnings and passed 4/4 focused Edit Mode
+    tests at source hash
+    `121bb14f9b1ab01c52e5b5b5621091248eb6bf80e813e60ecab50799b6d79a9e`
+    (request `67a5166ad31742d7a8cc35a5728920d0`). The Audio Editor
+    and new Audio Editor test generated projects both built with 0 errors and
+    0 warnings. The refreshed manifest includes the Audio test assembly, with
+    Architecture Doctor 9/9 and evaluation 6/6. Visual focus, scrolling, and
+    large-catalog responsiveness are intentionally manual-pending because
+    visible Unity UI control was outside this slice.
   - Gap: services, handles, settings, and Unity adapter behavior.
 - **Diagnostics — Inventory Pending**
   - Evidence candidate: Runtime Debug is exercised by startup.
@@ -296,14 +313,77 @@ of complete coverage until that reconciliation is recorded.
   - Gap: Unity lifecycle bridge and repeated shutdown paths.
 - **Localization — Inventory Pending**
   - Evidence candidate: keys, formatting, locale changes, and Unity bindings.
-  - Gap: service, binding, scope, font coverage, and authoring evidence.
+  - Verified (Presentation Localization UGUI boundary): `UnityLocalizedText`
+    preserves its public key, argument, and literal APIs while implementing
+    `IUiTextContent`; literal assignment clears localization state and survives
+    later locale refresh. `UnityLocalizationScope` preserves its serialized
+    script identity while becoming an ordered `IUiScopeParticipant` discovered
+    and driven by the nearest `UnityUIScope`. Focused tests cover changed and
+    unchanged keys, formatted arguments, literal override, contract assignment,
+    and automatic participant discovery.
+  - Validation (Presentation Localization UGUI boundary): Unity compiled the
+    nine required Localization, Presentation, integration, and Game assemblies
+    with 0 errors and 0 warnings at source hash
+    `5838aaffffc71581c4c98f3a0b75f84336e1c60939fdb999e4ed7da94fc2a41f`
+    (request `87433cda7c4549ecb366dce4bcc845a5`). The exact focused
+    EditMode group passed 17/17 at source hash
+    `11b280bffec332d31000c80d51230a38166288daf169e72a3a11fb591911b9aa`
+    (request `11346fc7bc714584bab1c2332486c5c0`). Localization
+    `0.1.0-beta.7` and Presentation Localization UGUI `0.1.0-beta.1`
+    both exported and verified.
+  - Gap: the wider service, table, fallback, notification, font-coverage, and
+    authoring public surface still requires member-level reconciliation.
 - **LocalNotifications — Inventory Pending**
   - Gap: scheduling, permission, cancellation, and device checkpoint.
 - **Logging — Inventory Pending**
   - Evidence candidate: startup logging is active.
   - Gap: routing, filtering, sinks, failure isolation, and Unity bridge.
-- **MVP — Inventory Pending**
-  - Gap: presenter and view ownership plus Unity lifecycle integration.
+- **MVP — Evidence Mapping**
+  - Inventory: `IPresenter` lifecycle/state, marker `IPresenterView`, `IView`
+    visibility contract, `Presenter<TView>` state and protected hooks,
+    `PresenterBinder` construction extension point, `ViewRoot` lifecycle/state,
+    and `ViewRootEditor.OnInspectorGUI`. `PresenterCollection` and binder
+    `Build` are internal mechanics covered through their public owners.
+  - Verified (contract/lifecycle): `Presenter<TView>` rejects a null view;
+    repeated initialize/activate/deactivate/dispose calls are deterministic;
+    state and the protected `View` contract remain coherent; failed initialize
+    and activate hooks clean partial work; cleanup failures preserve the
+    original error first; activation can retry after successful rollback; and
+    disposal commits permanent state even when deactivate and dispose both
+    fail. These paths cover the `IPresenter` contract and protected lifecycle
+    extension hooks. `IPresenterView` is owning-contract evidence; `IView` is a
+    consumer-implemented visibility contract with no module-owned behavior.
+  - Verified (Unity integration): standalone `ViewRoot` builds binders in
+    authoring order, drives presenters forward on initialize/enter and in
+    reverse on exit/dispose, rejects null services, null/duplicate/out-of-root/
+    nested-root binders before construction, cleans initialization failures,
+    includes the currently failing custom presenter in activation rollback,
+    preserves original-error-first aggregation, remains retryable after clean
+    rollback, and commits disposal before or after initialization. Binder null
+    results fail actionably. Direct handler tests cover entered/inactive enable
+    and disable logic without claiming engine-dispatched Play Mode callbacks.
+  - Verified (Editor authoring): binder collection is repeatable, hierarchy
+    ordered, and excludes nested roots; validation reports null, duplicate,
+    nested-owner, and unregistered owned binders. The focused Inspector remains
+    sufficient; no Manager window, configuration asset, global registry, or
+    Runtime Debug surface is needed for this zero-configuration module.
+  - Verified (Presentation MVP boundary):
+    `UnityMvpUiScopeParticipant.ViewRoot` and `Order` have owning-contract
+    evidence; nearest-scope discovery, repeated lifecycle, nested scopes,
+    invalid ownership, activation rollback, and reverse cleanup are covered.
+  - Validation: Unity imported the current MVP, Presentation MVP, and UI
+    Navigation source with 0 compiler errors and 0 warnings. The six focused
+    fixtures passed 37/37 at source hash
+    `e8cf6716784e3c74bc0fb05e384d910ec6f2f744deb2af0f43fc942e79337691`
+    (request `7ece518e846344ca98357a41bacdb97c`). The MVP runtime, Editor,
+    test, Presentation MVP test, and UI Navigation test generated projects
+    build with 0 errors and 0 warnings. All 44 packaging tests pass, the
+    37-package catalog has 0 cycles, and MVP `0.1.0-beta.4` exports and verifies
+    as 28 files. The refreshed manifest includes the MVP test assembly;
+    Architecture Doctor passes 9/9 and evaluation passes 6/6.
+  - Gap: actual Play Mode dispatch of `ViewRoot` enable, disable, and destroy
+    callbacks and interactive Inspector button wiring are not established by
+    the current Edit Mode evidence. No device or performance claim is made.
 - **Network — Inventory Pending**
   - Gap: connectivity snapshots, changes, failure, and platform behavior.
 - **Pooling — Inventory Pending**
@@ -316,6 +396,54 @@ of complete coverage until that reconciliation is recorded.
   - Verified (C1B/C1C): `IActionButtonView` exposes presentation-neutral label,
     interaction, busy, visibility, and click semantics with contract tests;
     it does not expose UGUI types and remains a future UI Toolkit adapter seam.
+  - Verified (text-content foundation): `IUiTextContent` owns literal text
+    mutation without renderer or Localization types. `UGuiTextContent` provides
+    the default TMP implementation, while `UGuiActionButtonView` discovers and
+    delegates to a colocated implementation before using its backward-compatible
+    direct TMP fallback. Focused contract and UGUI tests cover the interface,
+    delegation, default implementation, and fallback behavior. Localization-key
+    mutation and root-scope integration remain a separate integration-package
+    slice rather than a dependency of Presentation.
+  - Validation (text-content foundation): Unity imported the exact changed
+    source with 0 compiler errors and 0 warnings and produced an exact NUnit
+    result with 9/9 focused tests passing at source hash
+    `b6b175c72d272188328fa1692fda57d19876ba9ff3c942f455cb67a24198d016`
+    (request `3da6ecf833a94b569588c7e4b913a3a1`). The automation summary was marked
+    failed only because runtime assemblies were also supplied as Test Runner
+    assembly filters; they were present in compilation but correctly absent
+    from test discovery. After import, all four generated Presentation projects
+    built with 0 errors and 0 warnings. Presentation and Presentation UGUI
+    `0.1.0-beta.2` both exported and verified, the 35-package catalog remained
+    valid, and all 44 packaging-tool tests passed.
+  - Verified (Localization integration): the optional
+    `UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization` assembly
+    depends one way on Presentation and Localization. `UnityLocalizedText`
+    satisfies `IUiTextContent`, so ActionButton delegates literal copy without
+    a Localization reference. `UnityLocalizationScope.Order` is owning-contract
+    evidence for deterministic UI-scope participation; the shared
+    `UnityUIScope` remains the sole root lifecycle coordinator and requires no
+    manual registration.
+  - Validation (Localization integration): the current-source Game prefab
+    composition, ActionButton text contract, UGUI view, localized text, and
+    UI-scope fixtures passed together in the 17/17 focused result. The
+    36-package catalog is valid with 0 cycles, all 44 packaging tests pass,
+    both affected packages verify, Architecture Doctor passes 9/9 with a fresh
+    manifest, and architecture evaluation passes 6/6.
+  - Verified (MVP integration): the optional
+    `UnityArchitect.Platforms.Unity.Presentation.MVP` assembly depends one way
+    on Presentation and MVP. `UnityMvpUiScopeParticipant` adapts exactly one
+    colocated `ViewRoot` to the nearest `UnityUIScope`, rejects foreign
+    ownership, and requires no serialized participant list or global registry.
+    Localization remains order `0`, presenters order `100`, and sensory
+    feedback order `200`; exit and disposal reverse the discovered order.
+    UI Navigation runtime retains no MVP or integration dependency, while its
+    optional MVP authoring path adds and validates the adapter automatically.
+  - Validation (MVP integration): the focused current-source group passed
+    16/16 with no skipped or inconclusive tests at source hash
+    `83ad4c97bffedeadabb01f5032576f584ee58beeb2a2917dd21cc2ff1215aae2`.
+    The 37-package catalog is valid with 0 cycles, all 44 packaging tests pass,
+    and MVP `0.1.0-beta.4`, Presentation MVP `0.1.0-beta.1`, and UI Navigation
+    `0.1.0-beta.16` export deterministically and verify.
   - Verified (C1C): UGUI motion configuration validation, pointer/selection/
     submit state behavior, release motion, view listener ownership, busy tint,
     optional-indicator visibility, spinner validation, safe-area normalization and update
@@ -506,6 +634,12 @@ of complete coverage until that reconciliation is recorded.
     failure-atomic boundary to legacy Core participants before entering its
     already failure-atomic `UnityUIScope`. The owning focused fixture is
     included in the 12/12 current-source activation suite dated 2026-08-23.
+  - Verified authoring integration: MVP popup creation detects the optional
+    Presentation MVP assembly, adds one adapter beside the generated
+    `ViewRoot`, assigns that root, and leaves the legacy bridge participant list
+    empty. Navigation Only retains only the generic UI scope and bridge. The
+    focused current-source authoring and bridge fixtures are included in the
+    16/16 result above.
   - Gap: navigation, popup ownership, history, cancellation, and handle release.
 
 ### Game Application Shell

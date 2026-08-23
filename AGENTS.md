@@ -58,6 +58,25 @@ Choose one route rather than running the full process for every task:
   state, external integration, device behavior, or a justified second opinion;
   Codex adds only the capabilities required by those triggers.
 
+## Execution Efficiency
+
+- Unity MCP is not part of the default workflow. Use filesystem automation and
+  deterministic repository tools unless the user explicitly re-enables and
+  approves Unity MCP for evidence that cannot be obtained another way.
+- Batch an approved slice's file edits instead of creating or patching files
+  one at a time. Because Codex protects `.agents` in workspace-write mode,
+  combine approved `.agents` updates into one narrowly scoped elevated patch.
+- Compile affected generated projects before requesting a Unity refresh so
+  ordinary C# failures are caught without paying for an import cycle.
+- Request one Unity refresh after the complete source and asset batch, then
+  verify the current-source hash, compiler state, and cleanup markers.
+- Run affected Unity tests as one bounded group. If the outer automation call
+  times out but a fresh exact NUnit result exists for the current source, use
+  that result instead of repeating an unchanged import or test run.
+- Run authoring, architecture, GUID, meta, and diff hygiene checks once at the
+  end of the slice. Repeat only a check whose inputs changed or whose result is
+  stale, incomplete, or failed.
+
 Use `.agents/agent-orchestration.json` as the machine-readable routing policy
 and the `unity-architecture` skill for the detailed Work Order lifecycle. The
 routing helper is advisory and deterministic: it may propose roles,
@@ -87,6 +106,13 @@ runtime identifiers, formatting, tests, and file placement.
 For beta UPM packaging and fresh-project adoption work, read
 `.agents/knowledge/package-beta-rollout-roadmap.md` before selecting the next
 module. Treat that file as the canonical rollout order and progress record.
+
+Before adopting, replacing, or broadly migrating to a Unity technology such
+as UI Toolkit, DOTS/Entities, Jobs/Burst, a render pipeline, Input System, or
+Addressables, read
+`.agents/knowledge/unity-technology-adoption-policy.md`. Keep unimplemented
+technologies classified as candidates until a bounded consumer proof and the
+required runtime or device evidence exist.
 
 1. Inspect the relevant runtime, editor, configuration, scene composition, and
    assembly boundaries before proposing a change.
