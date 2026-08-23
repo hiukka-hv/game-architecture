@@ -30,6 +30,11 @@ declared order. Exit, rollback, and disposal run in reverse order. Nested scopes
 retain their own participants, so consumers never maintain a serialized
 participant list.
 
+Generated UI Navigation popups place one `UnityUIScope` on their root and drive
+it through the navigation lease lifecycle. Presentation does not reference UI
+Navigation; the dependency remains one-way from the optional navigation
+adapter to this generic scope.
+
 ## UGUI adapter
 
 The `UnityArchitect.Platforms.Unity.UGUI.Presentation` assembly is the current
@@ -53,6 +58,12 @@ Typography is intentionally not centralized in a Presentation theme. A prefab
 or project-owned variant owns its font size, material, color, layout, and other
 visual choices. Localization owns content and may route locale-specific fonts
 through its own authoring/runtime boundary.
+
+When a consuming project provides shared UI atom prefabs, reusable composite
+prefabs reference those atoms as nested prefab instances instead of duplicating
+their serialized components. This preserves package independence while letting
+project-owned text, localization, and visual defaults propagate through prefab
+inheritance.
 
 ## Adoption
 

@@ -5,6 +5,8 @@ using System.Runtime.ExceptionServices;
 using NUnit.Framework;
 using UnityEngine;
 using UnityArchitect.Core.Lifecycle;
+using UnityArchitect.Platforms.Unity.Presentation;
+using UnityArchitect.Systems.Presentation;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
 {
@@ -20,6 +22,16 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
         private static readonly MethodInfo InitializeMethod =
             typeof(UnityUINavigationScopeLifecycleBridge).GetMethod(
                 "Initialize",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+
+        private static readonly MethodInfo EnterMethod =
+            typeof(UnityUINavigationScopeLifecycleBridge).GetMethod(
+                "EnterScope",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+
+        private static readonly MethodInfo ExitMethod =
+            typeof(UnityUINavigationScopeLifecycleBridge).GetMethod(
+                "ExitScope",
                 BindingFlags.Instance | BindingFlags.NonPublic);
 
         [Test]
@@ -104,6 +116,148 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
             }
         }
 
+        [Test]
+        public void Lifecycle_WhenScopeOwnsLegacyEntry_DrivesItOnlyOnce()
+        {
+            List<string> calls = new List<string>();
+            GameObject root = new GameObject("UINavigationScopeTest");
+            UnityUINavigationScopeLifecycleBridge bridge =
+                root.AddComponent<
+                    UnityUINavigationScopeLifecycleBridge>();
+            root.AddComponent<UnityUIScope>();
+            StubParticipant legacy =
+                root.AddComponent<StubParticipant>();
+            GameObject child = new GameObject("UI Participant");
+            child.transform.SetParent(root.transform);
+            StubUiParticipant uiParticipant =
+                child.AddComponent<StubUiParticipant>();
+            legacy.Configure("legacy", calls);
+            uiParticipant.Configure("ui", calls);
+
+            try
+            {
+                ParticipantsField.SetValue(
+                    bridge,
+                    new MonoBehaviour[] { legacy, uiParticipant });
+
+                InvokeInitialize(bridge, new EmptyServiceProvider());
+                InvokeNoArgument(EnterMethod, bridge);
+                InvokeNoArgument(ExitMethod, bridge);
+                bridge.Dispose();
+                bridge.Dispose();
+
+                Assert.That(
+                    calls,
+                    Is.EqualTo(
+                        new[]
+                        {
+                            "initialize:legacy",
+                            "initialize:ui",
+                            "enter:legacy",
+                            "enter:ui",
+                            "exit:ui",
+                            "exit:legacy",
+                            "dispose:ui",
+                            "dispose:legacy"
+                        }));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void Initialize_WhenScopeParticipantFails_CleansLegacyParticipant()
+        {
+            List<string> calls = new List<string>();
+            GameObject root = new GameObject("UINavigationScopeFailureTest");
+            UnityUINavigationScopeLifecycleBridge bridge =
+                root.AddComponent<
+                    UnityUINavigationScopeLifecycleBridge>();
+            root.AddComponent<UnityUIScope>();
+            StubParticipant legacy =
+                root.AddComponent<StubParticipant>();
+            GameObject child = new GameObject("Failing UI Participant");
+            child.transform.SetParent(root.transform);
+            StubUiParticipant failing =
+                child.AddComponent<StubUiParticipant>();
+            legacy.Configure("legacy", calls);
+            failing.Configure("ui", calls);
+            failing.ThrowDuringInitialize = true;
+            ParticipantsField.SetValue(
+                bridge,
+                new MonoBehaviour[] { legacy });
+
+            try
+            {
+                Assert.Throws<InvalidOperationException>(
+                    () => InvokeInitialize(
+                        bridge,
+                        new EmptyServiceProvider()));
+                Assert.That(
+                    calls,
+                    Is.EqualTo(
+                        new[]
+                        {
+                            "initialize:legacy",
+                            "initialize:ui",
+                            "dispose:ui",
+                            "dispose:legacy"
+                        }));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void Enter_WhenScopeParticipantFails_RollsBackLegacyParticipant()
+        {
+            List<string> calls = new List<string>();
+            GameObject root = new GameObject("UINavigationScopeEnterTest");
+            UnityUINavigationScopeLifecycleBridge bridge =
+                root.AddComponent<
+                    UnityUINavigationScopeLifecycleBridge>();
+            root.AddComponent<UnityUIScope>();
+            StubParticipant legacy =
+                root.AddComponent<StubParticipant>();
+            GameObject child = new GameObject("Failing UI Participant");
+            child.transform.SetParent(root.transform);
+            StubUiParticipant failing =
+                child.AddComponent<StubUiParticipant>();
+            legacy.Configure("legacy", calls);
+            failing.Configure("ui", calls);
+            failing.ThrowDuringEnter = true;
+            ParticipantsField.SetValue(
+                bridge,
+                new MonoBehaviour[] { legacy });
+
+            try
+            {
+                InvokeInitialize(bridge, new EmptyServiceProvider());
+                calls.Clear();
+
+                Assert.Throws<InvalidOperationException>(
+                    () => InvokeNoArgument(EnterMethod, bridge));
+                Assert.That(
+                    calls,
+                    Is.EqualTo(
+                        new[]
+                        {
+                            "enter:legacy",
+                            "enter:ui",
+                            "exit:ui",
+                            "exit:legacy"
+                        }));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
         private static void InvokeInitialize(
             UnityUINavigationScopeLifecycleBridge bridge,
             IServiceProvider serviceProvider)
@@ -113,6 +267,24 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                 InitializeMethod.Invoke(
                     bridge,
                     new object[] { serviceProvider });
+            }
+            catch (TargetInvocationException exception)
+                when (exception.InnerException != null)
+            {
+                ExceptionDispatchInfo.Capture(
+                    exception.InnerException).Throw();
+            }
+        }
+
+        private static void InvokeNoArgument(
+            MethodInfo method,
+            object target)
+        {
+            Assert.That(method, Is.Not.Null);
+
+            try
+            {
+                method.Invoke(target, null);
             }
             catch (TargetInvocationException exception)
                 when (exception.InnerException != null)
@@ -158,10 +330,12 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
 
             public void Enter()
             {
+                _calls.Add($"enter:{_id}");
             }
 
             public void Exit()
             {
+                _calls.Add($"exit:{_id}");
             }
 
             public void Dispose()
@@ -179,6 +353,64 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                 {
                     throw _disposeException;
                 }
+            }
+        }
+
+        private sealed class StubUiParticipant :
+            MonoBehaviour,
+            IUiScopeParticipant
+        {
+            private List<string> _calls;
+            private string _id;
+            private bool _disposed;
+
+            public int Order => 100;
+
+            public bool ThrowDuringEnter { get; set; }
+
+            public bool ThrowDuringInitialize { get; set; }
+
+            public void Configure(string id, List<string> calls)
+            {
+                _id = id;
+                _calls = calls;
+            }
+
+            public void Initialize(IServiceProvider serviceProvider)
+            {
+                _calls.Add($"initialize:{_id}");
+
+                if (ThrowDuringInitialize)
+                {
+                    throw new InvalidOperationException(
+                        "UI initialization failed.");
+                }
+            }
+
+            public void Enter()
+            {
+                _calls.Add($"enter:{_id}");
+
+                if (ThrowDuringEnter)
+                {
+                    throw new InvalidOperationException("UI enter failed.");
+                }
+            }
+
+            public void Exit()
+            {
+                _calls.Add($"exit:{_id}");
+            }
+
+            public void Dispose()
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _disposed = true;
+                _calls.Add($"dispose:{_id}");
             }
         }
 

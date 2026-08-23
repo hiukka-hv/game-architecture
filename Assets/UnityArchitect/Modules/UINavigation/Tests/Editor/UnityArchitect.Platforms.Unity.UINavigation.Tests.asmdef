@@ -3,6 +3,9 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.UINavigation.Tests",
   "references": [
     "UnityArchitect.Core",
+    "UnityArchitect.Systems.Presentation",
+    "UnityArchitect.Platforms.Unity.MVP",
+    "UnityArchitect.Platforms.Unity.Presentation",
     "UnityArchitect.Platforms.Unity.UINavigation"
   ],
   "includePlatforms": [

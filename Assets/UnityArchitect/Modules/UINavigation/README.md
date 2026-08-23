@@ -7,19 +7,28 @@ The Create Popup workflow supports three explicit ownership models:
 - Navigation Only uses the built-in `UnityUINavigationPopup` without
   generating a target script.
 - MVP generates a View, Presenter, and PresenterBinder, then composes them
-  through a `ViewRoot` and `UnityUINavigationScopeLifecycleBridge`.
+  through a `ViewRoot`.
 - Custom Target generates a `UnityUINavigationPopup` subclass for typed
   payload or target-specific preparation.
 
-MVP remains optional. UI Navigation does not reference the MVP assembly; the
-scope lifecycle bridge drives Core `IScopeLifecycleParticipant` instances and
-therefore also supports other scoped presentation adapters.
+Every generated popup receives one root `UnityUIScope` and one
+`UnityUINavigationScopeLifecycleBridge`. The scope automatically owns
+`IUiScopeParticipant` components; consumers do not maintain a UI participant
+array. MVP remains optional and is retained as a legacy Core lifecycle
+participant until the separate UI.MVP integration adapter is installed.
 
-For Addressable targets, the provider initializes an optional lifecycle bridge
-with the owning scene service provider after the target has been validated and
-hidden. Acquiring the navigation lease enters its participants; releasing the
-lease after target exit leaves them before the target is cached or destroyed.
-Final target disposal releases participants before the instance handle.
+For Addressable targets, the provider initializes the bridge with the owning
+scene service provider after the target has been validated and hidden.
+Acquiring the navigation lease enters legacy participants followed by the UI
+scope. Releasing the lease after target exit reverses that order before the
+target is cached or destroyed. Final target disposal releases the scope and
+legacy participants before the instance handle. Existing prefabs without a UI
+scope continue to use their serialized lifecycle participants.
+
+The runtime dependency is one-way: UI Navigation references Presentation
+contracts and the generic Unity scope, never the UGUI component assembly, MVP,
+Localization, or Game. This keeps the packages separable and leaves UI Toolkit
+or another rendering adapter as a future consumer of the same lifecycle seam.
 
 UI Navigation provides scene-scoped screen and popup navigation without taking
 ownership of scene loading or the persistent transition overlay. The domain

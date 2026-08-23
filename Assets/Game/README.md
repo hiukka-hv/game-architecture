@@ -328,15 +328,25 @@ is never treated as the module initialization order.
 material, size, layout, and locale-aware font choices.
 
 `Presentation/Prefabs/ActionButton.prefab` keeps the Unity Button transition at
-`None` and composes custom unscaled motion, presentation-neutral busy state, semantic click
-feedback, and a localized label. Busy disables interaction and uses the shared
-motion tint while preserving the label; projects that need a spinner add an
-optional indicator in a prefab variant. Tune shared motion in
+`None` and composes custom unscaled motion, presentation-neutral busy state,
+semantic click feedback, and a nested instance of the shared
+`LocalizedText.prefab`. The nested instance owns button-specific layout,
+typography, and localization-key overrides while inheriting compatible shared
+text changes. Busy disables interaction and uses the shared motion tint while
+preserving the label; projects that need a spinner add an optional indicator in
+a prefab variant. Tune shared motion in
 `Configs/Presentation/ActionButtonMotionConfig.asset`; create project or feature
 variants for visual differences instead of editing Foundation code.
+
+Build reusable UI composites from nested shared prefab assets instead of
+copying their serialized component stacks. This keeps fixes and compatible
+defaults propagating through prefab inheritance. Plain layout-only containers
+do not need a prefab until they own a reusable contract, configuration, or
+behavior.
 
 `Persistent/Presentation/PresentationServiceInstaller` registers the game-owned
 semantic feedback adapter. `Configs/Services/Presentation/UiFeedbackConfig.asset`
 maps cues to Addressable audio and optional haptics. The current Confirm cue uses
-`audio/ui/click`; the clip is project content under `Audio/UI`. Register each
-`UGuiButtonFeedback` with its owning Screen or Popup lifecycle participant list.
+`audio/ui/click`; the clip is project content under `Audio/UI`. Place
+`UGuiButtonFeedback` below the owning `UnityUIScope`; generated UI Navigation
+popups create and drive that root scope automatically.

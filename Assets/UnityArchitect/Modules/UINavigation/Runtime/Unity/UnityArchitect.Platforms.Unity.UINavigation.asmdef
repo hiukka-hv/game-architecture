@@ -5,7 +5,9 @@
     "UnityArchitect.Core",
     "UnityArchitect.Systems.UINavigation",
     "UnityArchitect.Systems.Resource",
+    "UnityArchitect.Systems.Presentation",
     "UnityArchitect.Platforms.Unity.Resource",
+    "UnityArchitect.Platforms.Unity.Presentation",
     "UnityArchitect.Platforms.Unity.Scene",
     "UniTask",
     "UnityEngine.UI"

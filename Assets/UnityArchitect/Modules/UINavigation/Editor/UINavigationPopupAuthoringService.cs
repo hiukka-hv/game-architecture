@@ -6,6 +6,7 @@ using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityArchitect.Platforms.Unity.Presentation;
 using UnityArchitect.Systems.UINavigation;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
@@ -393,10 +394,17 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             serializedPopup.FindProperty("popupCanvas").objectReferenceValue =
                 canvas;
             serializedPopup.ApplyModifiedPropertiesWithoutUndo();
+            root.AddComponent<UnityUIScope>();
+            UnityUINavigationScopeLifecycleBridge bridge =
+                root.AddComponent<
+                    UnityUINavigationScopeLifecycleBridge>();
 
             if (request.Mode == UINavigationPopupAuthoringMode.Mvp)
             {
-                ConfigureMvpComposition(root, visualRoot, request);
+                ConfigureMvpComposition(
+                    visualRoot,
+                    bridge,
+                    request);
             }
 
             // Adding Canvas and navigation components can update a root
@@ -429,8 +437,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
         }
 
         private static void ConfigureMvpComposition(
-            GameObject navigationRoot,
             GameObject visualRoot,
+            UnityUINavigationScopeLifecycleBridge bridge,
             UINavigationPopupAuthoringRequest request)
         {
             Type viewRootType = RequireType(
@@ -440,9 +448,6 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             Component binder = visualRoot.AddComponent(request.BinderType);
             MonoBehaviour viewRoot = visualRoot.AddComponent(viewRootType) as
                 MonoBehaviour;
-            UnityUINavigationScopeLifecycleBridge bridge =
-                navigationRoot.AddComponent<
-                    UnityUINavigationScopeLifecycleBridge>();
 
             if (view == null || binder == null || viewRoot == null)
             {
@@ -527,6 +532,15 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     "UnityUINavigationPopup.");
             }
 
+            if (prefab.GetComponent<UnityUIScope>() == null ||
+                prefab.GetComponent<
+                    UnityUINavigationScopeLifecycleBridge>() == null)
+            {
+                throw new InvalidOperationException(
+                    $"Created popup '{prefabPath}' requires one root " +
+                    "UnityUIScope and UI Navigation lifecycle bridge.");
+            }
+
             Transform visualRoot = prefab.transform.Find("Root");
 
             if (visualRoot == null ||
@@ -535,15 +549,6 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 throw new InvalidOperationException(
                     $"Created popup '{prefabPath}' must contain a direct " +
                     "Root child with its CanvasGroup and visual content.");
-            }
-
-            if (mode == UINavigationPopupAuthoringMode.Mvp &&
-                prefab.GetComponent<
-                    UnityUINavigationScopeLifecycleBridge>() == null)
-            {
-                throw new InvalidOperationException(
-                    $"Created MVP popup '{prefabPath}' has no scope " +
-                    "lifecycle bridge.");
             }
 
             if (mode == UINavigationPopupAuthoringMode.Mvp)

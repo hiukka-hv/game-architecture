@@ -87,6 +87,16 @@ of complete coverage until that reconciliation is recorded.
     retains the base label without a mandatory spinner, and uses the shared
     motion tint. The Button uses transition `None`, leaving
     custom motion as the sole visual transition owner.
+  - Verified (C1F correction): `ActionButton` composes its label as a nested
+    instance of the shared `LocalizedText` prefab while preserving the view
+    label reference, localization target and key, and button-specific layout
+    and typography overrides. The first focused asset test exposed an invalid
+    stripped-component reference; after correcting the prefab serialization,
+    the current-source Unity bridge compiled with 0 errors/0 warnings and
+    passed 7/7 ActionButton asset and view tests at source hash
+    `5443d61a6d280e929d4c2bf1dfc9af27e9ab86e11755338d09df3818faa8e087`.
+    Both affected generated test projects built with 0 errors/0 warnings; the
+    fresh architecture manifest passed Doctor 9/9 and evaluation 6/6.
   - Validation (C1C): Unity compiled all affected assemblies with 0 errors and
     0 warnings. The first bounded 40-test run passed 37 tests and exposed three
     test-harness assertion/lifecycle issues; after correcting only those tests,
@@ -102,6 +112,22 @@ of complete coverage until that reconciliation is recorded.
     All four affected generated projects built with 0 errors/0 warnings;
     bounded authoring checks passed, and the fresh architecture manifest passed
     Doctor 9/9 and evaluation 6/6.
+  - Verified (C1E): generated UI Navigation popups create one root
+    `UnityUIScope` and one navigation lifecycle bridge. The bridge preserves
+    legacy participants, filters duplicate scope-owned UI participants, rolls
+    back both lifecycle groups on failure, and cleans them up in reverse order.
+    The runtime and Editor assemblies depend one way on generic Presentation
+    contracts and do not reference UGUI Presentation, MVP, Localization, or
+    Game assemblies.
+  - Validation (C1E): the current-source Unity bridge compiled with 0 errors
+    and 0 warnings and passed 6/6 focused Edit Mode tests at source hash
+    `d470acb83cedbe2b20da6d3361339a748e7f8ef6b072147a3121552b287ea730`.
+    All three affected generated projects built with 0 errors/0 warnings, and
+    the fresh architecture manifest passed Doctor 9/9 and evaluation 6/6.
+    Diff, `.meta`, and GUID hygiene passed. The bounded authoring validator
+    still reports the pre-existing multiple-top-level-type layout of
+    `UINavigationPopupAuthoringService.cs`; splitting that legacy file is a
+    separate mechanical migration, not part of C1E.
   - Gap: no visual-quality, frame-budget, allocation, touch, haptic, audio-device,
     locale-font, or full screen-lifecycle claim exists yet. UI Toolkit and DOTS
     remain evaluated migration options, not implemented runtime dependencies.

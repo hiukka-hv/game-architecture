@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityArchitect.Core.Lifecycle;
+using UnityArchitect.Platforms.Unity.Presentation;
+using UnityArchitect.Systems.Presentation;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation
 {
@@ -21,6 +23,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             Array.Empty<MonoBehaviour>();
 
         private IScopeLifecycleParticipant[] _runtimeParticipants;
+        private UnityUIScope _uiScope;
         private bool _initialized;
         private bool _entered;
         private bool _disposed;
@@ -39,9 +42,11 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 throw new ArgumentNullException(nameof(serviceProvider));
             }
 
+            UnityUIScope uiScope = GetComponent<UnityUIScope>();
             IScopeLifecycleParticipant[] runtimeParticipants =
-                ValidateAndSnapshot();
+                ValidateAndSnapshot(uiScope);
             int initializedCount = 0;
+            bool uiScopeAttempted = false;
 
             try
             {
@@ -53,13 +58,32 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                     runtimeParticipants[index].Initialize(serviceProvider);
                 }
 
+                if (uiScope != null)
+                {
+                    uiScopeAttempted = true;
+                    uiScope.Initialize(serviceProvider);
+                }
+
                 _runtimeParticipants = runtimeParticipants;
+                _uiScope = uiScope;
                 _initialized = true;
             }
             catch (Exception initializationException)
             {
                 List<Exception> exceptions =
                     new List<Exception> { initializationException };
+
+                if (uiScopeAttempted)
+                {
+                    try
+                    {
+                        uiScope.Dispose();
+                    }
+                    catch (Exception cleanupException)
+                    {
+                        exceptions.Add(cleanupException);
+                    }
+                }
 
                 for (int index = initializedCount - 1;
                      index >= 0;
@@ -76,6 +100,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 }
 
                 _runtimeParticipants = null;
+                _uiScope = null;
                 _initialized = false;
                 _entered = false;
                 _disposed = true;
@@ -110,6 +135,15 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 AddException(ref exceptions, exception);
             }
 
+            try
+            {
+                _uiScope?.Dispose();
+            }
+            catch (Exception exception)
+            {
+                AddException(ref exceptions, exception);
+            }
+
             if (_runtimeParticipants != null)
             {
                 for (int index = _runtimeParticipants.Length - 1;
@@ -128,6 +162,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             }
 
             _runtimeParticipants = null;
+            _uiScope = null;
             _initialized = false;
             _entered = false;
             _disposed = true;
@@ -163,6 +198,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             }
 
             int enteredCount = 0;
+            bool uiScopeAttempted = false;
 
             try
             {
@@ -174,12 +210,30 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                     enteredCount++;
                 }
 
+                if (_uiScope != null)
+                {
+                    uiScopeAttempted = true;
+                    _uiScope.Enter();
+                }
+
                 _entered = true;
             }
             catch (Exception enterException)
             {
                 List<Exception> exceptions =
                     new List<Exception> { enterException };
+
+                if (uiScopeAttempted)
+                {
+                    try
+                    {
+                        _uiScope.Exit();
+                    }
+                    catch (Exception rollbackException)
+                    {
+                        exceptions.Add(rollbackException);
+                    }
+                }
 
                 for (int index = enteredCount - 1;
                      index >= 0;
@@ -218,6 +272,15 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
             List<Exception> exceptions = null;
 
+            try
+            {
+                _uiScope?.Exit();
+            }
+            catch (Exception exception)
+            {
+                AddException(ref exceptions, exception);
+            }
+
             for (int index = _runtimeParticipants.Length - 1;
                  index >= 0;
                  index--)
@@ -243,17 +306,26 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             }
         }
 
-        private IScopeLifecycleParticipant[] ValidateAndSnapshot()
+        private IScopeLifecycleParticipant[] ValidateAndSnapshot(
+            UnityUIScope uiScope)
         {
-            if (participants == null || participants.Length == 0)
+            if (participants == null)
+            {
+                throw new InvalidOperationException(
+                    $"UI Navigation lifecycle bridge '{name}' has a null " +
+                    "legacy participant collection.");
+            }
+
+            if (participants.Length == 0 && uiScope == null)
             {
                 throw new InvalidOperationException(
                     $"UI Navigation lifecycle bridge '{name}' requires " +
-                    "at least one lifecycle participant.");
+                    "a UnityUIScope or at least one legacy lifecycle " +
+                    "participant.");
             }
 
-            IScopeLifecycleParticipant[] result =
-                new IScopeLifecycleParticipant[participants.Length];
+            List<IScopeLifecycleParticipant> result =
+                new List<IScopeLifecycleParticipant>(participants.Length);
             HashSet<MonoBehaviour> unique =
                 new HashSet<MonoBehaviour>();
 
@@ -282,14 +354,35 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                         $"belong to bridge '{name}'.");
                 }
 
-                result[index] = participant as IScopeLifecycleParticipant
+                IScopeLifecycleParticipant lifecycleParticipant =
+                    participant as IScopeLifecycleParticipant
                     ?? throw new InvalidOperationException(
                         $"Component '{participant.GetType().FullName}' on " +
                         $"bridge '{name}' does not implement " +
                         $"{nameof(IScopeLifecycleParticipant)}.");
+
+                if (uiScope != null &&
+                    participant is IUiScopeParticipant)
+                {
+                    UnityUIScope nearestScope =
+                        participant.GetComponentInParent<UnityUIScope>(true);
+
+                    if (ReferenceEquals(nearestScope, uiScope))
+                    {
+                        continue;
+                    }
+
+                    throw new InvalidOperationException(
+                        $"UI participant " +
+                        $"'{participant.GetType().FullName}' is owned by " +
+                        "a different UnityUIScope and cannot also be a " +
+                        $"legacy participant of bridge '{name}'.");
+                }
+
+                result.Add(lifecycleParticipant);
             }
 
-            return result;
+            return result.ToArray();
         }
 
         private static void AddException(
