@@ -109,6 +109,21 @@ namespace UnityArchitect.GameFlow
             }
             catch (OperationCanceledException exception)
             {
+                if (cancellationToken.IsCancellationRequested &&
+                    exception.CancellationToken != cancellationToken)
+                {
+                    OperationCanceledException callerCancellation =
+                        new OperationCanceledException(
+                            exception.Message,
+                            exception,
+                            cancellationToken);
+
+                    _diagnostics.CompleteRun(
+                        GameFlowRunState.Cancelled,
+                        callerCancellation);
+                    throw callerCancellation;
+                }
+
                 _diagnostics.CompleteRun(
                     GameFlowRunState.Cancelled,
                     exception);
@@ -194,9 +209,15 @@ namespace UnityArchitect.GameFlow
                 _disposed = true;
             }
 
+            Exception cancellationFailure = null;
+
             try
             {
                 _shutdownSource.Cancel();
+            }
+            catch (Exception exception)
+            {
+                cancellationFailure = exception;
             }
             finally
             {
@@ -219,6 +240,14 @@ namespace UnityArchitect.GameFlow
                 {
                     _shutdownSource.Dispose();
                 }
+            }
+
+            if (cancellationFailure != null)
+            {
+                throw new InvalidOperationException(
+                    "Game flow cancellation callbacks failed during disposal. " +
+                    "The flow remains disposed and cancellation remains active.",
+                    cancellationFailure);
             }
         }
 
@@ -492,8 +521,29 @@ namespace UnityArchitect.GameFlow
 
                     if (!phaseSource.IsCancellationRequested)
                     {
-                        phaseSource.Cancel();
+                        CancelParallelPeers(
+                            phaseSource,
+                            _steps[stepIndex]);
                     }
+                }
+            }
+
+            private static void CancelParallelPeers(
+                CancellationTokenSource phaseSource,
+                GameFlowStep failedStep)
+            {
+                try
+                {
+                    phaseSource.Cancel();
+                }
+                catch (Exception exception)
+                {
+                    UnityEngine.Debug.LogException(
+                        new InvalidOperationException(
+                            "Game flow parallel cancellation callbacks failed " +
+                            $"after step '{failedStep.name}' failed. The " +
+                            "original step failure remains active.",
+                            exception));
                 }
             }
 

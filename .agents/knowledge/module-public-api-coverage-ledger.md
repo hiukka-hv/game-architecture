@@ -64,9 +64,23 @@ of complete coverage until that reconciliation is recorded.
     The tests resolve the real `IGameFlow`, diagnostics, progress, and failure
     handlers through Core application composition. Both generated GameFlow
     projects then built sequentially with 0 errors and 0 warnings.
-  - Gap: reconcile parallel phase cancellation, timeout execution mechanics,
-    cancellation, disposal, remaining progress and diagnostics edges, scene
-    steps, and runner lifecycle.
+  - Verified cancellation lifecycle slice: caller cancellation is normalized
+    back to the caller's token, active-run disposal cancels the operation and
+    finalizes owned cancellation state before returning, and repeated disposal
+    is safe even when a cancellation callback failed. Parallel fail-fast
+    cancellation awaits every launched peer through cleanup, preserves the
+    authored non-cancellation failure as primary, and isolates peer callback
+    faults without letting cleanup replace the step failure.
+  - Validation: the current-source Unity bridge compiled with 0 errors and 0
+    warnings and passed 5/5 focused `GameFlowCancellationTests` on 2026-08-23
+    at source hash
+    `6623148ca9a7e961684f4efe96f84e800dcbeb1e90097a8a55e15aa35fbb5258`.
+    Diagnostics and progress recorded the expected Failed or Cancelled outcome,
+    peer cleanup completed before the parallel failure escaped, and both
+    generated GameFlow projects built sequentially with 0 errors and 0
+    warnings.
+  - Gap: reconcile timeout execution mechanics, remaining progress and
+    diagnostics edges, scene steps, and runner lifecycle.
 - **Platforms.Unity.Bootstrap — Inventory Pending**
   - Evidence candidate: bootstrap lifecycle tests exist.
   - Gap: reconcile public bootstrap and scene-composition APIs.
