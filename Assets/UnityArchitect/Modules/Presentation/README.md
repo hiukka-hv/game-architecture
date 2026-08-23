@@ -1,56 +1,71 @@
 # Presentation
 
-Presentation supplies engine-independent contracts shared by reusable UI
-components without owning a game's visual identity or content.
+Presentation provides engine-independent interaction contracts and a UGUI
+adapter without owning a game's visual identity, content, audio keys, or haptic
+policy.
 
-## Async interaction ownership
+## Engine-independent contracts
 
-`AsyncInteractionGate` allows one interaction to own an asynchronous operation
-at a time. `TryEnter` returns a disposable lease when it succeeds. Disposing
-that lease releases the gate exactly once, including after repeated disposal.
-Disposing the gate releases its active state and permanently rejects new
-entries, making owner shutdown deterministic.
+`AsyncInteractionGate` allows one asynchronous interaction to own an operation
+at a time. Its disposable lease releases ownership exactly once, including
+during repeated disposal and owner shutdown.
 
-Use the gate for operations such as starting gameplay, loading a screen,
-claiming a reward, or submitting a purchase. The gate prevents re-entry; the
-owning operation remains responsible for cancellation, error handling, and
-observable UI state.
+`IActionButtonView` exposes label, visibility, interactability, busy state,
+and click notification without Unity UI or TMP types. Presenters can therefore
+use a future UI Toolkit adapter without changing application behavior.
 
-## Semantic feedback
+`IUiFeedbackService` accepts a semantic `UiFeedbackCue`. The consuming game
+maps those cues to audio, haptics, accessibility behavior, or a no-op policy.
 
-`IUiFeedbackService` accepts a `UiFeedbackCue` instead of an audio key, haptic
-pattern, or game asset. Reusable presentation code can request selection,
-confirmation, cancellation, destructive, success, warning, or error feedback.
-Each game owns the adapter that maps those meanings to its audio, haptics,
-animation, accessibility, or no-op policy.
+`IUiScopeParticipant` is the automatic lifecycle extension point for UI
+objects. Its declared order controls cross-category initialization and enter;
+participants sharing an order must remain independent.
+
+## Unity UI lifecycle
+
+`UnityUIScope` is the single lifecycle coordinator exposed to a Screen, Popup,
+or other UI root. It discovers `IUiScopeParticipant` components below the
+nearest scope, including inactive objects, and initializes and enters them in
+declared order. Exit, rollback, and disposal run in reverse order. Nested scopes
+retain their own participants, so consumers never maintain a serialized
+participant list.
+
+## UGUI adapter
+
+The `UnityArchitect.Platforms.Unity.UGUI.Presentation` assembly is the current
+production adapter:
+
+- `UGuiActionButtonView` adapts a Unity `Button`, TMP label, optional busy
+  indicator, and motion component to `IActionButtonView`.
+- `UGuiActionButtonMotion` is the sole visual state owner. Keep the Unity
+  Button transition set to `None`. It handles pointer, selection, submit,
+  pressed, release-overshoot, disabled, and busy states with unscaled time.
+- `UGuiActionButtonMotionConfig` keeps project-owned motion tuning outside
+  reusable code.
+- `UGuiLoadingSpinner` is an optional unscaled busy indicator for project-owned
+  prefab variants; the base ActionButton does not require it.
+- `UGuiButtonFeedback` is an `IUiScopeParticipant`. Placing it below a
+  `UnityUIScope` is sufficient for listeners and in-flight feedback to be
+  entered, cancelled, and released with that scope.
+- `UGuiSafeAreaFitter` and `UGuiSafeAreaUtility` own safe-area adaptation.
+
+Typography is intentionally not centralized in a Presentation theme. A prefab
+or project-owned variant owns its font size, material, color, layout, and other
+visual choices. Localization owns content and may route locale-specific fonts
+through its own authoring/runtime boundary.
 
 ## Adoption
 
-This is zero-configuration infrastructure with no external package, scene,
-asset, installer, Addressable, provider, or platform-setting requirement. A
-consumer can use `AsyncInteractionGate` directly. Register one project-owned
-`IUiFeedbackService` implementation only when semantic feedback is needed.
+This is a configured presentation adapter. Install Unity UI as declared in
+`package-requirements.json`, reference the UGUI assembly, and create
+project-owned prefabs/config assets. The default Inspector is sufficient for
+the reusable components.
 
-No custom Editor is needed because this contract batch has no authored asset
-or repeated setup workflow. Unity components, theme assets, prefab variants,
-and their authoring validation belong to later Presentation batches.
-## Unity presentation components
+A consuming game must register one `IUiFeedbackService` implementation when
+button feedback is enabled. The implementation may require project audio,
+haptics, Addressables, or platform configuration; those dependencies do not
+belong in this module.
 
-`PresentationTheme` defines reusable typography roles. `UnityThemedText`
-applies one role to a TMP target and can coexist with `UnityLocalizedText` on
-the same object: Presentation owns appearance while Localization owns content.
-
-`UnitySafeAreaFitter` normalizes the current screen safe area and updates only
-when its source geometry changes. Horizontal and vertical application can be
-configured independently.
-
-`UnityButtonFeedback` is an `IScopeLifecycleParticipant`. Add it to the
-owning UI Navigation lifecycle bridge. It attaches its listener only while the
-scope is entered, cancels in-flight feedback on exit, and resolves
-`IUiFeedbackService` only when its cue is not `None`.
-
-The Unity layer requires Unity UI 2.0.0 through
-`package-requirements.json`. The default Inspector is sufficient: create a
-Game-owned `PresentationTheme`, assign roles and TMP fonts, then configure
-components on project-owned prefabs. Foundation does not create or overwrite
-theme assets, animation controllers, scenes, or prefab variants.
+No UI Toolkit adapter is implemented yet. Add one only after a real screen-level
+consumer proof implements `IActionButtonView` without changing presenters or
+Foundation lifecycle ownership.

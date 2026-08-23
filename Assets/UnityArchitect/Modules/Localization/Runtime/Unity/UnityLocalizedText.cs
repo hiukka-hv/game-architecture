@@ -25,6 +25,32 @@ namespace UnityArchitect.Platforms.Unity.Localization
 
         public int ArgumentCount => _arguments.Length;
 
+        public void SetLocalizationKey(string key)
+        {
+            string next = key ?? string.Empty;
+            if (string.Equals(
+                    localizationKey,
+                    next,
+                    StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            localizationKey = next;
+            _scope?.Refresh(this);
+        }
+
+        public void SetLiteralText(string value)
+        {
+            localizationKey = string.Empty;
+            _arguments = Array.Empty<object>();
+
+            if (target != null)
+            {
+                target.text = value ?? string.Empty;
+            }
+        }
+
         public void SetArguments(params object[] arguments)
         {
             object[] next = CopyArguments(arguments);

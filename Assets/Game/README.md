@@ -23,6 +23,8 @@ This directory is the editable layer for the current game.
 - `Scenes/Application`: Bootstrap plus the application-owned Splash, Loading,
   Persistent, and Menu scenes.
 - `Rendering`: project-wide render pipeline and volume assets.
+- `Presentation/Prefabs`: project-wide base UI prefabs and game-owned variants.
+- `Audio/UI`: project-wide UI feedback clips referenced through semantic cues.
 - `Features/<Feature>`: game-specific code and content grouped by ownership.
 
 The Foundation `UnityApplicationBootstrap` owns lifecycle construction,
@@ -318,3 +320,23 @@ The `Health` runtime page probes Core, Bootstrap, and Persistent services
 independently and reports `READY`, `MISSING`, or `ERROR`. Detailed module
 composition stays in the Editor Architecture Dashboard; scene hierarchy order
 is never treated as the module initialization order.
+
+## Base presentation proof
+
+`Presentation/Prefabs/LocalizedText.prefab` combines TMP with
+`UnityLocalizedText`; each game or feature may create a variant for its own
+material, size, layout, and locale-aware font choices.
+
+`Presentation/Prefabs/ActionButton.prefab` keeps the Unity Button transition at
+`None` and composes custom unscaled motion, presentation-neutral busy state, semantic click
+feedback, and a localized label. Busy disables interaction and uses the shared
+motion tint while preserving the label; projects that need a spinner add an
+optional indicator in a prefab variant. Tune shared motion in
+`Configs/Presentation/ActionButtonMotionConfig.asset`; create project or feature
+variants for visual differences instead of editing Foundation code.
+
+`Persistent/Presentation/PresentationServiceInstaller` registers the game-owned
+semantic feedback adapter. `Configs/Services/Presentation/UiFeedbackConfig.asset`
+maps cues to Addressable audio and optional haptics. The current Confirm cue uses
+`audio/ui/click`; the clip is project content under `Audio/UI`. Register each
+`UGuiButtonFeedback` with its owning Screen or Popup lifecycle participant list.

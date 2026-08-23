@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "moduleId": "module.presentation",
   "displayName": "Presentation",
-  "description": "Reusable Unity UI theme, safe-area, and semantic feedback components.",
+  "description": "Engine-independent presentation contracts and reusable UGUI adapters.",
   "packages": [
     {
       "packageName": "com.unity.ugui",

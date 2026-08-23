@@ -51,6 +51,8 @@ Current dependency graph:
 
 `SaveServiceInstaller -> SettingsServiceInstaller -> AudioServiceInstaller`
 
+`AudioServiceInstaller -> PresentationServiceInstaller` (Haptics is optional)
+
 `SaveServiceInstaller -> SettingsServiceInstaller -> LocalizationServiceInstaller`
 
 `SaveServiceInstaller -> RemoteConfigServiceInstaller`

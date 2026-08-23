@@ -1,0 +1,24 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Localization.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Localization.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Localization",
+    "UnityArchitect.Platforms.Unity.Localization",
+    "Unity.TextMeshPro"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

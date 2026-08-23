@@ -3,9 +3,7 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Presentation",
   "references": [
     "UnityArchitect.Core",
-    "UnityArchitect.Systems.Presentation",
-    "Unity.TextMeshPro",
-    "UnityEngine.UI"
+    "UnityArchitect.Systems.Presentation"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

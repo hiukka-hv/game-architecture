@@ -105,6 +105,12 @@ copy uses composite placeholders and supplies values without repeating the key:
 localizedProgressText.SetArguments(current, total);
 ```
 
+Runtime presenters may call `SetLocalizationKey` to switch semantic copy or
+`SetLiteralText` for explicit non-localized content. A changed key refreshes the
+active scope immediately; an unchanged key avoids redundant work. Literal text
+clears the key and formatting arguments so later locale refreshes cannot overwrite
+the explicit value.
+
 For other serialized project fields, `[SerializeField, LocalizationKey]`
 provides the same searchable key selector. Runtime code may continue using the
 existing string-key service API. Inspector references currently store the key

@@ -14,7 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Unity.Addressables.Editor::UnityEditor.AddressableAssets.Settings.AddressableAssetGroup
   m_GroupName: Default Local Group
   m_GUID: cc61f405749d8bd48b3c89c035b51a42
-  m_SerializeEntries: []
+  m_SerializeEntries:
+  - m_GUID: 7d6443415ed143ac80803d7091d9315f
+    m_Address: audio/ui/click
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   m_ReadOnly: 0
   m_Settings: {fileID: 11400000, guid: 3352b58fab0ea684490de9dbfc4c99b9, type: 2}
   m_SchemaSet:

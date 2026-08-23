@@ -13,6 +13,7 @@
     "UnityArchitect.Systems.Logging",
     "UnityArchitect.Systems.Network",
     "UnityArchitect.Systems.Pooling",
+    "UnityArchitect.Systems.Presentation",
     "UnityArchitect.Systems.Quality",
     "UnityArchitect.Systems.RemoteConfig",
     "UnityArchitect.Systems.Resource",

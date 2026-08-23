@@ -65,13 +65,46 @@ of complete coverage until that reconciliation is recorded.
     repeated disposal, and owner-disposal contracts have focused Edit Mode tests.
   - Verified (C1A): semantic feedback cue values and the provider-neutral
     feedback interface have contract evidence.
-  - Verified (C1B): theme validation and lookup, TMP style application,
-    safe-area normalization and update suppression, and button feedback scope
-    lifecycle, listener ownership, and cancellation have Edit Mode evidence.
-  - Validation: current-source Unity compile 0 errors/0 warnings, Presentation
-    contracts 33/33 passed, and the generated test project built 0 errors/0 warnings.
-  - Gap: the Game feedback adapter, concrete theme asset, prefab variants, and
-    runtime screen integration remain in Phase C1C/C2.
+  - Verified (C1B/C1C): `IActionButtonView` exposes presentation-neutral label,
+    interaction, busy, visibility, and click semantics with contract tests;
+    it does not expose UGUI types and remains a future UI Toolkit adapter seam.
+  - Verified (C1C): UGUI motion configuration validation, pointer/selection/
+    submit state behavior, release motion, view listener ownership, busy tint,
+    optional-indicator visibility, spinner validation, safe-area normalization and update
+    suppression, and feedback lifecycle/cancellation have focused Edit Mode
+    evidence.
+  - Verified (C1C): the Game-owned feedback config validates semantic cue
+    mappings and the adapter routes mapped audio and optional haptics, handles
+    unmapped cues, and honors cancellation with focused Edit Mode evidence.
+  - Verified (C1C): `UnityLocalizedText.SetLocalizationKey` and
+    `SetLiteralText` update runtime text ownership with focused Edit Mode
+    evidence. Existing argument APIs remain evidence candidates rather than
+    being promoted by this slice.
+  - Authored proof (C1C): the imported base `ActionButton` and `LocalizedText`
+    prefabs, motion and feedback configuration assets, Addressable click audio,
+    and Persistent `PresentationServiceInstaller` composition are present in a
+    fresh architecture manifest. Busy is presentation-neutral, disables input,
+    retains the base label without a mandatory spinner, and uses the shared
+    motion tint. The Button uses transition `None`, leaving
+    custom motion as the sole visual transition owner.
+  - Validation (C1C): Unity compiled all affected assemblies with 0 errors and
+    0 warnings. The first bounded 40-test run passed 37 tests and exposed three
+    test-harness assertion/lifecycle issues; after correcting only those tests,
+    the exact affected fixtures passed 8/8. Generated Presentation,
+    Localization, and Game test projects each build with 0 errors/0 warnings.
+  - Verified (C1D): `IUiScopeParticipant` and `UnityUIScope` provide automatic
+    participant discovery with declared ordering, nearest-scope isolation,
+    failure rollback, reverse cleanup, and idempotent repeated lifecycle
+    behavior. `UGuiButtonFeedback` participates at the sensory-feedback order.
+  - Validation (C1D): the current-source Unity bridge compiled with 0 errors
+    and 0 warnings and passed 12/12 focused Edit Mode tests at source hash
+    `e158da2f6f559597a7d38b810046f74c5d03497d0fc3280f929a161f95e1209a`.
+    All four affected generated projects built with 0 errors/0 warnings;
+    bounded authoring checks passed, and the fresh architecture manifest passed
+    Doctor 9/9 and evaluation 6/6.
+  - Gap: no visual-quality, frame-budget, allocation, touch, haptic, audio-device,
+    locale-font, or full screen-lifecycle claim exists yet. UI Toolkit and DOTS
+    remain evaluated migration options, not implemented runtime dependencies.
 - **Privacy — Inventory Pending**
   - Evidence candidate: Editor and composite-provider tests exist.
   - Gap: consent lifecycle, persistence, policy, and provider checkpoints.
@@ -110,7 +143,13 @@ of complete coverage until that reconciliation is recorded.
 - **Application shell — Evidence Mapping**
   - Verified: composition, startup and shutdown, and Phase C0 order contracts.
   - Current source reaches Menu after saved settings and quality are applied.
-  - Gap: real UI, privacy, provider interactions, and remaining feature flows.
+  - Verified (C1C authoring): Persistent composition registers the Game-owned
+    presentation feedback adapter after Audio; Haptics remains optional. Base
+    localized text and action-button prefabs provide reusable project-owned UI
+    authoring assets without moving product policy into Foundation.
+  - Gap: the base UI has not yet been driven through the complete Menu-to-
+    Gameplay screen lifecycle on a target device; privacy, provider interactions,
+    and remaining feature flows are also pending.
 
 ## Phase C0 Evidence Target
 

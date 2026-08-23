@@ -4,6 +4,7 @@
     "UnityArchitect.Core",
     "UnityArchitect.Systems.Presentation",
     "UnityArchitect.Platforms.Unity.Presentation",
+    "UnityArchitect.Platforms.Unity.UGUI.Presentation",
     "Unity.TextMeshPro",
     "UnityEngine.UI"
   ],

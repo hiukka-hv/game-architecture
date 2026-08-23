@@ -21,15 +21,23 @@ MonoBehaviour:
       value: Hello from Unity Architect
     - key: debug.items
       value: You have {0} items
+    - key: ui.action.start
+      value: Start
   - locale: vi
     entries:
     - key: debug.greeting
       value: Xin chao tu Unity Architect
     - key: debug.items
       value: Ban co {0} vat pham
+    - key: ui.action.start
+      value: Bat dau
   - locale: ko
     entries:
     - key: debug.greeting
       value: hanooi
+    - key: ui.action.start
+      value: Sijak
   - locale: ja
-    entries: []
+    entries:
+    - key: ui.action.start
+      value: Kaishi
