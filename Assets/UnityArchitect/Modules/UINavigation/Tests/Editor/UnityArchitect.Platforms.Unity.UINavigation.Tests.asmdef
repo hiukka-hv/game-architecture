@@ -8,6 +8,7 @@
     "UnityArchitect.Systems.UINavigation",
     "UnityArchitect.Platforms.Unity.MVP",
     "UnityArchitect.Platforms.Unity.Presentation",
+    "UnityArchitect.Platforms.Unity.Presentation.MVP",
     "UnityArchitect.Platforms.Unity.Scene",
     "UnityArchitect.Platforms.Unity.UINavigation",
     "UniTask"

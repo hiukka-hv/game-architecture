@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.presentation.mvp",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Presentation MVP",
+  "description": "Optional MVP lifecycle integration driven by the shared Presentation UI scope.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/PresentationMVP/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/PresentationMVP/Runtime/Unity.meta",
+      "targetDirectory": "Runtime"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/PresentationMVP/Tests/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/PresentationMVP/Tests/Editor.meta",
+      "targetDirectory": "Tests/Editor"
+    }
+  ],
+  "rootFiles": [],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.presentation.mvp",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.15",
+    "com.unityarchitect.mvp": "0.1.0-beta.3",
+    "com.unityarchitect.presentation": "0.1.0-beta.2"
+  },
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/presentation-mvp-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/presentation-mvp-package-CHANGELOG.md"
+  }
+}

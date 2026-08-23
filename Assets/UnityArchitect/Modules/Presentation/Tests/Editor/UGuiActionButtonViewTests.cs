@@ -132,6 +132,32 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
         }
 
         [Test]
+        public void SetLabel_WhenTextContentExists_DelegatesLiteralOwnership()
+        {
+            RecordingTextContent content =
+                _label.gameObject.AddComponent<RecordingTextContent>();
+
+            _view.SetLabel("Continue");
+
+            Assert.That(content.Value, Is.EqualTo("Continue"));
+            Assert.That(_label.text, Is.Not.EqualTo("Continue"));
+        }
+
+        [Test]
+        public void UGuiTextContent_WhenDriven_UpdatesConfiguredTarget()
+        {
+            UGuiTextContent content =
+                _label.gameObject.AddComponent<UGuiTextContent>();
+            SerializedObject serialized = new SerializedObject(content);
+            serialized.FindProperty("target").objectReferenceValue = _label;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            content.SetLiteralText("Settings");
+
+            Assert.That(_label.text, Is.EqualTo("Settings"));
+        }
+
+        [Test]
         public void Click_WhenEnabled_RaisesOneSemanticViewEvent()
         {
             int callCount = 0;
@@ -156,6 +182,18 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
 
             Assert.That(callCount, Is.EqualTo(1));
             Assert.That(_view.IsVisible, Is.True);
+        }
+
+        private sealed class RecordingTextContent :
+            MonoBehaviour,
+            UnityArchitect.Systems.Presentation.IUiTextContent
+        {
+            public string Value { get; private set; } = string.Empty;
+
+            public void SetLiteralText(string value)
+            {
+                Value = value;
+            }
         }
     }
 }

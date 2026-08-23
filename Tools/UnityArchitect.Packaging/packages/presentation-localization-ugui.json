@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.presentation.localization.ugui",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Presentation Localization UGUI",
+  "description": "Optional TextMeshPro localization bindings driven automatically by the shared Presentation UI scope.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity.meta",
+      "targetDirectory": "Runtime"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Editor.meta",
+      "targetDirectory": "Editor"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Tests/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Tests/Editor.meta",
+      "targetDirectory": "Tests/Editor"
+    }
+  ],
+  "rootFiles": [
+    {
+      "source": "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/package-requirements.json",
+      "target": "package-requirements.json",
+      "importer": "TextScriptImporter"
+    }
+  ],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.presentation.localization.ugui",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.15",
+    "com.unityarchitect.localization": "0.1.0-beta.7",
+    "com.unityarchitect.presentation": "0.1.0-beta.2",
+    "com.unity.ugui": "2.0.0"
+  },
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/presentation-localization-ugui-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/presentation-localization-ugui-package-CHANGELOG.md"
+  }
+}

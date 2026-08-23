@@ -14,8 +14,9 @@ The Create Popup workflow supports three explicit ownership models:
 Every generated popup receives one root `UnityUIScope` and one
 `UnityUINavigationScopeLifecycleBridge`. The scope automatically owns
 `IUiScopeParticipant` components; consumers do not maintain a UI participant
-array. MVP remains optional and is retained as a legacy Core lifecycle
-participant until the separate UI.MVP integration adapter is installed.
+array. MVP remains optional. When MVP popup authoring is selected, the optional
+Presentation MVP integration adds one `UnityMvpUiScopeParticipant` beside the
+generated `ViewRoot`; Navigation Only and Custom Target do not receive it.
 
 The provider initializes resident and Addressable target bridges with the
 owning scene service provider. Acquiring the first lease for a resident target
@@ -51,6 +52,9 @@ The runtime dependency is one-way: UI Navigation references Presentation
 contracts and the generic Unity scope, never the UGUI component assembly, MVP,
 Localization, or Game. This keeps the packages separable and leaves UI Toolkit
 or another rendering adapter as a future consumer of the same lifecycle seam.
+The Editor discovers the optional MVP integration only when MVP authoring is
+requested and reports the missing package explicitly instead of adding a
+runtime dependency.
 
 UI Navigation provides scene-scoped screen and popup navigation without taking
 ownership of scene loading or the persistent transition overlay. The domain
@@ -95,7 +99,10 @@ visual owner for scene swaps.
    scripts in its `Scripts` child folder. The prefab keeps navigation ownership
    on its shell and presentation content beneath an initially empty `Root`
    child. MVP mode composes its View, PresenterBinder, and ViewRoot but does not
-   impose buttons or popup-specific interactions.
+   impose buttons or popup-specific interactions. Install both
+   `com.unityarchitect.mvp` and `com.unityarchitect.presentation.mvp` before
+   choosing MVP mode; the generated adapter makes the `ViewRoot` part of the
+   nearest `UnityUIScope` automatically.
 5. For an existing saved prefab, click or drag its
    `UnityUINavigationPopup` component into the catalog's **Popup** field
    field or select it and use **Add Selected Popups**. The prefab must contain

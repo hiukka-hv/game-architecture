@@ -5,6 +5,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Platforms.Unity.Presentation;
+using UnityArchitect.Platforms.Unity.Presentation.MVP;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
 {
@@ -44,7 +45,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
         }
 
         [Test]
-        public void CreatePopupRoot_WhenMvp_AddsLegacyViewRootOnly()
+        public void CreatePopupRoot_WhenMvp_AddsUiScopeParticipant()
         {
             GameObject root = CreatePopupRoot(
                 1,
@@ -58,6 +59,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                         UnityUINavigationScopeLifecycleBridge>();
                 ViewRoot viewRoot =
                     root.GetComponentInChildren<ViewRoot>(true);
+                UnityMvpUiScopeParticipant participant =
+                    root.GetComponentInChildren<
+                        UnityMvpUiScopeParticipant>(true);
                 FieldInfo participantsField =
                     typeof(UnityUINavigationScopeLifecycleBridge).GetField(
                         "participants",
@@ -68,9 +72,11 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                 Assert.That(root.GetComponent<UnityUIScope>(), Is.Not.Null);
                 Assert.That(bridge, Is.Not.Null);
                 Assert.That(viewRoot, Is.Not.Null);
+                Assert.That(participant, Is.Not.Null);
+                Assert.That(participant.ViewRoot, Is.SameAs(viewRoot));
                 Assert.That(
                     participants,
-                    Is.EqualTo(new MonoBehaviour[] { viewRoot }));
+                    Is.Empty);
             }
             finally
             {

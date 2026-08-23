@@ -20,6 +20,9 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
         private TMP_Text label;
 
         [SerializeField]
+        private MonoBehaviour textContent;
+
+        [SerializeField]
         private GameObject busyIndicator;
 
         [SerializeField]
@@ -49,6 +52,13 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
         public void SetLabel(string value)
         {
             EnsureReferences();
+            IUiTextContent content = ResolveTextContent();
+            if (content != null)
+            {
+                content.SetLiteralText(value);
+                return;
+            }
+
             label.text = value ?? string.Empty;
         }
 
@@ -89,6 +99,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             button = GetComponent<Button>();
             motion = GetComponent<UGuiActionButtonMotion>();
             label = GetComponentInChildren<TMP_Text>(true);
+            textContent = FindTextContent(label);
         }
 
         private void OnEnable()
@@ -168,6 +179,48 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
                     $"Action button view '{name}' requires a Button, label, " +
                     "and UGUI action button motion.");
             }
+
+            _ = ResolveTextContent();
+        }
+
+        private IUiTextContent ResolveTextContent()
+        {
+            if (textContent != null)
+            {
+                if (textContent is IUiTextContent configuredContent)
+                {
+                    return configuredContent;
+                }
+
+                throw new InvalidOperationException(
+                    $"Action button view '{name}' text content " +
+                    $"'{textContent.GetType().FullName}' must implement " +
+                    $"{nameof(IUiTextContent)}.");
+            }
+
+            textContent = FindTextContent(label);
+            return textContent as IUiTextContent;
+        }
+
+        private static MonoBehaviour FindTextContent(TMP_Text targetLabel)
+        {
+            if (targetLabel == null)
+            {
+                return null;
+            }
+
+            MonoBehaviour[] behaviours =
+                targetLabel.GetComponents<MonoBehaviour>();
+            for (int index = 0; index < behaviours.Length; index++)
+            {
+                MonoBehaviour behaviour = behaviours[index];
+                if (behaviour is IUiTextContent)
+                {
+                    return behaviour;
+                }
+            }
+
+            return null;
         }
     }
 }

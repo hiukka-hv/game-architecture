@@ -325,7 +325,10 @@ is never treated as the module initialization order.
 
 `Presentation/Prefabs/LocalizedText.prefab` combines TMP with
 `UnityLocalizedText`; each game or feature may create a variant for its own
-material, size, layout, and locale-aware font choices.
+material, size, layout, and locale-aware font choices. `UnityLocalizedText`
+implements the Presentation text contract, so controls use the prefab without
+depending directly on Localization. Each Screen, Popup, or view root owns one
+`UnityUIScope` and one automatically discovered `UnityLocalizationScope`.
 
 `Presentation/Prefabs/ActionButton.prefab` keeps the Unity Button transition at
 `None` and composes custom unscaled motion, presentation-neutral busy state,

@@ -1,0 +1,25 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Presentation.MVP.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Presentation.MVP.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Presentation",
+    "UnityArchitect.Platforms.Unity.MVP",
+    "UnityArchitect.Platforms.Unity.Presentation",
+    "UnityArchitect.Platforms.Unity.Presentation.MVP"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

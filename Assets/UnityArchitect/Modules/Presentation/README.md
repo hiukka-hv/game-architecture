@@ -1,8 +1,22 @@
 # Presentation
 
-Presentation provides engine-independent interaction contracts and a UGUI
-adapter without owning a game's visual identity, content, audio keys, or haptic
-policy.
+Presentation provides engine-independent interaction contracts, a shared Unity
+scope lifecycle, and a separately adoptable UGUI adapter without owning a
+game's visual identity, content, audio keys, or haptic policy.
+
+The package boundary follows the assembly boundary:
+
+- `com.unityarchitect.presentation` owns Domain contracts and `UnityUIScope`.
+- `com.unityarchitect.presentation.ugui` owns the current UGUI adapter and
+  depends on the base package.
+- `com.unityarchitect.presentation.localization.ugui` optionally connects
+  TextMeshPro text ownership to Localization without changing either base.
+- `com.unityarchitect.presentation.mvp` optionally connects one MVP
+  `ViewRoot` to the nearest shared UI scope without changing either base.
+
+The base package has no dependency on UGUI, UI Navigation, Localization, MVP,
+Audio, Haptics, or Game. UI Navigation may depend on the base package, but
+Presentation never depends back on Navigation.
 
 ## Engine-independent contracts
 
@@ -13,6 +27,13 @@ during repeated disposal and owner shutdown.
 `IActionButtonView` exposes label, visibility, interactability, busy state,
 and click notification without Unity UI or TMP types. Presenters can therefore
 use a future UI Toolkit adapter without changing application behavior.
+
+`IUiTextContent` owns literal text mutation for one text element. Controls such
+as ActionButton delegate label writes through this contract, allowing an
+optional integration to clear or replace localization state without adding a
+Localization dependency to Presentation.
+`UnityLocalizedText` is that optional implementation when the Presentation
+Localization UGUI package is installed.
 
 `IUiSensoryFeedbackService` accepts a semantic `UiSensoryFeedbackCue`. The
 consuming game maps those cues to audio, haptics, or a no-op policy. Visual
@@ -37,13 +58,22 @@ it through the navigation lease lifecycle. Presentation does not reference UI
 Navigation; the dependency remains one-way from the optional navigation
 adapter to this generic scope.
 
+An MVP object needs only its normal `ViewRoot` plus
+`UnityMvpUiScopeParticipant` from the optional Presentation MVP integration.
+The adapter runs presenters at order `100`; Localization may bind content at
+order `0`, and sensory feedback may attach at order `200`. Ordinary text,
+non-MVP objects, and Navigation Only targets do not receive this component.
+
 ## UGUI adapter
 
 The `UnityArchitect.Platforms.Unity.UGUI.Presentation` assembly is the current
 production adapter:
 
 - `UGuiActionButtonView` adapts a Unity `Button`, TMP label, optional busy
-  indicator, and motion component to `IActionButtonView`.
+  indicator, and motion component to `IActionButtonView`. It discovers an
+  `IUiTextContent` beside its label and otherwise preserves the direct TMP
+  fallback for existing prefabs.
+- `UGuiTextContent` is the default literal-text implementation for UGUI labels.
 - `UGuiActionButtonMotion` is the sole visual state owner. Keep the Unity
   Button transition set to `None`. It handles pointer, selection, submit,
   pressed, release-overshoot, disabled, and busy states with unscaled time.
@@ -69,16 +99,25 @@ inheritance.
 
 ## Adoption
 
-This is a configured presentation adapter. Install Unity UI as declared in
-`package-requirements.json`, reference the UGUI assembly, and create
+Install `com.unityarchitect.presentation` for the contracts and shared scope
+lifecycle. Install `com.unityarchitect.presentation.ugui` when the project uses
+the current UGUI adapter; it declares Unity UI as recorded in
+`package-requirements.json`. Reference the UGUI assembly and create
 project-owned prefabs/config assets. The default Inspector is sufficient for
 the reusable components.
+Install `com.unityarchitect.presentation.localization.ugui` when TMP labels
+need searchable localization keys. Place one `UnityLocalizationScope` below
+the owning `UnityUIScope`; it is discovered and driven automatically.
+Install `com.unityarchitect.presentation.mvp` only for UI roots that use MVP.
+Place its participant beside each owned `ViewRoot`; no manual scope list or
+global UI registry is required.
 
 A consuming game must register one `IUiSensoryFeedbackService` implementation
 when button sensory feedback is enabled. The implementation may require
 project audio, haptics, Addressables, or platform configuration; those
 dependencies do not belong in this module.
 
-No UI Toolkit adapter is implemented yet. Add one only after a real screen-level
-consumer proof implements `IActionButtonView` without changing presenters or
-Foundation lifecycle ownership.
+No UI Toolkit adapter is implemented yet. A future adapter belongs in its own
+package and should be added only after a real screen-level consumer proof
+implements `IActionButtonView` without changing presenters or Foundation
+lifecycle ownership.

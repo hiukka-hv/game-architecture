@@ -84,32 +84,12 @@ project-owned `.ttf`/`.otf` for development testing. Build blocking is opt-in
 per profile. No font is downloaded, bundled, or selected on the game's behalf,
 and target-device layout and rendering still require QA.
 
-`UnityLocalizedText` connects a TextMeshPro label to the active localization
-service without requiring a presenter for static UI copy. Its key is selected
-through a searchable Inspector picker rather than typed as a free-form string.
-The Inspector can reuse a key with the same fallback text or create a new key
-from the current label with Undo. The config selected in Localization Manager
-is the active authoring config; projects with multiple configs must choose one
-before Inspector key selection is available. Key creation is blocked while the
-same Manager document has unsaved changes so two Editor surfaces cannot
-overwrite each other.
-
-Place one `UnityLocalizationScope` on each independently owned Screen, Popup,
-or view root and register it with that owner's `IScopeLifecycleParticipant`
-collection. The scope resolves `ILocalizationService` once, owns the nearest
-localized texts including inactive children, excludes nested scopes, and
-updates only when the locale, key arguments, or owned bindings change. Dynamic
-copy uses composite placeholders and supplies values without repeating the key:
-
-```csharp
-localizedProgressText.SetArguments(current, total);
-```
-
-Runtime presenters may call `SetLocalizationKey` to switch semantic copy or
-`SetLiteralText` for explicit non-localized content. A changed key refreshes the
-active scope immediately; an unchanged key avoids redundant work. Literal text
-clears the key and formatting arguments so later locale refreshes cannot overwrite
-the explicit value.
+TextMeshPro UI binding is owned by the optional
+`com.unityarchitect.presentation.localization.ugui` integration package.
+That package preserves `UnityLocalizedText` key authoring and formatting while
+making it an `IUiTextContent`, and makes `UnityLocalizationScope` an
+automatically discovered participant below the root `UnityUIScope`.
+Localization runtime services therefore do not own UI-root lifecycle policy.
 
 For other serialized project fields, `[SerializeField, LocalizationKey]`
 provides the same searchable key selector. Runtime code may continue using the

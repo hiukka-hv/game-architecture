@@ -1,0 +1,15 @@
+# Changelog
+
+## 0.1.0-beta.2
+
+- Adds `UGuiTextContent` as the default UGUI literal-text implementation.
+- Makes ActionButton delegate label mutation through `IUiTextContent` when one
+  is present while preserving direct TMP behavior for existing prefabs.
+
+## 0.1.0-beta.1
+
+- Exports UGUI ActionButton, motion, sensory-feedback, loading, and safe-area
+  adapters separately from Presentation contracts and lifecycle ownership.
+- Declares Presentation base and Unity UI dependencies explicitly.
+- Includes the focused Presentation Editor test assembly without adding UGUI
+  to the base package.

@@ -42,6 +42,14 @@ Run commands from the repository root with PowerShell:
 .\Tools\UnityArchitect.Packaging\package.ps1 verify resource
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer resource `
   -Project "C:\Projects\Puzzle Foundation"
+.\Tools\UnityArchitect.Packaging\package.ps1 export presentation
+.\Tools\UnityArchitect.Packaging\package.ps1 verify presentation
+.\Tools\UnityArchitect.Packaging\package.ps1 export presentation-ugui
+.\Tools\UnityArchitect.Packaging\package.ps1 verify presentation-ugui
+.\Tools\UnityArchitect.Packaging\package.ps1 export presentation-localization-ugui
+.\Tools\UnityArchitect.Packaging\package.ps1 verify presentation-localization-ugui
+.\Tools\UnityArchitect.Packaging\package.ps1 export presentation-mvp
+.\Tools\UnityArchitect.Packaging\package.ps1 verify presentation-mvp
 .\Tools\UnityArchitect.Packaging\package.ps1 export uinavigation
 .\Tools\UnityArchitect.Packaging\package.ps1 verify uinavigation
 .\Tools\UnityArchitect.Packaging\package.ps1 inspect-consumer uinavigation `
@@ -213,9 +221,34 @@ and declares pinned UniTask as a consumer requirement. Generic authoring stays
 in Addressables Groups and Analyze; feature-specific tools remain responsible
 for stable addresses and cross-asset validation.
 
+`presentation` exports engine-independent UI contracts and the shared
+`UnityUIScope` lifecycle coordinator without a concrete rendering technology.
+It depends only on Core and remains independent of UI Navigation, Localization,
+MVP, Audio, Haptics, and Game composition. Its text-content contract lets
+controls delegate literal copy without knowing the renderer or localization
+owner.
+
+`presentation-ugui` exports the current ActionButton, motion, sensory-feedback,
+text-content, loading, and safe-area adapters plus their focused Editor tests.
+It depends on Presentation, Core, and Unity UI. Future rendering adapters remain
+separate packages over the same Presentation contracts.
+
+`presentation-localization-ugui` exports the optional TextMeshPro localization
+binding, searchable Inspector, and UI-scope participant tests. It depends on
+Presentation and Localization in one direction; Presentation remains unaware
+of Localization, and UI roots require no manual participant registration.
+
+`presentation-mvp` exports the optional adapter that lets the nearest
+`UnityUIScope` drive one colocated MVP `ViewRoot`. It depends on Presentation
+and MVP in one direction; both base packages stay independent, and non-MVP UI
+objects receive no additional component or registration surface.
+
 `uinavigation` exports its Domain, Unity Runtime, and focused catalog/popup
-Editor authoring together. It depends directly on Core, Scene, Resource,
-Addressables, and Unity UI, while pinned UniTask remains a consumer requirement.
+Editor authoring together. It depends directly on Core, Presentation, Scene,
+Resource, Addressables, and Unity UI, while pinned UniTask remains a consumer
+requirement. It uses the base Presentation scope lifecycle without requiring
+the Presentation UGUI, MVP, or Presentation MVP packages. MVP authoring detects
+those optional packages and adds the scope adapter only for an MVP popup.
 Popup creation and registration are transactional; runtime ownership remains
 scene-scoped and rollback-safe.
 

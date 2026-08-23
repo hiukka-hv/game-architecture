@@ -6,7 +6,7 @@
 
 - Unity {{UNITY_VERSION}} or a compatible release.
 - `com.unityarchitect.core@0.1.0-beta.7`.
-- `com.unity.ugui@2.0.0` for TextMeshPro localization bindings.
+- `com.unity.ugui@2.0.0` for optional Editor TMP font-coverage tooling.
 - UnityWebRequest built-in module `1.0.0` for the optional Editor translation
   workflow.
 
@@ -38,31 +38,17 @@ has a check mark, accent bar, and highlight, while its fallback copy remains
 visible below the key. Serialized key pickers keep `None` as a distinct first
 choice instead of encoding selection through different button styles.
 
-## TextMeshPro bindings
+## Presentation integration
 
-Add `UnityLocalizedText` beside a TMP Text component and choose its key through
-the searchable Inspector picker. The picker shows `None`, validates missing
-keys, previews fallback copy, opens the selected key in Localization Manager,
-and can create a key from the current TMP text. If the same fallback copy is
-already registered, reuse the existing key instead of creating a duplicate.
-Localization Manager's selected config is the active Inspector authoring
-config. With multiple configs, select the intended one before assigning keys.
+Install `com.unityarchitect.presentation.localization.ugui` for
+`UnityLocalizedText`, its searchable TMP Inspector, and automatic
+`UnityUIScope` lifecycle participation. The base Localization package owns
+service, configuration, table, and general key-authoring contracts without
+owning a UI root.
 
-Add one `UnityLocalizationScope` to each independently owned Screen, Popup, or
-view root and register that component with the owner's scope lifecycle. It
-resolves `ILocalizationService` once and updates its nearest localized texts,
-including inactive children; nested scopes retain independent ownership. For a
-formatted key such as `loading.progress = Loading {0}/{1}`, pass only the
-changing values:
-
-```csharp
-localizedProgressText.SetArguments(current, total);
-```
-
-Any serialized string can opt into the same picker with
+Any serialized string can opt into the key picker with
 `[SerializeField, LocalizationKey]`. The package does not add an MVP, Scene, or
-UI Navigation dependency; those composition owners only initialize the generic
-`IScopeLifecycleParticipant`. Serialized fields retain the selected key value;
+UI Navigation dependency. Serialized fields retain the selected key value;
 Manager rename/removal warns that project references are not rewritten, and
 Inspectors highlight any resulting missing key.
 

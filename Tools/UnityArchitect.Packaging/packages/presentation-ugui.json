@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.presentation.ugui",
+  "version": "0.1.0-beta.2",
+  "displayName": "Unity Architect Presentation UGUI",
+  "description": "UGUI adapters for Presentation buttons, feedback, loading, and safe areas.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI.meta",
+      "targetDirectory": "Runtime"
+    },
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Presentation/Tests/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Presentation/Tests/Editor.meta",
+      "targetDirectory": "Tests/Editor"
+    }
+  ],
+  "rootFiles": [
+    {
+      "source": "Assets/UnityArchitect/Modules/Presentation/package-requirements.json",
+      "target": "package-requirements.json",
+      "importer": "TextScriptImporter"
+    }
+  ],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.presentation.ugui",
+  "dependencies": {
+    "com.unityarchitect.core": "0.1.0-beta.15",
+    "com.unityarchitect.presentation": "0.1.0-beta.2",
+    "com.unity.ugui": "2.0.0"
+  },
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/presentation-ugui-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/presentation-ugui-package-CHANGELOG.md"
+  }
+}

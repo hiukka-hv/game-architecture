@@ -1,0 +1,26 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Localization.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Localization",
+    "UnityArchitect.Systems.Presentation",
+    "UnityArchitect.Platforms.Unity.Presentation",
+    "UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization",
+    "Unity.TextMeshPro"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

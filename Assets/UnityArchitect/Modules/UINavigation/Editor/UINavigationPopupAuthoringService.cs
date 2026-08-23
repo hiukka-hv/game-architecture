@@ -90,6 +90,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
         private const string ViewRootTypeName =
             "UnityArchitect.Platforms.Unity.MVP.ViewRoot, " +
             "UnityArchitect.Platforms.Unity.MVP";
+        private const string MvpUiScopeParticipantTypeName =
+            "UnityArchitect.Platforms.Unity.Presentation.MVP." +
+            "UnityMvpUiScopeParticipant, " +
+            "UnityArchitect.Platforms.Unity.Presentation.MVP";
 
         public static UINavigationPopupAuthoringResult Execute(
             UINavigationPopupAuthoringRequest request)
@@ -244,6 +248,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     PresenterBinderTypeName,
                     "MVP PresenterBinder");
                 _ = RequireType(ViewRootTypeName, "MVP ViewRoot");
+                _ = RequireType(
+                    MvpUiScopeParticipantTypeName,
+                    "Presentation MVP UI participant",
+                    "com.unityarchitect.presentation.mvp");
 
                 if (request.ViewType == null ||
                     request.ViewType.IsAbstract ||
@@ -395,15 +403,12 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 canvas;
             serializedPopup.ApplyModifiedPropertiesWithoutUndo();
             root.AddComponent<UnityUIScope>();
-            UnityUINavigationScopeLifecycleBridge bridge =
-                root.AddComponent<
-                    UnityUINavigationScopeLifecycleBridge>();
+            root.AddComponent<UnityUINavigationScopeLifecycleBridge>();
 
             if (request.Mode == UINavigationPopupAuthoringMode.Mvp)
             {
                 ConfigureMvpComposition(
                     visualRoot,
-                    bridge,
                     request);
             }
 
@@ -438,18 +443,26 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         private static void ConfigureMvpComposition(
             GameObject visualRoot,
-            UnityUINavigationScopeLifecycleBridge bridge,
             UINavigationPopupAuthoringRequest request)
         {
             Type viewRootType = RequireType(
                 ViewRootTypeName,
                 "MVP ViewRoot");
+            Type participantType = RequireType(
+                MvpUiScopeParticipantTypeName,
+                "Presentation MVP UI participant",
+                "com.unityarchitect.presentation.mvp");
             Component view = visualRoot.AddComponent(request.ViewType);
             Component binder = visualRoot.AddComponent(request.BinderType);
             MonoBehaviour viewRoot = visualRoot.AddComponent(viewRootType) as
                 MonoBehaviour;
+            MonoBehaviour participant =
+                visualRoot.AddComponent(participantType) as MonoBehaviour;
 
-            if (view == null || binder == null || viewRoot == null)
+            if (view == null ||
+                binder == null ||
+                viewRoot == null ||
+                participant == null)
             {
                 throw new InvalidOperationException(
                     "Could not add the generated MVP popup components.");
@@ -457,7 +470,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
             SetObjectReference(binder, "view", view);
             SetArrayReference(viewRoot, "binders", binder);
-            SetArrayReference(bridge, "participants", viewRoot);
+            SetObjectReference(participant, "viewRoot", viewRoot);
         }
 
         private static void SetObjectReference(
@@ -499,12 +512,15 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        private static Type RequireType(string typeName, string label)
+        private static Type RequireType(
+            string typeName,
+            string label,
+            string packageName = "com.unityarchitect.mvp")
         {
             return Type.GetType(typeName, false)
                 ?? throw new InvalidOperationException(
                     $"{label} is unavailable. Import " +
-                    "com.unityarchitect.mvp before using MVP popup " +
+                    $"{packageName} before using MVP popup " +
                     "authoring.");
         }
 
@@ -556,12 +572,23 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 Type viewRootType = RequireType(
                     ViewRootTypeName,
                     "MVP ViewRoot");
+                Type participantType = RequireType(
+                    MvpUiScopeParticipantTypeName,
+                    "Presentation MVP UI participant",
+                    "com.unityarchitect.presentation.mvp");
 
                 if (visualRoot.GetComponent(viewRootType) == null)
                 {
                     throw new InvalidOperationException(
                         $"Created MVP popup '{prefabPath}' has no ViewRoot " +
                         "on its Root child.");
+                }
+
+                if (visualRoot.GetComponent(participantType) == null)
+                {
+                    throw new InvalidOperationException(
+                        $"Created MVP popup '{prefabPath}' has no " +
+                        "Presentation MVP UI participant on its Root child.");
                 }
             }
         }

@@ -2,6 +2,7 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Systems.Presentation;
 
 namespace Game.Tests
 {
@@ -37,6 +38,7 @@ namespace Game.Tests
             MonoBehaviour localizedText = FindRequiredBehaviour(
                 label.gameObject,
                 "UnityLocalizedText");
+            Assert.That(localizedText, Is.AssignableTo<IUiTextContent>());
 
             SerializedObject viewSerialized = new SerializedObject(view);
             Component labelReference = viewSerialized

@@ -7,16 +7,19 @@
 Create Popup offers Navigation Only, MVP, and Custom Target modes. Navigation
 Only uses `UnityUINavigationPopup` directly. MVP generates View, Presenter, and
 PresenterBinder scripts and composes them through a `ViewRoot` plus the generic
-Core lifecycle bridge. Custom Target generates a target subclass for typed
-payload or target-specific preparation.
+`UnityMvpUiScopeParticipant`. Custom Target generates a target subclass for
+typed payload or target-specific preparation.
 
-MVP is optional and is detected at authoring time; this package does not add an
-MVP dependency.
+MVP is optional and is detected at authoring time. MVP mode requires both
+`com.unityarchitect.mvp` and `com.unityarchitect.presentation.mvp`; Navigation
+Only and Custom Target do not. This package adds neither as a runtime
+dependency.
 
 ## Requirements
 
 - Unity {{UNITY_VERSION}} or a compatible release.
-- `com.unityarchitect.core@0.1.0-beta.7`.
+- `com.unityarchitect.core@0.1.0-beta.15`.
+- `com.unityarchitect.presentation@0.1.0-beta.2`.
 - `com.unityarchitect.scene@0.1.0-beta.3`.
 - `com.unityarchitect.resource@0.1.0-beta.1`.
 - `com.unity.addressables@2.9.1`.
@@ -24,8 +27,10 @@ MVP dependency.
 - UniTask `2.5.11` from the pinned Git revision declared in
   `package-requirements.json`.
 
-Unity Package Manager resolves Addressables and Unity UI from the package
-manifest. Add the pinned UniTask Git dependency to the consuming project's
+Unity Package Manager resolves Presentation, Addressables, and Unity UI from
+the package manifest. Navigation uses the technology-neutral Presentation
+scope lifecycle and does not require the Presentation UGUI adapter. Add the
+pinned UniTask Git dependency to the consuming project's
 `Packages/manifest.json`; Unity Architect Package Setup validates all external
 requirements after import.
 
@@ -64,7 +69,8 @@ By default each popup is contained under
 `Assets/Game/UI/Popups/{PopupName}`, its scripts are placed in `Scripts`, and
 the prefab keeps the navigation shell separate from its initially empty
 presentation `Root`. MVP mode composes a minimal View, Presenter, Binder, and
-ViewRoot skeleton without generating a Close button or hardcoding dismissal.
+ViewRoot skeleton plus its UI-scope participant without generating a Close
+button or hardcoding dismissal.
 The stable route is generated from the popup name and is not a free-text field
 in the normal Inspector; Address is only the resource loading key. Use the
 focused **Rename...** workflow when an ID must change: it previews and updates

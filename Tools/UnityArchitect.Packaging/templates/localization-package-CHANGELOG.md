@@ -2,6 +2,11 @@
 
 ## [{{VERSION}}]
 
+- Moves `UnityLocalizedText`, `UnityLocalizationScope`, and their focused
+  Inspectors into the optional Presentation Localization UGUI integration
+  package while preserving their script GUIDs and public namespaces.
+- Removes TextMeshPro from the base Localization runtime assembly; TMP remains
+  an Editor-only dependency for the existing font-coverage workflow.
 - Makes `Check All Languages` deduplicate Unicode across every key, locale, and
   extra runtime character, then populate only missing glyphs into configured
   Dynamic TMP fonts with Undo and dirty-asset detection; repeated checks add no

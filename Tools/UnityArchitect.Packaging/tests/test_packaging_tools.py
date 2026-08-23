@@ -5286,7 +5286,7 @@ class PackageCatalogTests(unittest.TestCase):
         )
 
         self.assertEqual(report["status"], "valid")
-        self.assertEqual(report["summary"]["packageDefinitions"], 33)
+        self.assertEqual(report["summary"]["packageDefinitions"], 37)
         self.assertEqual(report["summary"]["dependencyCycles"], 0)
         self.assertEqual(report["summary"]["pendingPackages"], 2)
         self.assertEqual(report["summary"]["errors"], 0)

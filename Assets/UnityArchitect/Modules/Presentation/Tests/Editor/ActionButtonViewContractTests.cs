@@ -5,6 +5,16 @@ namespace UnityArchitect.Systems.Presentation.Tests
     public sealed class ActionButtonViewContractTests
     {
         [Test]
+        public void TextContent_WhenDriven_OwnsLiteralMutation()
+        {
+            RecordingTextContent content = new RecordingTextContent();
+
+            content.SetLiteralText("Ready");
+
+            Assert.That(content.Value, Is.EqualTo("Ready"));
+        }
+
+        [Test]
         public void View_WhenDriven_ExposesEngineIndependentStateAndClick()
         {
             RecordingActionButtonView view =
@@ -58,6 +68,16 @@ namespace UnityArchitect.Systems.Presentation.Tests
             public void RaiseClick()
             {
                 Clicked?.Invoke();
+            }
+        }
+
+        private sealed class RecordingTextContent : IUiTextContent
+        {
+            public string Value { get; private set; } = string.Empty;
+
+            public void SetLiteralText(string value)
+            {
+                Value = value;
             }
         }
     }

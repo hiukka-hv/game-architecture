@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "moduleId": "module.presentation",
-  "displayName": "Presentation",
-  "description": "Engine-independent presentation contracts and reusable UGUI adapters.",
+  "displayName": "Presentation UGUI",
+  "description": "UGUI adapters for the technology-neutral Presentation contracts and lifecycle scope.",
   "packages": [
     {
       "packageName": "com.unity.ugui",

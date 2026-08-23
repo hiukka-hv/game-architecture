@@ -3,8 +3,7 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Localization",
   "references": [
     "UnityArchitect.Core",
-    "UnityArchitect.Systems.Localization",
-    "Unity.TextMeshPro"
+    "UnityArchitect.Systems.Localization"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

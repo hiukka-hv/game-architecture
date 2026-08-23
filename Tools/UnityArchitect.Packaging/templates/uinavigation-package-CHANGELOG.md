@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.1.0-beta.16
+
+- Makes MVP popup authoring compose the optional Presentation MVP scope
+  participant beside its `ViewRoot`, removing manual legacy participant
+  registration.
+- Keeps MVP and Presentation MVP out of the UI Navigation runtime dependency
+  graph and reports either missing authoring package explicitly.
+- Aligns the direct Presentation requirement with `0.1.0-beta.2`.
+
+## 0.1.0-beta.15
+
+- Declares the technology-neutral Presentation package used by the navigation
+  scope lifecycle bridge while keeping the optional Presentation UGUI adapter
+  outside the dependency graph.
+- Aligns the direct Core requirement with Presentation's verified minimum.
+
 ## 0.1.0-beta.14
 
 - Makes lifecycle-bridge initialization failure-atomic by disposing the
