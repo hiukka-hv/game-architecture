@@ -258,6 +258,157 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
             }
         }
 
+        [Test]
+        public void Enter_WhenLegacyParticipantFails_RollsBackAttemptedParticipantsInReverseOrder()
+        {
+            List<string> calls = new List<string>();
+            InvalidOperationException enterFailure =
+                new InvalidOperationException("enter failed");
+            InvalidOperationException failingRollbackFailure =
+                new InvalidOperationException("failing rollback failed");
+            InvalidOperationException firstRollbackFailure =
+                new InvalidOperationException("first rollback failed");
+            GameObject root = new GameObject("UINavigationLegacyEnterTest");
+            UnityUINavigationScopeLifecycleBridge bridge =
+                root.AddComponent<
+                    UnityUINavigationScopeLifecycleBridge>();
+            StubParticipant first =
+                root.AddComponent<StubParticipant>();
+            StubParticipant middle =
+                root.AddComponent<StubParticipant>();
+            StubParticipant failing =
+                root.AddComponent<StubParticipant>();
+
+            first.Configure(
+                "first",
+                calls,
+                exitException: firstRollbackFailure);
+            middle.Configure("middle", calls);
+            failing.Configure(
+                "failing",
+                calls,
+                enterException: enterFailure,
+                exitException: failingRollbackFailure);
+            ParticipantsField.SetValue(
+                bridge,
+                new MonoBehaviour[] { first, middle, failing });
+
+            try
+            {
+                InvokeInitialize(bridge, new EmptyServiceProvider());
+                calls.Clear();
+                AggregateException caught = null;
+
+                try
+                {
+                    InvokeNoArgument(EnterMethod, bridge);
+                }
+                catch (AggregateException exception)
+                {
+                    caught = exception;
+                }
+
+                Assert.That(caught, Is.Not.Null);
+                Assert.That(
+                    caught.InnerExceptions,
+                    Is.EqualTo(
+                        new Exception[]
+                        {
+                            enterFailure,
+                            failingRollbackFailure,
+                            firstRollbackFailure
+                        }));
+                Assert.That(
+                    calls,
+                    Is.EqualTo(
+                        new[]
+                        {
+                            "enter:first",
+                            "enter:middle",
+                            "enter:failing",
+                            "exit:failing",
+                            "exit:middle",
+                            "exit:first"
+                        }));
+
+                InvokeNoArgument(ExitMethod, bridge);
+
+                Assert.That(first.ExitCount, Is.EqualTo(1));
+                Assert.That(middle.ExitCount, Is.EqualTo(1));
+                Assert.That(failing.ExitCount, Is.EqualTo(1));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void Enter_AfterLegacyParticipantFailure_AllowsRetryAndExactOnceExit()
+        {
+            List<string> calls = new List<string>();
+            InvalidOperationException enterFailure =
+                new InvalidOperationException("enter failed");
+            GameObject root = new GameObject("UINavigationLegacyRetryTest");
+            UnityUINavigationScopeLifecycleBridge bridge =
+                root.AddComponent<
+                    UnityUINavigationScopeLifecycleBridge>();
+            StubParticipant first =
+                root.AddComponent<StubParticipant>();
+            StubParticipant failing =
+                root.AddComponent<StubParticipant>();
+
+            first.Configure("first", calls);
+            failing.Configure(
+                "failing",
+                calls,
+                enterException: enterFailure);
+            ParticipantsField.SetValue(
+                bridge,
+                new MonoBehaviour[] { first, failing });
+
+            try
+            {
+                InvokeInitialize(bridge, new EmptyServiceProvider());
+                calls.Clear();
+
+                InvalidOperationException caught = Assert.Throws<
+                    InvalidOperationException>(
+                    () => InvokeNoArgument(EnterMethod, bridge));
+
+                Assert.That(caught, Is.SameAs(enterFailure));
+
+                failing.Configure("failing", calls);
+
+                InvokeNoArgument(EnterMethod, bridge);
+                InvokeNoArgument(ExitMethod, bridge);
+                InvokeNoArgument(ExitMethod, bridge);
+
+                Assert.That(
+                    calls,
+                    Is.EqualTo(
+                        new[]
+                        {
+                            "enter:first",
+                            "enter:failing",
+                            "exit:failing",
+                            "exit:first",
+                            "enter:first",
+                            "enter:failing",
+                            "exit:failing",
+                            "exit:first"
+                        }));
+                Assert.That(first.EnterCount, Is.EqualTo(2));
+                Assert.That(failing.EnterCount, Is.EqualTo(2));
+                Assert.That(first.ExitCount, Is.EqualTo(2));
+                Assert.That(failing.ExitCount, Is.EqualTo(2));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
         private static void InvokeInitialize(
             UnityUINavigationScopeLifecycleBridge bridge,
             IServiceProvider serviceProvider)
@@ -302,20 +453,30 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
             private List<string> _calls;
             private Exception _initializationException;
             private Exception _disposeException;
+            private Exception _enterException;
+            private Exception _exitException;
             private bool _disposed;
 
             public int DisposeCount { get; private set; }
+
+            public int EnterCount { get; private set; }
+
+            public int ExitCount { get; private set; }
 
             public void Configure(
                 string id,
                 List<string> calls,
                 Exception initializationException = null,
-                Exception disposeException = null)
+                Exception disposeException = null,
+                Exception enterException = null,
+                Exception exitException = null)
             {
                 _id = id;
                 _calls = calls;
                 _initializationException = initializationException;
                 _disposeException = disposeException;
+                _enterException = enterException;
+                _exitException = exitException;
             }
 
             public void Initialize(IServiceProvider serviceProvider)
@@ -330,12 +491,24 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
 
             public void Enter()
             {
+                EnterCount++;
                 _calls.Add($"enter:{_id}");
+
+                if (_enterException != null)
+                {
+                    throw _enterException;
+                }
             }
 
             public void Exit()
             {
+                ExitCount++;
                 _calls.Add($"exit:{_id}");
+
+                if (_exitException != null)
+                {
+                    throw _exitException;
+                }
             }
 
             public void Dispose()

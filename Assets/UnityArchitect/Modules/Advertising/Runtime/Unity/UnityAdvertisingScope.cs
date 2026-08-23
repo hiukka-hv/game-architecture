@@ -90,20 +90,40 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             {
                 for (int index = 0; index < _components.Length; index++)
                 {
-                    _components[index].Enter();
                     enteredCount++;
+                    _components[index].Enter();
                 }
 
                 _entered = true;
             }
-            catch
+            catch (Exception enterException)
             {
+                List<Exception> exceptions =
+                    new List<Exception> { enterException };
+
                 for (int index = enteredCount - 1; index >= 0; index--)
                 {
-                    _components[index].Exit();
+                    try
+                    {
+                        _components[index].Exit();
+                    }
+                    catch (Exception rollbackException)
+                    {
+                        exceptions.Add(rollbackException);
+                    }
                 }
 
-                throw;
+                _entered = false;
+
+                if (exceptions.Count == 1)
+                {
+                    throw;
+                }
+
+                throw new AggregateException(
+                    $"Advertising scope '{name}' failed while entering " +
+                    "and rolling back components.",
+                    exceptions);
             }
         }
 

@@ -25,7 +25,10 @@ application down and verified that Menu and Persistent were both released.
 Foundation now creates and activates a reserved neutral runtime scene during
 shutdown when the initial Bootstrap scene has already been released. This
 preserves Unity's last-loaded-scene invariant without moving game content,
-services, or provider state into the neutral scene. Phase 1A is complete.
+services, or provider state into the neutral scene. Those application-host
+proofs are complete, but master Phase 1A Foundation Runtime remains active
+until its remaining runtime and public-API evidence gates pass and the user
+confirms completion. Master Phase 1B module integration has not started.
 
 The proof is an Edit Mode test that enters Play Mode. Unity Test Framework
 persisted the current one-test passing result, but the filesystem automation
@@ -240,13 +243,15 @@ implemented starter, not as a verified reusable template.
 
 ## Current implementation sequence
 
-1. **Complete** — Foundation Host and game-owned Application composition owner.
-2. **Complete** — verified the base application path from Bootstrap through
-   Loading to Menu and closed the last-scene shutdown boundary.
-3. Define the explicit Configure, Replace, Add, and Decorate composition APIs.
-4. Implement the Puzzle genre contracts and session coordinator.
-5. Produce the Puzzle starter with a complete Menu, Gameplay, Win/Lose,
+1. **Active** — finish master Phase 1A Foundation Runtime and obtain explicit
+   user confirmation at its completion gate.
+2. **Pending** — master Phase 1B integrates all existing modules through real
+   module-owned composition paths.
+3. **Pending** — master Phase 1C builds the Foundation Reference Application.
+4. Define the explicit Configure, Replace, Add, and Decorate composition APIs.
+5. Implement the Puzzle genre contracts and session coordinator.
+6. Produce the Puzzle starter with a complete Menu, Gameplay, Win/Lose,
    Retry, Next, and Menu loop.
-6. Validate a consumer with limited lives, different level mechanics, and
+7. Validate a consumer with limited lives, different level mechanics, and
    different presentation without package-source changes.
-7. Promote only consumer-proven patterns into additional genre templates.
+8. Promote only consumer-proven patterns into additional genre templates.

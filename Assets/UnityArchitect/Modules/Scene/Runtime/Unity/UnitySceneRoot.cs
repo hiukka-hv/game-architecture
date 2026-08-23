@@ -141,8 +141,8 @@ namespace UnityArchitect.Platforms.Unity.Scene
                      index++)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    GetLifecycleParticipant(index).Enter();
                     enteredParticipantCount++;
+                    GetLifecycleParticipant(index).Enter();
                 }
 
                 _entered = true;

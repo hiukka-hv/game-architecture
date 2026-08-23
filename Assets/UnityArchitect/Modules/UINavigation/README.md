@@ -40,6 +40,13 @@ existing consumers. The lifetime does not dispose or duplicate the navigation
 service; the scene resolver remains its sole owner and releases it during
 scope shutdown.
 
+Bridge activation is failure-atomic for both legacy Core lifecycle
+participants and the root `UnityUIScope`. A participant is part of the rollback
+boundary before its `Enter` call begins, so partial activation is exited in
+reverse order even when that participant throws. Rollback continues after
+individual exit failures, preserves the original enter failure as the primary
+error, and leaves the initialized bridge available for retry.
+
 The runtime dependency is one-way: UI Navigation references Presentation
 contracts and the generic Unity scope, never the UGUI component assembly, MVP,
 Localization, or Game. This keeps the packages separable and leaves UI Toolkit

@@ -13,6 +13,26 @@ of complete coverage until that reconciliation is recorded.
 
 - **Core — Inventory Pending**
   - Evidence candidate: Core safety-net tests exist.
+  - Verified lifecycle slice: `IScopeLifecycleParticipant` defines safe
+    owner-driven rollback after a partial `Enter` attempt. Scene, UI Navigation,
+    and Advertising owners include the currently failing participant, continue
+    reverse cleanup after exit failures, preserve the original error first,
+    and retain retry after successful rollback. The current-source focused
+    fixtures passed 12/12 on 2026-08-23 at source hash
+    `e6c71e0d4624443c116fc6d60a907157b0e396f19e329f3fd9b24a26546bffc4`.
+  - Verified contract slice: `DebugPage`, the `DebugControl` family, and
+    `DebugPageBuilder` validate required inputs, preserve trimmed identity and
+    authored order through immutable page snapshots, forward cancellation and
+    callback values, normalize nullable text boundaries, reject null async
+    results, clamp finite slider values, and reject non-finite slider input
+    before observable mutation.
+  - Validation: the current-source Unity bridge compiled with 0 errors and 0
+    warnings and passed 10/10 focused `DebugPageTests` on 2026-08-23 at source
+    hash
+    `c887ecff2783cee76d308bb374aa08fcdf32401d52de21d271f19e54e9b41a38`.
+    Both generated Core projects then built sequentially with 0 errors and 0
+    warnings. Provider registration and Runtime Debug hosting are not promoted
+    by this engine-independent contract slice.
   - Gap: reconcile every public member and lifecycle path.
 - **GameFlow — Inventory Pending**
   - Evidence candidate: pipeline and runner tests exist.
@@ -24,6 +44,11 @@ of complete coverage until that reconciliation is recorded.
 ### Reusable Modules
 
 - **Advertising — Inventory Pending**
+  - Verified lifecycle slice: `UnityAdvertisingScope` records the component
+    whose `Enter` is attempted, rolls it and earlier components back in reverse,
+    continues after cleanup errors, preserves error ordering, and supports a
+    later enter retry after successful rollback. The owning focused fixture is
+    included in the 12/12 current-source activation suite dated 2026-08-23.
   - Gap: simulation, consent, handle ownership, and device provider checkpoints.
 - **Analytics — Inventory Pending**
   - Gap: collection policy, buffering, failure, and provider checkpoint.
@@ -210,6 +235,12 @@ of complete coverage until that reconciliation is recorded.
   - Gap: storage, migration, crash safety, cancellation, and provider behavior.
 - **Scene — Inventory Pending**
   - Evidence candidate: the startup and shutdown Play Mode proof exists.
+  - Verified lifecycle slice: `UnitySceneRoot.EnterAsync` rolls back the
+    currently failing participant and earlier attempts in reverse for exception
+    or cancellation, continues after exit failures, keeps the original failure
+    first, and supports retry after successful rollback. The owning focused
+    fixture is included in the 12/12 current-source activation suite dated
+    2026-08-23.
   - Gap: catalog, load, prepare, activation, unload, and failure cleanup.
 - **Scheduling — Inventory Pending**
   - Gap: timing, cancellation, shutdown, and main-thread behavior.
@@ -224,6 +255,10 @@ of complete coverage until that reconciliation is recorded.
   - Gap: begin, coverage, cancellation, failure cleanup, and visual ownership.
 - **UINavigation — Inventory Pending**
   - Evidence candidate: scope lifecycle tests exist.
+  - Verified lifecycle slice: the navigation scope bridge applies the same
+    failure-atomic boundary to legacy Core participants before entering its
+    already failure-atomic `UnityUIScope`. The owning focused fixture is
+    included in the 12/12 current-source activation suite dated 2026-08-23.
   - Gap: navigation, popup ownership, history, cancellation, and handle release.
 
 ### Game Application Shell

@@ -48,6 +48,13 @@ order. Persistent definitions cannot be unloaded during normal application
 flow, but application shutdown still releases them and their Addressable
 handles.
 
+Scene-root activation is failure-atomic. The root records a participant as an
+attempt before calling `Enter`; an exception or cancellation exits that
+participant and every earlier attempted participant in reverse order. Cleanup
+continues after individual exit failures, reports the original activation
+failure first, and leaves the initialized root available for a later enter
+retry.
+
 ## Authoring workflow
 
 Use `Tools > Unity Architect > Scenes > Scene Catalog` to inspect, open, and

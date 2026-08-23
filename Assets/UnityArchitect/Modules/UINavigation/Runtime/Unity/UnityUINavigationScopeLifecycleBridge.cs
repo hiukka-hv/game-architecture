@@ -206,8 +206,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                      index < _runtimeParticipants.Length;
                      index++)
                 {
-                    _runtimeParticipants[index].Enter();
                     enteredCount++;
+                    _runtimeParticipants[index].Enter();
                 }
 
                 if (_uiScope != null)

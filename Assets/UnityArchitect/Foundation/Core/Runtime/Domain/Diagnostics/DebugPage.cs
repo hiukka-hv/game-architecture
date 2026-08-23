@@ -203,6 +203,13 @@ namespace UnityArchitect.Core.Diagnostics
 
         public void SetValue(float value)
         {
+            if (float.IsNaN(value) || float.IsInfinity(value))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(value),
+                    "Slider value must be finite.");
+            }
+
             _setValue(Math.Max(Minimum, Math.Min(Maximum, value)));
         }
     }

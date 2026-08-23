@@ -17,8 +17,18 @@ namespace UnityArchitect.Core.Lifecycle
         /// </summary>
         void Initialize(IServiceProvider serviceProvider);
 
+        /// <summary>
+        /// Activates the participant. If this method throws after partial
+        /// activation, the containing scope calls <see cref="Exit"/> on this
+        /// participant before rolling back earlier attempted participants.
+        /// </summary>
         void Enter();
 
+        /// <summary>
+        /// Reverses activation. Implementations must keep this safe before,
+        /// during, and after a failed <see cref="Enter"/> attempt and when
+        /// called repeatedly.
+        /// </summary>
         void Exit();
     }
 }

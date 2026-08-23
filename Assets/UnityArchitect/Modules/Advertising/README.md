@@ -65,6 +65,12 @@ legacy assets; recreate them as concrete provider ad types during beta rollout.
 scene lifecycle and owns child Advertising components. Add the scope to the
 scene root lifecycle participants.
 
+Scope activation is failure-atomic. Each component joins the rollback boundary
+before its `Enter` call begins; a failure exits that component and every earlier
+attempted component in reverse order. Rollback continues after individual exit
+failures and reports the original activation error first. A successful
+rollback leaves the initialized scope available for a later enter retry.
+
 - `UnityAdvertisingView` owns Display load/show/hide/destroy and remembers
   requested visibility while temporarily removed.
 - `UnityAdvertisingNativeView` owns a Native Display slot, maps its
