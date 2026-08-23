@@ -1377,6 +1377,15 @@ namespace UnityArchitect.GameFlow.Editor
         private void RunMutation(
             Action operation)
         {
+            // Object picker callbacks can arrive after Play Mode begins.
+            if (!IsAuthoringMutationAllowed(
+                    EditorApplication
+                        .isPlayingOrWillChangePlaymode))
+            {
+                _pipelineObject.Update();
+                return;
+            }
+
             _pipelineObject
                 .ApplyModifiedProperties();
 
@@ -1412,6 +1421,12 @@ namespace UnityArchitect.GameFlow.Editor
             }
 
             GUIUtility.ExitGUI();
+        }
+
+        private static bool IsAuthoringMutationAllowed(
+            bool isPlayingOrWillChangePlaymode)
+        {
+            return !isPlayingOrWillChangePlaymode;
         }
 
         private bool CanCreateStep(

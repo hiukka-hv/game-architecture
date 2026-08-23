@@ -4,6 +4,7 @@
   "references": [
     "UnityArchitect.Core",
     "UnityArchitect.Platforms.Unity.Bootstrap",
+    "UnityArchitect.Platforms.Unity.Bootstrap.Editor",
     "UniTask"
   ],
   "includePlatforms": [

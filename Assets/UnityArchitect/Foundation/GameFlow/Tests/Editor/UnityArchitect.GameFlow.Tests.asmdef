@@ -4,7 +4,10 @@
   "references": [
     "UnityArchitect.Core",
     "UnityArchitect.Platforms.Unity.Bootstrap",
+    "UnityArchitect.Platforms.Unity.Scene",
     "UnityArchitect.GameFlow",
+    "UnityArchitect.GameFlow.Editor",
+    "UnityArchitect.Systems.Scene",
     "UniTask"
   ],
   "includePlatforms": [

@@ -24,9 +24,10 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Editor
                 MessageType.Info);
 
             bool unavailable =
-                EditorApplication.isPlayingOrWillChangePlaymode ||
-                EditorApplication.isCompiling ||
-                EditorApplication.isUpdating;
+                !IsCompositionValidationAllowed(
+                    EditorApplication.isPlayingOrWillChangePlaymode,
+                    EditorApplication.isCompiling,
+                    EditorApplication.isUpdating);
 
             using (new EditorGUI.DisabledScope(unavailable))
             {
@@ -63,6 +64,16 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Editor
                 _resultMessage = exception.Message;
                 Debug.LogException(exception, target);
             }
+        }
+
+        private static bool IsCompositionValidationAllowed(
+            bool isPlayingOrWillChangePlaymode,
+            bool isCompiling,
+            bool isUpdating)
+        {
+            return !isPlayingOrWillChangePlaymode &&
+                   !isCompiling &&
+                   !isUpdating;
         }
     }
 }

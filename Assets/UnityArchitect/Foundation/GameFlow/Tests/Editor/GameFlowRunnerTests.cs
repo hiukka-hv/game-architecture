@@ -24,6 +24,18 @@ namespace UnityArchitect.GameFlow.Tests
         }
 
         [Test]
+        public void StartApplicationAsync_WhenNotInitialized_RejectsCall()
+        {
+            GameFlowRunner runner = CreateRunner();
+
+            InvalidOperationException exception =
+                Assert.Throws<InvalidOperationException>(
+                    () => runner.StartApplicationAsync());
+
+            Assert.That(exception.Message, Does.Contain("initialized"));
+        }
+
+        [Test]
         public async Task StartApplicationAsync_WhenFlowCompletes_AwaitsReadiness()
         {
             TestGameFlow gameFlow =

@@ -34,8 +34,7 @@ of complete coverage until that reconciliation is recorded.
     warnings. Provider registration and Runtime Debug hosting are not promoted
     by this engine-independent contract slice.
   - Gap: reconcile every public member and lifecycle path.
-- **GameFlow — Inventory Pending**
-  - Evidence candidate: pipeline and runner tests exist.
+- **GameFlow — Integration Complete / Device Pending**
   - Verified configuration slice: `GameFlowPipelineConfig.Phases` and
     `GameFlowPhase.Steps` preserve authored order through immutable snapshots
     instead of exposing their serialized arrays. Pipeline validation rejects
@@ -112,10 +111,125 @@ of complete coverage until that reconciliation is recorded.
     errors and 0 warnings. Profiler recorder lifecycle ownership is verified in
     Edit Mode; frame-budget and allocation values remain unverified until a
     Development Build is measured on a target device.
-  - Gap: reconcile remaining progress and diagnostics edges and scene steps.
-- **Platforms.Unity.Bootstrap — Inventory Pending**
-  - Evidence candidate: bootstrap lifecycle tests exist.
-  - Gap: reconcile public bootstrap and scene-composition APIs.
+  - Verified telemetry slice: diagnostics and progress expose deterministic,
+    read-only snapshots before execution. Progress entries are registered when
+    the lazily constructed flow is resolved, previously published snapshots
+    remain detached, and reported progress cannot regress. Duplicate reports do
+    not emit redundant `Changed` events, a failing listener does not block the
+    remaining listeners or the flow, and non-finite or out-of-range progress is
+    rejected before observable state changes.
+  - Validation: the current-source Unity bridge compiled with 0 errors and 0
+    warnings and passed all 37 GameFlow Edit Mode tests, including 4/4 focused
+    `GameFlowTelemetryTests`, on 2026-08-23 at source hash
+    `dbd3b998873466e853124246214ecd6009e88750069b0d75cab909b32fb313c9`
+    with token `264bda2868ad4c059f2a5d4d35e91536`. The generated GameFlow test project
+    also built with 0 errors and 0 warnings.
+  - Verified scene-contract slice: `GameSceneServiceExtensions` rejects null
+    services and scenes before delegation, maps `GameScene.Id`, load flags,
+    progress, and cancellation into the Scene package contracts, and preserves
+    the invariant that selecting an active scene also activates it. The Load,
+    Prepare, and Unload steps validate their authored scene assets and delegate
+    through `ISceneService`; Load forwards progress into GameFlow, Prepare and
+    Unload preserve authored order, and Unload is idempotent when its scene is
+    not loaded.
+  - Validation: the current-source Unity bridge compiled with 0 errors and 0
+    warnings and passed all 44 GameFlow Edit Mode tests, including 7/7 focused
+    `GameFlowSceneContractTests`, on 2026-08-23 at source hash
+    `8461f5acde064574c97f72b9494e74820ee1ef8a00de6359a82c00695d14e56e`
+    with token `4b8f3207cf8c47a1bceeeebe7a60fe8a`.
+  - Verified runtime public-contract reconciliation: compact and full progress
+    snapshots agree on current operation, message, and weighted progress; local
+    performance aggregation clamps invalid negative samples, tracks frame and
+    GC maxima and thresholds, and saturates accumulated bytes. `GameFlowContext`
+    rejects a missing provider, prefers the shared provider, and falls back to
+    its local provider. `GameFlowModule` declares and registers stable singleton
+    contracts, while `UnityGameFlowInstaller` validates before mutation,
+    registers the minimum working composition, and relies on its required
+    `GameFlowRunner` component.
+  - Verified runtime extension and lifecycle reconciliation: condition false
+    skips scope and steps, condition failure adds phase context, scope execution
+    preserves before/step/after ordering, and the protected scope reference
+    guard reports its owner and field. A flow is one-shot, dispose-before-run is
+    repeatable and prevents execution, runner startup before initialization is
+    rejected, and every serialized step policy rejects unsupported enum,
+    negative, or non-finite values before execution.
+  - Validation: the current-source Unity bridge compiled with 0 errors and 0
+    warnings and passed all 57 GameFlow Edit Mode tests on 2026-08-23 at source
+    hash
+    `84167b7421153d9d65aeeaf8bce1084b5820efe773781164008bf59133457bc7`
+    with token `dbf46d283ab64ccc84871265d337e020`. Both generated GameFlow projects then
+    built sequentially with 0 errors and 0 warnings. Contract, lifecycle, Unity
+    integration, and owning-contract evidence now map the locally verifiable
+    runtime public surface.
+  - Verified Editor-authoring slice: the public
+    `GameFlowPipelineConfigEditor.OnInspectorGUI` callback owns one disposable
+    authoring view, while its internal workflow validates step input, creates
+    and clones fixed-path assets, applies failure presets, preserves phase and
+    step ordering through `SerializedObject`, records Undo, rejects duplicate
+    parallel-step reuse before mutation, reports cross-phase asset reuse, and
+    fails closed when an Object Picker callback arrives after Play Mode begins.
+  - Validation: the current-source Unity bridge compiled with 0 errors and 0
+    warnings and passed 7/7 focused `GameFlowEditorAuthoringTests`, then all
+    64/64 GameFlow Edit Mode tests, on 2026-08-23 at source hash
+    `a9f784b24d235bc07251d1102fc527b22c05d4ceb7a7b15e7b16eeccd54b56ec`
+    with final token `986f92b7f6f44fdfb462b933f88819ac`. The generated
+    Editor and test projects also built sequentially with 0 errors and 0
+    warnings, and both fixed-path test assets and their `.meta` files were
+    removed by teardown. Inspector layout and wording quality are not claimed
+    because this slice did not control Unity UI.
+  - Device pending: target-device frame-budget and allocation measurements
+    remain outstanding and must not be inferred from the verified local
+    performance aggregation contract.
+- **Platforms.Unity.Bootstrap — Evidence Mapping**
+  - Inventory: `IUnityApplicationConsumer.Initialize`,
+    `IUnityApplicationStartConsumer.StartApplicationAsync`,
+    `IUnityApplicationLifetime.WaitForStartupAsync` and `ShutdownAsync`,
+    `IInitialSceneReleaseService.IsReleased` and `ReleaseAsync`,
+    `UnityApplicationContext`, `UnityApplicationInstaller.Install`, and the
+    `UnityApplicationBootstrap` application, validation, startup, and shutdown
+    surface.
+  - Existing lifecycle evidence: `UnityApplicationBootstrapLifecycleTests`
+    covers missing and duplicate runtime startup owners, consumer failure
+    cleanup, readiness, startup failure, active-startup cancellation, caller
+    cancellation isolation, repeated shutdown, and shared shutdown failure.
+  - Existing Unity integration evidence: `ApplicationStartupFlowTests` owns the
+    current Bootstrap-to-Menu startup, initial-scene release, and explicit
+    shutdown proof. That proof must be rerun against the current working tree
+    before promotion because the Game-owned Bootstrap scene has changed.
+  - Verified in the current slice: owning-contract evidence covers
+    `UnityApplicationContext`; composition validation now rejects missing or
+    duplicate startup owners before installers run; repeated validation uses a
+    validation context without initializing or starting runtime consumers; and
+    installer failure does not commit an application. Initial-scene release
+    tests cover loaded state, pre-commit caller cancellation, and active-scene
+    rejection. The focused Bootstrap Inspector targets the runtime host and its
+    validation action fails closed during Play Mode, compilation, or asset
+    updates.
+  - Validation: the current-source filesystem bridge compiled with 0 errors
+    and 0 warnings and passed all 19 Bootstrap Edit Mode tests on 2026-08-23 at
+    source hash
+    `d87278ecdf677937a383d64e685a7ae0d9fba4e118c28408344b114a9afbae34`
+    with token `a4421752f3cc4c56bb9543551992ac43`. All nine affected
+    Bootstrap, GameFlow, and Game generated projects then built sequentially
+    with 0 errors and 0 warnings. A deterministic preview-scene validation first
+    identified a zero effective X/Y scale on the dirty Bootstrap scene's
+    Transition Canvas. After restoring only that scale to one, the same current-
+    scene fixture passed 5/5 with token
+    `4217172c90564882a04af413f94eb24a` and source hash
+    `5565055b1265ac48925d9098837f9fee406ac8c8efbb2a0791cc07483861b46f`.
+    The current-scene Play Mode startup/shutdown rerun still has no acceptable
+    result: Unity Test Runner reported an unexpected assembly reload while
+    entering Play Mode and cancelled the test before producing NUnit XML. No
+    runtime pass is inferred from that harness failure.
+  - Adoption: configured Unity host. A fresh project requires one root
+    `UnityApplicationBootstrap`, at least one project-owned installer, exactly
+    one startup owner, the pinned UniTask requirement, and explicit awaited
+    shutdown. The focused Inspector is justified because it validates the
+    complete DI/module composition before Play Mode; no separate Manager or
+    Runtime Debug page is needed.
+  - Device pending: real application quit, operating-system interruption, and
+    target-device shutdown timing remain outside Edit Mode and local Play Mode
+    evidence.
 
 ### Reusable Modules
 

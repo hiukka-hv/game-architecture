@@ -463,6 +463,8 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 DiscoverInstallers();
 
             ValidateConfiguration(installers);
+            ValidateStartupOwner(
+                DiscoverLoadedStartupConsumers());
 
             IApplication validationApplication = null;
 
@@ -601,6 +603,37 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 startConsumers);
         }
 
+        private IReadOnlyList<IUnityApplicationStartConsumer>
+            DiscoverLoadedStartupConsumers()
+        {
+            List<IUnityApplicationStartConsumer> startConsumers =
+                new List<IUnityApplicationStartConsumer>();
+            UnityScene bootstrapScene = gameObject.scene;
+
+            CollectSceneStartupConsumers(
+                bootstrapScene,
+                startConsumers);
+
+            for (int index = 0;
+                 index < SceneManager.sceneCount;
+                 index++)
+            {
+                UnityScene scene =
+                    SceneManager.GetSceneAt(index);
+
+                if (scene == bootstrapScene)
+                {
+                    continue;
+                }
+
+                CollectSceneStartupConsumers(
+                    scene,
+                    startConsumers);
+            }
+
+            return startConsumers;
+        }
+
         private void OnSceneLoaded(
             UnityScene scene,
             LoadSceneMode loadSceneMode)
@@ -709,6 +742,50 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 {
                     startConsumers.Add(
                         startConsumer);
+                }
+            }
+        }
+
+        private static void CollectSceneStartupConsumers(
+            UnityScene scene,
+            List<IUnityApplicationStartConsumer> startConsumers)
+        {
+            if (startConsumers == null)
+            {
+                throw new ArgumentNullException(
+                    nameof(startConsumers));
+            }
+
+            if (!scene.IsValid() ||
+                !scene.isLoaded)
+            {
+                return;
+            }
+
+            GameObject[] rootObjects =
+                scene.GetRootGameObjects();
+
+            for (int rootIndex = 0;
+                 rootIndex < rootObjects.Length;
+                 rootIndex++)
+            {
+                MonoBehaviour[] behaviours =
+                    rootObjects[rootIndex]
+                        .GetComponentsInChildren<MonoBehaviour>(true);
+
+                for (int behaviourIndex = 0;
+                     behaviourIndex < behaviours.Length;
+                     behaviourIndex++)
+                {
+                    if (behaviours[behaviourIndex] is
+                            IUnityApplicationStartConsumer startConsumer &&
+                        !ContainsReference(
+                            startConsumers,
+                            startConsumer))
+                    {
+                        startConsumers.Add(
+                            startConsumer);
+                    }
                 }
             }
         }

@@ -163,6 +163,50 @@ namespace UnityArchitect.GameFlow.Tests
         }
 
         [Test]
+        public void Validate_WhenStepPolicyIsInvalid_RejectsConfiguration()
+        {
+            RecordingStep step = CreateAsset<RecordingStep>();
+            GameFlowPhase phase = CreatePhase(
+                "Startup",
+                GameFlowExecutionMode.Sequential,
+                step);
+            GameFlowPipelineConfig pipeline = CreatePipeline(phase);
+
+            SetField(
+                step,
+                "failureMode",
+                (GameFlowFailureMode)int.MaxValue);
+            Assert.Throws<InvalidOperationException>(pipeline.Validate);
+
+            SetField(step, "failureMode", GameFlowFailureMode.Abort);
+            SetField(step, "maxRetryCount", -1);
+            Assert.Throws<InvalidOperationException>(pipeline.Validate);
+
+            SetField(step, "maxRetryCount", 0);
+            AssertInvalidFloatPolicy(
+                pipeline,
+                step,
+                "retryDelaySeconds");
+            AssertInvalidFloatPolicy(
+                pipeline,
+                step,
+                "timeoutSeconds");
+            AssertInvalidFloatPolicy(
+                pipeline,
+                step,
+                "progressWeight");
+
+            SetField(
+                step,
+                "failureMode",
+                GameFlowFailureMode.RetryThenAbort);
+            Assert.Throws<InvalidOperationException>(pipeline.Validate);
+
+            SetField(step, "maxRetryCount", 1);
+            Assert.DoesNotThrow(pipeline.Validate);
+        }
+
+        [Test]
         public void Validate_WhenParallelPhaseRepeatsStep_RejectsConfiguration()
         {
             RecordingStep step = CreateAsset<RecordingStep>();
@@ -218,6 +262,31 @@ namespace UnityArchitect.GameFlow.Tests
                 Is.SameAs(stepFailure));
         }
 
+        private static void AssertInvalidFloatPolicy(
+            GameFlowPipelineConfig pipeline,
+            RecordingStep step,
+            string fieldName)
+        {
+            float[] invalidValues =
+            {
+                float.NaN,
+                float.PositiveInfinity,
+                float.NegativeInfinity,
+                -0.01f
+            };
+
+            for (int index = 0; index < invalidValues.Length; index++)
+            {
+                SetField(
+                    step,
+                    fieldName,
+                    invalidValues[index]);
+                Assert.Throws<InvalidOperationException>(pipeline.Validate);
+            }
+
+            SetField(step, fieldName, 0f);
+        }
+
         private GameFlowPipelineConfig CreatePipeline(
             params GameFlowPhase[] phases)
         {
@@ -252,9 +321,18 @@ namespace UnityArchitect.GameFlow.Tests
             string fieldName,
             TValue value)
         {
-            FieldInfo field = typeof(TTarget).GetField(
-                fieldName,
-                BindingFlags.Instance | BindingFlags.NonPublic);
+            Type targetType = target.GetType();
+            FieldInfo field = null;
+
+            while (targetType != null && field == null)
+            {
+                field = targetType.GetField(
+                    fieldName,
+                    BindingFlags.Instance |
+                    BindingFlags.NonPublic |
+                    BindingFlags.DeclaredOnly);
+                targetType = targetType.BaseType;
+            }
 
             Assert.That(
                 field,
