@@ -1,0 +1,23 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.MVP.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.MVP.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Platforms.Unity.MVP",
+    "UnityArchitect.Platforms.Unity.MVP.Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

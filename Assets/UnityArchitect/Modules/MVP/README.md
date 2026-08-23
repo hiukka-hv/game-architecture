@@ -16,6 +16,13 @@ Unity Architect Core for the shared scope lifecycle contract. Add a reference
 to `UnityArchitect.Platforms.Unity.MVP` from the feature assembly, then create
 an `IView`, a `Presenter<TView>`, and a `PresenterBinder` for the feature.
 
+When a screen or popup is owned by Presentation's `UnityUIScope`, install the
+optional `com.unityarchitect.presentation.mvp` integration and place
+`UnityMvpUiScopeParticipant` beside the `ViewRoot`. The nearest UI scope then
+discovers and drives it automatically. MVP itself does not depend on
+Presentation, and scene-owned MVP roots may continue using the Core lifecycle
+contract directly.
+
 Place the binder under the owning `ViewRoot`. Its Inspector can collect binders
 owned by that root in hierarchy order and validate null, duplicate, missing,
 and nested-root ownership errors before Play Mode. `ViewRoot` implements Core
@@ -27,6 +34,10 @@ Scene is installed, but MVP does not depend on Scene.
 The normal scene ownership chain is:
 
 `UnitySceneRoot -> ViewRoot -> PresenterCollection -> IPresenter`
+
+The optional UI ownership chain is:
+
+`UnityUIScope -> UnityMvpUiScopeParticipant -> ViewRoot -> PresenterCollection`
 
 An instantiated target may instead initialize the same `ViewRoot` through an
 explicit scope-lifecycle bridge. The bridge, not the Addressable prefab or the
@@ -63,6 +74,13 @@ Collections initialize and activate in authoring order, then roll back,
 deactivate, and dispose in reverse order. Cleanup continues after individual
 failures and reports aggregated exceptions.
 
+Activation is failure-atomic at both levels. A presenter derived from
+`Presenter<TView>` rolls back its own partial activation. The owning collection
+also includes the currently failing `IPresenter` in reverse cleanup, so a
+custom implementation cannot leak partial state by throwing during
+`Activate`. The original activation exception remains first when cleanup also
+fails, and the initialized root remains retryable after successful rollback.
+
 ## Authoring a feature
 
 Create an `IView` component, a presenter derived from `Presenter<TView>`, and a
@@ -70,6 +88,12 @@ Create an `IView` component, a presenter derived from `Presenter<TView>`, and a
 Add the binder to its `ViewRoot`, then add that root to the owning
 `UnitySceneRoot`. Binders and view roots must belong to their configured owner
 hierarchy; duplicate references are rejected during initialization.
+
+A binder belongs to its nearest `ViewRoot`. Assigning a binder owned by a
+nested root to an outer root fails before any presenter is built. The Inspector
+collects only the nearest root's binders and reports null, duplicate, missing,
+and cross-root assignments before Play Mode; runtime validation enforces the
+same ownership boundary for programmatic or stale serialized input.
 
 The MVP lifecycle is intentionally synchronous and runs on the Unity main
 thread. Keep cancellable animation, loading, and other asynchronous work in an
@@ -81,3 +105,8 @@ per-frame loop. Presenter callbacks should avoid redundant UI updates and
 steady-state managed allocations. This module needs neither a custom Editor
 window nor a Runtime Debug page; normal scene authoring and focused feature
 diagnostics are the appropriate workflows.
+
+MVP is zero-configuration presentation infrastructure. A fresh project needs
+only the Core dependency, one feature-owned view/presenter/binder set, and one
+`ViewRoot`. No installer, configuration asset, Addressable registration,
+platform setting, Manager window, or global registry is required.

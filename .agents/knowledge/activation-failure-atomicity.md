@@ -3,9 +3,9 @@
 ## Status
 
 Verified in the current project for the Scene root, UI Navigation legacy
-participant bridge, and Advertising component scope. This is one completed
-master Phase 1A runtime slice; it does not complete the Foundation public-API
-inventory or authorize master Phase 1B.
+participant bridge, Advertising component scope, and MVP presenter collection.
+This is one completed master Phase 1A runtime slice; it does not complete the
+Foundation public-API inventory or authorize master Phase 1B.
 
 ## Problem and context
 
@@ -77,10 +77,27 @@ Verified on 2026-08-23 against canonical source hash
 - The exact-path authoring validator passed with zero findings. The refreshed
   architecture manifest passed Doctor 9/9 and evaluation 6/6.
 
+Extended on 2026-08-23 to the MVP presenter collection at canonical source
+hash `e8cf6716784e3c74bc0fb05e384d910ec6f2f744deb2af0f43fc942e79337691`:
+
+- The collection now records the current presenter before calling `Activate`,
+  so reverse rollback includes a custom `IPresenter` that throws after partial
+  activation instead of relying on `Presenter<TView>` local cleanup.
+- The current-source MVP, Presentation MVP, and UI Navigation fixture group
+  passed 37/37 focused Edit Mode tests with zero compiler errors or warnings
+  under automation token `7ece518e846344ca98357a41bacdb97c`.
+- MVP `0.1.0-beta.4` exported deterministically and verified as 28 files; the
+  37-package catalog remained acyclic and all 44 packaging tests passed.
+- The refreshed architecture manifest includes the MVP test assembly; Doctor
+  passed 9/9 and architecture evaluation passed 6/6.
+- This Edit Mode evidence covers the handler logic but does not claim actual
+  Play Mode dispatch of `OnEnable`, `OnDisable`, or `OnDestroy`.
+
 ## Project-specific scope
 
-The current slice applies the invariant to `UnitySceneRoot`, the legacy
-participant group in `UnityUINavigationScopeLifecycleBridge`, and the component
-group in `UnityAdvertisingScope`. `UnityUIScope` already records its attempted
-participant before `Enter`, and MVP presenters self-roll back their local
-activation before the owner performs scope cleanup.
+The current slices apply the invariant to `UnitySceneRoot`, the legacy
+participant group in `UnityUINavigationScopeLifecycleBridge`, the component
+group in `UnityAdvertisingScope`, and `PresenterCollection`. `UnityUIScope`
+already records its attempted participant before `Enter`; MVP presenters still
+self-roll back local activation, while the collection now independently
+protects custom `IPresenter` implementations at the owner boundary.

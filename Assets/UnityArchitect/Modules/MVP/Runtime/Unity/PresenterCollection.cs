@@ -111,8 +111,8 @@ namespace UnityArchitect.Platforms.Unity.MVP
             {
                 foreach (IPresenter presenter in _presenters)
                 {
-                    presenter.Activate();
                     activatedCount++;
+                    presenter.Activate();
                 }
 
                 _active = true;

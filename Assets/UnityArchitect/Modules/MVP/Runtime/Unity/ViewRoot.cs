@@ -249,14 +249,24 @@ namespace UnityArchitect.Platforms.Unity.MVP
                         $"'{binder.GetType().FullName}' more than once.");
                 }
 
-                if (!binder.transform.IsChildOf(transform) &&
-                    binder.gameObject != gameObject)
+                ViewRoot actualOwner =
+                    binder.GetComponentInParent<ViewRoot>(true);
+
+                if (actualOwner != this)
                 {
                     throw new InvalidOperationException(
                         $"Presenter binder '{binder.GetType().FullName}' " +
-                        $"does not belong to view root '{name}'.");
+                        $"belongs to view root " +
+                        $"'{GetObjectName(actualOwner)}', not '{name}'.");
                 }
             }
+        }
+
+        private static string GetObjectName(ViewRoot value)
+        {
+            return value == null
+                ? "none"
+                : value.name;
         }
 
         private static void AddException(
