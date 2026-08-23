@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "expectedPrimaryModuleCount": 27,
+  "expectedAssemblyCount": 91,
+  "includeRoots": [
+    "Assets/UnityArchitect/Foundation/Core",
+    "Assets/UnityArchitect/Foundation/GameFlow",
+    "Assets/UnityArchitect/Foundation/Platforms/Unity/Bootstrap",
+    "Assets/UnityArchitect/Modules",
+    "Assets/UnityArchitect/Providers",
+    "Assets/Game"
+  ],
+  "excludedPathSegments": [
+    "Tests"
+  ],
+  "primaryModules": [
+    "Advertising",
+    "Analytics",
+    "Audio",
+    "Diagnostics",
+    "Events",
+    "Haptics",
+    "IAP",
+    "Input",
+    "Lifecycle",
+    "Localization",
+    "LocalNotifications",
+    "Logging",
+    "MVP",
+    "Network",
+    "Pooling",
+    "Presentation",
+    "Privacy",
+    "Quality",
+    "RemoteConfig",
+    "Resource",
+    "Save",
+    "Scene",
+    "Scheduling",
+    "Threading",
+    "Time",
+    "Transition",
+    "UINavigation"
+  ],
+  "moduleCampaigns": {
+    "Advertising": 5,
+    "Analytics": 4,
+    "Audio": 1,
+    "Diagnostics": 6,
+    "Events": 3,
+    "Haptics": 1,
+    "IAP": 5,
+    "Input": 2,
+    "Lifecycle": 3,
+    "Localization": 1,
+    "LocalNotifications": 5,
+    "Logging": 1,
+    "MVP": 1,
+    "Network": 4,
+    "Pooling": 3,
+    "Presentation": 1,
+    "Privacy": 5,
+    "Quality": 1,
+    "RemoteConfig": 4,
+    "Resource": 2,
+    "Save": 1,
+    "Scene": 2,
+    "Scheduling": 3,
+    "Threading": 3,
+    "Time": 3,
+    "Transition": 2,
+    "UINavigation": 1
+  },
+  "ownershipOverrides": {
+    "Assets/UnityArchitect/Foundation/Core": {
+      "kind": "foundation",
+      "primaryOwner": "Core",
+      "owners": [
+        "Core"
+      ],
+      "campaign": 0
+    },
+    "Assets/UnityArchitect/Foundation/GameFlow": {
+      "kind": "foundation",
+      "primaryOwner": "GameFlow",
+      "owners": [
+        "GameFlow"
+      ],
+      "campaign": 0
+    },
+    "Assets/UnityArchitect/Foundation/Platforms/Unity/Bootstrap": {
+      "kind": "foundation",
+      "primaryOwner": "Bootstrap",
+      "owners": [
+        "Bootstrap"
+      ],
+      "campaign": 0
+    },
+    "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI": {
+      "kind": "integration",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation",
+        "Localization"
+      ],
+      "campaign": 1
+    },
+    "Assets/UnityArchitect/Modules/PresentationMVP": {
+      "kind": "integration",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation",
+        "MVP"
+      ],
+      "campaign": 1
+    },
+    "Assets/UnityArchitect/Providers/AppLovinMAX": {
+      "kind": "provider-integration",
+      "primaryOwner": "Advertising",
+      "owners": [
+        "Advertising"
+      ],
+      "campaign": 5
+    },
+    "Assets/UnityArchitect/Providers/Firebase": {
+      "kind": "provider-integration",
+      "primaryOwner": "RemoteConfig",
+      "owners": [
+        "RemoteConfig",
+        "Analytics"
+      ],
+      "campaign": 4
+    },
+    "Assets/Game": {
+      "kind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6
+    }
+  }
+}

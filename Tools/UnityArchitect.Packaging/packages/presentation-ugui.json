@@ -1,9 +1,9 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.presentation.ugui",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-beta.3",
   "displayName": "Unity Architect Presentation UGUI",
-  "description": "UGUI adapters for Presentation buttons, feedback, loading, and safe areas.",
+  "description": "UGUI adapters for Presentation buttons, value controls, feedback, loading, and safe areas.",
   "unity": "6000.3",
   "contentMappings": [
     {
@@ -27,7 +27,7 @@
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.presentation.ugui",
   "dependencies": {
     "com.unityarchitect.core": "0.1.0-beta.15",
-    "com.unityarchitect.presentation": "0.1.0-beta.2",
+    "com.unityarchitect.presentation": "0.1.0-beta.3",
     "com.unity.ugui": "2.0.0"
   },
   "consumerDependencies": {},

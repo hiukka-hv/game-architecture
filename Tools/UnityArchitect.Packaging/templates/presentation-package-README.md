@@ -12,8 +12,10 @@ Audio, Haptics, or a game assembly.
 
 ## Adoption
 
-Use `IActionButtonView` from presentation-independent presenters and place one
-`UnityUIScope` on each Screen, Popup, or other independently owned UI root.
+Use `IActionButtonView`, `ISliderView`, and `IToggleView` from
+presentation-independent presenters. Slider and Toggle programmatic writes do
+not raise their semantic user-change events. Place one `UnityUIScope` on each
+Screen, Popup, or other independently owned UI root.
 Components below that root implement `IUiScopeParticipant` to join automatic
 ordered initialization, enter, reverse exit, rollback, and disposal. Nested
 scopes retain their own participants and require no serialized registration

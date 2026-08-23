@@ -28,6 +28,11 @@ during repeated disposal and owner shutdown.
 and click notification without Unity UI or TMP types. Presenters can therefore
 use a future UI Toolkit adapter without changing application behavior.
 
+`ISliderView` and `IToggleView` expose value, visibility, interactability, and
+semantic user-change events without Unity UI types. Presenter writes use
+no-notify methods, preventing model-to-view synchronization from feeding back
+into user-input handlers.
+
 `IUiTextContent` owns literal text mutation for one text element. Controls such
 as ActionButton delegate label writes through this contract, allowing an
 optional integration to clear or replace localization state without adding a
@@ -74,6 +79,9 @@ production adapter:
   `IUiTextContent` beside its label and otherwise preserves the direct TMP
   fallback for existing prefabs.
 - `UGuiTextContent` is the default literal-text implementation for UGUI labels.
+- `UGuiSliderView` and `UGuiToggleView` use native Unity controls as their
+  input, range/state, and visual-transition bridges while exposing the
+  technology-neutral value-control contracts.
 - `UGuiActionButtonMotion` is the sole visual state owner. Keep the Unity
   Button transition set to `None`. It handles pointer, selection, submit,
   pressed, release-overshoot, disabled, and busy states with unscaled time.
@@ -91,11 +99,12 @@ or project-owned variant owns its font size, material, color, layout, and other
 visual choices. Localization owns content and may route locale-specific fonts
 through its own authoring/runtime boundary.
 
-When a consuming project provides shared UI atom prefabs, reusable composite
-prefabs reference those atoms as nested prefab instances instead of duplicating
-their serialized components. This preserves package independence while letting
-project-owned text, localization, and visual defaults propagate through prefab
-inheritance.
+Concrete Slider and Toggle prefabs remain project-owned control atoms. They do
+not embed a renderer-specific or localized label. Labeled rows and composites
+reference the project's shared text prefab as a nested prefab instance instead
+of duplicating text or localization components. This preserves package
+independence while letting typography, localization, and visual defaults
+propagate through prefab composition.
 
 ## Adoption
 

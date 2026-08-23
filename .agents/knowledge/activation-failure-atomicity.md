@@ -4,8 +4,10 @@
 
 Verified in the current project for the Scene root, UI Navigation legacy
 participant bridge, Advertising component scope, and MVP presenter collection.
-This is one completed master Phase 1A runtime slice; it does not complete the
-Foundation public-API inventory or authorize master Phase 1B.
+This is one completed master Phase 1A readiness slice. The remaining public-API
+inventory stays visible in the coverage ledger and is completed progressively
+through module-owned and real Game consumer evidence; it does not independently
+block vertical-slice integration.
 
 ## Problem and context
 

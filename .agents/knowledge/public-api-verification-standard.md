@@ -21,6 +21,27 @@ separate entries. A passive property or immutable data member still needs an
 evidence classification, but it may be covered through the contract that owns
 the snapshot or value object instead of a trivial one-assertion test.
 
+## Progressive Verification and Delivery
+
+Public-API verification is a module-completion gate, not a prerequisite for
+using the module in a real Game-owned feature. A bounded readiness audit may
+declare a module eligible for integration after checking its responsibility and
+API naming, ownership, dependency direction, lifecycle blockers, minimum setup,
+and compilation. This eligibility does not change the module's ledger status.
+
+Build evidence progressively from real consumer flows. Map existing evidence
+first, then add the smallest missing test when a feature exercises a meaningful
+contract, exposes a defect, changes a public signature, or crosses a lifecycle,
+cancellation, resource-ownership, provider, or integration boundary. Do not
+delay useful feature work to create isolated tests for trivial accessors,
+registration presence, or implementation branches that carry no independent
+behavioral risk.
+
+A module remains `Inventory Pending` or `Evidence Mapping` until its owned
+surface is reconciled. It becomes `Runtime Verified` only after every applicable
+local evidence obligation below is satisfied. Tests are the safety net for the
+product and reusable contracts; they are not the product itself.
+
 ## Evidence Classes
 
 Map every inventoried API to at least one proportionate evidence class:
@@ -87,18 +108,21 @@ fixture, validation artifact, or dated manual checkpoint that established it.
 
 For each bounded module slice:
 
-1. Inventory its owned public surface and intentional extension points.
-2. Classify passive members and behavioral contracts.
-3. Map existing evidence before creating tests.
-4. Add the smallest missing contract, lifecycle, Unity, Editor, or provider
-   tests.
-5. Compile every affected assembly and run focused tests against the current
+1. Identify the real consumer flow or module-completion decision being made.
+2. Inventory the owned public surface touched by that decision and any changed
+   intentional extension points.
+3. Classify passive members and behavioral contracts.
+4. Map existing consumer, contract, lifecycle, Unity, Editor, and provider
+   evidence before creating tests.
+5. Add the smallest missing evidence required by the current risk; defer
+   unrelated member reconciliation without promoting the module's status.
+6. Compile every affected assembly and run focused tests against the current
    imported source.
-6. Run Play Mode or device validation only where static or Edit Mode evidence
+7. Run Play Mode or device validation only where static or Edit Mode evidence
    is insufficient.
-7. Update the module row in the canonical coverage ledger with verified scope,
+8. Update the module row in the canonical coverage ledger with verified scope,
    remaining limits, and evidence paths.
-8. When a public signature is added, removed, or changed, reconcile the ledger
+9. When a public signature is added, removed, or changed, reconcile the ledger
    in the same approved slice or leave the module explicitly incomplete.
 
 ## Boundaries

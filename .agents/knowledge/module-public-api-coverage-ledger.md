@@ -7,6 +7,76 @@ entry only after reconciling the module's owned public members against
 public-api-verification-standard.md. Existing tests are candidates, not proof
 of complete coverage until that reconciliation is recorded.
 
+Ledger status measures evidence completeness; it does not grant or deny feature
+integration. An `Inventory Pending` or `Evidence Mapping` module may enter a
+real Game-owned vertical slice after its bounded readiness audit finds no
+responsibility, naming, ownership, dependency, lifecycle, setup, or compilation
+blocker. Evidence from that slice is recorded here progressively. Only the
+existing verification standard may promote a module to `Runtime Verified` or
+`Integration Complete / Device Pending`.
+
+Execution order, real-task ownership, cross-module flows, and change control
+are defined by the
+[Foundation module verification campaign plan](foundation-module-verification-campaign-plan.md).
+
+## Campaign 0A Inventory Baseline
+
+The canonical machine-readable
+[Foundation public API inventory](foundation-public-api-inventory.json) records
+the complete approved Campaign 0 source scope at member level:
+
+- 27 primary reusable modules plus Core, Bootstrap, GameFlow, integration and
+  provider packages, and the Game application shell;
+- 91 product assemblies, excluding test assemblies and Foundation automation;
+- 664 accessible public types and 3,481 type or member entries;
+- 89 assemblies read from current compiled metadata;
+- two optional Google AdMob assemblies read from source declarations because
+  their SDK-gated asmdefs are disabled in this project;
+- project fingerprint
+  `2413d5dc0d148445bc29b1e9b96482369a6172e38ec451c13d86d49e0e50fa1a`;
+- scope fingerprint
+  `40ad5bb697934966a997daf4f1a1168dc3fc56c622348196f68ea116a6c6831a`;
+- source fingerprint
+  `6eed82917f2962f2d6cc1c325d6bd09e3aceb98a8c3a943dc4fb27768c166006`;
+- API-surface fingerprint
+  `889f4b6c331fd6ab4b116306d2d247433c89cefaa61cc1dd263d0d023c92058b`.
+
+This baseline proves deterministic discovery and drift identity, not behavior.
+Existing module statuses remain unchanged until Campaign 0B reconciles each
+stable API identifier with current contract, lifecycle, Unity, Editor,
+provider, device, or owning-contract evidence. Source-fallback AdMob entries
+also retain an explicit provider compile and device boundary.
+
+## Campaign 0B1 Evidence-Candidate Baseline
+
+The machine-readable
+[Foundation public API evidence-candidate map](foundation-public-api-evidence-candidates.json)
+reconciles every one of the 3,481 inventory identifiers exactly once against
+compiled metadata from the approved evidence scope:
+
+- 24 Unity test assemblies: 23 current and the SDK-gated AdMob test assembly
+  explicitly missing;
+- three current Game-owned consumer assemblies;
+- 1,060 APIs with an exact fresh compiled-reference candidate;
+- 617 passive fields, properties, or enum values whose referenced owning type
+  makes them candidates for owning-contract review;
+- 86 provider or source-fallback entries that retain an external, device, or
+  compiled-provider review boundary;
+- 1,718 APIs with no compiled-reference candidate;
+- zero stale evidence assemblies and zero automatic semantic, verified, or
+  not-applicable decisions.
+
+The evidence-source fingerprint is
+`d0a74eea48c13f79c06c3d95d2211bffa88f214adea91500f9d407361e4a6689` and
+the candidate-map fingerprint is
+`e6844702bea9c05b015d34f367b775abadc4bd85c4d87c37219f483aec080320`.
+
+These counts are bounded navigation evidence, not coverage claims. Campaign
+0B2 must inspect the referenced fixture or consumer behavior, reconcile it
+with the existing current-source validation record, assign the applicable
+evidence class and owner, and explicitly classify missing, device-pending, and
+not-applicable APIs. No module status changes from this baseline alone.
+
 ## Status Snapshot
 
 ### Foundation
@@ -659,6 +729,39 @@ of complete coverage until that reconciliation is recorded.
     rename remains outside this behavior slice.
     Menu composition remains intentionally deferred to a separately approved
     Game-owned slice.
+  - Verified (Campaign 1 / Slice A value controls): `ISliderView` owns
+    presentation-neutral `ValueChanged`, `Value`, interactable, visibility,
+    and no-notify presenter-write semantics. `IToggleView` owns the equivalent
+    `ValueChanged`, `IsOn`, interactable, visibility, and no-notify write
+    semantics. `UGuiSliderView` and `UGuiToggleView` implement those contracts
+    through native Unity Slider and Toggle state/input bridges without adding
+    UGUI to the base Presentation assembly. Programmatic writes do not emit a
+    user event; native user changes forward exactly once.
+  - Authored proof (Campaign 1 / Slice A value controls): Game owns reusable
+    `Slider.prefab` and `Toggle.prefab` atoms. Native controls own their input,
+    state, and normal transitions. They contain no hard Localization, MVP,
+    Audio, Haptics, UI Navigation, or Game dependency in either Presentation
+    package; a later labeled Settings composite nests the shared
+    `LocalizedText.prefab` instead of duplicating a text implementation.
+  - Validation (Campaign 1 / Slice A value controls): Unity imported source
+    hash `bb51fbe2c83d7303674de90432b4e80370c78229e7e970e0df3c47791797ed14`
+    with 0 compiler errors and 0 warnings and passed 14/14 focused Edit Mode
+    tests with no skip or inconclusive result (request
+    `ebbf35bfd76a4cb4a98890aa0c8491bf`). The Presentation runtime, UGUI adapter,
+    Presentation tests, and Game tests generated projects each built with 0
+    errors and 0 warnings. Presentation and Presentation UGUI
+    `0.1.0-beta.3` exported and verified as 31 and 67 files. The 37-package
+    catalog has no cycle, all 44 packaging tests pass, and the refreshed
+    Architecture Manifest passes Doctor 9/9 and evaluation 6/6.
+  - Current inventory boundary: the deterministic snapshot contains 3,481
+    APIs, including 174 primary Presentation entries split 103 fresh-reference,
+    29 passive-review, and 42 missing candidates. Candidate mapping remains
+    navigation evidence rather than automatic semantic verification. The
+    snapshot check and all 6 public-API tool tests pass at API-surface
+    fingerprint
+    `889f4b6c331fd6ab4b116306d2d247433c89cefaa61cc1dd263d0d023c92058b`
+    and candidate-map fingerprint
+    `e6844702bea9c05b015d34f367b775abadc4bd85c4d87c37219f483aec080320`.
   - Gap: no visual-quality, frame-budget, allocation, touch, haptic, audio-device,
     locale-font, or full screen-lifecycle claim exists yet. UI Toolkit and DOTS
     remain evaluated migration options, not implemented runtime dependencies.

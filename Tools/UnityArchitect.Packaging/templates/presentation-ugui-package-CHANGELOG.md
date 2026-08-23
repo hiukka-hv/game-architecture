@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.0-beta.3
+
+- Adds native Unity Slider and Toggle adapters with no-notify presenter writes,
+  single semantic user-change forwarding, and automatic listener ownership.
+
 ## 0.1.0-beta.2
 
 - Adds `UGuiTextContent` as the default UGUI literal-text implementation.

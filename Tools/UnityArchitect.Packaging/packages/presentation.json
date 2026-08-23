@@ -1,9 +1,9 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.presentation",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-beta.3",
   "displayName": "Unity Architect Presentation",
-  "description": "UI contracts and a shared Unity scope lifecycle without a concrete rendering dependency.",
+  "description": "UI button and value-control contracts plus a shared Unity scope lifecycle without a concrete rendering dependency.",
   "unity": "6000.3",
   "contentMappings": [
     {

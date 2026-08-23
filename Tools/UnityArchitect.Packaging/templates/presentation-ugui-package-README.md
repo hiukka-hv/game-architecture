@@ -6,7 +6,7 @@
 
 - Unity {{UNITY_VERSION}} or a compatible release.
 - `com.unityarchitect.core@0.1.0-beta.15`.
-- `com.unityarchitect.presentation@0.1.0-beta.2`.
+- `com.unityarchitect.presentation@0.1.0-beta.3`.
 - `com.unity.ugui@2.0.0`.
 
 Unity Package Manager resolves Presentation and Unity UI from this package's
@@ -34,13 +34,19 @@ consumer-owned capabilities.
 `UGuiSafeAreaUtility` provide safe-area adaptation without making safe-area or
 loading behavior part of the ActionButton contract.
 
+`UGuiSliderView` and `UGuiToggleView` adapt native Unity controls. Presenter
+writes use Unity's no-notify APIs, while native user changes are forwarded once
+through the Presentation contracts. The native controls own range/state and
+their normal visual transitions; no manual UI-scope registration is required.
+
 ## Prefab ownership
 
 The package provides reusable components, not a game visual identity. Shared
-text and button prefabs remain project-owned or belong to a separate content
-package. Composite prefabs should reference shared atoms as nested prefab
-instances so typography, localization, and visual variants can evolve without
-forking this adapter.
+text, button, Slider, and Toggle prefabs remain project-owned or belong to a
+separate content package. Slider and Toggle atoms may stay unlabeled; labeled
+composites should reference the shared text prefab as a nested prefab instance
+so typography, localization, and visual variants can evolve without forking
+this adapter.
 
 ## Validation boundary
 

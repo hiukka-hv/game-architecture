@@ -26,9 +26,13 @@ Foundation now creates and activates a reserved neutral runtime scene during
 shutdown when the initial Bootstrap scene has already been released. This
 preserves Unity's last-loaded-scene invariant without moving game content,
 services, or provider state into the neutral scene. Those application-host
-proofs are complete, but master Phase 1A Foundation Runtime remains active
-until its remaining runtime and public-API evidence gates pass and the user
-confirms completion. Master Phase 1B module integration has not started.
+proofs are complete. Master Phase 1A Foundation Runtime now uses a bounded
+readiness audit: a module must have coherent ownership, dependencies, naming,
+lifecycle boundaries, minimum setup, and compilation before entering a real
+consumer slice. Exhaustive public-API verification is progressive evidence
+rather than a prerequisite for starting Phase 1B, but a module cannot be
+marked `Runtime Verified` until the verification standard is satisfied. Master
+Phase 1B module integration has not started.
 
 The proof is an Edit Mode test that enters Play Mode. Unity Test Framework
 persisted the current one-test passing result, but the filesystem automation
@@ -243,11 +247,23 @@ implemented starter, not as a verified reusable template.
 
 ## Current implementation sequence
 
-1. **Active** — finish master Phase 1A Foundation Runtime and obtain explicit
-   user confirmation at its completion gate.
-2. **Pending** — master Phase 1B integrates all existing modules through real
-   module-owned composition paths.
-3. **Pending** — master Phase 1C builds the Foundation Reference Application.
+The detailed module ownership, real-task campaigns, API coverage gates, and
+upgrade/new-module change control are defined in the
+[Foundation module verification campaign plan](foundation-module-verification-campaign-plan.md).
+
+1. **Active** — finish the master Phase 1A readiness audit. Check each remaining
+   module for responsibility and API naming, ownership, dependency direction,
+   lifecycle blockers, adoption workflow, and compilation. Fix only blockers
+   that would make a real consumer unsafe or impractical.
+2. **Pending** — master Phase 1B integrates modules through Game-owned vertical
+   slices. Begin with a real Settings feature, then cover gameplay entry,
+   gameplay runtime, live operations, monetization, and diagnostics. Reuse
+   existing evidence and add tests only for concrete contract, lifecycle,
+   cancellation, ownership, regression, or integration risks discovered by
+   those slices.
+3. **Pending** — master Phase 1C builds the complete Foundation Reference
+   Application and runs the required Play Mode, visual, performance, external,
+   and target-device checkpoints.
 4. Define the explicit Configure, Replace, Add, and Decorate composition APIs.
 5. Implement the Puzzle genre contracts and session coordinator.
 6. Produce the Puzzle starter with a complete Menu, Gameplay, Win/Lose,
