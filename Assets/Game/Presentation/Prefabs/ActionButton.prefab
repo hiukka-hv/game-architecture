@@ -182,9 +182,9 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: c79fd82e136244d9883ab0f35893f75d, type: 3}
   m_Name:
-  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.UGUI.Presentation::UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiButtonFeedback
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.UGUI.Presentation::UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiButtonSensoryFeedback
   target: {fileID: 114101}
-  cue: 2
+  activationCue: 2
 --- !u!1001 &100200
 PrefabInstance:
   m_ObjectHideFlags: 0

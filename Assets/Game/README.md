@@ -344,9 +344,10 @@ defaults propagating through prefab inheritance. Plain layout-only containers
 do not need a prefab until they own a reusable contract, configuration, or
 behavior.
 
-`Persistent/Presentation/PresentationServiceInstaller` registers the game-owned
-semantic feedback adapter. `Configs/Services/Presentation/UiFeedbackConfig.asset`
-maps cues to Addressable audio and optional haptics. The current Confirm cue uses
-`audio/ui/click`; the clip is project content under `Audio/UI`. Place
-`UGuiButtonFeedback` below the owning `UnityUIScope`; generated UI Navigation
-popups create and drive that root scope automatically.
+`Persistent/Presentation/UiSensoryFeedbackServiceInstaller` registers the
+game-owned sensory adapter.
+`Configs/Services/Presentation/UiSensoryFeedbackProfile.asset` maps semantic
+cues to catalog-selected Addressable audio and optional haptics. The current
+Confirm cue uses `audio/ui/click`; the clip is project content under `Audio/UI`.
+Place `UGuiButtonSensoryFeedback` below the owning `UnityUIScope`; generated UI
+Navigation popups create and drive that root scope automatically.

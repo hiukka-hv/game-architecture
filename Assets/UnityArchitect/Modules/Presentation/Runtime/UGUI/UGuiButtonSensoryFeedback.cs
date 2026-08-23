@@ -2,16 +2,24 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityEngine;
+using UnityEngine.Serialization;
+using UnityEngine.Scripting.APIUpdating;
 using UnityEngine.UI;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Systems.Presentation;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 {
-    [AddComponentMenu("Unity Architect/Presentation/Button Feedback")]
+    [MovedFrom(
+        true,
+        sourceNamespace: "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+        sourceAssembly: "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+        sourceClassName: "UGuiButtonFeedback")]
+    [AddComponentMenu(
+        "Unity Architect/Presentation/UGUI/Button Sensory Feedback")]
     [DisallowMultipleComponent]
     [RequireComponent(typeof(Button))]
-    public sealed class UGuiButtonFeedback :
+    public sealed class UGuiButtonSensoryFeedback :
         MonoBehaviour,
         IUiScopeParticipant
     {
@@ -21,9 +29,11 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
         private Button target;
 
         [SerializeField]
-        private UiFeedbackCue cue = UiFeedbackCue.Confirm;
+        [FormerlySerializedAs("cue")]
+        private UiSensoryFeedbackCue activationCue =
+            UiSensoryFeedbackCue.Confirm;
 
-        private IUiFeedbackService _feedback;
+        private IUiSensoryFeedbackService _sensoryFeedback;
         private CancellationTokenSource _enterCancellation;
         private bool _initialized;
         private bool _entered;
@@ -31,7 +41,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 
         public Button Target => target;
 
-        public UiFeedbackCue Cue => cue;
+        public UiSensoryFeedbackCue ActivationCue => activationCue;
 
         public bool IsInitialized => _initialized;
 
@@ -54,9 +64,10 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             }
 
             EnsureTarget();
-            _feedback = cue == UiFeedbackCue.None
+            _sensoryFeedback = activationCue == UiSensoryFeedbackCue.None
                 ? null
-                : serviceProvider.GetRequiredService<IUiFeedbackService>();
+                : serviceProvider.GetRequiredService<
+                    IUiSensoryFeedbackService>();
             _initialized = true;
         }
 
@@ -67,8 +78,8 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             if (!_initialized)
             {
                 throw new InvalidOperationException(
-                    $"Button feedback '{name}' must be initialized before " +
-                    "entering.");
+                    $"Button sensory feedback '{name}' must be initialized " +
+                    "before entering.");
             }
 
             if (_entered)
@@ -104,7 +115,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             }
 
             Exit();
-            _feedback = null;
+            _sensoryFeedback = null;
             _initialized = false;
             _disposed = true;
         }
@@ -121,11 +132,11 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 
         private async void OnClicked()
         {
-            IUiFeedbackService feedback = _feedback;
+            IUiSensoryFeedbackService sensoryFeedback = _sensoryFeedback;
             CancellationTokenSource cancellation = _enterCancellation;
             if (!_entered ||
-                feedback == null ||
-                cue == UiFeedbackCue.None ||
+                sensoryFeedback == null ||
+                activationCue == UiSensoryFeedbackCue.None ||
                 cancellation == null)
             {
                 return;
@@ -133,7 +144,9 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 
             try
             {
-                await feedback.PlayAsync(cue, cancellation.Token);
+                await sensoryFeedback.PlayAsync(
+                    activationCue,
+                    cancellation.Token);
             }
             catch (OperationCanceledException)
                 when (cancellation.IsCancellationRequested)
@@ -155,7 +168,8 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             if (target == null)
             {
                 throw new InvalidOperationException(
-                    $"Button feedback '{name}' requires a Button target.");
+                    $"Button sensory feedback '{name}' requires a Button " +
+                    "target.");
             }
         }
 

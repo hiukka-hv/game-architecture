@@ -14,8 +14,10 @@ during repeated disposal and owner shutdown.
 and click notification without Unity UI or TMP types. Presenters can therefore
 use a future UI Toolkit adapter without changing application behavior.
 
-`IUiFeedbackService` accepts a semantic `UiFeedbackCue`. The consuming game
-maps those cues to audio, haptics, accessibility behavior, or a no-op policy.
+`IUiSensoryFeedbackService` accepts a semantic `UiSensoryFeedbackCue`. The
+consuming game maps those cues to audio, haptics, or a no-op policy. Visual
+outcomes such as inline messages, toasts, banners, and dialogs remain outside
+this sensory contract.
 
 `IUiScopeParticipant` is the automatic lifecycle extension point for UI
 objects. Its declared order controls cross-category initialization and enter;
@@ -49,9 +51,9 @@ production adapter:
   reusable code.
 - `UGuiLoadingSpinner` is an optional unscaled busy indicator for project-owned
   prefab variants; the base ActionButton does not require it.
-- `UGuiButtonFeedback` is an `IUiScopeParticipant`. Placing it below a
-  `UnityUIScope` is sufficient for listeners and in-flight feedback to be
-  entered, cancelled, and released with that scope.
+- `UGuiButtonSensoryFeedback` is an `IUiScopeParticipant`. Placing it below a
+  `UnityUIScope` is sufficient for listeners and in-flight sensory feedback to
+  be entered, cancelled, and released with that scope.
 - `UGuiSafeAreaFitter` and `UGuiSafeAreaUtility` own safe-area adaptation.
 
 Typography is intentionally not centralized in a Presentation theme. A prefab
@@ -72,10 +74,10 @@ This is a configured presentation adapter. Install Unity UI as declared in
 project-owned prefabs/config assets. The default Inspector is sufficient for
 the reusable components.
 
-A consuming game must register one `IUiFeedbackService` implementation when
-button feedback is enabled. The implementation may require project audio,
-haptics, Addressables, or platform configuration; those dependencies do not
-belong in this module.
+A consuming game must register one `IUiSensoryFeedbackService` implementation
+when button sensory feedback is enabled. The implementation may require
+project audio, haptics, Addressables, or platform configuration; those
+dependencies do not belong in this module.
 
 No UI Toolkit adapter is implemented yet. Add one only after a real screen-level
 consumer proof implements `IActionButtonView` without changing presenters or

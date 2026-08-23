@@ -14,28 +14,31 @@ using UnityArchitect.Systems.Presentation;
 
 namespace Game.Tests.Persistent.Presentation
 {
-    public sealed class GameUiFeedbackServiceTests
+    public sealed class GameUiSensoryFeedbackServiceTests
     {
-        private UiFeedbackConfig _config;
+        private UiSensoryFeedbackProfile _profile;
         private GameObject _gameObject;
-        private PresentationServiceInstaller _installer;
+        private UiSensoryFeedbackServiceInstaller _installer;
 
         [SetUp]
         public void SetUp()
         {
-            _config = ScriptableObject.CreateInstance<UiFeedbackConfig>();
+            _profile =
+                ScriptableObject.CreateInstance<UiSensoryFeedbackProfile>();
             ConfigureBinding(
-                UiFeedbackCue.Confirm,
+                UiSensoryFeedbackCue.Confirm,
                 "audio/ui/click",
                 true,
                 HapticPattern.Light);
 
-            _gameObject = new GameObject("PresentationService");
+            _gameObject = new GameObject("UiSensoryFeedbackService");
             _installer =
-                _gameObject.AddComponent<PresentationServiceInstaller>();
+                _gameObject.AddComponent<
+                    UiSensoryFeedbackServiceInstaller>();
             SerializedObject serialized = new SerializedObject(_installer);
-            serialized.FindProperty("uiFeedbackConfig").objectReferenceValue =
-                _config;
+            serialized.FindProperty(
+                    "uiSensoryFeedbackProfile")
+                .objectReferenceValue = _profile;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
 
@@ -43,7 +46,7 @@ namespace Game.Tests.Persistent.Presentation
         public void TearDown()
         {
             UnityEngine.Object.DestroyImmediate(_gameObject);
-            UnityEngine.Object.DestroyImmediate(_config);
+            UnityEngine.Object.DestroyImmediate(_profile);
         }
 
         [Test]
@@ -56,11 +59,11 @@ namespace Game.Tests.Persistent.Presentation
             using (IApplication application =
                 BuildApplication(audio, haptics))
             {
-                IUiFeedbackService feedback =
+                IUiSensoryFeedbackService feedback =
                     application.Services.GetRequiredService<
-                        IUiFeedbackService>();
+                        IUiSensoryFeedbackService>();
 
-                await feedback.PlayAsync(UiFeedbackCue.Confirm);
+                await feedback.PlayAsync(UiSensoryFeedbackCue.Confirm);
 
                 Assert.That(audio.PlaySfxCallCount, Is.EqualTo(1));
                 Assert.That(audio.LastSfxKey, Is.EqualTo("audio/ui/click"));
@@ -79,11 +82,11 @@ namespace Game.Tests.Persistent.Presentation
             using (IApplication application =
                 BuildApplication(audio, null))
             {
-                IUiFeedbackService feedback =
+                IUiSensoryFeedbackService feedback =
                     application.Services.GetRequiredService<
-                        IUiFeedbackService>();
+                        IUiSensoryFeedbackService>();
 
-                await feedback.PlayAsync(UiFeedbackCue.Confirm);
+                await feedback.PlayAsync(UiSensoryFeedbackCue.Confirm);
 
                 Assert.That(audio.PlaySfxCallCount, Is.EqualTo(1));
             }
@@ -99,11 +102,11 @@ namespace Game.Tests.Persistent.Presentation
             using (IApplication application =
                 BuildApplication(audio, haptics))
             {
-                IUiFeedbackService feedback =
+                IUiSensoryFeedbackService feedback =
                     application.Services.GetRequiredService<
-                        IUiFeedbackService>();
+                        IUiSensoryFeedbackService>();
 
-                await feedback.PlayAsync(UiFeedbackCue.Cancel);
+                await feedback.PlayAsync(UiSensoryFeedbackCue.Cancel);
 
                 Assert.That(audio.PlaySfxCallCount, Is.Zero);
                 Assert.That(haptics.PlayCallCount, Is.Zero);
@@ -123,13 +126,13 @@ namespace Game.Tests.Persistent.Presentation
                 new CancellationTokenSource())
             {
                 cancellation.Cancel();
-                IUiFeedbackService feedback =
+                IUiSensoryFeedbackService feedback =
                     application.Services.GetRequiredService<
-                        IUiFeedbackService>();
+                        IUiSensoryFeedbackService>();
 
                 Assert.CatchAsync<OperationCanceledException>(
                     async () => await feedback.PlayAsync(
-                        UiFeedbackCue.Confirm,
+                        UiSensoryFeedbackCue.Confirm,
                         cancellation.Token));
 
                 Assert.That(audio.PlaySfxCallCount, Is.Zero);
@@ -153,20 +156,20 @@ namespace Game.Tests.Persistent.Presentation
         }
 
         private void ConfigureBinding(
-            UiFeedbackCue cue,
-            string audioKey,
+            UiSensoryFeedbackCue cue,
+            string audioAddress,
             bool playHaptics,
             HapticPattern hapticPattern)
         {
-            SerializedObject serialized = new SerializedObject(_config);
+            SerializedObject serialized = new SerializedObject(_profile);
             SerializedProperty bindings =
                 serialized.FindProperty("bindings");
             bindings.arraySize = 1;
             SerializedProperty binding =
                 bindings.GetArrayElementAtIndex(0);
             binding.FindPropertyRelative("cue").enumValueIndex = (int)cue;
-            binding.FindPropertyRelative("audioKey").stringValue =
-                audioKey;
+            binding.FindPropertyRelative("audioAddress").stringValue =
+                audioAddress;
             binding.FindPropertyRelative("playHaptics").boolValue =
                 playHaptics;
             binding.FindPropertyRelative("hapticPattern").enumValueIndex =

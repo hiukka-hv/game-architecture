@@ -9,23 +9,23 @@ using UnityArchitect.Systems.Presentation;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
 {
-    public sealed class UGuiButtonFeedbackTests
+    public sealed class UGuiButtonSensoryFeedbackTests
     {
         private Button _button;
-        private UGuiButtonFeedback _component;
+        private UGuiButtonSensoryFeedback _component;
         private GameObject _gameObject;
 
         [SetUp]
         public void SetUp()
         {
             _gameObject = new GameObject(
-                "ButtonFeedback",
+                "ButtonSensoryFeedback",
                 typeof(RectTransform),
                 typeof(Button));
             _button = _gameObject.GetComponent<Button>();
             _component =
-                _gameObject.AddComponent<UGuiButtonFeedback>();
-            Configure(UiFeedbackCue.Confirm);
+                _gameObject.AddComponent<UGuiButtonSensoryFeedback>();
+            Configure(UiSensoryFeedbackCue.Confirm);
         }
 
         [TearDown]
@@ -52,20 +52,22 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
 
             Assert.That(
                 exception.Message,
-                Does.Contain(typeof(IUiFeedbackService).FullName));
+                Does.Contain(typeof(IUiSensoryFeedbackService).FullName));
         }
 
         [Test]
         public void Initialize_WhenCueIsNone_DoesNotRequireFeedback()
         {
-            Configure(UiFeedbackCue.None);
+            Configure(UiSensoryFeedbackCue.None);
 
             _component.Initialize(new TestServiceProvider(null));
             _component.Enter();
             _button.onClick.Invoke();
 
             Assert.That(_component.Target, Is.SameAs(_button));
-            Assert.That(_component.Cue, Is.EqualTo(UiFeedbackCue.None));
+            Assert.That(
+                _component.ActivationCue,
+                Is.EqualTo(UiSensoryFeedbackCue.None));
             Assert.That(_component.IsInitialized, Is.True);
             Assert.That(_component.IsEntered, Is.True);
         }
@@ -82,8 +84,8 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
         [Test]
         public void Enter_WhenRepeated_AddsOneListener()
         {
-            RecordingFeedbackService feedback =
-                new RecordingFeedbackService();
+            RecordingSensoryFeedbackService feedback =
+                new RecordingSensoryFeedbackService();
             _component.Initialize(
                 new TestServiceProvider(feedback));
 
@@ -94,15 +96,15 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
             Assert.That(feedback.CallCount, Is.EqualTo(1));
             Assert.That(
                 feedback.LastCue,
-                Is.EqualTo(UiFeedbackCue.Confirm));
+                Is.EqualTo(UiSensoryFeedbackCue.Confirm));
             Assert.That(_component.IsEntered, Is.True);
         }
 
         [Test]
         public void Exit_WhenFeedbackPending_CancelsAndRemovesListener()
         {
-            RecordingFeedbackService feedback =
-                new RecordingFeedbackService
+            RecordingSensoryFeedbackService feedback =
+                new RecordingSensoryFeedbackService
                 {
                     CompleteSynchronously = false
                 };
@@ -122,7 +124,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
         [Test]
         public void Dispose_WhenRepeated_RemainsSafeAndRejectsEnter()
         {
-            Configure(UiFeedbackCue.None);
+            Configure(UiSensoryFeedbackCue.None);
             _component.Initialize(new TestServiceProvider(null));
 
             _component.Dispose();
@@ -133,13 +135,13 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
             Assert.Throws<ObjectDisposedException>(_component.Enter);
         }
 
-        private void Configure(UiFeedbackCue cue)
+        private void Configure(UiSensoryFeedbackCue cue)
         {
             SerializedObject serialized =
                 new SerializedObject(_component);
             serialized.FindProperty("target").objectReferenceValue =
                 _button;
-            serialized.FindProperty("cue").enumValueIndex =
+            serialized.FindProperty("activationCue").enumValueIndex =
                 (int)cue;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
@@ -161,8 +163,8 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
             }
         }
 
-        private sealed class RecordingFeedbackService :
-            IUiFeedbackService
+        private sealed class RecordingSensoryFeedbackService :
+            IUiSensoryFeedbackService
         {
             public bool CancellationObserved { get; private set; }
 
@@ -170,10 +172,10 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
 
             public bool CompleteSynchronously { get; set; } = true;
 
-            public UiFeedbackCue LastCue { get; private set; }
+            public UiSensoryFeedbackCue LastCue { get; private set; }
 
             public Task PlayAsync(
-                UiFeedbackCue cue,
+                UiSensoryFeedbackCue cue,
                 CancellationToken cancellationToken = default)
             {
                 CallCount++;

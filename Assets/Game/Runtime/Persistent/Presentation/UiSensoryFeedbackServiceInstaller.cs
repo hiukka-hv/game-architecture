@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
+using UnityEngine.Scripting.APIUpdating;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Audio;
@@ -9,36 +11,44 @@ using UnityArchitect.Systems.Presentation;
 
 namespace Game.Persistent
 {
-    [AddComponentMenu("Game/Persistent Services/Presentation")]
+    [MovedFrom(
+        true,
+        sourceNamespace: "Game.Persistent",
+        sourceAssembly: "UnityArchitect.Game",
+        sourceClassName: "PresentationServiceInstaller")]
+    [AddComponentMenu("Game/Persistent Services/UI Sensory Feedback")]
     [DisallowMultipleComponent]
-    public sealed class PresentationServiceInstaller :
+    public sealed class UiSensoryFeedbackServiceInstaller :
         UnitySceneServiceInstaller
     {
         private static readonly IReadOnlyList<Type> ModuleDependencies =
             new[] { typeof(AudioServiceInstaller) };
 
         [SerializeField]
-        private UiFeedbackConfig uiFeedbackConfig;
+        [FormerlySerializedAs("uiFeedbackConfig")]
+        private UiSensoryFeedbackProfile uiSensoryFeedbackProfile;
 
         public override IReadOnlyList<Type> Dependencies =>
             ModuleDependencies;
 
         protected override void ValidateConfiguration()
         {
-            Require(uiFeedbackConfig, nameof(uiFeedbackConfig)).Validate();
+            Require(
+                uiSensoryFeedbackProfile,
+                nameof(uiSensoryFeedbackProfile)).Validate();
         }
 
         protected override void ConfigureServices(
             ServiceCollection services)
         {
-            services.AddSingleton<GameUiFeedbackService>(
-                provider => new GameUiFeedbackService(
-                    uiFeedbackConfig,
+            services.AddSingleton<GameUiSensoryFeedbackService>(
+                provider => new GameUiSensoryFeedbackService(
+                    uiSensoryFeedbackProfile,
                     provider.GetRequiredService<IAudioService>(),
                     provider.GetService<IHapticsService>()));
-            services.AddSingleton<IUiFeedbackService>(
+            services.AddSingleton<IUiSensoryFeedbackService>(
                 provider => provider.GetRequiredService<
-                    GameUiFeedbackService>());
+                    GameUiSensoryFeedbackService>());
         }
     }
 }

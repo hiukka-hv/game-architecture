@@ -862,8 +862,8 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9c947fe7bd584299ae60da1938b41e71, type: 3}
   m_Name:
-  m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.PresentationServiceInstaller
-  uiFeedbackConfig: {fileID: 11400000, guid: 82cf686100b744a5bb3353612d089514, type: 2}
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.UiSensoryFeedbackServiceInstaller
+  uiSensoryFeedbackProfile: {fileID: 11400000, guid: 82cf686100b744a5bb3353612d089514, type: 2}
 
 --- !u!1660057539 &9223372036854775807
 SceneRoots:

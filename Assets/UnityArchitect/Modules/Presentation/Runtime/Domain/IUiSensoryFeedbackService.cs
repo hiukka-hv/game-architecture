@@ -3,10 +3,10 @@ using System.Threading.Tasks;
 
 namespace UnityArchitect.Systems.Presentation
 {
-    public interface IUiFeedbackService
+    public interface IUiSensoryFeedbackService
     {
         Task PlayAsync(
-            UiFeedbackCue cue,
+            UiSensoryFeedbackCue cue,
             CancellationToken cancellationToken = default);
     }
 }

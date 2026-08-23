@@ -1,6 +1,6 @@
 namespace UnityArchitect.Systems.Presentation
 {
-    public enum UiFeedbackCue
+    public enum UiSensoryFeedbackCue
     {
         None = 0,
         Selection = 1,

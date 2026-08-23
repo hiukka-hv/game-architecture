@@ -7,34 +7,35 @@ using UnityArchitect.Systems.Presentation;
 
 namespace Game.Persistent
 {
-    internal sealed class GameUiFeedbackService : IUiFeedbackService
+    internal sealed class GameUiSensoryFeedbackService :
+        IUiSensoryFeedbackService
     {
-        private readonly UiFeedbackConfig _config;
+        private readonly UiSensoryFeedbackProfile _profile;
         private readonly IAudioService _audio;
         private readonly IHapticsService _haptics;
 
-        public GameUiFeedbackService(
-            UiFeedbackConfig config,
+        public GameUiSensoryFeedbackService(
+            UiSensoryFeedbackProfile profile,
             IAudioService audio,
             IHapticsService haptics)
         {
-            _config = config ??
-                throw new ArgumentNullException(nameof(config));
+            _profile = profile ??
+                throw new ArgumentNullException(nameof(profile));
             _audio = audio ??
                 throw new ArgumentNullException(nameof(audio));
             _haptics = haptics;
         }
 
         public async Task PlayAsync(
-            UiFeedbackCue cue,
+            UiSensoryFeedbackCue cue,
             CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            if (cue == UiFeedbackCue.None ||
-                !_config.TryResolve(
+            if (cue == UiSensoryFeedbackCue.None ||
+                !_profile.TryResolve(
                     cue,
-                    out string audioKey,
+                    out string audioAddress,
                     out bool playHaptics,
                     out HapticPattern hapticPattern))
             {
@@ -46,10 +47,10 @@ namespace Game.Persistent
                 _haptics?.TryPlay(hapticPattern);
             }
 
-            if (!string.IsNullOrWhiteSpace(audioKey))
+            if (!string.IsNullOrWhiteSpace(audioAddress))
             {
                 await _audio.PlaySfxAsync(
-                    audioKey,
+                    audioAddress,
                     cancellationToken: cancellationToken);
             }
         }

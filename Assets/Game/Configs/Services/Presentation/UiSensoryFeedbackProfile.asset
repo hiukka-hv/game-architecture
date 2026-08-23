@@ -10,10 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 9c999d0f42b240c6844e1cb063cceac9, type: 3}
-  m_Name: UiFeedbackConfig
-  m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.UiFeedbackConfig
+  m_Name: UiSensoryFeedbackProfile
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.UiSensoryFeedbackProfile
   bindings:
   - cue: 2
-    audioKey: audio/ui/click
+    audioAddress: audio/ui/click
     playHaptics: 1
     hapticPattern: 1

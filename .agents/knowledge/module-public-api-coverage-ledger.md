@@ -311,17 +311,17 @@ of complete coverage until that reconciliation is recorded.
 - **Presentation — Evidence Mapping**
   - Verified (C1A): async interaction gate acquisition, rejection, release,
     repeated disposal, and owner-disposal contracts have focused Edit Mode tests.
-  - Verified (C1A): semantic feedback cue values and the provider-neutral
-    feedback interface have contract evidence.
+  - Verified (C1A): semantic sensory cue values and the provider-neutral
+    sensory feedback interface have contract evidence.
   - Verified (C1B/C1C): `IActionButtonView` exposes presentation-neutral label,
     interaction, busy, visibility, and click semantics with contract tests;
     it does not expose UGUI types and remains a future UI Toolkit adapter seam.
   - Verified (C1C): UGUI motion configuration validation, pointer/selection/
     submit state behavior, release motion, view listener ownership, busy tint,
     optional-indicator visibility, spinner validation, safe-area normalization and update
-    suppression, and feedback lifecycle/cancellation have focused Edit Mode
-    evidence.
-  - Verified (C1C): the Game-owned feedback config validates semantic cue
+    suppression, and sensory-feedback lifecycle/cancellation have focused Edit
+    Mode evidence.
+  - Verified (C1C): the Game-owned sensory profile validates semantic cue
     mappings and the adapter routes mapped audio and optional haptics, handles
     unmapped cues, and honors cancellation with focused Edit Mode evidence.
   - Verified (C1C): `UnityLocalizedText.SetLocalizationKey` and
@@ -329,8 +329,9 @@ of complete coverage until that reconciliation is recorded.
     evidence. Existing argument APIs remain evidence candidates rather than
     being promoted by this slice.
   - Authored proof (C1C): the imported base `ActionButton` and `LocalizedText`
-    prefabs, motion and feedback configuration assets, Addressable click audio,
-    and Persistent `PresentationServiceInstaller` composition are present in a
+    prefabs, motion and sensory configuration assets, Addressable click audio,
+    and Persistent `UiSensoryFeedbackServiceInstaller` composition are present
+    in a
     fresh architecture manifest. Busy is presentation-neutral, disables input,
     retains the base label without a mandatory spinner, and uses the shared
     motion tint. The Button uses transition `None`, leaving
@@ -350,10 +351,33 @@ of complete coverage until that reconciliation is recorded.
     test-harness assertion/lifecycle issues; after correcting only those tests,
     the exact affected fixtures passed 8/8. Generated Presentation,
     Localization, and Game test projects each build with 0 errors/0 warnings.
+  - Verified (sensory semantics): the provider-neutral public surface is named
+    `IUiSensoryFeedbackService` and `UiSensoryFeedbackCue`, the UGUI participant
+    is `UGuiButtonSensoryFeedback`, and Game owns the concrete
+    `UiSensoryFeedbackProfile`, adapter, and installer. This boundary contains
+    audio and optional haptics only; warning, error, success, and other visible
+    notification policy remain outside the sensory profile. The profile audio
+    field uses the Audio module's catalog-backed `[AudioAddress]` authoring
+    contract instead of an unconstrained string field. Renamed scripts, tests,
+    prefab, scene, and configuration asset retained their Unity GUIDs and
+    serialized references; the complete Assets `.meta` scan found no duplicate
+    GUIDs. Migration attributes preserve the former serialized type and field
+    names where Unity compatibility requires them.
+  - Validation (sensory semantics): the current-source Unity bridge compiled
+    with 0 errors and 0 warnings and passed 17/17 focused Edit Mode tests at
+    source hash
+    `af08076724a03730de24772010a100e9d1d2669e19d87a5c79fc5abdb9c30ae6`
+    (request `97dd991598c146c196606e8c8955bf03`).
+    All five affected generated projects built with 0 errors and 0 warnings;
+    the bounded authoring validator reported 0 errors and 0 warnings; and the
+    refreshed architecture manifest passed Doctor 9/9 and evaluation 6/6.
+    Making the existing Audio catalog picker searchable remains a separate
+    Audio Editor-tool slice and is not claimed by this migration.
   - Verified (C1D): `IUiScopeParticipant` and `UnityUIScope` provide automatic
     participant discovery with declared ordering, nearest-scope isolation,
     failure rollback, reverse cleanup, and idempotent repeated lifecycle
-    behavior. `UGuiButtonFeedback` participates at the sensory-feedback order.
+    behavior. `UGuiButtonSensoryFeedback` participates at the sensory-feedback
+    order.
   - Validation (C1D): the current-source Unity bridge compiled with 0 errors
     and 0 warnings and passed 12/12 focused Edit Mode tests at source hash
     `e158da2f6f559597a7d38b810046f74c5d03497d0fc3280f929a161f95e1209a`.

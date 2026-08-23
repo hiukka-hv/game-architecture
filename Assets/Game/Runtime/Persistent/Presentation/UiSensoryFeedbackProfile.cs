@@ -1,15 +1,23 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
+using UnityEngine.Scripting.APIUpdating;
+using UnityArchitect.Platforms.Unity.Audio;
 using UnityArchitect.Systems.Haptics;
 using UnityArchitect.Systems.Presentation;
 
 namespace Game.Persistent
 {
+    [MovedFrom(
+        true,
+        sourceNamespace: "Game.Persistent",
+        sourceAssembly: "UnityArchitect.Game",
+        sourceClassName: "UiFeedbackConfig")]
     [CreateAssetMenu(
-        fileName = "UiFeedbackConfig",
-        menuName = "Game/Presentation/UI Feedback")]
-    public sealed class UiFeedbackConfig : ScriptableObject
+        fileName = "UiSensoryFeedbackProfile",
+        menuName = "Game/Presentation/UI Sensory Feedback Profile")]
+    public sealed class UiSensoryFeedbackProfile : ScriptableObject
     {
         [SerializeField]
         private List<Binding> bindings = new List<Binding>();
@@ -17,8 +25,8 @@ namespace Game.Persistent
         public int BindingCount => bindings?.Count ?? 0;
 
         public bool TryResolve(
-            UiFeedbackCue cue,
-            out string audioKey,
+            UiSensoryFeedbackCue cue,
+            out string audioAddress,
             out bool playHaptics,
             out HapticPattern hapticPattern)
         {
@@ -29,7 +37,7 @@ namespace Game.Persistent
                     Binding binding = bindings[index];
                     if (binding != null && binding.Cue == cue)
                     {
-                        audioKey = binding.AudioKey;
+                        audioAddress = binding.AudioAddress;
                         playHaptics = binding.PlayHaptics;
                         hapticPattern = binding.HapticPattern;
                         return true;
@@ -37,7 +45,7 @@ namespace Game.Persistent
                 }
             }
 
-            audioKey = string.Empty;
+            audioAddress = string.Empty;
             playHaptics = false;
             hapticPattern = default;
             return false;
@@ -48,25 +56,27 @@ namespace Game.Persistent
             if (bindings == null)
             {
                 throw new InvalidOperationException(
-                    "UI feedback bindings collection is missing.");
+                    "UI sensory feedback bindings collection is missing.");
             }
 
-            HashSet<UiFeedbackCue> seen = new HashSet<UiFeedbackCue>();
+            HashSet<UiSensoryFeedbackCue> seen =
+                new HashSet<UiSensoryFeedbackCue>();
             for (int index = 0; index < bindings.Count; index++)
             {
                 Binding binding = bindings[index];
                 if (binding == null)
                 {
                     throw new InvalidOperationException(
-                        $"UI feedback binding at index {index} is missing.");
+                        $"UI sensory feedback binding at index {index} is " +
+                        "missing.");
                 }
 
                 binding.Validate(index);
                 if (!seen.Add(binding.Cue))
                 {
                     throw new InvalidOperationException(
-                        $"UI feedback cue '{binding.Cue}' is configured more " +
-                        "than once.");
+                        $"UI sensory feedback cue '{binding.Cue}' is " +
+                        "configured more than once.");
                 }
             }
         }
@@ -75,10 +85,13 @@ namespace Game.Persistent
         private sealed class Binding
         {
             [SerializeField]
-            private UiFeedbackCue cue = UiFeedbackCue.Confirm;
+            private UiSensoryFeedbackCue cue =
+                UiSensoryFeedbackCue.Confirm;
 
             [SerializeField]
-            private string audioKey = string.Empty;
+            [FormerlySerializedAs("audioKey")]
+            [AudioAddress]
+            private string audioAddress = string.Empty;
 
             [SerializeField]
             private bool playHaptics;
@@ -86,34 +99,34 @@ namespace Game.Persistent
             [SerializeField]
             private HapticPattern hapticPattern = HapticPattern.Selection;
 
-            public UiFeedbackCue Cue => cue;
-            public string AudioKey => audioKey;
+            public UiSensoryFeedbackCue Cue => cue;
+            public string AudioAddress => audioAddress;
             public bool PlayHaptics => playHaptics;
             public HapticPattern HapticPattern => hapticPattern;
 
             public void Validate(int index)
             {
-                if (!Enum.IsDefined(typeof(UiFeedbackCue), cue) ||
-                    cue == UiFeedbackCue.None)
+                if (!Enum.IsDefined(typeof(UiSensoryFeedbackCue), cue) ||
+                    cue == UiSensoryFeedbackCue.None)
                 {
                     throw new InvalidOperationException(
-                        $"UI feedback binding at index {index} must use a " +
-                        "defined cue other than None.");
+                        $"UI sensory feedback binding at index {index} must " +
+                        "use a defined cue other than None.");
                 }
 
-                if (string.IsNullOrWhiteSpace(audioKey) && !playHaptics)
+                if (string.IsNullOrWhiteSpace(audioAddress) && !playHaptics)
                 {
                     throw new InvalidOperationException(
-                        $"UI feedback cue '{cue}' must configure audio, " +
-                        "haptics, or both.");
+                        $"UI sensory feedback cue '{cue}' must configure " +
+                        "audio, haptics, or both.");
                 }
 
-                if (!string.IsNullOrWhiteSpace(audioKey))
+                if (!string.IsNullOrWhiteSpace(audioAddress))
                 {
-                    string normalized = audioKey.Trim();
+                    string normalized = audioAddress.Trim();
                     if (!string.Equals(
                             normalized,
-                            audioKey,
+                            audioAddress,
                             StringComparison.Ordinal) ||
                         normalized.IndexOf('\\') >= 0 ||
                         !string.Equals(
@@ -122,8 +135,9 @@ namespace Game.Persistent
                             StringComparison.Ordinal))
                     {
                         throw new InvalidOperationException(
-                            $"UI feedback audio key '{audioKey}' must be " +
-                            "trimmed, lowercase, and use forward slashes.");
+                            $"UI sensory feedback audio address " +
+                            $"'{audioAddress}' must be trimmed, lowercase, " +
+                            "and use forward slashes.");
                     }
                 }
 
@@ -131,8 +145,8 @@ namespace Game.Persistent
                     !Enum.IsDefined(typeof(HapticPattern), hapticPattern))
                 {
                     throw new InvalidOperationException(
-                        $"UI feedback cue '{cue}' uses an undefined haptic " +
-                        "pattern.");
+                        $"UI sensory feedback cue '{cue}' uses an undefined " +
+                        "haptic pattern.");
                 }
             }
         }
