@@ -49,9 +49,24 @@ of complete coverage until that reconciliation is recorded.
     Both generated GameFlow projects then built sequentially with 0 errors and
     0 warnings. Serialized field names, public signatures, and assembly
     references remain unchanged.
-  - Gap: reconcile execution modes, retry and timeout policy, failure handlers,
-    progress, cancellation, disposal, diagnostics, scene steps, and runner
-    lifecycle.
+  - Verified failure-policy slice: public `GameFlowFailure`,
+    `GameFlowStepException`, and `GameFlowStepTimeoutException` reject empty,
+    missing, non-finite, out-of-range, and internally contradictory state
+    before publishing a failure snapshot. Sequential execution preserves the
+    original error on Abort, advances with explicit failure evidence on
+    Continue, applies the configured bounded retry count, records the final
+    RetryThenContinue action deterministically, and isolates failure-handler
+    faults without replacing the step failure.
+  - Validation: the current-source Unity bridge compiled with 0 errors and 0
+    warnings and passed 8/8 focused `GameFlowFailurePolicyTests` on 2026-08-23
+    at source hash
+    `fc1ffe93294a539449db9899c600a541cb6a1de670b2583b241f1008ffa07796`.
+    The tests resolve the real `IGameFlow`, diagnostics, progress, and failure
+    handlers through Core application composition. Both generated GameFlow
+    projects then built sequentially with 0 errors and 0 warnings.
+  - Gap: reconcile parallel phase cancellation, timeout execution mechanics,
+    cancellation, disposal, remaining progress and diagnostics edges, scene
+    steps, and runner lifecycle.
 - **Platforms.Unity.Bootstrap — Inventory Pending**
   - Evidence candidate: bootstrap lifecycle tests exist.
   - Gap: reconcile public bootstrap and scene-composition APIs.
