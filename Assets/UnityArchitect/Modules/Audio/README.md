@@ -31,7 +31,11 @@ await audio.PlaySfxAsync(
 
 Use `[AudioAddress]` on serialized string fields. The package drawer selects
 only Addressable `AudioClip` entries, retains a missing value for repair, and
-offers `None`; game scripts do not need to type addresses by hand.
+offers `None`; game scripts do not need to type addresses by hand. Its picker
+searches case-insensitively by address, Addressables group, clip name, or asset
+path. Catalog discovery is event-driven and cached, so Inspector layout and
+repaint consume a snapshot instead of scanning Addressables. Selecting an
+address supports multi-object editing and Unity Undo.
 
 ## SFX source pool
 

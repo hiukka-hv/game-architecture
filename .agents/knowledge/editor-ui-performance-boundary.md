@@ -79,3 +79,12 @@ and Advertising removed project scans, package lists, deep comparisons, and
 type discovery from repaint paths. The affected Editor assemblies compiled in
 Unity with no C# errors. Interactive responsiveness still requires a manual UI
 pass because compilation does not measure repaint cost.
+
+The Audio address drawer now reads only an event-refreshed catalog snapshot
+from `OnGUI` and `GetPropertyHeight`. Opening the picker is the explicit action
+that may synchronously refresh a missing snapshot; search then filters the
+captured entries without further Addressables discovery. Project and
+Addressables modification events coalesce refresh through `delayCall`.
+Focused Edit Mode evidence verifies repeated reads reuse one discovery result
+and explicit invalidation produces exactly one new discovery pass. Visual
+focus, scrolling, and large-catalog interaction remain a manual Editor check.

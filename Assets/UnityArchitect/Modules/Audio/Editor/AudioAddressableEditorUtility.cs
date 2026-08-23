@@ -4,6 +4,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
+using UnityEditorInternal;
 using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Audio.Editor
@@ -12,12 +13,16 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
     public static class AudioAddressableEditorUtility
     {
         private static AudioEntryInfo[] _cachedEntries;
+        private static bool _entryRefreshScheduled;
+
+        internal static int EntryDiscoveryCount { get; private set; }
 
         static AudioAddressableEditorUtility()
         {
             EditorApplication.projectChanged += InvalidateEntryCache;
             AddressableAssetSettings.OnModificationGlobal +=
                 HandleAddressablesModification;
+            ScheduleEntryCacheRefresh();
         }
 
         public static AddressableAssetSettings CreateDefaultSettings()
@@ -449,21 +454,57 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
         public static AudioEntryInfo[] GetEntries()
         {
-            if (_cachedEntries != null)
+            if (_cachedEntries == null)
             {
-                return _cachedEntries;
+                RefreshEntryCache();
+            }
+
+            return _cachedEntries;
+        }
+
+        internal static bool TryGetCachedEntries(
+            out AudioEntryInfo[] entries)
+        {
+            entries = _cachedEntries;
+            return entries != null;
+        }
+
+        internal static void InvalidateEntryCache()
+        {
+            _cachedEntries = null;
+            ScheduleEntryCacheRefresh();
+        }
+
+        internal static void RefreshEntryCacheForTests()
+        {
+            RefreshEntryCache();
+        }
+
+        private static void ScheduleEntryCacheRefresh()
+        {
+            if (_entryRefreshScheduled)
+            {
+                return;
+            }
+
+            _entryRefreshScheduled = true;
+            EditorApplication.delayCall += RefreshEntryCache;
+        }
+
+        private static void RefreshEntryCache()
+        {
+            if (_entryRefreshScheduled)
+            {
+                EditorApplication.delayCall -= RefreshEntryCache;
+                _entryRefreshScheduled = false;
             }
 
             var entries = new List<AudioEntryInfo>();
             var issues = new List<string>();
             CollectEntries(entries, issues);
             _cachedEntries = entries.ToArray();
-            return _cachedEntries;
-        }
-
-        internal static void InvalidateEntryCache()
-        {
-            _cachedEntries = null;
+            EntryDiscoveryCount++;
+            InternalEditorUtility.RepaintAllViews();
         }
 
         private static void HandleAddressablesModification(

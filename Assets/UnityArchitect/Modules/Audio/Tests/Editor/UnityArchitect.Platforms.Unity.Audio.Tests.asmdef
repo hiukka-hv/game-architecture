@@ -1,0 +1,22 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Audio.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Audio.Tests",
+  "references": [
+    "UnityArchitect.Platforms.Unity.Audio",
+    "UnityArchitect.Platforms.Unity.Audio.Editor"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

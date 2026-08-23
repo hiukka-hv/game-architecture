@@ -1,0 +1,185 @@
+using System;
+using System.Collections.Generic;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityArchitect.Platforms.Unity.Audio.Editor;
+
+namespace UnityArchitect.Platforms.Unity.Audio.Tests
+{
+    public sealed class AudioAddressPickerTests
+    {
+        private readonly List<UnityEngine.Object> _createdObjects =
+            new List<UnityEngine.Object>();
+
+        [TearDown]
+        public void TearDown()
+        {
+            Undo.ClearAll();
+            for (int index = _createdObjects.Count - 1; index >= 0; index--)
+            {
+                UnityEngine.Object created = _createdObjects[index];
+                if (created != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(created);
+                }
+            }
+
+            _createdObjects.Clear();
+        }
+
+        [Test]
+        public void MatchesSearch_WhenQueryTargetsCatalogFields_FindsEntry()
+        {
+            AudioClip clip = AudioClip.Create(
+                "ButtonConfirm",
+                1,
+                1,
+                44100,
+                false);
+            _createdObjects.Add(clip);
+            var entry = new AudioEntryInfo(
+                "audio/ui/confirm",
+                "Interface Effects",
+                "Assets/Game/Audio/UI/ButtonConfirm.wav",
+                clip);
+
+            Assert.That(
+                AudioAddressPicker.MatchesSearch(entry, "AUDIO/UI"),
+                Is.True);
+            Assert.That(
+                AudioAddressPicker.MatchesSearch(entry, "effects"),
+                Is.True);
+            Assert.That(
+                AudioAddressPicker.MatchesSearch(entry, "game/audio"),
+                Is.True);
+            Assert.That(
+                AudioAddressPicker.MatchesSearch(entry, "buttonconfirm"),
+                Is.True);
+            Assert.That(
+                AudioAddressPicker.MatchesSearch(entry, "music"),
+                Is.False);
+        }
+
+        [Test]
+        public void BuildDisplayText_WhenValueIsEmptyMissingOrMixed_DescribesState()
+        {
+            AudioEntryInfo[] entries =
+            {
+                new AudioEntryInfo(
+                    "audio/ui/confirm",
+                    "Interface Effects",
+                    "Assets/Game/Audio/UI/ButtonConfirm.wav",
+                    null)
+            };
+
+            Assert.That(
+                AudioAddressPropertyDrawer.BuildDisplayText(
+                    string.Empty,
+                    false,
+                    true,
+                    entries),
+                Is.EqualTo("None"));
+            Assert.That(
+                AudioAddressPropertyDrawer.BuildDisplayText(
+                    "audio/ui/missing",
+                    false,
+                    true,
+                    entries),
+                Is.EqualTo("Missing: audio/ui/missing"));
+            Assert.That(
+                AudioAddressPropertyDrawer.BuildDisplayText(
+                    "audio/ui/confirm",
+                    false,
+                    false,
+                    Array.Empty<AudioEntryInfo>()),
+                Is.EqualTo("audio/ui/confirm"));
+            Assert.That(
+                AudioAddressPropertyDrawer.BuildDisplayText(
+                    string.Empty,
+                    true,
+                    true,
+                    entries),
+                Is.EqualTo("—"));
+        }
+
+        [Test]
+        public void ApplySelection_WhenMultipleTargetsSelected_WritesAllAndUndoes()
+        {
+            AudioAddressTestAsset first = CreateAsset("audio/ui/first");
+            AudioAddressTestAsset second = CreateAsset("audio/ui/second");
+
+            AudioAddressPropertyDrawer.ApplySelection(
+                new UnityEngine.Object[] { first, second },
+                "audioAddress",
+                "audio/ui/confirm");
+
+            Assert.That(first.AudioAddress, Is.EqualTo("audio/ui/confirm"));
+            Assert.That(second.AudioAddress, Is.EqualTo("audio/ui/confirm"));
+
+            Undo.PerformUndo();
+
+            Assert.That(first.AudioAddress, Is.EqualTo("audio/ui/first"));
+            Assert.That(second.AudioAddress, Is.EqualTo("audio/ui/second"));
+        }
+
+        [Test]
+        public void GetEntries_WhenReadRepeatedly_ReusesCacheUntilInvalidated()
+        {
+            AudioAddressableEditorUtility.InvalidateEntryCache();
+            int initialDiscoveryCount =
+                AudioAddressableEditorUtility.EntryDiscoveryCount;
+
+            AudioEntryInfo[] first =
+                AudioAddressableEditorUtility.GetEntries();
+            int discoveryCount =
+                AudioAddressableEditorUtility.EntryDiscoveryCount;
+            Assert.That(
+                discoveryCount,
+                Is.EqualTo(initialDiscoveryCount + 1));
+
+            for (int index = 0; index < 20; index++)
+            {
+                Assert.That(
+                    AudioAddressableEditorUtility.GetEntries(),
+                    Is.SameAs(first));
+            }
+
+            Assert.That(
+                AudioAddressableEditorUtility.EntryDiscoveryCount,
+                Is.EqualTo(discoveryCount));
+
+            AudioAddressableEditorUtility.InvalidateEntryCache();
+            Assert.That(
+                AudioAddressableEditorUtility.TryGetCachedEntries(out _),
+                Is.False);
+            AudioAddressableEditorUtility.RefreshEntryCacheForTests();
+            Assert.That(
+                AudioAddressableEditorUtility.EntryDiscoveryCount,
+                Is.EqualTo(discoveryCount + 1));
+        }
+
+        private AudioAddressTestAsset CreateAsset(string address)
+        {
+            AudioAddressTestAsset asset =
+                ScriptableObject.CreateInstance<AudioAddressTestAsset>();
+            asset.SetAudioAddress(address);
+            _createdObjects.Add(asset);
+            return asset;
+        }
+
+        private sealed class AudioAddressTestAsset : ScriptableObject
+        {
+            [SerializeField]
+            [AudioAddress]
+            private string audioAddress = string.Empty;
+
+            public string AudioAddress => audioAddress;
+
+            public void SetAudioAddress(string address)
+            {
+                audioAddress = address;
+            }
+        }
+    }
+}
