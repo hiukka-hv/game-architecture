@@ -2,9 +2,9 @@ using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using Game.Settings;
-using UnityEngine;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Localization;
+using UnityArchitect.Systems.Logging;
 
 namespace Game.Persistent
 {
@@ -13,16 +13,21 @@ namespace Game.Persistent
     {
         private readonly GameSettings _settings;
         private readonly ILocalizationService _localization;
+        private readonly ILogService _logging;
         private bool _initialized;
 
         public LocalizationSettingsSynchronizer(
             GameSettings settings,
-            ILocalizationService localization)
+            ILocalizationService localization,
+            ILogService logging)
         {
             _settings = settings
                 ?? throw new ArgumentNullException(nameof(settings));
             _localization = localization
                 ?? throw new ArgumentNullException(nameof(localization));
+            _logging = logging
+                ?.ForSource("Localization")
+                ?? throw new ArgumentNullException(nameof(logging));
         }
 
         public UniTask InitializeAsync(
@@ -83,7 +88,7 @@ namespace Game.Persistent
 
             string fallbackLocale = _localization.FallbackLocale;
 
-            Debug.LogWarning(
+            _logging.Warning(
                 $"Settings locale '{_settings.LanguageCode}' is not " +
                 $"available; falling back to '{fallbackLocale}'.");
 

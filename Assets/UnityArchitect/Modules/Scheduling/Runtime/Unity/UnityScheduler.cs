@@ -12,7 +12,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
     {
         private readonly object _gate = new object();
         private readonly IUnityLifecycle _lifecycle;
-        private readonly ILogger _logger;
+        private readonly ILogService _log;
         private readonly IGameClock _clock;
         private readonly int _maxCallbacksPerUpdate;
         private readonly List<ScheduledEntry> _scaledEntries =
@@ -41,14 +41,15 @@ namespace UnityArchitect.Platforms.Unity.Timing
 
         public UnityScheduler(
             IUnityLifecycle lifecycle,
-            ILogger logger,
+            ILogService logging,
             IGameClock clock,
             SchedulerOptions options)
         {
             _lifecycle = lifecycle
                 ?? throw new ArgumentNullException(nameof(lifecycle));
-            _logger = logger
-                ?? throw new ArgumentNullException(nameof(logger));
+            _log = logging
+                ?.ForSource("Scheduling")
+                ?? throw new ArgumentNullException(nameof(logging));
             _clock = clock
                 ?? throw new ArgumentNullException(nameof(clock));
 
@@ -248,8 +249,7 @@ namespace UnityArchitect.Platforms.Unity.Timing
         {
             try
             {
-                _logger.Log(
-                    LogLevel.Error,
+                _log.Error(
                     "A scheduled callback failed.",
                     exception);
             }

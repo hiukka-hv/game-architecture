@@ -3,8 +3,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.Settings;
-using UnityEngine;
 using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Save;
 
 namespace Game.Persistent
@@ -24,6 +24,7 @@ namespace Game.Persistent
             new CancellationTokenSource();
         private readonly GameSettings _settings;
         private readonly IVersionedSaveService _saveService;
+        private readonly ILogService _logging;
 
         private bool _debounceRequested;
         private bool _debounceWorkerRunning;
@@ -67,12 +68,16 @@ namespace Game.Persistent
 
         public GameSettingsPersistence(
             GameSettings settings,
-            IVersionedSaveService saveService)
+            IVersionedSaveService saveService,
+            ILogService logging)
         {
             _settings = settings
                 ?? throw new ArgumentNullException(nameof(settings));
             _saveService = saveService
                 ?? throw new ArgumentNullException(nameof(saveService));
+            _logging = logging
+                ?.ForSource("Settings")
+                ?? throw new ArgumentNullException(nameof(logging));
         }
 
         public UniTask InitializeAsync(
@@ -278,7 +283,7 @@ namespace Game.Persistent
                     return;
 
                 case VersionedSaveLoadStatus.Corrupted:
-                    Debug.LogWarning(
+                    _logging.Warning(
                         "Settings save is corrupted; using defaults. " +
                         "It will only be replaced after settings change.");
                     _settings.ApplyDefaults();
@@ -286,7 +291,7 @@ namespace Game.Persistent
                     return;
 
                 case VersionedSaveLoadStatus.NewerSchema:
-                    Debug.LogWarning(
+                    _logging.Warning(
                         $"Settings use newer schema " +
                         $"{result.StoredSchemaVersion}; persistence is " +
                         "read-only for this session.");
@@ -296,7 +301,7 @@ namespace Game.Persistent
                     return;
 
                 case VersionedSaveLoadStatus.MigrationMissing:
-                    Debug.LogWarning(
+                    _logging.Warning(
                         $"Settings cannot migrate from schema " +
                         $"{result.StoredSchemaVersion} to " +
                         $"{result.TargetSchemaVersion}; persistence is " +
@@ -452,7 +457,9 @@ namespace Game.Persistent
             }
             catch (Exception exception)
             {
-                Debug.LogException(exception);
+                _logging.Error(
+                    "Scheduled settings save failed.",
+                    exception);
             }
             finally
             {

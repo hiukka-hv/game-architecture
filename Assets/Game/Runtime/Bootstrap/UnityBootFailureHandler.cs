@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityArchitect.GameFlow;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Transition;
+using UnityArchitect.Systems.Logging;
 
 [assembly: InternalsVisibleTo("UnityArchitect.Game.Tests")]
 
@@ -16,10 +17,12 @@ namespace Game.Bootstrap
     {
         private readonly UnityApplicationContext _context;
         private readonly ITransitionService _transitionService;
+        private readonly ILogService _logging;
 
         public UnityBootFailureHandler(
             UnityApplicationContext context,
-            ITransitionService transitionService)
+            ITransitionService transitionService,
+            ILogService logging)
         {
             _context = context
                 ?? throw new ArgumentNullException(nameof(context));
@@ -27,6 +30,10 @@ namespace Game.Bootstrap
             _transitionService = transitionService
                 ?? throw new ArgumentNullException(
                     nameof(transitionService));
+
+            _logging = logging
+                ?.ForSource("Bootstrap")
+                ?? throw new ArgumentNullException(nameof(logging));
         }
 
         public async UniTask HandleAsync(
@@ -56,7 +63,9 @@ namespace Game.Bootstrap
             }
             catch (Exception exception)
             {
-                Debug.LogException(exception);
+                LogFailure(
+                    "Startup transition failed while handling a boot failure.",
+                    exception);
             }
 
             try
@@ -83,6 +92,22 @@ namespace Game.Bootstrap
             {
             }
             catch (Exception exception)
+            {
+                LogFailure(
+                    "Startup failure overlay could not be shown.",
+                    exception);
+            }
+        }
+
+        private void LogFailure(
+            string message,
+            Exception exception)
+        {
+            try
+            {
+                _logging.Error(message, exception);
+            }
+            catch
             {
                 Debug.LogException(exception);
             }

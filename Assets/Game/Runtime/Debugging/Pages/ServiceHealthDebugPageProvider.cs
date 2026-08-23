@@ -45,7 +45,7 @@ namespace Game.Debugging
                 Probe<IResourceService>("Core", "Resource Service", accessor),
                 Probe<IUnityResourceService>("Core", "Unity Resources", accessor),
                 Probe<IMainThreadDispatcher>("Core", "Main Thread", accessor),
-                Probe<UnityArchitect.Systems.Logging.ILogger>(
+                Probe<UnityArchitect.Systems.Logging.ILogService>(
                     "Core",
                     "Logger",
                     accessor),

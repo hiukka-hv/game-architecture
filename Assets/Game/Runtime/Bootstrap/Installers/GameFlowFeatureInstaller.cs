@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
-using UnityArchitect.GameFlow;
 using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.GameFlow;
 using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Platforms.Unity.Transition;
+using UnityArchitect.Systems.Logging;
 
 namespace Game.Bootstrap
 {
@@ -44,7 +46,9 @@ namespace Game.Bootstrap
                     new UnityBootFailureHandler(
                         context,
                         serviceProvider.GetRequiredService<
-                            UnityArchitect.Platforms.Unity.Transition.ITransitionService>()));
+                            ITransitionService>(),
+                        serviceProvider.GetRequiredService<
+                            ILogService>()));
 
             builder.Modules.Add(
                 new GameFlowModule());

@@ -34,7 +34,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
                 throw new ArgumentNullException(nameof(services));
             }
 
-            services.AddSingleton<ILogger>(
+            services.AddSingleton<ILogService>(
                 new UnityLogger(_config));
         }
     }

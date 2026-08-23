@@ -7,8 +7,8 @@ using UnityArchitect.Core.Modules;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Logging;
 using UnityArchitect.Platforms.Unity.Threading;
+using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Threading;
-using FrameworkLogger = UnityArchitect.Systems.Logging.ILogger;
 
 namespace UnityArchitect.Platforms.Unity.Lifecycle
 {
@@ -80,7 +80,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
 
             UnityLifecycle lifecycle =
                 new UnityLifecycle(
-                    serviceProvider.GetRequiredService<FrameworkLogger>(),
+                    serviceProvider.GetRequiredService<ILogService>(),
                     Application.isFocused);
 
             if (_context.IsValidation)

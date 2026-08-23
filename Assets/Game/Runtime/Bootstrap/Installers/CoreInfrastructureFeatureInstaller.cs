@@ -72,7 +72,7 @@ namespace Game.Bootstrap
             IResourceService resourceService,
             IUnityResourceService unityResourceService,
             IMainThreadDispatcher mainThreadDispatcher,
-            ILogger logger,
+            ILogService logging,
             IUnityLifecycle lifecycle,
             IClock clock,
             IGameClock gameClock,
@@ -90,9 +90,9 @@ namespace Game.Bootstrap
                 ?? throw new ArgumentNullException(
                     nameof(mainThreadDispatcher));
 
-            _ = logger
+            _ = logging
                 ?? throw new ArgumentNullException(
-                    nameof(logger));
+                    nameof(logging));
 
             _ = lifecycle
                 ?? throw new ArgumentNullException(

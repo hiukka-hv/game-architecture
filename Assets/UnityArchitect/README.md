@@ -210,7 +210,7 @@ The framework provides reusable engine-independent primitives in
 `Modules/<Module>/Runtime`:
 
 - `UnityMainThreadModule` captures Unity's synchronization context, isolates
-  fire-and-forget errors through `ILogger`, and
+  fire-and-forget errors through the source-scoped `ILogService`, and
   completes queued tasks when cancellation or application disposal wins.
   `UnityLifecycleModule` forwards Unity callbacks through allocation-free
   copy-on-write subscriber snapshots so one failing subscriber cannot block

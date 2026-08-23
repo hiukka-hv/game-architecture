@@ -182,10 +182,12 @@ game-specific maps/actions before composing it; do not invent gameplay action
 names in infrastructure. Register an Input debug page only after the service
 exists and there is a recurring device workflow to expose.
 
-Logging is configured by `Configs/Services/Logging/LogConfig.asset`. The master switch disables
-all output, while each level can be filtered independently. Its custom
-inspector provides bulk level controls. Bootstrap requires and registers the
-config so every service observes the same filter used by `ILogger`.
+Logging is configured by `Configs/Services/Logging/LogConfig.asset`. The master
+switch disables all output, while each level can be filtered independently.
+Its custom inspector provides bulk level controls. Bootstrap requires the
+config and registers one `ILogService` for the application. Runtime consumers
+may log without a source, derive one with `For<T>()`, or override it with
+`ForSource(string)`; all scopes share the same immutable startup filter.
 
 The `Startup` page shows the current/last GameFlow state, total duration,
 attempt counts, recent step durations, retry/continue actions, and the last

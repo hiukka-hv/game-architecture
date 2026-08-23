@@ -74,6 +74,7 @@
     "UnityArchitect.Platforms.Unity.MVP.Tests",
     "UnityArchitect.Platforms.Unity.Scene.Editor",
     "UnityArchitect.Platforms.Unity.Logging.Editor",
+    "UnityArchitect.Platforms.Unity.Logging.Tests",
     "UnityArchitect.Platforms.Unity.Localization.Editor",
     "UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization.Editor",
     "UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization.Tests",

@@ -64,6 +64,10 @@ namespace UnityArchitect.Platforms.Unity.Logging
         // Kept for source compatibility with projects that used the old name.
         public bool EnableAllLogs => loggingEnabled;
 
+        /// <summary>
+        /// Gets the application-wide tag that precedes optional consumer
+        /// sources in Unity output.
+        /// </summary>
         public string SourceTag =>
             SanitizeTag(sourceTag);
 
@@ -130,6 +134,10 @@ namespace UnityArchitect.Platforms.Unity.Logging
                    ?? Color.white;
         }
 
+        /// <summary>
+        /// Gets the unscoped application and level prefix used by authoring
+        /// previews. Runtime consumer sources are added by <see cref="ILogService"/>.
+        /// </summary>
         public string GetPlainPrefix(LogLevel level)
         {
             string levelTag =

@@ -1,4 +1,6 @@
 using System;
+using System.Collections;
+using System.Collections.Generic;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,6 +11,7 @@ using UnityEngine.TestTools;
 using UnityArchitect.GameFlow;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Transition;
+using UnityArchitect.Systems.Logging;
 
 namespace Game.Bootstrap.Tests
 {
@@ -39,25 +42,24 @@ namespace Game.Bootstrap.Tests
             }
         }
 
-        [Test]
+        [UnityTest]
         [Timeout(5000)]
-        public async Task HandleAsync_WhenTransitionThrows_ShowsTerminalOverlay()
+        public IEnumerator HandleAsync_WhenTransitionThrows_ShowsTerminalOverlay()
         {
             InvalidOperationException transitionException =
                 new InvalidOperationException("transition failure");
             StubTransitionService transitionService =
                 new StubTransitionService(transitionException);
+            RecordingLogService logging = new RecordingLogService();
             UnityBootFailureHandler handler = CreateHandler(
-                transitionService);
+                transitionService,
+                logging);
 
-            LogAssert.Expect(
-                LogType.Exception,
-                new Regex("InvalidOperationException: transition failure"));
-
-            await handler.HandleAsync(
-                CreateFailure(
-                    willRetry: false,
-                    willContinue: false));
+            yield return handler.HandleAsync(
+                    CreateFailure(
+                        willRetry: false,
+                        willContinue: false))
+                .ToCoroutine();
 
             UnityBootFailureOverlay overlay =
                 _host.GetComponent<UnityBootFailureOverlay>();
@@ -65,6 +67,9 @@ namespace Game.Bootstrap.Tests
             Assert.That(transitionService.CoverCount, Is.EqualTo(1));
             Assert.That(overlay, Is.Not.Null);
             Assert.That(overlay.enabled, Is.True);
+            Assert.That(logging.Source, Is.EqualTo("Bootstrap"));
+            Assert.That(logging.Levels, Is.EqualTo(new[] { LogLevel.Error }));
+            Assert.That(logging.LastException, Is.SameAs(transitionException));
         }
 
         [Test]
@@ -73,8 +78,10 @@ namespace Game.Bootstrap.Tests
         {
             StubTransitionService transitionService =
                 new StubTransitionService();
+            RecordingLogService logging = new RecordingLogService();
             UnityBootFailureHandler handler = CreateHandler(
-                transitionService);
+                transitionService,
+                logging);
 
             await handler.HandleAsync(
                 CreateFailure(
@@ -90,10 +97,37 @@ namespace Game.Bootstrap.Tests
             Assert.That(
                 _host.GetComponent<UnityBootFailureOverlay>(),
                 Is.Null);
+            Assert.That(logging.Levels, Is.Empty);
+        }
+
+        [UnityTest]
+        [Timeout(5000)]
+        public IEnumerator HandleAsync_WhenLoggingThrows_UsesUnityFallback()
+        {
+            InvalidOperationException transitionException =
+                new InvalidOperationException("transition failure");
+            UnityBootFailureHandler handler = CreateHandler(
+                new StubTransitionService(transitionException),
+                new ThrowingLogService());
+
+            LogAssert.Expect(
+                LogType.Exception,
+                new Regex("InvalidOperationException: transition failure"));
+
+            yield return handler.HandleAsync(
+                    CreateFailure(
+                        willRetry: false,
+                        willContinue: false))
+                .ToCoroutine();
+
+            Assert.That(
+                _host.GetComponent<UnityBootFailureOverlay>(),
+                Is.Not.Null);
         }
 
         private UnityBootFailureHandler CreateHandler(
-            ITransitionService transitionService)
+            ITransitionService transitionService,
+            ILogService logging)
         {
             UnityApplicationContext context =
                 new UnityApplicationContext(
@@ -102,7 +136,8 @@ namespace Game.Bootstrap.Tests
 
             return new UnityBootFailureHandler(
                 context,
-                transitionService);
+                transitionService,
+                logging);
         }
 
         private GameFlowFailure CreateFailure(
@@ -114,7 +149,7 @@ namespace Game.Bootstrap.Tests
                 _step,
                 new InvalidOperationException("startup failure"),
                 1,
-                1,
+                willRetry ? 2 : 1,
                 willRetry,
                 willContinue);
         }
@@ -190,6 +225,73 @@ namespace Game.Bootstrap.Tests
 
             public void SetRevealedImmediate()
             {
+            }
+        }
+
+        private sealed class RecordingLogService :
+            ILogService
+        {
+            public List<LogLevel> Levels { get; } =
+                new List<LogLevel>();
+
+            public string Source { get; private set; }
+
+            public Exception LastException { get; private set; }
+
+            public ILogService ForSource(string source)
+            {
+                Source = source;
+                return this;
+            }
+
+            public bool IsEnabled(LogLevel level)
+            {
+                return true;
+            }
+
+            public void Log(
+                LogLevel level,
+                string message)
+            {
+                Levels.Add(level);
+            }
+
+            public void Log(
+                LogLevel level,
+                string message,
+                Exception exception)
+            {
+                Levels.Add(level);
+                LastException = exception;
+            }
+        }
+
+        private sealed class ThrowingLogService :
+            ILogService
+        {
+            public ILogService ForSource(string source)
+            {
+                return this;
+            }
+
+            public bool IsEnabled(LogLevel level)
+            {
+                return true;
+            }
+
+            public void Log(
+                LogLevel level,
+                string message)
+            {
+                throw new InvalidOperationException("logging failure");
+            }
+
+            public void Log(
+                LogLevel level,
+                string message,
+                Exception exception)
+            {
+                throw new InvalidOperationException("logging failure");
             }
         }
     }

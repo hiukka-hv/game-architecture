@@ -1,9 +1,35 @@
 # Logging
 
-Logging provides an engine-independent `ILogger` contract and a Unity adapter
+Logging provides an engine-independent `ILogService` contract and a Unity adapter
 that writes to `UnityEngine.Debug`. `UnityLoggingModule` owns its registration.
 It accepts an optional `LogConfig`; without one, every known log level is
 enabled.
+
+## Consumer API
+
+Register `UnityLoggingModule` once in application composition and inject
+`ILogService` into runtime consumers. The root service works without a source:
+
+```csharp
+logging.Information("Application started.");
+```
+
+Create an immutable source scope once when a category helps diagnostics:
+
+```csharp
+_log = logging.For<GameSettingsPersistence>();
+_log = logging.ForSource("Settings");
+```
+
+`For<T>()` uses the type name. `ForSource(string)` explicitly replaces the
+current source, and a null, empty, whitespace-only, or bracket-only value
+returns to unscoped output. Source scopes share the logger's immutable config
+snapshot; creating or replacing a scope never mutates the application
+singleton.
+
+Use `Trace`, `Debug`, `Information`, `Warning`, `Error`, and `Critical` for the
+common call path. Warning, Error, and Critical accept an optional exception.
+The raw `Log` methods remain available when a level is selected dynamically.
 
 ## Filtering
 
@@ -32,7 +58,7 @@ Guard expensive message construction at the call site:
 ```csharp
 if (logger.IsEnabled(LogLevel.Debug))
 {
-    logger.LogDebug($"Loaded {items.Count} items for {playerId}.");
+    logger.Debug($"Loaded {items.Count} items for {playerId}.");
 }
 ```
 
@@ -42,7 +68,7 @@ building a message. Simple constant messages do not normally need a guard.
 ## Prefixes and Editor colors
 
 Every emitted message starts with a plain-text prefix composed from the
-configurable source tag and level tag:
+configurable application tag, optional consumer source, and level tag:
 
 ```text
 [UA][TRACE]
@@ -51,6 +77,7 @@ configurable source tag and level tag:
 [UA][WARNING]
 [UA][ERROR]
 [UA][CRITICAL]
+[UA][Settings][WARNING]
 ```
 
 The default source tag is `UA`. An empty source tag produces prefixes such as

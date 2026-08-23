@@ -40,7 +40,7 @@ namespace UnityArchitect.Platforms.Unity.Threading
 
             services.AddSingleton<UnityMainThreadDispatcher>(
                 provider => new UnityMainThreadDispatcher(
-                    provider.GetRequiredService<ILogger>(),
+                    provider.GetRequiredService<ILogService>(),
                     _options));
             services.AddSingleton<IMainThreadDispatcher>(
                 provider => provider.GetRequiredService<

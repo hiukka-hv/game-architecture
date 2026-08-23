@@ -24,6 +24,7 @@ namespace UnityArchitect.Platforms.Unity.MVP.Tests
             }
 
             _objects.Clear();
+            Undo.ClearAll();
         }
 
         [Test]
@@ -89,6 +90,30 @@ namespace UnityArchitect.Platforms.Unity.MVP.Tests
             Assert.That(
                 messages,
                 Has.Some.Contains("owned by this root but is not registered"));
+        }
+
+        [Test]
+        public void CollectBinders_WhenUndone_RestoresPreviousList()
+        {
+            ViewRoot viewRoot = CreateViewRoot("Root");
+            viewRoot.gameObject.AddComponent<TestBinder>();
+            SetBinders(viewRoot);
+            UnityEditor.Editor editor = CreateEditor(viewRoot);
+
+            InvokeCollectBinders(editor, viewRoot);
+
+            SerializedObject serialized = new SerializedObject(viewRoot);
+            Assert.That(
+                serialized.FindProperty("binders").arraySize,
+                Is.EqualTo(1));
+
+            Undo.FlushUndoRecordObjects();
+            Undo.PerformUndo();
+            serialized.Update();
+
+            Assert.That(
+                serialized.FindProperty("binders").arraySize,
+                Is.Zero);
         }
 
         private ViewRoot CreateViewRoot(string name)

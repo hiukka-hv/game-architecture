@@ -5,18 +5,35 @@ using UnityDebug = UnityEngine.Debug;
 
 namespace UnityArchitect.Platforms.Unity.Logging
 {
-    internal sealed class UnityLogger : ILogger
+    internal sealed class UnityLogger : ILogService
     {
-        private readonly bool[] _enabledLevels;
+        private readonly LogSnapshot _snapshot;
         private readonly string[] _levelPrefixes;
 
         public UnityLogger(
             LogConfig config = null)
+            : this(
+                LogSnapshot.Create(config),
+                string.Empty)
         {
-            CreateSnapshot(
-                config,
-                out _enabledLevels,
-                out _levelPrefixes);
+        }
+
+        private UnityLogger(
+            LogSnapshot snapshot,
+            string source)
+        {
+            _snapshot = snapshot
+                ?? throw new ArgumentNullException(nameof(snapshot));
+            _levelPrefixes =
+                CreateLevelPrefixes(snapshot, source);
+        }
+
+        public ILogService ForSource(
+            string source)
+        {
+            return new UnityLogger(
+                _snapshot,
+                NormalizeSource(source));
         }
 
         public void Log(
@@ -71,7 +88,7 @@ namespace UnityArchitect.Platforms.Unity.Logging
         public bool IsEnabled(LogLevel level)
         {
             int index = GetLevelIndex(level);
-            return _enabledLevels[index];
+            return _snapshot.EnabledLevels[index];
         }
 
         private static void Write(
@@ -118,17 +135,14 @@ namespace UnityArchitect.Platforms.Unity.Logging
             return index;
         }
 
-        private static void CreateSnapshot(
-            LogConfig config,
-            out bool[] enabledLevels,
-            out string[] levelPrefixes)
+        private static string[] CreateLevelPrefixes(
+            LogSnapshot snapshot,
+            string source)
         {
             Array values =
                 Enum.GetValues(typeof(LogLevel));
             int capacity = GetSnapshotCapacity(values);
-
-            enabledLevels = new bool[capacity];
-            levelPrefixes = new string[capacity];
+            string[] levelPrefixes = new string[capacity];
 
             for (int index = 0;
                  index < values.Length;
@@ -138,13 +152,14 @@ namespace UnityArchitect.Platforms.Unity.Logging
                     (LogLevel)values.GetValue(index);
                 int levelIndex = (int)level;
 
-                enabledLevels[levelIndex] =
-                    config == null || config.IsEnabled(level);
                 levelPrefixes[levelIndex] =
                     CreateLevelPrefix(
                         level,
-                        config);
+                        snapshot,
+                        source);
             }
+
+            return levelPrefixes;
         }
 
         private static int GetSnapshotCapacity(Array levels)
@@ -173,19 +188,21 @@ namespace UnityArchitect.Platforms.Unity.Logging
 
         private static string CreateLevelPrefix(
             LogLevel level,
-            LogConfig config)
+            LogSnapshot snapshot,
+            string source)
         {
             string prefix =
-                config?.GetPlainPrefix(level)
-                ?? LogConfig.CreateDefaultPlainPrefix(level);
+                CreatePlainPrefix(
+                    snapshot.SourceTag,
+                    source,
+                    snapshot.LevelTags[(int)level]);
 
 #if UNITY_EDITOR
-            if (config != null &&
-                config.EnableEditorColors)
+            if (snapshot.EnableEditorColors)
             {
                 string color =
                     UnityColorUtility.ToHtmlStringRGB(
-                        config.GetEditorColor(level));
+                        snapshot.EditorColors[(int)level]);
 
                 return string.Concat(
                     "<color=#",
@@ -201,6 +218,52 @@ namespace UnityArchitect.Platforms.Unity.Logging
                 " ");
         }
 
+        private static string CreatePlainPrefix(
+            string applicationSource,
+            string scopedSource,
+            string levelTag)
+        {
+            string prefix = string.Empty;
+
+            if (!string.IsNullOrEmpty(applicationSource))
+            {
+                prefix = string.Concat(
+                    prefix,
+                    "[",
+                    applicationSource,
+                    "]");
+            }
+
+            if (!string.IsNullOrEmpty(scopedSource))
+            {
+                prefix = string.Concat(
+                    prefix,
+                    "[",
+                    scopedSource,
+                    "]");
+            }
+
+            return string.Concat(
+                prefix,
+                "[",
+                levelTag,
+                "]");
+        }
+
+        private static string NormalizeSource(string source)
+        {
+            if (string.IsNullOrWhiteSpace(source))
+            {
+                return string.Empty;
+            }
+
+            return source
+                .Trim()
+                .Replace("[", string.Empty)
+                .Replace("]", string.Empty)
+                .Trim();
+        }
+
         private static string FormatExceptionMessage(
             string message,
             Exception exception)
@@ -214,6 +277,65 @@ namespace UnityArchitect.Platforms.Unity.Logging
                 message,
                 Environment.NewLine,
                 exception);
+        }
+
+        private sealed class LogSnapshot
+        {
+            public bool[] EnabledLevels { get; }
+            public string SourceTag { get; }
+            public string[] LevelTags { get; }
+            public UnityEngine.Color[] EditorColors { get; }
+            public bool EnableEditorColors { get; }
+
+            private LogSnapshot(
+                bool[] enabledLevels,
+                string sourceTag,
+                string[] levelTags,
+                UnityEngine.Color[] editorColors,
+                bool enableEditorColors)
+            {
+                EnabledLevels = enabledLevels;
+                SourceTag = sourceTag;
+                LevelTags = levelTags;
+                EditorColors = editorColors;
+                EnableEditorColors = enableEditorColors;
+            }
+
+            public static LogSnapshot Create(LogConfig config)
+            {
+                Array values =
+                    Enum.GetValues(typeof(LogLevel));
+                int capacity = GetSnapshotCapacity(values);
+                bool[] enabledLevels = new bool[capacity];
+                string[] levelTags = new string[capacity];
+                UnityEngine.Color[] editorColors =
+                    new UnityEngine.Color[capacity];
+
+                for (int index = 0;
+                     index < values.Length;
+                     index++)
+                {
+                    LogLevel level =
+                        (LogLevel)values.GetValue(index);
+                    int levelIndex = (int)level;
+
+                    enabledLevels[levelIndex] =
+                        config == null || config.IsEnabled(level);
+                    levelTags[levelIndex] =
+                        config?.GetLevelTag(level)
+                        ?? level.ToString().ToUpperInvariant();
+                    editorColors[levelIndex] =
+                        config?.GetEditorColor(level)
+                        ?? UnityEngine.Color.white;
+                }
+
+                return new LogSnapshot(
+                    enabledLevels,
+                    config?.SourceTag ?? "UA",
+                    levelTags,
+                    editorColors,
+                    config != null && config.EnableEditorColors);
+            }
         }
     }
 }

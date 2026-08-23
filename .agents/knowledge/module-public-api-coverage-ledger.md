@@ -335,10 +335,66 @@ of complete coverage until that reconciliation is recorded.
     authoring public surface still requires member-level reconciliation.
 - **LocalNotifications — Inventory Pending**
   - Gap: scheduling, permission, cancellation, and device checkpoint.
-- **Logging — Inventory Pending**
-  - Evidence candidate: startup logging is active.
-  - Gap: routing, filtering, sinks, failure isolation, and Unity bridge.
-- **MVP — Evidence Mapping**
+- **Logging — Runtime Verified**
+  - Inventory: engine-independent `LogLevel`; `ILogService.ForSource`,
+    `IsEnabled`, and both `Log` overloads; `LogServiceExtensions.For<T>`,
+    level-specific methods, and Warning/Error/Critical exception overloads;
+    `LogConfig` enablement, source/tag/color accessors, prefix queries, and the
+    source-compatible `EnableAllLogs`; `UnityLoggingModule` configured and
+    configuration-free constructors, empty dependencies, and service
+    registration. `UnityLogger`, the custom Inspector, and build validator are
+    internal adapter or authoring mechanics covered through their public
+    owners.
+  - Verified (contract): level extensions route the expected level and
+    exception, reject a null service, and derive a type source. A synchronized
+    new config enables every defined level; filtering, minimum-level queries,
+    sanitized tags, plain prefixes, and undefined-level failures are covered.
+  - Verified (Unity integration): configuration-free composition resolves one
+    enabled `ILogService`; unscoped, sanitized explicit, replaced, and cleared
+    sources produce stable prefixes. Information, Warning, and Error route to
+    Unity `Log`, `LogWarning`, and `LogError` severity respectively; exception
+    output retains its message, type, and stack text; disabled levels emit no
+    Unity entry, and config edits after composition do not alter the immutable
+    startup snapshot. Lifecycle, Threading, Scheduling, Game bootstrap
+    validation, and Service Health compile against the new contract and share
+    the single application registration.
+  - Verified (Editor authoring): the existing focused `LogConfig` Inspector
+    remains appropriate for this configured system. Errors Only applies the
+    expected level filter and records an Undo operation that restores the
+    prior asset state. Source review confirms mutating Inspector controls are
+    disabled during Play Mode. No Manager window or Runtime Debug page is
+    needed; Service Health owns registration diagnostics.
+  - Adoption: minimum setup is `UnityLoggingModule()`; a `LogConfig` is
+    optional for filtering, tags, and Editor colors. Consumers may remain
+    unscoped, derive a source with `For<T>()`, or explicitly replace it with
+    `ForSource(string)`. `ILogger` and `LoggerExtensions` were intentionally
+    migrated before Logging beta rollout to avoid the `UnityEngine.ILogger`
+    collision and align with project service naming.
+  - Validation: filesystem automation request
+    `128ef63492d6417ba89ed24413e500cf` imported source hash
+    `393ac31e6e9fb5ef188b2e844b0664a66c2e450cdf0bc481d1c6820a158d9307`
+    with 0 compiler errors and 0 warnings, then passed the focused Logging Edit
+    Mode group 19/19. All eight affected generated projects build sequentially
+    with 0 errors and 0 warnings after restoring the two newly generated
+    Editor/test NuGet asset files. The refreshed architecture manifest includes
+    the Logging test assembly; Doctor passes 9/9 and evaluation passes 6/6.
+  - Validation (Game consumers): filesystem automation request
+    `45a52e6bcb634e12a170d24d771c1bce` imported source hash
+    `56abea828d43d2fec0344b0069f4e7fa1463bd803092431e660ca7e3dbf49da6`
+    with 0 compiler errors and 0 warnings, then passed 7/7 focused Game consumer
+    tests. The tests verify scoped Localization fallback warnings, Settings
+    load-status warnings, Bootstrap failure errors, retry/continue silence,
+    and the Unity exception fallback when the logging service itself throws.
+    The affected Game and Game Tests generated projects build sequentially
+    with 0 errors and 0 warnings. The refreshed architecture manifest is fresh;
+    Doctor passes 9/9 and evaluation passes 6/6.
+  - Boundary: primary Game runtime operational calls now use the shared
+    service; its only remaining `Debug.Log*` call is the Bootstrap emergency
+    fallback when logging itself fails. Migrating unrelated optional-module
+    `Debug.*` calls remains a separate consumer-adoption slice. Unity Console
+    routing is verified; no target-device volume, allocation, file/remote sink,
+    or performance claim is made.
+- **MVP — Runtime Verified**
   - Inventory: `IPresenter` lifecycle/state, marker `IPresenterView`, `IView`
     visibility contract, `Presenter<TView>` state and protected hooks,
     `PresenterBinder` construction extension point, `ViewRoot` lifecycle/state,
@@ -364,9 +420,11 @@ of complete coverage until that reconciliation is recorded.
     and disable logic without claiming engine-dispatched Play Mode callbacks.
   - Verified (Editor authoring): binder collection is repeatable, hierarchy
     ordered, and excludes nested roots; validation reports null, duplicate,
-    nested-owner, and unregistered owned binders. The focused Inspector remains
-    sufficient; no Manager window, configuration asset, global registry, or
-    Runtime Debug surface is needed for this zero-configuration module.
+    nested-owner, and unregistered owned binders. Collection records a Unity
+    Undo operation that restores the prior serialized binder list. The focused
+    Inspector remains sufficient; no Manager window, configuration asset,
+    global registry, or Runtime Debug surface is needed for this
+    zero-configuration module.
   - Verified (Presentation MVP boundary):
     `UnityMvpUiScopeParticipant.ViewRoot` and `Order` have owning-contract
     evidence; nearest-scope discovery, repeated lifecycle, nested scopes,
@@ -381,9 +439,20 @@ of complete coverage until that reconciliation is recorded.
     37-package catalog has 0 cycles, and MVP `0.1.0-beta.4` exports and verifies
     as 28 files. The refreshed manifest includes the MVP test assembly;
     Architecture Doctor passes 9/9 and evaluation passes 6/6.
-  - Gap: actual Play Mode dispatch of `ViewRoot` enable, disable, and destroy
-    callbacks and interactive Inspector button wiring are not established by
-    the current Edit Mode evidence. No device or performance claim is made.
+  - Validation (Unity lifecycle and Undo): the imported current test assembly
+    builds with 0 errors and 0 warnings. A fresh exact NUnit result written
+    after automation request `65dc989b546e47daab420812e908fbca` passed 23/23
+    requested MVP tests at source hash
+    `aad3a89b30b88e910ee9950c28b29854056b7b6081b30a15380d88b6a3483d53`.
+    The lifecycle fixture entered Play Mode and verified engine-dispatched
+    enable, disable, and destroy callbacks drive activation, deactivation, and
+    exactly-once disposal. The outer filesystem request separately timed out
+    after domain reload and produced no terminal NUnit copy; the fresh exact
+    Test Runner result is the accepted composite evidence.
+  - Boundary: visual layout and physical button clicking in the custom
+    Inspector remain manual Editor QA; the collection, validation, ordering,
+    idempotence, and Undo behavior behind those controls are automated. No
+    device or performance claim is made.
 - **Network — Inventory Pending**
   - Gap: connectivity snapshots, changes, failure, and platform behavior.
 - **Pooling — Inventory Pending**

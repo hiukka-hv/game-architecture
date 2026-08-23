@@ -2,8 +2,11 @@ using System;
 
 namespace UnityArchitect.Systems.Logging
 {
-    public interface ILogger
+    public interface ILogService
     {
+        ILogService ForSource(
+            string source);
+
         /// <summary>
         /// Returns whether messages at the specified level are currently enabled.
         /// Call this before constructing an expensive message.

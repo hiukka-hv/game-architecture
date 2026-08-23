@@ -9,7 +9,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
         IDisposable
     {
         private readonly object _gate = new object();
-        private readonly ILogger _logger;
+        private readonly ILogService _log;
         private Action[] _updated = Array.Empty<Action>();
         private Action[] _lateUpdated = Array.Empty<Action>();
         private Action[] _fixedUpdated = Array.Empty<Action>();
@@ -78,11 +78,12 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
         }
 
         public UnityLifecycle(
-            ILogger logger,
+            ILogService logging,
             bool hasFocus)
         {
-            _logger = logger
-                ?? throw new ArgumentNullException(nameof(logger));
+            _log = logging
+                ?.ForSource("Lifecycle")
+                ?? throw new ArgumentNullException(nameof(logging));
             _hasFocus = hasFocus ? 1 : 0;
         }
 
@@ -328,8 +329,7 @@ namespace UnityArchitect.Platforms.Unity.Lifecycle
         {
             try
             {
-                _logger.Log(
-                    LogLevel.Error,
+                _log.Error(
                     $"A Unity lifecycle {eventName} subscriber failed.",
                     exception);
             }

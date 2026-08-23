@@ -16,7 +16,7 @@ namespace UnityArchitect.Platforms.Unity.Threading
     {
         private readonly object _gate = new object();
         private readonly int _mainThreadId;
-        private readonly ILogger _logger;
+        private readonly ILogService _log;
         private readonly UnityMainThreadDispatcherOptions _options;
         private readonly long _budgetTimestampTicks;
         private DispatchWorkItem _head;
@@ -29,11 +29,12 @@ namespace UnityArchitect.Platforms.Unity.Threading
             Thread.CurrentThread.ManagedThreadId == _mainThreadId;
 
         public UnityMainThreadDispatcher(
-            ILogger logger,
+            ILogService logging,
             UnityMainThreadDispatcherOptions options)
         {
-            _logger = logger
-                ?? throw new ArgumentNullException(nameof(logger));
+            _log = logging
+                ?.ForSource("MainThread")
+                ?? throw new ArgumentNullException(nameof(logging));
             _options = options
                 ?? throw new ArgumentNullException(nameof(options));
 
@@ -403,8 +404,7 @@ namespace UnityArchitect.Platforms.Unity.Threading
         {
             try
             {
-                _logger.Log(
-                    LogLevel.Error,
+                _log.Error(
                     "A queued main-thread operation failed.",
                     exception);
             }
