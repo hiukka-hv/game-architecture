@@ -126,8 +126,18 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                     provider.GetRequiredService<
                         UnityUINavigationTargetProvider>());
 
-            new UINavigationModule(initialScreenRoute)
+            new UINavigationModule(
+                    initialScreenRoute,
+                    true)
                 .ConfigureServices(services);
+
+            services.AddSingleton<UnityUINavigationSceneLifetime>(
+                provider =>
+                    new UnityUINavigationSceneLifetime(provider));
+            services.AddSingletonToCollection<ISceneServiceLifetime>(
+                provider =>
+                    provider.GetRequiredService<
+                        UnityUINavigationSceneLifetime>());
         }
     }
 }

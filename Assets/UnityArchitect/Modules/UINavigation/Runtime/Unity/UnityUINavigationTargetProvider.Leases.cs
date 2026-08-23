@@ -10,16 +10,156 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
         private sealed class ResidentLease : IUINavigationTargetLease
         {
-            public IUINavigationTarget Target { get; }
+            private ResidentTarget _owner;
+            private readonly IUINavigationTarget _target;
 
-            public ResidentLease(IUINavigationTarget target)
+            public IUINavigationTarget Target => _target;
+
+            public ResidentLease(ResidentTarget owner)
             {
-                Target = target
-                    ?? throw new ArgumentNullException(nameof(target));
+                _owner = owner
+                    ?? throw new ArgumentNullException(nameof(owner));
+                _target = owner.Target;
             }
 
             public void Dispose()
             {
+                ResidentTarget owner =
+                    Interlocked.Exchange(ref _owner, null);
+
+                owner?.Release();
+            }
+        }
+
+        private sealed class ResidentTarget : IDisposable
+        {
+            private readonly object _gate = new object();
+            private UnityUINavigationScopeLifecycleBridge _bridge;
+            private int _leaseCount;
+            private bool _initialized;
+            private bool _initial;
+            private bool _disposed;
+
+            public UnityUINavigationTarget Target { get; }
+
+            public ResidentTarget(UnityUINavigationTarget target)
+            {
+                Target = target
+                    ?? throw new ArgumentNullException(nameof(target));
+
+                UnityUINavigationScopeLifecycleBridge[] bridges =
+                    target.GetComponentsInChildren<
+                        UnityUINavigationScopeLifecycleBridge>(true);
+
+                if (bridges.Length > 1)
+                {
+                    throw new InvalidOperationException(
+                        $"Resident UI Navigation target '{target.name}' " +
+                        $"contains {bridges.Length} scope lifecycle " +
+                        "bridges; at most one is allowed.");
+                }
+
+                _bridge = bridges.Length == 1 ? bridges[0] : null;
+            }
+
+            public void SetInitialState(bool initial)
+            {
+                _initial = initial;
+            }
+
+            public void Initialize(IServiceProvider serviceProvider)
+            {
+                lock (_gate)
+                {
+                    if (_initialized)
+                    {
+                        return;
+                    }
+
+                    if (_disposed)
+                    {
+                        throw new ObjectDisposedException(
+                            nameof(ResidentTarget));
+                    }
+
+                    _bridge?.Initialize(serviceProvider);
+                    _initialized = true;
+                }
+            }
+
+            public void InitializeVisualState(int popupBaseSortingOrder)
+            {
+                Target.InitializeVisualState(
+                    _initial,
+                    popupBaseSortingOrder);
+            }
+
+            public IUINavigationTargetLease Acquire()
+            {
+                lock (_gate)
+                {
+                    if (_disposed)
+                    {
+                        throw new ObjectDisposedException(
+                            nameof(ResidentTarget));
+                    }
+
+                    if (!_initialized)
+                    {
+                        throw new InvalidOperationException(
+                            $"Resident UI Navigation target " +
+                            $"'{Target.name}' has not been initialized.");
+                    }
+
+                    ResidentLease lease = new ResidentLease(this);
+
+                    if (_leaseCount == 0)
+                    {
+                        _bridge?.EnterScope();
+                    }
+
+                    _leaseCount++;
+                    return lease;
+                }
+            }
+
+            public void Release()
+            {
+                lock (_gate)
+                {
+                    if (_disposed || _leaseCount == 0)
+                    {
+                        return;
+                    }
+
+                    _leaseCount--;
+
+                    if (_leaseCount == 0)
+                    {
+                        _bridge?.ExitScope();
+                    }
+                }
+            }
+
+            public void Dispose()
+            {
+                UnityUINavigationScopeLifecycleBridge bridge;
+
+                lock (_gate)
+                {
+                    if (_disposed)
+                    {
+                        return;
+                    }
+
+                    _disposed = true;
+                    _leaseCount = 0;
+                    bridge = _initialized ? _bridge : null;
+                    _bridge = null;
+                    _initialized = false;
+                }
+
+                bridge?.Dispose();
             }
         }
 

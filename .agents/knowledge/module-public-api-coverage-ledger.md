@@ -128,6 +128,68 @@ of complete coverage until that reconciliation is recorded.
     still reports the pre-existing multiple-top-level-type layout of
     `UINavigationPopupAuthoringService.cs`; splitting that legacy file is a
     separate mechanical migration, not part of C1E.
+  - Verified (C2A): resident scene screens now use the same optional
+    `UnityUINavigationScopeLifecycleBridge` contract as dynamic popups. The
+    provider initializes each resident bridge once, enters on the first lease,
+    exits on the final release, rolls back failed initialization in reverse,
+    and disposes all resident scope ownership in reverse declaration order.
+    Duplicate leases are reference-counted, and resident targets without a
+    bridge preserve the previous no-lifecycle behavior.
+  - Validation (C2A): both generated UINavigation projects built with 0 errors
+    and 0 warnings. The current-source Unity bridge compiled with 0 errors and
+    0 warnings and passed all 12 UINavigation Edit Mode tests at source hash
+    `746bf8a7f8bd785e70cc55ddfe6374ac9046108bede1ef1fdbaeb1c58d91b18a`,
+    covering resident initialization, acquire/release, duplicate leases,
+    enter rollback and retry, legacy targets, reverse provider cleanup, and the
+    existing dynamic bridge and popup-authoring contracts. Diff, `.meta`, and
+    GUID hygiene passed. The bounded authoring validator still reports the
+    three pre-existing dotted partial-provider filenames; `AssemblyInfo.cs`
+    also produces the expected no-primary-type warning. Neither finding is a
+    new runtime or asset-authoring defect in C2A.
+  - Verified (C2A integration): `UnityUINavigationInstaller` registers one
+    scene lifetime that eagerly resolves the navigation service before
+    `UnitySceneRoot` initializes ordinary lifecycle participants. The initial
+    resident lease therefore initializes and enters its UI scope without a
+    root participant being responsible for service resolution. The lifetime
+    is idempotent, retryable after resolution failure, cancellation-aware, and
+    does not duplicate service disposal ownership held by the scene resolver.
+  - Validation (C2A integration): the current-source Unity bridge compiled
+    with 0 errors and 0 warnings and passed all 16 UINavigation Edit Mode tests
+    at source hash
+    `a2cfeb331e8cec195cb0f50286b27d20412cbdede02c2b3f313b4f1ebaeb5f4c`.
+    The integration fixture verified UI scope initialization and entry before
+    ordinary scene-root participants, then exact-once reverse shutdown. Both
+    generated UINavigation projects also built with 0 errors and 0 warnings.
+  - Verified (C2A deferred activation): the default public
+    `UINavigationService` constructor and `UINavigationModule` remain
+    immediately initialized for existing and non-Unity consumers. The Unity
+    installer selects deferred construction, allowing DI to cache the service
+    before its scene lifetime resolves the target provider and commits the
+    initial resident lease. A participant in that resident `UnityUIScope` can
+    resolve the same cached `IUIScreenNavigator` without recursive service
+    construction. Public `UINavigationService.Initialize()` is idempotent,
+    rejects disposed instances, cleans a rejected initial lease before a
+    retry, and leaves navigation operations unavailable until activation
+    commits.
+  - Validation (C2A deferred activation): all three affected generated
+    projects built with 0 errors and 0 warnings. The current-source Unity
+    bridge compiled with 0 errors and 0 warnings and passed all 21 UINavigation
+    Edit Mode tests at source hash
+    `d9adf3f3dc6d310c55ddf5c3b0974b8e89e368667f0a38494bc76480937ed1f3`.
+    The integration fixture proves the full DI cycle closes: the deferred
+    service is cached, the provider initializes and enters the initial
+    resident scope, its UI participant resolves the same navigator, and the
+    ordinary scene-root participant resolves that instance afterward. Focused
+    service tests cover default compatibility, pre-activation rejection,
+    idempotence, failure cleanup and retry, and disposal before activation.
+    Diff, asset/`.meta`, GUID, and generated-project discovery checks passed;
+    the refreshed architecture manifest passed Doctor 9/9 and evaluation 6/6.
+    The new and normally named paths pass the bounded authoring validator with
+    0 findings. Its full exact-path run reports only the existing dotted
+    partial filename `UINavigationService.Operations.cs`, whose mechanical
+    rename remains outside this behavior slice.
+    Menu composition remains intentionally deferred to a separately approved
+    Game-owned slice.
   - Gap: no visual-quality, frame-budget, allocation, touch, haptic, audio-device,
     locale-font, or full screen-lifecycle claim exists yet. UI Toolkit and DOTS
     remain evaluated migration options, not implemented runtime dependencies.

@@ -4,9 +4,13 @@
   "references": [
     "UnityArchitect.Core",
     "UnityArchitect.Systems.Presentation",
+    "UnityArchitect.Systems.Scene",
+    "UnityArchitect.Systems.UINavigation",
     "UnityArchitect.Platforms.Unity.MVP",
     "UnityArchitect.Platforms.Unity.Presentation",
-    "UnityArchitect.Platforms.Unity.UINavigation"
+    "UnityArchitect.Platforms.Unity.Scene",
+    "UnityArchitect.Platforms.Unity.UINavigation",
+    "UniTask"
   ],
   "includePlatforms": [
     "Editor"

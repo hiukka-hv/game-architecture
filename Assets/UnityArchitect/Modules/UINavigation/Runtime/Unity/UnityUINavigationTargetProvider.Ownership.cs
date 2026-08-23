@@ -88,6 +88,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
             lock (_stateGate)
             {
+                resources.AddRange(_residentLifecycleOrder);
+
                 foreach (LoadedTarget target in _inactiveCache.Values)
                 {
                     resources.Add(target);
@@ -122,6 +124,32 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
             _shutdownSource.Dispose();
             _operationGate.Dispose();
+        }
+
+        private static void DisposeResidentTargets(
+            ResidentTarget[] residentTargets)
+        {
+            if (residentTargets == null)
+            {
+                return;
+            }
+
+            for (int index = residentTargets.Length - 1;
+                 index >= 0;
+                 index--)
+            {
+                try
+                {
+                    residentTargets[index]?.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    Trace.TraceError(
+                        "UI Navigation resident lifecycle release failed: " +
+                        "{0}",
+                        exception);
+                }
+            }
         }
 
         private void ThrowIfDisposedLocked()

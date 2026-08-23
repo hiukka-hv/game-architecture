@@ -16,15 +16,19 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             }
         }
 
-        private static Dictionary<TargetKey, UnityUINavigationTarget>
+        private static Dictionary<TargetKey, ResidentTarget>
             BuildResidentIndex(
             UnityUINavigationScreen[] targets,
             string initialScreenRoute,
-            int popupBaseSortingOrder)
+            int popupBaseSortingOrder,
+            IServiceProvider serviceProvider,
+            out ResidentTarget[] lifecycleOrder)
         {
-            Dictionary<TargetKey, UnityUINavigationTarget> result =
-                new Dictionary<TargetKey, UnityUINavigationTarget>(
+            Dictionary<TargetKey, ResidentTarget> result =
+                new Dictionary<TargetKey, ResidentTarget>(
                     targets.Length);
+            ResidentTarget[] orderedTargets =
+                new ResidentTarget[targets.Length];
             bool initialScreenFound = false;
 
             for (int index = 0; index < targets.Length; index++)
@@ -36,8 +40,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
                 target.ValidateConfiguration();
                 TargetKey key = new TargetKey(target.Layer, target.Route);
+                ResidentTarget residentTarget =
+                    new ResidentTarget(target);
 
-                if (!result.TryAdd(key, target))
+                if (!result.TryAdd(key, residentTarget))
                 {
                     throw new InvalidOperationException(
                         $"Resident UI Navigation contains duplicate " +
@@ -51,9 +57,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                         initialScreenRoute,
                         StringComparison.Ordinal);
 
-                target.InitializeVisualState(
-                    isInitial,
-                    popupBaseSortingOrder);
+                residentTarget.SetInitialState(isInitial);
+                orderedTargets[index] = residentTarget;
                 initialScreenFound |= isInitial;
             }
 
@@ -64,6 +69,51 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                     $"'{initialScreenRoute}' must be a resident target.");
             }
 
+            int initializedCount = 0;
+
+            try
+            {
+                for (int index = 0;
+                     index < orderedTargets.Length;
+                     index++)
+                {
+                    ResidentTarget target = orderedTargets[index];
+                    target.Initialize(serviceProvider);
+                    initializedCount++;
+                    target.InitializeVisualState(popupBaseSortingOrder);
+                }
+            }
+            catch (Exception initializationException)
+            {
+                List<Exception> exceptions =
+                    new List<Exception> { initializationException };
+
+                for (int index = initializedCount - 1;
+                     index >= 0;
+                     index--)
+                {
+                    try
+                    {
+                        orderedTargets[index].Dispose();
+                    }
+                    catch (Exception cleanupException)
+                    {
+                        exceptions.Add(cleanupException);
+                    }
+                }
+
+                if (exceptions.Count == 1)
+                {
+                    throw;
+                }
+
+                throw new AggregateException(
+                    "Resident UI Navigation lifecycle initialization " +
+                    "and rollback failed.",
+                    exceptions);
+            }
+
+            lifecycleOrder = orderedTargets;
             return result;
         }
 
@@ -115,7 +165,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
         }
 
         private static void ValidateNoRouteCollisions(
-            Dictionary<TargetKey, UnityUINavigationTarget> residentTargets,
+            Dictionary<TargetKey, ResidentTarget> residentTargets,
             Dictionary<TargetKey, UINavigationCatalogEntry> catalogEntries)
         {
             foreach (TargetKey key in catalogEntries.Keys)

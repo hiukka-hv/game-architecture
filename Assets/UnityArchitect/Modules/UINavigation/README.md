@@ -17,13 +17,28 @@ Every generated popup receives one root `UnityUIScope` and one
 array. MVP remains optional and is retained as a legacy Core lifecycle
 participant until the separate UI.MVP integration adapter is installed.
 
-For Addressable targets, the provider initializes the bridge with the owning
-scene service provider after the target has been validated and hidden.
-Acquiring the navigation lease enters legacy participants followed by the UI
-scope. Releasing the lease after target exit reverses that order before the
-target is cached or destroyed. Final target disposal releases the scope and
-legacy participants before the instance handle. Existing prefabs without a UI
-scope continue to use their serialized lifecycle participants.
+The provider initializes resident and Addressable target bridges with the
+owning scene service provider. Acquiring the first lease for a resident target
+enters its scope; duplicate leases share that ownership, and the final release
+exits it. Addressable leases enter legacy participants followed by the UI
+scope, then reverse that order after target exit before the target is cached or
+destroyed. Provider shutdown disposes resident scopes in reverse declaration
+order, while final Addressable target disposal releases its scope and legacy
+participants before the instance handle. Resident screens without a bridge
+and existing popup prefabs without a UI scope remain supported.
+
+`UnityUINavigationInstaller` constructs the navigation service in a deferred
+state, then registers a scene lifetime that resolves the cached service and
+activates its initial resident lease while the local scene service scope is
+being initialized. The resident UI scope can therefore resolve that same
+`IUIScreenNavigator` instance during participant initialization without
+recursively constructing the service. Activation is idempotent and
+failure-atomic; navigation operations reject use before activation commits.
+The public `UINavigationService` constructor and the default
+`UINavigationModule` path remain immediately initialized for non-Unity and
+existing consumers. The lifetime does not dispose or duplicate the navigation
+service; the scene resolver remains its sole owner and releases it during
+scope shutdown.
 
 The runtime dependency is one-way: UI Navigation references Presentation
 contracts and the generic Unity scope, never the UGUI component assembly, MVP,
@@ -61,8 +76,11 @@ visual owner for scene swaps.
 1. Add a local `UnitySceneServiceScope` beneath the scene root.
 2. Add `UnityUINavigationInstaller` under that scope.
 3. Keep the initial screen resident, attach `UnityUINavigationScreen`, generate
-   its stable route in the Inspector, add it to the installer's resident target
-   array, then select it from **Initial Screen Route**.
+   its stable route in the Inspector, and add `UnityUIScope` plus
+   `UnityUINavigationScopeLifecycleBridge` when the screen owns UI lifecycle
+   participants. Add the screen to the installer's resident target array, then
+   select it from **Initial Screen Route**. The provider initializes every
+   resident scope once; the navigation lease controls its active lifetime.
 4. Create one `UINavigationCatalog` per feature or scene. Use **Create
    Popup...** in its Inspector, choose the ownership mode, editable script
    paths, prefab path, Addressables group, and transition. New popup content is

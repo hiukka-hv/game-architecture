@@ -381,6 +381,26 @@ namespace UnityArchitect.Systems.UINavigation
 
         private void ThrowIfOperationDisposedLocked()
         {
+            ThrowIfDisposedLocked();
+
+            if (!_initialized)
+            {
+                throw new InvalidOperationException(
+                    "UI Navigation service must be initialized before " +
+                    "performing navigation operations.");
+            }
+        }
+
+        private void EnsureInitializedForOperation()
+        {
+            lock (_stateGate)
+            {
+                ThrowIfOperationDisposedLocked();
+            }
+        }
+
+        private void ThrowIfDisposedLocked()
+        {
             if (_disposed)
             {
                 throw new ObjectDisposedException(
@@ -398,6 +418,8 @@ namespace UnityArchitect.Systems.UINavigation
                 }
 
                 _disposed = true;
+                _initialized = false;
+                _initializing = false;
                 _changedHandlers = Array.Empty<Action>();
             }
 

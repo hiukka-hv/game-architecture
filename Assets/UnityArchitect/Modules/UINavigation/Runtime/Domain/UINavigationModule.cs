@@ -11,14 +11,23 @@ namespace UnityArchitect.Systems.UINavigation
             Array.Empty<Type>();
 
         private readonly string _initialScreenRoute;
+        private readonly bool _deferInitialization;
 
         public IReadOnlyList<Type> Dependencies =>
             EmptyDependencies;
 
         public UINavigationModule(string initialScreenRoute)
+            : this(initialScreenRoute, false)
+        {
+        }
+
+        public UINavigationModule(
+            string initialScreenRoute,
+            bool deferInitialization)
         {
             _initialScreenRoute =
                 UINavigationRoute.Require(initialScreenRoute);
+            _deferInitialization = deferInitialization;
         }
 
         public void ConfigureServices(ServiceCollection services)
@@ -29,8 +38,13 @@ namespace UnityArchitect.Systems.UINavigation
             }
 
             services.AddSingleton<UINavigationService>(
-                provider =>
-                    new UINavigationService(
+                provider => _deferInitialization
+                    ? new UINavigationService(
+                        () =>
+                            provider.GetRequiredService<
+                                IUINavigationTargetProvider>(),
+                        _initialScreenRoute)
+                    : new UINavigationService(
                         provider.GetRequiredService<
                             IUINavigationTargetProvider>(),
                         _initialScreenRoute));

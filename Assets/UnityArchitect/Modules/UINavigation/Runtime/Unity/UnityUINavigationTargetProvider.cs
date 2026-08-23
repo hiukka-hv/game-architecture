@@ -16,8 +16,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
         IDisposable
     {
         private readonly object _stateGate = new object();
-        private readonly Dictionary<TargetKey, UnityUINavigationTarget>
+        private readonly Dictionary<TargetKey, ResidentTarget>
             _residentTargets;
+        private readonly ResidentTarget[] _residentLifecycleOrder;
         private readonly Dictionary<TargetKey, UINavigationCatalogEntry>
             _catalogEntries;
         private readonly Dictionary<TargetKey, LoadedTarget>
@@ -70,27 +71,38 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
             _popupRoot = popupRoot;
             _popupBaseSortingOrder = popupBaseSortingOrder;
+            _catalogEntries = BuildCatalogIndex(catalogs);
             _residentTargets = BuildResidentIndex(
                 residentTargets,
                 initialScreenRoute,
-                popupBaseSortingOrder);
-            _catalogEntries = BuildCatalogIndex(catalogs);
-            ValidateNoRouteCollisions(
-                _residentTargets,
-                _catalogEntries);
-            _instanceResources = instanceResources;
-            _assetResources = assetResources;
+                popupBaseSortingOrder,
+                _serviceProvider,
+                out _residentLifecycleOrder);
 
-            if (_catalogEntries.Count > 0 &&
-                (_instanceResources == null || _assetResources == null))
+            try
             {
-                throw new InvalidOperationException(
-                    "Addressable UI Navigation catalogs require both " +
-                    "IUnityResourceService and IResourceService.");
-            }
+                ValidateNoRouteCollisions(
+                    _residentTargets,
+                    _catalogEntries);
+                _instanceResources = instanceResources;
+                _assetResources = assetResources;
 
-            ValidateRootCoverage();
-            Validate(initialScreenRoute, UINavigationLayer.Screen);
+                if (_catalogEntries.Count > 0 &&
+                    (_instanceResources == null || _assetResources == null))
+                {
+                    throw new InvalidOperationException(
+                        "Addressable UI Navigation catalogs require both " +
+                        "IUnityResourceService and IResourceService.");
+                }
+
+                ValidateRootCoverage();
+                Validate(initialScreenRoute, UINavigationLayer.Screen);
+            }
+            catch
+            {
+                DisposeResidentTargets(_residentLifecycleOrder);
+                throw;
+            }
         }
 
         public void Validate(
@@ -129,9 +141,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
                 if (_residentTargets.TryGetValue(
                         key,
-                        out UnityUINavigationTarget target))
+                        out ResidentTarget target))
                 {
-                    return new ResidentLease(target);
+                    return target.Acquire();
                 }
             }
 
@@ -155,10 +167,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
                 if (_residentTargets.TryGetValue(
                         key,
-                        out UnityUINavigationTarget residentTarget))
+                        out ResidentTarget residentTarget))
                 {
                     return Task.FromResult<IUINavigationTargetLease>(
-                        new ResidentLease(residentTarget));
+                        residentTarget.Acquire());
                 }
 
                 if (!_catalogEntries.TryGetValue(key, out catalogEntry))

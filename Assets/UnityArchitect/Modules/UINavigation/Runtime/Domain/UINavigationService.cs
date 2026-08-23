@@ -11,7 +11,9 @@ namespace UnityArchitect.Systems.UINavigation
         IDisposable
     {
         private readonly object _stateGate = new object();
-        private readonly IUINavigationTargetProvider _targetProvider;
+        private readonly Func<IUINavigationTargetProvider>
+            _targetProviderFactory;
+        private readonly string _initialScreenRoute;
         private readonly List<Entry> _screens = new List<Entry>();
         private readonly List<Entry> _popups = new List<Entry>();
         private readonly Queue<QueuedPopup> _popupQueue =
@@ -24,6 +26,9 @@ namespace UnityArchitect.Systems.UINavigation
         private Action[] _changedHandlers = Array.Empty<Action>();
         private int _activeOperation;
         private int _pendingOperationCount;
+        private IUINavigationTargetProvider _targetProvider;
+        private bool _initialized;
+        private bool _initializing;
         private bool _disposed;
         private bool _shutdownCancellationIssued;
         private bool _resourcesDisposed;
@@ -136,29 +141,125 @@ namespace UnityArchitect.Systems.UINavigation
         {
             _targetProvider = targetProvider
                 ?? throw new ArgumentNullException(nameof(targetProvider));
-
-            string route = UINavigationRoute.Require(initialScreenRoute);
-            UINavigationRequest request =
-                new UINavigationRequest(route);
-            IUINavigationTargetLease lease =
-                _targetProvider.AcquireInitial(
-                    route,
-                    UINavigationLayer.Screen);
+            _initialScreenRoute =
+                UINavigationRoute.Require(initialScreenRoute);
 
             try
             {
-                _screens.Add(
-                    CreateEntry(
-                        lease,
-                        request,
-                        UINavigationLayer.Screen,
-                        0));
+                Initialize();
             }
             catch
             {
-                lease?.Dispose();
+                Dispose();
                 throw;
             }
+        }
+
+        internal UINavigationService(
+            Func<IUINavigationTargetProvider> targetProviderFactory,
+            string initialScreenRoute)
+        {
+            _targetProviderFactory = targetProviderFactory
+                ?? throw new ArgumentNullException(
+                    nameof(targetProviderFactory));
+            _initialScreenRoute =
+                UINavigationRoute.Require(initialScreenRoute);
+        }
+
+        public void Initialize()
+        {
+            lock (_stateGate)
+            {
+                ThrowIfDisposedLocked();
+
+                if (_initialized)
+                {
+                    return;
+                }
+
+                if (_initializing)
+                {
+                    throw new InvalidOperationException(
+                        "UI Navigation service initialization is already " +
+                        "in progress.");
+                }
+
+                _initializing = true;
+            }
+
+            UINavigationRequest request =
+                new UINavigationRequest(_initialScreenRoute);
+            IUINavigationTargetProvider targetProvider =
+                _targetProvider;
+            IUINavigationTargetLease lease = null;
+            Entry entry = null;
+
+            try
+            {
+                if (targetProvider == null)
+                {
+                    targetProvider = _targetProviderFactory();
+
+                    if (targetProvider == null)
+                    {
+                        throw new InvalidOperationException(
+                            "UI Navigation target provider factory " +
+                            "returned no provider.");
+                    }
+                }
+
+                lease = targetProvider.AcquireInitial(
+                    _initialScreenRoute,
+                    UINavigationLayer.Screen);
+                entry = CreateEntry(
+                    lease,
+                    request,
+                    UINavigationLayer.Screen,
+                    0);
+                lease = null;
+
+                lock (_stateGate)
+                {
+                    ThrowIfDisposedLocked();
+                    _targetProvider = targetProvider;
+                    _screens.Add(entry);
+                    entry = null;
+                    _initialized = true;
+                    _initializing = false;
+                }
+            }
+            catch (Exception initializationException)
+            {
+                Exception cleanupException = null;
+
+                try
+                {
+                    entry?.Dispose();
+                    lease?.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    cleanupException = exception;
+                }
+
+                lock (_stateGate)
+                {
+                    _initializing = false;
+                }
+
+                if (cleanupException == null)
+                {
+                    throw;
+                }
+
+                throw new AggregateException(
+                    "UI Navigation service initialization and cleanup " +
+                    "failed.",
+                    initializationException,
+                    cleanupException);
+            }
+
+            NotifyChanged();
         }
 
         public Task PushAsync(
@@ -202,6 +303,7 @@ namespace UnityArchitect.Systems.UINavigation
             CancellationToken cancellationToken = default)
         {
             ValidatePopupMode(mode);
+            EnsureInitializedForOperation();
 
             // Reject unknown routes before an enqueue changes observable state.
             _targetProvider.Validate(

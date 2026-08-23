@@ -8,8 +8,8 @@ using UnityArchitect.Systems.Presentation;
 namespace UnityArchitect.Platforms.Unity.UINavigation
 {
     /// <summary>
-    /// Initializes scope lifecycle participants owned by a dynamically loaded
-    /// navigation target and activates them for the target lease lifetime.
+    /// Initializes scope lifecycle participants owned by a navigation target
+    /// and activates them for the target lease lifetime.
     /// </summary>
     [AddComponentMenu(
         "Unity Architect/UI Navigation/UI Navigation Scope Lifecycle Bridge")]
