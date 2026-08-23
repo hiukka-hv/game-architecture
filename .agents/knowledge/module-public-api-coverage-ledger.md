@@ -36,7 +36,22 @@ of complete coverage until that reconciliation is recorded.
   - Gap: reconcile every public member and lifecycle path.
 - **GameFlow — Inventory Pending**
   - Evidence candidate: pipeline and runner tests exist.
-  - Gap: reconcile configuration, execution, cancellation, and diagnostics.
+  - Verified configuration slice: `GameFlowPipelineConfig.Phases` and
+    `GameFlowPhase.Steps` preserve authored order through immutable snapshots
+    instead of exposing their serialized arrays. Pipeline validation rejects
+    missing phases, invalid phase identity and execution modes, missing or
+    duplicate parallel steps, and propagates condition, scope, and step
+    validation failures before execution.
+  - Validation: the current-source Unity bridge compiled with 0 errors and 0
+    warnings and passed 8/8 focused `GameFlowPipelineConfigTests` on
+    2026-08-23 at source hash
+    `5c542bc428aa5411f7bf908f49ddabb11fe098524e4d9b16c76f6b6ecbeb7482`.
+    Both generated GameFlow projects then built sequentially with 0 errors and
+    0 warnings. Serialized field names, public signatures, and assembly
+    references remain unchanged.
+  - Gap: reconcile execution modes, retry and timeout policy, failure handlers,
+    progress, cancellation, disposal, diagnostics, scene steps, and runner
+    lifecycle.
 - **Platforms.Unity.Bootstrap — Inventory Pending**
   - Evidence candidate: bootstrap lifecycle tests exist.
   - Gap: reconcile public bootstrap and scene-composition APIs.

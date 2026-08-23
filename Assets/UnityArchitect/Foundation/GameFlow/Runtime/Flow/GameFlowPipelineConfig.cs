@@ -33,7 +33,11 @@ namespace UnityArchitect.GameFlow
         public GameFlowExecutionMode ExecutionMode => executionMode;
         public GameFlowCondition Condition => condition;
         public GameFlowPhaseScope Scope => scope;
-        public IReadOnlyList<GameFlowStep> Steps => steps;
+        public IReadOnlyList<GameFlowStep> Steps =>
+            steps == null
+                ? null
+                : Array.AsReadOnly(
+                    (GameFlowStep[])steps.Clone());
 
         public void Validate(
             int phaseIndex)
@@ -104,7 +108,10 @@ namespace UnityArchitect.GameFlow
             Array.Empty<GameFlowPhase>();
 
         public IReadOnlyList<GameFlowPhase> Phases =>
-            phases;
+            phases == null
+                ? null
+                : Array.AsReadOnly(
+                    (GameFlowPhase[])phases.Clone());
 
         public void Validate()
         {
