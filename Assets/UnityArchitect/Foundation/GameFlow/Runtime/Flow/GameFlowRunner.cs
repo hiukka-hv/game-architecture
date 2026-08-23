@@ -29,24 +29,30 @@ namespace UnityArchitect.GameFlow
         public void Initialize(
             IServiceProvider serviceProvider)
         {
-            if (_initialized)
-            {
-                return;
-            }
-
             if (serviceProvider == null)
             {
                 throw new ArgumentNullException(
                     nameof(serviceProvider));
             }
 
-            _gameFlow =
+            if (_initialized)
+            {
+                return;
+            }
+
+            IGameFlow gameFlow =
                 serviceProvider
                     .GetRequiredService<IGameFlow>();
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-            _diagnostics = serviceProvider
+            GameFlowDiagnostics diagnostics = serviceProvider
                 .GetRequiredService<GameFlowDiagnostics>();
+#endif
+
+            _gameFlow = gameFlow;
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            _diagnostics = diagnostics;
 #endif
 
             _initialized = true;
@@ -104,6 +110,17 @@ namespace UnityArchitect.GameFlow
         private void OnDestroy()
         {
             EndPerformanceSampling();
+        }
+
+        private void OnEnable()
+        {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (_startupTask != null &&
+                !_startupTask.IsCompleted)
+            {
+                BeginPerformanceSampling();
+            }
+#endif
         }
 
         private void OnDisable()
@@ -189,13 +206,14 @@ namespace UnityArchitect.GameFlow
         private void EndPerformanceSampling()
         {
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+            _performanceStopRequested = false;
+
             if (!_isSamplingPerformance)
             {
                 return;
             }
 
             _isSamplingPerformance = false;
-            _performanceStopRequested = false;
 
             _mainThreadRecorder.Dispose();
             _gcAllocatedRecorder.Dispose();

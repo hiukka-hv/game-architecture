@@ -154,8 +154,170 @@ namespace UnityArchitect.GameFlow.Tests
                 Is.EqualTo(1));
         }
 
+        [Test]
+        public void Initialize_WhenNullAfterInitialization_Throws()
+        {
+            GameFlowRunner runner =
+                CreateRunner(
+                    new TestGameFlow());
+
+            Assert.Throws<ArgumentNullException>(
+                () => runner.Initialize(null));
+        }
+
+        [Test]
+        public async Task Initialize_WhenResolutionFails_CommitsNoPartialState()
+        {
+            TestGameFlow rejectedFlow =
+                new TestGameFlow();
+            TestServiceProvider failingProvider =
+                new TestServiceProvider(rejectedFlow)
+                {
+                    ProvideDiagnostics = false
+                };
+            GameFlowRunner runner =
+                CreateRunner();
+
+            Assert.Throws<InvalidOperationException>(
+                () => runner.Initialize(failingProvider));
+            Assert.That(
+                GetField<IGameFlow>(runner, "_gameFlow"),
+                Is.Null);
+            Assert.That(
+                GetField<bool>(runner, "_initialized"),
+                Is.False);
+
+            TestGameFlow acceptedFlow =
+                new TestGameFlow();
+            runner.Initialize(
+                new TestServiceProvider(acceptedFlow));
+
+            Task startup = runner
+                .StartApplicationAsync()
+                .AsTask();
+            acceptedFlow.Complete();
+            await startup;
+
+            Assert.That(rejectedFlow.RunCount, Is.Zero);
+            Assert.That(acceptedFlow.RunCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task StartApplicationAsync_WhenFirstCallerCancels_PreservesSharedCancellation()
+        {
+            TestGameFlow gameFlow =
+                new TestGameFlow();
+            GameFlowRunner runner =
+                CreateRunner(gameFlow);
+
+            using (CancellationTokenSource cancellationSource =
+                   new CancellationTokenSource())
+            {
+                Task first = runner
+                    .StartApplicationAsync(cancellationSource.Token)
+                    .AsTask();
+                cancellationSource.Cancel();
+
+                OperationCanceledException firstCancellation = null;
+
+                try
+                {
+                    await first;
+                }
+                catch (OperationCanceledException exception)
+                {
+                    firstCancellation = exception;
+                }
+
+                OperationCanceledException repeatedCancellation = null;
+
+                try
+                {
+                    await runner
+                        .StartApplicationAsync()
+                        .AsTask();
+                }
+                catch (OperationCanceledException exception)
+                {
+                    repeatedCancellation = exception;
+                }
+
+                Assert.That(firstCancellation, Is.Not.Null);
+                Assert.That(
+                    firstCancellation.CancellationToken,
+                    Is.EqualTo(cancellationSource.Token));
+                Assert.That(repeatedCancellation, Is.Not.Null);
+                Assert.That(gameFlow.RunCount, Is.EqualTo(1));
+            }
+        }
+
+        [Test]
+        public async Task PerformanceSampling_WhenDisabledDuringRun_ResumesAndStopsOnce()
+        {
+            TestGameFlow gameFlow =
+                new TestGameFlow();
+            GameFlowRunner runner =
+                CreateRunner(gameFlow);
+            Task startup = runner
+                .StartApplicationAsync()
+                .AsTask();
+
+            Assert.That(
+                GetField<bool>(runner, "_isSamplingPerformance"),
+                Is.True);
+
+            InvokePrivate(runner, "OnDisable");
+
+            Assert.That(
+                GetField<bool>(runner, "_isSamplingPerformance"),
+                Is.False);
+            Assert.That(
+                GetField<bool>(runner, "_performanceStopRequested"),
+                Is.False);
+
+            InvokePrivate(runner, "OnEnable");
+
+            Assert.That(
+                GetField<bool>(runner, "_isSamplingPerformance"),
+                Is.True);
+
+            gameFlow.Complete();
+            await startup;
+
+            Assert.That(
+                GetField<bool>(runner, "_performanceStopRequested"),
+                Is.True);
+
+            InvokePrivate(runner, "LateUpdate");
+
+            Assert.That(
+                GetField<bool>(runner, "_isSamplingPerformance"),
+                Is.False);
+            Assert.That(
+                GetField<bool>(runner, "_performanceStopRequested"),
+                Is.False);
+
+            InvokePrivate(runner, "LateUpdate");
+
+            Assert.That(
+                GetField<bool>(runner, "_performanceStopRequested"),
+                Is.False);
+        }
+
         private GameFlowRunner CreateRunner(
             TestGameFlow gameFlow)
+        {
+            GameFlowRunner runner =
+                CreateRunner();
+
+            runner.Initialize(
+                new TestServiceProvider(
+                    gameFlow));
+
+            return runner;
+        }
+
+        private GameFlowRunner CreateRunner()
         {
             _runnerObject =
                 new GameObject(
@@ -163,12 +325,35 @@ namespace UnityArchitect.GameFlow.Tests
 
             GameFlowRunner runner =
                 _runnerObject.AddComponent<GameFlowRunner>();
-
-            runner.Initialize(
-                new TestServiceProvider(
-                    gameFlow));
-
             return runner;
+        }
+
+        private static TField GetField<TField>(
+            GameFlowRunner runner,
+            string fieldName)
+        {
+            System.Reflection.FieldInfo field =
+                typeof(GameFlowRunner).GetField(
+                    fieldName,
+                    System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.NonPublic);
+
+            Assert.That(field, Is.Not.Null);
+            return (TField)field.GetValue(runner);
+        }
+
+        private static void InvokePrivate(
+            GameFlowRunner runner,
+            string methodName)
+        {
+            System.Reflection.MethodInfo method =
+                typeof(GameFlowRunner).GetMethod(
+                    methodName,
+                    System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.NonPublic);
+
+            Assert.That(method, Is.Not.Null);
+            method.Invoke(runner, null);
         }
 
         private sealed class TestGameFlow :
@@ -214,6 +399,8 @@ namespace UnityArchitect.GameFlow.Tests
             private readonly IGameFlow _gameFlow;
             private object _diagnostics;
 
+            public bool ProvideDiagnostics { get; set; } = true;
+
             public TestServiceProvider(
                 IGameFlow gameFlow)
             {
@@ -233,6 +420,11 @@ namespace UnityArchitect.GameFlow.Tests
                         "UnityArchitect.GameFlow.GameFlowDiagnostics",
                         StringComparison.Ordinal))
                 {
+                    if (!ProvideDiagnostics)
+                    {
+                        return null;
+                    }
+
                     if (_diagnostics == null)
                     {
                         _diagnostics = Activator.CreateInstance(

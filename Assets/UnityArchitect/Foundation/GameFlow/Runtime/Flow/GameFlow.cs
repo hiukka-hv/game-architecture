@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using UnityArchitect.Core.DependencyInjection;
 
@@ -708,26 +709,109 @@ namespace UnityArchitect.GameFlow
                 using (CancellationTokenSource attemptSource =
                        CancellationTokenSource.CreateLinkedTokenSource(
                            cancellationToken))
+                using (CancellationTokenSource timeoutSource =
+                       new CancellationTokenSource())
                 {
-                    attemptSource.CancelAfter(
-                        TimeSpan.FromSeconds(timeoutSeconds));
+                    Task attemptTask = step.ExecuteAsync(
+                            context,
+                            attemptSource.Token)
+                        .AsTask();
+                    UniTask timeoutTask = UniTask.Delay(
+                        TimeSpan.FromSeconds(timeoutSeconds),
+                        DelayType.UnscaledDeltaTime,
+                        PlayerLoopTiming.Update,
+                        timeoutSource.Token);
+
+                    int completedTaskIndex;
 
                     try
                     {
-                        await step.ExecuteAsync(
-                            context,
-                            attemptSource.Token);
-                        attemptSource.Token.ThrowIfCancellationRequested();
+                        completedTaskIndex = await UniTask.WhenAny(
+                            attemptTask.AsUniTask(),
+                            timeoutTask);
                     }
-                    catch (OperationCanceledException exception)
-                        when (!cancellationToken.IsCancellationRequested &&
-                              attemptSource.IsCancellationRequested)
+                    finally
                     {
-                        throw new GameFlowStepTimeoutException(
-                            step.name,
-                            timeoutSeconds,
-                            exception);
+                        StopTimeoutDelay(
+                            timeoutSource,
+                            step);
                     }
+
+                    if (completedTaskIndex == 0)
+                    {
+                        await attemptTask.AsUniTask();
+                        attemptSource.Token.ThrowIfCancellationRequested();
+
+                        return;
+                    }
+
+                    Exception cancellationFailure =
+                        CancelTimedOutAttempt(
+                            attemptSource,
+                            step);
+                    Exception attemptFailure = null;
+
+                    try
+                    {
+                        await attemptTask.AsUniTask();
+                    }
+                    catch (Exception exception)
+                    {
+                        attemptFailure = exception;
+                    }
+
+                    cancellationToken.ThrowIfCancellationRequested();
+
+                    Exception timeoutCause =
+                        attemptFailure ??
+                        cancellationFailure ??
+                        new OperationCanceledException(
+                            "The game flow step exceeded its timeout.",
+                            attemptSource.Token);
+
+                    throw new GameFlowStepTimeoutException(
+                        step.name,
+                        timeoutSeconds,
+                        timeoutCause);
+                }
+            }
+
+            private static Exception CancelTimedOutAttempt(
+                CancellationTokenSource attemptSource,
+                GameFlowStep step)
+            {
+                try
+                {
+                    attemptSource.Cancel();
+                    return null;
+                }
+                catch (Exception exception)
+                {
+                    UnityEngine.Debug.LogException(
+                        new InvalidOperationException(
+                            "Game flow timeout cancellation callbacks failed " +
+                            $"for step '{step.name}'. The timeout remains " +
+                            "active and step cleanup is still awaited.",
+                            exception));
+                    return exception;
+                }
+            }
+
+            private static void StopTimeoutDelay(
+                CancellationTokenSource timeoutSource,
+                GameFlowStep step)
+            {
+                try
+                {
+                    timeoutSource.Cancel();
+                }
+                catch (Exception exception)
+                {
+                    UnityEngine.Debug.LogException(
+                        new InvalidOperationException(
+                            "Game flow timeout timer cleanup failed for step '" +
+                            step.name + "'.",
+                            exception));
                 }
             }
 

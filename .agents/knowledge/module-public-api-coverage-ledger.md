@@ -79,8 +79,40 @@ of complete coverage until that reconciliation is recorded.
     peer cleanup completed before the parallel failure escaped, and both
     generated GameFlow projects built sequentially with 0 errors and 0
     warnings.
-  - Gap: reconcile timeout execution mechanics, remaining progress and
-    diagnostics edges, scene steps, and runner lifecycle.
+  - Verified timeout lifecycle slice: a timed attempt is cancelled from the
+    owned execution path instead of an uncontrolled `CancelAfter` timer
+    callback. Cancellation callback faults are isolated without replacing the
+    timeout, and the launched step reaches cleanup before failure or retry can
+    escape. Caller cancellation remains a Cancelled outcome and is not
+    reclassified as timeout. Timeout is cooperative: GameFlow requests
+    cancellation at the authored deadline but awaits cleanup, so a step that
+    ignores its token can exceed the wall-clock deadline rather than being
+    abandoned with live ownership.
+  - Validation: the current-source Unity bridge compiled with 0 errors and 0
+    warnings and passed 4/4 focused `GameFlowTimeoutTests` on 2026-08-23 at
+    source hash
+    `f489c1c326c4b69676ff2233da52e90ad6b4f66e9c43c8bb9e1f2e02d9a34fe0`.
+    The generated runtime and test projects also built sequentially with 0
+    errors and 0 warnings. The focused evidence covers cleanup ordering,
+    retry ordering, caller cancellation, timeout diagnostics and progress, and
+    callback-failure isolation.
+  - Verified runner lifecycle slice: `GameFlowRunner.Initialize` rejects null
+    input consistently, resolves required services before committing initialized
+    state, and permits a clean retry after resolution failure. Repeated startup
+    callers share one owned GameFlow run; secondary caller cancellation does
+    not stop it, while cancellation from the first owning call is preserved and
+    remains the cached shared outcome. Performance recorder ownership stops on
+    disable, resumes while startup remains active, and clears its deferred stop
+    request after completion without retaining per-frame cleanup work.
+  - Validation: the current-source Unity bridge compiled with 0 errors and 0
+    warnings and passed 8/8 focused `GameFlowRunnerTests` on 2026-08-23 at
+    source hash
+    `0227d0147e813a638b893907d575b67c6c7937c7993e9978ea412d5c6489c6f0`.
+    The generated runtime and test projects also built sequentially with 0
+    errors and 0 warnings. Profiler recorder lifecycle ownership is verified in
+    Edit Mode; frame-budget and allocation values remain unverified until a
+    Development Build is measured on a target device.
+  - Gap: reconcile remaining progress and diagnostics edges and scene steps.
 - **Platforms.Unity.Bootstrap — Inventory Pending**
   - Evidence candidate: bootstrap lifecycle tests exist.
   - Gap: reconcile public bootstrap and scene-composition APIs.
