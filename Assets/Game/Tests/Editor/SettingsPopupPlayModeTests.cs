@@ -12,6 +12,7 @@ using UnityEngine.TestTools;
 using UnityEngine.UI;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Platforms.Unity.UGUI.Presentation;
 
 namespace Game.Tests
 {
@@ -71,19 +72,27 @@ namespace Game.Tests
                 Is.EqualTo(
                     "UnityEngine.InputSystem.UI.InputSystemUIInputModule"));
 
+            ISharedServiceProvider sharedServices = bootstrap.Application
+                .Services.GetRequiredService<ISharedServiceProvider>();
             MenuView menuView = FindSingleLoaded<MenuView>(true);
             Button settingsButton = RequireButton(
                 menuView.transform,
                 "SettingsButton");
+            UGuiActionButtonView settingsButtonView =
+                RequireActionButtonView(settingsButton);
 
             ClickThroughEventSystem(eventSystem, settingsButton);
+            Assert.That(settingsButtonView.IsBusy, Is.True);
+            yield return WaitForActionButtonIdle(
+                settingsButtonView,
+                "opening Settings");
             yield return WaitForActiveSettingsView();
 
             SettingsView firstView = FindSingleLoaded<SettingsView>(true);
             GameObject firstPopup = firstView.transform.parent.gameObject;
             firstView.ValidateConfiguration();
 
-            GameSettings settings = bootstrap.Application.Services
+            GameSettings settings = sharedServices
                 .GetRequiredService<GameSettings>();
             string initialLanguage = settings.LanguageCode;
             Button languageButton = RequireButton(
@@ -97,10 +106,20 @@ namespace Game.Tests
             Button closeButton = RequireButton(
                 firstView.transform,
                 "Panel/Header/CloseButton");
+            UGuiActionButtonView closeButtonView =
+                RequireActionButtonView(closeButton);
             ClickThroughEventSystem(eventSystem, closeButton);
+            Assert.That(closeButtonView.IsBusy, Is.True);
+            yield return WaitForActionButtonIdle(
+                closeButtonView,
+                "closing Settings");
             yield return WaitForSettingsViewState(false);
 
             ClickThroughEventSystem(eventSystem, settingsButton);
+            Assert.That(settingsButtonView.IsBusy, Is.True);
+            yield return WaitForActionButtonIdle(
+                settingsButtonView,
+                "reopening Settings");
             yield return WaitForSettingsViewState(true);
 
             SettingsView reopenedView = FindSingleLoaded<SettingsView>(true);
@@ -111,7 +130,12 @@ namespace Game.Tests
             closeButton = RequireButton(
                 reopenedView.transform,
                 "Panel/Header/CloseButton");
+            closeButtonView = RequireActionButtonView(closeButton);
             ClickThroughEventSystem(eventSystem, closeButton);
+            Assert.That(closeButtonView.IsBusy, Is.True);
+            yield return WaitForActionButtonIdle(
+                closeButtonView,
+                "closing reopened Settings");
             yield return WaitForSettingsViewState(false);
 
             Task shutdownTask = bootstrap.ShutdownAsync().AsTask();
@@ -130,6 +154,18 @@ namespace Game.Tests
             Assert.That(button, Is.Not.Null, $"'{path}' has no Unity Button.");
             Assert.That(button.IsInteractable(), Is.True);
             return button;
+        }
+
+        private static UGuiActionButtonView RequireActionButtonView(
+            Button button)
+        {
+            UGuiActionButtonView view =
+                button.GetComponent<UGuiActionButtonView>();
+            Assert.That(
+                view,
+                Is.Not.Null,
+                $"Button '{button.name}' has no ActionButton view.");
+            return view;
         }
 
         private static void ClickThroughEventSystem(
@@ -197,6 +233,24 @@ namespace Game.Tests
         private static IEnumerator WaitForActiveSettingsView()
         {
             return WaitForSettingsViewState(true);
+        }
+
+        private static IEnumerator WaitForActionButtonIdle(
+            UGuiActionButtonView buttonView,
+            string operationName)
+        {
+            Assert.That(buttonView, Is.Not.Null);
+            float deadline = Time.realtimeSinceStartup + UiTimeoutSeconds;
+            while (buttonView.IsBusy &&
+                   Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(
+                buttonView.IsBusy,
+                Is.False,
+                $"Timed out while waiting for {operationName}.");
         }
 
         private static IEnumerator WaitForSettingsViewState(bool isActive)

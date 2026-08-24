@@ -290,11 +290,12 @@ order is:
    and KeepAlive navigation integration;
 4. Campaign 1 / Slice D — active: semantic prefab organization and hierarchy,
    application-level UI input ownership, clear Settings value/status naming,
-   remaining focused contract and lifecycle coverage, and an authored Play
-   Mode pointer/KeepAlive flow. Generated Game runtime and test projects compile
-   with 0 warnings and 0 errors, and 22/22 focused Edit Mode cases pass against
-   the current source. The pointer-driven Play Mode checkpoint remains separate
-   because the filesystem automation bridge supports Edit Mode only.
+   remaining focused contract and lifecycle coverage, and a verified headless
+   Play Mode pointer/KeepAlive flow. Generated Game runtime and test projects
+   compile with 0 warnings and 0 errors, 22/22 focused Edit Mode cases pass,
+   and the exact pointer-driven Play Mode case passes 1/1 against current
+   source. Physical touch, visual quality, allocation, audio/haptic output,
+   and target-device frame budget remain separate Slice D checkpoints.
 
 Each slice needs its own exact-path Work Order and approval fingerprint. This
 matrix does not authorize any of those mutations.

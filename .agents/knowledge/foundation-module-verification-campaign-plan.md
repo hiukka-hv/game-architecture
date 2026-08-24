@@ -235,9 +235,20 @@ skip or inconclusive result (request
 `cfcd308517c94312bed8260c3e6e7f82`). Architecture Doctor passes 9/9 on
 a fresh manifest and evaluation passes 6/6. The regenerated 3,542-API snapshot
 and candidate map are current, and all six public-API tool tests pass. The
-filesystem bridge intentionally supports Edit Mode only, so the authored
-pointer-driven Play Mode flow remains a separate manual or future Play Mode
-automation checkpoint; it is not claimed from the timed-out bridge attempts.
+filesystem bridge intentionally supports Edit Mode only, so the exact
+`PointerFlow_WhenApplicationRuns_UsesSharedInputAndKeepAlivePopup` case ran
+through Unity's headless command-line Test Runner instead. It passed 1/1 with
+no failure, skip, or inconclusive result, exercising the shared EventSystem,
+pointer raycast, Settings open/change/close, KeepAlive instance reuse, and
+application shutdown. The fixture resolves `GameSettings` through the shared
+scene-service provider while observing the public ActionButton busy contract
+until each Menu-local navigation operation commits. A fresh architecture
+manifest with project fingerprint
+`632590a74a3af5587c712fcdcf2288a3613edb1938b1e5913b7cbce039b005d3`
+passes Doctor 9/9 and evaluation 6/6. Earlier bridge timeouts and diagnostic
+fixture failures remain excluded from product evidence. Physical touch,
+visual quality, font coverage, allocation, audio/haptic output, and
+target-device frame budget remain Slice D boundaries.
 
 Presentation base must not gain hard dependencies on Localization, MVP, Audio,
 Haptics, UINavigation, or Game. UGUI is the current implementation adapter;

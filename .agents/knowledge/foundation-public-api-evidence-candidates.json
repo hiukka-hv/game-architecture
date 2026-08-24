@@ -3,8 +3,8 @@
   "generatedAtUtc": "2026-08-24T03:55:12.7478532Z",
   "inventoryApiSurfaceFingerprint": "a054fe73f1808b3a51febd92e7a5681ac2b05e904606d11804bd560143e2946d",
   "inventorySourceFingerprint": "95cd24b7c098d084c18bd81428b9c77942097c9de1e81875d60dfb74fffe6fc4",
-  "evidenceSourceFingerprint": "1e71a90020a6a61cd892717f6b516065682a74ed69d1d5d02d8452b976413ecf",
-  "candidateMapFingerprint": "b33430a75bc8f97951a119327c696456c7e6062c179418d139782d89102f4ced",
+  "evidenceSourceFingerprint": "42b765e86a0cbbf7605951749d5cdcea7c869c3702a277001c683bc3a8b6e3c4",
+  "candidateMapFingerprint": "a8f12d969458b35b6c53c7f8e177ac11846a61051e9de8942f9590d8f5928ce5",
   "semanticPolicy": "references-are-candidates-not-behavioral-proof",
   "summary": {
     "apiEntries": 3542,
@@ -367,7 +367,7 @@
       "kind": "test",
       "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
       "freshness": "fresh",
-      "referencedApiCount": 176
+      "referencedApiCount": 178
     },
     {
       "name": "UnityArchitect.GameFlow.Tests",
@@ -1133,6 +1133,12 @@
           "kind": "test",
           "assembly": "UnityArchitect.Core.Tests",
           "asmdefPath": "Assets/UnityArchitect/Foundation/Core/Tests/Editor/UnityArchitect.Core.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
           "freshness": "fresh"
         },
         {
@@ -46981,6 +46987,12 @@
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
       "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
         {
           "kind": "test",
           "assembly": "UnityArchitect.Systems.Presentation.Tests",

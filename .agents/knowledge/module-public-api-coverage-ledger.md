@@ -839,11 +839,17 @@ not-applicable APIs. No module status changes from this baseline alone.
     `84ad16b9213c642c9e170b39520ac1217384655d87a431f5f61b3e73a4e0bf3c`
     with no compiler diagnostic and passed 22/22 focused Edit Mode cases with
     no skip or inconclusive result (request
-    `cfcd308517c94312bed8260c3e6e7f82`). Architecture Doctor passes 9/9 on
-    a fresh manifest and evaluation passes 6/6. The filesystem bridge supports
-    Edit Mode only; two attempts that included the test's `EnterPlayMode`
-    checkpoint timed out after domain reload and are not runtime evidence.
-    Pointer/touch and KeepAlive behavior in Play Mode therefore remain pending.
+    `cfcd308517c94312bed8260c3e6e7f82`). The exact headless
+    `PointerFlow_WhenApplicationRuns_UsesSharedInputAndKeepAlivePopup` case
+    then passed 1/1 with no failure, skip, or inconclusive result. It resolves
+    persistent settings through `ISharedServiceProvider`, waits on the public
+    ActionButton busy contract until each Menu-local navigation operation
+    commits, and verifies pointer open, language change, close, KeepAlive reuse,
+    second close, and application shutdown. Earlier bridge timeouts and
+    diagnostic fixture failures are not product evidence. Architecture Doctor
+    passes 9/9 and evaluation passes 6/6 on fresh manifest project fingerprint
+    `632590a74a3af5587c712fcdcf2288a3613edb1938b1e5913b7cbce039b005d3`.
+    Physical touch and target-device behavior remain pending.
   - Current inventory boundary: the deterministic snapshot contains 3,542
     APIs, including 174 primary Presentation entries split 114 fresh-reference,
     28 passive-review, and 32 missing candidates, plus 182 primary UI Navigation
@@ -854,7 +860,7 @@ not-applicable APIs. No module status changes from this baseline alone.
     fingerprint
     `a054fe73f1808b3a51febd92e7a5681ac2b05e904606d11804bd560143e2946d`
     and candidate-map fingerprint
-    `b33430a75bc8f97951a119327c696456c7e6062c179418d139782d89102f4ced`.
+    `a8f12d969458b35b6c53c7f8e177ac11846a61051e9de8942f9590d8f5928ce5`.
   - Gap: no visual-quality, frame-budget, allocation, touch, haptic, audio-device,
     locale-font, or full screen-lifecycle claim exists yet. UI Toolkit and DOTS
     remain evaluated migration options, not implemented runtime dependencies.
