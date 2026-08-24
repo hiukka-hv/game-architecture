@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-08-23T15:33:20.6178400Z",
-  "projectFingerprint": "2413d5dc0d148445bc29b1e9b96482369a6172e38ec451c13d86d49e0e50fa1a",
+  "generatedAtUtc": "2026-08-24T03:55:12.7478532Z",
+  "projectFingerprint": "632590a74a3af5587c712fcdcf2288a3613edb1938b1e5913b7cbce039b005d3",
   "scopeFingerprint": "40ad5bb697934966a997daf4f1a1168dc3fc56c622348196f68ea116a6c6831a",
-  "sourceFingerprint": "6eed82917f2962f2d6cc1c325d6bd09e3aceb98a8c3a943dc4fb27768c166006",
-  "apiSurfaceFingerprint": "889f4b6c331fd6ab4b116306d2d247433c89cefaa61cc1dd263d0d023c92058b",
+  "sourceFingerprint": "95cd24b7c098d084c18bd81428b9c77942097c9de1e81875d60dfb74fffe6fc4",
+  "apiSurfaceFingerprint": "a054fe73f1808b3a51febd92e7a5681ac2b05e904606d11804bd560143e2946d",
   "summary": {
     "primaryModules": 27,
     "assemblies": 91,
     "compiledAssemblies": 89,
     "sourceFallbackAssemblies": 2,
-    "types": 664,
-    "apiEntries": 3481
+    "types": 672,
+    "apiEntries": 3542
   },
   "primaryModules": [
     "Advertising",
@@ -63,8 +63,8 @@
       "owner": "ApplicationShell",
       "campaign": 6,
       "assemblies": 3,
-      "types": 64,
-      "apiEntries": 263,
+      "types": 72,
+      "apiEntries": 324,
       "sourceFallbackAssemblies": 0
     },
     {
@@ -334,9 +334,9 @@
       "campaign": 6,
       "sourceMode": "compiled-metadata",
       "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Game.dll",
-      "sourceFingerprint": "2de14d4e5fb3e4257225555437d33f04e30e8dd385bfb2d30edbf241fa2d509c",
-      "typeCount": 58,
-      "apiEntryCount": 243
+      "sourceFingerprint": "217a8f11dcdc8b2325b6ac4239ec5d432d7a1f877e746f28e489af0862ddf291",
+      "typeCount": 66,
+      "apiEntryCount": 304
     },
     {
       "name": "UnityArchitect.Game.Editor",
@@ -1313,7 +1313,7 @@
       "campaign": 1,
       "sourceMode": "compiled-metadata",
       "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Platforms.Unity.UINavigation.dll",
-      "sourceFingerprint": "ca6ba6413f8fa10d240e1359b34b29d6cb7621ff4c25036c8030df24ba261539",
+      "sourceFingerprint": "db4524b8e0a9fe2169163ce7ab8f86152419aa93e45a37eaf2389179b6bfffa5",
       "typeCount": 15,
       "apiEntryCount": 74
     },
@@ -1328,7 +1328,7 @@
       "campaign": 1,
       "sourceMode": "compiled-metadata",
       "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Platforms.Unity.UINavigation.Editor.dll",
-      "sourceFingerprint": "4e42586087c195368ef6d012da15664dc194bac83087aa933ab837341a1ad7f2",
+      "sourceFingerprint": "095699dda11ba7627288e9b4a146a671bf633d1f2237667e3db871e38636f7f3",
       "typeCount": 6,
       "apiEntryCount": 20
     },
@@ -4895,6 +4895,230 @@
       "sourcePath": "Assets/Game/Runtime/Loading/Presentation/LoadingView.cs"
     },
     {
+      "id": "b7397acfacfc55fa67b94f391bb9b0a34a81113017b0247096cb7bbe2bbf9478",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.IMenuView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " abstractevent System.Action SettingsRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Menu/Presentation/IMenuView.cs"
+    },
+    {
+      "id": "2c66bd2cdec6da04c4138b9508041a73b3e1523b04835481baf7a134ae505490",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.IMenuView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract System.Void SetSettingsBusy(System.Boolean isBusy)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Menu/Presentation/IMenuView.cs"
+    },
+    {
+      "id": "56c29d75079c88281323d326fae520d5f378c425d1f76ec79f9023519c4bbb48",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.IMenuView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract System.Void SetSettingsInteractable(System.Boolean isInteractable)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Menu/Presentation/IMenuView.cs"
+    },
+    {
+      "id": "0fd6830da6a07ccd984b2c8e26ad5abdb18402ec46508e60d7b1c28cef6111a1",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.IMenuView",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public abstract interface Game.Menu.IMenuView : UnityArchitect.Platforms.Unity.MVP.IPresenterView",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Menu/Presentation/IMenuView.cs"
+    },
+    {
+      "id": "6905f571aa81f09eee326537ec2248f3e93110726ff9dea5d1d75d45b6b2b203",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.MenuPresenter",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor(Game.Menu.IMenuView view, UnityArchitect.Systems.UINavigation.IUIPopupService popupService, UnityArchitect.Systems.Logging.ILogService logging, System.String settingsPopupRoute)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Menu/Presentation/MenuPresenter.cs"
+    },
+    {
+      "id": "45a5e634739882fd4f01c1bfeed39e32a8e0e8286e90f43946bea270d28516e9",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.MenuPresenter",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Menu.MenuPresenter : UnityArchitect.Platforms.Unity.MVP.Presenter\u003CGame.Menu.IMenuView\u003E",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Menu/Presentation/MenuPresenter.cs"
+    },
+    {
+      "id": "3f93d67fa78773c7012b7314e07ce9129317ed78c204e71cb2d883dba14f9aa7",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.MenuPresenterBinder",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Menu/Presentation/MenuPresenterBinder.cs"
+    },
+    {
+      "id": "34b4611ac1c561495a10ccfa8396aa6ec05c5cae5d3682fa649d7e29059148dc",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.MenuPresenterBinder",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Menu.MenuPresenterBinder : UnityArchitect.Platforms.Unity.MVP.PresenterBinder",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Menu/Presentation/MenuPresenterBinder.cs"
+    },
+    {
+      "id": "52cf487656276f9908345d8129b66f7df893f27fb5dc085fd151a8df7eb8e532",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.MenuView",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Menu/Presentation/MenuView.cs"
+    },
+    {
+      "id": "6ac17da78b4a034c43843339674eca6a81e4c72288b0af9bfe0d3685aac3a8b2",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.MenuView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " sealed overrideevent System.Action SettingsRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Menu/Presentation/MenuView.cs"
+    },
+    {
+      "id": "d6e876c1762d71f79e4718662147f3db5bfd41917dd94b90638c9f0db46d9a81",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.MenuView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public System.Void ValidateConfiguration()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Menu/Presentation/MenuView.cs"
+    },
+    {
+      "id": "7c0ace45a1b3d4687a742f2835e5912c350759f8362af9d56d0071dfc643fd45",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.MenuView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public sealed override System.Void SetSettingsBusy(System.Boolean isBusy)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Menu/Presentation/MenuView.cs"
+    },
+    {
+      "id": "c303cc3effe1b4f4a1c48a8126105ffcd90628e23922cae3faad52276bf8fd09",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.MenuView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public sealed override System.Void SetSettingsInteractable(System.Boolean isInteractable)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Menu/Presentation/MenuView.cs"
+    },
+    {
+      "id": "b9a66ff48eaee574ed884552c313f719abb7912df541a3f91109eb87482aa6ba",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.MenuView",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Menu.MenuView : UnityEngine.MonoBehaviour, Game.Menu.IMenuView, UnityArchitect.Platforms.Unity.MVP.IPresenterView",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Menu/Presentation/MenuView.cs"
+    },
+    {
       "id": "7ee8f1a2a4b63068d7e38cb9d92f34931974b6bc084bc836b4961bdc54b6589c",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
@@ -6415,6 +6639,22 @@
       "sourcePath": "Assets/Game/Runtime/Settings/GameSettingsValueValidator.cs"
     },
     {
+      "id": "1dd1b2e1e9d9d486673aa2953e99a751ab6328624ef134e3842be8cb353c04cb",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.IGameSettingsPersistence",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " abstractevent System.Action Changed { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/IGameSettingsPersistence.cs"
+    },
+    {
       "id": "b41a886ae63e6cfff9d883ffe5fe90008979a13182cea5e54d305624f12c0d07",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
@@ -6573,6 +6813,742 @@
       "signature": "public abstract interface Game.Settings.IGameSettingsPersistence",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Runtime/Settings/IGameSettingsPersistence.cs"
+    },
+    {
+      "id": "26cbb8abe8266393eca263362337c14c8ac6680c808c06e89fa91d428fee374d",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " abstractevent System.Action CloseRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "636b7ab4db7704e738083d1129d83d2003394866ba7abfa6967bcc69328e7028",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " abstractevent System.Action NextLanguageRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "9945b1178f353c53aa567b680c0952089c7ba7b55a40bc3dcce1bdab2d0ed065",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " abstractevent System.Action NextQualityRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "8734243e89016cdbbc587708fe403cdb73a26fe8522ca3a1ae1f7fa3bd73026b",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " abstractevent System.Action ResetRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "0edb437d49addfe1e40370420b4fffae221777e28a572c055b6da606779b6c64",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " abstractevent System.Action SaveRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "fc31ee03cda388987ddcda69e0986b9ad6e8d6f1d14aa977d41dcdebb9c1dd18",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " abstractevent System.Action\u003CSystem.Boolean\u003E VibrationChanged { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "f56dc6140b1cb7ec42bcdcf08da55abf5ce1f61f84cab7f64ff9381cfa88518c",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " abstractevent System.Action\u003CSystem.Single\u003E MasterVolumeChanged { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "1430c9a3312bc159080b9a71b7c8a611048a00c7e24e81b83f9a20069d761eca",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " abstractevent System.Action\u003CSystem.Single\u003E MusicVolumeChanged { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "ba4a2dab13685496f533089d0d3a2000786dfe6e0dd2624ebba0dd17476ce2ac",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " abstractevent System.Action\u003CSystem.Single\u003E SoundVolumeChanged { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "88d1238be7637c402f0cd1ad6689b6cabdde746686f66a073933e1fd4f308089",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract System.Void SetCloseBusy(System.Boolean isBusy)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "ee7c98c67cdd7a3c0f580a7743ef4eee158fd6a9d6174fe88bba0861d1986c73",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract System.Void SetControlsInteractable(System.Boolean isInteractable)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "c27b2bf9b3528edb3adebb6f2d12ea66bf6945edb148759ca8ef80cf45e4d4ba",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract System.Void SetLanguageValue(System.String value)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "70461884ef3bb4659c77cc728b707a9e184a736616eebde8271e16939ab0ff85",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract System.Void SetMasterVolume(System.Single value)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "370aa2238b6e974bcfe7cf309fd24feca1cbe907dd730f8010b984fe287a7818",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract System.Void SetMusicVolume(System.Single value)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "7364826aac9a3f4cb03967602b2c6041ff16a13a4b7ebb9028329d2edd7fe531",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract System.Void SetQualityValue(System.String value)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "d887118b1668dce21d4a2fc1447cc20c28d0d77b0ec72922e0d85d04019e006b",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract System.Void SetSaveBusy(System.Boolean isBusy)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "9ec907cb47626de488ae6a28fac6252502f23489c0a282527a2902982f348f98",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract System.Void SetSaveStatus(System.String value)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "d64a183fd82a23df7c7ce8ff2f6ca5d2a913656265c9e29b18a5a887ffd13a6e",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract System.Void SetSoundVolume(System.Single value)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "ace8195c858f95205f6aa278a8aeb03e435ec439fff8734bfe999699b9bb9269",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract System.Void SetVibration(System.Boolean isEnabled)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "21f6fc94ab732992dfb01b8fb5644027bef3a941aa42b2f40f6233ff61fad16c",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.ISettingsView",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public abstract interface Game.Settings.ISettingsView : UnityArchitect.Platforms.Unity.MVP.IPresenterView",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/ISettingsView.cs"
+    },
+    {
+      "id": "b346df5f98efd427293564f746a7ccf68b87425e190b9ec4f29143eabf368d68",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsPresenter",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor(Game.Settings.ISettingsView view, Game.Settings.GameSettings settings, Game.Settings.IGameSettingsPersistence persistence, UnityArchitect.Systems.Localization.ILocalizationService localization, UnityArchitect.Systems.Quality.IQualityService quality, UnityArchitect.Systems.UINavigation.IUIPopupService popupService, UnityArchitect.Systems.Logging.ILogService logging)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsPresenter.cs"
+    },
+    {
+      "id": "9fdb60d0e20fa72d8c229b28cd81ed4d61d2157334ac2d13bee023bdce654f76",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsPresenter",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Settings.SettingsPresenter : UnityArchitect.Platforms.Unity.MVP.Presenter\u003CGame.Settings.ISettingsView\u003E",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsPresenter.cs"
+    },
+    {
+      "id": "b6a0578fece3db3f2743d5ba9214dd1c4d5cc12878a5cb6d4acf1ff6d6e6b1db",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsPresenterBinder",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsPresenterBinder.cs"
+    },
+    {
+      "id": "f50c12957a7fb42aa701ac368e7e12a5209e27d56d67739983db9ca6edc37822",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsPresenterBinder",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Settings.SettingsPresenterBinder : UnityArchitect.Platforms.Unity.MVP.PresenterBinder",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsPresenterBinder.cs"
+    },
+    {
+      "id": "d626cd1aaf9960455c3ebb20788769555bad03468197d3ff61458a23a8bde1d1",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "aad2c134795f20cdf840ad89c2348b6c57e5413825743d90e7a964c2bfb99403",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " sealed overrideevent System.Action CloseRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "5a51d0ab279590c9eac8113356b0327770d020c26047df342b9ed006e75416e0",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " sealed overrideevent System.Action NextLanguageRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "b5a4b84b861e2bda8b3c7db52bcdbf0380bedc7b21df1b362342463b3d230b99",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " sealed overrideevent System.Action NextQualityRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "f836eb1ecf2b5dcce078d121a876cb73cc76d7e13da1aba7fff47918954a1990",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " sealed overrideevent System.Action ResetRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "771b2ecea16e3bd40cd43f02287986c0bb18d37fc7782e69d40330dd8b45c6b9",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " sealed overrideevent System.Action SaveRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "fff29555341cd163041c50bbb58d9c749a0c6d95e5f8953037678edd7cee0e43",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " sealed overrideevent System.Action\u003CSystem.Boolean\u003E VibrationChanged { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "f26adedec82e636f382ec0dd929f0601bbbb1d6f0586a1d40090fcdd818ffc39",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " sealed overrideevent System.Action\u003CSystem.Single\u003E MasterVolumeChanged { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "a545d2ffdee98a7066e59ba3a487ccce1271bfc2cb0695c73b501526b88c688b",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " sealed overrideevent System.Action\u003CSystem.Single\u003E MusicVolumeChanged { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "7be198aac4e28c02b8a8303a881c80bcf8acebb8635b4687500bff9a82324dcd",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": " sealed overrideevent System.Action\u003CSystem.Single\u003E SoundVolumeChanged { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "ed29edd40ac3f3d8bb8390a89e762d38ad53ccdbdf86937ebf386849c438330f",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public System.Void ValidateConfiguration()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "13560d0057040bb2b7f4c1d3ca82f08638614c971713121577b22cc7a74b150a",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public sealed override System.Void SetCloseBusy(System.Boolean isBusy)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "6603ecf70ad6270682e7f72c7007c4aca62bf50cbfadaa628f3a34cfe61a0164",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public sealed override System.Void SetControlsInteractable(System.Boolean isInteractable)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "aba3658fc11e2543988f892d1580c7ef141ee16bdd88f4a0b93f6d32385c034a",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public sealed override System.Void SetLanguageValue(System.String value)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "cab23cbec1fad805021d96c81437b207df38386c445385ffdf86efa25e921652",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public sealed override System.Void SetMasterVolume(System.Single value)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "12a8dbd9805ac864ad07f6012cbbd03c24f26e3cf0b26bb7742dfeca9d02f8f2",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public sealed override System.Void SetMusicVolume(System.Single value)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "856190fd379424d661742a4749c1b434cc09c6d09e51451e6b5e805b9e9700d1",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public sealed override System.Void SetQualityValue(System.String value)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "da4b87715d08c70b09777e98f3ab25e33a84f1ef43624373b85a2f0faca443a8",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public sealed override System.Void SetSaveBusy(System.Boolean isBusy)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "e70b4b0a3c62c57da87ba69c730b0ee8ec96d567708d0b4223734a26118e3b51",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public sealed override System.Void SetSaveStatus(System.String value)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "cc0ccff1fc0d70bd0c1aaa9e386bcc6786d56e0d7142cffd9ba719206a0bb132",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public sealed override System.Void SetSoundVolume(System.Single value)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "fbaa3351f4126559f54bb4d07aa38f76aaee9f6344a44f6da0714b876c1bf858",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public sealed override System.Void SetVibration(System.Boolean isEnabled)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
+    },
+    {
+      "id": "9b740c3c5fbec0a29dc2c345392f8f508d256c47bc95736d013ccb6a50245844",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Settings.SettingsView",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Settings.SettingsView : UnityEngine.MonoBehaviour, Game.Settings.ISettingsView, UnityArchitect.Platforms.Unity.MVP.IPresenterView",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs"
     },
     {
       "id": "8cd3d97773e3262a54281c52f8ac0d691b627084d0e18a1a3b351b1d0758cb26",

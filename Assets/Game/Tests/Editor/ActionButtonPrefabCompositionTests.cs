@@ -9,9 +9,9 @@ namespace Game.Tests
     public sealed class ActionButtonPrefabCompositionTests
     {
         private const string ActionButtonPath =
-            "Assets/Game/Presentation/Prefabs/ActionButton.prefab";
+            "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab";
         private const string LocalizedTextPath =
-            "Assets/Game/Presentation/Prefabs/LocalizedText.prefab";
+            "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab";
 
         [Test]
         public void ActionButton_LabelIsNestedLocalizedTextPrefab()

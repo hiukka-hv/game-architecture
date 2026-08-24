@@ -97,9 +97,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     (UnityUINavigationScreen)target))
             {
                 EditorGUILayout.HelpBox(
-                    "This screen route is not registered. Add this " +
-                    "component to the Targets of a loaded UI Navigation " +
-                    "Installer before selecting it from [ScreenRoute].",
+                    "This screen route is not registered. Place it under " +
+                    "the same UnitySceneRoot as a loaded UI Navigation " +
+                    "Installer, or add it to that installer's Additional " +
+                    "Targets before selecting it from [ScreenRoute].",
                     MessageType.Warning);
             }
         }

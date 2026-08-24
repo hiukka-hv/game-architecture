@@ -28,7 +28,18 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
         {
             serializedObject.Update();
 
-            EditorGUILayout.PropertyField(_targets, true);
+            EditorGUILayout.HelpBox(
+                "Resident screens under the same UnitySceneRoot are " +
+                "discovered automatically. Use Additional Targets only " +
+                "for compatible scene-local screens outside that root.",
+                MessageType.Info);
+            EditorGUILayout.PropertyField(
+                _targets,
+                new GUIContent(
+                    "Additional Targets",
+                    "Optional scene-local resident screens not owned by " +
+                    "the installer's UnitySceneRoot."),
+                true);
             DrawInitialScreenRoute();
             EditorGUILayout.PropertyField(_catalogs, true);
             EditorGUILayout.PropertyField(_popupRoot);
@@ -84,7 +95,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 EditorGUILayout.HelpBox(
                     $"Initial screen route " +
                     $"'{_initialScreenRoute.stringValue}' is not owned by " +
-                    "an assigned target.",
+                    "an automatically discovered screen or Additional " +
+                    "Target.",
                     MessageType.Warning);
             }
         }

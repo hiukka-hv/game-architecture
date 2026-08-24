@@ -28,6 +28,15 @@ order, while final Addressable target disposal releases its scope and legacy
 participants before the instance handle. Resident screens without a bridge
 and existing popup prefabs without a UI scope remain supported.
 
+The installer automatically discovers resident screens owned by its nearest
+`UnitySceneRoot`, including inactive screens. Discovered screens are ordered by
+their stable route instead of hierarchy order. The serialized **Additional
+Targets** list remains a compatibility extension for scene-local screens
+outside that root; explicit entries retain their authored order and an entry
+that is also discovered is registered only once. Missing targets, cross-scene
+references, repeated explicit entries, and duplicate routes fail before the
+scene service provider is built.
+
 `UnityUINavigationInstaller` constructs the navigation service in a deferred
 state, then registers a scene lifetime that resolves the cached service and
 activates its initial resident lease while the local scene service scope is
@@ -89,9 +98,11 @@ visual owner for scene swaps.
 3. Keep the initial screen resident, attach `UnityUINavigationScreen`, generate
    its stable route in the Inspector, and add `UnityUIScope` plus
    `UnityUINavigationScopeLifecycleBridge` when the screen owns UI lifecycle
-   participants. Add the screen to the installer's resident target array, then
-   select it from **Initial Screen Route**. The provider initializes every
-   resident scope once; the navigation lease controls its active lifetime.
+   participants. Place the screen beneath the same `UnitySceneRoot`; the
+   installer discovers it automatically and exposes it in **Initial Screen
+   Route**. Use **Additional Targets** only for compatible scene-local screens
+   outside that root. The provider initializes every resident scope once; the
+   navigation lease controls its active lifetime.
 4. Create one `UINavigationCatalog` per feature or scene. Use **Create
    Popup...** in its Inspector, choose the ownership mode, editable script
    paths, prefab path, Addressables group, and transition. New popup content is
@@ -133,11 +144,13 @@ private string settingsPopupRoute;
 The dropdown only includes cataloged Addressable prefabs containing exactly
 one `UnityUINavigationPopup`. Runtime lookup never scans the AssetDatabase or
 reflects over popup types. `[ScreenRoute]` provides the equivalent `<None>` or
-registered-screen selector. Its choices come only from the `Targets` arrays of
-loaded `UnityUINavigationInstaller` components, matching the runtime
-registration source. Screen, Popup, and initial-route selectors display only
-the actual route ID; owner information remains available to validation rather
-than becoming a nested selection label.
+registered-screen selector. Its choices merge automatically discovered screens
+under loaded installer `UnitySceneRoot` owners with their **Additional
+Targets**, matching the runtime registration source. Scene discovery is cached
+and invalidated by hierarchy, project, Undo, and Play Mode changes rather than
+running on every Inspector repaint. Screen, Popup, and initial-route selectors
+display only the actual route ID; owner information remains available to
+validation rather than becoming a nested selection label.
 
 The popup prefab Inspector resolves its catalog owner and displays the popup
 route without duplicating that route on the prefab. A saved popup prefab with

@@ -53,6 +53,13 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
 
             try
             {
+                Assert.That(
+                    (UnityUINavigationScreen[])TargetsField.GetValue(
+                        fixture.Installer),
+                    Is.Empty,
+                    "The resident screen must be discovered without an " +
+                    "explicit target assignment.");
+
                 await fixture.Root.InitializeAsync(
                     fixture.Application.Services);
                 await fixture.Root.EnterAsync();
@@ -92,6 +99,39 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
             }
             finally
             {
+                await fixture.DisposeAsync();
+            }
+        }
+
+        [Test]
+        public async Task SceneRoot_WhenAdditionalTargetDuplicatesDiscoveredRoute_FailsActionably()
+        {
+            List<string> calls = new List<string>();
+            SceneFixture fixture = CreateSceneFixture(calls);
+            GameObject additionalObject =
+                new GameObject("Additional Home Screen");
+            additionalObject.AddComponent<CanvasGroup>();
+            UnityUINavigationScreen additionalScreen =
+                additionalObject.AddComponent<UnityUINavigationScreen>();
+            ScreenRouteField.SetValue(additionalScreen, "screens/home");
+            TargetsField.SetValue(
+                fixture.Installer,
+                new[] { additionalScreen });
+
+            try
+            {
+                InvalidOperationException exception =
+                    Assert.ThrowsAsync<InvalidOperationException>(
+                        async () => await fixture.Root.InitializeAsync(
+                            fixture.Application.Services));
+
+                StringAssert.Contains(
+                    "duplicate Screen route 'screens/home'",
+                    exception.ToString());
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(additionalObject);
                 await fixture.DisposeAsync();
             }
         }
@@ -239,7 +279,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
             InitialRouteField.SetValue(installer, route);
             TargetsField.SetValue(
                 installer,
-                new[] { screen });
+                Array.Empty<UnityUINavigationScreen>());
             CatalogsField.SetValue(
                 installer,
                 Array.Empty<UINavigationCatalog>());
@@ -252,6 +292,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                 rootObject,
                 root,
                 builder.Build(),
+                installer,
                 rootParticipant,
                 uiParticipant);
         }
@@ -261,6 +302,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
             public GameObject RootObject { get; }
             public UnitySceneRoot Root { get; }
             public IApplication Application { get; }
+            public UnityUINavigationInstaller Installer { get; }
             public StubRootParticipant RootParticipant { get; }
             public StubUiParticipant UiParticipant { get; }
 
@@ -268,12 +310,14 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                 GameObject rootObject,
                 UnitySceneRoot root,
                 IApplication application,
+                UnityUINavigationInstaller installer,
                 StubRootParticipant rootParticipant,
                 StubUiParticipant uiParticipant)
             {
                 RootObject = rootObject;
                 Root = root;
                 Application = application;
+                Installer = installer;
                 RootParticipant = rootParticipant;
                 UiParticipant = uiParticipant;
             }

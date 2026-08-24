@@ -38,8 +38,10 @@ requirements after import.
 
 Add a local `UnitySceneServiceScope`, then place
 `UnityUINavigationInstaller` beneath it. Add resident
-`UnityUINavigationScreen` components, select the initial route from the
-assigned-screen dropdown, then assign a popup root and one or more
+`UnityUINavigationScreen` components beneath the same `UnitySceneRoot`; the
+installer discovers them automatically and exposes them in the initial-route
+dropdown. Use **Additional Targets** only for compatible scene-local screens
+outside that root, then assign a popup root and one or more
 `UINavigationCatalog` assets. Add
 `UINavigationModule` to composition with the initial route; the installer owns
 scene-scoped target registration and cleanup.
@@ -85,10 +87,11 @@ default group at `UI/Popups/{PrefabName}`, generates its route, and rolls back
 the new Addressables entry if catalog registration fails. `[PopupRoute]`,
 `[ScreenRoute]`, and the installer initial route
 use validated selectors with `<None>` when no compatible route exists. Screen
-selectors only list screens registered in the `Targets` of loaded UI Navigation
-Installers. Popup selectors list valid catalog entries. Both selectors show
-only the actual route ID; ownership remains validation metadata rather than a
-selection hierarchy.
+selectors merge automatically discovered screens beneath loaded installer
+`UnitySceneRoot` owners with their **Additional Targets**. The scene lookup is
+cached between hierarchy, project, Undo, and Play Mode changes. Popup selectors
+list valid catalog entries. Both selectors show only the actual route ID;
+ownership remains validation metadata rather than a selection hierarchy.
 
 Selecting a popup prefab shows every owning catalog and route in its custom
 Inspector. A saved popup without an owner can be registered into a chosen

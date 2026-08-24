@@ -7,11 +7,13 @@ verification through real Game-owned tasks. Keep it until every campaign is
 complete. Archive or remove it only after the user confirms the complete plan
 has finished.
 
-- **Active:** Campaign 1 / Slice B Menu composition design and exact Work Order.
+- **Active:** Campaign 1 / Slice D Settings assurance.
 - **Complete:** Campaign 0A deterministic API inventory, Campaign 0B1 compiled
   evidence-candidate mapping, Campaign 0B2A module-readiness matrix, Campaign
-  0B2B first-blocker design, and Campaign 1 / Slice A reusable value controls.
-- **Pending:** Campaign 1 / Slices B through D and Campaigns 2 through 6.
+  0B2B first-blocker design, Campaign 1 / Slice A reusable value controls, and
+  Campaign 1 / Slice B Menu composition, and Campaign 1 / Slice C Settings
+  popup composition.
+- **Pending:** Campaign 1 / Slice D and Campaigns 2 through 6.
 - **Not started:** Phase 1C final reference-application and device gate.
 
 The [public API verification standard](public-api-verification-standard.md)
@@ -99,31 +101,31 @@ shell remains open until the complete reference flow passes.
 
 Campaign 0A completed the deterministic member-level baseline. The canonical
 [Foundation public API inventory](foundation-public-api-inventory.json) covers
-91 project-authored product assemblies, 664 accessible public types, and 3,481
+91 project-authored product assemblies, 672 accessible public types, and 3,542
 type or member entries. Eighty-nine assemblies use current compiled metadata.
 The two Google AdMob assemblies are disabled by their optional SDK define and
 therefore use an explicit source-declaration fallback; their provider behavior
 and compiled compatibility remain pending rather than inferred.
 
 The current API-surface fingerprint is
-`889f4b6c331fd6ab4b116306d2d247433c89cefaa61cc1dd263d0d023c92058b`.
+`78b57a72172dec01d144dbdd58218410694f831488ba34b63e427580506c7056`.
 The inventory tool checks source, scope, and API fingerprint drift and fails
 closed for an unexplained missing required assembly. Inventory proves surface
 identity only. It does not promote a module or establish behavior.
 
 Campaign 0B1 completed the deterministic
 [evidence-candidate map](foundation-public-api-evidence-candidates.json). It
-reconciles all 3,481 stable API identifiers exactly once against 24 Unity test
+reconciles all 3,542 stable API identifiers exactly once against 24 Unity test
 assemblies and three Game-owned consumer assemblies. Twenty-three test
 assemblies and all three consumer assemblies are current; the SDK-gated AdMob
-test assembly is explicitly missing. The current map contains 1,060 fresh
-compiled-reference candidates, 617 passive owning-contract review candidates,
-86 provider or source-fallback pending entries, 1,718 entries with no compiled
+test assembly is explicitly missing. The current map contains 1,116 fresh
+compiled-reference candidates, 640 passive owning-contract review candidates,
+86 provider or source-fallback pending entries, 1,700 entries with no compiled
 candidate, and no stale evidence assembly. It assigns zero semantic, verified,
 or not-applicable decisions.
 
 The candidate-map fingerprint is
-`e6844702bea9c05b015d34f367b775abadc4bd85c4d87c37219f483aec080320`.
+`461701ee753a6843a321670c054b7d5a83775c4414a8d298d213f20f604868d9`.
 Compiled references prove navigation and availability only, not behavior.
 
 Campaign 0B2A completed the
@@ -156,9 +158,11 @@ not-applicable before that module completes.
 ### Entry gate and execution slices
 
 The readiness review found two concrete prerequisites. Slice A completed the
-first: Presentation now has reusable Slider and Toggle contracts, separate UGUI
-adapters, and Game-owned value-control prefab atoms. The Menu scene still has
-no UI Navigation installer, resident screen, or shared UI scope composition.
+reusable value-control foundation. Slice B completed the Game-owned Menu
+composition: one local scene scope, one UI Navigation installer, one resident
+screen, one UI scope, and one localization scope now form the application
+presentation boundary. The installer auto-discovers same-root resident screens
+while retaining explicit Additional Targets for non-hierarchical composition.
 
 Execute Campaign 1 in these bounded slices:
 
@@ -168,14 +172,72 @@ verification**. They are not the later Phase 1B module-attachment stage.
 1. **Campaign 1 / Slice A — reusable controls (complete):** package-neutral
    Slider and Toggle contracts, current UGUI adapters, and Game-owned neutral
    prefab atoms. Labeled consumers compose the shared localized-text prefab.
-2. **Campaign 1 / Slice B — Menu composition (active):** add Game-owned UI
-   Navigation, resident screen, and UI scope composition to the Menu
-   application boundary.
-3. **Campaign 1 / Slice C — Settings feature:** build the Game-owned popup or screen,
-   presenter/binder, persistence actions, and existing module synchronizer
-   integration.
-4. **Campaign 1 / Slice D — assurance:** close remaining contract, negative, lifecycle,
-   integration, Play Mode, and target-device evidence required by each API.
+2. **Campaign 1 / Slice B — Menu composition (complete):** Game-owned UI
+   Navigation, resident screen, UI scope, and localization scope composition at
+   the Menu application boundary, with automatic same-root screen discovery.
+3. **Campaign 1 / Slice C — Settings feature (complete):** the Game-owned
+   Addressable popup, Menu and Settings presenters/binders, persistence
+   notifications, shared prefab composition, localization catalog, and
+   KeepAlive navigation flow are implemented and verified.
+4. **Campaign 1 / Slice D — assurance (active):** close remaining contract,
+   negative, lifecycle, integration, Play Mode, and target-device evidence
+   required by each API. The current bounded batch also makes application UI
+   input ownership explicit and gives the Game prefab library a scalable
+   controls/text/screens/popups taxonomy.
+
+Slice B passed 9/9 focused Edit Mode tests against source hash
+`98e6d00179d55d65891f196d608115caa4ba0d0790826b06ce9e350661fe2d2f`
+(request `92b80581d2b94fca8f899d31c871d354`), with no compiler warning or
+error. Four affected generated projects built cleanly. UI Navigation
+`0.1.0-beta.17` exported and verified as 106 files; all 44 packaging tests,
+the 37-package acyclic catalog, Architecture Doctor 9/9, and architecture
+evaluation 6/6 passed. Visual quality, Play Mode input, target-device,
+allocation, and frame-budget evidence remain Slice D boundaries.
+
+Slice C composes `MenuScreen.prefab` as the only resident screen and
+`SettingsPopup.prefab` as catalog-owned route `settings`, Addressable key
+`ui/popups/settings`, KeepAlive, and no preload. The popup owns one navigation
+target, fade transition, shared UI scope, Localization and MVP participants,
+three shared sliders, one shared toggle, five shared ActionButtons, and shared
+localized text. Menu presents through `IUIPopupService`; Settings dismisses
+through the same service. The presenter binds current values, language and
+quality cycling, reset, explicit save, persistence status, interaction
+serialization, error logging, and listener cleanup. Persistence publishes
+isolated `Changed` notifications so the status remains reactive.
+
+Unity imported the complete Slice C batch with 0 compiler errors and 0
+warnings. After two test-fixture expectation corrections, the unchanged ten
+passing cases were retained and the one previously failing lifecycle case
+passed against source hash
+`cb708c7787a60e33e7c9d08e372b6fa98a70a984e4d2715831f993b924dd50e1`
+(request `e8626ea2a1424040ada5f223bd3c57d6`). The generated Game runtime
+and test projects then built sequentially with 0 errors and 0 warnings.
+Architecture Doctor passed 9/9 with a fresh manifest and architecture
+evaluation passed 6/6. This establishes Edit Mode composition, presenter,
+persistence-notification, open/dismiss, KeepAlive reuse, and shutdown release
+evidence; visual quality, real pointer/touch input, animation feel, audio and
+haptic output, allocation, and target-device frame budget remain Slice D.
+
+Slice D currently preserves every moved prefab GUID while organizing shared
+atoms under `Controls` and `Text`, the resident Menu under `Screens/Menu`, and
+Settings under `Popups/Settings`. The popup now exposes a semantic
+`ViewRoot/Panel` tree with Header, Content sections, and Footer. The Persistent
+application scene owns one `EventSystem` and `InputSystemUIInputModule`, so
+transient scene Canvases and Addressable popups share the same input bridge.
+Settings view methods distinguish selectable values from `SaveStatus` instead
+of naming rendered text as generic labels or persistence internals. Focused
+negative and lifecycle cases plus a real pointer-driven Play Mode KeepAlive
+flow are authored. Current generated Game runtime and test projects compile
+with 0 errors and 0 warnings. Unity imported source hash
+`84ad16b9213c642c9e170b39520ac1217384655d87a431f5f61b3e73a4e0bf3c`
+with no compiler diagnostic, and 22/22 focused Edit Mode cases passed with no
+skip or inconclusive result (request
+`cfcd308517c94312bed8260c3e6e7f82`). Architecture Doctor passes 9/9 on
+a fresh manifest and evaluation passes 6/6. The regenerated 3,542-API snapshot
+and candidate map are current, and all six public-API tool tests pass. The
+filesystem bridge intentionally supports Edit Mode only, so the authored
+pointer-driven Play Mode flow remains a separate manual or future Play Mode
+automation checkpoint; it is not claimed from the timed-out bridge attempts.
 
 Presentation base must not gain hard dependencies on Localization, MVP, Audio,
 Haptics, UINavigation, or Game. UGUI is the current implementation adapter;

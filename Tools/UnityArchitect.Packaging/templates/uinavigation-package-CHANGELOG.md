@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-beta.17
+
+- Automatically discovers resident screens beneath the installer's nearest
+  `UnitySceneRoot` and orders discovered lifecycle ownership by stable route.
+- Retains the serialized target list as backward-compatible **Additional
+  Targets**, with actionable validation for missing, repeated, cross-scene,
+  and duplicate-route configuration.
+- Updates cached Editor route selectors to merge discovered and additional
+  screens without scanning the hierarchy on each Inspector repaint.
+
 ## 0.1.0-beta.16
 
 - Makes MVP popup authoring compose the optional Presentation MVP scope

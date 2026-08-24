@@ -10,9 +10,9 @@ namespace Game.Tests
     public sealed class ValueControlPrefabCompositionTests
     {
         private const string SliderPath =
-            "Assets/Game/Presentation/Prefabs/Slider.prefab";
+            "Assets/Game/Presentation/Prefabs/Controls/Slider.prefab";
         private const string TogglePath =
-            "Assets/Game/Presentation/Prefabs/Toggle.prefab";
+            "Assets/Game/Presentation/Prefabs/Controls/Toggle.prefab";
 
         [Test]
         public void Slider_WhenImported_ComposesNativeControlAndViewAdapter()

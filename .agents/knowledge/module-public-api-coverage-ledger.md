@@ -28,18 +28,18 @@ the complete approved Campaign 0 source scope at member level:
 - 27 primary reusable modules plus Core, Bootstrap, GameFlow, integration and
   provider packages, and the Game application shell;
 - 91 product assemblies, excluding test assemblies and Foundation automation;
-- 664 accessible public types and 3,481 type or member entries;
+- 672 accessible public types and 3,542 type or member entries;
 - 89 assemblies read from current compiled metadata;
 - two optional Google AdMob assemblies read from source declarations because
   their SDK-gated asmdefs are disabled in this project;
 - project fingerprint
-  `2413d5dc0d148445bc29b1e9b96482369a6172e38ec451c13d86d49e0e50fa1a`;
+  `6f8ce236cada7bc9b05b0e484bdca7d26dc51f421ae6b472941d245da0a6290b`;
 - scope fingerprint
   `40ad5bb697934966a997daf4f1a1168dc3fc56c622348196f68ea116a6c6831a`;
 - source fingerprint
-  `6eed82917f2962f2d6cc1c325d6bd09e3aceb98a8c3a943dc4fb27768c166006`;
+  `6aba4d2c8d1b9162cd3467c73214120884a68597fffa4c0d747315ff16a69549`;
 - API-surface fingerprint
-  `889f4b6c331fd6ab4b116306d2d247433c89cefaa61cc1dd263d0d023c92058b`.
+  `78b57a72172dec01d144dbdd58218410694f831488ba34b63e427580506c7056`.
 
 This baseline proves deterministic discovery and drift identity, not behavior.
 Existing module statuses remain unchanged until Campaign 0B reconciles each
@@ -51,25 +51,25 @@ also retain an explicit provider compile and device boundary.
 
 The machine-readable
 [Foundation public API evidence-candidate map](foundation-public-api-evidence-candidates.json)
-reconciles every one of the 3,481 inventory identifiers exactly once against
+reconciles every one of the 3,542 inventory identifiers exactly once against
 compiled metadata from the approved evidence scope:
 
 - 24 Unity test assemblies: 23 current and the SDK-gated AdMob test assembly
   explicitly missing;
 - three current Game-owned consumer assemblies;
-- 1,060 APIs with an exact fresh compiled-reference candidate;
-- 617 passive fields, properties, or enum values whose referenced owning type
+- 1,116 APIs with an exact fresh compiled-reference candidate;
+- 640 passive fields, properties, or enum values whose referenced owning type
   makes them candidates for owning-contract review;
 - 86 provider or source-fallback entries that retain an external, device, or
   compiled-provider review boundary;
-- 1,718 APIs with no compiled-reference candidate;
+- 1,700 APIs with no compiled-reference candidate;
 - zero stale evidence assemblies and zero automatic semantic, verified, or
   not-applicable decisions.
 
 The evidence-source fingerprint is
-`d0a74eea48c13f79c06c3d95d2211bffa88f214adea91500f9d407361e4a6689` and
+`5e6781d2e7120e454264119ebe56e5729dd3ff8023cc878e936a80c31e2c0d17` and
 the candidate-map fingerprint is
-`e6844702bea9c05b015d34f367b775abadc4bd85c4d87c37219f483aec080320`.
+`461701ee753a6843a321670c054b7d5a83775c4414a8d298d213f20f604868d9`.
 
 These counts are bounded navigation evidence, not coverage claims. Campaign
 0B2 must inspect the referenced fixture or consumer behavior, reconcile it
@@ -727,8 +727,8 @@ not-applicable APIs. No module status changes from this baseline alone.
     0 findings. Its full exact-path run reports only the existing dotted
     partial filename `UINavigationService.Operations.cs`, whose mechanical
     rename remains outside this behavior slice.
-    Menu composition remains intentionally deferred to a separately approved
-    Game-owned slice.
+    Menu composition was deferred to and completed in the separately approved
+    Campaign 1 / Slice B Game-owned slice.
   - Verified (Campaign 1 / Slice A value controls): `ISliderView` owns
     presentation-neutral `ValueChanged`, `Value`, interactable, visibility,
     and no-notify presenter-write semantics. `IToggleView` owns the equivalent
@@ -753,15 +753,108 @@ not-applicable APIs. No module status changes from this baseline alone.
     `0.1.0-beta.3` exported and verified as 31 and 67 files. The 37-package
     catalog has no cycle, all 44 packaging tests pass, and the refreshed
     Architecture Manifest passes Doctor 9/9 and evaluation 6/6.
-  - Current inventory boundary: the deterministic snapshot contains 3,481
-    APIs, including 174 primary Presentation entries split 103 fresh-reference,
-    29 passive-review, and 42 missing candidates. Candidate mapping remains
+  - Verified (Campaign 1 / Slice B Menu composition):
+    `UnityUINavigationInstaller` automatically discovers inactive resident
+    `UnityUINavigationScreen` targets under its nearest `UnitySceneRoot`, sorts
+    discovered targets deterministically by route, preserves explicit
+    Additional Targets first, deduplicates the same component across explicit
+    and discovered sources, and rejects duplicate explicit components or route
+    identities with actionable messages. Discovery does not cross the nearest
+    scene-root boundary. The Editor route utility exposes the merged resident
+    route set and invalidates its cache on hierarchy, project, Undo, and Play
+    Mode changes.
+  - Authored proof (Campaign 1 / Slice B Menu composition): the Game-owned Menu
+    scene contains one local scene service scope and one UI Navigation installer
+    with no manually registered resident targets. `MenuScreen.prefab` owns the
+    `screens/menu` resident screen, navigation lifecycle bridge, shared UI
+    scope, localization scope, and a nested instance of the common
+    `LocalizedText.prefab`. At the Slice B boundary its title still used a
+    literal because the localization catalog change belonged to Slice C; the
+    Slice C record below supersedes that temporary content state. No Game
+    runtime assembly dependency was added in Slice B.
+  - Validation (Campaign 1 / Slice B Menu composition): Unity imported source
+    hash `98e6d00179d55d65891f196d608115caa4ba0d0790826b06ce9e350661fe2d2f`
+    with 0 compiler errors and 0 warnings and passed 9/9 focused Edit Mode tests
+    with no skip or inconclusive result (request
+    `92b80581d2b94fca8f899d31c871d354`). The runtime, Editor, UI Navigation tests,
+    and Game tests generated projects built with 0 errors and 0 warnings. UI
+    Navigation `0.1.0-beta.17` exported and verified as 106 files. All 44
+    packaging tests passed, the 37-package catalog has no cycle, and the fresh
+    Architecture Manifest passes Doctor 9/9 and evaluation 6/6. This is source,
+    import, lifecycle, and scene-composition evidence; it does not claim visual,
+    Play Mode input, target-device, allocation, or frame-budget behavior.
+  - Verified (Campaign 1 / Slice C Settings popup): `MenuPresenter` serializes
+    repeated Settings requests and presents route `settings` through
+    `IUIPopupService`. `SettingsPresenter` binds all current values, forwards
+    user-only slider and toggle events, cycles available locales and quality
+    presets, resets defaults, serializes save and close operations, restores
+    interaction after completion or failure, logs failures through a typed
+    source, and removes listeners outside its active lifecycle.
+    `IGameSettingsPersistence.Changed` reports dirty, save, load, read-only, and
+    failure state transitions while isolating a throwing subscriber.
+  - Authored proof (Campaign 1 / Slice C Settings popup): Menu remains the only
+    resident screen. Its shared ActionButton presents a catalog-owned popup at
+    route `settings` and Addressable key `ui/popups/settings`. The catalog uses
+    KeepAlive with no preload. `SettingsPopup.prefab` owns one popup navigation
+    target, fade transition, navigation lifecycle bridge, shared UI scope,
+    Localization and MVP participants, three shared Slider prefabs, one shared
+    Toggle prefab, five shared ActionButton prefabs, and shared localized text.
+    The Menu title and complete Settings content provide the same keys in all
+    four configured locales. No reusable Presentation or UI Navigation package
+    gained a Game, Localization, MVP, Audio, or Haptics dependency.
+  - Integration proof (Campaign 1 / Slice C Settings popup): the Game-owned
+    Menu scene initializes through its local service scope, opens the real
+    Settings popup through the catalog resource boundary, enters popup UI and
+    MVP scopes, dismisses it, reopens the same KeepAlive instance without a
+    second resource instantiation, then releases that instance exactly once
+    when the scene scope shuts down.
+  - Validation (Campaign 1 / Slice C Settings popup): Unity imported the
+    complete production and test batch with 0 compiler errors and 0 warnings.
+    Ten unchanged focused cases passed together; after correcting only the
+    lifecycle participant-count assertion, the previously failing case passed
+    1/1 at source hash
+    `cb708c7787a60e33e7c9d08e372b6fa98a70a984e4d2715831f993b924dd50e1`
+    (request `e8626ea2a1424040ada5f223bd3c57d6`). Generated Game runtime and
+    test projects built sequentially with 0 errors and 0 warnings. The fresh
+    Architecture Manifest passes Doctor 9/9 and evaluation 6/6. This does not
+    establish real pointer or touch input, animation feel, font coverage,
+    audio or haptic output, target-device allocation, or frame budget; those
+    remain Slice D.
+  - Authored proof (Campaign 1 / Slice D assurance): Game-owned prefabs retain
+    their GUIDs under explicit `Controls`, `Text`, `Screens/Menu`, and
+    `Popups/Settings` owners. The Settings popup uses a semantic
+    `ViewRoot/Panel` hierarchy with Header, grouped Content sections, and
+    Footer. `ISettingsView` now names selectable language and quality outputs
+    as values and reports `SaveStatus`; serialized `SettingsView` references
+    retain migration attributes. `Persistent.unity` owns the one shared
+    `EventSystem` and `InputSystemUIInputModule`, with no duplicate bridge in
+    the application Menu scene. Focused tests cover empty option sets,
+    deactivation, cancellation/disposal, failed dismiss, read-only and provider
+    failure notifications, semantic prefab composition, and a pointer-driven
+    Play Mode open/change/close/KeepAlive-reopen/shutdown flow.
+  - Current Slice D validation boundary: generated `UnityArchitect.Game` and
+    `UnityArchitect.Game.Tests` projects compile sequentially with 0 errors and
+    0 warnings, and bounded authoring validation passes with no issue. Unity
+    imported source hash
+    `84ad16b9213c642c9e170b39520ac1217384655d87a431f5f61b3e73a4e0bf3c`
+    with no compiler diagnostic and passed 22/22 focused Edit Mode cases with
+    no skip or inconclusive result (request
+    `cfcd308517c94312bed8260c3e6e7f82`). Architecture Doctor passes 9/9 on
+    a fresh manifest and evaluation passes 6/6. The filesystem bridge supports
+    Edit Mode only; two attempts that included the test's `EnterPlayMode`
+    checkpoint timed out after domain reload and are not runtime evidence.
+    Pointer/touch and KeepAlive behavior in Play Mode therefore remain pending.
+  - Current inventory boundary: the deterministic snapshot contains 3,542
+    APIs, including 174 primary Presentation entries split 114 fresh-reference,
+    28 passive-review, and 32 missing candidates, plus 182 primary UI Navigation
+    entries split 43 fresh-reference, 40 passive-review, and 99 missing
+    candidates. Candidate mapping remains
     navigation evidence rather than automatic semantic verification. The
     snapshot check and all 6 public-API tool tests pass at API-surface
     fingerprint
-    `889f4b6c331fd6ab4b116306d2d247433c89cefaa61cc1dd263d0d023c92058b`
+    `a054fe73f1808b3a51febd92e7a5681ac2b05e904606d11804bd560143e2946d`
     and candidate-map fingerprint
-    `e6844702bea9c05b015d34f367b775abadc4bd85c4d87c37219f483aec080320`.
+    `b33430a75bc8f97951a119327c696456c7e6062c179418d139782d89102f4ced`.
   - Gap: no visual-quality, frame-budget, allocation, touch, haptic, audio-device,
     locale-font, or full screen-lifecycle claim exists yet. UI Toolkit and DOTS
     remain evaluated migration options, not implemented runtime dependencies.

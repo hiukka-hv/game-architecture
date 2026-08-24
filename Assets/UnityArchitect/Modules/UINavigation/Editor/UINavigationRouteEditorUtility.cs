@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.Scene;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 {
@@ -48,7 +49,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     new SerializedObject(installer);
                 SerializedProperty targets =
                     serializedInstaller.FindProperty("targets");
-                AddAssignedScreenOptions(options, targets, installer);
+                AddInstallerScreenOptions(options, targets, installer);
             }
 
             _registeredScreenOptions = Sort(options);
@@ -64,7 +65,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
 
             List<ScreenOption> options = new List<ScreenOption>();
-            AddAssignedScreenOptions(
+            AddInstallerScreenOptions(
                 options,
                 targets,
                 targets.serializedObject.targetObject as
@@ -230,8 +231,65 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             return labels;
         }
 
+        private static void AddInstallerScreenOptions(
+            List<ScreenOption> options,
+            SerializedProperty targets,
+            UnityUINavigationInstaller installer)
+        {
+            HashSet<UnityUINavigationScreen> uniqueTargets =
+                new HashSet<UnityUINavigationScreen>();
+
+            AddAssignedScreenOptions(
+                options,
+                uniqueTargets,
+                targets,
+                installer);
+
+            if (installer == null)
+            {
+                return;
+            }
+
+            UnitySceneRoot sceneRoot =
+                installer.GetComponentInParent<UnitySceneRoot>(true);
+            if (sceneRoot == null)
+            {
+                return;
+            }
+
+            UnityUINavigationScreen[] loadedScreens = GetLoadedScreens();
+
+            for (int index = 0;
+                 index < loadedScreens.Length;
+                 index++)
+            {
+                UnityUINavigationScreen target = loadedScreens[index];
+
+                if (target == null ||
+                    EditorUtility.IsPersistent(target) ||
+                    !target.gameObject.scene.IsValid() ||
+                    !target.gameObject.scene.isLoaded ||
+                    string.IsNullOrWhiteSpace(target.Route) ||
+                    !ReferenceEquals(
+                        target.GetComponentInParent<UnitySceneRoot>(true),
+                        sceneRoot) ||
+                    !uniqueTargets.Add(target))
+                {
+                    continue;
+                }
+
+                options.Add(
+                    new ScreenOption(
+                        target.Route,
+                        target.Route,
+                        target,
+                        installer));
+            }
+        }
+
         private static void AddAssignedScreenOptions(
             List<ScreenOption> options,
+            HashSet<UnityUINavigationScreen> uniqueTargets,
             SerializedProperty targets,
             UnityUINavigationInstaller installer)
         {
@@ -246,7 +304,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     .GetArrayElementAtIndex(index)
                     .objectReferenceValue as UnityUINavigationScreen;
 
-                if (target == null || string.IsNullOrWhiteSpace(target.Route))
+                if (target == null ||
+                    string.IsNullOrWhiteSpace(target.Route) ||
+                    !uniqueTargets.Add(target))
                 {
                     continue;
                 }

@@ -39,6 +39,8 @@ namespace Game.Persistent
         private bool _initialized;
         private bool _disposed;
 
+        public event Action Changed;
+
         public GameSettingsPersistenceState State
         {
             get { lock (_stateGate) { return _state; } }
@@ -147,6 +149,8 @@ namespace Game.Persistent
                             _lastError = exception.ToString();
                         }
 
+                        NotifyChanged();
+
                         throw;
                     }
 
@@ -169,6 +173,8 @@ namespace Game.Persistent
                     {
                         ScheduleSave();
                     }
+
+                    NotifyChanged();
 
                     return result.Status;
                 }
@@ -202,6 +208,7 @@ namespace Game.Persistent
                 _revision++;
             }
 
+            NotifyChanged();
             CancelDebounce();
             return FlushAsync(cancellationToken);
         }
@@ -356,6 +363,8 @@ namespace Game.Persistent
                     _lastSavedAtUtc = DateTimeOffset.UtcNow;
                     _lastError = string.Empty;
                 }
+
+                NotifyChanged();
             }
             catch (Exception exception)
             {
@@ -363,6 +372,8 @@ namespace Game.Persistent
                 {
                     _lastError = exception.ToString();
                 }
+
+                NotifyChanged();
 
                 throw;
             }
@@ -382,7 +393,32 @@ namespace Game.Persistent
                 _revision++;
             }
 
+            NotifyChanged();
             ScheduleSave();
+        }
+
+        private void NotifyChanged()
+        {
+            Action changed = Changed;
+            if (changed == null)
+            {
+                return;
+            }
+
+            Delegate[] handlers = changed.GetInvocationList();
+            for (int index = 0; index < handlers.Length; index++)
+            {
+                try
+                {
+                    ((Action)handlers[index])();
+                }
+                catch (Exception exception)
+                {
+                    _logging.Warning(
+                        "A settings persistence change handler failed.",
+                        exception);
+                }
+            }
         }
 
         private void ScheduleSave()

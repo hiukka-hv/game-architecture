@@ -176,11 +176,14 @@ scenes, settings, save, audio, and resources. Destructive actions
 require a second tap within three seconds. Internal module correctness probes
 belong in tests or logs instead of permanent phone UI.
 
-The reusable Input adapters are available, but this game currently has no
-project `InputActionAsset` and does not install `UnityInputModule`. Define the
-game-specific maps/actions before composing it; do not invent gameplay action
-names in infrastructure. Register an Input debug page only after the service
-exists and there is a recurring device workflow to expose.
+The reusable gameplay Input adapters are available, but this game currently has
+no project gameplay `InputActionAsset` and does not install `UnityInputModule`.
+`Scenes/Application/Persistent.unity` owns the one application-level
+`EventSystem` and `InputSystemUIInputModule` used by transient scene Canvases;
+individual screens and popups must not create another input bridge. Define
+game-specific maps/actions before composing gameplay input, and do not invent
+gameplay action names in infrastructure. Register an Input debug page only
+after the service exists and there is a recurring device workflow to expose.
 
 Logging is configured by `Configs/Services/Logging/LogConfig.asset`. The master
 switch disables all output, while each level can be filtered independently.
@@ -241,8 +244,10 @@ unmigratable settings fall back safely without overwriting a newer save.
 `IGameSettingsPersistence` owns the settings key after the boot load. Writable
 sessions debounce changes for 500 ms and flush dirty state during Persistent
 shutdown. Newer or unmigratable schemas put persistence into read-only mode for
-the session. The Save debug page exposes state, dirty/write flags, explicit
-save, and flush operations.
+the session. Its `Changed` notification covers load, dirty, save, read-only, and
+failure transitions; subscriber failures are isolated and logged so one UI or
+diagnostic observer cannot break persistence. The Save debug page exposes
+state, dirty/write flags, explicit save, and flush operations.
 
 Open `Tools > Unity Architect > Save > Save Manager` to inspect Editor-local
 save slots. It shows file size, modification time, envelope/schema metadata and
@@ -325,17 +330,61 @@ is never treated as the module initialization order.
 
 ## Base presentation proof
 
-`Presentation/Prefabs/LocalizedText.prefab` combines TMP with
+`Presentation/Prefabs/Text/LocalizedText.prefab` combines TMP with
 `UnityLocalizedText`; each game or feature may create a variant for its own
 material, size, layout, and locale-aware font choices. `UnityLocalizedText`
 implements the Presentation text contract, so controls use the prefab without
 depending directly on Localization. Each Screen, Popup, or view root owns one
 `UnityUIScope` and one automatically discovered `UnityLocalizationScope`.
 
-`Presentation/Prefabs/ActionButton.prefab` keeps the Unity Button transition at
-`None` and composes custom unscaled motion, presentation-neutral busy state,
-semantic click feedback, and a nested instance of the shared
-`LocalizedText.prefab`. The nested instance owns button-specific layout,
+`Presentation/Prefabs/Screens/Menu/MenuScreen.prefab` is the Game-owned resident
+`screens/menu` navigation target. It owns its CanvasGroup, navigation lifecycle
+bridge, `UnityUIScope`, Localization and MVP participants while nesting the
+shared `LocalizedText.prefab` for its localized title and the shared
+`ActionButton.prefab` for Settings. `Scenes/Application/Menu.unity` places that
+prefab under the application Canvas and composes one local scene service scope
+with `UnityUINavigationInstaller`. Its Additional Targets list is empty:
+resident screens beneath `MenuSceneRoot` are discovered automatically, so
+adding a future resident screen prefab to that root does not require a second
+manual registration step.
+
+`Presentation/Prefabs/Popups/Settings/SettingsPopup.prefab` is Game-owned
+Addressable content, not a second resident screen.
+`Configs/Presentation/MenuUINavigationCatalog.asset` maps route `settings` to
+`ui/popups/settings` with KeepAlive and no preload.
+The Menu presenter requests it through `IUIPopupService`; the Settings
+presenter dismisses it through the same contract. The Menu scene supplies a
+dedicated `PopupRoot`, while the navigation provider owns instantiation,
+sorting, scope entry and exit, KeepAlive reuse, and final resource release.
+
+The popup owns one `UnityUIScope`, one navigation lifecycle bridge, and
+separate Localization and MVP participants. Its semantic hierarchy is
+`ViewRoot/Panel` with `Header`, `Content`, and `Footer`; the content groups
+Audio, Feedback, and Preferences sections instead of exposing a flat list of
+technical labels. It composes three shared Slider prefabs, one shared Toggle
+prefab, five shared ActionButton prefabs, and shared LocalizedText instances;
+it does not copy their component stacks. The presenter binds master, music,
+and sound volume, vibration, language and quality values, reset, explicit
+save, save status, and close behavior. Repeated save or close input is
+serialized, failures restore interaction and log through the central logging
+service, and presenter listeners exist only while the popup is active. Runtime
+setting changes continue to flow through `GameSettings`, so the existing
+Audio, Haptics, Localization, and Quality synchronizers remain the application
+owners of their effects.
+
+For another scene, the shortest adoption path is: add one local UI Navigation
+installer, keep normal screens beneath the same scene root, assign a dedicated
+popup root, and assign one or more navigation catalogs. Popup prefabs remain
+Addressable and self-contained under a valid scope; no per-popup manual scene
+registration is needed. Game- or package-specific variants extend the shared
+atoms by prefab composition and presenter binders rather than introducing a
+hard dependency from base Presentation to UI Navigation or Game.
+
+`Presentation/Prefabs/Controls/ActionButton.prefab` keeps the Unity Button
+transition at `None` and composes custom unscaled motion,
+presentation-neutral busy state, semantic click feedback, and a nested
+instance of `Presentation/Prefabs/Text/LocalizedText.prefab`. The nested
+instance owns button-specific layout,
 typography, and localization-key overrides while inheriting compatible shared
 text changes. Busy disables interaction and uses the shared motion tint while
 preserving the label; projects that need a spinner add an optional indicator in

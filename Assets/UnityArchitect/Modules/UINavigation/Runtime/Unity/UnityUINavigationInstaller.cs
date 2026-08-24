@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Resource;
@@ -32,27 +33,41 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
 
         protected override void ValidateConfiguration()
         {
-            _ = new UINavigationRequest(initialScreenRoute);
+            string requiredInitialScreenRoute =
+                new UINavigationRequest(initialScreenRoute).Route;
+            UnityUINavigationScreen[] residentTargets =
+                BuildResidentTargets();
+            HashSet<string> routes =
+                new HashSet<string>(StringComparer.Ordinal);
+            bool initialScreenFound = false;
 
-            if (targets == null || targets.Length == 0)
+            for (int index = 0;
+                 index < residentTargets.Length;
+                 index++)
             {
-                throw new InvalidOperationException(
-                    "UI Navigation installer requires at least one target.");
-            }
+                UnityUINavigationScreen target = residentTargets[index];
+                target.ValidateConfiguration();
 
-            for (int index = 0; index < targets.Length; index++)
-            {
-                UnityUINavigationScreen target = targets[index]
-                    ?? throw new InvalidOperationException(
-                        $"UI Navigation target at index {index} is missing.");
-
-                if (target.gameObject.scene != gameObject.scene)
+                if (!routes.Add(target.Route))
                 {
                     throw new InvalidOperationException(
-                        $"UI Navigation target '{target.name}' must belong to the installer's scene.");
+                        $"Resident UI Navigation contains duplicate Screen " +
+                        $"route '{target.Route}'.");
                 }
 
-                target.ValidateConfiguration();
+                initialScreenFound |= string.Equals(
+                    target.Route,
+                    requiredInitialScreenRoute,
+                    StringComparison.Ordinal);
+            }
+
+            if (!initialScreenFound)
+            {
+                throw new InvalidOperationException(
+                    $"UI Navigation initial screen route " +
+                    $"'{requiredInitialScreenRoute}' must be a resident " +
+                    "screen under the same UnitySceneRoot or an " +
+                    "Additional Target.");
             }
 
             if (catalogs == null)
@@ -91,9 +106,11 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             ServiceCollection services)
         {
             UnityUINavigationScreen[] residentSnapshot =
-                (UnityUINavigationScreen[])targets.Clone();
+                BuildResidentTargets();
             UINavigationCatalog[] catalogSnapshot =
                 (UINavigationCatalog[])catalogs.Clone();
+            string requiredInitialScreenRoute =
+                new UINavigationRequest(initialScreenRoute).Route;
 
             services.AddSingleton<UnityUINavigationTargetProvider>(
                 provider =>
@@ -104,7 +121,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                         provider,
                         residentSnapshot,
                         catalogSnapshot,
-                        initialScreenRoute,
+                        requiredInitialScreenRoute,
                         popupBaseSortingOrder,
                         popupRoot,
                         hasCatalogs
@@ -127,7 +144,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                         UnityUINavigationTargetProvider>());
 
             new UINavigationModule(
-                    initialScreenRoute,
+                    requiredInitialScreenRoute,
                     true)
                 .ConfigureServices(services);
 
@@ -138,6 +155,98 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
                 provider =>
                     provider.GetRequiredService<
                         UnityUINavigationSceneLifetime>());
+        }
+
+        private UnityUINavigationScreen[] BuildResidentTargets()
+        {
+            if (targets == null)
+            {
+                throw new InvalidOperationException(
+                    "UI Navigation Additional Targets cannot be null.");
+            }
+
+            List<UnityUINavigationScreen> result =
+                new List<UnityUINavigationScreen>(targets.Length);
+            HashSet<UnityUINavigationScreen> uniqueTargets =
+                new HashSet<UnityUINavigationScreen>();
+
+            for (int index = 0; index < targets.Length; index++)
+            {
+                UnityUINavigationScreen target = targets[index]
+                    ?? throw new InvalidOperationException(
+                        $"UI Navigation Additional Target at index " +
+                        $"{index} is missing.");
+
+                ValidateTargetScene(target);
+
+                if (!uniqueTargets.Add(target))
+                {
+                    throw new InvalidOperationException(
+                        $"UI Navigation Additional Target '{target.name}' " +
+                        "is assigned more than once.");
+                }
+
+                result.Add(target);
+            }
+
+            UnitySceneRoot sceneRoot =
+                GetComponentInParent<UnitySceneRoot>(true);
+
+            if (sceneRoot != null)
+            {
+                UnityUINavigationScreen[] discovered =
+                    sceneRoot.GetComponentsInChildren<
+                        UnityUINavigationScreen>(true);
+                Array.Sort(discovered, CompareDiscoveredTargets);
+
+                for (int index = 0;
+                     index < discovered.Length;
+                     index++)
+                {
+                    UnityUINavigationScreen target = discovered[index];
+                    UnitySceneRoot owner = target
+                        .GetComponentInParent<UnitySceneRoot>(true);
+
+                    if (!ReferenceEquals(owner, sceneRoot) ||
+                        !uniqueTargets.Add(target))
+                    {
+                        continue;
+                    }
+
+                    ValidateTargetScene(target);
+                    result.Add(target);
+                }
+            }
+
+            if (result.Count == 0)
+            {
+                throw new InvalidOperationException(
+                    "UI Navigation installer requires at least one " +
+                    "resident screen under the same UnitySceneRoot or in " +
+                    "Additional Targets.");
+            }
+
+            return result.ToArray();
+        }
+
+        private void ValidateTargetScene(UnityUINavigationScreen target)
+        {
+            if (target.gameObject.scene != gameObject.scene)
+            {
+                throw new InvalidOperationException(
+                    $"UI Navigation target '{target.name}' must belong to " +
+                    "the installer's scene.");
+            }
+        }
+
+        private static int CompareDiscoveredTargets(
+            UnityUINavigationScreen left,
+            UnityUINavigationScreen right)
+        {
+            return string.Compare(
+                left != null ? left.Route : string.Empty,
+                right != null ? right.Route : string.Empty,
+                StringComparison.Ordinal);
         }
     }
 }

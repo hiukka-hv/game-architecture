@@ -5,17 +5,10 @@ using UnityArchitect.Systems.Save;
 
 namespace Game.Settings
 {
-    public enum GameSettingsPersistenceState
-    {
-        NotLoaded = 0,
-        Ready = 1,
-        ReadOnlyNewerSchema = 2,
-        ReadOnlyMigrationMissing = 3,
-        Failed = 4
-    }
-
     public interface IGameSettingsPersistence
     {
+        event Action Changed;
+
         GameSettingsPersistenceState State { get; }
         VersionedSaveLoadStatus? LastLoadStatus { get; }
         bool IsDirty { get; }
@@ -32,5 +25,14 @@ namespace Game.Settings
 
         Task FlushAsync(
             CancellationToken cancellationToken = default);
+    }
+
+    public enum GameSettingsPersistenceState
+    {
+        NotLoaded = 0,
+        Ready = 1,
+        ReadOnlyNewerSchema = 2,
+        ReadOnlyMigrationMissing = 3,
+        Failed = 4
     }
 }

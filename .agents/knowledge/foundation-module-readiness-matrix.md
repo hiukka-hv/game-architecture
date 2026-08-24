@@ -10,13 +10,13 @@ resolved first. It does not verify API behavior or mark a module complete.
 The matrix is bound to the current deterministic evidence:
 
 - API-surface fingerprint:
-  `889f4b6c331fd6ab4b116306d2d247433c89cefaa61cc1dd263d0d023c92058b`;
+  `78b57a72172dec01d144dbdd58218410694f831488ba34b63e427580506c7056`;
 - candidate-map fingerprint:
-  `e6844702bea9c05b015d34f367b775abadc4bd85c4d87c37219f483aec080320`;
+  `461701ee753a6843a321670c054b7d5a83775c4414a8d298d213f20f604868d9`;
 - evidence-source fingerprint:
-  `d0a74eea48c13f79c06c3d95d2211bffa88f214adea91500f9d407361e4a6689`;
-- 3,481 API entries, 1,060 fresh compiled-reference candidates, 617 passive
-  owning-contract review candidates, 86 provider-pending entries, and 1,718
+  `5e6781d2e7120e454264119ebe56e5729dd3ff8023cc878e936a80c31e2c0d17`;
+- 3,542 API entries, 1,116 fresh compiled-reference candidates, 640 passive
+  owning-contract review candidates, 86 provider-pending entries, and 1,700
   entries with no compiled-reference candidate;
 - zero stale evidence assemblies and zero automatic semantic, verified, or
   not-applicable decisions;
@@ -63,13 +63,13 @@ Gate labels mean:
 | ---: | --- | --- | ---: | --- |
 | 1 | Audio | Content-authoring | 29/12/0/59 | Ready |
 | 2 | Haptics | Provider/platform | 12/18/0/19 | Device pending |
-| 3 | Localization | Content-authoring | 17/1/0/31 | Ready |
+| 3 | Localization | Content-authoring | 29/2/0/36 | Ready |
 | 4 | Logging | Configured system | 25/11/0/3 | Ready |
-| 5 | MVP | Content-authoring | 23/4/0/13 | Ready |
-| 6 | Presentation | Content-authoring | 103/29/0/42 | Ready |
-| 7 | Quality | Configured system | 18/11/0/19 | Ready |
+| 5 | MVP | Content-authoring | 29/4/0/15 | Ready |
+| 6 | Presentation | Content-authoring | 114/28/0/32 | Ready |
+| 7 | Quality | Configured system | 19/11/0/18 | Ready |
 | 8 | Save | Configured system | 29/14/0/30 | Ready |
-| 9 | UINavigation | Content-authoring | 23/20/0/139 | Composition blocker |
+| 9 | UINavigation | Content-authoring | 43/40/0/99 | Ready |
 
 Adoption and tooling decisions:
 
@@ -91,28 +91,36 @@ Adoption and tooling decisions:
 - **Presentation:** keep the base package neutral; UGUI and optional
   Localization/MVP integrations remain separate, while Game owns styling.
   Slice A added reusable Slider/Toggle contracts, separate UGUI adapters, and
-  Game-owned neutral prefab atoms. Labeled consumers must nest the shared
-  localized-text prefab; no extra Editor or Runtime Debug surface is needed.
+  Game-owned neutral prefab atoms. The Game prefab taxonomy now separates
+  `Controls`, `Text`, `Screens/<Feature>`, and `Popups/<Feature>` while
+  preserving asset GUIDs. Labeled consumers must nest the shared localized-text
+  prefab; no extra Editor or Runtime Debug surface is needed.
 - **Quality:** supply `QualityConfig`, compose the module and apply step, and
   use its focused Inspector. It is ready after the common UI controls exist;
   target-build frame pacing remains device-pending.
 - **Save:** supply `SaveConfig`, compose the Save modules, and use Save Manager
   for authoring and inspection. Do not expose raw save mutation as permanent
   Runtime Debug. Concurrency, failure, and shutdown evidence remain open.
-- **UINavigation:** compose a scene scope, installer, resident screen, route
-  catalog, and popup authoring workflow. No separate Runtime Debug page is
-  justified. Menu currently lacks the required application composition.
+- **UINavigation:** the Menu now composes a local scene scope, auto-discovering
+  installer, one resident screen, and shared UI scope. Its catalog-owned
+  Settings popup proves Addressable acquisition, KeepAlive reuse, scope
+  enter/exit, and shutdown release. Explicit Additional Targets remain
+  available for targets outside normal same-root discovery. The Persistent
+  application scene owns the single shared `EventSystem` and Input System UI
+  module; transient UI scenes and Addressable popups do not create competing
+  input bridges. The existing route and popup authoring workflow is sufficient;
+  no separate Runtime Debug page is justified.
 
-Campaign 1 subtotal: 754 entries = 279 fresh-reference + 120 passive-review,
-0 provider-pending, and 355 missing candidates.
+Campaign 1 subtotal: 780 entries = 329 fresh-reference + 140 passive-review,
+0 provider-pending, and 311 missing candidates.
 
 ## Campaign 2 — Gameplay Entry and Scene Handoff
 
 | # | Module | Adoption category | Candidate split R/P/X/M | Gate |
 | ---: | --- | --- | ---: | --- |
 | 10 | Input | Content-authoring | 3/3/0/47 | Ready |
-| 11 | Resource | Provider/platform | 9/2/0/25 | Ready |
-| 12 | Scene | Content-authoring | 41/6/0/63 | Ready |
+| 11 | Resource | Provider/platform | 12/5/0/19 | Ready |
+| 12 | Scene | Content-authoring | 42/5/0/63 | Ready |
 | 13 | Transition | Content-authoring | 19/7/0/26 | Device pending |
 
 Adoption and tooling decisions:
@@ -130,8 +138,8 @@ Adoption and tooling decisions:
   create/repair/validate Inspector workflow. No extra window or runtime page is
   needed. Visual continuity, timing, and performance require live evidence.
 
-Campaign 2 subtotal: 251 entries = 72 fresh-reference + 18 passive-review,
-0 provider-pending, and 161 missing candidates.
+Campaign 2 subtotal: 251 entries = 76 fresh-reference + 20 passive-review,
+0 provider-pending, and 155 missing candidates.
 
 ## Campaign 3 — Gameplay Runtime Loop
 
@@ -241,12 +249,12 @@ The 27 primary module rows contain 2,926 disjoint primary-owner entries:
 
 | Scope | API entries | Fresh reference | Passive review | Provider pending | Missing |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 27 reusable modules | 2,926 | 792 | 564 | 86 | 1,484 |
+| 27 reusable modules | 2,926 | 831 | 584 | 86 | 1,425 |
 | Core | 103 | 87 | 3 | 0 | 13 |
 | Bootstrap | 27 | 19 | 0 | 0 | 8 |
 | GameFlow | 162 | 116 | 25 | 0 | 21 |
-| Application shell | 263 | 46 | 25 | 0 | 192 |
-| **Inventory total** | **3,481** | **1,060** | **617** | **86** | **1,718** |
+| Application shell | 324 | 64 | 27 | 0 | 233 |
+| **Inventory total** | **3,542** | **1,116** | **640** | **86** | **1,700** |
 
 The four Foundation/application rows reconcile the inventory total but are not
 additional reusable modules and do not change the 27-module campaign count.
@@ -261,11 +269,12 @@ before the Settings feature could be a valid consumer proof:
    prefab atoms without adding hard Localization, MVP, Audio, Haptics,
    UINavigation, or Game dependencies. Labeled Settings composites will nest
    the shared `LocalizedText.prefab`.
-2. **Menu composition — active:** the Menu scene references the Unity scene
-   root, TMP, Canvas Scaler, and Graphic Raycaster, but reports no detected
-   service scope, scene installer, UI Navigation installer, resident screen,
-   or shared UI scope. Compose these as Game-owned application presentation
-   before opening the Settings popup.
+2. **Menu composition — complete:** the Menu scene owns one local scene service
+   scope and one UI Navigation installer. Its Game-owned `MenuScreen.prefab`
+   supplies the resident screen, lifecycle bridge, shared UI scope, localization
+   scope, MVP participant, nested shared `LocalizedText.prefab`, and shared
+   Settings ActionButton. Slice C replaced the title literal with the approved
+   localization key and connected the button to popup navigation.
 
 After those gates, Campaign 1 can build the Settings popup and verify the full
 flow. These are slices inside the current Foundation **Phase 1A module
@@ -274,13 +283,18 @@ order is:
 
 1. Campaign 1 / Slice A — complete: reusable Slider and Toggle contracts,
    separate UGUI adapters, and Game-owned neutral prefab atoms;
-2. Campaign 1 / Slice B — active: Game-owned Menu UI Navigation, resident
-   screen, and UI scope composition;
-3. Campaign 1 / Slice C — Game-owned Settings popup, presenter/binder, persistence, and
-   module synchronizer integration;
-4. Campaign 1 / Slice D — focused contract/lifecycle/integration validation followed by
-   explicit Play Mode or target-device checkpoints where static evidence is
-   insufficient.
+2. Campaign 1 / Slice B — complete: Game-owned Menu UI Navigation, resident
+   screen, UI scope, localization scope, and automatic same-root discovery;
+3. Campaign 1 / Slice C — complete: Game-owned Addressable Settings popup,
+   presenter/binder, persistence notification, localized shared-prefab content,
+   and KeepAlive navigation integration;
+4. Campaign 1 / Slice D — active: semantic prefab organization and hierarchy,
+   application-level UI input ownership, clear Settings value/status naming,
+   remaining focused contract and lifecycle coverage, and an authored Play
+   Mode pointer/KeepAlive flow. Generated Game runtime and test projects compile
+   with 0 warnings and 0 errors, and 22/22 focused Edit Mode cases pass against
+   the current source. The pointer-driven Play Mode checkpoint remains separate
+   because the filesystem automation bridge supports Edit Mode only.
 
 Each slice needs its own exact-path Work Order and approval fingerprint. This
 matrix does not authorize any of those mutations.

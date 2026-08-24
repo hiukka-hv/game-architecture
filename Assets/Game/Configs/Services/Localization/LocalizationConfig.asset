@@ -23,6 +23,56 @@ MonoBehaviour:
       value: You have {0} items
     - key: ui.action.start
       value: Start
+    - key: ui.menu.title
+      value: Main Menu
+    - key: ui.menu.settings
+      value: Settings
+    - key: ui.settings.title
+      value: Settings
+    - key: ui.settings.master_volume
+      value: Master Volume
+    - key: ui.settings.music_volume
+      value: Music Volume
+    - key: ui.settings.sound_volume
+      value: Sound Volume
+    - key: ui.settings.vibration
+      value: Vibration
+    - key: ui.settings.language
+      value: Language
+    - key: ui.settings.quality
+      value: Quality
+    - key: ui.settings.reset
+      value: Reset
+    - key: ui.settings.save
+      value: Save
+    - key: ui.settings.close
+      value: Close
+    - key: ui.settings.status.not_loaded
+      value: Settings have not loaded
+    - key: ui.settings.status.read_only
+      value: Settings are read only
+    - key: ui.settings.status.failed
+      value: Saving failed
+    - key: ui.settings.status.unsaved
+      value: Unsaved changes
+    - key: ui.settings.status.saved
+      value: Saved
+    - key: ui.settings.status.ready
+      value: Ready
+    - key: ui.language.en
+      value: English
+    - key: ui.language.vi
+      value: Vietnamese
+    - key: ui.language.ko
+      value: Korean
+    - key: ui.language.ja
+      value: Japanese
+    - key: ui.settings.quality.low
+      value: Low
+    - key: ui.settings.quality.medium
+      value: Medium
+    - key: ui.settings.quality.high
+      value: High
   - locale: vi
     entries:
     - key: debug.greeting
@@ -31,13 +81,163 @@ MonoBehaviour:
       value: Ban co {0} vat pham
     - key: ui.action.start
       value: Bat dau
+    - key: ui.menu.title
+      value: Menu Chính
+    - key: ui.menu.settings
+      value: Cài đặt
+    - key: ui.settings.title
+      value: Cài đặt
+    - key: ui.settings.master_volume
+      value: Âm lượng tổng
+    - key: ui.settings.music_volume
+      value: Âm lượng nhạc
+    - key: ui.settings.sound_volume
+      value: Âm lượng hiệu ứng
+    - key: ui.settings.vibration
+      value: Rung
+    - key: ui.settings.language
+      value: Ngôn ngữ
+    - key: ui.settings.quality
+      value: Chất lượng
+    - key: ui.settings.reset
+      value: Đặt lại
+    - key: ui.settings.save
+      value: Lưu
+    - key: ui.settings.close
+      value: Đóng
+    - key: ui.settings.status.not_loaded
+      value: Cài đặt chưa được tải
+    - key: ui.settings.status.read_only
+      value: Cài đặt chỉ đọc
+    - key: ui.settings.status.failed
+      value: Lưu thất bại
+    - key: ui.settings.status.unsaved
+      value: Có thay đổi chưa lưu
+    - key: ui.settings.status.saved
+      value: Đã lưu
+    - key: ui.settings.status.ready
+      value: Sẵn sàng
+    - key: ui.language.en
+      value: Tiếng Anh
+    - key: ui.language.vi
+      value: Tiếng Việt
+    - key: ui.language.ko
+      value: Tiếng Hàn
+    - key: ui.language.ja
+      value: Tiếng Nhật
+    - key: ui.settings.quality.low
+      value: Thấp
+    - key: ui.settings.quality.medium
+      value: Trung bình
+    - key: ui.settings.quality.high
+      value: Cao
   - locale: ko
     entries:
     - key: debug.greeting
       value: hanooi
     - key: ui.action.start
       value: Sijak
+    - key: ui.menu.title
+      value: 메인 메뉴
+    - key: ui.menu.settings
+      value: 설정
+    - key: ui.settings.title
+      value: 설정
+    - key: ui.settings.master_volume
+      value: 전체 음량
+    - key: ui.settings.music_volume
+      value: 음악 음량
+    - key: ui.settings.sound_volume
+      value: 효과음 음량
+    - key: ui.settings.vibration
+      value: 진동
+    - key: ui.settings.language
+      value: 언어
+    - key: ui.settings.quality
+      value: 품질
+    - key: ui.settings.reset
+      value: 초기화
+    - key: ui.settings.save
+      value: 저장
+    - key: ui.settings.close
+      value: 닫기
+    - key: ui.settings.status.not_loaded
+      value: 설정을 불러오지 않았습니다
+    - key: ui.settings.status.read_only
+      value: 설정은 읽기 전용입니다
+    - key: ui.settings.status.failed
+      value: 저장에 실패했습니다
+    - key: ui.settings.status.unsaved
+      value: 저장하지 않은 변경 사항
+    - key: ui.settings.status.saved
+      value: 저장됨
+    - key: ui.settings.status.ready
+      value: 준비됨
+    - key: ui.language.en
+      value: 영어
+    - key: ui.language.vi
+      value: 베트남어
+    - key: ui.language.ko
+      value: 한국어
+    - key: ui.language.ja
+      value: 일본어
+    - key: ui.settings.quality.low
+      value: 낮음
+    - key: ui.settings.quality.medium
+      value: 중간
+    - key: ui.settings.quality.high
+      value: 높음
   - locale: ja
     entries:
     - key: ui.action.start
       value: Kaishi
+    - key: ui.menu.title
+      value: メインメニュー
+    - key: ui.menu.settings
+      value: 設定
+    - key: ui.settings.title
+      value: 設定
+    - key: ui.settings.master_volume
+      value: 全体音量
+    - key: ui.settings.music_volume
+      value: 音楽音量
+    - key: ui.settings.sound_volume
+      value: 効果音音量
+    - key: ui.settings.vibration
+      value: 振動
+    - key: ui.settings.language
+      value: 言語
+    - key: ui.settings.quality
+      value: 品質
+    - key: ui.settings.reset
+      value: リセット
+    - key: ui.settings.save
+      value: 保存
+    - key: ui.settings.close
+      value: 閉じる
+    - key: ui.settings.status.not_loaded
+      value: 設定はまだ読み込まれていません
+    - key: ui.settings.status.read_only
+      value: 設定は読み取り専用です
+    - key: ui.settings.status.failed
+      value: 保存に失敗しました
+    - key: ui.settings.status.unsaved
+      value: 未保存の変更があります
+    - key: ui.settings.status.saved
+      value: 保存しました
+    - key: ui.settings.status.ready
+      value: 準備完了
+    - key: ui.language.en
+      value: 英語
+    - key: ui.language.vi
+      value: ベトナム語
+    - key: ui.language.ko
+      value: 韓国語
+    - key: ui.language.ja
+      value: 日本語
+    - key: ui.settings.quality.low
+      value: 低
+    - key: ui.settings.quality.medium
+      value: 中
+    - key: ui.settings.quality.high
+      value: 高
