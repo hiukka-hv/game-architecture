@@ -8,26 +8,43 @@ namespace Game.Menu
     public sealed class MenuView : MonoBehaviour, IMenuView
     {
         [SerializeField]
+        private MonoBehaviour startButton;
+
+        [SerializeField]
         private MonoBehaviour settingsButton;
 
+        private IActionButtonView _startButton;
         private IActionButtonView _settingsButton;
         private bool _isListening;
+
+        public event Action StartRequested;
 
         public event Action SettingsRequested;
 
         public void ValidateConfiguration()
         {
-            _ = ResolveButton();
+            _ = ResolveStartButton();
+            _ = ResolveSettingsButton();
+        }
+
+        public void SetStartBusy(bool isBusy)
+        {
+            ResolveStartButton().SetBusy(isBusy);
+        }
+
+        public void SetStartInteractable(bool isInteractable)
+        {
+            ResolveStartButton().SetInteractable(isInteractable);
         }
 
         public void SetSettingsBusy(bool isBusy)
         {
-            ResolveButton().SetBusy(isBusy);
+            ResolveSettingsButton().SetBusy(isBusy);
         }
 
         public void SetSettingsInteractable(bool isInteractable)
         {
-            ResolveButton().SetInteractable(isInteractable);
+            ResolveSettingsButton().SetInteractable(isInteractable);
         }
 
         private void OnEnable()
@@ -37,22 +54,50 @@ namespace Game.Menu
                 return;
             }
 
-            ResolveButton().Clicked += OnSettingsClicked;
+            ResolveStartButton().Clicked += OnStartClicked;
+            ResolveSettingsButton().Clicked += OnSettingsClicked;
             _isListening = true;
         }
 
         private void OnDisable()
         {
-            if (!_isListening || _settingsButton == null)
+            if (!_isListening)
             {
                 return;
             }
 
-            _settingsButton.Clicked -= OnSettingsClicked;
+            if (_startButton != null)
+            {
+                _startButton.Clicked -= OnStartClicked;
+            }
+
+            if (_settingsButton != null)
+            {
+                _settingsButton.Clicked -= OnSettingsClicked;
+            }
+
             _isListening = false;
         }
 
-        private IActionButtonView ResolveButton()
+        private IActionButtonView ResolveStartButton()
+        {
+            if (_startButton != null)
+            {
+                return _startButton;
+            }
+
+            _startButton = startButton as IActionButtonView;
+            if (_startButton == null)
+            {
+                throw new InvalidOperationException(
+                    $"Menu view '{name}' Start button must implement " +
+                    $"{nameof(IActionButtonView)}.");
+            }
+
+            return _startButton;
+        }
+
+        private IActionButtonView ResolveSettingsButton()
         {
             if (_settingsButton != null)
             {
@@ -68,6 +113,11 @@ namespace Game.Menu
             }
 
             return _settingsButton;
+        }
+
+        private void OnStartClicked()
+        {
+            StartRequested?.Invoke();
         }
 
         private void OnSettingsClicked()

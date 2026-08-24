@@ -10,13 +10,13 @@ resolved first. It does not verify API behavior or mark a module complete.
 The matrix is bound to the current deterministic evidence:
 
 - API-surface fingerprint:
-  `78b57a72172dec01d144dbdd58218410694f831488ba34b63e427580506c7056`;
+  `4ad180bafdcd036d3641fddf1d5611a9edbb0771e1b650b4c86879019d216ccf`;
 - candidate-map fingerprint:
-  `461701ee753a6843a321670c054b7d5a83775c4414a8d298d213f20f604868d9`;
+  `d9557bb0337f40ad14c0dea319fa003ed149498452b0e51918a57f640ae7e0bb`;
 - evidence-source fingerprint:
-  `5e6781d2e7120e454264119ebe56e5729dd3ff8023cc878e936a80c31e2c0d17`;
-- 3,542 API entries, 1,116 fresh compiled-reference candidates, 640 passive
-  owning-contract review candidates, 86 provider-pending entries, and 1,700
+  `e74c0a4efe07a467e096439e36c98c0cf039ff38677193906b2b787cc98fd285`;
+- 3,589 API entries, 1,225 fresh compiled-reference candidates, 655 passive
+  owning-contract review candidates, 86 provider-pending entries, and 1,623
   entries with no compiled-reference candidate;
 - zero stale evidence assemblies and zero automatic semantic, verified, or
   not-applicable decisions;
@@ -118,28 +118,48 @@ Campaign 1 subtotal: 780 entries = 329 fresh-reference + 140 passive-review,
 
 | # | Module | Adoption category | Candidate split R/P/X/M | Gate |
 | ---: | --- | --- | ---: | --- |
-| 10 | Input | Content-authoring | 3/3/0/47 | Ready |
-| 11 | Resource | Provider/platform | 12/5/0/19 | Ready |
-| 12 | Scene | Content-authoring | 42/5/0/63 | Ready |
-| 13 | Transition | Content-authoring | 19/7/0/26 | Device pending |
+| 10 | Input | Content-authoring | 41/10/0/2 | Device pending |
+| 11 | Resource | Provider/platform | 30/3/0/3 | Provider pending |
+| 12 | Scene | Content-authoring | 74/6/0/30 | Evidence mapping |
+| 13 | Transition | Content-authoring | 31/5/0/16 | Device pending |
 
 Adoption and tooling decisions:
 
 - **Input:** supply an Input Action asset and compose the module. Use Unity's
   official Input Actions editor rather than duplicating it. Project settings
-  and device input evidence remain open.
+  and device input evidence remain open. Campaign 2 / Slice A now supplies one
+  Game-owned action asset, validates both required maps/actions at composition,
+  gives each presenter a map lease, and suppresses both maps with the shared
+  suspension handle during handoff. No additional Editor tool is justified.
 - **Resource:** configure Addressables and compose the resource provider. Use
   Addressables tooling plus only feature-specific address helpers.
-  Cancellation, ownership transfer, and exact release remain evidence gaps.
+  Slice A preloads and instantiates a catalog-backed level address, transfers
+  one instance handle only after commit, and proves release on return. Wider
+  cache, warm-instance, retry, and provider paths remain evidence gaps.
 - **Scene:** supply the scene catalog and scene roots/scopes. The existing
   catalog window and wizard are justified for cross-asset setup. Load,
-  activation, rollback, unload, and shutdown paths remain campaign work.
+  activation, rollback, unload, and shutdown paths remain campaign work. Slice
+  A proves the authored Gameplay registration, additive preparation, local
+  scope initialization, active-scene commit, previous-owner unload, inverse
+  return, resource-failure rollback, pre-cancel no-op, and shutdown-during-load
+  barrier for the real Game consumer.
 - **Transition:** add `UnityTransitionSetup` and config through its
   create/repair/validate Inspector workflow. No extra window or runtime page is
-  needed. Visual continuity, timing, and performance require live evidence.
+  needed. Slice A keeps Menu or Loading as a valid visual owner and covers
+  before each scene commit; the pointer Play Mode round trip proves local
+  execution, while visual quality, timing, and performance require device
+  evidence.
 
-Campaign 2 subtotal: 251 entries = 76 fresh-reference + 20 passive-review,
-0 provider-pending, and 155 missing candidates.
+Campaign 2 subtotal: 251 entries = 176 fresh-reference + 24 passive-review,
+0 provider-pending, and 51 missing candidates.
+
+Campaign 2 / Slice A is implemented and locally validated. Slice B local
+assurance adds dedicated Input and Resource test assemblies plus expanded Scene
+and Transition fixtures; 35/35 focused Edit Mode cases pass at current source.
+The remaining candidate gaps are explicitly reconciled to owning-contract,
+Editor-mutation, provider, physical-input, visual-quality, or device evidence
+rather than treated as automatic failures. This remains Foundation Phase 1A
+verification, not Phase 1B module attachment.
 
 ## Campaign 3 — Gameplay Runtime Loop
 
@@ -249,12 +269,12 @@ The 27 primary module rows contain 2,926 disjoint primary-owner entries:
 
 | Scope | API entries | Fresh reference | Passive review | Provider pending | Missing |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 27 reusable modules | 2,926 | 831 | 584 | 86 | 1,425 |
+| 27 reusable modules | 2,926 | 930 | 589 | 86 | 1,321 |
 | Core | 103 | 87 | 3 | 0 | 13 |
 | Bootstrap | 27 | 19 | 0 | 0 | 8 |
 | GameFlow | 162 | 116 | 25 | 0 | 21 |
-| Application shell | 324 | 64 | 27 | 0 | 233 |
-| **Inventory total** | **3,542** | **1,116** | **640** | **86** | **1,700** |
+| Application shell | 371 | 73 | 38 | 0 | 260 |
+| **Inventory total** | **3,589** | **1,225** | **655** | **86** | **1,623** |
 
 The four Foundation/application rows reconcile the inventory total but are not
 additional reusable modules and do not change the 27-module campaign count.
@@ -288,7 +308,8 @@ order is:
 3. Campaign 1 / Slice C — complete: Game-owned Addressable Settings popup,
    presenter/binder, persistence notification, localized shared-prefab content,
    and KeepAlive navigation integration;
-4. Campaign 1 / Slice D — active: semantic prefab organization and hierarchy,
+4. Campaign 1 / Slice D — complete locally, device checkpoints deferred:
+   semantic prefab organization and hierarchy,
    application-level UI input ownership, clear Settings value/status naming,
    remaining focused contract and lifecycle coverage, and a verified headless
    Play Mode pointer/KeepAlive flow. Generated Game runtime and test projects

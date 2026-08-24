@@ -23,6 +23,9 @@ namespace Game.Loading
         private volatile bool _disposed;
         private bool _shown;
         private long _shownAtTimestamp;
+        private bool _hasReportedProgress;
+        private float _reportedProgress;
+        private string _reportedMessage;
 
         public LoadingFlow(
             LoadingConfig config)
@@ -55,6 +58,10 @@ namespace Game.Loading
                     nameof(presentation));
             }
 
+            bool shouldApplyProgress;
+            float reportedProgress;
+            string reportedMessage;
+
             lock (_stateLock)
             {
                 ThrowIfDisposed();
@@ -72,6 +79,17 @@ namespace Game.Loading
 
                 _presentationSource.TrySetResult(
                     presentation);
+
+                shouldApplyProgress = _hasReportedProgress;
+                reportedProgress = _reportedProgress;
+                reportedMessage = _reportedMessage;
+            }
+
+            if (shouldApplyProgress)
+            {
+                presentation.SetProgress(
+                    reportedProgress,
+                    reportedMessage);
             }
         }
 
@@ -169,6 +187,35 @@ namespace Game.Loading
                     _operationGate.Release();
                 }
             }
+        }
+
+        public void ReportProgress(
+            float progress,
+            string message = null)
+        {
+            ThrowIfDisposed();
+
+            if (float.IsNaN(progress) ||
+                float.IsInfinity(progress))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(progress),
+                    "Loading progress must be finite.");
+            }
+
+            ILoadingPresentation presentation;
+            float normalized = Math.Max(0f, Math.Min(1f, progress));
+
+            lock (_stateLock)
+            {
+                ThrowIfDisposed();
+                _hasReportedProgress = true;
+                _reportedProgress = normalized;
+                _reportedMessage = message;
+                presentation = _presentation;
+            }
+
+            presentation?.SetProgress(normalized, message);
         }
 
         public async UniTask RunAsync(

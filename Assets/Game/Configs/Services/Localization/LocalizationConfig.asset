@@ -27,6 +27,12 @@ MonoBehaviour:
       value: Main Menu
     - key: ui.menu.settings
       value: Settings
+    - key: ui.menu.start
+      value: Start
+    - key: ui.gameplay.back
+      value: Back to Menu
+    - key: ui.gameplay.level.sample
+      value: Sample Level
     - key: ui.settings.title
       value: Settings
     - key: ui.settings.master_volume
@@ -85,6 +91,12 @@ MonoBehaviour:
       value: Menu Chính
     - key: ui.menu.settings
       value: Cài đặt
+    - key: ui.menu.start
+      value: Bắt đầu
+    - key: ui.gameplay.back
+      value: Về Menu
+    - key: ui.gameplay.level.sample
+      value: Màn chơi mẫu
     - key: ui.settings.title
       value: Cài đặt
     - key: ui.settings.master_volume
@@ -141,6 +153,12 @@ MonoBehaviour:
       value: 메인 메뉴
     - key: ui.menu.settings
       value: 설정
+    - key: ui.menu.start
+      value: 시작
+    - key: ui.gameplay.back
+      value: 메뉴로 돌아가기
+    - key: ui.gameplay.level.sample
+      value: 샘플 레벨
     - key: ui.settings.title
       value: 설정
     - key: ui.settings.master_volume
@@ -195,6 +213,12 @@ MonoBehaviour:
       value: メインメニュー
     - key: ui.menu.settings
       value: 設定
+    - key: ui.menu.start
+      value: 開始
+    - key: ui.gameplay.back
+      value: メニューに戻る
+    - key: ui.gameplay.level.sample
+      value: サンプルレベル
     - key: ui.settings.title
       value: 設定
     - key: ui.settings.master_volume

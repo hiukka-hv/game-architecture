@@ -1,8 +1,13 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using Game.Gameplay;
 using Game.Menu;
 using NUnit.Framework;
+using UnityEngine;
+using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.UINavigation;
 
@@ -19,7 +24,10 @@ namespace Game.Tests
             MenuPresenter presenter = new MenuPresenter(
                 view,
                 popups,
+                new RecordingGameplayFlow(),
+                new RecordingInputService(),
                 logging,
+                ScriptableObject.CreateInstance<GameplayConfig>(),
                 "settings");
 
             presenter.Initialize();
@@ -51,7 +59,10 @@ namespace Game.Tests
             MenuPresenter presenter = new MenuPresenter(
                 view,
                 popups,
+                new RecordingGameplayFlow(),
+                new RecordingInputService(),
                 logging,
+                ScriptableObject.CreateInstance<GameplayConfig>(),
                 "settings");
 
             presenter.Initialize();
@@ -72,7 +83,10 @@ namespace Game.Tests
             MenuPresenter presenter = new MenuPresenter(
                 view,
                 popups,
+                new RecordingGameplayFlow(),
+                new RecordingInputService(),
                 new RecordingLogService(),
+                ScriptableObject.CreateInstance<GameplayConfig>(),
                 "settings");
 
             presenter.Initialize();
@@ -94,7 +108,10 @@ namespace Game.Tests
             MenuPresenter presenter = new MenuPresenter(
                 view,
                 popups,
+                new RecordingGameplayFlow(),
+                new RecordingInputService(),
                 logging,
+                ScriptableObject.CreateInstance<GameplayConfig>(),
                 "settings");
 
             presenter.Initialize();
@@ -122,11 +139,28 @@ namespace Game.Tests
 
         private sealed class RecordingMenuView : IMenuView
         {
+            public event Action StartRequested
+            {
+                add { }
+                remove { }
+            }
+
             public event Action SettingsRequested;
 
             public bool IsBusy { get; private set; }
 
+            public bool IsStartBusy { get; private set; }
+
             public bool IsInteractable { get; private set; }
+
+            public void SetStartBusy(bool isBusy)
+            {
+                IsStartBusy = isBusy;
+            }
+
+            public void SetStartInteractable(bool isInteractable)
+            {
+            }
 
             public void SetSettingsBusy(bool isBusy)
             {
@@ -141,6 +175,180 @@ namespace Game.Tests
             public void RequestSettings()
             {
                 SettingsRequested?.Invoke();
+            }
+        }
+
+        private sealed class RecordingGameplayFlow : IGameplayFlow
+        {
+            public bool IsGameplayActive { get; private set; }
+
+            public UniTask StartGameplayAsync(
+                CancellationToken cancellationToken = default)
+            {
+                IsGameplayActive = true;
+                return UniTask.CompletedTask;
+            }
+
+            public UniTask ReturnToMenuAsync(
+                CancellationToken cancellationToken = default)
+            {
+                IsGameplayActive = false;
+                return UniTask.CompletedTask;
+            }
+        }
+
+        private sealed class RecordingInputService : IInputService
+        {
+            private readonly RecordingInputMap _map =
+                new RecordingInputMap();
+
+            public IReadOnlyList<IInputMap> Maps => new[] { _map };
+
+            public bool IsSuspended => false;
+
+            public bool ContainsMap(string mapId) =>
+                string.Equals(mapId, _map.Id, StringComparison.Ordinal);
+
+            public bool TryGetMap(string mapId, out IInputMap map)
+            {
+                map = ContainsMap(mapId) ? _map : null;
+                return map != null;
+            }
+
+            public IInputMap GetMap(string mapId)
+            {
+                if (!TryGetMap(mapId, out IInputMap map))
+                {
+                    throw new InvalidOperationException();
+                }
+
+                return map;
+            }
+
+            public IInputMapHandle AcquireMap(string mapId)
+            {
+                _ = GetMap(mapId);
+                return new RecordingMapHandle(mapId);
+            }
+
+            public IInputSuspensionHandle AcquireSuspension()
+            {
+                return new RecordingSuspensionHandle();
+            }
+
+            public void EnableMap(string mapId)
+            {
+                GetMap(mapId).Enable();
+            }
+
+            public void DisableMap(string mapId)
+            {
+                GetMap(mapId).Disable();
+            }
+
+            public void DisableAll()
+            {
+                _map.Disable();
+            }
+        }
+
+        private sealed class RecordingInputMap : IInputMap
+        {
+            private readonly RecordingInputAction _action =
+                new RecordingInputAction();
+
+            public string Id => "Menu";
+            public bool IsEnabled { get; private set; }
+            public IReadOnlyList<IInputAction> Actions => new[] { _action };
+
+            public void Enable() => IsEnabled = true;
+            public void Disable() => IsEnabled = false;
+
+            public bool ContainsAction(string actionId) =>
+                string.Equals(actionId, _action.Id, StringComparison.Ordinal);
+
+            public bool TryGetAction(
+                string actionId,
+                out IInputAction action)
+            {
+                action = ContainsAction(actionId) ? _action : null;
+                return action != null;
+            }
+
+            public IInputAction GetAction(string actionId)
+            {
+                if (!TryGetAction(actionId, out IInputAction action))
+                {
+                    throw new InvalidOperationException();
+                }
+
+                return action;
+            }
+
+            public bool TryGetValueAction<TValue>(
+                string actionId,
+                out IInputValueAction<TValue> action)
+            {
+                action = null;
+                return false;
+            }
+
+            public IInputValueAction<TValue> GetValueAction<TValue>(
+                string actionId)
+            {
+                throw new InvalidOperationException();
+            }
+        }
+
+        private sealed class RecordingInputAction : IInputAction
+        {
+            public string Id => "Start";
+            public bool IsEnabled => true;
+            public InputActionPhase Phase => InputActionPhase.Waiting;
+
+            public event Action Started
+            {
+                add { }
+                remove { }
+            }
+
+            public event Action Performed
+            {
+                add { }
+                remove { }
+            }
+
+            public event Action Canceled
+            {
+                add { }
+                remove { }
+            }
+        }
+
+        private sealed class RecordingMapHandle : IInputMapHandle
+        {
+            public string MapId { get; }
+            public bool IsActive { get; private set; } = true;
+
+            public RecordingMapHandle(string mapId)
+            {
+                MapId = mapId;
+            }
+
+            public void Dispose()
+            {
+                IsActive = false;
+            }
+        }
+
+        private sealed class RecordingSuspensionHandle :
+            IInputSuspensionHandle
+        {
+            public bool IsActive { get; private set; } = true;
+
+            public void Dispose()
+            {
+                IsActive = false;
             }
         }
 

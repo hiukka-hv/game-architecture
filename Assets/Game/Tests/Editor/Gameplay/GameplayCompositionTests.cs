@@ -1,0 +1,174 @@
+using System.Linq;
+using Game.Gameplay;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityArchitect.Platforms.Unity.Localization;
+using UnityArchitect.Platforms.Unity.Presentation;
+using UnityArchitect.Platforms.Unity.Presentation.MVP;
+using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Platforms.Unity.UGUI.Presentation;
+using UnityScene = UnityEngine.SceneManagement.Scene;
+
+namespace Game.Tests.Gameplay
+{
+    public sealed class GameplayCompositionTests
+    {
+        private const string GameplayScenePath =
+            "Assets/Game/Features/Gameplay/Scenes/Gameplay.unity";
+        private const string GameplayScreenPath =
+            "Assets/Game/Features/Gameplay/Presentation/Prefabs/" +
+            "GameplayScreen.prefab";
+        private const string GameplayLevelPath =
+            "Assets/Game/Features/Gameplay/Presentation/Prefabs/" +
+            "GameplayLevel.prefab";
+        private const string ActionButtonPath =
+            "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab";
+        private const string SceneGroupPath =
+            "Assets/AddressableAssetsData/AssetGroups/Scenes.asset";
+        private const string ContentGroupPath =
+            "Assets/AddressableAssetsData/AssetGroups/Default Local Group.asset";
+
+        [Test]
+        public void GameplayScene_WhenImported_HasOneScopedPresentation()
+        {
+            UnityScene scene =
+                EditorSceneManager.OpenPreviewScene(GameplayScenePath);
+
+            try
+            {
+                UnitySceneRoot root = FindSingle<UnitySceneRoot>(scene);
+                UnityLocalSceneServiceScope scope =
+                    FindSingle<UnityLocalSceneServiceScope>(scene);
+                GameplayView view = FindSingle<GameplayView>(scene);
+                GameplayPresenterBinder binder =
+                    FindSingle<GameplayPresenterBinder>(scene);
+                UnityUIScope uiScope = FindSingle<UnityUIScope>(scene);
+                UnityLocalizationScope localization =
+                    FindSingle<UnityLocalizationScope>(scene);
+                UnityMvpUiScopeParticipant participant =
+                    FindSingle<UnityMvpUiScopeParticipant>(scene);
+
+                Assert.That(scope.transform.IsChildOf(root.transform), Is.True);
+                Assert.That(view.gameObject, Is.SameAs(binder.gameObject));
+                Assert.That(view.gameObject, Is.SameAs(uiScope.gameObject));
+                Assert.That(
+                    view.gameObject,
+                    Is.SameAs(localization.gameObject));
+                Assert.That(
+                    view.gameObject,
+                    Is.SameAs(participant.gameObject));
+                Assert.That(
+                    FindAll<EventSystem>(scene),
+                    Is.Empty,
+                    "Gameplay must use the persistent shared EventSystem.");
+
+                view.ValidateConfiguration();
+                Assert.That(view.ContentRoot.name, Is.EqualTo("ContentRoot"));
+
+                Transform returnButton =
+                    view.transform.Find("ReturnToMenuButton");
+                Assert.That(returnButton, Is.Not.Null);
+                Assert.That(
+                    PrefabUtility.GetCorrespondingObjectFromOriginalSource(
+                        returnButton.gameObject),
+                    Is.SameAs(LoadPrefab(ActionButtonPath)));
+                Assert.That(
+                    PrefabUtility.GetCorrespondingObjectFromSource(
+                        view.gameObject),
+                    Is.SameAs(LoadPrefab(GameplayScreenPath)));
+
+                SerializedObject serializedRoot =
+                    new SerializedObject(root);
+                Assert.That(
+                    serializedRoot.FindProperty("lifecycleParticipants")
+                        .arraySize,
+                    Is.EqualTo(1));
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        [Test]
+        public void GameplayContent_WhenImported_IsAddressableAndLocalized()
+        {
+            GameObject level = LoadPrefab(GameplayLevelPath);
+            Assert.That(level.name, Is.EqualTo("GameplayLevel"));
+            Assert.That(
+                level.GetComponentsInChildren<Transform>(true)
+                    .Any(value => value.name == "LevelTitleText"),
+                Is.True);
+
+            AssertAddressable(
+                SceneGroupPath,
+                "6f0fd1536069446f89bb649bcd72d902",
+                "Scenes/Gameplay");
+            AssertAddressable(
+                ContentGroupPath,
+                "57f17675c8ca4383b42d4ce6c1159e4d",
+                "gameplay/levels/sample");
+        }
+
+        private static void AssertAddressable(
+            string groupPath,
+            string guid,
+            string address)
+        {
+            Object group = AssetDatabase.LoadMainAssetAtPath(groupPath);
+            Assert.That(group, Is.Not.Null);
+            SerializedProperty entries = new SerializedObject(group)
+                .FindProperty("m_SerializeEntries");
+            Assert.That(entries, Is.Not.Null);
+
+            for (int index = 0; index < entries.arraySize; index++)
+            {
+                SerializedProperty entry =
+                    entries.GetArrayElementAtIndex(index);
+                if (entry.FindPropertyRelative("m_GUID").stringValue != guid)
+                {
+                    continue;
+                }
+
+                Assert.That(
+                    entry.FindPropertyRelative("m_Address").stringValue,
+                    Is.EqualTo(address));
+                return;
+            }
+
+            Assert.Fail($"Addressable GUID '{guid}' is not registered.");
+        }
+
+        private static T FindSingle<T>(UnityScene scene)
+            where T : Component
+        {
+            T[] components = FindAll<T>(scene);
+            Assert.That(
+                components,
+                Has.Length.EqualTo(1),
+                $"Gameplay scene must contain exactly one {typeof(T).Name}.");
+            return components[0];
+        }
+
+        private static T[] FindAll<T>(UnityScene scene)
+            where T : Component
+        {
+            return scene
+                .GetRootGameObjects()
+                .SelectMany(root =>
+                    root.GetComponentsInChildren<T>(true))
+                .ToArray();
+        }
+
+        private static GameObject LoadPrefab(string path)
+        {
+            GameObject prefab =
+                AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Assert.That(prefab, Is.Not.Null, $"Missing prefab at {path}.");
+            return prefab;
+        }
+    }
+}

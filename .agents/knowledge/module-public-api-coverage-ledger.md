@@ -28,18 +28,18 @@ the complete approved Campaign 0 source scope at member level:
 - 27 primary reusable modules plus Core, Bootstrap, GameFlow, integration and
   provider packages, and the Game application shell;
 - 91 product assemblies, excluding test assemblies and Foundation automation;
-- 672 accessible public types and 3,542 type or member entries;
+- 680 accessible public types and 3,589 type or member entries;
 - 89 assemblies read from current compiled metadata;
 - two optional Google AdMob assemblies read from source declarations because
   their SDK-gated asmdefs are disabled in this project;
 - project fingerprint
-  `6f8ce236cada7bc9b05b0e484bdca7d26dc51f421ae6b472941d245da0a6290b`;
+  `4643b94a575c829eef5a878c6bc04b0a7738fc7aa5d1b52f90aa01eb445a2e21`;
 - scope fingerprint
   `40ad5bb697934966a997daf4f1a1168dc3fc56c622348196f68ea116a6c6831a`;
 - source fingerprint
-  `6aba4d2c8d1b9162cd3467c73214120884a68597fffa4c0d747315ff16a69549`;
+  `d75110e4243699f306de69333be2d1aa8a3139d476210c12fe29f3744b8869b7`;
 - API-surface fingerprint
-  `78b57a72172dec01d144dbdd58218410694f831488ba34b63e427580506c7056`.
+  `4ad180bafdcd036d3641fddf1d5611a9edbb0771e1b650b4c86879019d216ccf`.
 
 This baseline proves deterministic discovery and drift identity, not behavior.
 Existing module statuses remain unchanged until Campaign 0B reconciles each
@@ -51,25 +51,25 @@ also retain an explicit provider compile and device boundary.
 
 The machine-readable
 [Foundation public API evidence-candidate map](foundation-public-api-evidence-candidates.json)
-reconciles every one of the 3,542 inventory identifiers exactly once against
+reconciles every one of the 3,589 inventory identifiers exactly once against
 compiled metadata from the approved evidence scope:
 
-- 24 Unity test assemblies: 23 current and the SDK-gated AdMob test assembly
+- 26 Unity test assemblies: 25 current and the SDK-gated AdMob test assembly
   explicitly missing;
 - three current Game-owned consumer assemblies;
-- 1,116 APIs with an exact fresh compiled-reference candidate;
-- 640 passive fields, properties, or enum values whose referenced owning type
+- 1,225 APIs with an exact fresh compiled-reference candidate;
+- 655 passive fields, properties, or enum values whose referenced owning type
   makes them candidates for owning-contract review;
 - 86 provider or source-fallback entries that retain an external, device, or
   compiled-provider review boundary;
-- 1,700 APIs with no compiled-reference candidate;
+- 1,623 APIs with no compiled-reference candidate;
 - zero stale evidence assemblies and zero automatic semantic, verified, or
   not-applicable decisions.
 
 The evidence-source fingerprint is
-`5e6781d2e7120e454264119ebe56e5729dd3ff8023cc878e936a80c31e2c0d17` and
+`e74c0a4efe07a467e096439e36c98c0cf039ff38677193906b2b787cc98fd285` and
 the candidate-map fingerprint is
-`461701ee753a6843a321670c054b7d5a83775c4414a8d298d213f20f604868d9`.
+`d9557bb0337f40ad14c0dea319fa003ed149498452b0e51918a57f640ae7e0bb`.
 
 These counts are bounded navigation evidence, not coverage claims. Campaign
 0B2 must inspect the referenced fixture or consumer behavior, reconcile it
@@ -376,8 +376,22 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Gap: service semantics and device checkpoint.
 - **IAP — Inventory Pending**
   - Gap: purchase lifecycle, restore, idempotence, and store checkpoint.
-- **Input — Inventory Pending**
-  - Gap: action maps, enable and disable, routing, and device input boundaries.
+- **Input — Evidence Mapping**
+  - Verified (C2A consumer slice): the Game-owned Input Action asset contains
+    Menu/Start and Gameplay/ReturnToMenu actions. Menu and Gameplay presenters
+    acquire and release their own map leases, and the Gameplay coordinator uses
+    the shared suspension handle across both scene transactions. The real
+    pointer round trip proves Menu enabled before entry, Gameplay enabled after
+    commit, the inverse state after return, and no duplicate EventSystem.
+  - Verified (C2B local assurance): module-composed lookup, invalid lookup,
+    multiple map owners, explicit enablement, nested suspension, rollback after
+    enable failure, aggregate disable failure, repeated handle disposal, Unity
+    map/action/value lookup, typed value-action reuse, and invalid type reuse.
+  - Validation (C2B): the dedicated Input test assembly builds with zero
+    warnings/errors and is part of the 35/35 current-source Edit Mode result.
+    Its candidate split is 41 fresh, 10 passive, and 2 missing.
+  - Gap: a real canceled-action callback, rebinding, physical touch/controller,
+    and target-device input/platform settings remain pending.
 - **Lifecycle — Inventory Pending**
   - Evidence candidate: the application proof uses lifecycle services.
   - Gap: Unity lifecycle bridge and repeated shutdown paths.
@@ -850,7 +864,7 @@ not-applicable APIs. No module status changes from this baseline alone.
     passes 9/9 and evaluation passes 6/6 on fresh manifest project fingerprint
     `632590a74a3af5587c712fcdcf2288a3613edb1938b1e5913b7cbce039b005d3`.
     Physical touch and target-device behavior remain pending.
-  - Current inventory boundary: the deterministic snapshot contains 3,542
+  - Current inventory boundary: the deterministic snapshot contains 3,589
     APIs, including 174 primary Presentation entries split 114 fresh-reference,
     28 passive-review, and 32 missing candidates, plus 182 primary UI Navigation
     entries split 43 fresh-reference, 40 passive-review, and 99 missing
@@ -858,9 +872,9 @@ not-applicable APIs. No module status changes from this baseline alone.
     navigation evidence rather than automatic semantic verification. The
     snapshot check and all 6 public-API tool tests pass at API-surface
     fingerprint
-    `a054fe73f1808b3a51febd92e7a5681ac2b05e904606d11804bd560143e2946d`
+    `4ad180bafdcd036d3641fddf1d5611a9edbb0771e1b650b4c86879019d216ccf`
     and candidate-map fingerprint
-    `a8f12d969458b35b6c53c7f8e177ac11846a61051e9de8942f9590d8f5928ce5`.
+    `d9557bb0337f40ad14c0dea319fa003ed149498452b0e51918a57f640ae7e0bb`.
   - Gap: no visual-quality, frame-budget, allocation, touch, haptic, audio-device,
     locale-font, or full screen-lifecycle claim exists yet. UI Toolkit and DOTS
     remain evaluated migration options, not implemented runtime dependencies.
@@ -873,13 +887,30 @@ not-applicable APIs. No module status changes from this baseline alone.
 - **RemoteConfig — Inventory Pending**
   - Evidence candidate: local and Firebase tests exist.
   - Gap: defaults, refresh, typed access, failure, and provider checkpoint.
-- **Resource — Inventory Pending**
+- **Resource — Evidence Mapping**
   - Evidence candidate: startup scene loading uses resource contracts.
-  - Gap: load, cancellation, ownership, and exact-once release.
+  - Verified (C2A consumer slice): the entry flow preloads a catalog-backed
+    level address, releases the preload handle, instantiates one owned level
+    under the Gameplay content root, transfers that instance only after scene
+    commit, and releases it on return. Contract tests cover resource-load
+    failure rollback and no leaked instance; Play Mode observes one live
+    instance in Gameplay and zero after return.
+  - Verified (C2B local assurance): the domain service validates keys before
+    provider access, rejects null or already-released handles, returns owned
+    handles unchanged, releases exactly once when cancellation arrives after
+    acquisition, and composes through `ResourceModule`. Legacy GameObject
+    extension overloads forward stable parent/world-space defaults and component
+    release to the owning service.
+  - Validation (C2B): the dedicated Resource test assembly builds with zero
+    warnings/errors and is part of the 35/35 current-source Edit Mode result.
+    Its candidate split is 30 fresh, 3 passive, and 3 missing.
+  - Gap: the raw legacy Addressables GameObject success/release provider path,
+    wider cache and warm-instance APIs, retry/provider failures, and the full
+    cancellation timing matrix remain pending.
 - **Save — Inventory Pending**
   - Evidence candidate: settings persistence uses versioned save.
   - Gap: storage, migration, crash safety, cancellation, and provider behavior.
-- **Scene — Inventory Pending**
+- **Scene — Evidence Mapping**
   - Evidence candidate: the startup and shutdown Play Mode proof exists.
   - Verified lifecycle slice: `UnitySceneRoot.EnterAsync` rolls back the
     currently failing participant and earlier attempts in reverse for exception
@@ -887,7 +918,24 @@ not-applicable APIs. No module status changes from this baseline alone.
     first, and supports retry after successful rollback. The owning focused
     fixture is included in the 12/12 current-source activation suite dated
     2026-08-23.
-  - Gap: catalog, load, prepare, activation, unload, and failure cleanup.
+  - Verified (C2A consumer slice): the real Game coordinator resolves catalog
+    descriptors, loads and prepares Gameplay and Loading, commits the active
+    scene only under transition cover, unloads the previous owner after
+    reveal, and performs the inverse return. Focused tests cover successful
+    round trip, pre-cancel no mutation, resource-failure restoration, and
+    shutdown during an active load before dependency disposal.
+  - Verified (C2B local assurance): definitions, registry identity/order,
+    request building, progress-loader selection, repeated load reuse,
+    activation/prepare/active-scene operations, unload, failed-enter cleanup and
+    retry, registry sealing, in-memory GameScene/SceneCatalog authoring, and
+    configured Bootstrap/catalog discovery have focused evidence. Existing root
+    and scope fixtures remain the owning evidence for interface lifecycle calls.
+  - Validation (C2B): the expanded Scene test assembly builds with zero
+    warnings/errors and is part of the 35/35 current-source Edit Mode result.
+    Its candidate split is 74 fresh, 6 passive, and 30 missing.
+  - Gap: concurrent service calls, exceptional unload/rollback aggregation,
+    mutating Editor create/open/Addressables setup, and target-device scene
+    timing remain pending.
 - **Scheduling — Inventory Pending**
   - Gap: timing, cancellation, shutdown, and main-thread behavior.
 - **Threading — Inventory Pending**
@@ -896,9 +944,23 @@ not-applicable APIs. No module status changes from this baseline alone.
 - **Time — Inventory Pending**
   - Evidence candidate: verified ownership knowledge exists.
   - Gap: clocks, pause and scale policy, scheduling interaction, and lifecycle.
-- **Transition — Inventory Pending**
+- **Transition — Evidence Mapping**
   - Evidence candidate: startup verifies transition handoff.
-  - Gap: begin, coverage, cancellation, failure cleanup, and visual ownership.
+  - Verified (C2A consumer slice): Menu or Loading remains a valid visual owner
+    until the next scene commits. Both entry and return cover before commit and
+    reveal before previous-scene release; rollback restores an immediate valid
+    state. The real pointer Play Mode round trip completes both transitions.
+  - Verified (C2B local assurance): cover/reveal failure and cancellation restore
+    presentation state and release the operation gate; repeated interface calls
+    and immediate calls preserve requested covered/blocking state. The concrete
+    CanvasGroup visual validates ownership, covers/reveals at zero duration, and
+    rejects invalid duration; config and blocker validation are exercised.
+  - Validation (C2B): the expanded Transition test assembly builds with zero
+    warnings/errors and is part of the 35/35 current-source Edit Mode result.
+    Its candidate split is 31 fresh, 5 passive, and 16 missing.
+  - Gap: Inspector authoring behavior, queued concurrent calls, visible timed
+    animation quality, allocation, frame budget, and target-device timing remain
+    pending.
 - **UINavigation — Inventory Pending**
   - Evidence candidate: scope lifecycle tests exist.
   - Verified lifecycle slice: the navigation scope bridge applies the same
@@ -922,9 +984,31 @@ not-applicable APIs. No module status changes from this baseline alone.
     presentation feedback adapter after Audio; Haptics remains optional. Base
     localized text and action-button prefabs provide reusable project-owned UI
     authoring assets without moving product policy into Foundation.
-  - Gap: the base UI has not yet been driven through the complete Menu-to-
-    Gameplay screen lifecycle on a target device; privacy, provider interactions,
-    and remaining feature flows are also pending.
+  - Verified (C2A): Bootstrap composes Input and Gameplay installers with
+    declared ordering. The Menu Start ActionButton and Gameplay Back
+    ActionButton use the shared text/button prefabs. Gameplay owns one scene
+    scope with UI, Localization, and MVP participants, while the Persistent
+    EventSystem remains the sole input bridge. The pointer-driven Play Mode
+    proof completes Menu -> Loading -> Gameplay -> Loading -> Menu, observes
+    active-scene and input-map ownership, and verifies Addressable instance
+    release and application shutdown.
+  - Validation (C2A): Unity compiled Game and Game Tests with zero diagnostics
+    at source hash
+    `825f783a9d8512c3e9d10347d8b906641be5bfec83a60e632ea1713d4d874d11`.
+    Seven focused Edit Mode cases passed 7/7 (request
+    `67dcf0c50f774d23bd037afbcd24d47e`), and the exact Play Mode case passed 1/1
+    in 16.59 seconds from a fresh NUnit artifact. Both generated projects build
+    with zero warnings/errors; authoring validation is clean; Architecture
+    Doctor passes 9/9 and evaluation passes 6/6 on the fresh manifest.
+  - Current inventory boundary: the drift tool sees 680 types and 3,589 APIs
+    at API-surface fingerprint
+    `4ad180bafdcd036d3641fddf1d5611a9edbb0771e1b650b4c86879019d216ccf`.
+    The current snapshot check and all six public-API tool tests pass. This row
+    remains Evidence Mapping because candidate counts are navigation evidence,
+    not semantic proof, and therefore do not promote module status.
+  - Gap: physical touch/controller, visual quality, allocation, frame budget,
+    target-device transition behavior, privacy, provider interactions, and
+    remaining feature flows are pending.
 
 ## Phase C0 Evidence Target
 

@@ -7,13 +7,14 @@ verification through real Game-owned tasks. Keep it until every campaign is
 complete. Archive or remove it only after the user confirms the complete plan
 has finished.
 
-- **Active:** Campaign 1 / Slice D Settings assurance.
+- **Current stop point:** Campaign 2 is complete at its local assurance
+  boundary; Campaign 3 has not started.
 - **Complete:** Campaign 0A deterministic API inventory, Campaign 0B1 compiled
   evidence-candidate mapping, Campaign 0B2A module-readiness matrix, Campaign
-  0B2B first-blocker design, Campaign 1 / Slice A reusable value controls, and
-  Campaign 1 / Slice B Menu composition, and Campaign 1 / Slice C Settings
-  popup composition.
-- **Pending:** Campaign 1 / Slice D and Campaigns 2 through 6.
+  0B2B first-blocker design, all four Campaign 1 slices, and both Campaign 2
+  gameplay-entry slices at the local assurance boundary.
+- **Pending:** Campaigns 3 through 6 and the explicit provider/device/manual
+  checkpoints retained by completed local slices.
 - **Not started:** Phase 1C final reference-application and device gate.
 
 The [public API verification standard](public-api-verification-standard.md)
@@ -101,31 +102,31 @@ shell remains open until the complete reference flow passes.
 
 Campaign 0A completed the deterministic member-level baseline. The canonical
 [Foundation public API inventory](foundation-public-api-inventory.json) covers
-91 project-authored product assemblies, 672 accessible public types, and 3,542
+91 project-authored product assemblies, 680 accessible public types, and 3,589
 type or member entries. Eighty-nine assemblies use current compiled metadata.
 The two Google AdMob assemblies are disabled by their optional SDK define and
 therefore use an explicit source-declaration fallback; their provider behavior
 and compiled compatibility remain pending rather than inferred.
 
 The current API-surface fingerprint is
-`78b57a72172dec01d144dbdd58218410694f831488ba34b63e427580506c7056`.
+`4ad180bafdcd036d3641fddf1d5611a9edbb0771e1b650b4c86879019d216ccf`.
 The inventory tool checks source, scope, and API fingerprint drift and fails
 closed for an unexplained missing required assembly. Inventory proves surface
 identity only. It does not promote a module or establish behavior.
 
 Campaign 0B1 completed the deterministic
 [evidence-candidate map](foundation-public-api-evidence-candidates.json). It
-reconciles all 3,542 stable API identifiers exactly once against 24 Unity test
-assemblies and three Game-owned consumer assemblies. Twenty-three test
+reconciles all 3,589 stable API identifiers exactly once against 26 Unity test
+assemblies and three Game-owned consumer assemblies. Twenty-five test
 assemblies and all three consumer assemblies are current; the SDK-gated AdMob
-test assembly is explicitly missing. The current map contains 1,116 fresh
-compiled-reference candidates, 640 passive owning-contract review candidates,
-86 provider or source-fallback pending entries, 1,700 entries with no compiled
+test assembly is explicitly missing. The current map contains 1,225 fresh
+compiled-reference candidates, 655 passive owning-contract review candidates,
+86 provider or source-fallback pending entries, 1,623 entries with no compiled
 candidate, and no stale evidence assembly. It assigns zero semantic, verified,
 or not-applicable decisions.
 
 The candidate-map fingerprint is
-`461701ee753a6843a321670c054b7d5a83775c4414a8d298d213f20f604868d9`.
+`d9557bb0337f40ad14c0dea319fa003ed149498452b0e51918a57f640ae7e0bb`.
 Compiled references prove navigation and availability only, not behavior.
 
 Campaign 0B2A completed the
@@ -179,7 +180,8 @@ verification**. They are not the later Phase 1B module-attachment stage.
    Addressable popup, Menu and Settings presenters/binders, persistence
    notifications, shared prefab composition, localization catalog, and
    KeepAlive navigation flow are implemented and verified.
-4. **Campaign 1 / Slice D — assurance (active):** close remaining contract,
+4. **Campaign 1 / Slice D — assurance (complete locally, device checkpoints
+   deferred):** close remaining contract,
    negative, lifecycle, integration, Play Mode, and target-device evidence
    required by each API. The current bounded batch also makes application UI
    input ownership explicit and gives the Game prefab library a scalable
@@ -233,8 +235,8 @@ with 0 errors and 0 warnings. Unity imported source hash
 with no compiler diagnostic, and 22/22 focused Edit Mode cases passed with no
 skip or inconclusive result (request
 `cfcd308517c94312bed8260c3e6e7f82`). Architecture Doctor passes 9/9 on
-a fresh manifest and evaluation passes 6/6. The regenerated 3,542-API snapshot
-and candidate map are current, and all six public-API tool tests pass. The
+a fresh manifest and evaluation passes 6/6. The public-API snapshot and
+candidate map were current for that slice, and all six tool tests passed. The
 filesystem bridge intentionally supports Edit Mode only, so the exact
 `PointerFlow_WhenApplicationRuns_UsesSharedInputAndKeepAlivePopup` case ran
 through Unity's headless command-line Test Runner instead. It passed 1/1 with
@@ -347,12 +349,67 @@ Transition Revealed -> Previous Scene Released`
 Every failure or cancellation must retain Menu or Loading as a valid visual
 owner and release uncommitted scene/resource ownership.
 
+Execute Campaign 2 in these bounded slices:
+
+1. **Campaign 2 / Slice A — real entry flow (complete):** the Menu owns a
+   shared-prefab Start ActionButton and Menu input-map lease; Bootstrap composes
+   Input and Gameplay features; the Game-owned coordinator uses Loading as the
+   visual owner while preparing Gameplay, instantiates one Addressable level,
+   commits the active scene, releases Menu, and performs the inverse flow on
+   Back. Gameplay owns its UI/localization/MVP scope but reuses the Persistent
+   EventSystem.
+2. **Campaign 2 / Slice B — local assurance (complete):** reconcile the complete
+   changed public API inventory and remaining Scene, Resource, Transition, and
+   Input member obligations. Add only missing failure, repeated-operation,
+   provider, physical-input, visual-continuity, allocation, frame-budget, and
+   target-device evidence; do not duplicate the passing real flow.
+
+Slice A compiles `UnityArchitect.Game` and `UnityArchitect.Game.Tests` with
+zero errors and warnings. Seven focused Edit Mode contract/composition tests
+pass at source hash
+`825f783a9d8512c3e9d10347d8b906641be5bfec83a60e632ea1713d4d874d11`
+(request `67dcf0c50f774d23bd037afbcd24d47e`). The exact pointer-driven
+Menu-to-Gameplay-to-Menu Play Mode case passes 1/1 in 16.59 seconds and proves
+the shared EventSystem, input-map handoff, Loading ownership, active-scene
+commit, one live Addressable level instance, inverse navigation, and release.
+The filesystem watcher missed the post-Play-Mode callback, so the fresh exact
+NUnit artifact is the evidence; no duplicate run is used. Generated Game and
+Game Tests projects build sequentially with zero errors and warnings, bounded
+authoring validation has no finding, and the fresh architecture manifest
+passes Doctor 9/9 and evaluation 6/6.
+
+The deterministic public-API snapshot is current at 680 types and 3,589 APIs,
+with API-surface fingerprint
+`4ad180bafdcd036d3641fddf1d5611a9edbb0771e1b650b4c86879019d216ccf`
+and candidate-map fingerprint
+`d9557bb0337f40ad14c0dea319fa003ed149498452b0e51918a57f640ae7e0bb`.
+Drift check passes and all six PublicApi tool tests pass. Candidate counts are
+navigation evidence only and do not promote module status.
+
+Slice B adds dedicated Input and Resource test assemblies and extends the
+existing Scene and Transition assurance boundary. All four generated test
+projects build sequentially with zero warnings and errors. Unity imported
+current source hash
+`bbe4dd6954912c347bed88e647f8dbddc454fb9bda1319569e80bda8436231b5`
+and passed 35/35 focused Edit Mode cases (request
+`561f293ea47e477eb5c978651682aeba`). The resulting Campaign 2 split is
+176 fresh-reference, 24 passive-review, zero provider-pending, and 51 missing
+candidates. Remaining entries are carried as explicit owning-contract,
+Editor-mutation, provider, physical-input, visual, performance, or device
+checkpoints; no module is promoted to Runtime Verified from candidate counts.
+The refreshed architecture manifest includes both new test assemblies,
+Architecture Doctor passes 9/9, and evaluation passes 6/6 with no stale input.
+
 ## Campaign 3 — Gameplay Runtime Loop
 
 ### Real task
 
-Build a gameplay sandbox with timed activity, spawn and release, pause/resume,
-focus changes, scheduled work, events, main-thread dispatch, and scene exit.
+Build a bounded midcore-style mission session rather than a synthetic API
+sandbox: Lobby/Menu enters a mission, the session drives timed objectives and
+spawn/release, supports pause/resume and focus changes, reaches Win/Fail and a
+Result boundary, then exits cleanly. Use that real consumer flow to verify
+scheduled work, events, main-thread dispatch, lifecycle, and deterministic
+cleanup without putting midcore-specific policy into reusable modules.
 
 ### Primary modules
 

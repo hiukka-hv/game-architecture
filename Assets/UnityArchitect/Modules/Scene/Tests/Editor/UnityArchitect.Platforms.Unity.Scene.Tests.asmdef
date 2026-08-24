@@ -5,6 +5,7 @@
     "UnityArchitect.Core",
     "UnityArchitect.Systems.Scene",
     "UnityArchitect.Platforms.Unity.Scene",
+    "UnityArchitect.Platforms.Unity.Scene.Editor",
     "UniTask"
   ],
   "includePlatforms": [

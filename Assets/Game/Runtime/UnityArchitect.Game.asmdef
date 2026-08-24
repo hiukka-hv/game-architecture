@@ -28,6 +28,7 @@
     "UnityArchitect.Platforms.Unity.Advertising",
     "UnityArchitect.Platforms.Unity.Audio",
     "UnityArchitect.Platforms.Unity.Diagnostics",
+    "UnityArchitect.Platforms.Unity.Input",
     "UnityArchitect.Platforms.Unity.Lifecycle",
     "UnityArchitect.Platforms.Unity.Localization",
     "UnityArchitect.Platforms.Unity.Logging",
@@ -46,6 +47,7 @@
     "UnityArchitect.Platforms.Unity.UINavigation",
     "UnityArchitect.GameFlow",
     "UniTask",
+    "Unity.InputSystem",
     "Unity.TextMeshPro",
     "UnityEngine.UI"
   ],

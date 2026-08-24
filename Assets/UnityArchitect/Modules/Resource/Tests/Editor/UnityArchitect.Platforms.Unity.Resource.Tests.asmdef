@@ -1,0 +1,25 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Resource.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Resource.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Resource",
+    "UnityArchitect.Platforms.Unity.Resource",
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Platforms.Unity.Threading"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

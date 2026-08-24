@@ -112,6 +112,13 @@ namespace Game.Tests
                     PrefabUtility.GetCorrespondingObjectFromOriginalSource(
                         title.gameObject),
                     Is.SameAs(LoadPrefab(LocalizedTextPath)));
+                Transform startButton =
+                    screen.transform.Find("StartButton");
+                Assert.That(startButton, Is.Not.Null);
+                Assert.That(
+                    PrefabUtility.GetCorrespondingObjectFromOriginalSource(
+                        startButton.gameObject),
+                    Is.SameAs(LoadPrefab(ActionButtonPath)));
                 Transform settingsButton =
                     screen.transform.Find("SettingsButton");
                 Assert.That(settingsButton, Is.Not.Null);

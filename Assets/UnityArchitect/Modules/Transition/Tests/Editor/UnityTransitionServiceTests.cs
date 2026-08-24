@@ -149,6 +149,33 @@ namespace UnityArchitect.Platforms.Unity.Transition.Tests
             Assert.That(_service.IsCovered, Is.True);
         }
 
+        [Test]
+        [Timeout(5000)]
+        public async Task InterfaceOperations_WhenRepeated_PreserveRequestedState()
+        {
+            CreateService(startCovered: false);
+            ITransitionService service = _service;
+
+            await service.CoverAsync(CancellationToken.None);
+            await service.CoverAsync(CancellationToken.None);
+
+            Assert.That(service.IsCovered, Is.True);
+            Assert.That(service.IsTransitioning, Is.False);
+            Assert.That(_blocker.IsBlocking, Is.True);
+
+            await service.RevealAsync(CancellationToken.None);
+            await service.RevealAsync(CancellationToken.None);
+
+            Assert.That(service.IsCovered, Is.False);
+            Assert.That(service.IsTransitioning, Is.False);
+            Assert.That(_blocker.IsBlocking, Is.False);
+
+            service.SetCoveredImmediate();
+            Assert.That(service.IsCovered, Is.True);
+            service.SetRevealedImmediate();
+            Assert.That(service.IsCovered, Is.False);
+        }
+
         private void CreateService(bool startCovered)
         {
             _canvasObject = new GameObject(

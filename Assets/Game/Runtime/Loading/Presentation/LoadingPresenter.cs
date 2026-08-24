@@ -51,6 +51,13 @@ namespace Game.Loading
                 snapshot.CurrentMessage);
         }
 
+        public void SetProgress(
+            float progress,
+            string message = null)
+        {
+            View.SetProgress(progress, message);
+        }
+
         public UniTask ShowAsync(
             CancellationToken cancellationToken = default)
         {

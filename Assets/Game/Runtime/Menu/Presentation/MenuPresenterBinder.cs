@@ -1,8 +1,10 @@
 using System;
+using Game.Gameplay;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Platforms.Unity.UINavigation;
+using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.UINavigation;
 
@@ -34,7 +36,10 @@ namespace Game.Menu
             return new MenuPresenter(
                 view,
                 serviceProvider.GetRequiredService<IUIPopupService>(),
+                serviceProvider.GetRequiredService<IGameplayFlow>(),
+                serviceProvider.GetRequiredService<IInputService>(),
                 serviceProvider.GetRequiredService<ILogService>(),
+                serviceProvider.GetRequiredService<GameplayConfig>(),
                 settingsPopupRoute);
         }
     }

@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-08-24T03:55:12.7478532Z",
-  "inventoryApiSurfaceFingerprint": "a054fe73f1808b3a51febd92e7a5681ac2b05e904606d11804bd560143e2946d",
-  "inventorySourceFingerprint": "95cd24b7c098d084c18bd81428b9c77942097c9de1e81875d60dfb74fffe6fc4",
-  "evidenceSourceFingerprint": "42b765e86a0cbbf7605951749d5cdcea7c869c3702a277001c683bc3a8b6e3c4",
-  "candidateMapFingerprint": "a8f12d969458b35b6c53c7f8e177ac11846a61051e9de8942f9590d8f5928ce5",
+  "generatedAtUtc": "2026-08-24T05:17:33.2135915Z",
+  "inventoryApiSurfaceFingerprint": "4ad180bafdcd036d3641fddf1d5611a9edbb0771e1b650b4c86879019d216ccf",
+  "inventorySourceFingerprint": "d75110e4243699f306de69333be2d1aa8a3139d476210c12fe29f3744b8869b7",
+  "evidenceSourceFingerprint": "e74c0a4efe07a467e096439e36c98c0cf039ff38677193906b2b787cc98fd285",
+  "candidateMapFingerprint": "d9557bb0337f40ad14c0dea319fa003ed149498452b0e51918a57f640ae7e0bb",
   "semanticPolicy": "references-are-candidates-not-behavioral-proof",
   "summary": {
-    "apiEntries": 3542,
-    "evidenceAssemblies": 27,
-    "freshEvidenceAssemblies": 26,
+    "apiEntries": 3589,
+    "evidenceAssemblies": 29,
+    "freshEvidenceAssemblies": 28,
     "staleEvidenceAssemblies": 0,
     "missingEvidenceAssemblies": 1,
-    "freshReferenceCandidates": 1116,
+    "freshReferenceCandidates": 1225,
     "staleReferenceCandidates": 0,
-    "passiveOwningContractReview": 640,
+    "passiveOwningContractReview": 655,
     "providerPending": 86,
-    "missing": 1700,
+    "missing": 1623,
     "semanticDecisions": 0,
     "notApplicableDecisions": 0,
     "verifiedDecisions": 0
@@ -45,12 +45,12 @@
     {
       "owner": "ApplicationShell",
       "campaign": 6,
-      "apiEntries": 324,
-      "freshReferenceCandidates": 64,
+      "apiEntries": 371,
+      "freshReferenceCandidates": 73,
       "staleReferenceCandidates": 0,
-      "passiveOwningContractReview": 27,
+      "passiveOwningContractReview": 38,
       "providerPending": 0,
-      "missing": 233
+      "missing": 260
     },
     {
       "owner": "Audio",
@@ -136,11 +136,11 @@
       "owner": "Input",
       "campaign": 2,
       "apiEntries": 53,
-      "freshReferenceCandidates": 3,
+      "freshReferenceCandidates": 41,
       "staleReferenceCandidates": 0,
-      "passiveOwningContractReview": 3,
+      "passiveOwningContractReview": 10,
       "providerPending": 0,
-      "missing": 47
+      "missing": 2
     },
     {
       "owner": "Lifecycle",
@@ -256,11 +256,11 @@
       "owner": "Resource",
       "campaign": 2,
       "apiEntries": 36,
-      "freshReferenceCandidates": 12,
+      "freshReferenceCandidates": 30,
       "staleReferenceCandidates": 0,
-      "passiveOwningContractReview": 5,
+      "passiveOwningContractReview": 3,
       "providerPending": 0,
-      "missing": 19
+      "missing": 3
     },
     {
       "owner": "Save",
@@ -276,11 +276,11 @@
       "owner": "Scene",
       "campaign": 2,
       "apiEntries": 110,
-      "freshReferenceCandidates": 42,
+      "freshReferenceCandidates": 74,
       "staleReferenceCandidates": 0,
-      "passiveOwningContractReview": 5,
+      "passiveOwningContractReview": 6,
       "providerPending": 0,
-      "missing": 63
+      "missing": 30
     },
     {
       "owner": "Scheduling",
@@ -316,11 +316,11 @@
       "owner": "Transition",
       "campaign": 2,
       "apiEntries": 52,
-      "freshReferenceCandidates": 19,
+      "freshReferenceCandidates": 31,
       "staleReferenceCandidates": 0,
-      "passiveOwningContractReview": 7,
+      "passiveOwningContractReview": 5,
       "providerPending": 0,
-      "missing": 26
+      "missing": 16
     },
     {
       "owner": "UINavigation",
@@ -339,7 +339,7 @@
       "kind": "consumer",
       "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
       "freshness": "fresh",
-      "referencedApiCount": 398
+      "referencedApiCount": 429
     },
     {
       "name": "UnityArchitect.Game.Editor",
@@ -367,7 +367,7 @@
       "kind": "test",
       "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
       "freshness": "fresh",
-      "referencedApiCount": 178
+      "referencedApiCount": 209
     },
     {
       "name": "UnityArchitect.GameFlow.Tests",
@@ -433,6 +433,13 @@
       "referencedApiCount": 40
     },
     {
+      "name": "UnityArchitect.Platforms.Unity.Input.Tests",
+      "kind": "test",
+      "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+      "freshness": "fresh",
+      "referencedApiCount": 51
+    },
+    {
       "name": "UnityArchitect.Platforms.Unity.Logging.Tests",
       "kind": "test",
       "asmdefPath": "Assets/UnityArchitect/Modules/Logging/Tests/Editor/UnityArchitect.Platforms.Unity.Logging.Tests.asmdef",
@@ -461,18 +468,25 @@
       "referencedApiCount": 45
     },
     {
+      "name": "UnityArchitect.Platforms.Unity.Resource.Tests",
+      "kind": "test",
+      "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+      "freshness": "fresh",
+      "referencedApiCount": 40
+    },
+    {
       "name": "UnityArchitect.Platforms.Unity.Scene.Tests",
       "kind": "test",
       "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
       "freshness": "fresh",
-      "referencedApiCount": 30
+      "referencedApiCount": 80
     },
     {
       "name": "UnityArchitect.Platforms.Unity.Transition.Tests",
       "kind": "test",
       "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
       "freshness": "fresh",
-      "referencedApiCount": 6
+      "referencedApiCount": 23
     },
     {
       "name": "UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization.Tests",
@@ -562,8 +576,20 @@
         },
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.Logging.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/Logging/Tests/Editor/UnityArchitect.Platforms.Unity.Logging.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         },
         {
@@ -618,8 +644,20 @@
         },
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.Logging.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/Logging/Tests/Editor/UnityArchitect.Platforms.Unity.Logging.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         },
         {
@@ -686,6 +724,24 @@
         },
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.UINavigation.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/UINavigation/Tests/Editor/UnityArchitect.Platforms.Unity.UINavigation.Tests.asmdef",
           "freshness": "fresh"
@@ -736,8 +792,20 @@
         },
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.Logging.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/Logging/Tests/Editor/UnityArchitect.Platforms.Unity.Logging.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         },
         {
@@ -804,8 +872,20 @@
         },
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.Logging.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/Logging/Tests/Editor/UnityArchitect.Platforms.Unity.Logging.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         },
         {
@@ -910,8 +990,20 @@
         },
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.Logging.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/Logging/Tests/Editor/UnityArchitect.Platforms.Unity.Logging.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         },
         {
@@ -972,8 +1064,20 @@
         },
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.Logging.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/Logging/Tests/Editor/UnityArchitect.Platforms.Unity.Logging.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         },
         {
@@ -1091,6 +1195,12 @@
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
       "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
         {
           "kind": "test",
           "assembly": "UnityArchitect.Core.Tests",
@@ -1231,6 +1341,18 @@
         },
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
@@ -1347,6 +1469,24 @@
           "kind": "test",
           "assembly": "UnityArchitect.GameFlow.Tests",
           "asmdefPath": "Assets/UnityArchitect/Foundation/GameFlow/Tests/Editor/UnityArchitect.GameFlow.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
         },
         {
@@ -1689,6 +1829,18 @@
         },
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
@@ -1814,8 +1966,26 @@
         },
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.Logging.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/Logging/Tests/Editor/UnityArchitect.Platforms.Unity.Logging.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
         },
         {
@@ -1972,8 +2142,26 @@
         },
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.Logging.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/Logging/Tests/Editor/UnityArchitect.Platforms.Unity.Logging.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
         },
         {
@@ -3423,8 +3611,20 @@
         },
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.Logging.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/Logging/Tests/Editor/UnityArchitect.Platforms.Unity.Logging.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         },
         {
@@ -3595,8 +3795,20 @@
         },
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.Logging.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/Logging/Tests/Editor/UnityArchitect.Platforms.Unity.Logging.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         },
         {
@@ -3657,8 +3869,20 @@
         },
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.Logging.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/Logging/Tests/Editor/UnityArchitect.Platforms.Unity.Logging.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         },
         {
@@ -4136,6 +4360,120 @@
       "type": "Game.Bootstrap.GameFlowFeatureInstaller",
       "kind": "type",
       "signature": "public sealed class Game.Bootstrap.GameFlowFeatureInstaller : Game.Bootstrap.GameFeatureInstaller",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "b08266ab00ea7e26d4ce76a5cd89f2f7765f396ba275463de00353a0ffedf4c8",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Bootstrap.GameplayFeatureInstaller",
+      "kind": "constructor",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "04654e453da1bcd40a221b532fc97220bcdd24d52c0ba0b676c5c633683aaddf",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Bootstrap.GameplayFeatureInstaller",
+      "kind": "property",
+      "signature": " overrideSystem.Collections.Generic.IReadOnlyList\u003CSystem.Type\u003E InstallAfter { public get; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "9010f3434c7569e24c933fa20d395c252d5f4a058be07676fb70d55429cb5346",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Bootstrap.GameplayFeatureInstaller",
+      "kind": "type",
+      "signature": "public sealed class Game.Bootstrap.GameplayFeatureInstaller : Game.Bootstrap.GameFeatureInstaller",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "e9ba860004c295bc04e5254869b5457ef070e642def75afced3c94b5012f5334",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Bootstrap.InputFeatureInstaller",
+      "kind": "constructor",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "bcb1cc4e84791d33c39333b6a7b466423d9813f183487f6423fd5545b8ff80ee",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Bootstrap.InputFeatureInstaller",
+      "kind": "property",
+      "signature": " overrideSystem.Collections.Generic.IReadOnlyList\u003CSystem.Type\u003E InstallAfter { public get; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "a566767604fc335aacdd8507425da34d61b059eb51dedea5251dc3cc9ac25996",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Bootstrap.InputFeatureInstaller",
+      "kind": "type",
+      "signature": "public sealed class Game.Bootstrap.InputFeatureInstaller : Game.Bootstrap.GameFeatureInstaller",
       "sourceMode": "compiled-metadata",
       "readiness": "missing",
       "semanticDecision": "unreviewed",
@@ -5281,6 +5619,747 @@
       "owningTypeReferences": []
     },
     {
+      "id": "5589f5e337bfbc5520e78e01e655336f3fb0decd127b1c4658458f7aa2664fab",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayConfig",
+      "kind": "constructor",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "9efcccb139fb4840ec3f88d03efaae2ea5ecc1fd28ecb099656351a53ad4bf47",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayConfig",
+      "kind": "method",
+      "signature": "public System.Void Validate()",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "ee4a82a09e8137935c4028ee72b9a3785ddacc091ac461d8cc0fd9a9a4c917b4",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayConfig",
+      "kind": "property",
+      "signature": "System.String EnterLoadingMessage { public get; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "passive-owning-contract-review",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
+    },
+    {
+      "id": "50d132ad8cc73adceb96c2f84017d42f8f745ac071c58be85d011ae0846cc21e",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayConfig",
+      "kind": "property",
+      "signature": "System.String GameplayInputMapId { public get; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "passive-owning-contract-review",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
+    },
+    {
+      "id": "9ddb900d920e2b90bda5203b180872d50c363b2bf4054e220b2458b5dcc276cd",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayConfig",
+      "kind": "property",
+      "signature": "System.String LevelAddress { public get; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "passive-owning-contract-review",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
+    },
+    {
+      "id": "51ad769089c37c8e2469efd1a64f4728db0aa61b8629c1774d8c6aa6a5e02071",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayConfig",
+      "kind": "property",
+      "signature": "System.String MenuInputMapId { public get; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "passive-owning-contract-review",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
+    },
+    {
+      "id": "019316ee7e9308178f712e92eb7d3a62762ec36f208dea1031f4c50956ccfae0",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayConfig",
+      "kind": "property",
+      "signature": "System.String ReturnLoadingMessage { public get; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "passive-owning-contract-review",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
+    },
+    {
+      "id": "eadc3cb52e922e1962bc9ae5516cd7846f7a5c1da554024f406a7e72fcf4142b",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayConfig",
+      "kind": "property",
+      "signature": "System.String ReturnToMenuActionId { public get; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "passive-owning-contract-review",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
+    },
+    {
+      "id": "d7f317f889daca6f38e8f442f494830be924a710bd6909db23f7809e338c1978",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayConfig",
+      "kind": "property",
+      "signature": "System.String StartActionId { public get; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "passive-owning-contract-review",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
+    },
+    {
+      "id": "49881018adff97af097d81a5a9a5c53932b527ba6d5f96a03a3e28e750455790",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayConfig",
+      "kind": "property",
+      "signature": "UnityArchitect.Platforms.Unity.Scene.GameScene GameplayScene { public get; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "passive-owning-contract-review",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
+    },
+    {
+      "id": "63fda564760b7228ed4820ec9971b74748f08e42f812ab2bd0c012909db9c392",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayConfig",
+      "kind": "property",
+      "signature": "UnityArchitect.Platforms.Unity.Scene.GameScene LoadingScene { public get; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "passive-owning-contract-review",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
+    },
+    {
+      "id": "f02e654b773059b58bc225530db2b7323975e22e86addfc5f2be5ec1bfde1172",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayConfig",
+      "kind": "property",
+      "signature": "UnityArchitect.Platforms.Unity.Scene.GameScene MenuScene { public get; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "passive-owning-contract-review",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
+    },
+    {
+      "id": "5cde4add18d8b97b1883e1ae5d81e217f21945f70402acefadf91742050a78b0",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayConfig",
+      "kind": "type",
+      "signature": "public sealed class Game.Gameplay.GameplayConfig : UnityEngine.ScriptableObject",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "7a7e3c4a7e247f180c089bdecbaabd3eb4267179a834e152de4b1e2255846690",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayPresenter",
+      "kind": "type",
+      "signature": "public sealed class Game.Gameplay.GameplayPresenter : UnityArchitect.Platforms.Unity.MVP.Presenter\u003CGame.Gameplay.IGameplayView\u003E",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "8807deaee134608bf27dfd3b14fa3b5637696d82cd0faa66ee2f589558933066",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayPresenterBinder",
+      "kind": "constructor",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "4d31d51d0c05cbb0cecb1e3885050f6d585631520d9ba539a1bfe17d095e7c3b",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayPresenterBinder",
+      "kind": "type",
+      "signature": "public sealed class Game.Gameplay.GameplayPresenterBinder : UnityArchitect.Platforms.Unity.MVP.PresenterBinder",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "d389db6232d456de758aae3025bab96294aacf352091380ea7174f5262a711f3",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayView",
+      "kind": "constructor",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "ec992424a7727a6bdbe7999727f87d18b7ad21cad4e1f3407d7c78c432bd36e1",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayView",
+      "kind": "event",
+      "signature": " sealed overrideevent System.Action ReturnToMenuRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "810a70531268cd5993646502133b8006db8909d85454025678ab7786e9afa387",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayView",
+      "kind": "method",
+      "signature": "public System.Void ValidateConfiguration()",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "092b177a42560ac4827e7e0d635bd461f1637b8eb30ca48ab6ce8496df35f7a8",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayView",
+      "kind": "method",
+      "signature": "public sealed override System.Void SetReturnToMenuBusy(System.Boolean isBusy)",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "c25746372bb86983af8b5d8a8a3102e777c73d5ba1073b7f045c5192c99e61e6",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayView",
+      "kind": "method",
+      "signature": "public sealed override System.Void SetReturnToMenuInteractable(System.Boolean isInteractable)",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "c1e8a75d5fc90c9fd81a9aee1b1b5ccfdcdb46989d24cd9270e305f81279b4ce",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayView",
+      "kind": "property",
+      "signature": " sealed overrideUnityEngine.Transform ContentRoot { public get; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "35c164168b25bb9235ce900f20000e84971334671d7d65b37c1d4d9f6030bfb3",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayView",
+      "kind": "type",
+      "signature": "public sealed class Game.Gameplay.GameplayView : UnityEngine.MonoBehaviour, Game.Gameplay.IGameplayView, UnityArchitect.Platforms.Unity.MVP.IPresenterView",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "d9a326817e18fac886b8af7c22d855d6ba3df528a04833a365f9be7ef038fbb3",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.IGameplayFlow",
+      "kind": "method",
+      "signature": "public abstract Cysharp.Threading.Tasks.UniTask ReturnToMenuAsync(System.Threading.CancellationToken cancellationToken = null)",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "5e41b06f119929f78abb2850d8595b5c6a5ef4611d6a08c398163afe48d376fe",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.IGameplayFlow",
+      "kind": "method",
+      "signature": "public abstract Cysharp.Threading.Tasks.UniTask StartGameplayAsync(System.Threading.CancellationToken cancellationToken = null)",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "594c47febc1cd3ed37ca5a95898a6e1bdd82e89a3026760fa5cabe2ee54853bd",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.IGameplayFlow",
+      "kind": "property",
+      "signature": " abstractSystem.Boolean IsGameplayActive { public get; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "f2468f82ffb03f520118b9ee6d7e3b3f54f7f43b78a70d4ed4cbe2f2a91233b8",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.IGameplayFlow",
+      "kind": "type",
+      "signature": "public abstract interface Game.Gameplay.IGameplayFlow",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "61415db9814c35e763121b7155fbf49e033b744dd18c0ae50bdac3f7687d2738",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.IGameplayView",
+      "kind": "event",
+      "signature": " abstractevent System.Action ReturnToMenuRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "863ccf2ad42d1d5b486604e6a804f24582b05147c3948f4c71c1963ecaafddf0",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.IGameplayView",
+      "kind": "method",
+      "signature": "public abstract System.Void SetReturnToMenuBusy(System.Boolean isBusy)",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "bfebd4f883e72577c95a34d14195d229719e06c53f1d48a525d19cb5e29b81b3",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.IGameplayView",
+      "kind": "method",
+      "signature": "public abstract System.Void SetReturnToMenuInteractable(System.Boolean isInteractable)",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "52d1f1d38d0aa5f4e3ce3471d7c5d956eb2aa2bb6b289a9a5fc679aa13583951",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.IGameplayView",
+      "kind": "property",
+      "signature": " abstractUnityEngine.Transform ContentRoot { public get; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "passive-owning-contract-review",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
+    },
+    {
+      "id": "8bc989c9d18e28c8cc32e0229f5e07633512362372df7d2fb135e0f28c732d17",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.IGameplayView",
+      "kind": "type",
+      "signature": "public abstract interface Game.Gameplay.IGameplayView : UnityArchitect.Platforms.Unity.MVP.IPresenterView",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
       "id": "d72e424a3b850f0dba46a0723c27beb886e3b36490cb8178f328249227debf61",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
@@ -5338,6 +6417,25 @@
       "owningTypeReferences": []
     },
     {
+      "id": "fa8c981727d1d74530169e9b58e5d24939c031eca26015a8c141f86079482b15",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Loading.ILoadingFlow",
+      "kind": "method",
+      "signature": "public abstract System.Void ReportProgress(System.Single progress, System.String message = null)",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
       "id": "b14540433577265ae244e3043800bcae5adcec5ed7a3a689c11c07d03c1c4a30",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
@@ -5350,10 +6448,17 @@
       "kind": "type",
       "signature": "public abstract interface Game.Loading.ILoadingFlow",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -5425,6 +6530,25 @@
       "type": "Game.Loading.ILoadingPresentation",
       "kind": "method",
       "signature": "public abstract Cysharp.Threading.Tasks.UniTask ShowAsync(System.Threading.CancellationToken cancellationToken = null)",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "26b310b9591e14ee7414838b36bfc7ba2f8ac3b06b779f6073e3d3029e945e0c",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Loading.ILoadingPresentation",
+      "kind": "method",
+      "signature": "public abstract System.Void SetProgress(System.Single progress, System.String message = null)",
       "sourceMode": "compiled-metadata",
       "readiness": "missing",
       "semanticDecision": "unreviewed",
@@ -5682,6 +6806,25 @@
       "owningTypeReferences": []
     },
     {
+      "id": "8d4714b4892249a73254479df5364b4ac548884f3c26e087a1dc04d327890610",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Loading.LoadingPresenter",
+      "kind": "method",
+      "signature": "public sealed override System.Void SetProgress(System.Single progress, System.String message = null)",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
       "id": "39104ea967c04f799ba343faeac099ad9e7cb80c3c641022331d107b55555ce4",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
@@ -5910,6 +7053,25 @@
       "owningTypeReferences": []
     },
     {
+      "id": "ccb829af5d1103aa637b1e6ed8187d99018e5ed36366bd4d4148d52a97a2a1a4",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.IMenuView",
+      "kind": "event",
+      "signature": " abstractevent System.Action StartRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
       "id": "2c66bd2cdec6da04c4138b9508041a73b3e1523b04835481baf7a134ae505490",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
@@ -5948,6 +7110,44 @@
       "owningTypeReferences": []
     },
     {
+      "id": "f7e89def9bc76943dbef00ed1922b33f6edd3a1f35622060f3cef7b6b15798e2",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.IMenuView",
+      "kind": "method",
+      "signature": "public abstract System.Void SetStartBusy(System.Boolean isBusy)",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "6c97b2cd79f8006d89e49955e275a79cd3c485eaeb593ec27c5fe98f4b0865d0",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.IMenuView",
+      "kind": "method",
+      "signature": "public abstract System.Void SetStartInteractable(System.Boolean isInteractable)",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
       "id": "0fd6830da6a07ccd984b2c8e26ad5abdb18402ec46508e60d7b1c28cef6111a1",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
@@ -5974,7 +7174,7 @@
       "owningTypeReferences": []
     },
     {
-      "id": "6905f571aa81f09eee326537ec2248f3e93110726ff9dea5d1d75d45b6b2b203",
+      "id": "a8687167648552e089effc518625abea35b2223a71ed74a6319640b563bb5651",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
       "primaryOwner": "ApplicationShell",
@@ -5984,7 +7184,7 @@
       "campaign": 6,
       "type": "Game.Menu.MenuPresenter",
       "kind": "constructor",
-      "signature": "public ctor(Game.Menu.IMenuView view, UnityArchitect.Systems.UINavigation.IUIPopupService popupService, UnityArchitect.Systems.Logging.ILogService logging, System.String settingsPopupRoute)",
+      "signature": "public ctor(Game.Menu.IMenuView view, UnityArchitect.Systems.UINavigation.IUIPopupService popupService, Game.Gameplay.IGameplayFlow gameplayFlow, UnityArchitect.Systems.Input.IInputService input, UnityArchitect.Systems.Logging.ILogService logging, Game.Gameplay.GameplayConfig gameplayConfig, System.String settingsPopupRoute)",
       "sourceMode": "compiled-metadata",
       "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
@@ -6109,6 +7309,25 @@
       "owningTypeReferences": []
     },
     {
+      "id": "9421200517393c7ace84baa41f292379bb7a3035a12fc89b3bdc89b385320b88",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.MenuView",
+      "kind": "event",
+      "signature": " sealed overrideevent System.Action StartRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
       "id": "d6e876c1762d71f79e4718662147f3db5bfd41917dd94b90638c9f0db46d9a81",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
@@ -6165,6 +7384,44 @@
       "type": "Game.Menu.MenuView",
       "kind": "method",
       "signature": "public sealed override System.Void SetSettingsInteractable(System.Boolean isInteractable)",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "d8a91e4a4c3b0feafa7401cf9705f8af3f0a1f5000512d2838776f3805f6573d",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.MenuView",
+      "kind": "method",
+      "signature": "public sealed override System.Void SetStartBusy(System.Boolean isBusy)",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "cbf88a270b50054f0f5f02831d321ac47d51ea88169d460c01c20a1aee339934",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Menu.MenuView",
+      "kind": "method",
+      "signature": "public sealed override System.Void SetStartInteractable(System.Boolean isInteractable)",
       "sourceMode": "compiled-metadata",
       "readiness": "missing",
       "semanticDecision": "unreviewed",
@@ -32496,10 +33753,23 @@
       "kind": "constructor",
       "signature": "public ctor(UnityEngine.InputSystem.InputActionAsset inputActions)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -32515,10 +33785,17 @@
       "kind": "method",
       "signature": "public sealed override System.Void ConfigureServices(UnityArchitect.Core.DependencyInjection.ServiceCollection services)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -32534,10 +33811,17 @@
       "kind": "property",
       "signature": " sealed overrideSystem.Collections.Generic.IReadOnlyList\u003CSystem.Type\u003E Dependencies { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -32553,10 +33837,23 @@
       "kind": "type",
       "signature": "public sealed class UnityArchitect.Platforms.Unity.Input.UnityInputModule : UnityArchitect.Core.Modules.IModule",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -42102,6 +43399,12 @@
           "assembly": "UnityArchitect.Game",
           "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
           "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
         }
       ],
       "owningTypeReferences": []
@@ -42127,6 +43430,12 @@
           "kind": "consumer",
           "assembly": "UnityArchitect.Game",
           "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -42154,6 +43463,12 @@
           "assembly": "UnityArchitect.Game",
           "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
           "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
         }
       ],
       "owningTypeReferences": []
@@ -42171,10 +43486,17 @@
       "kind": "method",
       "signature": "public abstract System.Void Release()",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -42196,9 +43518,21 @@
       "references": [],
       "owningTypeReferences": [
         {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
           "kind": "test",
           "assembly": "UnityArchitect.Game.Tests",
           "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         }
       ]
@@ -42222,9 +43556,21 @@
       "references": [],
       "owningTypeReferences": [
         {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
           "kind": "test",
           "assembly": "UnityArchitect.Game.Tests",
           "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         }
       ]
@@ -42273,9 +43619,21 @@
       "requiresExternalOrDeviceReview": false,
       "references": [
         {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
           "kind": "test",
           "assembly": "UnityArchitect.Game.Tests",
           "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -42294,10 +43652,17 @@
       "kind": "method",
       "signature": "public abstract System.Threading.Tasks.Task\u003CUnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle\u003E InstantiateHandleAsync(System.String key, UnityEngine.Transform parent = null, System.Boolean instantiateInWorldSpace = false, System.Threading.CancellationToken cancellationToken = null)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -42366,6 +43731,12 @@
           "assembly": "UnityArchitect.Game.Tests",
           "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
           "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
         }
       ],
       "owningTypeReferences": []
@@ -42392,6 +43763,12 @@
           "assembly": "UnityArchitect.Game",
           "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
           "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
         }
       ],
       "owningTypeReferences": []
@@ -42409,10 +43786,17 @@
       "kind": "method",
       "signature": "public sealed override System.Void ConfigureServices(UnityArchitect.Core.DependencyInjection.ServiceCollection services)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -42428,18 +43812,18 @@
       "kind": "property",
       "signature": " sealed overrideSystem.Collections.Generic.IReadOnlyList\u003CSystem.Type\u003E Dependencies { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "passive-owning-contract-review",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
-      "owningTypeReferences": [
+      "references": [
         {
-          "kind": "consumer",
-          "assembly": "UnityArchitect.Game",
-          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         }
-      ]
+      ],
+      "owningTypeReferences": []
     },
     {
       "id": "a187d3801699be92bc9d71c6fd23112e169dd91017e4529430cd37edb4a35d1c",
@@ -42463,6 +43847,12 @@
           "assembly": "UnityArchitect.Game",
           "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
           "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
         }
       ],
       "owningTypeReferences": []
@@ -42480,10 +43870,17 @@
       "kind": "method",
       "signature": "public static System.Threading.Tasks.Task\u003CUnityEngine.GameObject\u003E InstantiateAsync(UnityArchitect.Platforms.Unity.Resource.IUnityResourceService resourceService, System.String key, System.Threading.CancellationToken cancellationToken = null)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -42499,10 +43896,17 @@
       "kind": "method",
       "signature": "public static System.Threading.Tasks.Task\u003CUnityEngine.GameObject\u003E InstantiateAsync(UnityArchitect.Platforms.Unity.Resource.IUnityResourceService resourceService, System.String key, UnityEngine.Transform parent, System.Threading.CancellationToken cancellationToken = null)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -42518,10 +43922,17 @@
       "kind": "method",
       "signature": "public static System.Void ReleaseInstance(UnityArchitect.Platforms.Unity.Resource.IUnityResourceService resourceService, UnityEngine.Component component)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -42537,10 +43948,17 @@
       "kind": "type",
       "signature": "public static class UnityArchitect.Platforms.Unity.Resource.UnityResourceServiceExtensions",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -42937,10 +44355,17 @@
       "kind": "method",
       "signature": "public UnityArchitect.Systems.Scene.SceneDefinition CreateDefinition()",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -43072,6 +44497,12 @@
           "kind": "test",
           "assembly": "UnityArchitect.GameFlow.Tests",
           "asmdefPath": "Assets/UnityArchitect/Foundation/GameFlow/Tests/Editor/UnityArchitect.GameFlow.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -43327,6 +44758,12 @@
           "assembly": "UnityArchitect.Game",
           "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
           "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
         }
       ],
       "owningTypeReferences": []
@@ -43352,6 +44789,12 @@
           "kind": "consumer",
           "assembly": "UnityArchitect.Game",
           "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -43416,6 +44859,12 @@
           "kind": "consumer",
           "assembly": "UnityArchitect.Game.Editor",
           "asmdefPath": "Assets/Game/Editor/UnityArchitect.Game.Editor.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -44182,10 +45631,17 @@
       "kind": "method",
       "signature": "public static System.Boolean IsCatalogScenePath(System.String scenePath)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -44265,10 +45721,17 @@
       "kind": "method",
       "signature": "public static UnityArchitect.Platforms.Unity.Scene.SceneCatalog FindDefaultCatalog()",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -44303,10 +45766,17 @@
       "kind": "method",
       "signature": "public static UnityEditor.SceneAsset FindBootstrapScene(out System.String scenePath)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -44330,6 +45800,12 @@
           "kind": "consumer",
           "assembly": "UnityArchitect.Game.Editor",
           "asmdefPath": "Assets/Game/Editor/UnityArchitect.Game.Editor.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -44811,6 +46287,12 @@
           "assembly": "UnityArchitect.Game",
           "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
           "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
         }
       ]
     },
@@ -44835,6 +46317,12 @@
           "kind": "consumer",
           "assembly": "UnityArchitect.Game",
           "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -44976,10 +46464,17 @@
       "kind": "method",
       "signature": "public abstract Cysharp.Threading.Tasks.UniTask CoverAsync(System.Threading.CancellationToken cancellationToken = null)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -45021,10 +46516,17 @@
       "kind": "method",
       "signature": "public abstract Cysharp.Threading.Tasks.UniTask RevealAsync(System.Threading.CancellationToken cancellationToken = null)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -45040,10 +46542,23 @@
       "kind": "method",
       "signature": "public abstract System.Void SetCoveredImmediate()",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -45059,10 +46574,23 @@
       "kind": "method",
       "signature": "public abstract System.Void SetRevealedImmediate()",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -45086,6 +46614,12 @@
           "kind": "test",
           "assembly": "UnityArchitect.Game.Tests",
           "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -45112,6 +46646,12 @@
           "kind": "test",
           "assembly": "UnityArchitect.Game.Tests",
           "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -45144,6 +46684,12 @@
           "kind": "test",
           "assembly": "UnityArchitect.Game.Tests",
           "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -45189,6 +46735,12 @@
           "kind": "consumer",
           "assembly": "UnityArchitect.Game.Editor",
           "asmdefPath": "Assets/Game/Editor/UnityArchitect.Game.Editor.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -45311,6 +46863,12 @@
           "kind": "consumer",
           "assembly": "UnityArchitect.Game.Editor",
           "asmdefPath": "Assets/Game/Editor/UnityArchitect.Game.Editor.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
           "freshness": "fresh"
         },
         {
@@ -45459,6 +47017,12 @@
           "assembly": "UnityArchitect.Game.Editor",
           "asmdefPath": "Assets/Game/Editor/UnityArchitect.Game.Editor.asmdef",
           "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
+          "freshness": "fresh"
         }
       ]
     },
@@ -45475,18 +47039,18 @@
       "kind": "property",
       "signature": "System.Single Alpha { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "passive-owning-contract-review",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
-      "owningTypeReferences": [
+      "references": [
         {
-          "kind": "consumer",
-          "assembly": "UnityArchitect.Game.Editor",
-          "asmdefPath": "Assets/Game/Editor/UnityArchitect.Game.Editor.asmdef",
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
           "freshness": "fresh"
         }
-      ]
+      ],
+      "owningTypeReferences": []
     },
     {
       "id": "d49819118437d27986f18f96e52afdd8a90982ca40a657df30b5ffd96dee3ae7",
@@ -45510,6 +47074,12 @@
           "kind": "consumer",
           "assembly": "UnityArchitect.Game.Editor",
           "asmdefPath": "Assets/Game/Editor/UnityArchitect.Game.Editor.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
           "freshness": "fresh"
         }
       ]
@@ -45535,6 +47105,12 @@
           "kind": "consumer",
           "assembly": "UnityArchitect.Game.Editor",
           "asmdefPath": "Assets/Game/Editor/UnityArchitect.Game.Editor.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -45572,10 +47148,17 @@
       "kind": "method",
       "signature": "public System.Void Validate()",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -45617,18 +47200,18 @@
       "kind": "property",
       "signature": "UnityEngine.CanvasGroup CanvasGroup { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "passive-owning-contract-review",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
-      "owningTypeReferences": [
+      "references": [
         {
           "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
           "freshness": "fresh"
         }
-      ]
+      ],
+      "owningTypeReferences": []
     },
     {
       "id": "288065ca126d8498ee0e98c7db3ddefabf789462cfffe23f0d623f0fc4cf8228",
@@ -45946,10 +47529,17 @@
       "kind": "method",
       "signature": "public abstract Cysharp.Threading.Tasks.UniTask CoverAsync(System.Single duration, System.Threading.CancellationToken cancellationToken = null)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -45965,10 +47555,17 @@
       "kind": "method",
       "signature": "public abstract Cysharp.Threading.Tasks.UniTask RevealAsync(System.Single duration, System.Threading.CancellationToken cancellationToken = null)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -45984,10 +47581,17 @@
       "kind": "method",
       "signature": "public abstract System.Void SetCoveredImmediate()",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -46003,10 +47607,17 @@
       "kind": "method",
       "signature": "public abstract System.Void SetRevealedImmediate()",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -46022,10 +47633,17 @@
       "kind": "method",
       "signature": "public abstract System.Void Validate()",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Transition.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Transition/Tests/Editor/UnityArchitect.Platforms.Unity.Transition.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66247,10 +67865,17 @@
       "kind": "event",
       "signature": " abstractevent System.Action Performed { public add; public remove; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66266,10 +67891,17 @@
       "kind": "event",
       "signature": " abstractevent System.Action Started { public add; public remove; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66285,10 +67917,17 @@
       "kind": "property",
       "signature": " abstractSystem.Boolean IsEnabled { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66304,10 +67943,17 @@
       "kind": "property",
       "signature": " abstractSystem.String Id { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66323,11 +67969,30 @@
       "kind": "property",
       "signature": " abstractUnityArchitect.Systems.Input.InputActionPhase Phase { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "passive-owning-contract-review",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
       "references": [],
-      "owningTypeReferences": []
+      "owningTypeReferences": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
     },
     {
       "id": "b1d173a568dd2a33cccc70ed6acb8a7b323acd3f48078f6a346bf709f876e40e",
@@ -66342,10 +68007,29 @@
       "kind": "type",
       "signature": "public abstract interface UnityArchitect.Systems.Input.IInputAction",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66361,10 +68045,17 @@
       "kind": "method",
       "signature": "public abstract System.Boolean ContainsAction(System.String actionId)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66380,10 +68071,17 @@
       "kind": "method",
       "signature": "public abstract System.Boolean TryGetAction(System.String actionId, out UnityArchitect.Systems.Input.IInputAction action)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66399,10 +68097,17 @@
       "kind": "method",
       "signature": "public abstract System.Boolean TryGetValueAction\u003CTValue\u003E(System.String actionId, out UnityArchitect.Systems.Input.IInputValueAction\u003C!!0\u003E action)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66418,10 +68123,17 @@
       "kind": "method",
       "signature": "public abstract System.Void Disable()",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66437,10 +68149,17 @@
       "kind": "method",
       "signature": "public abstract System.Void Enable()",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66456,10 +68175,17 @@
       "kind": "method",
       "signature": "public abstract UnityArchitect.Systems.Input.IInputAction GetAction(System.String actionId)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66475,10 +68201,17 @@
       "kind": "method",
       "signature": "public abstract UnityArchitect.Systems.Input.IInputValueAction\u003C!!0\u003E GetValueAction\u003CTValue\u003E(System.String actionId)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66494,10 +68227,23 @@
       "kind": "property",
       "signature": " abstractSystem.Boolean IsEnabled { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66513,11 +68259,30 @@
       "kind": "property",
       "signature": " abstractSystem.Collections.Generic.IReadOnlyList\u003CUnityArchitect.Systems.Input.IInputAction\u003E Actions { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "passive-owning-contract-review",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
       "references": [],
-      "owningTypeReferences": []
+      "owningTypeReferences": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
     },
     {
       "id": "d238942f3239e44252d0adc1eeccba3cb0b99ea50bf7512cae7a2a41fdb74531",
@@ -66532,10 +68297,17 @@
       "kind": "property",
       "signature": " abstractSystem.String Id { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66551,10 +68323,29 @@
       "kind": "type",
       "signature": "public abstract interface UnityArchitect.Systems.Input.IInputMap",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66570,10 +68361,17 @@
       "kind": "property",
       "signature": " abstractSystem.Boolean IsActive { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66589,11 +68387,30 @@
       "kind": "property",
       "signature": " abstractSystem.String MapId { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "passive-owning-contract-review",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
       "references": [],
-      "owningTypeReferences": []
+      "owningTypeReferences": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
     },
     {
       "id": "0f59e07c18118a46f6de1e24eeead5fa87ee38c6ebf41c8230bed3069a7c7879",
@@ -66608,10 +68425,29 @@
       "kind": "type",
       "signature": "public abstract interface UnityArchitect.Systems.Input.IInputMapHandle : System.IDisposable",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66627,10 +68463,17 @@
       "kind": "method",
       "signature": "public abstract System.Boolean ContainsMap(System.String mapId)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66646,10 +68489,17 @@
       "kind": "method",
       "signature": "public abstract System.Boolean TryGetMap(System.String mapId, out UnityArchitect.Systems.Input.IInputMap map)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66665,10 +68515,17 @@
       "kind": "method",
       "signature": "public abstract System.Void DisableAll()",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66684,10 +68541,17 @@
       "kind": "method",
       "signature": "public abstract System.Void DisableMap(System.String mapId)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66703,10 +68567,17 @@
       "kind": "method",
       "signature": "public abstract System.Void EnableMap(System.String mapId)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66722,10 +68593,29 @@
       "kind": "method",
       "signature": "public abstract UnityArchitect.Systems.Input.IInputMap GetMap(System.String mapId)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66741,10 +68631,23 @@
       "kind": "method",
       "signature": "public abstract UnityArchitect.Systems.Input.IInputMapHandle AcquireMap(System.String mapId)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66769,6 +68672,12 @@
           "assembly": "UnityArchitect.Game",
           "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
           "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
         }
       ],
       "owningTypeReferences": []
@@ -66786,18 +68695,18 @@
       "kind": "property",
       "signature": " abstractSystem.Boolean IsSuspended { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "passive-owning-contract-review",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
-      "owningTypeReferences": [
+      "references": [
         {
-          "kind": "consumer",
-          "assembly": "UnityArchitect.Game",
-          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
           "freshness": "fresh"
         }
-      ]
+      ],
+      "owningTypeReferences": []
     },
     {
       "id": "065f2ddc3f31cf99ce7f1da306425127584b27020574be09de386be0f241f159",
@@ -66812,18 +68721,18 @@
       "kind": "property",
       "signature": " abstractSystem.Collections.Generic.IReadOnlyList\u003CUnityArchitect.Systems.Input.IInputMap\u003E Maps { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "passive-owning-contract-review",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
-      "owningTypeReferences": [
+      "references": [
         {
-          "kind": "consumer",
-          "assembly": "UnityArchitect.Game",
-          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
           "freshness": "fresh"
         }
-      ]
+      ],
+      "owningTypeReferences": []
     },
     {
       "id": "d0eea70e06b84730f023732063dfc9db58ca835abd3a7f78702e05e9dcf767d0",
@@ -66847,6 +68756,18 @@
           "assembly": "UnityArchitect.Game",
           "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
           "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
         }
       ],
       "owningTypeReferences": []
@@ -66864,10 +68785,17 @@
       "kind": "property",
       "signature": " abstractSystem.Collections.Generic.IReadOnlyList\u003CUnityArchitect.Systems.Input.IInputMap\u003E Maps { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66883,10 +68811,17 @@
       "kind": "type",
       "signature": "public abstract interface UnityArchitect.Systems.Input.IInputSource",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66902,18 +68837,18 @@
       "kind": "property",
       "signature": " abstractSystem.Boolean IsActive { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "passive-owning-contract-review",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
-      "owningTypeReferences": [
+      "references": [
         {
-          "kind": "consumer",
-          "assembly": "UnityArchitect.Game",
-          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
           "freshness": "fresh"
         }
-      ]
+      ],
+      "owningTypeReferences": []
     },
     {
       "id": "7d5135efa3e7d050b8107931d9efe0b5c6cfa9e74806803673955ef729caec55",
@@ -66937,6 +68872,18 @@
           "assembly": "UnityArchitect.Game",
           "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
           "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
         }
       ],
       "owningTypeReferences": []
@@ -66954,10 +68901,17 @@
       "kind": "event",
       "signature": " abstractevent System.Action\u003C!0\u003E ValueChanged { public add; public remove; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -66973,11 +68927,24 @@
       "kind": "property",
       "signature": " abstract!0 Value { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "passive-owning-contract-review",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
       "references": [],
-      "owningTypeReferences": []
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
     },
     {
       "id": "480b8bdbdc4e4e946fff9918d0e99e0249a07a695ce217d7c7319b8dc1fc6885",
@@ -66992,10 +68959,23 @@
       "kind": "type",
       "signature": "public abstract interface UnityArchitect.Systems.Input.IInputValueAction\u00601 : UnityArchitect.Systems.Input.IInputAction",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -67011,11 +68991,18 @@
       "kind": "enum-value",
       "signature": "public static const UnityArchitect.Systems.Input.InputActionPhase Canceled = 4",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "passive-owning-contract-review",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
       "references": [],
-      "owningTypeReferences": []
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
     },
     {
       "id": "c06549c0d5783dc3c0ed15beafc50f2c2f9e84e466289a149fe46548a13a6fd9",
@@ -67030,11 +69017,18 @@
       "kind": "enum-value",
       "signature": "public static const UnityArchitect.Systems.Input.InputActionPhase Disabled = 0",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "passive-owning-contract-review",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
       "references": [],
-      "owningTypeReferences": []
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
     },
     {
       "id": "d7d10229d4ac2be35b7cdbadae0824c19079546c8457056025dfe8b7c92d6452",
@@ -67049,11 +69043,18 @@
       "kind": "enum-value",
       "signature": "public static const UnityArchitect.Systems.Input.InputActionPhase Performed = 3",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "passive-owning-contract-review",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
       "references": [],
-      "owningTypeReferences": []
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
     },
     {
       "id": "cc397f98f8f76af43f52c6ee8f051e1dd023915a63933d40ad1153334ae4d651",
@@ -67068,11 +69069,18 @@
       "kind": "enum-value",
       "signature": "public static const UnityArchitect.Systems.Input.InputActionPhase Started = 2",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "passive-owning-contract-review",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
       "references": [],
-      "owningTypeReferences": []
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
     },
     {
       "id": "eccd8adf54a2d2cdc16867d1deda893eb1e6e3e49fdcd663143bc545eec19b14",
@@ -67087,11 +69095,18 @@
       "kind": "enum-value",
       "signature": "public static const UnityArchitect.Systems.Input.InputActionPhase Waiting = 1",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "passive-owning-contract-review",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
       "references": [],
-      "owningTypeReferences": []
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
     },
     {
       "id": "51c99272dccf9aeddb0c7b31252d88d421087b761a05300a5701730e85792a19",
@@ -67106,10 +69121,17 @@
       "kind": "type",
       "signature": "public sealed enum UnityArchitect.Systems.Input.InputActionPhase",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -67125,10 +69147,23 @@
       "kind": "constructor",
       "signature": "public ctor()",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -67163,11 +69198,24 @@
       "kind": "property",
       "signature": " sealed overrideSystem.Collections.Generic.IReadOnlyList\u003CSystem.Type\u003E Dependencies { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "passive-owning-contract-review",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
       "references": [],
-      "owningTypeReferences": []
+      "owningTypeReferences": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
     },
     {
       "id": "66039f460d5464a75410f046e475b47b0f49f7c75bbc41ae50604d48ec5059d1",
@@ -67182,10 +69230,23 @@
       "kind": "type",
       "signature": "public sealed class UnityArchitect.Systems.Input.InputModule : UnityArchitect.Core.Modules.IModule",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Input.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Input/Tests/Editor/UnityArchitect.Platforms.Unity.Input.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -78336,10 +80397,23 @@
       "kind": "method",
       "signature": "public abstract System.Void Release()",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -78355,11 +80429,30 @@
       "kind": "property",
       "signature": " abstractSystem.Boolean IsReleased { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "passive-owning-contract-review",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
       "references": [],
-      "owningTypeReferences": []
+      "owningTypeReferences": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
     },
     {
       "id": "5d5bafafbb30396f82e63a7ddf42b82227a5a9b62969de9052909f8186994701",
@@ -78374,10 +80467,23 @@
       "kind": "property",
       "signature": " abstractSystem.Object Value { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -78393,10 +80499,17 @@
       "kind": "property",
       "signature": " abstractSystem.String Key { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -78412,10 +80525,17 @@
       "kind": "property",
       "signature": " abstractSystem.Type ResourceType { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -78431,10 +80551,29 @@
       "kind": "type",
       "signature": "public abstract interface UnityArchitect.Systems.Resource.IResourceHandle : System.IDisposable",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -78450,18 +80589,18 @@
       "kind": "property",
       "signature": " abstract!0 Value { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "passive-owning-contract-review",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
-      "owningTypeReferences": [
+      "references": [
         {
           "kind": "test",
-          "assembly": "UnityArchitect.Game.Tests",
-          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         }
-      ]
+      ],
+      "owningTypeReferences": []
     },
     {
       "id": "a93829061f75fcf3cf274b0eba793fe840187c9be8eba39619c2914fa5205694",
@@ -78481,9 +80620,21 @@
       "requiresExternalOrDeviceReview": false,
       "references": [
         {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
           "kind": "test",
           "assembly": "UnityArchitect.Game.Tests",
           "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -78521,10 +80672,17 @@
       "kind": "type",
       "signature": "public abstract interface UnityArchitect.Systems.Resource.IResourceLoader",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -78540,10 +80698,23 @@
       "kind": "method",
       "signature": "public abstract System.Threading.Tasks.Task\u003CUnityArchitect.Systems.Resource.IResourceHandle\u003C!!0\u003E\u003E LoadAsync\u003CTResource\u003E(System.String key, System.Threading.CancellationToken cancellationToken = null)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -78574,6 +80745,12 @@
           "assembly": "UnityArchitect.Game.Tests",
           "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
           "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
         }
       ],
       "owningTypeReferences": []
@@ -78600,6 +80777,12 @@
           "assembly": "UnityArchitect.Game",
           "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
           "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
         }
       ],
       "owningTypeReferences": []
@@ -78617,10 +80800,17 @@
       "kind": "method",
       "signature": "public sealed override System.Void ConfigureServices(UnityArchitect.Core.DependencyInjection.ServiceCollection services)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -78636,18 +80826,18 @@
       "kind": "property",
       "signature": " sealed overrideSystem.Collections.Generic.IReadOnlyList\u003CSystem.Type\u003E Dependencies { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "passive-owning-contract-review",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
-      "owningTypeReferences": [
+      "references": [
         {
-          "kind": "consumer",
-          "assembly": "UnityArchitect.Game",
-          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         }
-      ]
+      ],
+      "owningTypeReferences": []
     },
     {
       "id": "31b3d3f10a36e5231847265912e89812816fa7c05ea6f4691e9d50b19bdb1080",
@@ -78670,6 +80860,12 @@
           "kind": "consumer",
           "assembly": "UnityArchitect.Game",
           "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Resource.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Resource/Tests/Editor/UnityArchitect.Platforms.Unity.Resource.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -80167,10 +82363,17 @@
       "kind": "type",
       "signature": "public abstract interface UnityArchitect.Systems.Scene.IProgressSceneLoader : UnityArchitect.Systems.Scene.ISceneLoader",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -80205,10 +82408,17 @@
       "kind": "type",
       "signature": "public abstract interface UnityArchitect.Systems.Scene.ISceneLoader",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -80319,11 +82529,18 @@
       "kind": "property",
       "signature": " abstractSystem.Boolean IsContentActivated { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "passive-owning-contract-review",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
       "references": [],
-      "owningTypeReferences": []
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
     },
     {
       "id": "da75ea1078103d62171fd9aeec418b2f2d14e281dbc1d915f008287c6463f6b8",
@@ -80338,11 +82555,18 @@
       "kind": "property",
       "signature": " abstractSystem.Boolean IsEntered { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "passive-owning-contract-review",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
       "references": [],
-      "owningTypeReferences": []
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
     },
     {
       "id": "a1efc2d108de1c65b52e0b39b8f413452735febee339c4c916230bd179883d0c",
@@ -80357,11 +82581,18 @@
       "kind": "property",
       "signature": " abstractSystem.Boolean IsInitialized { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "passive-owning-contract-review",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
       "references": [],
-      "owningTypeReferences": []
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
     },
     {
       "id": "15805eb811c00c4d66ec6d2c7d39832e44bddcef46348dfae169cb3abe1ef7ea",
@@ -80376,11 +82607,18 @@
       "kind": "property",
       "signature": " abstractSystem.String SceneId { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "passive-owning-contract-review",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
       "references": [],
-      "owningTypeReferences": []
+      "owningTypeReferences": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ]
     },
     {
       "id": "11fc3074ede9d45d4c70ef9d1130acbe3f1f0643724e62d83229285baa40ba6a",
@@ -80395,10 +82633,17 @@
       "kind": "type",
       "signature": "public abstract interface UnityArchitect.Systems.Scene.ISceneOperation",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -80422,6 +82667,12 @@
           "kind": "consumer",
           "assembly": "UnityArchitect.Game",
           "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -80448,6 +82699,12 @@
           "kind": "consumer",
           "assembly": "UnityArchitect.Game",
           "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -80481,6 +82738,12 @@
           "assembly": "UnityArchitect.Game.Tests",
           "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
           "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
         }
       ],
       "owningTypeReferences": []
@@ -80513,6 +82776,12 @@
           "assembly": "UnityArchitect.Game.Tests",
           "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
           "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
         }
       ],
       "owningTypeReferences": []
@@ -80530,10 +82799,17 @@
       "kind": "method",
       "signature": "public abstract System.Threading.Tasks.Task ActivateContentAsync(System.String sceneId, System.Threading.CancellationToken cancellationToken = null)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -80549,10 +82825,23 @@
       "kind": "method",
       "signature": "public abstract System.Threading.Tasks.Task LoadAsync(UnityArchitect.Systems.Scene.SceneRequest request, System.Threading.CancellationToken cancellationToken = null)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -80568,10 +82857,23 @@
       "kind": "method",
       "signature": "public abstract System.Threading.Tasks.Task PrepareAsync(System.String sceneId, System.Boolean setAsActiveScene, System.Threading.CancellationToken cancellationToken = null)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -80587,10 +82889,23 @@
       "kind": "method",
       "signature": "public abstract System.Threading.Tasks.Task SetAsActiveSceneAsync(System.String sceneId, System.Threading.CancellationToken cancellationToken = null)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -80606,10 +82921,23 @@
       "kind": "method",
       "signature": "public abstract System.Threading.Tasks.Task UnloadAsync(System.String sceneId, System.Threading.CancellationToken cancellationToken = null)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -80646,6 +82974,12 @@
           "assembly": "UnityArchitect.GameFlow.Tests",
           "asmdefPath": "Assets/UnityArchitect/Foundation/GameFlow/Tests/Editor/UnityArchitect.GameFlow.Tests.asmdef",
           "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
         }
       ],
       "owningTypeReferences": []
@@ -80663,10 +82997,17 @@
       "kind": "constructor",
       "signature": "public ctor(System.String id, System.String asset, System.Boolean persistent = false)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -80682,10 +83023,17 @@
       "kind": "property",
       "signature": "System.Boolean Persistent { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -80701,10 +83049,17 @@
       "kind": "property",
       "signature": "System.String Asset { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -80720,10 +83075,17 @@
       "kind": "property",
       "signature": "System.String Id { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -80739,10 +83101,17 @@
       "kind": "type",
       "signature": "public sealed class UnityArchitect.Systems.Scene.SceneDefinition",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -80802,10 +83171,17 @@
       "kind": "method",
       "signature": "public sealed override System.Void ConfigureServices(UnityArchitect.Core.DependencyInjection.ServiceCollection services)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -80821,36 +83197,18 @@
       "kind": "property",
       "signature": " sealed overrideSystem.Collections.Generic.IReadOnlyList\u003CSystem.Type\u003E Dependencies { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "passive-owning-contract-review",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
-      "owningTypeReferences": [
-        {
-          "kind": "consumer",
-          "assembly": "UnityArchitect.Game",
-          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
-          "freshness": "fresh"
-        },
-        {
-          "kind": "test",
-          "assembly": "UnityArchitect.Game.Tests",
-          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
-          "freshness": "fresh"
-        },
+      "references": [
         {
           "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
-        },
-        {
-          "kind": "test",
-          "assembly": "UnityArchitect.Platforms.Unity.UINavigation.Tests",
-          "asmdefPath": "Assets/UnityArchitect/Modules/UINavigation/Tests/Editor/UnityArchitect.Platforms.Unity.UINavigation.Tests.asmdef",
-          "freshness": "fresh"
         }
-      ]
+      ],
+      "owningTypeReferences": []
     },
     {
       "id": "8eae53e1c75ea436b85e6d111ebb5b22c75af2ea469e23e674e37b7300d54c0c",
@@ -80947,10 +83305,17 @@
       "kind": "method",
       "signature": "public System.Boolean Contains(System.String sceneId)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -80966,10 +83331,17 @@
       "kind": "method",
       "signature": "public System.Boolean TryGet(System.String sceneId, out UnityArchitect.Systems.Scene.SceneDefinition definition)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -80985,10 +83357,17 @@
       "kind": "method",
       "signature": "public UnityArchitect.Systems.Scene.SceneDefinition Get(System.String sceneId)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -81004,10 +83383,17 @@
       "kind": "method",
       "signature": "public UnityArchitect.Systems.Scene.SceneRegistry Add(UnityArchitect.Systems.Scene.SceneDefinition definition)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -81023,36 +83409,18 @@
       "kind": "property",
       "signature": "System.Collections.Generic.IReadOnlyList\u003CUnityArchitect.Systems.Scene.SceneDefinition\u003E Definitions { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "passive-owning-contract-review",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
-      "owningTypeReferences": [
-        {
-          "kind": "consumer",
-          "assembly": "UnityArchitect.Game",
-          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
-          "freshness": "fresh"
-        },
-        {
-          "kind": "test",
-          "assembly": "UnityArchitect.Game.Tests",
-          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
-          "freshness": "fresh"
-        },
+      "references": [
         {
           "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
-        },
-        {
-          "kind": "test",
-          "assembly": "UnityArchitect.Platforms.Unity.UINavigation.Tests",
-          "asmdefPath": "Assets/UnityArchitect/Modules/UINavigation/Tests/Editor/UnityArchitect.Platforms.Unity.UINavigation.Tests.asmdef",
-          "freshness": "fresh"
         }
-      ]
+      ],
+      "owningTypeReferences": []
     },
     {
       "id": "1ed50d92a1bfcb23b04c00e9e96cd583305fd42a36e1a0ced5c6220921257727",
@@ -81067,36 +83435,18 @@
       "kind": "property",
       "signature": "System.Int32 Count { public get; }",
       "sourceMode": "compiled-metadata",
-      "readiness": "passive-owning-contract-review",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
-      "owningTypeReferences": [
-        {
-          "kind": "consumer",
-          "assembly": "UnityArchitect.Game",
-          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
-          "freshness": "fresh"
-        },
-        {
-          "kind": "test",
-          "assembly": "UnityArchitect.Game.Tests",
-          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
-          "freshness": "fresh"
-        },
+      "references": [
         {
           "kind": "test",
           "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
           "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
-        },
-        {
-          "kind": "test",
-          "assembly": "UnityArchitect.Platforms.Unity.UINavigation.Tests",
-          "asmdefPath": "Assets/UnityArchitect/Modules/UINavigation/Tests/Editor/UnityArchitect.Platforms.Unity.UINavigation.Tests.asmdef",
-          "freshness": "fresh"
         }
-      ]
+      ],
+      "owningTypeReferences": []
     },
     {
       "id": "ae915050678254ef7f9da2645323f13abef31bf167f0406cec489cb40b14db19",
@@ -81155,10 +83505,17 @@
       "kind": "constructor",
       "signature": "public ctor(System.String sceneId, System.Boolean activateOnLoad, System.Boolean setActiveScene, System.IProgress\u003CSystem.Single\u003E progress = null)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -81180,8 +83537,20 @@
       "references": [
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.GameFlow.Tests",
           "asmdefPath": "Assets/UnityArchitect/Foundation/GameFlow/Tests/Editor/UnityArchitect.GameFlow.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -81206,8 +83575,20 @@
       "references": [
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.GameFlow.Tests",
           "asmdefPath": "Assets/UnityArchitect/Foundation/GameFlow/Tests/Editor/UnityArchitect.GameFlow.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -81232,8 +83613,20 @@
       "references": [
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.GameFlow.Tests",
           "asmdefPath": "Assets/UnityArchitect/Foundation/GameFlow/Tests/Editor/UnityArchitect.GameFlow.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -81258,8 +83651,20 @@
       "references": [
         {
           "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
           "assembly": "UnityArchitect.GameFlow.Tests",
           "asmdefPath": "Assets/UnityArchitect/Foundation/GameFlow/Tests/Editor/UnityArchitect.GameFlow.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -81283,9 +83688,27 @@
       "requiresExternalOrDeviceReview": false,
       "references": [
         {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Game.Tests",
+          "asmdefPath": "Assets/Game/Tests/Editor/UnityArchitect.Game.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
           "kind": "test",
           "assembly": "UnityArchitect.GameFlow.Tests",
           "asmdefPath": "Assets/UnityArchitect/Foundation/GameFlow/Tests/Editor/UnityArchitect.GameFlow.Tests.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
           "freshness": "fresh"
         }
       ],
@@ -81304,10 +83727,23 @@
       "kind": "constructor",
       "signature": "public ctor(System.String sceneId)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -81323,10 +83759,23 @@
       "kind": "method",
       "signature": "public UnityArchitect.Systems.Scene.SceneRequest Build()",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -81342,10 +83791,17 @@
       "kind": "method",
       "signature": "public UnityArchitect.Systems.Scene.SceneRequestBuilder ActivateOnLoad()",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -81361,10 +83817,17 @@
       "kind": "method",
       "signature": "public UnityArchitect.Systems.Scene.SceneRequestBuilder SetActiveScene()",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -81380,10 +83843,23 @@
       "kind": "method",
       "signature": "public UnityArchitect.Systems.Scene.SceneRequestBuilder WithProgress(System.IProgress\u003CSystem.Single\u003E progress)",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {
@@ -81399,10 +83875,23 @@
       "kind": "type",
       "signature": "public sealed class UnityArchitect.Systems.Scene.SceneRequestBuilder",
       "sourceMode": "compiled-metadata",
-      "readiness": "missing",
+      "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",
       "requiresExternalOrDeviceReview": false,
-      "references": [],
+      "references": [
+        {
+          "kind": "consumer",
+          "assembly": "UnityArchitect.Game",
+          "asmdefPath": "Assets/Game/Runtime/UnityArchitect.Game.asmdef",
+          "freshness": "fresh"
+        },
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Platforms.Unity.Scene.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Scene/Tests/Editor/UnityArchitect.Platforms.Unity.Scene.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
       "owningTypeReferences": []
     },
     {

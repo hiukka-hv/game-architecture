@@ -1,0 +1,24 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Input.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Input.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Input",
+    "UnityArchitect.Platforms.Unity.Input",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}
