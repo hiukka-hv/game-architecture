@@ -1,22 +1,22 @@
 {
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-08-24T11:53:55.9967670Z",
-  "inventoryApiSurfaceFingerprint": "b838dd7b5e865a8c8e663ba7009b030fb6b59ca940f5d4607441381f57d56cf9",
-  "inventorySourceFingerprint": "cb0c2dd0c584eafb435aba7292cfc71ea2eedf079ee910b44b32f3c269ce6af8",
-  "evidenceSourceFingerprint": "2a550185c4f50b0fec7a04e97700fef33e4d8911d98e17770f6fd3d2e277f67e",
-  "candidateMapFingerprint": "766dec899d613a21f6e3b0b2a66a81a357d7f212b31d1e69005778fb26fad472",
+  "generatedAtUtc": "2026-08-24T14:09:27.3911200Z",
+  "inventoryApiSurfaceFingerprint": "b711ab0a098dc53c0f67677562e58842ada524d985c902083f075b27b6c8349b",
+  "inventorySourceFingerprint": "b5f931ae46ce5fe8a6218ccf1ae54e2a3529e5eb45af6eb61cdbd6026b0058b0",
+  "evidenceSourceFingerprint": "e9872c0d780a3d556aa0b27549c87677e9af471997b2d5c587a31b5712beaf9e",
+  "candidateMapFingerprint": "bd73b00bf41baff9ec87f15a47c00f095bbedafbb1f1b5f3bd1b8cfe2428305f",
   "semanticPolicy": "references-are-candidates-not-behavioral-proof",
   "summary": {
-    "apiEntries": 3658,
+    "apiEntries": 3670,
     "evidenceAssemblies": 29,
     "freshEvidenceAssemblies": 28,
     "staleEvidenceAssemblies": 0,
     "missingEvidenceAssemblies": 1,
-    "freshReferenceCandidates": 1275,
+    "freshReferenceCandidates": 1285,
     "staleReferenceCandidates": 0,
     "passiveOwningContractReview": 662,
     "providerPending": 86,
-    "missing": 1635,
+    "missing": 1637,
     "semanticDecisions": 0,
     "notApplicableDecisions": 0,
     "verifiedDecisions": 0
@@ -215,12 +215,12 @@
     {
       "owner": "Presentation",
       "campaign": 1,
-      "apiEntries": 217,
-      "freshReferenceCandidates": 142,
+      "apiEntries": 229,
+      "freshReferenceCandidates": 152,
       "staleReferenceCandidates": 0,
       "passiveOwningContractReview": 35,
       "providerPending": 0,
-      "missing": 40
+      "missing": 42
     },
     {
       "owner": "Privacy",
@@ -535,7 +535,7 @@
       "kind": "test",
       "asmdefPath": "Assets/UnityArchitect/Modules/Presentation/Tests/Editor/UnityArchitect.Systems.Presentation.Tests.asmdef",
       "freshness": "fresh",
-      "referencedApiCount": 103
+      "referencedApiCount": 113
     }
   ],
   "apis": [
@@ -51368,6 +51368,304 @@
       "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiToggleView",
       "kind": "type",
       "signature": "public sealed class UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiToggleView : UnityEngine.MonoBehaviour, UnityArchitect.Systems.Presentation.IToggleView",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Systems.Presentation.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Presentation/Tests/Editor/UnityArchitect.Systems.Presentation.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "2b64ff4af2362044368ad3117f671ab3e8ef8e277d1598e18699cde2f9fe9ead",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiToggleVisualStateView",
+      "kind": "constructor",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "28a26c08e06f60709ea15d34bd5de591ddee6aa047bb045e9827aa06c6732a03",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiToggleVisualStateView",
+      "kind": "method",
+      "signature": "public System.Void RefreshVisualState()",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Systems.Presentation.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Presentation/Tests/Editor/UnityArchitect.Systems.Presentation.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "c41f671f6515eb5dddfe2f7c416dd5201fa381ed11ffcd5ff19692563782dd39",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiToggleVisualStateView",
+      "kind": "method",
+      "signature": "public System.Void ValidateConfiguration()",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Systems.Presentation.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Presentation/Tests/Editor/UnityArchitect.Systems.Presentation.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "e2c7ad78e1365601e78dce61965b36bf95868895ebf1fa1cadaae19c0d9f3dcc",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiToggleVisualStateView",
+      "kind": "type",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiToggleVisualStateView : UnityEngine.MonoBehaviour",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Systems.Presentation.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Presentation/Tests/Editor/UnityArchitect.Systems.Presentation.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "cee454015fccd18feda91b3ff32b524d7407be7e41311111dd222d9d36dc0979",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiVirtualizedListView",
+      "kind": "constructor",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "readiness": "missing",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "189b792a16eb449a0a3d23b2b3b82b5feaa77877b4fc0198fb5450df08efea15",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiVirtualizedListView",
+      "kind": "method",
+      "signature": "public System.Void ClearItems()",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Systems.Presentation.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Presentation/Tests/Editor/UnityArchitect.Systems.Presentation.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "c7e7901d90126324d51012bcae75818a5069764b67ec5f5f4d67802f094a0e8f",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiVirtualizedListView",
+      "kind": "method",
+      "signature": "public System.Void RefreshVisibleItems()",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Systems.Presentation.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Presentation/Tests/Editor/UnityArchitect.Systems.Presentation.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "a82ce681a970bfe44faaf648269fc0411571a94f8b7da693154957ad388d3574",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiVirtualizedListView",
+      "kind": "method",
+      "signature": "public System.Void ScrollToIndex(System.Int32 index)",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Systems.Presentation.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Presentation/Tests/Editor/UnityArchitect.Systems.Presentation.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "208e42055f82946987112fe1a9aa058749a5822c66ba1f4a8d3b063f47b4db5a",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiVirtualizedListView",
+      "kind": "method",
+      "signature": "public System.Void SetItems(System.Int32 itemCount, System.Action\u003CUnityEngine.RectTransform, System.Int32\u003E bindItem)",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Systems.Presentation.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Presentation/Tests/Editor/UnityArchitect.Systems.Presentation.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "0d5f357b29133bf10a0e48ade098683ec500819c5866b8a4d1589d521972f101",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiVirtualizedListView",
+      "kind": "method",
+      "signature": "public System.Void ValidateConfiguration()",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Systems.Presentation.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Presentation/Tests/Editor/UnityArchitect.Systems.Presentation.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "266309ecf7315039337e7ba13d51687f96de6af9972c1de43a0454bfa9e14a78",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiVirtualizedListView",
+      "kind": "property",
+      "signature": "System.Int32 ItemCount { public get; }",
+      "sourceMode": "compiled-metadata",
+      "readiness": "fresh-reference-candidate",
+      "semanticDecision": "unreviewed",
+      "requiresExternalOrDeviceReview": false,
+      "references": [
+        {
+          "kind": "test",
+          "assembly": "UnityArchitect.Systems.Presentation.Tests",
+          "asmdefPath": "Assets/UnityArchitect/Modules/Presentation/Tests/Editor/UnityArchitect.Systems.Presentation.Tests.asmdef",
+          "freshness": "fresh"
+        }
+      ],
+      "owningTypeReferences": []
+    },
+    {
+      "id": "875f53cf767b7768d29ad54f26a48b31405e228df44bca5d22abb2285996f1c2",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiVirtualizedListView",
+      "kind": "type",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiVirtualizedListView : UnityEngine.MonoBehaviour",
       "sourceMode": "compiled-metadata",
       "readiness": "fresh-reference-candidate",
       "semanticDecision": "unreviewed",

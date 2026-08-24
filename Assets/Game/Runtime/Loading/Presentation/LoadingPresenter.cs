@@ -47,8 +47,7 @@ namespace Game.Loading
                 _progress.GetDisplaySnapshot();
 
             View.SetProgress(
-                snapshot.OverallProgress,
-                snapshot.CurrentMessage);
+                snapshot.OverallProgress);
         }
 
         public void SetProgress(

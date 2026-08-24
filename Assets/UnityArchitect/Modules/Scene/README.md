@@ -44,9 +44,11 @@ depend on MVP and other presentation roots may implement the same contract.
   services.
 
 Scoped lifetimes initialize in registration order and shut down in reverse
-order. Persistent definitions cannot be unloaded during normal application
-flow, but application shutdown still releases them and their Addressable
-handles.
+order. A local scope owns only the lifetime registrations declared by its own
+installers. It may resolve shared services from a parent provider, but it never
+initializes or shuts down the parent's lifetime collection. Persistent
+definitions therefore stay alive across additive scene handoffs and are
+released only during application shutdown with their Addressable handles.
 
 Scene-root activation is failure-atomic. The root records a participant as an
 attempt before calling `Enter`; an exception or cancellation exits that
@@ -72,6 +74,12 @@ validated workflow with Undo and rollback. Use that workflow instead of
 manually repeating the four registrations. Mutating actions remain disabled in
 Play Mode.
 
+The `GameScene` Inspector resolves and displays its `SceneAsset`, stable
+Addressables address, and group without exposing the address as a free-form
+field. Use **Repair Scene Registration...** from that Inspector when the scene,
+address, group, config, or Catalog entry must change so the four owned records
+cannot drift independently.
+
 Scene and `GameScene` config paths remain directly editable and also provide a
 project file picker for choosing their folder and filename. If the project has
 not configured Addressables yet, the wizard can create the official default
@@ -82,6 +90,11 @@ surface. Runtime scene state belongs in one focused Scene diagnostics page. It
 uses a selected-scene workflow so its control count remains constant as the
 catalog grows; no additional Editor window or Runtime Debug page is needed.
 
+Generated structure uses the same role vocabulary as authored scenes:
+`<SceneName>SceneRoot` owns lifecycle and `<SceneName>Services` owns the
+optional local or shared service scope. Template output must not introduce a
+parallel hierarchy convention that consumers then need to rename manually.
+
 ## Performance validation
 
 Scene loading is intentionally serialized to prevent overlapping ownership
@@ -89,3 +102,9 @@ commits. Preloading reduces visible gaps but does not prove smoothness: profile
 Addressables I/O, activation, root discovery, service initialization, canvas
 rebuilds, asset upload, managed allocations, and worst-frame time in a
 Development Build on the target device.
+# Editor scene selection and cancellation ownership
+
+`GameScene` assets select only scenes registered in Addressables. The searchable
+picker stores the stable address while showing the scene asset, group, and path.
+If an in-flight Addressables load is cancelled, the loader awaits unload before
+the caller may retry, so retries cannot overlap ownership of the same scene.

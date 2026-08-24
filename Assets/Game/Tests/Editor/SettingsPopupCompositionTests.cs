@@ -4,6 +4,8 @@ using System.Linq;
 using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using Game.Gameplay;
 using Game.Settings;
 using NUnit.Framework;
 using UnityEditor;
@@ -17,6 +19,7 @@ using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.UGUI.Presentation;
 using UnityArchitect.Platforms.Unity.UINavigation;
+using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Localization;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Presentation;
@@ -45,12 +48,16 @@ namespace Game.Tests
             "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab";
         private const string SliderPath =
             "Assets/Game/Presentation/Prefabs/Controls/Slider.prefab";
-        private const string TogglePath =
-            "Assets/Game/Presentation/Prefabs/Controls/Toggle.prefab";
+        private const string SwitchPath =
+            "Assets/Game/Presentation/Prefabs/Controls/Switch.prefab";
+        private const string DropdownPath =
+            "Assets/Game/Presentation/Prefabs/Controls/Dropdown.prefab";
         private const string LocalizedTextPath =
             "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab";
         private const string PopupGuid =
             "0a894cd77b854058aa2552ed09e232a9";
+        private const string GameplayConfigPath =
+            "Assets/Game/Features/Gameplay/Configs/GameplayConfig.asset";
 
         [Test]
         public void SettingsPopup_WhenImported_IsCompleteSharedPrefabMvpPopup()
@@ -73,7 +80,9 @@ namespace Game.Tests
             Assert.That(transition, Is.Not.Null);
             Assert.That(uiScope.gameObject, Is.SameAs(popup));
             Assert.That(bridge.gameObject, Is.SameAs(popup));
-            Assert.That(view.gameObject.name, Is.EqualTo("ViewRoot"));
+            Assert.That(
+                view.gameObject.name,
+                Is.EqualTo("PresentationRoot"));
             Assert.That(binder.gameObject, Is.SameAs(view.gameObject));
             Assert.That(
                 localizationScope.gameObject,
@@ -86,13 +95,11 @@ namespace Game.Tests
             AssertSharedRoots<UGuiActionButtonView>(
                 popup,
                 ActionButtonPath,
-                5);
+                4);
             AssertSharedRoots<UGuiSliderView>(popup, SliderPath, 3);
-            AssertSharedRoots<UGuiToggleView>(popup, TogglePath, 1);
-            AssertSharedRoots<UnityLocalizedText>(
-                popup,
-                LocalizedTextPath,
-                13);
+            AssertSharedRoots<UGuiSwitchView>(popup, SwitchPath, 1);
+            AssertSharedRoots<UGuiDropdownView>(popup, DropdownPath, 1);
+            AssertLocalizedTextRoots(popup, 10, 4);
         }
 
         [Test]
@@ -109,7 +116,7 @@ namespace Game.Tests
             Assert.That(entry.Route, Is.EqualTo("settings"));
             Assert.That(
                 entry.ResourceKey,
-                Is.EqualTo("ui/popups/settings"));
+                Is.EqualTo(PopupGuid));
             Assert.That(
                 entry.LoadPolicy,
                 Is.EqualTo(UINavigationLoadPolicy.KeepAlive));
@@ -142,6 +149,26 @@ namespace Game.Tests
             }
 
             Assert.That(found, Is.True, "Settings popup is not Addressable.");
+
+            GameObject popup = LoadPrefab(PopupPath);
+            UnityUINavigationPopup target =
+                RequireSingle<UnityUINavigationPopup>(popup);
+            Type utilityType = Type.GetType(
+                "UnityArchitect.Platforms.Unity.UINavigation.Editor." +
+                "UINavigationCatalogEditorUtility, " +
+                "UnityArchitect.Platforms.Unity.UINavigation.Editor",
+                true);
+            MethodInfo getOwners = utilityType.GetMethod(
+                "GetPopupOwners",
+                BindingFlags.Public | BindingFlags.Static);
+            Array owners = (Array)getOwners.Invoke(
+                null,
+                new object[] { target });
+
+            Assert.That(
+                owners,
+                Has.Length.EqualTo(1),
+                "The popup inspector must resolve its catalog owner.");
         }
 
         [Test]
@@ -162,6 +189,11 @@ namespace Game.Tests
                     FindSingle<UnityLocalSceneServiceScope>(scene);
                 GameSettings settings = new GameSettings(defaults);
                 ApplicationBuilder builder = new ApplicationBuilder();
+                builder.Services.AddSingleton<IInputSource>(
+                    new TestInputSource());
+                builder.Services.AddSingleton(
+                    LoadAsset<GameplayConfig>(GameplayConfigPath));
+                builder.Modules.Add(new InputModule());
                 builder.Modules.Add(new SceneModule(new SceneRegistry()));
                 builder.Modules.Add(new UnitySceneModule());
                 builder.Services.AddLocalization(
@@ -174,6 +206,8 @@ namespace Game.Tests
                     new ReadyQualityService());
                 builder.Services.AddSingleton<ILogService>(
                     new NoopLogService());
+                builder.Services.AddSingleton<IGameplayFlow>(
+                    new NoopGameplayFlow());
                 builder.Services.AddSingleton<IUiSensoryFeedbackService>(
                     new NoopSensoryFeedbackService());
                 builder.Services.AddSingleton<IUnityResourceService>(
@@ -199,7 +233,9 @@ namespace Game.Tests
                     firstInstance.transform.parent.name,
                     Is.EqualTo("PopupRoot"));
                 Assert.That(
-                    firstInstance.transform.Find("ViewRoot").gameObject.activeSelf,
+                    firstInstance.transform
+                        .Find("PresentationRoot")
+                        .gameObject.activeSelf,
                     Is.True);
                 Assert.That(
                     firstInstance.GetComponent<UnityUIScope>().IsEntered,
@@ -211,7 +247,9 @@ namespace Game.Tests
                 Assert.That(await popups.DismissAsync(), Is.True);
                 Assert.That(resources.ReleaseCount, Is.Zero);
                 Assert.That(
-                    firstInstance.transform.Find("ViewRoot").gameObject.activeSelf,
+                    firstInstance.transform
+                        .Find("PresentationRoot")
+                        .gameObject.activeSelf,
                     Is.False);
 
                 await popups.PresentAsync(
@@ -265,46 +303,72 @@ namespace Game.Tests
             }
         }
 
+        private static void AssertLocalizedTextRoots(
+            GameObject root,
+            int expectedTextCount,
+            int expectedButtonCount)
+        {
+            GameObject textSource = LoadPrefab(LocalizedTextPath);
+            GameObject buttonSource = LoadPrefab(ActionButtonPath);
+            GameObject[] sourceRoots = root
+                .GetComponentsInChildren<UnityLocalizedText>(true)
+                .Select(component =>
+                    PrefabUtility.GetCorrespondingObjectFromOriginalSource(
+                        component.gameObject))
+                .ToArray();
+
+            Assert.That(
+                sourceRoots.Count(source => source == textSource),
+                Is.EqualTo(expectedTextCount));
+            Assert.That(
+                sourceRoots.Count(source => source == buttonSource),
+                Is.EqualTo(expectedButtonCount));
+            Assert.That(
+                sourceRoots.All(source =>
+                    source == textSource || source == buttonSource),
+                Is.True);
+        }
+
         private static void AssertSettingsHierarchy(Transform viewRoot)
         {
             Assert.That(
-                viewRoot.Find("Panel/Header/TitleText"),
+                viewRoot.Find("VisualRoot/Panel/Header/TitleText"),
                 Is.Not.Null);
             Assert.That(
-                viewRoot.Find("Panel/Header/CloseButton"),
+                viewRoot.Find("VisualRoot/Panel/Header/CloseButton"),
                 Is.Not.Null);
             AssertRow(
                 viewRoot,
-                "Panel/Content/AudioSection/MasterVolumeRow",
+                "VisualRoot/Panel/Content/AudioSection/MasterVolumeRow",
                 "Slider");
             AssertRow(
                 viewRoot,
-                "Panel/Content/AudioSection/MusicVolumeRow",
+                "VisualRoot/Panel/Content/AudioSection/MusicVolumeRow",
                 "Slider");
             AssertRow(
                 viewRoot,
-                "Panel/Content/AudioSection/SoundVolumeRow",
+                "VisualRoot/Panel/Content/AudioSection/SoundVolumeRow",
                 "Slider");
             AssertRow(
                 viewRoot,
-                "Panel/Content/FeedbackSection/VibrationRow",
-                "Toggle");
+                "VisualRoot/Panel/Content/FeedbackSection/VibrationRow",
+                "Switch");
             AssertRow(
                 viewRoot,
-                "Panel/Content/PreferencesSection/LanguageRow",
+                "VisualRoot/Panel/Content/PreferencesSection/LanguageRow",
+                "Dropdown");
+            AssertRow(
+                viewRoot,
+                "VisualRoot/Panel/Content/PreferencesSection/QualityRow",
                 "ValueButton");
-            AssertRow(
-                viewRoot,
-                "Panel/Content/PreferencesSection/QualityRow",
-                "ValueButton");
             Assert.That(
-                viewRoot.Find("Panel/Footer/SaveStatusText"),
+                viewRoot.Find("VisualRoot/Panel/Footer/SaveStatusText"),
                 Is.Not.Null);
             Assert.That(
-                viewRoot.Find("Panel/Footer/ResetButton"),
+                viewRoot.Find("VisualRoot/Panel/Footer/ResetButton"),
                 Is.Not.Null);
             Assert.That(
-                viewRoot.Find("Panel/Footer/SaveButton"),
+                viewRoot.Find("VisualRoot/Panel/Footer/SaveButton"),
                 Is.Not.Null);
         }
 
@@ -345,6 +409,14 @@ namespace Game.Tests
                 AssetDatabase.LoadAssetAtPath<GameObject>(path);
             Assert.That(prefab, Is.Not.Null, $"Missing prefab at {path}.");
             return prefab;
+        }
+
+        private static T LoadAsset<T>(string path)
+            where T : UnityEngine.Object
+        {
+            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            Assert.That(asset, Is.Not.Null, $"Asset '{path}' is missing.");
+            return asset;
         }
 
         private static IServiceProvider GetSceneProvider(
@@ -597,6 +669,106 @@ namespace Game.Tests
                 CancellationToken cancellationToken = default)
             {
                 return Task.CompletedTask;
+            }
+        }
+
+        private sealed class NoopGameplayFlow : IGameplayFlow
+        {
+            public bool IsGameplayActive => false;
+
+            public UniTask StartGameplayAsync(
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return UniTask.CompletedTask;
+            }
+
+            public UniTask ReturnToMenuAsync(
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return UniTask.CompletedTask;
+            }
+        }
+
+        private sealed class TestInputSource : IInputSource
+        {
+            public IReadOnlyList<IInputMap> Maps { get; } =
+                new[] { new TestInputMap() };
+        }
+
+        private sealed class TestInputMap : IInputMap
+        {
+            private readonly IInputAction _action = new TestInputAction();
+
+            public string Id => "Menu";
+            public bool IsEnabled { get; private set; }
+            public IReadOnlyList<IInputAction> Actions =>
+                new[] { _action };
+
+            public void Enable() => IsEnabled = true;
+            public void Disable() => IsEnabled = false;
+
+            public bool ContainsAction(string actionId) =>
+                string.Equals(actionId, _action.Id, StringComparison.Ordinal);
+
+            public bool TryGetAction(
+                string actionId,
+                out IInputAction action)
+            {
+                action = ContainsAction(actionId) ? _action : null;
+                return action != null;
+            }
+
+            public IInputAction GetAction(string actionId)
+            {
+                if (!TryGetAction(actionId, out IInputAction action))
+                {
+                    throw new InvalidOperationException(
+                        $"Input action '{actionId}' is not registered.");
+                }
+
+                return action;
+            }
+
+            public bool TryGetValueAction<TValue>(
+                string actionId,
+                out IInputValueAction<TValue> action)
+            {
+                action = null;
+                return false;
+            }
+
+            public IInputValueAction<TValue> GetValueAction<TValue>(
+                string actionId)
+            {
+                throw new InvalidOperationException(
+                    $"Value input action '{actionId}' is not registered.");
+            }
+        }
+
+        private sealed class TestInputAction : IInputAction
+        {
+            public string Id => "Start";
+            public bool IsEnabled => true;
+            public InputActionPhase Phase => InputActionPhase.Waiting;
+
+            public event Action Started
+            {
+                add { }
+                remove { }
+            }
+
+            public event Action Performed
+            {
+                add { }
+                remove { }
+            }
+
+            public event Action Canceled
+            {
+                add { }
+                remove { }
             }
         }
     }

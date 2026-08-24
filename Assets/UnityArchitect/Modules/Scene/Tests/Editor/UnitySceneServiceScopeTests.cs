@@ -145,8 +145,49 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
             }
         }
 
+        [Test]
+        public async Task InitializeAsync_WhenParentOwnsLifetime_DoesNotClaimItsLifecycle()
+        {
+            List<string> calls = new List<string>();
+            StubLifetime parentLifetime = new StubLifetime(
+                "parent",
+                calls);
+            ScopeFixture fixture = CreateFixtureWithParent(parentLifetime);
+
+            try
+            {
+                await fixture.Root.InitializeAsync(
+                    fixture.Application.Services);
+                await fixture.Root.ShutdownAsync();
+
+                Assert.That(calls, Is.Empty);
+                Assert.That(parentLifetime.ShutdownCount, Is.Zero);
+            }
+            finally
+            {
+                await fixture.DisposeAsync();
+            }
+        }
+
         private static ScopeFixture CreateFixture(
             params ISceneServiceLifetime[] lifetimes)
+        {
+            return CreateFixture(
+                null,
+                lifetimes);
+        }
+
+        private static ScopeFixture CreateFixtureWithParent(
+            ISceneServiceLifetime parentLifetime)
+        {
+            return CreateFixture(
+                parentLifetime,
+                Array.Empty<ISceneServiceLifetime>());
+        }
+
+        private static ScopeFixture CreateFixture(
+            ISceneServiceLifetime parentLifetime,
+            ISceneServiceLifetime[] lifetimes)
         {
             GameObject rootObject = new GameObject("SceneScopeTest");
             UnitySceneRoot root = rootObject.AddComponent<UnitySceneRoot>();
@@ -162,6 +203,10 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
             ApplicationBuilder builder = new ApplicationBuilder();
             builder.Modules.Add(new SceneModule(new SceneRegistry()));
             builder.Modules.Add(new UnitySceneModule());
+            if (parentLifetime != null)
+            {
+                builder.Services.AddSingletonToCollection(parentLifetime);
+            }
 
             return new ScopeFixture(
                 rootObject,

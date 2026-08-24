@@ -65,7 +65,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
             InvalidOperationException exception = Assert.Throws<
                 InvalidOperationException>(_motion.ValidateConfiguration);
 
-            Assert.That(exception.Message, Does.Contain("only visual"));
+            Assert.That(exception.Message, Does.Contain("native Unity Button transition"));
             Assert.That(exception.Message, Does.Contain("None"));
         }
 

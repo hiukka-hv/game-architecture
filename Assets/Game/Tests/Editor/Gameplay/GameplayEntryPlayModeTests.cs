@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.Gameplay;
+using Game.Loading;
 using Game.Menu;
 using NUnit.Framework;
 using UnityEngine;
@@ -13,8 +14,11 @@ using UnityEngine.TestTools;
 using UnityEngine.UI;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Platforms.Unity.Localization;
 using UnityArchitect.Platforms.Unity.Resource;
+using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Input;
+using UnityArchitect.Systems.Localization;
 
 namespace Game.Tests.Gameplay
 {
@@ -71,6 +75,10 @@ namespace Game.Tests.Gameplay
                 services.GetRequiredService<IInputService>();
             IGameplayFlow gameplayFlow =
                 services.GetRequiredService<IGameplayFlow>();
+            ITransitionService transitions =
+                services.GetRequiredService<ITransitionService>();
+            ILocalizationService localization =
+                services.GetRequiredService<ILocalizationService>();
             IUnityResourceDiagnostics resources =
                 services.GetRequiredService<IUnityResourceDiagnostics>();
 
@@ -91,7 +99,8 @@ namespace Game.Tests.Gameplay
                 "Gameplay",
                 "Menu",
                 "Gameplay",
-                "Menu");
+                "Menu",
+                transitions);
 
             GameplayView gameplayView =
                 FindSingleLoaded<GameplayView>(true);
@@ -106,12 +115,23 @@ namespace Game.Tests.Gameplay
             Assert.That(resources.ActiveAssetHandleCount, Is.Zero);
             Assert.That(resources.ActiveInstanceCount, Is.EqualTo(1));
             Assert.That(
-                SceneManager.GetSceneByName("Loading").isLoaded,
+                SceneManager.GetSceneByName("NavigationLoading").isLoaded,
                 Is.False);
 
             Button returnButton = RequireButton(
                 gameplayView.transform,
                 "ReturnToMenuButton");
+            Assert.That(
+                ReadText(returnButton.transform),
+                Is.EqualTo(localization.Get("ui.gameplay.back")));
+            UnityLocalizedText levelText = FindLoaded<
+                    UnityLocalizedText>(true)
+                .Find(value => value.LocalizationKey ==
+                               "ui.gameplay.level.sample");
+            Assert.That(levelText, Is.Not.Null);
+            Assert.That(
+                ReadText(levelText.transform),
+                Is.EqualTo(localization.Get("ui.gameplay.level.sample")));
             ClickThroughEventSystem(eventSystem, returnButton);
             yield return WaitForFlowState(
                 gameplayFlow,
@@ -120,7 +140,8 @@ namespace Game.Tests.Gameplay
                 "Menu",
                 "Gameplay",
                 "Menu",
-                "Gameplay");
+                "Gameplay",
+                transitions);
 
             Assert.That(
                 SceneManager.GetActiveScene().name,
@@ -134,7 +155,7 @@ namespace Game.Tests.Gameplay
             Assert.That(resources.ActiveAssetHandleCount, Is.Zero);
             Assert.That(resources.ActiveInstanceCount, Is.Zero);
             Assert.That(
-                SceneManager.GetSceneByName("Loading").isLoaded,
+                SceneManager.GetSceneByName("NavigationLoading").isLoaded,
                 Is.False);
 
             Task shutdownTask = bootstrap.ShutdownAsync().AsTask();
@@ -151,6 +172,26 @@ namespace Game.Tests.Gameplay
             Assert.That(button, Is.Not.Null, $"'{path}' has no Unity Button.");
             Assert.That(button.IsInteractable(), Is.True);
             return button;
+        }
+
+        private static string ReadText(Transform root)
+        {
+            MonoBehaviour[] behaviours =
+                root.GetComponentsInChildren<MonoBehaviour>(true);
+            for (int index = 0; index < behaviours.Length; index++)
+            {
+                MonoBehaviour behaviour = behaviours[index];
+                if (behaviour != null &&
+                    behaviour.GetType().FullName ==
+                    "TMPro.TextMeshProUGUI")
+                {
+                    return behaviour.GetType().GetProperty("text")
+                        ?.GetValue(behaviour) as string;
+                }
+            }
+
+            Assert.Fail($"'{root.name}' contains no TMP text.");
+            return null;
         }
 
         private static void ClickThroughEventSystem(
@@ -222,7 +263,8 @@ namespace Game.Tests.Gameplay
             string activeSceneName,
             string unloadedSceneName,
             string enabledMapName,
-            string disabledMapName)
+            string disabledMapName,
+            ITransitionService transitions)
         {
             float deadline =
                 Time.realtimeSinceStartup + OperationTimeoutSeconds;
@@ -236,8 +278,11 @@ namespace Game.Tests.Gameplay
                         disabledMapName)) &&
                    Time.realtimeSinceStartup < deadline)
             {
+                AssertNoUncoveredOwnerOverlap(transitions);
                 yield return null;
             }
+
+            AssertNoUncoveredOwnerOverlap(transitions);
 
             Assert.That(
                 IsFlowSettled(
@@ -252,6 +297,24 @@ namespace Game.Tests.Gameplay
                 $"Timed out waiting for scene '{activeSceneName}' to settle.");
         }
 
+        private static void AssertNoUncoveredOwnerOverlap(
+            ITransitionService transitions)
+        {
+            bool menuVisible = FindLoaded<MenuView>(true).Count > 0;
+            bool gameplayVisible = FindLoaded<GameplayView>(true).Count > 0;
+            bool loadingVisible = FindLoaded<LoadingView>(true)
+                .Exists(value => value.IsVisible);
+
+            if (menuVisible && gameplayVisible)
+            {
+                Assert.That(
+                    transitions.IsCovered || loadingVisible,
+                    Is.True,
+                    "Menu and Gameplay were simultaneously visible without " +
+                    "a valid transition/loading visual owner.");
+            }
+        }
+
         private static bool IsFlowSettled(
             IGameplayFlow gameplayFlow,
             IInputService input,
@@ -263,7 +326,8 @@ namespace Game.Tests.Gameplay
         {
             return gameplayFlow.IsGameplayActive == isGameplayActive &&
                    SceneManager.GetActiveScene().name == activeSceneName &&
-                   !SceneManager.GetSceneByName("Loading").isLoaded &&
+                   !SceneManager.GetSceneByName(
+                       "NavigationLoading").isLoaded &&
                    !SceneManager.GetSceneByName(unloadedSceneName).isLoaded &&
                    input.GetMap(enabledMapName).IsEnabled &&
                    !input.GetMap(disabledMapName).IsEnabled;

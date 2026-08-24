@@ -15,6 +15,6 @@ MonoBehaviour:
   entries:
   - route: settings
     displayName: Settings
-    resourceKey: ui/popups/settings
+    resourceKey: 0a894cd77b854058aa2552ed09e232a9
     loadPolicy: 1
     preloadMode: 0

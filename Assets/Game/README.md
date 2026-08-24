@@ -392,6 +392,31 @@ a prefab variant. Tune shared motion in
 `Configs/Presentation/ActionButtonMotionConfig.asset`; create project or feature
 variants for visual differences instead of editing Foundation code.
 
+Only the shared Toggle and Switch prefabs include
+`UGuiToggleVisualStateView`. Their native Toggle components remain input/state
+bridges with root transitions set to `None`; the focused view owns replaceable
+track/background sprites, optional tints, and checkmark or indicator activation
+for exactly Off, On, and Disabled. To replace
+placeholder art, create a prefab variant, assign sprites in its Image Bindings,
+enable `Override Sprite` only for states that differ, and use Object Bindings
+for separate icons or art roots. In Edit Mode, changing the preview state on
+the visual-state component immediately updates the full Toggle or Switch,
+including the Switch handle position. Preview uses the runtime view path, is
+Undoable, and is disabled in Play Mode.
+
+ActionButton keeps its dedicated unscaled motion and root transition `None`.
+Slider and TMP Dropdown use their native selectable transitions, and the
+virtualized list owns no control-level visual state. Replace their project art
+through prefab variants or nested child objects without adding a generic state
+component to every control.
+
+`Presentation/Prefabs/Collections/VirtualizedListView.prefab` is the shared
+UGUI starting point for large, fixed-height vertical collections. Its inactive
+item template is a nested `LocalizedText.prefab`; runtime binders configure the
+reused row for a data index while the list keeps only visible rows plus
+overscan instantiated. Feature-specific rows should create a prefab variant or
+replace the template, not add feature behavior to the Foundation component.
+
 Build reusable UI composites from nested shared prefab assets instead of
 copying their serialized component stacks. This keeps fixes and compatible
 defaults propagating through prefab inheritance. Plain layout-only containers

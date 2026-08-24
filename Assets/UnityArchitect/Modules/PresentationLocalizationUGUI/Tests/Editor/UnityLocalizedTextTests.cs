@@ -18,6 +18,9 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
         private RecordingLocalizationService _localization;
         private TextMeshProUGUI _target;
         private UnityLocalizedText _localizedText;
+        private TMP_FontAsset _defaultFont;
+        private TMP_FontAsset _vietnameseFont;
+        private LocalizedFontProfile _fontProfile;
 
         [SetUp]
         public void SetUp()
@@ -35,12 +38,25 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
             _localizedText =
                 textObject.AddComponent<UnityLocalizedText>();
 
+            TMP_FontAsset sourceFont = TMP_Settings.defaultFontAsset;
+            Assert.That(sourceFont, Is.Not.Null);
+            _defaultFont = UnityEngine.Object.Instantiate(sourceFont);
+            _defaultFont.name = "Default Font";
+            _vietnameseFont = UnityEngine.Object.Instantiate(sourceFont);
+            _vietnameseFont.name = "Vietnamese Font";
+            _fontProfile = CreateFontProfile(
+                _defaultFont,
+                ("en", _defaultFont),
+                ("vi", _vietnameseFont));
+
             SerializedObject serialized =
                 new SerializedObject(_localizedText);
             serialized.FindProperty("target").objectReferenceValue =
                 _target;
             serialized.FindProperty("localizationKey").stringValue =
                 "ui.first";
+            serialized.FindProperty("fontProfile").objectReferenceValue =
+                _fontProfile;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             _localization = new RecordingLocalizationService();
@@ -53,6 +69,13 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
         public void TearDown()
         {
             UnityEngine.Object.DestroyImmediate(_root);
+            UnityEngine.Object.DestroyImmediate(_fontProfile);
+            _defaultFont.atlasTextures = Array.Empty<Texture2D>();
+            _defaultFont.material = null;
+            _vietnameseFont.atlasTextures = Array.Empty<Texture2D>();
+            _vietnameseFont.material = null;
+            UnityEngine.Object.DestroyImmediate(_defaultFont);
+            UnityEngine.Object.DestroyImmediate(_vietnameseFont);
         }
 
         [Test]
@@ -66,7 +89,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
         [Test]
         public void LocalizedText_ImplementsPresentationTextContract()
         {
-            IUiTextContent content = _localizedText;
+            ILocalizedUiTextContent content = _localizedText;
 
             content.SetLiteralText("Ready");
 
@@ -126,6 +149,51 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
                 _target.text,
                 Is.EqualTo("formatted:ui.first:3,items"));
             Assert.That(_localizedText.ArgumentCount, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void LocaleChanged_WhenFontProfileExists_SwitchesFont()
+        {
+            Assert.That(_target.font, Is.SameAs(_defaultFont));
+
+            _localization.RaiseLocaleChanged("vi");
+
+            Assert.That(_target.font, Is.SameAs(_vietnameseFont));
+        }
+
+        [Test]
+        public void FontProfile_WhenLocaleIsUnknown_UsesDefaultFont()
+        {
+            _localization.RaiseLocaleChanged("unknown");
+
+            Assert.That(_target.font, Is.SameAs(_defaultFont));
+        }
+
+        private static LocalizedFontProfile CreateFontProfile(
+            TMP_FontAsset defaultFont,
+            params (string Locale, TMP_FontAsset Font)[] entries)
+        {
+            LocalizedFontProfile profile =
+                ScriptableObject.CreateInstance<LocalizedFontProfile>();
+            SerializedObject serialized = new SerializedObject(profile);
+            serialized.FindProperty("defaultFont").objectReferenceValue =
+                defaultFont;
+            SerializedProperty localeFonts =
+                serialized.FindProperty("localeFonts");
+            localeFonts.arraySize = entries.Length;
+            for (int index = 0; index < entries.Length; index++)
+            {
+                SerializedProperty entry =
+                    localeFonts.GetArrayElementAtIndex(index);
+                entry.FindPropertyRelative("locale").stringValue =
+                    entries[index].Locale;
+                entry.FindPropertyRelative("font").objectReferenceValue =
+                    entries[index].Font;
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            profile.ValidateConfiguration();
+            return profile;
         }
 
         private sealed class TestServiceProvider : IServiceProvider

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityArchitect.Core.Lifecycle;
 using UnityArchitect.Systems.Presentation;
 
 namespace UnityArchitect.Platforms.Unity.Presentation
@@ -11,7 +12,10 @@ namespace UnityArchitect.Platforms.Unity.Presentation
     /// </summary>
     [AddComponentMenu("Unity Architect/Presentation/UI Scope")]
     [DisallowMultipleComponent]
-    public sealed class UnityUIScope : MonoBehaviour, IDisposable
+    public sealed class UnityUIScope :
+        MonoBehaviour,
+        IScopeLifecycleParticipant,
+        IDisposable
     {
         private IUiScopeParticipant[] _participants;
         private bool _initialized;

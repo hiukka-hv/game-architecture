@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityArchitect.Core.Application;
@@ -71,6 +72,8 @@ namespace Game.Bootstrap.Tests
                     new List<GameApplicationCompositionRoot>();
                 List<IUnityApplicationStartConsumer> startupOwners =
                     new List<IUnityApplicationStartConsumer>();
+                List<LocalizationFeatureInstaller> localizationInstallers =
+                    new List<LocalizationFeatureInstaller>();
 
                 for (int index = 0;
                      index < sceneRoots.Length;
@@ -82,6 +85,9 @@ namespace Game.Bootstrap.Tests
                     compositionRoots.AddRange(
                         sceneRoots[index].GetComponentsInChildren<
                             GameApplicationCompositionRoot>(true));
+                    localizationInstallers.AddRange(
+                        sceneRoots[index].GetComponentsInChildren<
+                            LocalizationFeatureInstaller>(true));
 
                     MonoBehaviour[] behaviours =
                         sceneRoots[index].GetComponentsInChildren<
@@ -102,7 +108,14 @@ namespace Game.Bootstrap.Tests
                 Assert.That(bootstraps, Has.Count.EqualTo(1));
                 Assert.That(compositionRoots, Has.Count.EqualTo(1));
                 Assert.That(startupOwners, Has.Count.EqualTo(1));
+                Assert.That(localizationInstallers, Has.Count.EqualTo(1));
                 Assert.That(startupOwners[0], Is.TypeOf<GameFlowRunner>());
+                SerializedObject localization =
+                    new SerializedObject(localizationInstallers[0]);
+                Assert.That(
+                    localization.FindProperty("localizationConfig")
+                        .objectReferenceValue,
+                    Is.Not.Null);
 
                 bootstraps[0].ValidateComposition();
             }

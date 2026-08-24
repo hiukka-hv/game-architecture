@@ -201,6 +201,44 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             return true;
         }
 
+        internal static SceneOption[] GetSceneOptions()
+        {
+            AddressableAssetSettings settings =
+                AddressableAssetSettingsDefaultObject.Settings;
+            if (settings == null)
+            {
+                return Array.Empty<SceneOption>();
+            }
+
+            EnsureSceneIndex(settings);
+            List<SceneOption> options = new List<SceneOption>();
+            foreach (KeyValuePair<string, SceneAddressRecord> pair in
+                     _sceneAddresses)
+            {
+                SceneAddressRecord record = pair.Value;
+                if (record.Duplicate)
+                {
+                    continue;
+                }
+
+                record.ResolveAsset();
+                if (record.SceneAsset != null)
+                {
+                    options.Add(new SceneOption(
+                        pair.Key,
+                        record.SceneAsset,
+                        record.ScenePath,
+                        record.GroupName));
+                }
+            }
+
+            options.Sort((left, right) => string.Compare(
+                left.Address,
+                right.Address,
+                StringComparison.OrdinalIgnoreCase));
+            return options.ToArray();
+        }
+
         internal static void InvalidateCaches()
         {
             _defaultCatalogResolved = false;
@@ -296,6 +334,26 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 SceneAsset =
                     AssetDatabase.LoadAssetAtPath<SceneAsset>(ScenePath);
                 _assetResolved = true;
+            }
+        }
+
+        internal readonly struct SceneOption
+        {
+            public string Address { get; }
+            public SceneAsset Asset { get; }
+            public string Path { get; }
+            public string GroupName { get; }
+
+            public SceneOption(
+                string address,
+                SceneAsset asset,
+                string path,
+                string groupName)
+            {
+                Address = address;
+                Asset = asset;
+                Path = path;
+                GroupName = groupName;
             }
         }
 

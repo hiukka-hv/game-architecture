@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using UnityArchitect.Platforms.Unity.MVP;
@@ -61,7 +62,7 @@ namespace Game.Settings
             View.MusicVolumeChanged += OnMusicVolumeChanged;
             View.SoundVolumeChanged += OnSoundVolumeChanged;
             View.VibrationChanged += OnVibrationChanged;
-            View.NextLanguageRequested += OnNextLanguageRequested;
+            View.LanguageSelected += OnLanguageSelected;
             View.NextQualityRequested += OnNextQualityRequested;
             View.ResetRequested += OnResetRequested;
             View.SaveRequested += OnSaveRequested;
@@ -73,6 +74,7 @@ namespace Game.Settings
             View.SetSaveBusy(false);
             View.SetCloseBusy(false);
             View.SetControlsInteractable(true);
+            View.SetLanguageOptions(CreateLanguageOptions());
             RefreshView();
         }
 
@@ -97,7 +99,7 @@ namespace Game.Settings
             View.MusicVolumeChanged -= OnMusicVolumeChanged;
             View.SoundVolumeChanged -= OnSoundVolumeChanged;
             View.VibrationChanged -= OnVibrationChanged;
-            View.NextLanguageRequested -= OnNextLanguageRequested;
+            View.LanguageSelected -= OnLanguageSelected;
             View.NextQualityRequested -= OnNextQualityRequested;
             View.ResetRequested -= OnResetRequested;
             View.SaveRequested -= OnSaveRequested;
@@ -135,10 +137,10 @@ namespace Game.Settings
                 "Changing vibration failed.");
         }
 
-        private void OnNextLanguageRequested()
+        private void OnLanguageSelected(int index)
         {
             ExecuteSettingsChange(
-                SelectNextLanguage,
+                () => SelectLanguage(index),
                 "Changing language failed.");
         }
 
@@ -253,19 +255,18 @@ namespace Game.Settings
             }
         }
 
-        private void SelectNextLanguage()
+        private void SelectLanguage(int index)
         {
-            if (_localization.AvailableLocales.Count == 0)
+            if (index < 0 || index >= _localization.AvailableLocales.Count)
             {
-                throw new InvalidOperationException(
-                    "No localization locale is available.");
+                throw new ArgumentOutOfRangeException(
+                    nameof(index),
+                    index,
+                    "Selected language index is outside the available locales.");
             }
 
-            int currentIndex = FindLocale(_settings.LanguageCode);
-            string next = _localization.AvailableLocales[
-                (currentIndex + 1) %
-                _localization.AvailableLocales.Count];
-            _settings.SetLanguageCode(next);
+            _settings.SetLanguageCode(
+                _localization.AvailableLocales[index]);
         }
 
         private void SelectNextQuality()
@@ -337,15 +338,39 @@ namespace Game.Settings
             View.SetMusicVolume(_settings.MusicVolume);
             View.SetSoundVolume(_settings.SoundVolume);
             View.SetVibration(_settings.VibrationEnabled);
-            View.SetLanguageValue(
-                GetLocalizedValue(
-                    $"ui.language.{_settings.LanguageCode}",
-                    _settings.LanguageCode));
+            int languageIndex = FindLocale(_settings.LanguageCode);
+            if (languageIndex < 0 &&
+                _localization.AvailableLocales.Count > 0)
+            {
+                throw new InvalidOperationException(
+                    $"Settings locale '{_settings.LanguageCode}' is not " +
+                    "available in Localization.");
+            }
+
+            View.SetLanguageIndex(languageIndex);
             View.SetQualityValue(
                 GetLocalizedValue(
                     $"ui.settings.quality.{_settings.QualityPresetId}",
                     _settings.QualityPresetId));
             RefreshPersistenceStatus();
+        }
+
+        private IReadOnlyList<string> CreateLanguageOptions()
+        {
+            List<string> options = new List<string>(
+                _localization.AvailableLocales.Count);
+            for (int index = 0;
+                 index < _localization.AvailableLocales.Count;
+                 index++)
+            {
+                string locale = _localization.AvailableLocales[index];
+                options.Add(
+                    GetLocalizedValue(
+                        $"ui.language.{locale}",
+                        locale));
+            }
+
+            return options;
         }
 
         private void RefreshPersistenceStatus()

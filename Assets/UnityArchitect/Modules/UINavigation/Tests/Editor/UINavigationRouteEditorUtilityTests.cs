@@ -13,6 +13,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
             "UnityArchitect.Platforms.Unity.UINavigation.Editor." +
             "UINavigationRouteEditorUtility, " +
             "UnityArchitect.Platforms.Unity.UINavigation.Editor";
+        private const string PickerTypeName =
+            "UnityArchitect.Platforms.Unity.UINavigation.Editor." +
+            "UINavigationRoutePicker, " +
+            "UnityArchitect.Platforms.Unity.UINavigation.Editor";
 
         private static readonly Type UtilityType =
             Type.GetType(UtilityTypeName, true);
@@ -36,6 +40,11 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
             typeof(UnityUINavigationScreen).GetField(
                 "route",
                 BindingFlags.Instance | BindingFlags.NonPublic);
+
+        private static readonly MethodInfo PickerMatchesMethod =
+            Type.GetType(PickerTypeName, true).GetMethod(
+                "MatchesSearch",
+                BindingFlags.NonPublic | BindingFlags.Static);
 
         private GameObject _sceneRootObject;
         private GameObject _additionalTargetObject;
@@ -123,6 +132,33 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                 (Array)GetLoadedScreensMethod.Invoke(null, null);
 
             Assert.That(refreshed, Is.Not.SameAs(first));
+        }
+
+        [Test]
+        public void RoutePicker_SearchesRouteTargetAndAssetContext()
+        {
+            Assert.That(
+                PickerMatchesMethod.Invoke(
+                    null,
+                    new object[]
+                    {
+                        "settings",
+                        "Settings",
+                        "Menu Catalog · SettingsPopup.prefab",
+                        "prefab"
+                    }),
+                Is.True);
+            Assert.That(
+                PickerMatchesMethod.Invoke(
+                    null,
+                    new object[]
+                    {
+                        "settings",
+                        "Settings",
+                        "Menu Catalog",
+                        "credits"
+                    }),
+                Is.False);
         }
 
         private UnityUINavigationInstaller CreateInstaller()

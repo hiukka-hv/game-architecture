@@ -702,8 +702,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 case UINavigationPopupAuthoringMode.Mvp:
                     return "Generates View, Presenter, and PresenterBinder " +
                            "scripts. After compilation the tool creates a " +
-                           "built-in navigation target, ViewRoot, scope " +
-                           "lifecycle bridge, Close button, Addressable " +
+                           "navigation/lifecycle shell, PresentationRoot, " +
+                           "VisualRoot, MVP ViewRoot component, Addressable " +
                            "entry, and catalog route.";
                 case UINavigationPopupAuthoringMode.CustomTarget:
                     return "Generates a custom UnityUINavigationPopup target " +

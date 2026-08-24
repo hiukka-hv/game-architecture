@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
+using UnityArchitect.Core.Lifecycle;
 using UnityArchitect.Systems.Presentation;
 
 namespace UnityArchitect.Platforms.Unity.Presentation.Tests
@@ -22,6 +23,14 @@ namespace UnityArchitect.Platforms.Unity.Presentation.Tests
         public void TearDown()
         {
             UnityEngine.Object.DestroyImmediate(_root);
+        }
+
+        [Test]
+        public void Scope_ImplementsSharedLifecycleParticipantContract()
+        {
+            UnityUIScope scope = _root.AddComponent<UnityUIScope>();
+
+            Assert.That(scope, Is.AssignableTo<IScopeLifecycleParticipant>());
         }
 
         [Test]

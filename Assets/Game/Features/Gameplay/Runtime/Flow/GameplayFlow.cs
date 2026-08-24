@@ -272,14 +272,14 @@ namespace Game.Gameplay
                     _config.EnterLoadingMessage);
 
                 await UnloadIfLoadedAsync(
-                    _config.LoadingScene.Id,
+                    _config.MenuScene.Id,
+                    CancellationToken.None);
+
+                await UnloadIfLoadedAsync(
+                    _config.NavigationLoadingScene.Id,
                     CancellationToken.None);
 
                 await RevealOrRestoreImmediateAsync();
-
-                await UnloadIfLoadedAsync(
-                    _config.MenuScene.Id,
-                    CancellationToken.None);
             }
             catch
             {
@@ -287,7 +287,7 @@ namespace Game.Gameplay
 
                 if (committed)
                 {
-                    await RevealOrRestoreImmediateAsync();
+                    await CleanupAfterCommittedStartAsync();
                 }
                 else
                 {
@@ -354,14 +354,14 @@ namespace Game.Gameplay
                     _config.ReturnLoadingMessage);
 
                 await UnloadIfLoadedAsync(
-                    _config.LoadingScene.Id,
+                    _config.GameplayScene.Id,
+                    CancellationToken.None);
+
+                await UnloadIfLoadedAsync(
+                    _config.NavigationLoadingScene.Id,
                     CancellationToken.None);
 
                 await RevealOrRestoreImmediateAsync();
-
-                await UnloadIfLoadedAsync(
-                    _config.GameplayScene.Id,
-                    CancellationToken.None);
             }
             catch
             {
@@ -389,19 +389,21 @@ namespace Game.Gameplay
         {
             _loading.ReportProgress(0f, message);
 
-            if (!_scenes.IsLoaded(_config.LoadingScene.Id))
+            if (!_scenes.IsLoaded(_config.NavigationLoadingScene.Id))
             {
                 SceneRequest request =
-                    new SceneRequestBuilder(_config.LoadingScene.Id)
+                    new SceneRequestBuilder(
+                        _config.NavigationLoadingScene.Id)
                         .ActivateOnLoad()
                         .Build();
 
                 await _scenes.LoadAsync(request, cancellationToken);
             }
-            else if (!_scenes.IsInitialized(_config.LoadingScene.Id))
+            else if (!_scenes.IsInitialized(
+                         _config.NavigationLoadingScene.Id))
             {
                 await _scenes.PrepareAsync(
-                    _config.LoadingScene.Id,
+                    _config.NavigationLoadingScene.Id,
                     false,
                     cancellationToken);
             }
@@ -413,7 +415,7 @@ namespace Game.Gameplay
                 cancellationToken);
 
             await _scenes.SetAsActiveSceneAsync(
-                _config.LoadingScene.Id,
+                _config.NavigationLoadingScene.Id,
                 cancellationToken);
 
             await _loading.ShowAsync(cancellationToken);
@@ -454,15 +456,25 @@ namespace Game.Gameplay
             }
 
             await UnloadSafelyAsync(failedSceneId);
-            await UnloadSafelyAsync(_config.LoadingScene.Id);
+            await UnloadSafelyAsync(
+                _config.NavigationLoadingScene.Id);
+            await RevealOrRestoreImmediateAsync();
+        }
+
+        private async UniTask CleanupAfterCommittedStartAsync()
+        {
+            await UnloadSafelyAsync(_config.MenuScene.Id);
+            await UnloadSafelyAsync(
+                _config.NavigationLoadingScene.Id);
             await RevealOrRestoreImmediateAsync();
         }
 
         private async UniTask CleanupAfterCommittedReturnAsync()
         {
-            await UnloadSafelyAsync(_config.LoadingScene.Id);
-            await RevealOrRestoreImmediateAsync();
             await UnloadSafelyAsync(_config.GameplayScene.Id);
+            await UnloadSafelyAsync(
+                _config.NavigationLoadingScene.Id);
+            await RevealOrRestoreImmediateAsync();
         }
 
         private async UniTask RevealOrRestoreImmediateAsync()

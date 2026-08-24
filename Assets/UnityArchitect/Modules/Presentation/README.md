@@ -40,6 +40,15 @@ Localization dependency to Presentation.
 `UnityLocalizedText` is that optional implementation when the Presentation
 Localization UGUI package is installed.
 
+`ILocalizedUiTextContent` extends the same technology-neutral boundary with a
+localization key and formatting arguments. A game view can drive localized
+copy without referencing the optional Localization UGUI implementation.
+
+`IOptionSelectorView` exposes a stable ordered option list, selected index,
+visibility, interactability, and semantic user selection. Presenter writes do
+not notify user-selection handlers, so synchronization cannot loop back into
+settings mutation.
+
 `IUiSensoryFeedbackService` accepts a semantic `UiSensoryFeedbackCue`. The
 consuming game maps those cues to audio, haptics, or a no-op policy. Visual
 outcomes such as inline messages, toasts, banners, and dialogs remain outside
@@ -80,11 +89,30 @@ production adapter:
   fallback for existing prefabs.
 - `UGuiTextContent` is the default literal-text implementation for UGUI labels.
 - `UGuiSliderView` and `UGuiToggleView` use native Unity controls as their
-  input, range/state, and visual-transition bridges while exposing the
-  technology-neutral value-control contracts.
-- `UGuiActionButtonMotion` is the sole visual state owner. Keep the Unity
-  Button transition set to `None`. It handles pointer, selection, submit,
-  pressed, release-overshoot, disabled, and busy states with unscaled time.
+  input and range/state bridges while exposing the technology-neutral
+  value-control contracts.
+- `UGuiSwitchView` implements the same `IToggleView` contract for an animated
+  on/off switch. Native `Toggle` remains the input/state bridge while the
+  switch owns handle position, unscaled motion, and listener lifecycle. Its
+  track art delegates to the shared visual-state view.
+- `UGuiDropdownView` adapts a native TMP dropdown to `IOptionSelectorView`.
+  The consuming presenter owns stable display names and option ordering.
+- `UGuiVirtualizedListView` adapts a vertical `ScrollRect` to a bounded pool
+  of fixed-height item instances. The caller supplies the item count and a
+  binder; only visible items plus configured overscan are positioned and
+  rebound. Item content remains project-owned and may include nested text
+  prefabs that connect directly to their nearest UI participants.
+- `UGuiToggleVisualStateView` is the focused art-state owner for Toggle and
+  Switch prefabs. It binds multiple Images and child objects to exactly Off,
+  On, or Disabled without putting sprite choices or child activation in
+  control code. It is not a required layer on other controls.
+- `UGuiActionButtonMotion` owns responsive transform, tint, and alpha motion.
+  Keep its native Unity Button transition at `None` so the two state owners do
+  not compete. Motion handles pointer, selection, submit, pressed,
+  release-overshoot, disabled, and busy behavior with unscaled time.
+- Slider and TMP Dropdown keep their native selectable transitions, while the
+  virtualized list has no control-level state owner. Their project-owned prefab
+  variants may replace sprites and child art directly.
 - `UGuiActionButtonMotionConfig` keeps project-owned motion tuning outside
   reusable code.
 - `UGuiLoadingSpinner` is an optional unscaled busy indicator for project-owned
@@ -99,12 +127,18 @@ or project-owned variant owns its font size, material, color, layout, and other
 visual choices. Localization owns content and may route locale-specific fonts
 through its own authoring/runtime boundary.
 
-Concrete Slider and Toggle prefabs remain project-owned control atoms. They do
-not embed a renderer-specific or localized label. Labeled rows and composites
-reference the project's shared text prefab as a nested prefab instance instead
-of duplicating text or localization components. This preserves package
-independence while letting typography, localization, and visual defaults
-propagate through prefab composition.
+Concrete Slider, Toggle, and Switch prefabs remain project-owned control atoms.
+They do not embed a renderer-specific or localized label. Labeled rows and
+composites reference the project's shared text prefab as a nested prefab
+instance instead of duplicating text or localization components. This
+preserves package independence while letting typography, localization, and
+visual defaults propagate through prefab composition.
+
+The virtualized list currently targets fixed-height vertical rows. Variable
+height, grids, selection state, async paging, and item-specific interaction are
+consumer policies layered on top of the binder; they are not hidden inside the
+base component. UI Toolkit remains a future adapter candidate rather than a
+dependency of this UGUI implementation.
 
 ## Adoption
 
@@ -112,8 +146,12 @@ Install `com.unityarchitect.presentation` for the contracts and shared scope
 lifecycle. Install `com.unityarchitect.presentation.ugui` when the project uses
 the current UGUI adapter; it declares Unity UI as recorded in
 `package-requirements.json`. Reference the UGUI assembly and create
-project-owned prefabs/config assets. The default Inspector is sufficient for
-the reusable components.
+project-owned prefabs/config assets. Most reusable components use the default
+Inspector. `UGuiToggleVisualStateView` adds one focused Inspector preview for
+Toggle and Switch: changing Off, On, or Disabled immediately updates bound art;
+Off and On also update the native Toggle state and Switch handle position
+through the same runtime view path. Preview is Undo-aware and disabled during
+Play Mode.
 Install `com.unityarchitect.presentation.localization.ugui` when TMP labels
 need searchable localization keys. Place one `UnityLocalizationScope` below
 the owning `UnityUIScope`; it is discovered and driven automatically.

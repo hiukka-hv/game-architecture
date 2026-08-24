@@ -35,6 +35,7 @@
     "UnityArchitect.Platforms.Unity.Presentation",
     "UnityArchitect.Platforms.Unity.Presentation.MVP",
     "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+    "UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor",
     "UnityArchitect.Platforms.Unity.Logging",
     "UnityArchitect.Platforms.Unity.Threading",
     "UnityArchitect.Platforms.Unity.Lifecycle",

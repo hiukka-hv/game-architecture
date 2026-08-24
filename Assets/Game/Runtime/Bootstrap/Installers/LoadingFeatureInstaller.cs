@@ -16,6 +16,7 @@ namespace Game.Bootstrap
         private static readonly IReadOnlyList<Type> InstallationDependencies =
             new[]
             {
+                typeof(LocalizationFeatureInstaller),
                 typeof(SceneFeatureInstaller),
                 typeof(TransitionFeatureInstaller)
             };

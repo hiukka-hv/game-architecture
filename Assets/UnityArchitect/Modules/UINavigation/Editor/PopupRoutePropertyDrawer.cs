@@ -46,41 +46,48 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             UINavigationCatalogEditorUtility.PopupOption[] options =
                 UINavigationCatalogEditorUtility.GetPopupOptions(
                     requiredType);
-            int currentIndex = FindCurrentIndex(
-                options,
-                property.stringValue);
+            int currentIndex = FindCurrentIndex(options, property.stringValue);
             bool missing =
                 !string.IsNullOrEmpty(property.stringValue) &&
                 currentIndex < 0;
-            GUIContent[] labels = BuildLabels(
-                options,
-                property.stringValue,
-                missing);
-            int displayedIndex = missing
-                ? labels.Length - 1
-                : currentIndex + 1;
             Rect fieldRect = position;
             fieldRect.height = EditorGUIUtility.singleLineHeight;
-
-            EditorGUI.showMixedValue =
-                property.hasMultipleDifferentValues;
-            EditorGUI.BeginChangeCheck();
-            int nextIndex = EditorGUI.Popup(
-                fieldRect,
-                label,
-                displayedIndex,
-                labels);
-
-            if (EditorGUI.EndChangeCheck())
+            Rect buttonRect = EditorGUI.PrefixLabel(fieldRect, label);
+            string display = property.hasMultipleDifferentValues
+                ? "—"
+                : string.IsNullOrEmpty(property.stringValue)
+                    ? "None"
+                    : missing
+                        ? $"Missing: {property.stringValue}"
+                        : options[currentIndex].Label;
+            if (EditorGUI.DropdownButton(
+                    buttonRect,
+                    new GUIContent(display),
+                    FocusType.Keyboard,
+                    EditorStyles.popup))
             {
-                property.stringValue = nextIndex <= 0
-                    ? string.Empty
-                    : nextIndex <= options.Length
-                        ? options[nextIndex - 1].Route
-                        : property.stringValue;
-            }
+                UINavigationRoutePicker.Option[] pickerOptions =
+                    new UINavigationRoutePicker.Option[options.Length];
+                for (int index = 0; index < options.Length; index++)
+                {
+                    UINavigationCatalogEditorUtility.PopupOption option =
+                        options[index];
+                    pickerOptions[index] = new UINavigationRoutePicker.Option(
+                        option.Route,
+                        option.Label,
+                        $"{option.Catalog.name}  ·  " +
+                        AssetDatabase.GetAssetPath(option.Prefab));
+                }
 
-            EditorGUI.showMixedValue = false;
+                PopupWindow.Show(
+                    buttonRect,
+                    new UINavigationRoutePicker(
+                        "Select Popup Route",
+                        pickerOptions,
+                        property.stringValue,
+                        property.serializedObject.targetObjects,
+                        property.propertyPath));
+            }
 
             if (missing)
             {
@@ -149,29 +156,5 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             return -1;
         }
 
-        private static GUIContent[] BuildLabels(
-            UINavigationCatalogEditorUtility.PopupOption[] options,
-            string currentRoute,
-            bool includeMissing)
-        {
-            int extra = includeMissing ? 2 : 1;
-            GUIContent[] labels =
-                new GUIContent[options.Length + extra];
-            labels[0] = new GUIContent("<None>");
-
-            for (int index = 0; index < options.Length; index++)
-            {
-                labels[index + 1] =
-                    new GUIContent(options[index].Label);
-            }
-
-            if (includeMissing)
-            {
-                labels[labels.Length - 1] =
-                    new GUIContent($"<Missing: {currentRoute}>");
-            }
-
-            return labels;
-        }
     }
 }

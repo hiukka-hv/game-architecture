@@ -108,12 +108,18 @@ visual owner for scene swaps.
    paths, prefab path, Addressables group, and transition. New popup content is
    grouped under `Assets/Game/UI/Popups/{PopupName}` by default, with generated
    scripts in its `Scripts` child folder. The prefab keeps navigation ownership
-   on its shell and presentation content beneath an initially empty `Root`
-   child. MVP mode composes its View, PresenterBinder, and ViewRoot but does not
+   on its shell. Every generated prefab contains a `PresentationRoot` for
+   visual lifecycle and optional MVP components, then an initially empty
+   `VisualRoot` for layout and product content. MVP mode composes its View,
+   PresenterBinder, and ViewRoot component on `PresentationRoot` but does not
    impose buttons or popup-specific interactions. Install both
    `com.unityarchitect.mvp` and `com.unityarchitect.presentation.mvp` before
    choosing MVP mode; the generated adapter makes the `ViewRoot` part of the
    nearest `UnityUIScope` automatically.
+
+Generated templates are part of the architecture contract: their hierarchy
+role names must match the current authored prefab convention. A tool must not
+emit a legacy parallel tree that consumers need to rename after generation.
 5. For an existing saved prefab, click or drag its
    `UnityUINavigationPopup` component into the catalog's **Popup** field
    field or select it and use **Add Selected Popups**. The prefab must contain
@@ -255,3 +261,10 @@ and `[PopupRoute]`/`[ScreenRoute]` selection are Editor-only authoring
 workflows. The module intentionally has no Runtime Debug page because
 navigation policies and asset ownership are not recurring device-side
 controls.
+# Route authoring
+
+Popup catalog entries store the prefab Addressables GUID as their stable
+resource key. Editor resolution remains compatible with legacy address values
+so existing catalogs can be migrated safely. Screen and popup route fields use
+the same searchable picker interaction while each package keeps its own Editor
+implementation and dependencies.

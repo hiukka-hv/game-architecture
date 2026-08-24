@@ -1,11 +1,10 @@
 using System;
-using System.Text;
 using System.Threading;
 using Cysharp.Threading.Tasks;
-using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityArchitect.Platforms.Unity.MVP;
+using UnityArchitect.Systems.Presentation;
 
 namespace Game.Loading
 {
@@ -25,14 +24,14 @@ namespace Game.Loading
         private Image indicatorImage;
 
         [SerializeField]
-        private TextMeshProUGUI messageText;
+        private MonoBehaviour messageText;
 
         [SerializeField]
         private Image progressFill;
 
         [Header("Content")]
         [SerializeField]
-        private string loadingMessage;
+        private string loadingMessageKey;
 
         [Header("Animation")]
         [Min(0f)]
@@ -48,8 +47,7 @@ namespace Game.Loading
         private float rotationSpeed;
 
         private CancellationTokenSource _rotationCancellation;
-        private readonly StringBuilder _progressTextBuilder =
-            new StringBuilder(64);
+        private ILocalizedUiTextContent _messageText;
         private string _lastProgressMessage;
         private int _lastProgressPercentage = -1;
         private float _lastFillAmount = -1f;
@@ -64,7 +62,7 @@ namespace Game.Loading
         {
             float normalized = Mathf.Clamp01(progress);
             string content = string.IsNullOrWhiteSpace(message)
-                ? loadingMessage
+                ? loadingMessageKey
                 : message;
             int percentage =
                 Mathf.RoundToInt(normalized * 100f);
@@ -75,12 +73,8 @@ namespace Game.Loading
                     content,
                     StringComparison.Ordinal))
             {
-                _progressTextBuilder.Clear();
-                _progressTextBuilder.Append(content);
-                _progressTextBuilder.Append('\n');
-                _progressTextBuilder.Append(percentage);
-                _progressTextBuilder.Append('%');
-                messageText.SetText(_progressTextBuilder);
+                ResolveMessageText().SetLocalizationKey(content);
+                ResolveMessageText().SetArguments(percentage);
 
                 _lastProgressMessage = content;
                 _lastProgressPercentage = percentage;
@@ -317,11 +311,7 @@ namespace Game.Loading
                     "Loading indicator image is not assigned.");
             }
 
-            if (messageText == null)
-            {
-                throw new InvalidOperationException(
-                    "Loading message text is not assigned.");
-            }
+            ResolveMessageText();
 
             if (progressFill != null &&
                 progressFill.type != Image.Type.Filled)
@@ -334,10 +324,10 @@ namespace Game.Loading
         private void ValidateConfiguration()
         {
             if (string.IsNullOrWhiteSpace(
-                    loadingMessage))
+                    loadingMessageKey))
             {
                 throw new InvalidOperationException(
-                    "Loading message is not configured.");
+                    "Loading message localization key is not configured.");
             }
 
             ValidateFiniteNonNegative(
@@ -351,6 +341,24 @@ namespace Game.Loading
             ValidateFiniteNonNegative(
                 rotationSpeed,
                 nameof(rotationSpeed));
+        }
+
+        private ILocalizedUiTextContent ResolveMessageText()
+        {
+            if (_messageText != null)
+            {
+                return _messageText;
+            }
+
+            _messageText = messageText as ILocalizedUiTextContent;
+            if (_messageText == null)
+            {
+                throw new InvalidOperationException(
+                    $"Loading view '{name}' messageText must implement " +
+                    $"{nameof(ILocalizedUiTextContent)}.");
+            }
+
+            return _messageText;
         }
 
         private static void ValidateFiniteNonNegative(

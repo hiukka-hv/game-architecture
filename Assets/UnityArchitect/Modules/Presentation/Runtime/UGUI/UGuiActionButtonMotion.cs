@@ -58,8 +58,9 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             if (button.transition != Selectable.Transition.None)
             {
                 throw new InvalidOperationException(
-                    $"Action button motion '{name}' must be the only visual " +
-                    "state owner. Set the Unity Button transition to None.");
+                    $"Action button motion '{name}' requires the native " +
+                    "Unity Button transition to be None so custom motion " +
+                    "does not compete with the native transition.");
             }
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityArchitect.Platforms.Unity.MVP;
 
 namespace Game.Settings
@@ -9,7 +10,7 @@ namespace Game.Settings
         event Action<float> MusicVolumeChanged;
         event Action<float> SoundVolumeChanged;
         event Action<bool> VibrationChanged;
-        event Action NextLanguageRequested;
+        event Action<int> LanguageSelected;
         event Action NextQualityRequested;
         event Action ResetRequested;
         event Action SaveRequested;
@@ -23,7 +24,9 @@ namespace Game.Settings
 
         void SetVibration(bool isEnabled);
 
-        void SetLanguageValue(string value);
+        void SetLanguageOptions(IReadOnlyList<string> options);
+
+        void SetLanguageIndex(int index);
 
         void SetQualityValue(string value);
 

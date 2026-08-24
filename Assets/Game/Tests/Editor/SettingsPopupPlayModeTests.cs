@@ -1,10 +1,12 @@
 using System.Collections;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.Menu;
 using Game.Settings;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.SceneManagement;
@@ -13,6 +15,7 @@ using UnityEngine.UI;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.UGUI.Presentation;
+using UnityArchitect.Systems.Localization;
 
 namespace Game.Tests
 {
@@ -74,6 +77,8 @@ namespace Game.Tests
 
             ISharedServiceProvider sharedServices = bootstrap.Application
                 .Services.GetRequiredService<ISharedServiceProvider>();
+            ILocalizationService localization = sharedServices
+                .GetRequiredService<ILocalizationService>();
             MenuView menuView = FindSingleLoaded<MenuView>(true);
             Button settingsButton = RequireButton(
                 menuView.transform,
@@ -91,17 +96,78 @@ namespace Game.Tests
             SettingsView firstView = FindSingleLoaded<SettingsView>(true);
             GameObject firstPopup = firstView.transform.parent.gameObject;
             firstView.ValidateConfiguration();
+            AssertLocalizedButton(
+                firstView.transform,
+                "Panel/Header/CloseButton",
+                localization,
+                "ui.settings.close");
+            AssertLocalizedButton(
+                firstView.transform,
+                "Panel/Footer/ResetButton",
+                localization,
+                "ui.settings.reset");
+            AssertLocalizedButton(
+                firstView.transform,
+                "Panel/Footer/SaveButton",
+                localization,
+                "ui.settings.save");
 
             GameSettings settings = sharedServices
                 .GetRequiredService<GameSettings>();
             string initialLanguage = settings.LanguageCode;
-            Button languageButton = RequireButton(
-                firstView.transform,
-                "Panel/Content/PreferencesSection/LanguageRow/ValueButton");
+            Transform languageTransform = firstView.transform.Find(
+                "Panel/Content/PreferencesSection/LanguageRow/Dropdown");
+            Assert.That(languageTransform, Is.Not.Null);
+            UGuiDropdownView languageDropdown =
+                languageTransform.GetComponent<UGuiDropdownView>();
+            Assert.That(languageDropdown, Is.Not.Null);
+            languageDropdown.ValidateConfiguration();
+            Component nativeDropdown = languageTransform.GetComponent(
+                "TMPro.TMP_Dropdown");
+            Assert.That(nativeDropdown, Is.Not.Null);
+            PropertyInfo optionsProperty = nativeDropdown.GetType()
+                .GetProperty("options");
+            PropertyInfo valueProperty = nativeDropdown.GetType()
+                .GetProperty("value");
+            Assert.That(optionsProperty, Is.Not.Null);
+            Assert.That(valueProperty, Is.Not.Null);
+            IList options = optionsProperty.GetValue(nativeDropdown) as IList;
+            Assert.That(options, Has.Count.EqualTo(5));
+            Assert.That(
+                GetOptionText(options[0]),
+                Is.EqualTo("English"));
+            Assert.That(
+                GetOptionText(options[1]),
+                Is.EqualTo("Vietnamese"));
+            SerializedObject dropdownSerialized =
+                new SerializedObject(nativeDropdown);
+            Graphic captionGraphic = dropdownSerialized
+                .FindProperty("m_CaptionText")
+                .objectReferenceValue as Graphic;
+            RectTransform template = dropdownSerialized
+                .FindProperty("m_Template")
+                .objectReferenceValue as RectTransform;
+            Assert.That(captionGraphic, Is.Not.Null);
+            Assert.That(template, Is.Not.Null);
+            Assert.That(captionGraphic.color.grayscale,
+                Is.GreaterThan(0.8f));
+            Assert.That(
+                languageTransform.GetComponent<Image>().color.grayscale,
+                Is.LessThan(0.2f));
+            Assert.That(template.gameObject.activeSelf,
+                Is.False);
 
-            ClickThroughEventSystem(eventSystem, languageButton);
+            int currentIndex = (int)valueProperty.GetValue(nativeDropdown);
+            valueProperty.SetValue(
+                nativeDropdown,
+                (currentIndex + 1) % options.Count);
             yield return null;
             Assert.That(settings.LanguageCode, Is.Not.EqualTo(initialLanguage));
+            AssertLocalizedButton(
+                firstView.transform,
+                "Panel/Header/CloseButton",
+                localization,
+                "ui.settings.close");
 
             Button closeButton = RequireButton(
                 firstView.transform,
@@ -154,6 +220,46 @@ namespace Game.Tests
             Assert.That(button, Is.Not.Null, $"'{path}' has no Unity Button.");
             Assert.That(button.IsInteractable(), Is.True);
             return button;
+        }
+
+        private static void AssertLocalizedButton(
+            Transform root,
+            string path,
+            ILocalizationService localization,
+            string key)
+        {
+            Button button = RequireButton(root, path);
+            string label = ReadText(button.transform);
+            Assert.That(label, Is.EqualTo(localization.Get(key)));
+            Assert.That(label, Is.Not.EqualTo("Action"));
+        }
+
+        private static string ReadText(Transform root)
+        {
+            MonoBehaviour[] behaviours =
+                root.GetComponentsInChildren<MonoBehaviour>(true);
+            for (int index = 0; index < behaviours.Length; index++)
+            {
+                MonoBehaviour behaviour = behaviours[index];
+                if (behaviour != null &&
+                    behaviour.GetType().FullName ==
+                    "TMPro.TextMeshProUGUI")
+                {
+                    return behaviour.GetType().GetProperty("text")
+                        ?.GetValue(behaviour) as string;
+                }
+            }
+
+            Assert.Fail($"'{root.name}' contains no TMP text.");
+            return null;
+        }
+
+        private static string GetOptionText(object option)
+        {
+            Assert.That(option, Is.Not.Null);
+            PropertyInfo textProperty = option.GetType().GetProperty("text");
+            Assert.That(textProperty, Is.Not.Null);
+            return textProperty.GetValue(option) as string;
         }
 
         private static UGuiActionButtonView RequireActionButtonView(

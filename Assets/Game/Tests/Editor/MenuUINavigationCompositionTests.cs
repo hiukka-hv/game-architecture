@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using Game.Gameplay;
 using Game.Menu;
 using NUnit.Framework;
 using UnityEditor;
@@ -16,6 +18,7 @@ using UnityArchitect.Platforms.Unity.Presentation.MVP;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.UINavigation;
+using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Localization;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Presentation;
@@ -35,6 +38,8 @@ namespace Game.Tests
             "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab";
         private const string ActionButtonPath =
             "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab";
+        private const string GameplayConfigPath =
+            "Assets/Game/Features/Gameplay/Configs/GameplayConfig.asset";
 
         [Test]
         public void MenuScene_WhenImported_ComposesOneAutomaticResidentScreen()
@@ -72,14 +77,21 @@ namespace Game.Tests
                 Assert.That(screen.Route, Is.EqualTo("screens/menu"));
                 Assert.That(bridge.gameObject, Is.SameAs(screen.gameObject));
                 Assert.That(uiScope.gameObject, Is.SameAs(screen.gameObject));
+                Transform presentationRoot =
+                    screen.transform.Find("PresentationRoot");
+                Assert.That(presentationRoot, Is.Not.Null);
                 Assert.That(
                     localizationScope.gameObject,
-                    Is.SameAs(screen.gameObject));
-                Assert.That(menuView.gameObject, Is.SameAs(screen.gameObject));
-                Assert.That(menuBinder.gameObject, Is.SameAs(screen.gameObject));
+                    Is.SameAs(presentationRoot.gameObject));
+                Assert.That(
+                    menuView.gameObject,
+                    Is.SameAs(presentationRoot.gameObject));
+                Assert.That(
+                    menuBinder.gameObject,
+                    Is.SameAs(presentationRoot.gameObject));
                 Assert.That(
                     mvpParticipant.gameObject,
-                    Is.SameAs(screen.gameObject));
+                    Is.SameAs(presentationRoot.gameObject));
 
                 SerializedObject serializedInstaller =
                     new SerializedObject(installer);
@@ -106,26 +118,36 @@ namespace Game.Tests
                         screen.gameObject),
                     Is.SameAs(menuScreen));
 
-                Transform title = screen.transform.Find("TitleText");
+                Transform title = screen.transform.Find(
+                    "PresentationRoot/VisualRoot/Header/TitleText");
                 Assert.That(title, Is.Not.Null);
                 Assert.That(
                     PrefabUtility.GetCorrespondingObjectFromOriginalSource(
                         title.gameObject),
                     Is.SameAs(LoadPrefab(LocalizedTextPath)));
                 Transform startButton =
-                    screen.transform.Find("StartButton");
+                    screen.transform.Find(
+                        "PresentationRoot/VisualRoot/Content/StartButton");
                 Assert.That(startButton, Is.Not.Null);
                 Assert.That(
                     PrefabUtility.GetCorrespondingObjectFromOriginalSource(
                         startButton.gameObject),
                     Is.SameAs(LoadPrefab(ActionButtonPath)));
                 Transform settingsButton =
-                    screen.transform.Find("SettingsButton");
+                    screen.transform.Find(
+                        "PresentationRoot/VisualRoot/Overlay/SettingsButton");
                 Assert.That(settingsButton, Is.Not.Null);
                 Assert.That(
                     PrefabUtility.GetCorrespondingObjectFromOriginalSource(
                         settingsButton.gameObject),
                     Is.SameAs(LoadPrefab(ActionButtonPath)));
+                RectTransform settingsRect =
+                    settingsButton.GetComponent<RectTransform>();
+                Assert.That(settingsRect.anchorMin, Is.EqualTo(Vector2.one));
+                Assert.That(settingsRect.anchorMax, Is.EqualTo(Vector2.one));
+                Assert.That(settingsRect.pivot, Is.EqualTo(Vector2.one));
+                Assert.That(settingsRect.anchoredPosition.x, Is.LessThan(0f));
+                Assert.That(settingsRect.anchoredPosition.y, Is.LessThan(0f));
                 menuView.ValidateConfiguration();
             }
             finally
@@ -154,6 +176,11 @@ namespace Game.Tests
                     screen.GetComponent<CanvasGroup>();
 
                 ApplicationBuilder builder = new ApplicationBuilder();
+                builder.Services.AddSingleton<IInputSource>(
+                    new TestInputSource());
+                builder.Services.AddSingleton(
+                    LoadAsset<GameplayConfig>(GameplayConfigPath));
+                builder.Modules.Add(new InputModule());
                 builder.Modules.Add(new SceneModule(new SceneRegistry()));
                 builder.Modules.Add(new UnitySceneModule());
                 builder.Services.AddLocalization(
@@ -161,11 +188,18 @@ namespace Game.Tests
                     {
                         new LocalizationTable(
                             "en",
-                            new Dictionary<string, string>())
+                            new Dictionary<string, string>
+                            {
+                                ["ui.menu.title"] = "Main Menu",
+                                ["ui.menu.start"] = "Start",
+                                ["ui.menu.settings"] = "Settings"
+                            })
                     },
                     "en");
                 builder.Services.AddSingleton<ILogService>(
                     new NoopLogService());
+                builder.Services.AddSingleton<IGameplayFlow>(
+                    new NoopGameplayFlow());
                 builder.Services.AddSingleton<IUiSensoryFeedbackService>(
                     new NoopSensoryFeedbackService());
                 builder.Services.AddSingleton<IUnityResourceService>(
@@ -181,9 +215,21 @@ namespace Game.Tests
                 Assert.That(root.IsEntered, Is.True);
                 Assert.That(uiScope.IsInitialized, Is.True);
                 Assert.That(uiScope.IsEntered, Is.True);
-                Assert.That(uiScope.ParticipantCount, Is.EqualTo(3));
+                Assert.That(uiScope.ParticipantCount, Is.EqualTo(4));
                 Assert.That(localizationScope.IsInitialized, Is.True);
-                Assert.That(localizationScope.BindingCount, Is.EqualTo(2));
+                Assert.That(localizationScope.BindingCount, Is.EqualTo(3));
+                Assert.That(
+                    ReadText(screen.transform.Find(
+                        "PresentationRoot/VisualRoot/Header/TitleText")),
+                    Is.EqualTo("Main Menu"));
+                Assert.That(
+                    ReadText(screen.transform.Find(
+                        "PresentationRoot/VisualRoot/Content/StartButton")),
+                    Is.EqualTo("Start"));
+                Assert.That(
+                    ReadText(screen.transform.Find(
+                        "PresentationRoot/VisualRoot/Overlay/SettingsButton")),
+                    Is.EqualTo("Settings"));
                 Assert.That(screen.gameObject.activeSelf, Is.True);
                 Assert.That(canvasGroup.alpha, Is.EqualTo(1f));
                 Assert.That(canvasGroup.interactable, Is.True);
@@ -221,12 +267,32 @@ namespace Game.Tests
             return components[0];
         }
 
+        private static string ReadText(Transform root)
+        {
+            MonoBehaviour text = root
+                .GetComponentsInChildren<MonoBehaviour>(true)
+                .Single(value =>
+                    value != null &&
+                    value.GetType().FullName ==
+                    "TMPro.TextMeshProUGUI");
+            return text.GetType().GetProperty("text")
+                ?.GetValue(text) as string;
+        }
+
         private static GameObject LoadPrefab(string path)
         {
             GameObject prefab =
                 AssetDatabase.LoadAssetAtPath<GameObject>(path);
             Assert.That(prefab, Is.Not.Null, $"Missing prefab at {path}.");
             return prefab;
+        }
+
+        private static T LoadAsset<T>(string path)
+            where T : UnityEngine.Object
+        {
+            T asset = AssetDatabase.LoadAssetAtPath<T>(path);
+            Assert.That(asset, Is.Not.Null, $"Asset '{path}' is missing.");
+            return asset;
         }
 
         private sealed class NoopUnityResourceService :
@@ -298,6 +364,106 @@ namespace Game.Tests
                 CancellationToken cancellationToken = default)
             {
                 return Task.CompletedTask;
+            }
+        }
+
+        private sealed class NoopGameplayFlow : IGameplayFlow
+        {
+            public bool IsGameplayActive => false;
+
+            public UniTask StartGameplayAsync(
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return UniTask.CompletedTask;
+            }
+
+            public UniTask ReturnToMenuAsync(
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return UniTask.CompletedTask;
+            }
+        }
+
+        private sealed class TestInputSource : IInputSource
+        {
+            public IReadOnlyList<IInputMap> Maps { get; } =
+                new[] { new TestInputMap() };
+        }
+
+        private sealed class TestInputMap : IInputMap
+        {
+            private readonly IInputAction _action = new TestInputAction();
+
+            public string Id => "Menu";
+            public bool IsEnabled { get; private set; }
+            public IReadOnlyList<IInputAction> Actions =>
+                new[] { _action };
+
+            public void Enable() => IsEnabled = true;
+            public void Disable() => IsEnabled = false;
+
+            public bool ContainsAction(string actionId) =>
+                string.Equals(actionId, _action.Id, StringComparison.Ordinal);
+
+            public bool TryGetAction(
+                string actionId,
+                out IInputAction action)
+            {
+                action = ContainsAction(actionId) ? _action : null;
+                return action != null;
+            }
+
+            public IInputAction GetAction(string actionId)
+            {
+                if (!TryGetAction(actionId, out IInputAction action))
+                {
+                    throw new InvalidOperationException(
+                        $"Input action '{actionId}' is not registered.");
+                }
+
+                return action;
+            }
+
+            public bool TryGetValueAction<TValue>(
+                string actionId,
+                out IInputValueAction<TValue> action)
+            {
+                action = null;
+                return false;
+            }
+
+            public IInputValueAction<TValue> GetValueAction<TValue>(
+                string actionId)
+            {
+                throw new InvalidOperationException(
+                    $"Value input action '{actionId}' is not registered.");
+            }
+        }
+
+        private sealed class TestInputAction : IInputAction
+        {
+            public string Id => "Start";
+            public bool IsEnabled => true;
+            public InputActionPhase Phase => InputActionPhase.Waiting;
+
+            public event Action Started
+            {
+                add { }
+                remove { }
+            }
+
+            public event Action Performed
+            {
+                add { }
+                remove { }
+            }
+
+            public event Action Canceled
+            {
+                add { }
+                remove { }
             }
         }
     }

@@ -29,7 +29,7 @@ namespace Game.Tests
         }
 
         [Test]
-        public void ViewEvents_WhenActive_UpdateSettingsAndCycleOptions()
+        public void ViewEvents_WhenActive_UpdateSettingsAndSelectOptions()
         {
             GameSettings settings = CreateSettings();
             RecordingSettingsView view = new RecordingSettingsView();
@@ -51,14 +51,17 @@ namespace Game.Tests
             presenter.Activate();
 
             Assert.That(view.MasterVolume, Is.EqualTo(0.8f));
-            Assert.That(view.LanguageValue, Does.Contain("en"));
+            Assert.That(
+                view.LanguageOptions,
+                Is.EqualTo(new[] { "English", "Vietnamese" }));
+            Assert.That(view.LanguageIndex, Is.EqualTo(0));
             Assert.That(view.QualityValue, Does.Contain("medium"));
 
             view.ChangeMasterVolume(0.25f);
             view.ChangeMusicVolume(0.35f);
             view.ChangeSoundVolume(0.45f);
             view.ChangeVibration(false);
-            view.RequestNextLanguage();
+            view.SelectLanguage(1);
             view.RequestNextQuality();
 
             Assert.That(settings.MasterVolume, Is.EqualTo(0.25f));
@@ -151,7 +154,7 @@ namespace Game.Tests
         }
 
         [Test]
-        public void Cycling_WhenOptionsAreEmpty_LogsAndPreservesSettings()
+        public void Selection_WhenOptionsAreEmpty_LogsAndPreservesSettings()
         {
             GameSettings settings = CreateSettings();
             RecordingSettingsView view = new RecordingSettingsView();
@@ -167,7 +170,7 @@ namespace Game.Tests
 
             presenter.Initialize();
             presenter.Activate();
-            view.RequestNextLanguage();
+            view.SelectLanguage(0);
             view.RequestNextQuality();
 
             Assert.That(settings.LanguageCode, Is.EqualTo("en"));
@@ -287,7 +290,7 @@ namespace Game.Tests
             public event Action<float> MusicVolumeChanged;
             public event Action<float> SoundVolumeChanged;
             public event Action<bool> VibrationChanged;
-            public event Action NextLanguageRequested;
+            public event Action<int> LanguageSelected;
             public event Action NextQualityRequested;
             public event Action ResetRequested;
             public event Action SaveRequested;
@@ -297,7 +300,9 @@ namespace Game.Tests
             public float MusicVolume { get; private set; }
             public float SoundVolume { get; private set; }
             public bool Vibration { get; private set; }
-            public string LanguageValue { get; private set; }
+            public IReadOnlyList<string> LanguageOptions { get; private set; } =
+                Array.Empty<string>();
+            public int LanguageIndex { get; private set; } = -1;
             public string QualityValue { get; private set; }
             public string SaveStatus { get; private set; }
             public bool ControlsInteractable { get; private set; }
@@ -308,8 +313,10 @@ namespace Game.Tests
             public void SetMusicVolume(float value) => MusicVolume = value;
             public void SetSoundVolume(float value) => SoundVolume = value;
             public void SetVibration(bool value) => Vibration = value;
-            public void SetLanguageValue(string value) =>
-                LanguageValue = value;
+            public void SetLanguageOptions(IReadOnlyList<string> options) =>
+                LanguageOptions = options;
+            public void SetLanguageIndex(int index) =>
+                LanguageIndex = index;
             public void SetQualityValue(string value) => QualityValue = value;
             public void SetSaveStatus(string value) => SaveStatus = value;
             public void SetControlsInteractable(bool value) =>
@@ -325,8 +332,8 @@ namespace Game.Tests
                 SoundVolumeChanged?.Invoke(value);
             public void ChangeVibration(bool value) =>
                 VibrationChanged?.Invoke(value);
-            public void RequestNextLanguage() =>
-                NextLanguageRequested?.Invoke();
+            public void SelectLanguage(int index) =>
+                LanguageSelected?.Invoke(index);
             public void RequestNextQuality() =>
                 NextQualityRequested?.Invoke();
             public void RequestReset() => ResetRequested?.Invoke();
@@ -432,6 +439,20 @@ namespace Game.Tests
 
             public string Get(string key, string fallback = null)
             {
+                switch (key)
+                {
+                    case "ui.language.en":
+                        return "English";
+                    case "ui.language.vi":
+                        return "Vietnamese";
+                    case "ui.language.zh-CN":
+                        return "Chinese (Simplified)";
+                    case "ui.language.ja":
+                        return "Japanese";
+                    case "ui.language.ko":
+                        return "Korean";
+                }
+
                 return $"localized:{key}";
             }
 

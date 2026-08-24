@@ -1,9 +1,13 @@
 using System;
+using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.Scene.Editor;
 using UnityArchitect.Systems.Scene;
+using UnityScene = UnityEngine.SceneManagement.Scene;
 
 namespace UnityArchitect.Platforms.Unity.Scene.Tests
 {
@@ -74,6 +78,107 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
             Assert.That(path, Does.EndWith("Bootstrap.unity"));
             Assert.That(catalog, Is.Not.Null);
             Assert.That(SceneCatalogEditorUtility.IsCatalogScenePath(null), Is.False);
+        }
+
+        [Test]
+        public void GameScene_WhenSelected_UsesWorkflowInspector()
+        {
+            _menu = CreateGameScene("Menu", "scenes/menu", true);
+
+            UnityEditor.Editor editor =
+                UnityEditor.Editor.CreateEditor(_menu);
+
+            try
+            {
+                Assert.That(editor, Is.Not.Null);
+                Assert.That(
+                    editor.GetType().Name,
+                    Is.EqualTo("GameSceneEditor"));
+                Assert.That(_menu.Address, Is.EqualTo("scenes/menu"));
+            }
+            finally
+            {
+                Destroy(editor);
+            }
+        }
+
+        [Test]
+        public void GameScenePicker_SearchesAddressGroupAndPath()
+        {
+            Type pickerType = typeof(SceneCatalogEditorUtility).Assembly
+                .GetType(
+                    "UnityArchitect.Platforms.Unity.Scene.Editor." +
+                    "GameSceneAddressPicker",
+                    true);
+            MethodInfo matches = pickerType.GetMethod(
+                "MatchesSearch",
+                BindingFlags.Static | BindingFlags.NonPublic);
+
+            Assert.That(
+                matches.Invoke(
+                    null,
+                    new object[]
+                    {
+                        "scenes/gameplay",
+                        "Gameplay",
+                        "Scenes Assets/Game/Scenes/Gameplay.unity",
+                        "gameplay"
+                    }),
+                Is.True);
+            Assert.That(
+                matches.Invoke(
+                    null,
+                    new object[]
+                    {
+                        "scenes/gameplay",
+                        "Gameplay",
+                        "Scenes",
+                        "settings"
+                    }),
+                Is.False);
+        }
+
+        [Test]
+        public void SceneTemplate_WhenLocalServices_UsesSceneOwnedNames()
+        {
+            UnityScene scene = EditorSceneManager.NewPreviewScene();
+
+            try
+            {
+                Type editorAssemblyType =
+                    typeof(SceneCatalogEditorUtility);
+                Type serviceType = editorAssemblyType.Assembly.GetType(
+                    "UnityArchitect.Platforms.Unity.Scene.Editor." +
+                    "SceneAuthoringService",
+                    true);
+                Type templateType = editorAssemblyType.Assembly.GetType(
+                    "UnityArchitect.Platforms.Unity.Scene.Editor." +
+                    "SceneAuthoringTemplate",
+                    true);
+                MethodInfo ensureStructure = serviceType.GetMethod(
+                    "EnsureSceneStructure",
+                    BindingFlags.Static | BindingFlags.NonPublic);
+                object localServices = Enum.ToObject(templateType, 1);
+
+                Assert.That(ensureStructure, Is.Not.Null);
+                ensureStructure.Invoke(
+                    null,
+                    new[] { scene, localServices, "Battle" });
+
+                GameObject root = scene
+                    .GetRootGameObjects()
+                    .Single(value => value.name == "BattleSceneRoot");
+                Assert.That(
+                    root.transform.Find("BattleServices"),
+                    Is.Not.Null);
+                Assert.That(
+                    root.transform.Find("SceneServices"),
+                    Is.Null);
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
         }
 
         private static GameScene CreateGameScene(

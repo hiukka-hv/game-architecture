@@ -145,6 +145,13 @@ namespace UnityArchitect.Core.DependencyInjection
                 parentProvider);
         }
 
+        internal bool ContainsCollection<TService>()
+            where TService : class
+        {
+            EnsureNotBuilt();
+            return _collectionServiceTypes.Contains(typeof(TService));
+        }
+
         internal void Seal()
         {
             _built = true;

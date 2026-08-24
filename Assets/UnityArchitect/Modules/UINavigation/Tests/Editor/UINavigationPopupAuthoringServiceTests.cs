@@ -37,6 +37,15 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                     root.GetComponent<
                         UnityUINavigationScopeLifecycleBridge>(),
                     Is.Not.Null);
+                Transform presentation =
+                    root.transform.Find("PresentationRoot");
+                Assert.That(presentation, Is.Not.Null);
+                Assert.That(
+                    presentation.GetComponent<CanvasGroup>(),
+                    Is.Not.Null);
+                Assert.That(
+                    presentation.Find("VisualRoot"),
+                    Is.Not.Null);
             }
             finally
             {
@@ -62,6 +71,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                 UnityMvpUiScopeParticipant participant =
                     root.GetComponentInChildren<
                         UnityMvpUiScopeParticipant>(true);
+                Transform presentation =
+                    root.transform.Find("PresentationRoot");
+                Transform visual = presentation?.Find("VisualRoot");
                 FieldInfo participantsField =
                     typeof(UnityUINavigationScopeLifecycleBridge).GetField(
                         "participants",
@@ -73,6 +85,14 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                 Assert.That(bridge, Is.Not.Null);
                 Assert.That(viewRoot, Is.Not.Null);
                 Assert.That(participant, Is.Not.Null);
+                Assert.That(presentation, Is.Not.Null);
+                Assert.That(visual, Is.Not.Null);
+                Assert.That(
+                    viewRoot.transform,
+                    Is.SameAs(presentation));
+                Assert.That(
+                    visual.GetComponents<MonoBehaviour>(),
+                    Is.Empty);
                 Assert.That(participant.ViewRoot, Is.SameAs(viewRoot));
                 Assert.That(
                     participants,

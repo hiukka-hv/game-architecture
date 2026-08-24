@@ -25,6 +25,7 @@ namespace Game.Bootstrap.Tests
         private const string SplashSceneId = "splash";
         private const string SplashSceneName = "Splash";
         private const float OperationTimeoutSeconds = 90f;
+        private int _maximumLoadedSplashSceneCount;
 
         [UnityTearDown]
         public IEnumerator TearDown()
@@ -59,6 +60,8 @@ namespace Game.Bootstrap.Tests
         public IEnumerator Startup_WhenBootstrapSceneRuns_ReachesMenuAndShutsDownCleanly()
         {
             yield return new EnterPlayMode();
+            _maximumLoadedSplashSceneCount =
+                CountLoadedScenes(SplashSceneName);
 
             UnityApplicationBootstrap bootstrap =
                 FindLoadedBootstrap();
@@ -91,6 +94,11 @@ namespace Game.Bootstrap.Tests
 
             startupTask.GetAwaiter()
                 .GetResult();
+
+            Assert.That(
+                _maximumLoadedSplashSceneCount,
+                Is.LessThanOrEqualTo(1),
+                "Startup loaded more than one Splash scene concurrently.");
 
             Assert.That(
                 bootstrap.Application,
@@ -160,7 +168,7 @@ namespace Game.Bootstrap.Tests
             AssertSceneIsNotLoaded(PersistentSceneName);
         }
 
-        private static IEnumerator WaitForTask(
+        private IEnumerator WaitForTask(
             Task task,
             string operationName)
         {
@@ -172,6 +180,9 @@ namespace Game.Bootstrap.Tests
             while (!task.IsCompleted &&
                    Time.realtimeSinceStartup < deadline)
             {
+                _maximumLoadedSplashSceneCount = Mathf.Max(
+                    _maximumLoadedSplashSceneCount,
+                    CountLoadedScenes(SplashSceneName));
                 yield return null;
             }
 
@@ -179,6 +190,21 @@ namespace Game.Bootstrap.Tests
                 task.IsCompleted,
                 Is.True,
                 $"Timed out while waiting for {operationName}.");
+        }
+
+        private static int CountLoadedScenes(string sceneName)
+        {
+            int count = 0;
+            for (int index = 0; index < SceneManager.sceneCount; index++)
+            {
+                Scene scene = SceneManager.GetSceneAt(index);
+                if (scene.isLoaded && scene.name == sceneName)
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         private static UnityApplicationBootstrap

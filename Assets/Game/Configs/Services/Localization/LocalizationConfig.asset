@@ -17,10 +17,6 @@ MonoBehaviour:
   tables:
   - locale: en
     entries:
-    - key: debug.greeting
-      value: Hello from Unity Architect
-    - key: debug.items
-      value: You have {0} items
     - key: ui.action.start
       value: Start
     - key: ui.menu.title
@@ -33,6 +29,12 @@ MonoBehaviour:
       value: Back to Menu
     - key: ui.gameplay.level.sample
       value: Sample Level
+    - key: ui.loading.progress
+      value: Loading... {0}%
+    - key: ui.loading.enter_gameplay
+      value: Entering gameplay... {0}%
+    - key: ui.loading.return_menu
+      value: Returning to menu... {0}%
     - key: ui.settings.title
       value: Settings
     - key: ui.settings.master_volume
@@ -69,10 +71,12 @@ MonoBehaviour:
       value: English
     - key: ui.language.vi
       value: Vietnamese
-    - key: ui.language.ko
-      value: Korean
+    - key: ui.language.zh-CN
+      value: Chinese (Simplified)
     - key: ui.language.ja
       value: Japanese
+    - key: ui.language.ko
+      value: Korean
     - key: ui.settings.quality.low
       value: Low
     - key: ui.settings.quality.medium
@@ -81,187 +85,276 @@ MonoBehaviour:
       value: High
   - locale: vi
     entries:
-    - key: debug.greeting
-      value: Xin chao tu Unity Architect
-    - key: debug.items
-      value: Ban co {0} vat pham
     - key: ui.action.start
-      value: Bat dau
+      value: "B\u1EAFt \u0111\u1EA7u"
     - key: ui.menu.title
-      value: Menu Chính
+      value: "Menu ch\xEDnh"
     - key: ui.menu.settings
-      value: Cài đặt
+      value: "C\xE0i \u0111\u1EB7t"
     - key: ui.menu.start
-      value: Bắt đầu
+      value: "B\u1EAFt \u0111\u1EA7u"
     - key: ui.gameplay.back
-      value: Về Menu
+      value: "V\u1EC1 menu"
     - key: ui.gameplay.level.sample
-      value: Màn chơi mẫu
+      value: "M\xE0n ch\u01A1i m\u1EABu"
+    - key: ui.loading.progress
+      value: "\u0110ang t\u1EA3i... {0}%"
+    - key: ui.loading.enter_gameplay
+      value: "\u0110ang v\xE0o tr\xF2 ch\u01A1i... {0}%"
+    - key: ui.loading.return_menu
+      value: "\u0110ang tr\u1EDF v\u1EC1 menu... {0}%"
     - key: ui.settings.title
-      value: Cài đặt
+      value: "C\xE0i \u0111\u1EB7t"
     - key: ui.settings.master_volume
-      value: Âm lượng tổng
+      value: "\xC2m l\u01B0\u1EE3ng t\u1ED5ng"
     - key: ui.settings.music_volume
-      value: Âm lượng nhạc
+      value: "\xC2m l\u01B0\u1EE3ng nh\u1EA1c"
     - key: ui.settings.sound_volume
-      value: Âm lượng hiệu ứng
+      value: "\xC2m l\u01B0\u1EE3ng hi\u1EC7u \u1EE9ng"
     - key: ui.settings.vibration
       value: Rung
     - key: ui.settings.language
-      value: Ngôn ngữ
+      value: "Ng\xF4n ng\u1EEF"
     - key: ui.settings.quality
-      value: Chất lượng
+      value: "Ch\u1EA5t l\u01B0\u1EE3ng"
     - key: ui.settings.reset
-      value: Đặt lại
+      value: "\u0110\u1EB7t l\u1EA1i"
     - key: ui.settings.save
-      value: Lưu
+      value: "L\u01B0u"
     - key: ui.settings.close
-      value: Đóng
+      value: "\u0110\xF3ng"
     - key: ui.settings.status.not_loaded
-      value: Cài đặt chưa được tải
+      value: "C\xE0i \u0111\u1EB7t ch\u01B0a \u0111\u01B0\u1EE3c t\u1EA3i"
     - key: ui.settings.status.read_only
-      value: Cài đặt chỉ đọc
+      value: "C\xE0i \u0111\u1EB7t ch\u1EC9 \u0111\u1ECDc"
     - key: ui.settings.status.failed
-      value: Lưu thất bại
+      value: "L\u01B0u th\u1EA5t b\u1EA1i"
     - key: ui.settings.status.unsaved
-      value: Có thay đổi chưa lưu
+      value: "C\xF3 thay \u0111\u1ED5i ch\u01B0a l\u01B0u"
     - key: ui.settings.status.saved
-      value: Đã lưu
+      value: "\u0110\xE3 l\u01B0u"
     - key: ui.settings.status.ready
-      value: Sẵn sàng
+      value: "S\u1EB5n s\xE0ng"
     - key: ui.language.en
-      value: Tiếng Anh
+      value: English
     - key: ui.language.vi
-      value: Tiếng Việt
-    - key: ui.language.ko
-      value: Tiếng Hàn
+      value: Vietnamese
+    - key: ui.language.zh-CN
+      value: Chinese (Simplified)
     - key: ui.language.ja
-      value: Tiếng Nhật
+      value: Japanese
+    - key: ui.language.ko
+      value: Korean
     - key: ui.settings.quality.low
-      value: Thấp
+      value: "Th\u1EA5p"
     - key: ui.settings.quality.medium
-      value: Trung bình
+      value: "Trung b\xECnh"
     - key: ui.settings.quality.high
       value: Cao
-  - locale: ko
+  - locale: zh-CN
     entries:
-    - key: debug.greeting
-      value: hanooi
     - key: ui.action.start
-      value: Sijak
+      value: "\u5F00\u59CB"
     - key: ui.menu.title
-      value: 메인 메뉴
+      value: "\u4E3B\u83DC\u5355"
     - key: ui.menu.settings
-      value: 설정
+      value: "\u8BBE\u7F6E"
     - key: ui.menu.start
-      value: 시작
+      value: "\u5F00\u59CB"
     - key: ui.gameplay.back
-      value: 메뉴로 돌아가기
+      value: "\u8FD4\u56DE\u4E3B\u83DC\u5355"
     - key: ui.gameplay.level.sample
-      value: 샘플 레벨
+      value: "\u793A\u4F8B\u5173\u5361"
+    - key: ui.loading.progress
+      value: "\u52A0\u8F7D\u4E2D... {0}%"
+    - key: ui.loading.enter_gameplay
+      value: "\u6B63\u5728\u8FDB\u5165\u6E38\u620F... {0}%"
+    - key: ui.loading.return_menu
+      value: "\u6B63\u5728\u8FD4\u56DE\u4E3B\u83DC\u5355... {0}%"
     - key: ui.settings.title
-      value: 설정
+      value: "\u8BBE\u7F6E"
     - key: ui.settings.master_volume
-      value: 전체 음량
+      value: "\u4E3B\u97F3\u91CF"
     - key: ui.settings.music_volume
-      value: 음악 음량
+      value: "\u97F3\u4E50\u97F3\u91CF"
     - key: ui.settings.sound_volume
-      value: 효과음 음량
+      value: "\u97F3\u6548\u97F3\u91CF"
     - key: ui.settings.vibration
-      value: 진동
+      value: "\u9707\u52A8"
     - key: ui.settings.language
-      value: 언어
+      value: "\u8BED\u8A00"
     - key: ui.settings.quality
-      value: 품질
+      value: "\u753B\u8D28"
     - key: ui.settings.reset
-      value: 초기화
+      value: "\u91CD\u7F6E"
     - key: ui.settings.save
-      value: 저장
+      value: "\u4FDD\u5B58"
     - key: ui.settings.close
-      value: 닫기
+      value: "\u5173\u95ED"
     - key: ui.settings.status.not_loaded
-      value: 설정을 불러오지 않았습니다
+      value: "\u8BBE\u7F6E\u5C1A\u672A\u52A0\u8F7D"
     - key: ui.settings.status.read_only
-      value: 설정은 읽기 전용입니다
+      value: "\u8BBE\u7F6E\u4E3A\u53EA\u8BFB"
     - key: ui.settings.status.failed
-      value: 저장에 실패했습니다
+      value: "\u4FDD\u5B58\u5931\u8D25"
     - key: ui.settings.status.unsaved
-      value: 저장하지 않은 변경 사항
+      value: "\u6709\u672A\u4FDD\u5B58\u7684\u66F4\u6539"
     - key: ui.settings.status.saved
-      value: 저장됨
+      value: "\u5DF2\u4FDD\u5B58"
     - key: ui.settings.status.ready
-      value: 준비됨
+      value: "\u5C31\u7EEA"
     - key: ui.language.en
-      value: 영어
+      value: English
     - key: ui.language.vi
-      value: 베트남어
-    - key: ui.language.ko
-      value: 한국어
+      value: Vietnamese
+    - key: ui.language.zh-CN
+      value: Chinese (Simplified)
     - key: ui.language.ja
-      value: 일본어
+      value: Japanese
+    - key: ui.language.ko
+      value: Korean
     - key: ui.settings.quality.low
-      value: 낮음
+      value: "\u4F4E"
     - key: ui.settings.quality.medium
-      value: 중간
+      value: "\u4E2D"
     - key: ui.settings.quality.high
-      value: 높음
+      value: "\u9AD8"
   - locale: ja
     entries:
     - key: ui.action.start
-      value: Kaishi
+      value: "\u30B9\u30BF\u30FC\u30C8"
     - key: ui.menu.title
-      value: メインメニュー
+      value: "\u30E1\u30A4\u30F3\u30E1\u30CB\u30E5\u30FC"
     - key: ui.menu.settings
-      value: 設定
+      value: "\u8A2D\u5B9A"
     - key: ui.menu.start
-      value: 開始
+      value: "\u30B9\u30BF\u30FC\u30C8"
     - key: ui.gameplay.back
-      value: メニューに戻る
+      value: "\u30E1\u30CB\u30E5\u30FC\u306B\u623B\u308B"
     - key: ui.gameplay.level.sample
-      value: サンプルレベル
+      value: "\u30B5\u30F3\u30D7\u30EB\u30EC\u30D9\u30EB"
+    - key: ui.loading.progress
+      value: "\u8AAD\u307F\u8FBC\u307F\u4E2D... {0}%"
+    - key: ui.loading.enter_gameplay
+      value: "\u30B2\u30FC\u30E0\u3092\u958B\u59CB\u3057\u3066\u3044\u307E\u3059...
+        {0}%"
+    - key: ui.loading.return_menu
+      value: "\u30E1\u30CB\u30E5\u30FC\u306B\u623B\u3063\u3066\u3044\u307E\u3059...
+        {0}%"
     - key: ui.settings.title
-      value: 設定
+      value: "\u8A2D\u5B9A"
     - key: ui.settings.master_volume
-      value: 全体音量
+      value: "\u30DE\u30B9\u30BF\u30FC\u97F3\u91CF"
     - key: ui.settings.music_volume
-      value: 音楽音量
+      value: "\u97F3\u697D\u97F3\u91CF"
     - key: ui.settings.sound_volume
-      value: 効果音音量
+      value: "\u52B9\u679C\u97F3\u97F3\u91CF"
     - key: ui.settings.vibration
-      value: 振動
+      value: "\u632F\u52D5"
     - key: ui.settings.language
-      value: 言語
+      value: "\u8A00\u8A9E"
     - key: ui.settings.quality
-      value: 品質
+      value: "\u753B\u8CEA"
     - key: ui.settings.reset
-      value: リセット
+      value: "\u30EA\u30BB\u30C3\u30C8"
     - key: ui.settings.save
-      value: 保存
+      value: "\u4FDD\u5B58"
     - key: ui.settings.close
-      value: 閉じる
+      value: "\u9589\u3058\u308B"
     - key: ui.settings.status.not_loaded
-      value: 設定はまだ読み込まれていません
+      value: "\u8A2D\u5B9A\u306F\u307E\u3060\u8AAD\u307F\u8FBC\u307E\u308C\u3066\u3044\u307E\u305B\u3093"
     - key: ui.settings.status.read_only
-      value: 設定は読み取り専用です
+      value: "\u8A2D\u5B9A\u306F\u8AAD\u307F\u53D6\u308A\u5C02\u7528\u3067\u3059"
     - key: ui.settings.status.failed
-      value: 保存に失敗しました
+      value: "\u4FDD\u5B58\u306B\u5931\u6557\u3057\u307E\u3057\u305F"
     - key: ui.settings.status.unsaved
-      value: 未保存の変更があります
+      value: "\u672A\u4FDD\u5B58\u306E\u5909\u66F4\u304C\u3042\u308A\u307E\u3059"
     - key: ui.settings.status.saved
-      value: 保存しました
+      value: "\u4FDD\u5B58\u3057\u307E\u3057\u305F"
     - key: ui.settings.status.ready
-      value: 準備完了
+      value: "\u6E96\u5099\u5B8C\u4E86"
     - key: ui.language.en
-      value: 英語
+      value: English
     - key: ui.language.vi
-      value: ベトナム語
-    - key: ui.language.ko
-      value: 韓国語
+      value: Vietnamese
+    - key: ui.language.zh-CN
+      value: Chinese (Simplified)
     - key: ui.language.ja
-      value: 日本語
+      value: Japanese
+    - key: ui.language.ko
+      value: Korean
     - key: ui.settings.quality.low
-      value: 低
+      value: "\u4F4E"
     - key: ui.settings.quality.medium
-      value: 中
+      value: "\u4E2D"
     - key: ui.settings.quality.high
-      value: 高
+      value: "\u9AD8"
+  - locale: ko
+    entries:
+    - key: ui.action.start
+      value: "\uC2DC\uC791"
+    - key: ui.menu.title
+      value: "\uBA54\uC778 \uBA54\uB274"
+    - key: ui.menu.settings
+      value: "\uC124\uC815"
+    - key: ui.menu.start
+      value: "\uC2DC\uC791"
+    - key: ui.gameplay.back
+      value: "\uBA54\uB274\uB85C \uB3CC\uC544\uAC00\uAE30"
+    - key: ui.gameplay.level.sample
+      value: "\uC0D8\uD50C \uB808\uBCA8"
+    - key: ui.loading.progress
+      value: "\uBD88\uB7EC\uC624\uB294 \uC911... {0}%"
+    - key: ui.loading.enter_gameplay
+      value: "\uAC8C\uC784\uC5D0 \uB4E4\uC5B4\uAC00\uB294 \uC911... {0}%"
+    - key: ui.loading.return_menu
+      value: "\uBA54\uB274\uB85C \uB3CC\uC544\uAC00\uB294 \uC911... {0}%"
+    - key: ui.settings.title
+      value: "\uC124\uC815"
+    - key: ui.settings.master_volume
+      value: "\uC804\uCCB4 \uC74C\uB7C9"
+    - key: ui.settings.music_volume
+      value: "\uC74C\uC545 \uC74C\uB7C9"
+    - key: ui.settings.sound_volume
+      value: "\uD6A8\uACFC\uC74C \uC74C\uB7C9"
+    - key: ui.settings.vibration
+      value: "\uC9C4\uB3D9"
+    - key: ui.settings.language
+      value: "\uC5B8\uC5B4"
+    - key: ui.settings.quality
+      value: "\uD488\uC9C8"
+    - key: ui.settings.reset
+      value: "\uCD08\uAE30\uD654"
+    - key: ui.settings.save
+      value: "\uC800\uC7A5"
+    - key: ui.settings.close
+      value: "\uB2EB\uAE30"
+    - key: ui.settings.status.not_loaded
+      value: "\uC124\uC815\uC744 \uBD88\uB7EC\uC624\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4"
+    - key: ui.settings.status.read_only
+      value: "\uC124\uC815\uC740 \uC77D\uAE30 \uC804\uC6A9\uC785\uB2C8\uB2E4"
+    - key: ui.settings.status.failed
+      value: "\uC800\uC7A5\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4"
+    - key: ui.settings.status.unsaved
+      value: "\uC800\uC7A5\uD558\uC9C0 \uC54A\uC740 \uBCC0\uACBD \uC0AC\uD56D\uC774
+        \uC788\uC2B5\uB2C8\uB2E4"
+    - key: ui.settings.status.saved
+      value: "\uC800\uC7A5\uB428"
+    - key: ui.settings.status.ready
+      value: "\uC900\uBE44\uB428"
+    - key: ui.language.en
+      value: English
+    - key: ui.language.vi
+      value: Vietnamese
+    - key: ui.language.zh-CN
+      value: Chinese (Simplified)
+    - key: ui.language.ja
+      value: Japanese
+    - key: ui.language.ko
+      value: Korean
+    - key: ui.settings.quality.low
+      value: "\uB0AE\uC74C"
+    - key: ui.settings.quality.medium
+      value: "\uC911\uAC04"
+    - key: ui.settings.quality.high
+      value: "\uB192\uC74C"

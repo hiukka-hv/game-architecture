@@ -13,6 +13,9 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
         [SerializeField]
         private Toggle target;
 
+        [SerializeField]
+        private UGuiToggleVisualStateView visualState;
+
         private bool _isListening;
 
         public event Action<bool> ValueChanged;
@@ -42,12 +45,14 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
         public void ValidateConfiguration()
         {
             EnsureTarget();
+            visualState?.ValidateConfiguration();
         }
 
         public void SetIsOn(bool isOn)
         {
             EnsureTarget();
             target.SetIsOnWithoutNotify(isOn);
+            visualState?.RefreshVisualState();
         }
 
         public void SetInteractable(bool isInteractable)
@@ -57,6 +62,8 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             {
                 target.interactable = isInteractable;
             }
+
+            visualState?.RefreshVisualState();
         }
 
         public void SetVisible(bool isVisible)
@@ -70,6 +77,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
         private void Reset()
         {
             target = GetComponent<Toggle>();
+            visualState = GetComponent<UGuiToggleVisualStateView>();
         }
 
         private void OnEnable()
@@ -80,6 +88,8 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
                 target.onValueChanged.AddListener(OnValueChanged);
                 _isListening = true;
             }
+
+            visualState?.RefreshVisualState();
         }
 
         private void OnDisable()

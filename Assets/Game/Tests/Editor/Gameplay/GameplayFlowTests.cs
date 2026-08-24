@@ -41,13 +41,15 @@ namespace Game.Tests.Gameplay
         [Test]
         public async Task RoundTrip_WhenSuccessful_CommitsAndReleasesOwnership()
         {
-            RecordingSceneService scenes = new RecordingSceneService();
+            List<string> operations = new List<string>();
+            RecordingSceneService scenes =
+                new RecordingSceneService(operations);
             RecordingResourceService resources =
                 new RecordingResourceService();
             RecordingUnityResourceService unityResources =
                 new RecordingUnityResourceService();
             RecordingTransitionService transitions =
-                new RecordingTransitionService();
+                new RecordingTransitionService(operations);
             RecordingInputService input = new RecordingInputService();
             RecordingLoadingFlow loading = new RecordingLoadingFlow();
             _flow = CreateFlow(
@@ -64,17 +66,22 @@ namespace Game.Tests.Gameplay
             Assert.That(_flow.IsGameplayActive, Is.True);
             Assert.That(scenes.ActiveSceneId, Is.EqualTo("gameplay"));
             Assert.That(scenes.IsLoaded("menu"), Is.False);
-            Assert.That(scenes.IsLoaded("loading"), Is.False);
+            Assert.That(scenes.IsLoaded("navigation-loading"), Is.False);
             Assert.That(unityResources.ActiveInstanceCount, Is.EqualTo(1));
             Assert.That(resources.ReleaseCount, Is.EqualTo(1));
             Assert.That(input.ActiveSuspensionCount, Is.Zero);
+            AssertOwnerReleasedBeforeLastReveal(
+                operations,
+                "menu");
+
+            operations.Clear();
 
             await _flow.ReturnToMenuAsync();
 
             Assert.That(_flow.IsGameplayActive, Is.False);
             Assert.That(scenes.ActiveSceneId, Is.EqualTo("menu"));
             Assert.That(scenes.IsLoaded("gameplay"), Is.False);
-            Assert.That(scenes.IsLoaded("loading"), Is.False);
+            Assert.That(scenes.IsLoaded("navigation-loading"), Is.False);
             Assert.That(unityResources.ActiveInstanceCount, Is.Zero);
             Assert.That(unityResources.ReleaseCount, Is.EqualTo(1));
             Assert.That(input.AcquireSuspensionCount, Is.EqualTo(2));
@@ -83,6 +90,15 @@ namespace Game.Tests.Gameplay
             Assert.That(transitions.RevealCount, Is.EqualTo(4));
             Assert.That(loading.ProgressValues, Does.Contain(0f));
             Assert.That(loading.ProgressValues, Does.Contain(1f));
+            Assert.That(
+                loading.Messages,
+                Does.Contain("ui.loading.enter_gameplay"));
+            Assert.That(
+                loading.Messages,
+                Does.Contain("ui.loading.return_menu"));
+            AssertOwnerReleasedBeforeLastReveal(
+                operations,
+                "gameplay");
         }
 
         [Test]
@@ -114,7 +130,7 @@ namespace Game.Tests.Gameplay
             Assert.That(_flow.IsGameplayActive, Is.False);
             Assert.That(scenes.ActiveSceneId, Is.EqualTo("menu"));
             Assert.That(scenes.IsLoaded("gameplay"), Is.False);
-            Assert.That(scenes.IsLoaded("loading"), Is.False);
+            Assert.That(scenes.IsLoaded("navigation-loading"), Is.False);
             Assert.That(unityResources.ActiveInstanceCount, Is.Zero);
             Assert.That(input.ActiveSuspensionCount, Is.Zero);
             Assert.That(transitions.IsCovered, Is.False);
@@ -143,7 +159,7 @@ namespace Game.Tests.Gameplay
             }
 
             Assert.That(scenes.ActiveSceneId, Is.EqualTo("menu"));
-            Assert.That(scenes.IsLoaded("loading"), Is.False);
+            Assert.That(scenes.IsLoaded("navigation-loading"), Is.False);
             Assert.That(input.ActiveSuspensionCount, Is.Zero);
         }
 
@@ -175,7 +191,7 @@ namespace Game.Tests.Gameplay
 
             Assert.That(scenes.ActiveSceneId, Is.EqualTo("menu"));
             Assert.That(scenes.IsLoaded("gameplay"), Is.False);
-            Assert.That(scenes.IsLoaded("loading"), Is.False);
+            Assert.That(scenes.IsLoaded("navigation-loading"), Is.False);
             Assert.That(input.ActiveSuspensionCount, Is.Zero);
         }
 
@@ -214,6 +230,21 @@ namespace Game.Tests.Gameplay
             _flow.Attach(new RecordingGameplayView(_contentRoot.transform));
         }
 
+        private static void AssertOwnerReleasedBeforeLastReveal(
+            List<string> operations,
+            string previousOwner)
+        {
+            int ownerUnload = operations.IndexOf(
+                $"unload:{previousOwner}");
+            int loadingUnload = operations.IndexOf(
+                "unload:navigation-loading");
+            int reveal = operations.LastIndexOf("reveal");
+
+            Assert.That(ownerUnload, Is.GreaterThanOrEqualTo(0));
+            Assert.That(loadingUnload, Is.GreaterThan(ownerUnload));
+            Assert.That(reveal, Is.GreaterThan(loadingUnload));
+        }
+
         private sealed class RecordingGameplayView : IGameplayView
         {
             public event Action ReturnToMenuRequested
@@ -240,6 +271,7 @@ namespace Game.Tests.Gameplay
 
         private sealed class RecordingSceneService : ISceneService
         {
+            private readonly List<string> _operations;
             private readonly HashSet<string> _loaded =
                 new HashSet<string>(StringComparer.Ordinal)
                 {
@@ -252,6 +284,12 @@ namespace Game.Tests.Gameplay
                 };
 
             public string ActiveSceneId { get; private set; } = "menu";
+
+            public RecordingSceneService(
+                List<string> operations = null)
+            {
+                _operations = operations;
+            }
 
             public bool IsLoaded(string sceneId) =>
                 _loaded.Contains(sceneId);
@@ -331,6 +369,7 @@ namespace Game.Tests.Gameplay
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                _operations?.Add($"unload:{sceneId}");
                 _loaded.Remove(sceneId);
                 _initialized.Remove(sceneId);
                 if (ActiveSceneId == sceneId)
@@ -523,10 +562,18 @@ namespace Game.Tests.Gameplay
 
         private sealed class RecordingTransitionService : ITransitionService
         {
+            private readonly List<string> _operations;
+
             public bool IsCovered { get; private set; }
             public bool IsTransitioning => false;
             public int CoverCount { get; private set; }
             public int RevealCount { get; private set; }
+
+            public RecordingTransitionService(
+                List<string> operations = null)
+            {
+                _operations = operations;
+            }
 
             public UniTask CoverAsync(
                 CancellationToken cancellationToken = default)
@@ -557,6 +604,7 @@ namespace Game.Tests.Gameplay
                 cancellationToken.ThrowIfCancellationRequested();
                 IsCovered = false;
                 RevealCount++;
+                _operations?.Add("reveal");
                 return UniTask.CompletedTask;
             }
 
@@ -640,6 +688,7 @@ namespace Game.Tests.Gameplay
         private sealed class RecordingLoadingFlow : ILoadingFlow
         {
             public List<float> ProgressValues { get; } = new List<float>();
+            public List<string> Messages { get; } = new List<string>();
 
             public UniTask WaitUntilReadyAsync(
                 CancellationToken cancellationToken = default)
@@ -660,6 +709,10 @@ namespace Game.Tests.Gameplay
                 string message = null)
             {
                 ProgressValues.Add(progress);
+                if (!string.IsNullOrWhiteSpace(message))
+                {
+                    Messages.Add(message);
+                }
             }
 
             public async UniTask RunAsync(

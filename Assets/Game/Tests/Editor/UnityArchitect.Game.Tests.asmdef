@@ -4,6 +4,7 @@
   "references": [
     "UnityArchitect.Core",
     "UnityArchitect.Game",
+    "UnityArchitect.Game.Editor",
     "UnityArchitect.GameFlow",
     "UnityArchitect.Systems.Audio",
     "UnityArchitect.Systems.Haptics",

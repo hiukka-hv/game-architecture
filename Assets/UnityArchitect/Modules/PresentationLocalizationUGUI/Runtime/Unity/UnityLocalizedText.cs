@@ -8,7 +8,9 @@ namespace UnityArchitect.Platforms.Unity.Localization
 {
     [AddComponentMenu("Unity Architect/Localization/Localized Text")]
     [DisallowMultipleComponent]
-    public sealed class UnityLocalizedText : MonoBehaviour, IUiTextContent
+    public sealed class UnityLocalizedText :
+        MonoBehaviour,
+        ILocalizedUiTextContent
     {
         [SerializeField]
         private TMP_Text target;
@@ -17,12 +19,17 @@ namespace UnityArchitect.Platforms.Unity.Localization
         [LocalizationKey]
         private string localizationKey = string.Empty;
 
+        [SerializeField]
+        private LocalizedFontProfile fontProfile;
+
         private object[] _arguments = Array.Empty<object>();
         private UnityLocalizationScope _scope;
 
         public TMP_Text Target => target;
 
         public string LocalizationKey => localizationKey;
+
+        public LocalizedFontProfile FontProfile => fontProfile;
 
         public int ArgumentCount => _arguments.Length;
 
@@ -123,7 +130,19 @@ namespace UnityArchitect.Platforms.Unity.Localization
                 throw new ArgumentNullException(nameof(localization));
             }
 
-            if (target == null || string.IsNullOrWhiteSpace(localizationKey))
+            if (target == null)
+            {
+                return;
+            }
+
+            TMP_FontAsset resolvedFont =
+                fontProfile?.Resolve(localization.CurrentLocale);
+            if (resolvedFont != null && target.font != resolvedFont)
+            {
+                target.font = resolvedFont;
+            }
+
+            if (string.IsNullOrWhiteSpace(localizationKey))
             {
                 return;
             }

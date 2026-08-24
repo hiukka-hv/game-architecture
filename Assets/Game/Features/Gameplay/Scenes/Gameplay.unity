@@ -394,15 +394,15 @@ RectTransform:
   m_PrefabAsset: {fileID: 0}
 --- !u!114 &1777000002 stripped
 MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 114105, guid: 8cfa7620c7784c02a2829b7e689a9cdd, type: 3}
+  m_CorrespondingSourceObject: {fileID: 114100, guid: 8cfa7620c7784c02a2829b7e689a9cdd, type: 3}
   m_PrefabInstance: {fileID: 1777000000}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 129077294abf4c48bffbd144f98d0d9d, type: 3}
+  m_Script: {fileID: 11500000, guid: c8f31a2d7e5946b09a4c8d2e1f7035ab, type: 3}
   m_Name:
-  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Presentation.MVP::UnityArchitect.Platforms.Unity.Presentation.MVP.UnityMvpUiScopeParticipant
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Presentation::UnityArchitect.Platforms.Unity.Presentation.UnityUIScope
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

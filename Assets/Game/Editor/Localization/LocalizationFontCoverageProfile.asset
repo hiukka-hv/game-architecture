@@ -13,8 +13,12 @@ MonoBehaviour:
   m_Name: LocalizationFontCoverageProfile
   m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Localization.Editor::UnityArchitect.Platforms.Unity.Localization.Editor.LocalizationFontCoverageProfile
   localizationConfig: {fileID: 11400000, guid: fcfc4908ca5d4144b59be7e7fcab70ba, type: 2}
-  primaryFont: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  fallbackFonts: []
+  primaryFont: {fileID: 11400000, guid: c04d832b3f76a4a4e87eb82d31686776, type: 2}
+  fallbackFonts:
+  - {fileID: 11400000, guid: 1df7cbe35ed61224987d04c980903b3e, type: 2}
+  - {fileID: 11400000, guid: d4827a38141942c46831130e3effd35c, type: 2}
+  - {fileID: 11400000, guid: 107523e5eb23ada4c8ae0ad6c37b26aa, type: 2}
+  - {fileID: 11400000, guid: cc2ddbbda8a36934eae2e7f0f73d81fa, type: 2}
   dynamicSourceFont: {fileID: 0}
   extraRuntimeCharacters: 
-  validateOnBuild: 0
+  validateOnBuild: 1

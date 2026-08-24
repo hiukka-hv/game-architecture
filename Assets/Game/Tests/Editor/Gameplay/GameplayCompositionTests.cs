@@ -24,6 +24,8 @@ namespace Game.Tests.Gameplay
         private const string GameplayLevelPath =
             "Assets/Game/Features/Gameplay/Presentation/Prefabs/" +
             "GameplayLevel.prefab";
+        private const string GameplayConfigPath =
+            "Assets/Game/Features/Gameplay/Configs/GameplayConfig.asset";
         private const string ActionButtonPath =
             "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab";
         private const string SceneGroupPath =
@@ -53,7 +55,13 @@ namespace Game.Tests.Gameplay
 
                 Assert.That(scope.transform.IsChildOf(root.transform), Is.True);
                 Assert.That(view.gameObject, Is.SameAs(binder.gameObject));
-                Assert.That(view.gameObject, Is.SameAs(uiScope.gameObject));
+                Assert.That(uiScope.gameObject.name, Is.EqualTo("GameplayScreen"));
+                Assert.That(
+                    view.gameObject.name,
+                    Is.EqualTo("PresentationRoot"));
+                Assert.That(
+                    view.transform.parent.name,
+                    Is.EqualTo("GameplayScreen"));
                 Assert.That(
                     view.gameObject,
                     Is.SameAs(localization.gameObject));
@@ -69,7 +77,7 @@ namespace Game.Tests.Gameplay
                 Assert.That(view.ContentRoot.name, Is.EqualTo("ContentRoot"));
 
                 Transform returnButton =
-                    view.transform.Find("ReturnToMenuButton");
+                    view.transform.Find("VisualRoot/ReturnToMenuButton");
                 Assert.That(returnButton, Is.Not.Null);
                 Assert.That(
                     PrefabUtility.GetCorrespondingObjectFromOriginalSource(
@@ -77,7 +85,7 @@ namespace Game.Tests.Gameplay
                     Is.SameAs(LoadPrefab(ActionButtonPath)));
                 Assert.That(
                     PrefabUtility.GetCorrespondingObjectFromSource(
-                        view.gameObject),
+                        uiScope.gameObject),
                     Is.SameAs(LoadPrefab(GameplayScreenPath)));
 
                 SerializedObject serializedRoot =
@@ -97,6 +105,17 @@ namespace Game.Tests.Gameplay
         public void GameplayContent_WhenImported_IsAddressableAndLocalized()
         {
             GameObject level = LoadPrefab(GameplayLevelPath);
+            GameplayConfig config =
+                AssetDatabase.LoadAssetAtPath<GameplayConfig>(
+                    GameplayConfigPath);
+            Assert.That(config, Is.Not.Null);
+            Assert.DoesNotThrow(config.Validate);
+            Assert.That(
+                config.NavigationLoadingScene.Id,
+                Is.EqualTo("navigation-loading"));
+            Assert.That(
+                config.NavigationLoadingScene.Address,
+                Is.EqualTo("Scenes/NavigationLoading"));
             Assert.That(level.name, Is.EqualTo("GameplayLevel"));
             Assert.That(
                 level.GetComponentsInChildren<Transform>(true)
@@ -107,6 +126,10 @@ namespace Game.Tests.Gameplay
                 SceneGroupPath,
                 "6f0fd1536069446f89bb649bcd72d902",
                 "Scenes/Gameplay");
+            AssertAddressable(
+                SceneGroupPath,
+                "7805f495e3e548359589687ad0aed87d",
+                "Scenes/NavigationLoading");
             AssertAddressable(
                 ContentGroupPath,
                 "57f17675c8ca4383b42d4ce6c1159e4d",

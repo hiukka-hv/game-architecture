@@ -387,8 +387,13 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                         catalog.Entries[entryIndex];
 
                     if (entry == null ||
+                        !UINavigationCatalogEditorUtility
+                            .TryResolveAddressableEntry(
+                                AddressableAssetSettingsDefaultObject.Settings,
+                                entry.ResourceKey,
+                                out AddressableAssetEntry addressableEntry) ||
                         !string.Equals(
-                            entry.ResourceKey,
+                            addressableEntry.guid,
                             prefabGuid,
                             StringComparison.Ordinal))
                     {

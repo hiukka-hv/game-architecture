@@ -6,7 +6,9 @@
     "UnityArchitect.Systems.Localization",
     "UnityArchitect.Systems.Presentation",
     "UnityArchitect.Platforms.Unity.Presentation",
+    "UnityArchitect.Platforms.Unity.Localization",
     "UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization",
+    "UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization.Editor",
     "Unity.TextMeshPro"
   ],
   "optionalUnityReferences": [

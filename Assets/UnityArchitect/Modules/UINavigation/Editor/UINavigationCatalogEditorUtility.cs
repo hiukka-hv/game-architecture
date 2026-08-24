@@ -19,6 +19,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
         static UINavigationCatalogEditorUtility()
         {
             EditorApplication.projectChanged += InvalidateCache;
+            AddressableAssetSettings.OnModificationGlobal +=
+                HandleAddressablesModification;
         }
 
         public static PopupOption[] GetPopupOptions(
@@ -473,10 +475,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     continue;
                 }
 
-                AddressableAssetEntry addressableEntry =
-                    settings.FindAssetEntry(entry.ResourceKey);
-
-                if (addressableEntry == null)
+                if (!TryResolveAddressableEntry(
+                        settings,
+                        entry.ResourceKey,
+                        out AddressableAssetEntry _))
                 {
                     errors.Add(
                         $"'{entry.DisplayName}' resource " +
@@ -520,8 +522,62 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 return null;
             }
 
+            AddressableAssetSettings settings =
+                AddressableAssetSettingsDefaultObject.Settings;
+            if (!TryResolveAddressableEntry(
+                    settings,
+                    resourceKey,
+                    out AddressableAssetEntry entry))
+            {
+                return null;
+            }
+
             return AssetDatabase.LoadAssetAtPath<GameObject>(
-                AssetDatabase.GUIDToAssetPath(resourceKey));
+                AssetDatabase.GUIDToAssetPath(entry.guid));
+        }
+
+        internal static bool TryResolveAddressableEntry(
+            AddressableAssetSettings settings,
+            string resourceKey,
+            out AddressableAssetEntry result)
+        {
+            result = null;
+            if (settings == null || string.IsNullOrWhiteSpace(resourceKey))
+            {
+                return false;
+            }
+
+            result = settings.FindAssetEntry(resourceKey);
+            if (result != null)
+            {
+                return true;
+            }
+
+            IReadOnlyList<AddressableAssetGroup> groups = settings.groups;
+            for (int groupIndex = 0;
+                 groupIndex < groups.Count;
+                 groupIndex++)
+            {
+                AddressableAssetGroup group = groups[groupIndex];
+                if (group == null)
+                {
+                    continue;
+                }
+
+                foreach (AddressableAssetEntry entry in group.entries)
+                {
+                    if (entry != null && string.Equals(
+                            entry.address,
+                            resourceKey,
+                            StringComparison.Ordinal))
+                    {
+                        result = entry;
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         private static List<GameObject>
@@ -586,7 +642,15 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             out UnityUINavigationPopup target,
             out string error)
         {
-            string path = AssetDatabase.GUIDToAssetPath(resourceKey);
+            AddressableAssetSettings settings =
+                AddressableAssetSettingsDefaultObject.Settings;
+            TryResolveAddressableEntry(
+                settings,
+                resourceKey,
+                out AddressableAssetEntry entry);
+            string path = entry == null
+                ? string.Empty
+                : AssetDatabase.GUIDToAssetPath(entry.guid);
             prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             target = null;
 
@@ -674,8 +738,19 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                         continue;
                     }
 
+                    string resourceKey = entry.ResourceKey;
+                    AddressableAssetSettings settings =
+                        AddressableAssetSettingsDefaultObject.Settings;
+                    if (TryResolveAddressableEntry(
+                            settings,
+                            resourceKey,
+                            out AddressableAssetEntry addressableEntry))
+                    {
+                        resourceKey = addressableEntry.guid;
+                    }
+
                     if (resourceOwners.TryGetValue(
-                            entry.ResourceKey,
+                            resourceKey,
                             out UINavigationCatalog resourceOwner) &&
                         (resourceOwner == current || catalog == current))
                     {
@@ -687,7 +762,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     }
                     else
                     {
-                        resourceOwners[entry.ResourceKey] = catalog;
+                        resourceOwners[resourceKey] = catalog;
                     }
                 }
             }
@@ -721,6 +796,11 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 ResourceKey = resourceKey;
             }
         }
+
+        private static void HandleAddressablesModification(
+            AddressableAssetSettings settings,
+            AddressableAssetSettings.ModificationEvent modificationEvent,
+            object eventData) => InvalidateCache();
 
     }
 }

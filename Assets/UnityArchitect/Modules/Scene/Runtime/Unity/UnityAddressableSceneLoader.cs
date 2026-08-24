@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
@@ -147,8 +147,11 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 {
                     try
                     {
-                        Addressables.Release(
-                            loadHandle);
+                        await Addressables
+                            .UnloadSceneAsync(loadHandle, true)
+                            .ToUniTask(
+                                cancellationToken:
+                                CancellationToken.None);
                     }
                     catch (Exception exception)
                     {

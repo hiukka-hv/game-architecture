@@ -34,35 +34,44 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             bool missing =
                 !string.IsNullOrEmpty(property.stringValue) &&
                 currentIndex < 0;
-            GUIContent[] labels =
-                UINavigationRouteEditorUtility.BuildLabels(
-                    options,
-                    property.stringValue,
-                    missing);
-            int displayedIndex = missing
-                ? labels.Length - 1
-                : currentIndex + 1;
             Rect fieldRect = position;
             fieldRect.height = EditorGUIUtility.singleLineHeight;
-
-            EditorGUI.showMixedValue = property.hasMultipleDifferentValues;
-            EditorGUI.BeginChangeCheck();
-            int nextIndex = EditorGUI.Popup(
-                fieldRect,
-                label,
-                displayedIndex,
-                labels);
-
-            if (EditorGUI.EndChangeCheck())
+            Rect buttonRect = EditorGUI.PrefixLabel(fieldRect, label);
+            string display = property.hasMultipleDifferentValues
+                ? "—"
+                : string.IsNullOrEmpty(property.stringValue)
+                    ? "None"
+                    : missing
+                        ? $"Missing: {property.stringValue}"
+                        : options[currentIndex].Label;
+            if (EditorGUI.DropdownButton(
+                    buttonRect,
+                    new GUIContent(display),
+                    FocusType.Keyboard,
+                    EditorStyles.popup))
             {
-                property.stringValue = nextIndex <= 0
-                    ? string.Empty
-                    : nextIndex <= options.Length
-                        ? options[nextIndex - 1].Route
-                        : property.stringValue;
-            }
+                UINavigationRoutePicker.Option[] pickerOptions =
+                    new UINavigationRoutePicker.Option[options.Length];
+                for (int index = 0; index < options.Length; index++)
+                {
+                    UINavigationRouteEditorUtility.ScreenOption option =
+                        options[index];
+                    pickerOptions[index] = new UINavigationRoutePicker.Option(
+                        option.Route,
+                        option.Label,
+                        $"{option.Installer.name}  ·  " +
+                        AssetDatabase.GetAssetPath(option.Installer));
+                }
 
-            EditorGUI.showMixedValue = false;
+                PopupWindow.Show(
+                    buttonRect,
+                    new UINavigationRoutePicker(
+                        "Select Screen Route",
+                        pickerOptions,
+                        property.stringValue,
+                        property.serializedObject.targetObjects,
+                        property.propertyPath));
+            }
 
             if (missing)
             {

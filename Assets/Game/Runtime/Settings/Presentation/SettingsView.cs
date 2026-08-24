@@ -23,7 +23,8 @@ namespace Game.Settings
 
         [SerializeField]
         [FormerlySerializedAs("languageButton")]
-        private MonoBehaviour languageValueButton;
+        [FormerlySerializedAs("languageValueButton")]
+        private MonoBehaviour languageSelector;
 
         [SerializeField]
         [FormerlySerializedAs("qualityButton")]
@@ -47,7 +48,7 @@ namespace Game.Settings
         private ISliderView _musicVolumeSlider;
         private ISliderView _soundVolumeSlider;
         private IToggleView _vibrationToggle;
-        private IActionButtonView _languageButton;
+        private IOptionSelectorView _languageSelector;
         private IActionButtonView _qualityButton;
         private IActionButtonView _resetButton;
         private IActionButtonView _saveButton;
@@ -59,7 +60,7 @@ namespace Game.Settings
         public event Action<float> MusicVolumeChanged;
         public event Action<float> SoundVolumeChanged;
         public event Action<bool> VibrationChanged;
-        public event Action NextLanguageRequested;
+        public event Action<int> LanguageSelected;
         public event Action NextQualityRequested;
         public event Action ResetRequested;
         public event Action SaveRequested;
@@ -94,10 +95,17 @@ namespace Game.Settings
             _vibrationToggle.SetIsOn(isEnabled);
         }
 
-        public void SetLanguageValue(string value)
+        public void SetLanguageOptions(
+            System.Collections.Generic.IReadOnlyList<string> options)
         {
             ResolveReferences();
-            _languageButton.SetLabel(value);
+            _languageSelector.SetOptions(options);
+        }
+
+        public void SetLanguageIndex(int index)
+        {
+            ResolveReferences();
+            _languageSelector.SetSelectedIndex(index);
         }
 
         public void SetQualityValue(string value)
@@ -119,7 +127,7 @@ namespace Game.Settings
             _musicVolumeSlider.SetInteractable(isInteractable);
             _soundVolumeSlider.SetInteractable(isInteractable);
             _vibrationToggle.SetInteractable(isInteractable);
-            _languageButton.SetInteractable(isInteractable);
+            _languageSelector.SetInteractable(isInteractable);
             _qualityButton.SetInteractable(isInteractable);
             _resetButton.SetInteractable(isInteractable);
             _saveButton.SetInteractable(isInteractable);
@@ -150,7 +158,7 @@ namespace Game.Settings
             _musicVolumeSlider.ValueChanged += OnMusicVolumeChanged;
             _soundVolumeSlider.ValueChanged += OnSoundVolumeChanged;
             _vibrationToggle.ValueChanged += OnVibrationChanged;
-            _languageButton.Clicked += OnNextLanguageRequested;
+            _languageSelector.SelectedIndexChanged += OnLanguageSelected;
             _qualityButton.Clicked += OnNextQualityRequested;
             _resetButton.Clicked += OnResetRequested;
             _saveButton.Clicked += OnSaveRequested;
@@ -169,7 +177,7 @@ namespace Game.Settings
             _musicVolumeSlider.ValueChanged -= OnMusicVolumeChanged;
             _soundVolumeSlider.ValueChanged -= OnSoundVolumeChanged;
             _vibrationToggle.ValueChanged -= OnVibrationChanged;
-            _languageButton.Clicked -= OnNextLanguageRequested;
+            _languageSelector.SelectedIndexChanged -= OnLanguageSelected;
             _qualityButton.Clicked -= OnNextQualityRequested;
             _resetButton.Clicked -= OnResetRequested;
             _saveButton.Clicked -= OnSaveRequested;
@@ -191,9 +199,9 @@ namespace Game.Settings
             _vibrationToggle = Resolve<IToggleView>(
                 vibrationToggle,
                 nameof(vibrationToggle));
-            _languageButton = Resolve<IActionButtonView>(
-                languageValueButton,
-                nameof(languageValueButton));
+            _languageSelector = Resolve<IOptionSelectorView>(
+                languageSelector,
+                nameof(languageSelector));
             _qualityButton = Resolve<IActionButtonView>(
                 qualityValueButton,
                 nameof(qualityValueButton));
@@ -236,8 +244,8 @@ namespace Game.Settings
         private void OnVibrationChanged(bool value) =>
             VibrationChanged?.Invoke(value);
 
-        private void OnNextLanguageRequested() =>
-            NextLanguageRequested?.Invoke();
+        private void OnLanguageSelected(int index) =>
+            LanguageSelected?.Invoke(index);
 
         private void OnNextQualityRequested() =>
             NextQualityRequested?.Invoke();

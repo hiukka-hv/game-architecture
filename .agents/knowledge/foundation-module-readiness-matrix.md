@@ -10,13 +10,13 @@ resolved first. It does not verify API behavior or mark a module complete.
 The matrix is bound to the current deterministic evidence:
 
 - API-surface fingerprint:
-  `4ad180bafdcd036d3641fddf1d5611a9edbb0771e1b650b4c86879019d216ccf`;
+  `0c083704319cf3bb9cb0b5283ea0207a481de912c81c91b4df3bfcfa4c4ba9c6`;
 - candidate-map fingerprint:
-  `d9557bb0337f40ad14c0dea319fa003ed149498452b0e51918a57f640ae7e0bb`;
+  `52a60fc9d69699f0d409f611b1fddc763eb6c73acb0e66c55ac3db02afac5808`;
 - evidence-source fingerprint:
-  `e74c0a4efe07a467e096439e36c98c0cf039ff38677193906b2b787cc98fd285`;
-- 3,589 API entries, 1,225 fresh compiled-reference candidates, 655 passive
-  owning-contract review candidates, 86 provider-pending entries, and 1,623
+  `cba73aed4f65dc9aeca52fc1acba3a1f5c2717d14b3ed2ce18faad6606a034f7`;
+- 3,637 API entries, 1,264 fresh compiled-reference candidates, 662 passive
+  owning-contract review candidates, 86 provider-pending entries, and 1,625
   entries with no compiled-reference candidate;
 - zero stale evidence assemblies and zero automatic semantic, verified, or
   not-applicable decisions;
@@ -63,10 +63,10 @@ Gate labels mean:
 | ---: | --- | --- | ---: | --- |
 | 1 | Audio | Content-authoring | 29/12/0/59 | Ready |
 | 2 | Haptics | Provider/platform | 12/18/0/19 | Device pending |
-| 3 | Localization | Content-authoring | 29/2/0/36 | Ready |
+| 3 | Localization | Content-authoring | 33/2/0/38 | Ready |
 | 4 | Logging | Configured system | 25/11/0/3 | Ready |
 | 5 | MVP | Content-authoring | 29/4/0/15 | Ready |
-| 6 | Presentation | Content-authoring | 114/28/0/32 | Ready |
+| 6 | Presentation | Content-authoring | 142/35/0/40 | Ready |
 | 7 | Quality | Configured system | 19/11/0/18 | Ready |
 | 8 | Save | Configured system | 29/14/0/30 | Ready |
 | 9 | UINavigation | Content-authoring | 43/40/0/99 | Ready |
@@ -80,8 +80,15 @@ Adoption and tooling decisions:
   Inspector is sufficient, and device diagnostics stay in the existing shared
   debug path. Physical effects and unsupported-device behavior remain pending.
 - **Localization:** supply localization configuration and use the existing
-  manager, key picker, and font tools. Language selection belongs to Settings;
-  live locale and font behavior still needs focused and device evidence.
+  manager, key picker, font tools, and scoped UI migration window. The
+  migration workflow scans project-owned folders, prefabs, or scenes, previews
+  literal-to-key changes, adds fallback copy without automatic translation or
+  overwrite, and leaves dynamic/conflicting rows for explicit review.
+  Whole-project and selected-folder scope actions are explicit and idempotent;
+  scan results are cached for responsive review. The obsolete Game-only font
+  batch tool is removed so adoption has one reusable migration path.
+  Language selection belongs to Settings; live locale and font behavior still
+  needs focused and device evidence.
 - **Logging:** compose Unity logging with optional `LogConfig`. Use its preset
   Inspector and Service Health signal, not a duplicate log-history window. The
   remaining small API gap is Campaign 1 evidence work.
@@ -93,8 +100,14 @@ Adoption and tooling decisions:
   Slice A added reusable Slider/Toggle contracts, separate UGUI adapters, and
   Game-owned neutral prefab atoms. The Game prefab taxonomy now separates
   `Controls`, `Text`, `Screens/<Feature>`, and `Popups/<Feature>` while
-  preserving asset GUIDs. Labeled consumers must nest the shared localized-text
-  prefab; no extra Editor or Runtime Debug surface is needed.
+  preserving asset GUIDs. Labeled consumers nest the shared localized-text
+  prefab. Composite controls such as ActionButton keep that nested renderer but
+  own the effective localization binding on their root so screen/popup prefab
+  variants can override keys directly. The optional Localization integration
+  owns the batch-migration Editor workflow; Presentation base still needs no
+  extra Editor or Runtime Debug surface. `UGuiSwitchView` reuses the neutral
+  Toggle contract while Game owns switch styling, so a future UI adapter can be
+  packaged separately without changing Settings or Foundation contracts.
 - **Quality:** supply `QualityConfig`, compose the module and apply step, and
   use its focused Inspector. It is ready after the common UI controls exist;
   target-build frame pacing remains device-pending.
@@ -111,8 +124,8 @@ Adoption and tooling decisions:
   input bridges. The existing route and popup authoring workflow is sufficient;
   no separate Runtime Debug page is justified.
 
-Campaign 1 subtotal: 780 entries = 329 fresh-reference + 140 passive-review,
-0 provider-pending, and 311 missing candidates.
+Campaign 1 subtotal: 829 entries = 361 fresh-reference + 147 passive-review,
+0 provider-pending, and 321 missing candidates.
 
 ## Campaign 2 — Gameplay Entry and Scene Handoff
 
@@ -142,13 +155,18 @@ Adoption and tooling decisions:
   A proves the authored Gameplay registration, additive preparation, local
   scope initialization, active-scene commit, previous-owner unload, inverse
   return, resource-failure rollback, pre-cancel no-op, and shutdown-during-load
-  barrier for the real Game consumer.
+  barrier for the real Game consumer. A local scene service scope owns only
+  lifetimes registered into its own collection; parent Persistent lifetimes
+  remain owned by the parent provider during scene shutdown. Startup Loading
+  and Navigation Loading now have separate scene/catalog/Addressable identities;
+  `GameplayConfig` selects the navigation owner without reusing startup content.
 - **Transition:** add `UnityTransitionSetup` and config through its
   create/repair/validate Inspector workflow. No extra window or runtime page is
-  needed. Slice A keeps Menu or Loading as a valid visual owner and covers
+  needed. Slice A keeps Menu or Navigation Loading as a valid visual owner and covers
   before each scene commit; the pointer Play Mode round trip proves local
-  execution, while visual quality, timing, and performance require device
-  evidence.
+  execution across both directions. Transition owns only cover/reveal; Loading
+  owns progress and remains visible until the destination commits. Visual
+  quality, timing, and performance require device evidence.
 
 Campaign 2 subtotal: 251 entries = 176 fresh-reference + 24 passive-review,
 0 provider-pending, and 51 missing candidates.
@@ -265,16 +283,16 @@ passive-review + 0 provider-pending + 3 missing candidates.
 
 ## Count Reconciliation
 
-The 27 primary module rows contain 2,926 disjoint primary-owner entries:
+The 27 primary module rows contain 2,969 disjoint primary-owner entries:
 
 | Scope | API entries | Fresh reference | Passive review | Provider pending | Missing |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 27 reusable modules | 2,926 | 930 | 589 | 86 | 1,321 |
+| 27 reusable modules | 2,969 | 958 | 596 | 86 | 1,329 |
 | Core | 103 | 87 | 3 | 0 | 13 |
 | Bootstrap | 27 | 19 | 0 | 0 | 8 |
 | GameFlow | 162 | 116 | 25 | 0 | 21 |
-| Application shell | 371 | 73 | 38 | 0 | 260 |
-| **Inventory total** | **3,589** | **1,225** | **655** | **86** | **1,623** |
+| Application shell | 376 | 84 | 38 | 0 | 254 |
+| **Inventory total** | **3,637** | **1,264** | **662** | **86** | **1,625** |
 
 The four Foundation/application rows reconcile the inventory total but are not
 additional reusable modules and do not change the 27-module campaign count.
@@ -285,7 +303,8 @@ Current source and manifest evidence originally exposed two prerequisites
 before the Settings feature could be a valid consumer proof:
 
 1. **Reusable control foundation — complete:** Presentation now provides public
-   Slider and Toggle contracts, separate UGUI adapters, and Game-owned neutral
+   Slider and Toggle contracts, separate UGUI adapters including the animated
+   switch view, and Game-owned neutral
    prefab atoms without adding hard Localization, MVP, Audio, Haptics,
    UINavigation, or Game dependencies. Labeled Settings composites will nest
    the shared `LocalizedText.prefab`.

@@ -63,11 +63,14 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 }
 
                 modules.Build(services);
+                bool hasLocalLifetimes =
+                    services.ContainsCollection<ISceneServiceLifetime>();
 
                 _resolver = services.Build(parentProvider);
-                _lifetimes = CopyLifetimes(
-                    _resolver.GetServices<
-                        ISceneServiceLifetime>());
+                _lifetimes = hasLocalLifetimes
+                    ? CopyLifetimes(
+                        _resolver.GetServices<ISceneServiceLifetime>())
+                    : Array.Empty<ISceneServiceLifetime>();
 
                 for (int index = 0;
                      index < _lifetimes.Length;

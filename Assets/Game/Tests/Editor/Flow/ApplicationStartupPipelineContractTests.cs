@@ -35,9 +35,9 @@ namespace Game.Flow.Tests
                     {
                         "Splash",
                         "Prepare Loading",
-                        "Enter Loading",
                         "Initialize Persistent",
                         "Load Settings",
+                        "Enter Loading",
                         "Apply Saved Quality",
                         "Refresh Remote Config and Preload Menu",
                         "Initialize Analytics and Advertising",
@@ -46,6 +46,12 @@ namespace Game.Flow.Tests
                     }));
 
             AssertPhase<LoadSettingsGameFlowStep>(
+                phases[3],
+                GameFlowExecutionMode.Sequential);
+
+            AssertPhase<
+                EnterLoadingGameFlowStep,
+                ReleaseInitialSceneGameFlowStep>(
                 phases[4],
                 GameFlowExecutionMode.Sequential);
 

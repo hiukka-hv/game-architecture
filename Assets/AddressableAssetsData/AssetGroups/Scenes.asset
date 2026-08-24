@@ -20,6 +20,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: 7805f495e3e548359589687ad0aed87d
+    m_Address: Scenes/NavigationLoading
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 6b6e7b5e1f9c4f4478982d9eb3888aea
     m_Address: Scenes/Persistent
     m_ReadOnly: 0

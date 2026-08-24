@@ -635,20 +635,21 @@ not-applicable APIs. No module status changes from this baseline alone.
     36-package catalog is valid with 0 cycles, all 44 packaging tests pass,
     both affected packages verify, Architecture Doctor passes 9/9 with a fresh
     manifest, and architecture evaluation passes 6/6.
-  - Verified (localized control ownership and migration): a composite
-    ActionButton keeps the shared localized-text prefab as its renderer while
-    its root owns the effective `UnityLocalizedText` binding. Screen and popup
-    prefab variants therefore override a direct stable component instead of a
-    two-level nested component. The optional integration Editor assembly now
-    provides an internal, scoped Scan -> Preview -> Apply workflow for existing
-    TMP literals. It reuses matching fallback keys, rejects dynamic/conflicting
-    rows, adds only missing fallback entries, preserves missing translations,
-    and is idempotent. This adds no project-authored public runtime API.
-  - Validation (localized control ownership and migration): current-source
-    Unity compilation reported 0 errors and 0 warnings. Nine focused Edit Mode
+  - Current implementation (localized text ownership): every text object owns
+    its own `UnityLocalizedText`, including text inside a nested prefab. The
+    binding registers directly with the nearest `UnityLocalizationScope`;
+    ActionButton and other composite parents reference the child through the
+    Presentation text-content contract but do not own or relay localization.
+    The migration workflow now applies bindings directly to each discovered TMP
+    object. Unity imported this serialization and compiled the affected runtime
+    and Editor assemblies with 0 errors and 0 warnings at source hash
+    `2723d8869629a8696fa930e7dd3f8f9b57c810a81d51dbf5f2a5eaa117e2df89`.
+    Focused prefab/migration tests are intentionally deferred while the UI slice
+    remains under visual iteration.
+  - Historical validation (superseded root-binding model): nine Edit Mode
     tests passed at source hash
     `73cd4e34dcfe98602f2cd8af9c1a0174e030b39c89f33ffe648c8642858300ac`
-    (request `8420890f74f645b5b27597bc2aeda95c`), including root ActionButton binding,
+    (request `8420890f74f645b5b27597bc2aeda95c`), including the former root ActionButton binding,
     rendered Menu labels, dropdown contrast/template state, migration apply,
     fallback-only table mutation, dynamic-text rejection, idempotence, scene
     lifetime ownership, and handoff ordering. The exact Settings pointer flow
@@ -658,6 +659,60 @@ not-applicable APIs. No module status changes from this baseline alone.
     no-uncovered-owner-overlap invariant. Both Play Mode bridge requests timed
     out only after domain reload lost the callback; the exact fresh XML is the
     runtime evidence, not a successful terminal bridge result.
+  - Verified (virtualized UGUI collection): `UGuiVirtualizedListView` provides
+    fixed-height vertical recycling over `ScrollRect` with a bounded visible
+    pool, overscan, explicit binding, refresh, clear, validation, and index
+    scrolling APIs. `UGuiVirtualizedListViewTests` now exercises valid and
+    invalid configuration, bounded pool creation and visible binding,
+    mutation-safe argument rejection, `ItemCount`, visible refresh, valid and
+    invalid index scrolling, clearing, empty data, and null binders. This
+    reconciles all eight public records, including type construction through
+    the Unity component path. The Game prefab supplies a nested localized-text
+    item template without adding a Localization dependency to Presentation.
+    Allocation, frame-budget, Play Mode, visual, and device validation remain
+    pending and must not be inferred from the Edit Mode contract result.
+  - Verified (Toggle UGUI visual states): `UGuiToggleVisualStateView` separates
+    replaceable sprite, tint, and child-activation art from the native Toggle
+    input/state bridge. Only the Game-owned Toggle and Switch prefabs compose
+    it, and its serialized state domain is exactly Off, On, and Disabled.
+    ActionButton retains dedicated motion, Slider and Dropdown use native
+    transitions, and the virtualized list has no control-level state owner.
+    Toggle checkmark activation is owned by the On state. The focused Inspector
+    exposes only Off, On, and Disabled. Off/On preview routes through
+    `UGuiToggleView` or `UGuiSwitchView`, updating bound art and the Switch
+    handle position; Disabled previews its bound art directly. Preview records
+    Undo and is disabled in Play Mode. `UGuiToggleVisualStateViewTests` now
+    exercises the exact three-state domain, valid and invalid configuration,
+    Off/On/Disabled image and object bindings, explicit refresh, native Toggle
+    event subscription through the Unity lifecycle method, and integration
+    through `UGuiToggleView`. This reconciles all four public records (type,
+    constructor, validation, and refresh). Inspector Undo, visual inspection,
+    Play Mode, and target-device input remain pending.
+  - Validation (Toggle UGUI visual states): the fresh architecture manifest
+    includes the runtime type, focused Editor, and Editor assembly. Architecture
+    Doctor passes 9/9. Architecture evaluation remains 5/6 only because the
+    pre-existing Scene Catalog routing scenario does not rank the existing
+    `SceneAuthoringService.cs` into its bounded `inspectFirst` set; that
+    unrelated routing behavior was not changed in this UI slice. The corrected
+    renamed runtime and Editor generated projects compile sequentially with 0
+    errors and 0 warnings. Authoring validation passes on all 13 extant
+    approved paths with 0 errors and 0 warnings. Runtime and Editor script GUIDs
+    remain unique after their paired `.cs`/`.meta` renames. Toggle and Switch
+    have unique local file IDs, contain only serialized state values 0, 1, and
+    2, and remain the only prefab references to the visual-state script GUID.
+    The focused eight-fixture Edit Mode batch passed 47/47 with no skipped or
+    inconclusive tests at source hash
+    `207ce90d217ee2d57dcc02c06b22be85f46143b37a01ebc474fce5805b796b06`
+    (request `f61f6004280e4dc584daff1969f6a8f7`), and Unity reported 0 compiler
+    errors and 0 warnings. The runtime, Editor, and test generated projects
+    also compile sequentially with 0 errors and 0 warnings. The refreshed
+    public-API snapshot remains current at 94 assemblies, 694 types, and 3,670
+    APIs with API-surface fingerprint
+    `b711ab0a098dc53c0f67677562e58842ada524d985c902083f075b27b6c8349b`
+    and evidence-map fingerprint
+    `bd73b00bf41baff9ec87f15a47c00f095bbedafbb1f1b5f3bd1b8cfe2428305f`.
+    Manual visual inspection, allocation and frame-budget profiling, Play Mode,
+    and target-device input remain pending.
   - Verified (switch, migration, and loading ownership correction):
     `UGuiSwitchView` remains an `IToggleView` adapter over native UGUI Toggle,
     owns track/handle state and unscaled motion, applies presenter writes without
@@ -863,8 +918,9 @@ not-applicable APIs. No module status changes from this baseline alone.
     UGUI to the base Presentation assembly. Programmatic writes do not emit a
     user event; native user changes forward exactly once.
   - Authored proof (Campaign 1 / Slice A value controls): Game owns reusable
-    `Slider.prefab` and `Toggle.prefab` atoms. Native controls own their input,
-    state, and normal transitions. They contain no hard Localization, MVP,
+    `Slider.prefab` and `Toggle.prefab` atoms. Native controls own their input
+    and value state; the shared visual-state view owns replaceable art. They
+    contain no hard Localization, MVP,
     Audio, Haptics, UI Navigation, or Game dependency in either Presentation
     package; a later labeled Settings composite nests the shared
     `LocalizedText.prefab` instead of duplicating a text implementation.
@@ -975,17 +1031,18 @@ not-applicable APIs. No module status changes from this baseline alone.
     passes 9/9 and evaluation passes 6/6 on fresh manifest project fingerprint
     `632590a74a3af5587c712fcdcf2288a3613edb1938b1e5913b7cbce039b005d3`.
     Physical touch and target-device behavior remain pending.
-  - Current inventory boundary: the deterministic snapshot contains 3,637
-    APIs, including 217 primary Presentation entries split 142 fresh-reference,
-    35 passive-review, and 40 missing candidates, plus 182 primary UI Navigation
+  - Current inventory boundary: the deterministic snapshot contains 3,670
+    APIs, including 229 primary Presentation entries split 142 fresh-reference,
+    35 passive-review, and 52 missing candidates, plus 182 primary UI Navigation
     entries split 43 fresh-reference, 40 passive-review, and 99 missing
     candidates. Candidate mapping remains
     navigation evidence rather than automatic semantic verification. The
-    snapshot check and all 6 public-API tool tests pass at API-surface
-    fingerprint
-    `0c083704319cf3bb9cb0b5283ea0207a481de912c81c91b4df3bfcfa4c4ba9c6`
+    snapshot drift check passes; tool tests were intentionally not rerun while
+    the user is still changing the UI shape. The current API-surface fingerprint
+    is
+    `48b0d64bd1fe75e5425aaf1c237c5a4b128179ea90147e8631a10a1d0a371e32`
     and candidate-map fingerprint
-    `52a60fc9d69699f0d409f611b1fddc763eb6c73acb0e66c55ac3db02afac5808`.
+    `92867215d0b1c3a61531310bf375b8e4df6829d6371f84b56a6bc69a7867e04a`.
   - Gap: no visual-quality, frame-budget, allocation, touch, haptic, audio-device,
     locale-font, or full screen-lifecycle claim exists yet. UI Toolkit and DOTS
     remain evaluated migration options, not implemented runtime dependencies.

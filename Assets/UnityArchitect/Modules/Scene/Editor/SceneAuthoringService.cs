@@ -623,7 +623,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             }
 
             GameObject services =
-                new GameObject("SceneServices");
+                new GameObject(sceneName + "Services");
             Undo.RegisterCreatedObjectUndo(
                 services,
                 "Create Scene Service Scope");
