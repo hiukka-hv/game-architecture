@@ -30,6 +30,14 @@ action used by a physical gamepad or a keyboard 2D composite. Character motion,
 dead zones beyond the authored binding, smoothing, and physics remain game
 behavior rather than Input package responsibilities.
 
+String fields that persist map or action IDs can use `InputMapIdAttribute` and
+`InputActionIdAttribute`. Their property drawers select values from imported
+Input Action assets without replacing Unity's binding-authoring window. An
+action attribute names its paired map property so the picker cannot offer an
+action from the wrong map. Project discovery is cached outside repaint; IDs
+found in multiple assets are reported as ambiguous because the serialized
+string alone cannot identify an asset owner.
+
 The Unity adapter clones the configured `InputActionAsset` once during service
 construction. Runtime enable state, callbacks, and disposal therefore belong
 to the input service and cannot mutate the project asset or a `PlayerInput`

@@ -28,18 +28,18 @@ the complete approved Campaign 0 source scope at member level:
 - 27 primary reusable modules plus Core, Bootstrap, GameFlow, integration and
   provider packages, and the Game application shell;
 - 91 product assemblies, excluding test assemblies and Foundation automation;
-- 680 accessible public types and 3,589 type or member entries;
+- 686 accessible public types and 3,637 type or member entries;
 - 89 assemblies read from current compiled metadata;
 - two optional Google AdMob assemblies read from source declarations because
   their SDK-gated asmdefs are disabled in this project;
 - project fingerprint
-  `4643b94a575c829eef5a878c6bc04b0a7738fc7aa5d1b52f90aa01eb445a2e21`;
+  `72f9afbed0ef397861aebc1fd2c7e44884dd2e0526542298c4ef1186c56a7515`;
 - scope fingerprint
   `40ad5bb697934966a997daf4f1a1168dc3fc56c622348196f68ea116a6c6831a`;
 - source fingerprint
-  `d75110e4243699f306de69333be2d1aa8a3139d476210c12fe29f3744b8869b7`;
+  `ee18be0136d538820f6016f014c346bf45920ba8a922203e93a81515be844c22`;
 - API-surface fingerprint
-  `4ad180bafdcd036d3641fddf1d5611a9edbb0771e1b650b4c86879019d216ccf`.
+  `0c083704319cf3bb9cb0b5283ea0207a481de912c81c91b4df3bfcfa4c4ba9c6`.
 
 This baseline proves deterministic discovery and drift identity, not behavior.
 Existing module statuses remain unchanged until Campaign 0B reconciles each
@@ -51,25 +51,25 @@ also retain an explicit provider compile and device boundary.
 
 The machine-readable
 [Foundation public API evidence-candidate map](foundation-public-api-evidence-candidates.json)
-reconciles every one of the 3,589 inventory identifiers exactly once against
+reconciles every one of the 3,637 inventory identifiers exactly once against
 compiled metadata from the approved evidence scope:
 
 - 26 Unity test assemblies: 25 current and the SDK-gated AdMob test assembly
   explicitly missing;
 - three current Game-owned consumer assemblies;
-- 1,225 APIs with an exact fresh compiled-reference candidate;
-- 655 passive fields, properties, or enum values whose referenced owning type
+- 1,264 APIs with an exact fresh compiled-reference candidate;
+- 662 passive fields, properties, or enum values whose referenced owning type
   makes them candidates for owning-contract review;
 - 86 provider or source-fallback entries that retain an external, device, or
   compiled-provider review boundary;
-- 1,623 APIs with no compiled-reference candidate;
+- 1,625 APIs with no compiled-reference candidate;
 - zero stale evidence assemblies and zero automatic semantic, verified, or
   not-applicable decisions.
 
 The evidence-source fingerprint is
-`e74c0a4efe07a467e096439e36c98c0cf039ff38677193906b2b787cc98fd285` and
+`cba73aed4f65dc9aeca52fc1acba3a1f5c2717d14b3ed2ce18faad6606a034f7` and
 the candidate-map fingerprint is
-`d9557bb0337f40ad14c0dea319fa003ed149498452b0e51918a57f640ae7e0bb`.
+`52a60fc9d69699f0d409f611b1fddc763eb6c73acb0e66c55ac3db02afac5808`.
 
 These counts are bounded navigation evidence, not coverage claims. Campaign
 0B2 must inspect the referenced fixture or consumer behavior, reconcile it
@@ -390,6 +390,19 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Validation (C2B): the dedicated Input test assembly builds with zero
     warnings/errors and is part of the 35/35 current-source Edit Mode result.
     Its candidate split is 41 fresh, 10 passive, and 2 missing.
+  - Verified (authoring picker slice): `InputMapIdAttribute` and
+    `InputActionIdAttribute` let ordinary serialized string fields use the
+    project Input Action assets as their source of truth. The shared picker
+    caches discovered maps and actions, invalidates on project changes, filters
+    actions by the selected sibling map, surfaces missing or ambiguous values,
+    and applies selection through serialized properties with Undo. The Game
+    consumer applies these attributes to every configured map/action pair
+    without a `GameplayConfig` custom Inspector.
+  - Validation (authoring picker slice): Unity compiled the Input runtime,
+    Input Editor, Game runtime, and Game Editor assemblies with 0 errors and 0
+    warnings. The focused Input/Resource/Game authoring group passed 8/8 at
+    source hash
+    `90d328bfbf885e4af4110b3b35c558fcf522569ef5ad38fc371e53ccca43611e`.
   - Gap: a real canceled-action callback, rebinding, physical touch/controller,
     and target-device input/platform settings remain pending.
 - **Lifecycle — Inventory Pending**
@@ -397,6 +410,20 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Gap: Unity lifecycle bridge and repeated shutdown paths.
 - **Localization — Inventory Pending**
   - Evidence candidate: keys, formatting, locale changes, and Unity bindings.
+  - Verified (localized UI/font consumer slice): the Game catalog provides
+    `en`, `vi`, `zh-CN`, `ja`, and `ko` with identical keys; language option
+    names remain stable English labels in every locale. `LocalizedFontProfile`
+    selects Roboto for the default locale and the configured Noto Sans asset
+    for Vietnamese, Simplified Chinese, Japanese, and Korean, with tested
+    default-font fallback for an unknown locale. `UnityLocalizedText` switches
+    fonts on locale changes while preserving key, argument, and literal-text
+    behavior.
+  - Verified (startup ownership): one application-scoped
+    `LocalizationFeatureInstaller` registers localization before Loading is
+    entered. Persistent owns only `LocalizationSettingsSynchronizer`, so it
+    consumes the inherited service without creating a second localization
+    container. The real Bootstrap startup fixture reaches Menu and shuts down
+    cleanly with this ordering.
   - Verified (Presentation Localization UGUI boundary): `UnityLocalizedText`
     preserves its public key, argument, and literal APIs while implementing
     `IUiTextContent`; literal assignment clears localization state and survives
@@ -542,6 +569,32 @@ not-applicable APIs. No module status changes from this baseline alone.
 - **Pooling — Inventory Pending**
   - Gap: ownership, reuse, capacity, release, and disposal.
 - **Presentation — Evidence Mapping**
+  - Verified (option selector and localized prefab slice):
+    `IOptionSelectorView` owns presentation-neutral options, selection,
+    interactability, visibility, and user-change semantics.
+    `UGuiDropdownView` adapts the native UGUI Dropdown, forwards user changes
+    once, and applies presenter writes without notification. The shared
+    Dropdown, LocalizedText, ActionButton, Menu screen, Settings popup, and
+    Loading composition use the same scope-owned lifecycle with no manual UI
+    registration.
+  - Verified (scope and consumer flow): `UnityUIScope` participates in the
+    scene lifecycle while remaining the sole coordinator for its discovered
+    localization, MVP, navigation, and sensory participants. Menu composition
+    discovers three localized bindings and four UI participants; Settings
+    popup creation, reuse, cleanup, and language selection pass through the
+    real prefab/catalog flow.
+  - Validation (localized UI/font consumer slice): the final exact EditMode
+    group at
+    `Library/UnityArchitect/Automation/LocalizedUiTests-Current.xml` passed
+    47/47 with no skip, including real Bootstrap startup, Menu lifecycle,
+    Settings popup, loading presenter, dropdown, font switching, and gameplay
+    entry fixtures. Every affected generated Presentation, integration, Game,
+    Editor, and test project built sequentially with 0 errors and 0 warnings.
+    The idempotent Game localization/font authoring batch returned code 0 and
+    retained the Bootstrap config reference on disk. The fresh architecture
+    manifest passes Doctor 9/9 and evaluation 6/6. Visual layout, glyph
+    coverage on every target device, and performance remain manual/device
+    checkpoints; no such claim is made by this slice.
   - Verified (C1A): async interaction gate acquisition, rejection, release,
     repeated disposal, and owner-disposal contracts have focused Edit Mode tests.
   - Verified (C1A): semantic sensory cue values and the provider-neutral
@@ -582,6 +635,64 @@ not-applicable APIs. No module status changes from this baseline alone.
     36-package catalog is valid with 0 cycles, all 44 packaging tests pass,
     both affected packages verify, Architecture Doctor passes 9/9 with a fresh
     manifest, and architecture evaluation passes 6/6.
+  - Verified (localized control ownership and migration): a composite
+    ActionButton keeps the shared localized-text prefab as its renderer while
+    its root owns the effective `UnityLocalizedText` binding. Screen and popup
+    prefab variants therefore override a direct stable component instead of a
+    two-level nested component. The optional integration Editor assembly now
+    provides an internal, scoped Scan -> Preview -> Apply workflow for existing
+    TMP literals. It reuses matching fallback keys, rejects dynamic/conflicting
+    rows, adds only missing fallback entries, preserves missing translations,
+    and is idempotent. This adds no project-authored public runtime API.
+  - Validation (localized control ownership and migration): current-source
+    Unity compilation reported 0 errors and 0 warnings. Nine focused Edit Mode
+    tests passed at source hash
+    `73cd4e34dcfe98602f2cd8af9c1a0174e030b39c89f33ffe648c8642858300ac`
+    (request `8420890f74f645b5b27597bc2aeda95c`), including root ActionButton binding,
+    rendered Menu labels, dropdown contrast/template state, migration apply,
+    fallback-only table mutation, dynamic-text rejection, idempotence, scene
+    lifetime ownership, and handoff ordering. The exact Settings pointer flow
+    passed 1/1 in fresh NUnit XML written 2026-08-24 15:42:43 local time. The
+    exact Gameplay pointer round trip passed 1/1 in fresh NUnit XML written
+    2026-08-24 15:50:49 local time and covered rendered Gameplay copy plus the
+    no-uncovered-owner-overlap invariant. Both Play Mode bridge requests timed
+    out only after domain reload lost the callback; the exact fresh XML is the
+    runtime evidence, not a successful terminal bridge result.
+  - Verified (switch, migration, and loading ownership correction):
+    `UGuiSwitchView` remains an `IToggleView` adapter over native UGUI Toggle,
+    owns track/handle state and unscaled motion, applies presenter writes without
+    notification, forwards one user event, survives disable/re-enable, and has
+    direct contract evidence for validation, interactability, visibility, and
+    state. Game owns the styled `Switch.prefab`; Settings consumes it without a
+    new Foundation dependency. The Localization migration window now exposes
+    explicit whole-project and selected-folder scope actions, caches scan results
+    outside repaint, summarizes readiness, filters/searches rows, and disables
+    apply until valid candidates are selected. The obsolete Game-only font batch
+    tool was removed, leaving one reusable migration workflow.
+  - Verified (visual-owner handoff): startup prepares Loading hidden, initializes
+    Persistent, loads saved settings, and only then enters/reveals startup Loading,
+    so saved locale and font state precede its first visible copy. Startup Loading
+    and Navigation Loading are separate scene, catalog, and Addressable identities.
+    Gameplay selects Navigation Loading through `GameplayConfig`; transition owns
+    cover/reveal while Loading owns long-running progress, and previous/temporary
+    scene owners unload under cover before the destination is revealed.
+  - Validation (switch, migration, and loading ownership correction): Unity
+    discovered all seven required assemblies and compiled current source with no
+    error or warning. All seven generated runtime, Editor, and test projects built
+    sequentially with 0 errors and 0 warnings. The final focused Edit Mode group
+    passed 23/23 with no skip or inconclusive result at source hash
+    `0e8a94fd7d95c0eda0ce0928c59526e45f5058a04f6c2fa45415c734dfc7f9e7`
+    (request `7f1bc821737c4faabd0a68fe5b679d65`). The exact
+    `GameplayEntryPlayModeTests.PointerRoundTrip_WhenApplicationRuns_PreservesOwnership`
+    result passed 1/1 in fresh NUnit XML written 2026-08-24 16:48:20 local time
+    and loaded `Menu -> NavigationLoading -> Gameplay -> NavigationLoading -> Menu`.
+    The exact real-Bootstrap startup fixture also passed 1/1 in fresh NUnit XML
+    written 2026-08-24 16:59:47 local time, reaching Menu and shutting down
+    cleanly with the reordered startup pipeline. Both outer bridge calls timed
+    out only after their Play Mode domain reloads. The refreshed public-API
+    snapshot check and all six tool tests pass. Visual polish, glyph
+    coverage, allocation, frame budget, and physical-device behavior remain
+    explicit manual/device checkpoints.
   - Verified (MVP integration): the optional
     `UnityArchitect.Platforms.Unity.Presentation.MVP` assembly depends one way
     on Presentation and MVP. `UnityMvpUiScopeParticipant` adapts exactly one
@@ -864,17 +975,17 @@ not-applicable APIs. No module status changes from this baseline alone.
     passes 9/9 and evaluation passes 6/6 on fresh manifest project fingerprint
     `632590a74a3af5587c712fcdcf2288a3613edb1938b1e5913b7cbce039b005d3`.
     Physical touch and target-device behavior remain pending.
-  - Current inventory boundary: the deterministic snapshot contains 3,589
-    APIs, including 174 primary Presentation entries split 114 fresh-reference,
-    28 passive-review, and 32 missing candidates, plus 182 primary UI Navigation
+  - Current inventory boundary: the deterministic snapshot contains 3,637
+    APIs, including 217 primary Presentation entries split 142 fresh-reference,
+    35 passive-review, and 40 missing candidates, plus 182 primary UI Navigation
     entries split 43 fresh-reference, 40 passive-review, and 99 missing
     candidates. Candidate mapping remains
     navigation evidence rather than automatic semantic verification. The
     snapshot check and all 6 public-API tool tests pass at API-surface
     fingerprint
-    `4ad180bafdcd036d3641fddf1d5611a9edbb0771e1b650b4c86879019d216ccf`
+    `0c083704319cf3bb9cb0b5283ea0207a481de912c81c91b4df3bfcfa4c4ba9c6`
     and candidate-map fingerprint
-    `d9557bb0337f40ad14c0dea319fa003ed149498452b0e51918a57f640ae7e0bb`.
+    `52a60fc9d69699f0d409f611b1fddc763eb6c73acb0e66c55ac3db02afac5808`.
   - Gap: no visual-quality, frame-budget, allocation, touch, haptic, audio-device,
     locale-font, or full screen-lifecycle claim exists yet. UI Toolkit and DOTS
     remain evaluated migration options, not implemented runtime dependencies.
@@ -904,6 +1015,18 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Validation (C2B): the dedicated Resource test assembly builds with zero
     warnings/errors and is part of the 35/35 current-source Edit Mode result.
     Its candidate split is 30 fresh, 3 passive, and 3 missing.
+  - Verified (authoring picker slice): `ResourceAddressAttribute` constrains an
+    ordinary serialized string field to catalog entries matching its Unity
+    asset type and optional address prefix. The shared picker caches the
+    Addressables snapshot, invalidates on Addressables or project changes,
+    surfaces missing or duplicate addresses, and applies selection through
+    serialized properties with Undo. The Game level field accepts only
+    `GameObject` entries under `gameplay/levels/`; the picker does not create or
+    register Addressables content.
+  - Validation (authoring picker slice): the Resource runtime and Resource
+    Editor assemblies compile with 0 errors and 0 warnings, and their focused
+    authoring fixtures are included in the 8/8 current-source result at
+    `90d328bfbf885e4af4110b3b35c558fcf522569ef5ad38fc371e53ccca43611e`.
   - Gap: the raw legacy Addressables GameObject success/release provider path,
     wider cache and warm-instance APIs, retry/provider failures, and the full
     cancellation timing matrix remain pending.
@@ -1000,9 +1123,9 @@ not-applicable APIs. No module status changes from this baseline alone.
     in 16.59 seconds from a fresh NUnit artifact. Both generated projects build
     with zero warnings/errors; authoring validation is clean; Architecture
     Doctor passes 9/9 and evaluation passes 6/6 on the fresh manifest.
-  - Current inventory boundary: the drift tool sees 680 types and 3,589 APIs
+  - Current inventory boundary: the drift tool sees 686 types and 3,637 APIs
     at API-surface fingerprint
-    `4ad180bafdcd036d3641fddf1d5611a9edbb0771e1b650b4c86879019d216ccf`.
+    `0c083704319cf3bb9cb0b5283ea0207a481de912c81c91b4df3bfcfa4c4ba9c6`.
     The current snapshot check and all six public-API tool tests pass. This row
     remains Evidence Mapping because candidate counts are navigation evidence,
     not semantic proof, and therefore do not promote module status.

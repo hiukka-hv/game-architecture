@@ -9,12 +9,18 @@
     "UnityArchitect.Platforms.Unity.Scene.Editor",
     "UnityArchitect.Platforms.Unity.Bootstrap",
     "UnityArchitect.Platforms.Unity.Localization",
+    "UnityArchitect.Platforms.Unity.MVP",
+    "UnityArchitect.Platforms.Unity.Presentation",
+    "UnityArchitect.Platforms.Unity.Presentation.MVP",
+    "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+    "UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization",
     "UnityArchitect.Platforms.Unity.Quality",
     "GUID:e708896f7f484f5ea45426d1454bf8cf",
     "UnityArchitect.Platforms.Unity.Save.Editor",
     "UnityArchitect.Platforms.Unity.Scene",
     "UnityArchitect.Platforms.Unity.Transition",
-    "Unity.Addressables.Editor"
+    "Unity.TextMeshPro",
+    "UnityEngine.UI"
   ],
   "includePlatforms": [
     "Editor"

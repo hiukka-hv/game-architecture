@@ -26,6 +26,13 @@ this composition. Resolve `IResourceService` for owned asset loads and
 should create and validate their own addresses; use Unity's Addressables Groups
 and Analyze windows for generic Addressables authoring and diagnostics.
 
+String fields that persist an existing Addressables key can use
+`ResourceAddressAttribute`. Its property drawer filters the catalog by the
+required Unity asset type and an optional address prefix, then stores the stable
+address expected by `IResourceService` or `IUnityResourceService`. It never
+creates or registers Addressable entries. Discovery is cached and invalidated
+by project and Addressables modification events rather than repeated on repaint.
+
 ## Ownership
 
 - Load assets through `IResourceService.LoadAsync<T>()` and retain the returned

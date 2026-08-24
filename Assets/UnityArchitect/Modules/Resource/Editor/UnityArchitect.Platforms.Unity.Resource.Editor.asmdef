@@ -1,0 +1,19 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Resource.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Resource.Editor",
+  "references": [
+    "UnityArchitect.Platforms.Unity.Resource",
+    "Unity.Addressables.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -1,5 +1,9 @@
 using System;
 using UnityEngine;
+using UnityEngine.Serialization;
+using UnityArchitect.Platforms.Unity.Input;
+using UnityArchitect.Platforms.Unity.Localization;
+using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Scene;
 
 namespace Game.Gameplay
@@ -14,37 +18,45 @@ namespace Game.Gameplay
         private GameScene menuScene;
 
         [SerializeField]
-        private GameScene loadingScene;
+        [FormerlySerializedAs("loadingScene")]
+        private GameScene navigationLoadingScene;
 
         [SerializeField]
         private GameScene gameplayScene;
 
         [Header("Addressable Content")]
         [SerializeField]
+        [ResourceAddress(typeof(GameObject), "gameplay/levels/")]
         private string levelAddress;
 
         [Header("Input")]
         [SerializeField]
+        [InputMapId]
         private string menuInputMapId = "Menu";
 
         [SerializeField]
+        [InputActionId(nameof(menuInputMapId))]
         private string startActionId = "Start";
 
         [SerializeField]
+        [InputMapId]
         private string gameplayInputMapId = "Gameplay";
 
         [SerializeField]
+        [InputActionId(nameof(gameplayInputMapId))]
         private string returnToMenuActionId = "ReturnToMenu";
 
         [Header("Loading Messages")]
         [SerializeField]
+        [LocalizationKey]
         private string enterLoadingMessage = "Preparing gameplay";
 
         [SerializeField]
+        [LocalizationKey]
         private string returnLoadingMessage = "Returning to menu";
 
         public GameScene MenuScene => menuScene;
-        public GameScene LoadingScene => loadingScene;
+        public GameScene NavigationLoadingScene => navigationLoadingScene;
         public GameScene GameplayScene => gameplayScene;
         public string LevelAddress => levelAddress;
         public string MenuInputMapId => menuInputMapId;
@@ -57,7 +69,9 @@ namespace Game.Gameplay
         public void Validate()
         {
             RequireScene(menuScene, nameof(menuScene));
-            RequireScene(loadingScene, nameof(loadingScene));
+            RequireScene(
+                navigationLoadingScene,
+                nameof(navigationLoadingScene));
             RequireScene(gameplayScene, nameof(gameplayScene));
 
             ValidateValue(levelAddress, nameof(levelAddress));
@@ -70,14 +84,14 @@ namespace Game.Gameplay
 
             if (string.Equals(
                     menuScene.Id,
-                    loadingScene.Id,
+                    navigationLoadingScene.Id,
                     StringComparison.Ordinal) ||
                 string.Equals(
                     menuScene.Id,
                     gameplayScene.Id,
                     StringComparison.Ordinal) ||
                 string.Equals(
-                    loadingScene.Id,
+                    navigationLoadingScene.Id,
                     gameplayScene.Id,
                     StringComparison.Ordinal))
             {

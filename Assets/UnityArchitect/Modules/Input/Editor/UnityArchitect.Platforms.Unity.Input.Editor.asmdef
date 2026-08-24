@@ -1,0 +1,19 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Input.Editor",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Input.Editor",
+  "references": [
+    "UnityArchitect.Platforms.Unity.Input",
+    "Unity.InputSystem"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}
