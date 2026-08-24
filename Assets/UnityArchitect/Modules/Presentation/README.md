@@ -121,6 +121,11 @@ production adapter:
   `UnityUIScope` is sufficient for listeners and in-flight sensory feedback to
   be entered, cancelled, and released with that scope.
 - `UGuiSafeAreaFitter` and `UGuiSafeAreaUtility` own safe-area adaptation.
+- `UGuiAdaptiveCanvasScaler` configures a sibling `CanvasScaler` for
+  `ScaleWithScreenSize` plus `Expand`, using `1920x1080` in landscape and
+  `1080x1920` in portrait by default. This avoids a single width/height match
+  compromise on phone and tablet aspect ratios; keep edge-to-edge backgrounds
+  outside the safe area and place interactive or readable content inside it.
 
 Typography is intentionally not centralized in a Presentation theme. A prefab
 or project-owned variant owns its font size, material, color, layout, and other

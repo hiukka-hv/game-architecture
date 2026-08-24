@@ -11,6 +11,10 @@ namespace UnityArchitect.Platforms.Unity.Transition.Editor
         UnityEditor.Editor
     {
         private const string DefaultConfigName = "TransitionConfig";
+        private const string AdaptiveCanvasScalerTypeName =
+            "UnityArchitect.Platforms.Unity.UGUI.Presentation." +
+            "UGuiAdaptiveCanvasScaler, " +
+            "UnityArchitect.Platforms.Unity.UGUI.Presentation";
 
         private SerializedProperty _transitionConfig;
         private SerializedProperty _transitionVisual;
@@ -428,6 +432,8 @@ namespace UnityArchitect.Platforms.Unity.Transition.Editor
                 canvas,
                 scaler,
                 canvasRect);
+            Component adaptiveScaler =
+                EnsureAdaptiveCanvasScaler(canvasObject);
 
             bool covered = config.StartCovered;
             canvasGroup.alpha = includeFadeVisual
@@ -481,6 +487,7 @@ namespace UnityArchitect.Platforms.Unity.Transition.Editor
                 canvasRect,
                 canvas,
                 scaler,
+                adaptiveScaler,
                 canvasGroup,
                 inputBlocker,
                 overlayRect,
@@ -538,6 +545,8 @@ namespace UnityArchitect.Platforms.Unity.Transition.Editor
                 "Normalize Transition Presentation");
 
             ConfigureCanvas(canvas, scaler, canvasRect);
+            Component adaptiveScaler =
+                EnsureAdaptiveCanvasScaler(canvas.gameObject);
             Canvas.ForceUpdateCanvases();
             canvasRect.localPosition = Vector3.zero;
             canvasRect.localRotation = Quaternion.identity;
@@ -567,6 +576,7 @@ namespace UnityArchitect.Platforms.Unity.Transition.Editor
             MarkDirty(
                 canvas,
                 scaler,
+                adaptiveScaler,
                 canvasRect,
                 canvasGroup,
                 inputBlocker);
@@ -644,8 +654,8 @@ namespace UnityArchitect.Platforms.Unity.Transition.Editor
                 CanvasScaler.ScaleMode.ScaleWithScreenSize;
             scaler.referenceResolution = new Vector2(1920f, 1080f);
             scaler.screenMatchMode =
-                CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-            scaler.matchWidthOrHeight = 0.5f;
+                CanvasScaler.ScreenMatchMode.Expand;
+            scaler.matchWidthOrHeight = 0f;
 
             GraphicRaycaster raycaster =
                 canvas.GetComponent<GraphicRaycaster>();
@@ -663,6 +673,24 @@ namespace UnityArchitect.Platforms.Unity.Transition.Editor
             canvasRect.localScale = Vector3.one;
 
             EditorUtility.SetDirty(raycaster);
+        }
+
+        private static Component EnsureAdaptiveCanvasScaler(
+            GameObject canvasObject)
+        {
+            Type adaptiveType = Type.GetType(
+                AdaptiveCanvasScalerTypeName,
+                false);
+
+            if (adaptiveType == null)
+            {
+                return null;
+            }
+
+            Component existing = canvasObject.GetComponent(adaptiveType);
+            return existing != null
+                ? existing
+                : Undo.AddComponent(canvasObject, adaptiveType);
         }
 
         private static void ConfigureFullStretch(

@@ -1,9 +1,9 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using System.Threading;
 using Game.Loading;
 using NUnit.Framework;
-using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
@@ -48,6 +48,9 @@ namespace Game.Tests
                     localizedText.LocalizationKey,
                     Is.EqualTo("ui.loading.progress"));
                 Assert.That(localizedText.ArgumentCount, Is.EqualTo(1));
+                Assert.That(
+                    FindNamed<Image>(scene, "Fill").fillAmount,
+                    Is.EqualTo(0.42f).Within(0.001f));
 
                 progress.Set(0.75f, "another.internal.message");
 
@@ -55,11 +58,48 @@ namespace Game.Tests
                     localizedText.LocalizationKey,
                     Is.EqualTo("ui.loading.progress"));
                 Assert.That(localizedText.ArgumentCount, Is.EqualTo(1));
+                Assert.That(
+                    FindNamed<Image>(scene, "Fill").fillAmount,
+                    Is.EqualTo(0.75f).Within(0.001f));
             }
             finally
             {
                 presenter?.Dispose();
                 EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        [Test]
+        public void NavigationLoadingView_ShowAndHide_OwnsIndicatorRotation()
+        {
+            UnityScene navigation =
+                EditorSceneManager.OpenPreviewScene(
+                    NavigationLoadingScenePath);
+
+            try
+            {
+                NavigationLoadingView view =
+                    FindSingle<NavigationLoadingView>(navigation);
+
+                view.Show();
+
+                Assert.That(
+                    GetField<CancellationTokenSource>(
+                        view,
+                        "_rotationCancellation"),
+                    Is.Not.Null);
+
+                view.Hide();
+
+                Assert.That(
+                    GetField<CancellationTokenSource>(
+                        view,
+                        "_rotationCancellation"),
+                    Is.Null);
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(navigation);
             }
         }
 
@@ -75,32 +115,32 @@ namespace Game.Tests
 
             try
             {
-                LoadingView startupView = FindSingle<LoadingView>(startup);
-                LoadingView navigationView =
-                    FindSingle<LoadingView>(navigation);
-                SerializedObject startupSerialized =
-                    new SerializedObject(startupView);
-                SerializedObject navigationSerialized =
-                    new SerializedObject(navigationView);
+                StartupLoadingView startupView =
+                    FindSingle<StartupLoadingView>(startup);
+                NavigationLoadingView navigationView =
+                    FindSingle<NavigationLoadingView>(navigation);
 
+                Assert.That(startupView, Is.Not.Null);
                 Assert.That(
-                    startupSerialized.FindProperty("rotationSpeed")
-                        .floatValue,
-                    Is.Zero);
-                Assert.That(
-                    navigationSerialized.FindProperty("rotationSpeed")
-                        .floatValue,
-                    Is.GreaterThan(0f));
+                    navigationView.IndicatorTransform,
+                    Is.Not.Null);
+                Assert.That(navigationView.RotationSpeed, Is.GreaterThan(0f));
                 Assert.That(
                     FindNamed<Image>(startup, "Background").color,
                     Is.Not.EqualTo(
                         FindNamed<Image>(navigation, "Background").color));
                 Assert.That(
-                    FindNamed<RectTransform>(startup, "StartupMark")
+                    FindNamed<RectTransform>(startup, "Brand")
                         .sizeDelta.x,
                     Is.GreaterThan(
                         FindNamed<RectTransform>(navigation, "Indicator")
                             .sizeDelta.x));
+                Assert.That(
+                    FindNamed<Image>(startup, "Fill").type,
+                    Is.EqualTo(Image.Type.Filled));
+                Assert.That(
+                    FindNamed<Image>(navigation, "Fill").type,
+                    Is.EqualTo(Image.Type.Filled));
             }
             finally
             {
@@ -136,6 +176,18 @@ namespace Game.Tests
                 Is.Not.Null,
                 $"Missing {typeof(T).Name} named '{objectName}'.");
             return component;
+        }
+
+        private static T GetField<T>(object target, string fieldName)
+        {
+            FieldInfo field = target
+                .GetType()
+                .GetField(
+                    fieldName,
+                    BindingFlags.Instance |
+                    BindingFlags.NonPublic);
+            Assert.That(field, Is.Not.Null);
+            return (T)field.GetValue(target);
         }
 
         private sealed class RecordingFlowHost : ILoadingFlowHost

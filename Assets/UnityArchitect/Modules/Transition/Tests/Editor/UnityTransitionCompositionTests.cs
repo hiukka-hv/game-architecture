@@ -11,6 +11,11 @@ namespace UnityArchitect.Platforms.Unity.Transition.Tests
     [TestFixture]
     public sealed class UnityTransitionCompositionTests
     {
+        private const string SetupEditorTypeName =
+            "UnityArchitect.Platforms.Unity.Transition.Editor." +
+            "UnityTransitionSetupEditor, " +
+            "UnityArchitect.Platforms.Unity.Transition.Editor";
+
         private static readonly FieldInfo VisualCanvasGroupField =
             typeof(UnityCanvasGroupFadeTransitionVisual).GetField(
                 "canvasGroup",
@@ -82,6 +87,44 @@ namespace UnityArchitect.Platforms.Unity.Transition.Tests
                 () => _config.Validate(),
                 Throws.InvalidOperationException.With.Message.Contains(
                     "coverDuration"));
+        }
+
+        [Test]
+        public void SetupEditor_WhenPresentationIsAvailable_AddsAdaptiveScalerOnce()
+        {
+            _root = new GameObject(
+                "TransitionCanvas",
+                typeof(RectTransform),
+                typeof(Canvas),
+                typeof(CanvasScaler));
+            Type editorType = Type.GetType(SetupEditorTypeName, true);
+            MethodInfo configureCanvas = editorType.GetMethod(
+                "ConfigureCanvas",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            MethodInfo ensureAdaptive = editorType.GetMethod(
+                "EnsureAdaptiveCanvasScaler",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            Canvas canvas = _root.GetComponent<Canvas>();
+            CanvasScaler scaler = _root.GetComponent<CanvasScaler>();
+            RectTransform rect = _root.GetComponent<RectTransform>();
+
+            Assert.That(configureCanvas, Is.Not.Null);
+            Assert.That(ensureAdaptive, Is.Not.Null);
+
+            configureCanvas.Invoke(null, new object[] { canvas, scaler, rect });
+            Component first = (Component)ensureAdaptive.Invoke(
+                null,
+                new object[] { _root });
+            Component second = (Component)ensureAdaptive.Invoke(
+                null,
+                new object[] { _root });
+
+            Assert.That(
+                scaler.screenMatchMode,
+                Is.EqualTo(CanvasScaler.ScreenMatchMode.Expand));
+            Assert.That(first, Is.Not.Null);
+            Assert.That(first.GetType().Name, Is.EqualTo("UGuiAdaptiveCanvasScaler"));
+            Assert.That(second, Is.SameAs(first));
         }
 
         private void CreateHierarchy(

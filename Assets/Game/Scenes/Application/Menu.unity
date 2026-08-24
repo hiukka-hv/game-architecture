@@ -242,6 +242,7 @@ GameObject:
   - component: {fileID: 1662075814}
   - component: {fileID: 1662075813}
   - component: {fileID: 1662075812}
+  - component: {fileID: 1662075816}
   m_Layer: 0
   m_Name: MenuCanvas
   m_TagString: Untagged
@@ -315,13 +316,27 @@ MonoBehaviour:
   m_ReferencePixelsPerUnit: 100
   m_ScaleFactor: 1
   m_ReferenceResolution: {x: 1920, y: 1080}
-  m_ScreenMatchMode: 0
-  m_MatchWidthOrHeight: 0.5
+  m_ScreenMatchMode: 1
+  m_MatchWidthOrHeight: 0
   m_PhysicalUnit: 3
   m_FallbackScreenDPI: 96
   m_DefaultSpriteDPI: 96
   m_DynamicPixelsPerUnit: 1
   m_PresetInfoIsWorld: 0
+--- !u!114 &1662075816
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1662075810}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2fe8a67c3c940d789e2147b8880dd56, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.UGUI.Presentation::UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiAdaptiveCanvasScaler
+  landscapeReferenceResolution: {x: 1920, y: 1080}
+  portraitReferenceResolution: {x: 1080, y: 1920}
 --- !u!223 &1662075815
 Canvas:
   m_ObjectHideFlags: 0

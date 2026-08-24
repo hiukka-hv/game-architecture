@@ -282,8 +282,11 @@ playback, and stopping music. The Unity backend restores or cleans partially
 faded music after cancellation and releases SFX resource handles idempotently
 during concurrent playback shutdown.
 
-Loading text is driven by `IGameFlowProgress`, not by individual views. Current
-boot weights exclude Splash, Loading preparation, and transitions. Loading
+Loading progress is driven by `IGameFlowProgress`; the localized Message text
+prefab owns the stable `ui.loading.progress` key and receives only the numeric
+percentage argument. Internal GameFlow diagnostic messages are never treated
+as localization keys. Current boot weights exclude Splash, Loading preparation,
+and transitions. Loading
 Work uses relative weights `0.15` for Persistent services, `0.05` for settings,
 `0.10` for Remote Config, `0.60` for Menu content, and `0.20` for preparing its
 scene services/presenters. GameFlow normalizes the total automatically. Future
@@ -291,8 +294,20 @@ long-running steps should report intermediate progress through their
 `GameFlowContext`.
 
 `LoadSceneGameFlowStep` forwards Addressables scene progress automatically.
-The Loading scene renders it as text plus a safe-area-scaled horizontal bar;
-the fill uses `RectTransform` anchors so no sprite asset is required.
+Both loading screens render it as localized text plus an `Image.fillAmount`
+horizontal bar. `StartupLoadingView` remains static, while
+`NavigationLoadingView` owns only its rotating indicator. Each scene composes
+`SceneRoot/Canvas/<LoadingScreen>`. Each screen or popup keeps its feature View
+and localization on `View`, visual content below `View/VisualRoot`, MVP
+lifecycle on sibling `MvpScope`, and its binder below `MvpScope/Presenter`.
+`ViewRoot` and `UnityMvpUiScopeParticipant` remain together on `MvpScope` so
+Presentation does not depend directly on MVP.
+
+Every scene-level root Canvas uses the adaptive `Expand` scaler with
+orientation-specific reference resolutions. Nested or override Canvases do not
+own global scaling. Full-screen backgrounds remain direct `VisualRoot`
+children, while only inset content belongs below `SafeArea/Content`; an
+edge-to-edge visual therefore does not need an Ignore Safe Area component.
 
 Persistent follows a one-module/one-GameObject/one-installer convention. A Unity
 host, when required, stays on the same GameObject as its installer; pure C#

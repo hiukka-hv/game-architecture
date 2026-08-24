@@ -54,11 +54,14 @@ namespace Game.Tests.Gameplay
                     FindSingle<UnityMvpUiScopeParticipant>(scene);
 
                 Assert.That(scope.transform.IsChildOf(root.transform), Is.True);
-                Assert.That(view.gameObject, Is.SameAs(binder.gameObject));
+                Assert.That(binder.gameObject.name, Is.EqualTo("Presenter"));
+                Assert.That(
+                    binder.transform.parent.name,
+                    Is.EqualTo("MvpScope"));
                 Assert.That(uiScope.gameObject.name, Is.EqualTo("GameplayScreen"));
                 Assert.That(
                     view.gameObject.name,
-                    Is.EqualTo("PresentationRoot"));
+                    Is.EqualTo("View"));
                 Assert.That(
                     view.transform.parent.name,
                     Is.EqualTo("GameplayScreen"));
@@ -66,8 +69,8 @@ namespace Game.Tests.Gameplay
                     view.gameObject,
                     Is.SameAs(localization.gameObject));
                 Assert.That(
-                    view.gameObject,
-                    Is.SameAs(participant.gameObject));
+                    participant.gameObject.name,
+                    Is.EqualTo("MvpScope"));
                 Assert.That(
                     FindAll<EventSystem>(scene),
                     Is.Empty,

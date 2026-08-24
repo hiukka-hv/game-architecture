@@ -11,74 +11,6 @@ using UnityArchitect.Systems.UINavigation;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 {
-    internal enum UINavigationPopupAuthoringMode
-    {
-        NavigationOnly = 0,
-        Mvp = 1,
-        CustomTarget = 2
-    }
-
-    internal sealed class UINavigationPopupAuthoringRequest
-    {
-        public UINavigationPopupAuthoringMode Mode { get; }
-        public UINavigationCatalog Catalog { get; }
-        public string PopupName { get; }
-        public string Route { get; }
-        public string PrefabPath { get; }
-        public string Address { get; }
-        public AddressableAssetGroup Group { get; }
-        public Type PopupType { get; }
-        public Type ViewType { get; }
-        public Type BinderType { get; }
-        public Type TransitionType { get; }
-        public UINavigationLoadPolicy LoadPolicy { get; }
-        public UINavigationPreloadMode PreloadMode { get; }
-
-        public UINavigationPopupAuthoringRequest(
-            UINavigationPopupAuthoringMode mode,
-            UINavigationCatalog catalog,
-            string popupName,
-            string route,
-            string prefabPath,
-            string address,
-            AddressableAssetGroup group,
-            Type popupType,
-            Type viewType,
-            Type binderType,
-            Type transitionType,
-            UINavigationLoadPolicy loadPolicy,
-            UINavigationPreloadMode preloadMode)
-        {
-            Mode = mode;
-            Catalog = catalog;
-            PopupName = popupName;
-            Route = route;
-            PrefabPath = prefabPath;
-            Address = address;
-            Group = group;
-            PopupType = popupType;
-            ViewType = viewType;
-            BinderType = binderType;
-            TransitionType = transitionType;
-            LoadPolicy = loadPolicy;
-            PreloadMode = preloadMode;
-        }
-    }
-
-    internal readonly struct UINavigationPopupAuthoringResult
-    {
-        public GameObject Prefab { get; }
-        public string Route { get; }
-
-        public UINavigationPopupAuthoringResult(
-            GameObject prefab,
-            string route)
-        {
-            Prefab = prefab;
-            Route = route;
-        }
-    }
-
     internal static class UINavigationPopupAuthoringService
     {
         private const string PresenterViewTypeName =
@@ -340,8 +272,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 typeof(RectTransform),
                 typeof(Canvas),
                 typeof(GraphicRaycaster));
-            GameObject presentationRoot = new GameObject(
-                "PresentationRoot",
+            GameObject viewObject = new GameObject(
+                "View",
                 typeof(RectTransform),
                 typeof(CanvasGroup));
             GameObject visualRoot = new GameObject(
@@ -352,21 +284,21 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             if (uiLayer >= 0)
             {
                 root.layer = uiLayer;
-                presentationRoot.layer = uiLayer;
+                viewObject.layer = uiLayer;
                 visualRoot.layer = uiLayer;
             }
 
             RectTransform rect = root.GetComponent<RectTransform>();
-            RectTransform presentationRect =
-                presentationRoot.GetComponent<RectTransform>();
+            RectTransform viewRect =
+                viewObject.GetComponent<RectTransform>();
             RectTransform visualRect =
                 visualRoot.GetComponent<RectTransform>();
             ConfigureRootRect(rect);
-            presentationRoot.transform.SetParent(root.transform, false);
+            viewObject.transform.SetParent(root.transform, false);
             visualRoot.transform.SetParent(
-                presentationRoot.transform,
+                viewObject.transform,
                 false);
-            ConfigureRootRect(presentationRect);
+            ConfigureRootRect(viewRect);
             ConfigureRootRect(visualRect);
 
             Canvas canvas = root.GetComponent<Canvas>();
@@ -374,7 +306,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             canvas.overrideSorting = true;
 
             CanvasGroup canvasGroup =
-                presentationRoot.GetComponent<CanvasGroup>();
+                viewObject.GetComponent<CanvasGroup>();
             canvasGroup.alpha = 0f;
             canvasGroup.interactable = false;
             canvasGroup.blocksRaycasts = false;
@@ -405,7 +337,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             serializedPopup.FindProperty("canvasGroup").objectReferenceValue =
                 canvasGroup;
             serializedPopup.FindProperty("visualRoot").objectReferenceValue =
-                presentationRoot;
+                viewObject;
             serializedPopup.FindProperty("transition").objectReferenceValue =
                 transition;
             serializedPopup.FindProperty("hideWhenPaused").boolValue = true;
@@ -418,7 +350,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             if (request.Mode == UINavigationPopupAuthoringMode.Mvp)
             {
                 ConfigureMvpComposition(
-                    presentationRoot,
+                    root,
+                    viewObject,
                     request);
             }
 
@@ -426,9 +359,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             // RectTransform. Apply the authored layout last so the prefab
             // persists a visible, full-stretch local transform.
             ConfigureRootRect(rect);
-            ConfigureRootRect(presentationRect);
+            ConfigureRootRect(viewRect);
             ConfigureRootRect(visualRect);
-            presentationRoot.SetActive(false);
+            viewObject.SetActive(false);
             return root;
         }
 
@@ -453,7 +386,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
         }
 
         private static void ConfigureMvpComposition(
-            GameObject presentationRoot,
+            GameObject root,
+            GameObject viewObject,
             UINavigationPopupAuthoringRequest request)
         {
             Type viewRootType = RequireType(
@@ -463,13 +397,25 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 MvpUiScopeParticipantTypeName,
                 "Presentation MVP UI participant",
                 "com.unityarchitect.presentation.mvp");
-            Component view = presentationRoot.AddComponent(request.ViewType);
-            Component binder = presentationRoot.AddComponent(
-                request.BinderType);
+            GameObject mvpScope = new GameObject(
+                "MvpScope",
+                typeof(RectTransform));
+            GameObject presenter = new GameObject(
+                "Presenter",
+                typeof(RectTransform));
+            mvpScope.layer = root.layer;
+            presenter.layer = root.layer;
+            mvpScope.transform.SetParent(root.transform, false);
+            presenter.transform.SetParent(mvpScope.transform, false);
+            ConfigureRootRect(mvpScope.GetComponent<RectTransform>());
+            ConfigureRootRect(presenter.GetComponent<RectTransform>());
+
+            Component view = viewObject.AddComponent(request.ViewType);
+            Component binder = presenter.AddComponent(request.BinderType);
             MonoBehaviour viewRoot =
-                presentationRoot.AddComponent(viewRootType) as MonoBehaviour;
+                mvpScope.AddComponent(viewRootType) as MonoBehaviour;
             MonoBehaviour participant =
-                presentationRoot.AddComponent(participantType) as
+                mvpScope.AddComponent(participantType) as
                     MonoBehaviour;
 
             if (view == null ||
@@ -570,19 +516,18 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     "UnityUIScope and UI Navigation lifecycle bridge.");
             }
 
-            Transform presentationRoot =
-                prefab.transform.Find("PresentationRoot");
-            Transform visualRoot = presentationRoot != null
-                ? presentationRoot.Find("VisualRoot")
+            Transform view = prefab.transform.Find("View");
+            Transform visualRoot = view != null
+                ? view.Find("VisualRoot")
                 : null;
 
-            if (presentationRoot == null ||
-                presentationRoot.GetComponent<CanvasGroup>() == null ||
+            if (view == null ||
+                view.GetComponent<CanvasGroup>() == null ||
                 visualRoot == null)
             {
                 throw new InvalidOperationException(
                     $"Created popup '{prefabPath}' must contain a direct " +
-                    "PresentationRoot with CanvasGroup and a VisualRoot " +
+                    "View with CanvasGroup and a VisualRoot " +
                     "content child.");
             }
 
@@ -596,19 +541,32 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     "Presentation MVP UI participant",
                     "com.unityarchitect.presentation.mvp");
 
-                if (presentationRoot.GetComponent(viewRootType) == null)
+                Transform mvpScope = prefab.transform.Find("MvpScope");
+                Transform presenter = mvpScope != null
+                    ? mvpScope.Find("Presenter")
+                    : null;
+
+                if (mvpScope == null ||
+                    mvpScope.GetComponent(viewRootType) == null)
                 {
                     throw new InvalidOperationException(
                         $"Created MVP popup '{prefabPath}' has no ViewRoot " +
-                        "component on PresentationRoot.");
+                        "component on MvpScope.");
                 }
 
-                if (presentationRoot.GetComponent(participantType) == null)
+                if (mvpScope.GetComponent(participantType) == null)
                 {
                     throw new InvalidOperationException(
                         $"Created MVP popup '{prefabPath}' has no " +
                         "Presentation MVP UI participant on " +
-                        "PresentationRoot.");
+                        "MvpScope.");
+                }
+
+                if (presenter == null)
+                {
+                    throw new InvalidOperationException(
+                        $"Created MVP popup '{prefabPath}' has no Presenter " +
+                        "child beneath MvpScope.");
                 }
             }
         }

@@ -2,20 +2,14 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UI;
+using UnityArchitect.Platforms.Unity.UGUI.Presentation;
 using UnityScene = UnityEngine.SceneManagement.Scene;
 
 namespace Game.Tests
 {
     public sealed class ScenePresentationHierarchyTests
     {
-        [TestCase(
-            "Assets/Game/Scenes/Application/Loading.unity",
-            "StartupLoadingSceneRoot",
-            "StartupLoadingCanvas")]
-        [TestCase(
-            "Assets/Game/Scenes/Application/NavigationLoading.unity",
-            "NavigationLoadingSceneRoot",
-            "NavigationLoadingCanvas")]
         [TestCase(
             "Assets/Game/Scenes/Application/Splash.unity",
             "SplashSceneRoot",
@@ -39,10 +33,103 @@ namespace Game.Tests
                     presentation.Find(canvasName),
                     Is.Not.Null);
                 Assert.That(
+                    presentation.Find("MvpScope/Presenter"),
+                    Is.Not.Null);
+                Assert.That(
                     sceneRoot.Find("ViewRoot"),
                     Is.Null,
                     "Hierarchy objects use role names; ViewRoot remains a " +
                     "component contract only.");
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        [TestCase(
+            "Assets/Game/Scenes/Application/Loading.unity",
+            "StartupLoadingSceneRoot",
+            "StartupLoadingCanvas",
+            "StartupLoadingScreen")]
+        [TestCase(
+            "Assets/Game/Scenes/Application/NavigationLoading.unity",
+            "NavigationLoadingSceneRoot",
+            "NavigationLoadingCanvas",
+            "NavigationLoadingScreen")]
+        public void LoadingScene_WhenImported_UsesReusableSafeAreaScreen(
+            string scenePath,
+            string sceneRootName,
+            string canvasName,
+            string screenName)
+        {
+            UnityScene scene =
+                EditorSceneManager.OpenPreviewScene(scenePath);
+
+            try
+            {
+                Transform sceneRoot = RequireRoot(scene, sceneRootName);
+                Transform canvas = sceneRoot.Find(canvasName);
+                Transform screen = canvas?.Find(screenName);
+                Transform visual = screen?
+                    .Find("View/VisualRoot");
+
+                Assert.That(canvas, Is.Not.Null);
+                Assert.That(screen, Is.Not.Null);
+                Assert.That(visual, Is.Not.Null);
+                Assert.That(visual.Find("Background"), Is.Not.Null);
+                Assert.That(
+                    visual.Find("SafeArea/Content/Progress/ProgressBar/Fill"),
+                    Is.Not.Null);
+                Assert.That(
+                    visual.Find("SafeArea/Content/Progress/Message"),
+                    Is.Not.Null);
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        [TestCase(
+            "Assets/Game/Scenes/Application/Bootstrap.unity",
+            "Application/TransitionCanvas")]
+        [TestCase(
+            "Assets/Game/Scenes/Application/Splash.unity",
+            "SplashSceneRoot/PresentationRoot/SplashCanvas")]
+        [TestCase(
+            "Assets/Game/Scenes/Application/Loading.unity",
+            "StartupLoadingSceneRoot/StartupLoadingCanvas")]
+        [TestCase(
+            "Assets/Game/Scenes/Application/NavigationLoading.unity",
+            "NavigationLoadingSceneRoot/NavigationLoadingCanvas")]
+        [TestCase(
+            "Assets/Game/Scenes/Application/Menu.unity",
+            "MenuSceneRoot/MenuCanvas")]
+        [TestCase(
+            "Assets/Game/Features/Gameplay/Scenes/Gameplay.unity",
+            "GameplaySceneRoot/GameplayCanvas")]
+        public void SceneCanvas_WhenImported_UsesAdaptiveExpandScaling(
+            string scenePath,
+            string canvasPath)
+        {
+            UnityScene scene =
+                EditorSceneManager.OpenPreviewScene(scenePath);
+
+            try
+            {
+                Transform canvasTransform = FindPath(scene, canvasPath);
+                CanvasScaler scaler =
+                    canvasTransform.GetComponent<CanvasScaler>();
+
+                Assert.That(scaler, Is.Not.Null);
+                Assert.That(
+                    canvasTransform.GetComponents<
+                        UGuiAdaptiveCanvasScaler>(),
+                    Has.Length.EqualTo(1));
+                Assert.That(
+                    scaler.screenMatchMode,
+                    Is.EqualTo(CanvasScaler.ScreenMatchMode.Expand));
             }
             finally
             {
@@ -102,6 +189,25 @@ namespace Game.Tests
                 .SingleOrDefault(value => value.name == rootName);
             Assert.That(root, Is.Not.Null, $"Missing root '{rootName}'.");
             return root.transform;
+        }
+
+        private static Transform FindPath(
+            UnityScene scene,
+            string path)
+        {
+            string[] segments = path.Split('/');
+            Transform current = RequireRoot(scene, segments[0]);
+
+            for (int index = 1; index < segments.Length; index++)
+            {
+                current = current.Find(segments[index]);
+                Assert.That(
+                    current,
+                    Is.Not.Null,
+                    $"Missing scene path '{path}'.");
+            }
+
+            return current;
         }
     }
 }

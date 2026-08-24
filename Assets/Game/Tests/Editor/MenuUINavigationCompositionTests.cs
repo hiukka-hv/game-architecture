@@ -77,21 +77,24 @@ namespace Game.Tests
                 Assert.That(screen.Route, Is.EqualTo("screens/menu"));
                 Assert.That(bridge.gameObject, Is.SameAs(screen.gameObject));
                 Assert.That(uiScope.gameObject, Is.SameAs(screen.gameObject));
-                Transform presentationRoot =
-                    screen.transform.Find("PresentationRoot");
-                Assert.That(presentationRoot, Is.Not.Null);
+                Transform view = screen.transform.Find("View");
+                Transform mvpScope = screen.transform.Find("MvpScope");
+                Transform presenter = mvpScope?.Find("Presenter");
+                Assert.That(view, Is.Not.Null);
+                Assert.That(mvpScope, Is.Not.Null);
+                Assert.That(presenter, Is.Not.Null);
                 Assert.That(
                     localizationScope.gameObject,
-                    Is.SameAs(presentationRoot.gameObject));
+                    Is.SameAs(view.gameObject));
                 Assert.That(
                     menuView.gameObject,
-                    Is.SameAs(presentationRoot.gameObject));
+                    Is.SameAs(view.gameObject));
                 Assert.That(
                     menuBinder.gameObject,
-                    Is.SameAs(presentationRoot.gameObject));
+                    Is.SameAs(presenter.gameObject));
                 Assert.That(
                     mvpParticipant.gameObject,
-                    Is.SameAs(presentationRoot.gameObject));
+                    Is.SameAs(mvpScope.gameObject));
 
                 SerializedObject serializedInstaller =
                     new SerializedObject(installer);
@@ -119,7 +122,7 @@ namespace Game.Tests
                     Is.SameAs(menuScreen));
 
                 Transform title = screen.transform.Find(
-                    "PresentationRoot/VisualRoot/Header/TitleText");
+                    "View/VisualRoot/Header/TitleText");
                 Assert.That(title, Is.Not.Null);
                 Assert.That(
                     PrefabUtility.GetCorrespondingObjectFromOriginalSource(
@@ -127,7 +130,7 @@ namespace Game.Tests
                     Is.SameAs(LoadPrefab(LocalizedTextPath)));
                 Transform startButton =
                     screen.transform.Find(
-                        "PresentationRoot/VisualRoot/Content/StartButton");
+                        "View/VisualRoot/Content/StartButton");
                 Assert.That(startButton, Is.Not.Null);
                 Assert.That(
                     PrefabUtility.GetCorrespondingObjectFromOriginalSource(
@@ -135,7 +138,7 @@ namespace Game.Tests
                     Is.SameAs(LoadPrefab(ActionButtonPath)));
                 Transform settingsButton =
                     screen.transform.Find(
-                        "PresentationRoot/VisualRoot/Overlay/SettingsButton");
+                        "View/VisualRoot/Overlay/SettingsButton");
                 Assert.That(settingsButton, Is.Not.Null);
                 Assert.That(
                     PrefabUtility.GetCorrespondingObjectFromOriginalSource(
@@ -173,7 +176,8 @@ namespace Game.Tests
                 UnityUINavigationScreen screen =
                     FindSingle<UnityUINavigationScreen>(scene);
                 CanvasGroup canvasGroup =
-                    screen.GetComponent<CanvasGroup>();
+                    screen.transform.Find("View")
+                        .GetComponent<CanvasGroup>();
 
                 ApplicationBuilder builder = new ApplicationBuilder();
                 builder.Services.AddSingleton<IInputSource>(
@@ -220,15 +224,15 @@ namespace Game.Tests
                 Assert.That(localizationScope.BindingCount, Is.EqualTo(3));
                 Assert.That(
                     ReadText(screen.transform.Find(
-                        "PresentationRoot/VisualRoot/Header/TitleText")),
+                        "View/VisualRoot/Header/TitleText")),
                     Is.EqualTo("Main Menu"));
                 Assert.That(
                     ReadText(screen.transform.Find(
-                        "PresentationRoot/VisualRoot/Content/StartButton")),
+                        "View/VisualRoot/Content/StartButton")),
                     Is.EqualTo("Start"));
                 Assert.That(
                     ReadText(screen.transform.Find(
-                        "PresentationRoot/VisualRoot/Overlay/SettingsButton")),
+                        "View/VisualRoot/Overlay/SettingsButton")),
                     Is.EqualTo("Settings"));
                 Assert.That(screen.gameObject.activeSelf, Is.True);
                 Assert.That(canvasGroup.alpha, Is.EqualTo(1f));

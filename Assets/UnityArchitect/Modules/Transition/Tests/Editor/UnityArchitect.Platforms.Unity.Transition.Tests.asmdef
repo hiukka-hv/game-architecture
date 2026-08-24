@@ -3,6 +3,7 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Transition.Tests",
   "references": [
     "UnityArchitect.Platforms.Unity.Transition",
+    "UnityArchitect.Platforms.Unity.Transition.Editor",
     "UniTask",
     "UnityEngine.UI"
   ],

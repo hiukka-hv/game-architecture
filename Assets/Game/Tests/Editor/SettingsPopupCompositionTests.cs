@@ -82,8 +82,11 @@ namespace Game.Tests
             Assert.That(bridge.gameObject, Is.SameAs(popup));
             Assert.That(
                 view.gameObject.name,
-                Is.EqualTo("PresentationRoot"));
-            Assert.That(binder.gameObject, Is.SameAs(view.gameObject));
+                Is.EqualTo("View"));
+            Assert.That(
+                binder.transform.parent.name,
+                Is.EqualTo("MvpScope"));
+            Assert.That(binder.gameObject.name, Is.EqualTo("Presenter"));
             Assert.That(
                 localizationScope.gameObject,
                 Is.SameAs(view.gameObject));
@@ -99,7 +102,7 @@ namespace Game.Tests
             AssertSharedRoots<UGuiSliderView>(popup, SliderPath, 3);
             AssertSharedRoots<UGuiSwitchView>(popup, SwitchPath, 1);
             AssertSharedRoots<UGuiDropdownView>(popup, DropdownPath, 1);
-            AssertLocalizedTextRoots(popup, 10, 4);
+            AssertLocalizedTextRoots(popup, 14, 0);
         }
 
         [Test]
@@ -234,7 +237,7 @@ namespace Game.Tests
                     Is.EqualTo("PopupRoot"));
                 Assert.That(
                     firstInstance.transform
-                        .Find("PresentationRoot")
+                        .Find("View")
                         .gameObject.activeSelf,
                     Is.True);
                 Assert.That(
@@ -248,7 +251,7 @@ namespace Game.Tests
                 Assert.That(resources.ReleaseCount, Is.Zero);
                 Assert.That(
                     firstInstance.transform
-                        .Find("PresentationRoot")
+                        .Find("View")
                         .gameObject.activeSelf,
                     Is.False);
 
@@ -489,7 +492,7 @@ namespace Game.Tests
                     CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                Assert.That(key, Is.EqualTo("ui/popups/settings"));
+                Assert.That(key, Is.EqualTo(PopupGuid));
                 GameObject instance = UnityEngine.Object.Instantiate(
                     LoadPrefab(PopupPath),
                     parent,

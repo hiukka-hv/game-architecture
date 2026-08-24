@@ -37,15 +37,15 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                     root.GetComponent<
                         UnityUINavigationScopeLifecycleBridge>(),
                     Is.Not.Null);
-                Transform presentation =
-                    root.transform.Find("PresentationRoot");
-                Assert.That(presentation, Is.Not.Null);
+                Transform view = root.transform.Find("View");
+                Assert.That(view, Is.Not.Null);
                 Assert.That(
-                    presentation.GetComponent<CanvasGroup>(),
+                    view.GetComponent<CanvasGroup>(),
                     Is.Not.Null);
                 Assert.That(
-                    presentation.Find("VisualRoot"),
+                    view.Find("VisualRoot"),
                     Is.Not.Null);
+                Assert.That(root.transform.Find("MvpScope"), Is.Null);
             }
             finally
             {
@@ -71,9 +71,15 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                 UnityMvpUiScopeParticipant participant =
                     root.GetComponentInChildren<
                         UnityMvpUiScopeParticipant>(true);
-                Transform presentation =
-                    root.transform.Find("PresentationRoot");
-                Transform visual = presentation?.Find("VisualRoot");
+                TestView view =
+                    root.GetComponentInChildren<TestView>(true);
+                TestBinder binder =
+                    root.GetComponentInChildren<TestBinder>(true);
+                Transform viewRootTransform =
+                    root.transform.Find("View");
+                Transform visual = viewRootTransform?.Find("VisualRoot");
+                Transform mvpScope = root.transform.Find("MvpScope");
+                Transform presenter = mvpScope?.Find("Presenter");
                 FieldInfo participantsField =
                     typeof(UnityUINavigationScopeLifecycleBridge).GetField(
                         "participants",
@@ -85,11 +91,15 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                 Assert.That(bridge, Is.Not.Null);
                 Assert.That(viewRoot, Is.Not.Null);
                 Assert.That(participant, Is.Not.Null);
-                Assert.That(presentation, Is.Not.Null);
+                Assert.That(viewRootTransform, Is.Not.Null);
                 Assert.That(visual, Is.Not.Null);
+                Assert.That(mvpScope, Is.Not.Null);
+                Assert.That(presenter, Is.Not.Null);
                 Assert.That(
                     viewRoot.transform,
-                    Is.SameAs(presentation));
+                    Is.SameAs(mvpScope));
+                Assert.That(view.transform, Is.SameAs(viewRootTransform));
+                Assert.That(binder.transform, Is.SameAs(presenter));
                 Assert.That(
                     visual.GetComponents<MonoBehaviour>(),
                     Is.Empty);

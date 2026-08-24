@@ -9,29 +9,17 @@ using UnityArchitect.Systems.Presentation;
 namespace Game.Loading
 {
     [DisallowMultipleComponent]
-    public sealed class LoadingView :
-        MonoBehaviour,
-        IView
+    public abstract class LoadingView : MonoBehaviour, IView
     {
         [Header("References")]
         [SerializeField]
         private CanvasGroup canvasGroup;
 
         [SerializeField]
-        private RectTransform indicatorTransform;
-
-        [SerializeField]
-        private Image indicatorImage;
-
-        [SerializeField]
         private MonoBehaviour messageText;
 
         [SerializeField]
         private Image progressFill;
-
-        [Header("Content")]
-        [SerializeField]
-        private string loadingMessageKey;
 
         [Header("Animation")]
         [Min(0f)]
@@ -42,13 +30,7 @@ namespace Game.Loading
         [SerializeField]
         private float hideDuration;
 
-        [Min(0f)]
-        [SerializeField]
-        private float rotationSpeed;
-
-        private CancellationTokenSource _rotationCancellation;
         private ILocalizedUiTextContent _messageText;
-        private string _lastProgressMessage;
         private int _lastProgressPercentage = -1;
         private float _lastFillAmount = -1f;
 
@@ -56,34 +38,18 @@ namespace Game.Loading
             gameObject.activeSelf &&
             canvasGroup.alpha > 0.001f;
 
-        public void SetProgress(
-            float progress,
-            string message = null)
+        public void SetProgress(float progress)
         {
             float normalized = Mathf.Clamp01(progress);
-            string content = string.IsNullOrWhiteSpace(message)
-                ? loadingMessageKey
-                : message;
-            int percentage =
-                Mathf.RoundToInt(normalized * 100f);
+            int percentage = Mathf.RoundToInt(normalized * 100f);
 
-            if (_lastProgressPercentage != percentage ||
-                !string.Equals(
-                    _lastProgressMessage,
-                    content,
-                    StringComparison.Ordinal))
+            if (_lastProgressPercentage != percentage)
             {
-                ResolveMessageText().SetLocalizationKey(content);
                 ResolveMessageText().SetArguments(percentage);
-
-                _lastProgressMessage = content;
                 _lastProgressPercentage = percentage;
             }
 
-            if (progressFill != null &&
-                !Mathf.Approximately(
-                    _lastFillAmount,
-                    normalized))
+            if (!Mathf.Approximately(_lastFillAmount, normalized))
             {
                 progressFill.fillAmount = normalized;
                 _lastFillAmount = normalized;
@@ -96,26 +62,23 @@ namespace Game.Loading
             ValidateConfiguration();
 
             SetProgress(0f);
-
             Hide();
         }
 
         public void Show()
         {
-            CancelRotation();
-
             gameObject.SetActive(true);
 
             canvasGroup.alpha = 1f;
             canvasGroup.interactable = false;
             canvasGroup.blocksRaycasts = true;
 
-            StartRotation();
+            OnShown();
         }
 
         public void Hide()
         {
-            CancelRotation();
+            OnHidden();
 
             canvasGroup.alpha = 0f;
             canvasGroup.interactable = false;
@@ -134,14 +97,12 @@ namespace Game.Loading
             {
                 try
                 {
-                    CancelRotation();
-
                     gameObject.SetActive(true);
 
                     canvasGroup.interactable = false;
                     canvasGroup.blocksRaycasts = true;
 
-                    StartRotation();
+                    OnShown();
 
                     await FadeAsync(
                         canvasGroup.alpha,
@@ -183,20 +144,12 @@ namespace Game.Loading
             }
         }
 
-        private void StartRotation()
+        protected virtual void OnShown()
         {
-            if (rotationSpeed <= 0f)
-            {
-                return;
-            }
+        }
 
-            _rotationCancellation =
-                CancellationTokenSource.CreateLinkedTokenSource(
-                    this.GetCancellationTokenOnDestroy());
-
-            RotateIndicatorAsync(
-                    _rotationCancellation.Token)
-                .Forget();
+        protected virtual void OnHidden()
+        {
         }
 
         private void RestoreVisibleState()
@@ -209,31 +162,6 @@ namespace Game.Loading
             Show();
         }
 
-        private async UniTaskVoid RotateIndicatorAsync(
-            CancellationToken cancellationToken)
-        {
-            try
-            {
-                while (true)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-
-                    indicatorTransform.Rotate(
-                        0f,
-                        0f,
-                        -rotationSpeed *
-                        Time.unscaledDeltaTime);
-
-                    await UniTask.Yield(
-                        PlayerLoopTiming.Update,
-                        cancellationToken);
-                }
-            }
-            catch (OperationCanceledException)
-            {
-            }
-        }
-
         private async UniTask FadeAsync(
             float from,
             float to,
@@ -243,7 +171,6 @@ namespace Game.Loading
             if (duration <= 0f)
             {
                 canvasGroup.alpha = to;
-
                 return;
             }
 
@@ -252,19 +179,13 @@ namespace Game.Loading
             while (elapsed < duration)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                elapsed += Time.unscaledDeltaTime;
 
-                elapsed +=
-                    Time.unscaledDeltaTime;
-
-                float progress =
-                    Mathf.Clamp01(
-                        elapsed / duration);
-
-                canvasGroup.alpha =
-                    Mathf.Lerp(
-                        from,
-                        to,
-                        SmoothStep(progress));
+                float progress = Mathf.Clamp01(elapsed / duration);
+                canvasGroup.alpha = Mathf.Lerp(
+                    from,
+                    to,
+                    SmoothStep(progress));
 
                 await UniTask.Yield(
                     PlayerLoopTiming.Update,
@@ -272,23 +193,6 @@ namespace Game.Loading
             }
 
             canvasGroup.alpha = to;
-        }
-
-        private void CancelRotation()
-        {
-            if (_rotationCancellation == null)
-            {
-                return;
-            }
-
-            _rotationCancellation.Cancel();
-            _rotationCancellation.Dispose();
-            _rotationCancellation = null;
-        }
-
-        private void OnDestroy()
-        {
-            CancelRotation();
         }
 
         private void ValidateReferences()
@@ -299,22 +203,15 @@ namespace Game.Loading
                     "Loading CanvasGroup is not assigned.");
             }
 
-            if (indicatorTransform == null)
-            {
-                throw new InvalidOperationException(
-                    "Loading indicator transform is not assigned.");
-            }
-
-            if (indicatorImage == null)
-            {
-                throw new InvalidOperationException(
-                    "Loading indicator image is not assigned.");
-            }
-
             ResolveMessageText();
 
-            if (progressFill != null &&
-                progressFill.type != Image.Type.Filled)
+            if (progressFill == null)
+            {
+                throw new InvalidOperationException(
+                    "Loading progress image is not assigned.");
+            }
+
+            if (progressFill.type != Image.Type.Filled)
             {
                 throw new InvalidOperationException(
                     "Loading progress image must use the Filled image type.");
@@ -323,24 +220,8 @@ namespace Game.Loading
 
         private void ValidateConfiguration()
         {
-            if (string.IsNullOrWhiteSpace(
-                    loadingMessageKey))
-            {
-                throw new InvalidOperationException(
-                    "Loading message localization key is not configured.");
-            }
-
-            ValidateFiniteNonNegative(
-                showDuration,
-                nameof(showDuration));
-
-            ValidateFiniteNonNegative(
-                hideDuration,
-                nameof(hideDuration));
-
-            ValidateFiniteNonNegative(
-                rotationSpeed,
-                nameof(rotationSpeed));
+            ValidateFiniteNonNegative(showDuration, nameof(showDuration));
+            ValidateFiniteNonNegative(hideDuration, nameof(hideDuration));
         }
 
         private ILocalizedUiTextContent ResolveMessageText()
@@ -374,12 +255,9 @@ namespace Game.Loading
             }
         }
 
-        private static float SmoothStep(
-            float value)
+        private static float SmoothStep(float value)
         {
-            return value *
-                   value *
-                   (3f - 2f * value);
+            return value * value * (3f - 2f * value);
         }
     }
 }

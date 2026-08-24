@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-08-24T14:09:27.3911200Z",
-  "projectFingerprint": "6031b89f3c52d4543dc30df988423db75e7c09e43a7e1c54b8c87cb8d0ccb95c",
+  "generatedAtUtc": "2026-08-24T15:20:59.0653349Z",
+  "projectFingerprint": "770141b0aad5c7c4d7b19698aac9e3b8de0857a137ddae96e2c557dba947f2ed",
   "scopeFingerprint": "8bf085d62a790524ddbcf950e4f03cc01891f7bc8ddf0138d9002ea152d109ac",
-  "sourceFingerprint": "b5f931ae46ce5fe8a6218ccf1ae54e2a3529e5eb45af6eb61cdbd6026b0058b0",
-  "apiSurfaceFingerprint": "b711ab0a098dc53c0f67677562e58842ada524d985c902083f075b27b6c8349b",
+  "sourceFingerprint": "948f076742646cc33595b954f0f8666552b42b166683ccf8e7ff4867b849f45c",
+  "apiSurfaceFingerprint": "bfc87617d3d9b6445e2b21c38be11b29ce8e76db9b527155d66194046f1dc8d3",
   "summary": {
     "primaryModules": 27,
     "assemblies": 94,
     "compiledAssemblies": 92,
     "sourceFallbackAssemblies": 2,
-    "types": 694,
-    "apiEntries": 3670
+    "types": 697,
+    "apiEntries": 3684
   },
   "primaryModules": [
     "Advertising",
@@ -63,8 +63,8 @@
       "owner": "ApplicationShell",
       "campaign": 6,
       "assemblies": 3,
-      "types": 81,
-      "apiEntries": 376,
+      "types": 83,
+      "apiEntries": 384,
       "sourceFallbackAssemblies": 0
     },
     {
@@ -199,8 +199,8 @@
       "owner": "Presentation",
       "campaign": 1,
       "assemblies": 7,
-      "types": 29,
-      "apiEntries": 229,
+      "types": 30,
+      "apiEntries": 235,
       "sourceFallbackAssemblies": 0
     },
     {
@@ -334,9 +334,9 @@
       "campaign": 6,
       "sourceMode": "compiled-metadata",
       "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Game.dll",
-      "sourceFingerprint": "417a30227e592a1af3f68e369c28bf067b5a28eb7956ab842951b2eefa35be8e",
-      "typeCount": 75,
-      "apiEntryCount": 356
+      "sourceFingerprint": "e7760024779fb72adfaaed9a5ac466ea4d26ec486badd8bf98497a47fa87310d",
+      "typeCount": 77,
+      "apiEntryCount": 364
     },
     {
       "name": "UnityArchitect.Game.Editor",
@@ -1296,9 +1296,9 @@
       "campaign": 1,
       "sourceMode": "compiled-metadata",
       "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Platforms.Unity.UGUI.Presentation.dll",
-      "sourceFingerprint": "62cd9e3e55dbcfaf0e7e535f4006ce5150e15b61556fa5698e242ab1348e9a7a",
-      "typeCount": 14,
-      "apiEntryCount": 127
+      "sourceFingerprint": "44f082428d962ce276b88df304872a2c454e63216cdd05d17701949ae74d0272",
+      "typeCount": 15,
+      "apiEntryCount": 133
     },
     {
       "name": "UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor",
@@ -5244,7 +5244,7 @@
       "sourcePath": "Assets/Game/Runtime/Loading/Presentation/ILoadingPresentation.cs"
     },
     {
-      "id": "26b310b9591e14ee7414838b36bfc7ba2f8ac3b06b779f6073e3d3029e945e0c",
+      "id": "358a7077438109a6e05cc65b902a5e707a355496140e0f634a2feedd372ea5af",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
       "primaryOwner": "ApplicationShell",
@@ -5255,7 +5255,7 @@
       "type": "Game.Loading.ILoadingPresentation",
       "kind": "method",
       "visibility": "public",
-      "signature": "public abstract System.Void SetProgress(System.Single progress, System.String message = null)",
+      "signature": "public abstract System.Void SetProgress(System.Single progress)",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Runtime/Loading/Presentation/ILoadingPresentation.cs"
     },
@@ -5452,7 +5452,7 @@
       "sourcePath": "Assets/Game/Runtime/Loading/Presentation/LoadingPresenter.cs"
     },
     {
-      "id": "8d4714b4892249a73254479df5364b4ac548884f3c26e087a1dc04d327890610",
+      "id": "0475ddd41c13c65a44caf851a63ca8b39dc5d6d684b36c60b2df32cfda83f5de",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
       "primaryOwner": "ApplicationShell",
@@ -5463,7 +5463,7 @@
       "type": "Game.Loading.LoadingPresenter",
       "kind": "method",
       "visibility": "public",
-      "signature": "public sealed override System.Void SetProgress(System.Single progress, System.String message = null)",
+      "signature": "public sealed override System.Void SetProgress(System.Single progress)",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Runtime/Loading/Presentation/LoadingPresenter.cs"
     },
@@ -5516,7 +5516,7 @@
       "sourcePath": "Assets/Game/Runtime/Loading/Presentation/LoadingPresenterBinder.cs"
     },
     {
-      "id": "8f32db06273bf4c897b57302201fbda24eebe7590ada607085fe55d5a4b11df8",
+      "id": "6d24adc20e82e08ebf11d0304aaeb723eb03247f3fb1e9da4d9dc0569b0268a9",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
       "primaryOwner": "ApplicationShell",
@@ -5526,8 +5526,40 @@
       "campaign": 6,
       "type": "Game.Loading.LoadingView",
       "kind": "constructor",
-      "visibility": "public",
-      "signature": "public ctor()",
+      "visibility": "protected",
+      "signature": "protected ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Loading/Presentation/LoadingView.cs"
+    },
+    {
+      "id": "1567e56337d1f4a36eb1dc88655bdd8f341342e875e43ff162153213e54b90ac",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Loading.LoadingView",
+      "kind": "method",
+      "visibility": "protected",
+      "signature": "protected virtual System.Void OnHidden()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Loading/Presentation/LoadingView.cs"
+    },
+    {
+      "id": "50b3edbdf73ef2800d805f7b1b7d778a5a6ce83fc5742b12c74e9f5b98eb0c2c",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Loading.LoadingView",
+      "kind": "method",
+      "visibility": "protected",
+      "signature": "protected virtual System.Void OnShown()",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Runtime/Loading/Presentation/LoadingView.cs"
     },
@@ -5564,7 +5596,7 @@
       "sourcePath": "Assets/Game/Runtime/Loading/Presentation/LoadingView.cs"
     },
     {
-      "id": "470a97b3707cfc4bbf21eec461d634e595daceeea3ce5204b175c6567134ffd7",
+      "id": "50f8f62206674dac9b05a4677d5513b7e5c46d13f8c038837086b3af61b965a0",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
       "primaryOwner": "ApplicationShell",
@@ -5575,7 +5607,7 @@
       "type": "Game.Loading.LoadingView",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Void SetProgress(System.Single progress, System.String message = null)",
+      "signature": "public System.Void SetProgress(System.Single progress)",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Runtime/Loading/Presentation/LoadingView.cs"
     },
@@ -5628,7 +5660,7 @@
       "sourcePath": "Assets/Game/Runtime/Loading/Presentation/LoadingView.cs"
     },
     {
-      "id": "78edf7f0e5ccbc33bb7517501d5acf077aea14c4962af58d249e9089b0065777",
+      "id": "8d99ee6a1b1fd08c5623f3828a44a2124e9136a9e4db8a2503ba299b5c20290b",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
       "primaryOwner": "ApplicationShell",
@@ -5639,9 +5671,105 @@
       "type": "Game.Loading.LoadingView",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed class Game.Loading.LoadingView : UnityEngine.MonoBehaviour, UnityArchitect.Platforms.Unity.MVP.IPresenterView, UnityArchitect.Platforms.Unity.MVP.IView",
+      "signature": "public abstract class Game.Loading.LoadingView : UnityEngine.MonoBehaviour, UnityArchitect.Platforms.Unity.MVP.IPresenterView, UnityArchitect.Platforms.Unity.MVP.IView",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Runtime/Loading/Presentation/LoadingView.cs"
+    },
+    {
+      "id": "c3611f098a5a3e9a0fcf28e22fa290f410538c9227d1342bd05097b6feae606b",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Loading.NavigationLoadingView",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Loading/Presentation/NavigationLoadingView.cs"
+    },
+    {
+      "id": "b4c416b9850cf8d302ee943cc9c7242398281103b092a06b2e27f62561a47e5f",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Loading.NavigationLoadingView",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "System.Single RotationSpeed { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Loading/Presentation/NavigationLoadingView.cs"
+    },
+    {
+      "id": "0889f9380eeb9850a5675e2f1427934207167d8f13f344c0ce169ce37bd9dc0c",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Loading.NavigationLoadingView",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "UnityEngine.RectTransform IndicatorTransform { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Loading/Presentation/NavigationLoadingView.cs"
+    },
+    {
+      "id": "b0855321ffa30d79316473078b47b8084a6f4345e5c1fc5c8f7ef40075701896",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Loading.NavigationLoadingView",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Loading.NavigationLoadingView : Game.Loading.LoadingView",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Loading/Presentation/NavigationLoadingView.cs"
+    },
+    {
+      "id": "b86b28774a51fcb6619467ca7f018e30ca30818f971aa66986eb00a5dd3c9caf",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Loading.StartupLoadingView",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Loading/Presentation/StartupLoadingView.cs"
+    },
+    {
+      "id": "626d10c7ebaa998232f48506cc6a0a9a8ee130e8e0efa505b63e4ea5f9493a75",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Loading.StartupLoadingView",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Loading.StartupLoadingView : Game.Loading.LoadingView",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Loading/Presentation/StartupLoadingView.cs"
     },
     {
       "id": "b7397acfacfc55fa67b94f391bb9b0a34a81113017b0247096cb7bbe2bbf9478",
@@ -34422,6 +34550,102 @@
       "signature": "public sealed class UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonView : UnityEngine.MonoBehaviour, UnityArchitect.Systems.Presentation.IActionButtonView",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiActionButtonView.cs"
+    },
+    {
+      "id": "0ce45f336f24e54bb975c40dbf91e760aab1ae14340d43c29ffa01b6a4325770",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiAdaptiveCanvasScaler",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiAdaptiveCanvasScaler.cs"
+    },
+    {
+      "id": "fd861c152895a08c4dac7bc282db61ebc7d3169ff284373aeccd28589722151c",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiAdaptiveCanvasScaler",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public System.Boolean Apply(System.Int32 width, System.Int32 height)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiAdaptiveCanvasScaler.cs"
+    },
+    {
+      "id": "7dcb51241290c45b6f929047b570e07387b780552f3aad6d0c74f70ae7967403",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiAdaptiveCanvasScaler",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public System.Boolean Refresh()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiAdaptiveCanvasScaler.cs"
+    },
+    {
+      "id": "c32088e55a1d6034a72cc0f8c3eaa7bddd9f0af62655802eb698ce970b025222",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiAdaptiveCanvasScaler",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "UnityEngine.Vector2 LandscapeReferenceResolution { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiAdaptiveCanvasScaler.cs"
+    },
+    {
+      "id": "bf24cc65aa30e2d61f49ebeedab61938e108f9b13cb652a0a6fdb8961813c918",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiAdaptiveCanvasScaler",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "UnityEngine.Vector2 PortraitReferenceResolution { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiAdaptiveCanvasScaler.cs"
+    },
+    {
+      "id": "37a1cb89c6d961e8fe490287c32759235247df1dec39b9fcfedc3360e602a087",
+      "assembly": "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+      "ownerKind": "module",
+      "primaryOwner": "Presentation",
+      "owners": [
+        "Presentation"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiAdaptiveCanvasScaler",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiAdaptiveCanvasScaler : UnityEngine.MonoBehaviour",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiAdaptiveCanvasScaler.cs"
     },
     {
       "id": "3a58a69cd66396905e9108c6278256c9b8099f327c6b02c45bdc520f97f892a9",

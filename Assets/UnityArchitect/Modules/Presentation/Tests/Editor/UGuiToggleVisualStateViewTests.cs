@@ -16,6 +16,8 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
         private static readonly Color DisabledColor =
             new Color(0.3f, 0.32f, 0.35f, 0.5f);
 
+        private GameObject _canvasGroupRoot;
+        private CanvasGroup _canvasGroup;
         private GameObject _root;
         private Image _background;
         private GameObject _indicator;
@@ -26,6 +28,12 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
         [SetUp]
         public void SetUp()
         {
+            _canvasGroupRoot = new GameObject(
+                "Canvas Group",
+                typeof(RectTransform),
+                typeof(CanvasGroup));
+            _canvasGroup = _canvasGroupRoot.GetComponent<CanvasGroup>();
+
             _root = new GameObject(
                 "Toggle Visual State",
                 typeof(RectTransform),
@@ -33,6 +41,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
                 typeof(Image),
                 typeof(Toggle));
             _root.SetActive(false);
+            _root.transform.SetParent(_canvasGroupRoot.transform, false);
             _background = _root.GetComponent<Image>();
             _toggle = _root.GetComponent<Toggle>();
             _toggle.targetGraphic = _background;
@@ -63,7 +72,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
         [TearDown]
         public void TearDown()
         {
-            UnityEngine.Object.DestroyImmediate(_root);
+            UnityEngine.Object.DestroyImmediate(_canvasGroupRoot);
         }
 
         [Test]
@@ -104,6 +113,22 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
 
             AssertColor(_background.color, DisabledColor);
             Assert.That(_indicator.activeSelf, Is.False);
+        }
+
+        [Test]
+        public void CanvasGroup_WhenInteractionRestored_RefreshesOnState()
+        {
+            _toggle.SetIsOnWithoutNotify(true);
+            _visualState.RefreshVisualState();
+            AssertColor(_background.color, OnColor);
+
+            _canvasGroup.interactable = false;
+            InvokeCanvasGroupChanged();
+            AssertColor(_background.color, DisabledColor);
+
+            _canvasGroup.interactable = true;
+            InvokeCanvasGroupChanged();
+            AssertColor(_background.color, OnColor);
         }
 
         [Test]
@@ -216,6 +241,16 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
             Assert.That(actual.g, Is.EqualTo(expected.g).Within(0.001f));
             Assert.That(actual.b, Is.EqualTo(expected.b).Within(0.001f));
             Assert.That(actual.a, Is.EqualTo(expected.a).Within(0.001f));
+        }
+
+        private void InvokeCanvasGroupChanged()
+        {
+            MethodInfo callback =
+                typeof(UGuiToggleVisualStateView).GetMethod(
+                    "OnCanvasGroupChanged",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(callback, Is.Not.Null);
+            callback.Invoke(_visualState, null);
         }
     }
 }

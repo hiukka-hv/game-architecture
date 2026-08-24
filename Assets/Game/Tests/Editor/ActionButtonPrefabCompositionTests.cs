@@ -77,7 +77,7 @@ namespace Game.Tests
         {
             GameObject gameplayScreen = LoadPrefab(GameplayScreenPath);
             Transform returnButton = gameplayScreen.transform.Find(
-                "PresentationRoot/VisualRoot/ReturnToMenuButton");
+                "View/VisualRoot/ReturnToMenuButton");
 
             Assert.That(returnButton, Is.Not.Null);
             UnityLocalizedText binding =

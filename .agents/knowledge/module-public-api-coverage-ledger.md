@@ -731,6 +731,44 @@ not-applicable APIs. No module status changes from this baseline alone.
     Gameplay selects Navigation Loading through `GameplayConfig`; transition owns
     cover/reveal while Loading owns long-running progress, and previous/temporary
     scene owners unload under cover before the destination is revealed.
+  - Verified (adaptive loading-screen composition): `LoadingView` now owns only
+    shared fade, visibility, localized percentage arguments, and Filled Image
+    progress. The localized Message prefab remains the sole owner of
+    `ui.loading.progress`; GameFlow diagnostic text is not forwarded as a key.
+    `StartupLoadingView` is a static concrete profile, while
+    `NavigationLoadingView` exclusively owns its indicator transform, rotation
+    speed, start, cancellation, and cleanup. Both imported scenes compose a
+    reusable screen prefab as `SceneRoot/Canvas/Screen/PresentationRoot/VisualRoot`;
+    Background remains edge-to-edge and `SafeArea/Content` owns Brand or
+    Indicator plus Progress. Hiding VisualRoot does not disable the root
+    `UnityUIScope`.
+  - Verified (adaptive scaler public API): all six
+    `UGuiAdaptiveCanvasScaler` records are reconciled. The component fixture
+    proves construction; direct tests cover `Apply`, `Refresh`, both reference
+    resolution properties, landscape and portrait switching, repeated-input
+    suppression, invalid dimensions, `ScaleWithScreenSize`, and `Expand` on an
+    iPad-class aspect ratio. Imported scene fixtures prove one scaler and one
+    safe-area screen composition per loading scene. The changed Game loading
+    surface is reconciled through imported concrete-type construction,
+    `LoadingView.SetProgress` fill/key assertions, direct Navigation properties,
+    and `Show`/`Hide` rotation ownership. Existing fade, visibility, cancellation,
+    and flow contracts retain their earlier focused and real-Bootstrap evidence;
+    the new protected shown/hidden seams are exercised by the concrete
+    Navigation lifecycle test.
+  - Validation (adaptive loading-screen composition): the final current-source
+    filesystem bridge verified both required test assemblies with 0 compiler
+    errors and 0 warnings and passed 14/14 focused Edit Mode tests with no skip
+    or inconclusive result at source hash
+    `47cd0a8562e928aa211c8edc51097b863a5d9f7b313b1f12968285d8a213bebc`
+    (request `dc1fee7518104953aca1ced1b8e776dd`). The refreshed public-API snapshot
+    contains 94 assemblies, 697 types, and 3,684 APIs with API-surface
+    fingerprint
+    `bfc87617d3d9b6445e2b21c38be11b29ce8e76db9b527155d66194046f1dc8d3`;
+    its current candidate map has fingerprint
+    `2d7a1bea05b0766f6bee27d6f663f3931dfc07efc1f2149573db9f3b98d8bc1c`.
+    Portrait, landscape, and tablet visual inspection, target-device safe-area
+    behavior, allocation, and frame-budget profiling remain explicit manual or
+    device checkpoints; no visual or performance claim is made.
   - Validation (switch, migration, and loading ownership correction): Unity
     discovered all seven required assemblies and compiled current source with no
     error or warning. All seven generated runtime, Editor, and test projects built

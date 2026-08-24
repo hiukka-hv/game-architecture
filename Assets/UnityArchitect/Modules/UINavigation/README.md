@@ -16,7 +16,8 @@ Every generated popup receives one root `UnityUIScope` and one
 `IUiScopeParticipant` components; consumers do not maintain a UI participant
 array. MVP remains optional. When MVP popup authoring is selected, the optional
 Presentation MVP integration adds one `UnityMvpUiScopeParticipant` beside the
-generated `ViewRoot`; Navigation Only and Custom Target do not receive it.
+generated `ViewRoot` on `MvpScope`; Navigation Only and Custom Target do not
+receive it.
 
 The provider initializes resident and Addressable target bridges with the
 owning scene service provider. Acquiring the first lease for a resident target
@@ -108,11 +109,12 @@ visual owner for scene swaps.
    paths, prefab path, Addressables group, and transition. New popup content is
    grouped under `Assets/Game/UI/Popups/{PopupName}` by default, with generated
    scripts in its `Scripts` child folder. The prefab keeps navigation ownership
-   on its shell. Every generated prefab contains a `PresentationRoot` for
-   visual lifecycle and optional MVP components, then an initially empty
-   `VisualRoot` for layout and product content. MVP mode composes its View,
-   PresenterBinder, and ViewRoot component on `PresentationRoot` but does not
-   impose buttons or popup-specific interactions. Install both
+   on its shell. Every generated prefab contains a direct `View` visual owner
+   with `CanvasGroup` and an initially empty `VisualRoot` for layout and product
+   content. MVP mode adds a sibling `MvpScope` containing `ViewRoot` plus the UI
+   scope participant, with its generated binder isolated under `Presenter`.
+   The generated feature View remains on `View`; the template does not impose
+   buttons, popup-specific interactions, or a Localization dependency. Install both
    `com.unityarchitect.mvp` and `com.unityarchitect.presentation.mvp` before
    choosing MVP mode; the generated adapter makes the `ViewRoot` part of the
    nearest `UnityUIScope` automatically.

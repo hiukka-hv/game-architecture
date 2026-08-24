@@ -12,7 +12,9 @@ Inspector can reuse an existing config, visual, or blocker and creates only the 
 setup: a `TransitionConfig` asset plus a full-screen
 `TransitionCanvas/Overlay` hierarchy. The generated Canvas contains a
 `UnityCanvasGroupFadeTransitionVisual`, a `UnityTransitionInputBlocker`, a
-GraphicRaycaster, and a raycast-target Overlay.
+GraphicRaycaster, and a raycast-target Overlay. It uses `Expand` scaling and,
+when the Presentation UGUI package is installed, adds its adaptive Canvas
+scaler without making Transition depend on that optional package.
 
 Project composition passes its application root to
 `UnityTransitionSetup.Configure`; the package does not depend on a particular

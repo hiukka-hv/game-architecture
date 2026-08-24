@@ -20,6 +20,8 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
         [SerializeField]
         private ObjectBinding[] objectBindings = Array.Empty<ObjectBinding>();
 
+        private readonly List<CanvasGroup> _canvasGroupCache =
+            new List<CanvasGroup>();
         private bool _isListening;
 
         public void ValidateConfiguration()
@@ -59,6 +61,14 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
         private void OnDisable()
         {
             Unsubscribe();
+        }
+
+        private void OnCanvasGroupChanged()
+        {
+            if (isActiveAndEnabled)
+            {
+                RefreshVisualState();
+            }
         }
 
         internal void PreviewState(VisualState state)
@@ -121,7 +131,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
 
         private VisualState ResolveState()
         {
-            if (!toggle.IsInteractable())
+            if (!toggle.interactable || !ParentGroupsAllowInteraction())
             {
                 return VisualState.Disabled;
             }
@@ -129,6 +139,32 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation
             return toggle.isOn
                 ? VisualState.On
                 : VisualState.Off;
+        }
+
+        private bool ParentGroupsAllowInteraction()
+        {
+            Transform current = transform;
+            while (current != null)
+            {
+                current.GetComponents(_canvasGroupCache);
+                for (int index = 0; index < _canvasGroupCache.Count; index++)
+                {
+                    CanvasGroup group = _canvasGroupCache[index];
+                    if (group.enabled && !group.interactable)
+                    {
+                        return false;
+                    }
+
+                    if (group.ignoreParentGroups)
+                    {
+                        return true;
+                    }
+                }
+
+                current = current.parent;
+            }
+
+            return true;
         }
 
         private void EnsureToggle()
