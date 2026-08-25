@@ -81,7 +81,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.UINavigation::UnityArchitect.Platforms.Unity.UINavigation.UnityUINavigationScreen
   canvasGroup: {fileID: 225110}
-  visualRoot: {fileID: 100120}
+  visualRoot: {fileID: 100110}
   transition: {fileID: 0}
   hideWhenPaused: 1
   route: screens/gameplay

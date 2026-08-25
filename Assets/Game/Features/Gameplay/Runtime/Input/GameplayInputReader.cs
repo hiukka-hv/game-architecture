@@ -1,12 +1,13 @@
 using System;
 using UnityEngine;
 using UnityArchitect.Systems.Input;
+using InputVector2 = System.Numerics.Vector2;
 
 namespace Game.Gameplay
 {
     internal sealed class GameplayInputReader : IDisposable
     {
-        private readonly IInputValueAction<Vector2> _moveAction;
+        private readonly IInputValueAction<InputVector2> _moveAction;
         private bool _disposed;
         private bool _movementEnabled = true;
         private Vector2 _movement;
@@ -28,7 +29,7 @@ namespace Game.Gameplay
 
             _moveAction = input
                 .GetMap(mapId)
-                .GetValueAction<Vector2>(moveActionId);
+                .GetValueAction<InputVector2>(moveActionId);
 
             _moveAction.ValueChanged += OnMovementChanged;
             _moveAction.Canceled += OnMovementCanceled;
@@ -63,7 +64,7 @@ namespace Game.Gameplay
             _disposed = true;
         }
 
-        private void OnMovementChanged(Vector2 value)
+        private void OnMovementChanged(InputVector2 value)
         {
             if (_movementEnabled)
             {
@@ -76,8 +77,10 @@ namespace Game.Gameplay
             _movement = Vector2.zero;
         }
 
-        private static Vector2 Clamp(Vector2 value) =>
-            Vector2.ClampMagnitude(value, 1f);
+        private static Vector2 Clamp(InputVector2 value) =>
+            Vector2.ClampMagnitude(
+                new Vector2(value.X, value.Y),
+                1f);
 
         private void ThrowIfDisposed()
         {

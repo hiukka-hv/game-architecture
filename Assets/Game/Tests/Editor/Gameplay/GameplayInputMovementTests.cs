@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Time;
+using InputVector2 = System.Numerics.Vector2;
 
 namespace Game.Tests.Gameplay
 {
@@ -66,7 +67,7 @@ namespace Game.Tests.Gameplay
             _motor.Initialize(_reader, lifecycle, gameClock, bounds, 100f);
             _motor.ResetPosition();
 
-            action.SetValue(new Vector2(2f, 0f));
+            action.SetValue(new InputVector2(2f, 0f));
             lifecycle.RaiseUpdated();
             Assert.That(body.anchoredPosition, Is.EqualTo(new Vector2(50f, 0f)));
 
@@ -75,7 +76,7 @@ namespace Game.Tests.Gameplay
             Assert.That(body.anchoredPosition.x, Is.EqualTo(190f));
 
             gameClock.IsPaused = true;
-            action.SetValue(Vector2.left);
+            action.SetValue(new InputVector2(-1f, 0f));
             lifecycle.RaiseUpdated();
             Assert.That(body.anchoredPosition.x, Is.EqualTo(190f));
         }
@@ -89,20 +90,20 @@ namespace Game.Tests.Gameplay
                 "Gameplay",
                 "Move");
 
-            action.SetValue(new Vector2(0.25f, 0.75f));
+            action.SetValue(new InputVector2(0.25f, 0.75f));
             Assert.That(
                 _reader.Movement,
                 Is.EqualTo(new Vector2(0.25f, 0.75f)));
 
             _reader.SetMovementEnabled(false);
-            action.SetValue(Vector2.right);
+            action.SetValue(new InputVector2(1f, 0f));
             Assert.That(_reader.Movement, Is.EqualTo(Vector2.zero));
 
             _reader.SetMovementEnabled(true);
             Assert.That(_reader.Movement, Is.EqualTo(Vector2.right));
 
             _reader.Dispose();
-            action.SetValue(Vector2.up);
+            action.SetValue(new InputVector2(0f, 1f));
             Assert.That(_reader.Movement, Is.EqualTo(Vector2.zero));
             Assert.That(
                 () => _reader.SetMovementEnabled(true),
@@ -203,7 +204,7 @@ namespace Game.Tests.Gameplay
                 out IInputValueAction<TValue> action)
             {
                 action = ContainsAction(actionId) &&
-                         typeof(TValue) == typeof(Vector2)
+                         typeof(TValue) == typeof(InputVector2)
                     ? (IInputValueAction<TValue>)(object)_action
                     : null;
                 return action != null;
@@ -224,14 +225,14 @@ namespace Game.Tests.Gameplay
         }
 
         private sealed class RecordingValueAction :
-            IInputValueAction<Vector2>
+            IInputValueAction<InputVector2>
         {
-            private Vector2 _value;
+            private InputVector2 _value;
 
             public string Id { get; }
             public bool IsEnabled => true;
             public InputActionPhase Phase => InputActionPhase.Waiting;
-            public Vector2 Value => _value;
+            public InputVector2 Value => _value;
 
             public event Action Started
             {
@@ -246,19 +247,19 @@ namespace Game.Tests.Gameplay
             }
 
             public event Action Canceled;
-            public event Action<Vector2> ValueChanged;
+            public event Action<InputVector2> ValueChanged;
 
             public RecordingValueAction(string id)
             {
                 Id = id;
             }
 
-            public void SetValue(Vector2 value)
+            public void SetValue(InputVector2 value)
             {
                 _value = value;
                 ValueChanged?.Invoke(value);
 
-                if (value == Vector2.zero)
+                if (value == InputVector2.Zero)
                 {
                     Canceled?.Invoke();
                 }

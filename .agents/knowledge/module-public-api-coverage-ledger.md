@@ -369,8 +369,22 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Evidence candidate: Runtime Debug is exercised by startup.
   - Gap: page, registry, host, and runtime lifecycle APIs.
 - **Events — Inventory Pending**
-  - Evidence candidate: Edit and Play Mode tests exist.
-  - Gap: subscription, ordering, failure, and lifecycle APIs.
+  - Verified (Campaign 3 consumer): the Game-owned typed mission channel uses
+    the reusable Scriptable signal contract for prioritized subscription,
+    disposable ownership, immutable snapshot publication, no-listener
+    publication, and duplicate-completion suppression. Mission integration
+    observes spawn, collection, timer, pause, and outcome snapshots through the
+    same channel.
+  - Validation: the current-source Events contract group passed 19/19 with
+    zero compiler diagnostics at source hash
+    `41ed17245beed4956a0a853513aa35c66c3e919b270823072b83973c03b68638`
+    (request `b2fa21d9892f4da3946e145a058fe6dd`). The final Campaign 3
+    Gameplay/Mission consumer group passed 22/22, and its scene round trip
+    passed 1/1 through application shutdown.
+  - Gap: the complete channel, variable, reference, listener, Editor, and
+    runtime-session public surface still requires member-level reconciliation;
+    ordering mutation, subscriber-failure isolation, and Play Mode listener
+    callbacks must not be inferred solely from the mission happy path.
 - **Haptics — Inventory Pending**
   - Evidence candidate: a Game settings synchronizer is present.
   - Gap: service semantics and device checkpoint.
@@ -406,8 +420,25 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Gap: a real canceled-action callback, rebinding, physical touch/controller,
     and target-device input/platform settings remain pending.
 - **Lifecycle — Inventory Pending**
-  - Evidence candidate: the application proof uses lifecycle services.
-  - Gap: Unity lifecycle bridge and repeated shutdown paths.
+  - Verified (Campaign 3 consumer): mission movement and timing subscribe to
+    `Updated`; focus, Unity pause, manual pause, and quit each own explicit
+    pause or stop behavior; route cleanup unsubscribes before releasing player
+    and pooled scene objects. The real Menu-to-Gameplay-to-Menu case completes
+    application shutdown without a live gameplay subscriber or retained
+    Addressable instance.
+  - Validation: the current-source Gameplay/Mission group passed 22/22 with
+    zero compiler diagnostics at source hash
+    `2ae63540dcd43125929173385885a06ff86864473797d22ddf83942dc554ca80`
+    (request `a40ecdd771374150abf9e615c6131cd8`). The exact pointer-driven
+    Play Mode case passed 1/1 in 20.70 seconds on 2026-08-26 at source hash
+    `bfa4a24ab9670d38671d074fec7d395394ee8043f90c6b45f7af5551def7b3f6`
+    (outer request `d4bab6b2dd1d4f1ba92fdc2e0c87c754`). Its newly written
+    NUnit XML is accepted as composite evidence because the outer filesystem
+    request lost its callback across Enter Play Mode domain reload.
+  - Gap: the full lifecycle module surface, exception isolation across every
+    event, repeated initialization/shutdown, low-memory, fixed/late update, and
+    physical focus/background/quit behavior remain unreconciled or
+    target-device pending.
 - **Localization — Inventory Pending**
   - Evidence candidate: keys, formatting, locale changes, and Unity bindings.
   - Verified (localized UI/font consumer slice): the Game catalog provides
@@ -568,7 +599,21 @@ not-applicable APIs. No module status changes from this baseline alone.
 - **Network — Inventory Pending**
   - Gap: connectivity snapshots, changes, failure, and platform behavior.
 - **Pooling — Inventory Pending**
-  - Gap: ownership, reuse, capacity, release, and disposal.
+  - Verified (Campaign 3 consumer): the mission prewarms the configured orb
+    pool, rents inactive instances under the gameplay runtime root, returns
+    collected and active instances, clears inactive ownership on stop, and
+    disposes scheduled respawn before route release. The Play Mode round trip
+    observes `2 + ActiveOrbCount` owned Addressable instances in Gameplay and
+    zero after returning to Menu.
+  - Validation: mission contract and integration fixtures are included in the
+    22/22 current-source Gameplay/Mission result at source hash
+    `2ae63540dcd43125929173385885a06ff86864473797d22ddf83942dc554ca80`;
+    the exact scene round trip passed 1/1 in 20.70 seconds with clean resource
+    ownership after exit.
+  - Gap: domain pool factory APIs, asynchronous rent creation, exhaustion,
+    capacity changes, foreign/repeated release, reset hooks, callback failure,
+    repeated shutdown, and the remaining public surface still need
+    member-level reconciliation.
 - **Presentation — Evidence Mapping**
   - Verified (Game Application UI consumer):
     `IInAppNotificationService.Show`, `Dismiss`, and `IsVisible` define the
@@ -1193,13 +1238,46 @@ not-applicable APIs. No module status changes from this baseline alone.
     mutating Editor create/open/Addressables setup, and target-device scene
     timing remain pending.
 - **Scheduling — Inventory Pending**
-  - Gap: timing, cancellation, shutdown, and main-thread behavior.
+  - Verified (Campaign 3 consumer): scaled delayed work owns mission orb
+    respawn, removes its handle when invoked, is canceled at completion or
+    stop, and cannot respawn after the route lease releases. Mission pause
+    leaves scaled work stopped while presentation remains responsive through
+    the unscaled application UI path.
+  - Validation: the scheduler consumer is included in the 22/22
+    current-source Gameplay/Mission result at source hash
+    `2ae63540dcd43125929173385885a06ff86864473797d22ddf83942dc554ca80`;
+    the 1/1 Play Mode round trip exits Gameplay and releases every owned
+    instance.
+  - Gap: constructor/options validation, repeated scheduling, unscaled and
+    realtime modes, callback budget, failure policies, cancellation races,
+    service disposal, and the complete public surface remain unreconciled.
 - **Threading — Inventory Pending**
-  - Evidence candidate: verified lifecycle knowledge exists.
-  - Gap: dispatch, cancellation, shutdown, and main-thread ownership.
+  - Verified (Campaign 3 consumer): mission spawn planning is pure background
+    work and crosses `IMainThreadDispatcher.InvokeAsync` before touching Unity
+    scene objects. The real route flow uses the composed dispatcher and reaches
+    active Gameplay; cancellation and prepare failure retain route-owned
+    cleanup.
+  - Validation: factory and route integration are included in the 22/22
+    current-source Gameplay/Mission result at source hash
+    `2ae63540dcd43125929173385885a06ff86864473797d22ddf83942dc554ca80`;
+    the scene round trip passed 1/1 through shutdown.
+  - Gap: immediate main-thread execution, `TryPost`, generic invoke, queue
+    limits, cancellation before dispatch, pending work during disposal,
+    callback failure, backpressure, and the complete public surface remain
+    unreconciled.
 - **Time — Inventory Pending**
-  - Evidence candidate: verified ownership knowledge exists.
-  - Gap: clocks, pause and scale policy, scheduling interaction, and lifecycle.
+  - Verified (Campaign 3 consumer): movement and the mission timer consume the
+    game clock; focus, Unity pause, and manual pause own independent nested
+    handles; scaled respawn cooperates with that pause policy; releasing the
+    mission disposes all handles before scene-owned objects are released.
+  - Validation: pause, timeout, movement, scheduling interaction, and cleanup
+    are included in the 22/22 current-source Gameplay/Mission result at source
+    hash
+    `2ae63540dcd43125929173385885a06ff86864473797d22ddf83942dc554ca80`;
+    the Play Mode scene round trip passed 1/1 in 20.70 seconds.
+  - Gap: `SystemClock`, realtime and unscaled observations, time-scale change
+    events, invalid scale values, repeated disposal, fixed-delta behavior, and
+    physical focus/background timing remain unreconciled or device pending.
 - **Transition — Evidence Mapping**
   - Evidence candidate: startup verifies transition handoff.
   - Verified (Game application-routing consumer): a source route remains owned

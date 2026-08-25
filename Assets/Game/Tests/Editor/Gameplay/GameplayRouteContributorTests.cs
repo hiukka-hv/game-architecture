@@ -14,6 +14,7 @@ using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Resource;
 using UnityArchitect.Systems.Scheduling;
+using InputVector2 = System.Numerics.Vector2;
 using UnityArchitect.Systems.Threading;
 using UnityArchitect.Systems.Time;
 
@@ -493,7 +494,7 @@ namespace Game.Tests.Gameplay
                 out IInputValueAction<TValue> action)
             {
                 action = ContainsAction(actionId) &&
-                         typeof(TValue) == typeof(Vector2)
+                         typeof(TValue) == typeof(InputVector2)
                     ? (IInputValueAction<TValue>)(object)_move
                     : null;
                 return action != null;
@@ -514,12 +515,12 @@ namespace Game.Tests.Gameplay
         }
 
         private sealed class RecordingValueAction :
-            IInputValueAction<Vector2>
+            IInputValueAction<InputVector2>
         {
             public string Id { get; }
             public bool IsEnabled => true;
             public InputActionPhase Phase => InputActionPhase.Waiting;
-            public Vector2 Value => Vector2.zero;
+            public InputVector2 Value => InputVector2.Zero;
 
             public event Action Started
             {
@@ -539,7 +540,7 @@ namespace Game.Tests.Gameplay
                 remove { }
             }
 
-            public event Action<Vector2> ValueChanged
+            public event Action<InputVector2> ValueChanged
             {
                 add { }
                 remove { }

@@ -7,6 +7,7 @@ using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Localization;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Presentation;
+using UnityArchitect.Systems.Save;
 using UnityArchitect.Systems.UINavigation;
 using Game.Persistent.ApplicationUi.InAppNotifications;
 
@@ -47,16 +48,21 @@ namespace Game.Gameplay
 
             GameplayConfig config =
                 serviceProvider.GetRequiredService<GameplayConfig>();
+            MissionSensoryFeedback sensoryFeedback =
+                new MissionSensoryFeedback(
+                    serviceProvider.GetRequiredService<
+                        IUiSensoryFeedbackService>());
+            MissionResultRepository results =
+                new MissionResultRepository(
+                    serviceProvider.GetRequiredService<ISaveService>());
             MissionNotificationCoordinator notifications =
                 new MissionNotificationCoordinator(
                     config.MissionConfig,
                     config.MissionSnapshotChannel,
                     serviceProvider.GetRequiredService<
                         IInAppNotificationService>(),
-                    serviceProvider.GetRequiredService<
-                        MissionSensoryFeedback>(),
-                    serviceProvider.GetRequiredService<
-                        MissionResultRepository>(),
+                    sensoryFeedback,
+                    results,
                     serviceProvider.GetRequiredService<IUIPopupService>(),
                     config.ResultPopupRoute,
                     serviceProvider.GetRequiredService<ILogService>());

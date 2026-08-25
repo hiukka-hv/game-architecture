@@ -82,6 +82,8 @@ namespace Game.Tests.Gameplay
                 services.GetRequiredService<ILocalizationService>();
             IUnityResourceDiagnostics resources =
                 services.GetRequiredService<IUnityResourceDiagnostics>();
+            GameplayConfig gameplayConfig =
+                services.GetRequiredService<GameplayConfig>();
 
             MenuView menuView = FindSingleLoaded<MenuView>(true);
             Button startButton = RequireButton(
@@ -114,7 +116,10 @@ namespace Game.Tests.Gameplay
             Assert.That(input.GetMap("Menu").IsEnabled, Is.False);
             Assert.That(input.GetMap("Gameplay").IsEnabled, Is.True);
             Assert.That(resources.ActiveAssetHandleCount, Is.Zero);
-            Assert.That(resources.ActiveInstanceCount, Is.EqualTo(2));
+            Assert.That(
+                resources.ActiveInstanceCount,
+                Is.EqualTo(
+                    2 + gameplayConfig.MissionConfig.ActiveOrbCount));
             Assert.That(
                 SceneManager.GetSceneByName("NavigationLoading").isLoaded,
                 Is.False);

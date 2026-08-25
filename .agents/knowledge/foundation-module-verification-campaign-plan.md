@@ -7,15 +7,14 @@ verification through real Game-owned tasks. Keep it until every campaign is
 complete. Archive or remove it only after the user confirms the complete plan
 has finished.
 
-- **Current stop point:** Campaign 3 is in progress. Slices 3A1 and 3A2 have
-  established device-neutral movement plus the lifecycle-safe pooled mission
-  runtime at their local Edit Mode gates. Presentation and feedback remain the
-  next incomplete slice.
+- **Current stop point:** Campaign 3 is complete at its local integration gate.
+  The next incomplete work is Campaign 4 online configuration and telemetry.
 - **Complete:** Campaign 0A deterministic API inventory, Campaign 0B1 compiled
   evidence-candidate mapping, Campaign 0B2A module-readiness matrix, Campaign
   0B2B first-blocker design, all four Campaign 1 slices, and both Campaign 2
-  gameplay-entry slices at the local assurance boundary.
-- **Pending:** Campaigns 3 through 6 and the explicit provider/device/manual
+  gameplay-entry slices at the local assurance boundary, and all Campaign 3
+  gameplay-runtime slices.
+- **Pending:** Campaigns 4 through 6 and the explicit provider/device/manual
   checkpoints retained by completed local slices.
 - **Not started:** Phase 1C final reference-application and device gate.
 
@@ -404,16 +403,26 @@ Architecture Doctor passes 9/9, and evaluation passes 6/6 with no stale input.
 
 ## Campaign 3 — Gameplay Runtime Loop
 
-**Progress:** Slice 3A1 is locally verified: `Gameplay/Move` supports joystick,
-keyboard, and gamepad bindings; route ownership now loads and releases the
-level and player exactly once; movement is lifecycle-driven, game-clock-aware,
-and bounded by scene-owned context. Slice 3A2 is locally verified: mission
-spawn planning crosses the worker/main-thread boundary explicitly, pooled
-energy orbs prewarm/rent/return/clear through owned route cleanup, the game
-clock owns focus/manual pause handles, scaled scheduling owns respawn, and the
-typed event channel publishes immutable mission snapshots. The latest focused
-3A2 evidence is 11/11 passing with zero compiler diagnostics. Play Mode/device
-behavior remains intentionally deferred to the Campaign 3 integration gate.
+**Progress:** Campaign 3 is complete at the local integration gate. Slice 3A1
+adds device-neutral `Gameplay/Move` across joystick, keyboard, and gamepad;
+route ownership loads and releases the level and player exactly once; movement
+is lifecycle-driven, game-clock-aware, and bounded by scene-owned context.
+Slice 3A2 adds worker-planned mission spawns, main-thread application, pooled
+energy-orb prewarm/rent/return/clear, focus and manual pause handles, scaled
+respawn scheduling, and immutable typed snapshots. Slice 3A3 adds the HUD,
+Pause and Result popups, milestone toast, low-time banner, localized content,
+save-backed result state, and sensory feedback at the owning scene boundary.
+
+The final current-source assurance passed 19/19 Events contract tests and
+22/22 Gameplay/Mission Edit Mode tests with zero compiler diagnostics. The
+pointer-driven Play Mode round trip passed 1/1 in 20.70 seconds on 2026-08-26:
+Menu entered Gameplay, retained the configured mission pool, returned to Menu,
+released all Addressable instances to zero, restored input ownership, and shut
+down cleanly. The outer filesystem request timed out after the Enter Play Mode
+domain reload; the newly written exact NUnit result is the accepted composite
+evidence. Physical touch/controller behavior, focus/background behavior on a
+target device, visual quality, allocation, and frame-budget profiling remain
+explicitly deferred and do not block the local Campaign 3 gate.
 
 ### Real task
 

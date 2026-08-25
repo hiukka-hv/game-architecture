@@ -211,6 +211,17 @@ Adoption and tooling decisions:
   needed; Game may expose a project-owned time debug control. Pause policy and
   device timing boundaries remain campaign work.
 
+Local integration evidence now covers the complete mission spine: a real Game
+consumer prewarms and rents pooled objects, plans work off-thread and applies it
+on the main thread, schedules scaled respawn, publishes typed snapshots,
+acquires focus/manual pause handles, and releases every route-owned instance on
+exit. The current-source contract and consumer groups pass 19/19 and 22/22;
+the Menu-to-Gameplay-to-Menu Play Mode case passes 1/1 with the resource count
+returning from `2 + ActiveOrbCount` to zero. These results complete the local
+Campaign 3 adoption gate without changing the candidate split or claiming the
+still-open member-level, physical-device, visual, allocation, or performance
+evidence.
+
 Campaign 3 subtotal: 243 entries = 85 fresh-reference + 32 passive-review,
 0 provider-pending, and 126 missing candidates.
 

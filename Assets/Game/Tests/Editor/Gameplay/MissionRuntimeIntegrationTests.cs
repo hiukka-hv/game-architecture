@@ -12,6 +12,7 @@ using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Scheduling;
 using UnityArchitect.Systems.Threading;
 using UnityArchitect.Systems.Time;
+using InputVector2 = System.Numerics.Vector2;
 
 namespace Game.Tests.Gameplay
 {
@@ -155,6 +156,10 @@ namespace Game.Tests.Gameplay
             _config = ScriptableObject.CreateInstance<MissionConfig>();
             SetField(_config, "targetEnergy", targetEnergy);
             SetField(_config, "durationSeconds", durationSeconds);
+            SetField(
+                _config,
+                "lowTimeWarningSeconds",
+                durationSeconds * 0.5f);
             SetField(_config, "energyOrbAddress", "gameplay/orbs/test");
             SetField(_config, "activeOrbCount", 1);
             SetField(_config, "maximumRetainedOrbs", 2);
@@ -626,7 +631,7 @@ namespace Game.Tests.Gameplay
                 out IInputValueAction<TValue> action)
             {
                 action = ContainsAction(actionId) &&
-                         typeof(TValue) == typeof(Vector2)
+                         typeof(TValue) == typeof(InputVector2)
                     ? (IInputValueAction<TValue>)(object)_action
                     : null;
                 return action != null;
@@ -642,17 +647,21 @@ namespace Game.Tests.Gameplay
         }
 
         private sealed class RecordingValueAction :
-            IInputValueAction<Vector2>
+            IInputValueAction<InputVector2>
         {
             public string Id { get; }
             public bool IsEnabled => true;
             public InputActionPhase Phase => InputActionPhase.Waiting;
-            public Vector2 Value { get; private set; }
+            public InputVector2 Value { get; private set; }
 
             public event Action Started { add { } remove { } }
             public event Action Performed { add { } remove { } }
             public event Action Canceled { add { } remove { } }
-            public event Action<Vector2> ValueChanged { add { } remove { } }
+            public event Action<InputVector2> ValueChanged
+            {
+                add { }
+                remove { }
+            }
 
             public RecordingValueAction(string id)
             {

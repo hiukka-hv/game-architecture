@@ -83,6 +83,23 @@ namespace Game.Tests.Gameplay
                     Is.Empty,
                     "Gameplay must use the persistent shared EventSystem.");
                 Assert.That(screen.Route, Is.EqualTo("screens/gameplay"));
+                SerializedObject serializedScreen =
+                    new SerializedObject(screen);
+                CanvasGroup screenCanvasGroup = serializedScreen
+                    .FindProperty("canvasGroup")
+                    .objectReferenceValue as CanvasGroup;
+                GameObject screenVisualRoot = serializedScreen
+                    .FindProperty("visualRoot")
+                    .objectReferenceValue as GameObject;
+                Assert.That(screenCanvasGroup, Is.Not.Null);
+                Assert.That(screenVisualRoot, Is.Not.Null);
+                Assert.That(
+                    screenCanvasGroup.gameObject == screenVisualRoot ||
+                    screenCanvasGroup.transform.IsChildOf(
+                        screenVisualRoot.transform),
+                    Is.True,
+                    "The navigation CanvasGroup must belong to its visual " +
+                    "root hierarchy.");
                 Assert.That(
                     navigation.transform,
                     Is.SameAs(scope.transform));
