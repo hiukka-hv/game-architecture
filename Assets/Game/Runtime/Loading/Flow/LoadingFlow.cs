@@ -60,6 +60,7 @@ namespace Game.Loading
 
             bool shouldApplyProgress;
             float reportedProgress;
+            string reportedMessage;
 
             lock (_stateLock)
             {
@@ -81,11 +82,14 @@ namespace Game.Loading
 
                 shouldApplyProgress = _hasReportedProgress;
                 reportedProgress = _reportedProgress;
+                reportedMessage = _reportedMessage;
             }
 
             if (shouldApplyProgress)
             {
-                presentation.SetProgress(reportedProgress);
+                presentation.SetProgress(
+                    reportedProgress,
+                    reportedMessage);
             }
         }
 
@@ -211,7 +215,7 @@ namespace Game.Loading
                 presentation = _presentation;
             }
 
-            presentation?.SetProgress(normalized);
+            presentation?.SetProgress(normalized, message);
         }
 
         public async UniTask RunAsync(

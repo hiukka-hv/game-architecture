@@ -10,12 +10,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 81607b8941834a79d1b263758c7f468d, type: 3}
-  m_Name: EnterMenuGameFlowStep
-  m_EditorClassIdentifier: Assembly-CSharp::Game.Flow.EnterMenuGameFlowStep
+  m_Name: EnterInitialRouteGameFlowStep
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Flow.EnterInitialRouteGameFlowStep
   failureMode: 0
   maxRetryCount: 0
   retryDelaySeconds: 0
   timeoutSeconds: 20
   progressWeight: 0
-  loadingScene: {fileID: 11400000, guid: 9b9e29055611fd8418c5d07b12a60818, type: 2}
-  menuScene: {fileID: 11400000, guid: 3c237b4f81f6cd14d8a330b09ea45ef7, type: 2}

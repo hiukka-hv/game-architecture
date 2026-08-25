@@ -9,13 +9,11 @@ MonoBehaviour:
   m_GameObject: {fileID: 0}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: d7777777777747778777777777777777, type: 3}
-  m_Name: PrepareMenuSceneGameFlowStep
-  m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.GameFlow.PrepareSceneGameFlowStep
+  m_Script: {fileID: 11500000, guid: c6984a28a3c1439794ae649da80da533, type: 3}
+  m_Name: PrepareInitialRouteGameFlowStep
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Flow.PrepareInitialRouteGameFlowStep
   failureMode: 2
   maxRetryCount: 1
   retryDelaySeconds: 0.5
   timeoutSeconds: 20
   progressWeight: 0.2
-  scene: {fileID: 11400000, guid: 3c237b4f81f6cd14d8a330b09ea45ef7, type: 2}
-  setAsActiveScene: 0

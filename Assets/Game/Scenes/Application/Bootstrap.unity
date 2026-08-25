@@ -690,6 +690,7 @@ GameObject:
   - component: {fileID: 1312616100}
   - component: {fileID: 2100000203}
   - component: {fileID: 2100000204}
+  - component: {fileID: 2100000205}
   m_Layer: 0
   m_Name: Startup Features
   m_TagString: Untagged
@@ -738,6 +739,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Bootstrap.LocalizationFeatureInstaller
   localizationConfig: {fileID: 11400000, guid: fcfc4908ca5d4144b59be7e7fcab70ba, type: 2}
+--- !u!114 &2100000205
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2100000201}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f8e49f544c9448ab9913b0a56e04d17b, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Bootstrap.ApplicationRoutingFeatureInstaller
+  routingConfig: {fileID: 11400000, guid: a3ace2518d034ef18b55d595cc064d39, type: 2}
 --- !u!1 &2100000301
 GameObject:
   m_ObjectHideFlags: 0

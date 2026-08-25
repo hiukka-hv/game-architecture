@@ -26,6 +26,13 @@ MonoBehaviour:
     scope: {fileID: 0}
     steps:
     - {fileID: 11400000, guid: 73d735c93b6b4d31ac7d264fd3d34823, type: 2}
+  - name: Enter Loading
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: d5b3fc9330256f8438b4395eb4f1dd87, type: 2}
+    - {fileID: 11400000, guid: a851a076006f4b26ae428f1164f2378f, type: 2}
   - name: Initialize Persistent
     executionMode: 0
     condition: {fileID: 0}
@@ -38,20 +45,13 @@ MonoBehaviour:
     scope: {fileID: 0}
     steps:
     - {fileID: 11400000, guid: a03f9fa67f096f44095586e72c4be620, type: 2}
-  - name: Enter Loading
-    executionMode: 0
-    condition: {fileID: 0}
-    scope: {fileID: 0}
-    steps:
-    - {fileID: 11400000, guid: d5b3fc9330256f8438b4395eb4f1dd87, type: 2}
-    - {fileID: 11400000, guid: a851a076006f4b26ae428f1164f2378f, type: 2}
   - name: Apply Saved Quality
     executionMode: 0
     condition: {fileID: 0}
     scope: {fileID: 0}
     steps:
     - {fileID: 11400000, guid: 3f21a4368d74459db073c5ad9f63d91d, type: 2}
-  - name: Refresh Remote Config and Preload Menu
+  - name: Refresh Remote Config and Preload Initial Route
     executionMode: 1
     condition: {fileID: 0}
     scope: {fileID: 0}
@@ -65,13 +65,13 @@ MonoBehaviour:
     steps:
     - {fileID: 11400000, guid: b3ab538538d84b098738a04107fcde44, type: 2}
     - {fileID: 11400000, guid: ad5e003000034e99a001000000000103, type: 2}
-  - name: Prepare Menu
+  - name: Prepare Initial Route
     executionMode: 0
     condition: {fileID: 0}
     scope: {fileID: 11400000, guid: b98026432ca94fb43a0a2d4d4147e595, type: 2}
     steps:
     - {fileID: 11400000, guid: 7b30c225a8414c35b6f94573ec2c9ec1, type: 2}
-  - name: Enter Menu
+  - name: Enter Initial Route
     executionMode: 0
     condition: {fileID: 0}
     scope: {fileID: 0}

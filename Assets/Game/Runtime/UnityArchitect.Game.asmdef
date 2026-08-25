@@ -37,6 +37,7 @@
     "UnityArchitect.Platforms.Unity.RemoteConfig",
     "UnityArchitect.Platforms.Unity.Resource",
     "UnityArchitect.Platforms.Unity.Pooling",
+    "UnityArchitect.Platforms.Unity.Presentation",
     "UnityArchitect.Platforms.Unity.Quality",
     "UnityArchitect.Platforms.Unity.Save",
     "UnityArchitect.Platforms.Unity.Scene",

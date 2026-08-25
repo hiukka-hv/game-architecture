@@ -1,5 +1,6 @@
 using System;
 using System.Threading;
+using Game.ApplicationRouting;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Logging;
@@ -9,8 +10,9 @@ namespace Game.Gameplay
 {
     public sealed class GameplayPresenter : Presenter<IGameplayView>
     {
-        private readonly IGameplayFlow _flow;
-        private readonly IGameplayFlowHost _flowHost;
+        private readonly IApplicationRouteNavigator _routeNavigator;
+        private readonly IGameplayRouteHost _routeHost;
+        private readonly ApplicationRoute _returnRoute;
         private readonly IInputService _input;
         private readonly IInputAction _returnAction;
         private readonly ILogService _logging;
@@ -24,17 +26,17 @@ namespace Game.Gameplay
 
         internal GameplayPresenter(
             IGameplayView view,
-            IGameplayFlow flow,
-            IGameplayFlowHost flowHost,
+            IApplicationRouteNavigator routeNavigator,
+            IGameplayRouteHost routeHost,
             IInputService input,
             ILogService logging,
             GameplayConfig config)
             : base(view)
         {
-            _flow = flow
-                ?? throw new ArgumentNullException(nameof(flow));
-            _flowHost = flowHost
-                ?? throw new ArgumentNullException(nameof(flowHost));
+            _routeNavigator = routeNavigator
+                ?? throw new ArgumentNullException(nameof(routeNavigator));
+            _routeHost = routeHost
+                ?? throw new ArgumentNullException(nameof(routeHost));
             _input = input
                 ?? throw new ArgumentNullException(nameof(input));
             _logging = logging
@@ -47,6 +49,7 @@ namespace Game.Gameplay
             }
 
             _inputMapId = config.GameplayInputMapId;
+            _returnRoute = config.ReturnRoute;
             _returnAction = _input
                 .GetMap(_inputMapId)
                 .GetAction(config.ReturnToMenuActionId);
@@ -56,7 +59,7 @@ namespace Game.Gameplay
         {
             View.SetReturnToMenuBusy(false);
             View.SetReturnToMenuInteractable(true);
-            _flowHost.Attach(View);
+            _routeHost.Attach(View);
         }
 
         protected override void OnActivate()
@@ -79,7 +82,7 @@ namespace Game.Gameplay
             View.ReturnToMenuRequested -= OnReturnToMenuRequested;
             _returnAction.Performed -= OnReturnToMenuRequested;
             ReleaseInputMap();
-            _flowHost.Detach(View);
+            _routeHost.Detach(View);
             _lifetimeSource.Cancel();
             _lifetimeSource.Dispose();
             _interactionGate.Dispose();
@@ -98,7 +101,8 @@ namespace Game.Gameplay
                 try
                 {
                     View.SetReturnToMenuBusy(true);
-                    await _flow.ReturnToMenuAsync(
+                    await _routeNavigator.NavigateAsync(
+                        _returnRoute,
                         _lifetimeSource.Token);
                 }
                 catch (OperationCanceledException)
@@ -108,7 +112,8 @@ namespace Game.Gameplay
                 catch (Exception exception)
                 {
                     _logging.Error(
-                        "Returning to the Menu failed.",
+                        $"Leaving gameplay for route " +
+                        $"'{_returnRoute.Id}' failed.",
                         exception);
                 }
                 finally

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using Game.ApplicationRouting;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -113,9 +114,16 @@ namespace Game.Bootstrap.Tests
                 bootstrap.Application.Services
                     .GetRequiredService<ITransitionService>();
 
+            IApplicationRouteNavigator routeNavigator =
+                bootstrap.Application.Services
+                    .GetRequiredService<IApplicationRouteNavigator>();
+
             Assert.That(
                 SceneManager.GetActiveScene().name,
                 Is.EqualTo(MenuSceneName));
+
+            Assert.That(routeNavigator.CurrentRoute, Is.Not.Null);
+            Assert.That(routeNavigator.CurrentRoute.Id, Is.EqualTo("menu"));
 
             Assert.That(
                 sceneService.IsLoaded(PersistentSceneId),

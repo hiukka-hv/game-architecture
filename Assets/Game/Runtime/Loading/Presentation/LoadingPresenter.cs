@@ -50,9 +50,11 @@ namespace Game.Loading
                 snapshot.OverallProgress);
         }
 
-        public void SetProgress(float progress)
+        public void SetProgress(
+            float progress,
+            string messageLocalizationKey = null)
         {
-            View.SetProgress(progress);
+            View.SetProgress(progress, messageLocalizationKey);
         }
 
         public UniTask ShowAsync(

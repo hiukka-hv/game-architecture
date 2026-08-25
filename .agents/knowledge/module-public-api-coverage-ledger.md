@@ -422,8 +422,9 @@ not-applicable APIs. No module status changes from this baseline alone.
     `LocalizationFeatureInstaller` registers localization before Loading is
     entered. Persistent owns only `LocalizationSettingsSynchronizer`, so it
     consumes the inherited service without creating a second localization
-    container. The real Bootstrap startup fixture reaches Menu and shuts down
-    cleanly with this ordering.
+    container. The real Bootstrap startup fixture reaches the configured
+    initial route and shuts down cleanly with this ordering; Menu is the current
+    project configuration rather than a Localization or Bootstrap invariant.
   - Verified (Presentation Localization UGUI boundary): `UnityLocalizedText`
     preserves its public key, argument, and literal APIs while implementing
     `IUiTextContent`; literal assignment clears localization state and survives
@@ -569,6 +570,37 @@ not-applicable APIs. No module status changes from this baseline alone.
 - **Pooling — Inventory Pending**
   - Gap: ownership, reuse, capacity, release, and disposal.
 - **Presentation — Evidence Mapping**
+  - Verified (Game Application UI consumer):
+    `IInAppNotificationService.Show`, `Dismiss`, and `IsVisible` define the
+    game-owned notification boundary. `InAppNotificationId` construction,
+    validity, equality, hashing, and string conversion define stable identity;
+    `InAppNotificationRequest` construction and its Id, LocalizationKey,
+    Arguments, Severity, and Lifetime properties define immutable content.
+    `InAppNotificationConfig.ToastDurationSeconds`,
+    `MaximumQueuedToasts`, and `Validate` own queue policy.
+    `InAppNotificationView.IsVisible`, both `Show` overloads, `Hide`, and
+    `ValidateConfiguration` own the authored banner/toast surface. Focused
+    service tests verify persistent banner replacement and dismissal,
+    transient toast queue ordering and capacity, visibility semantics, and
+    immutable request arguments. Connectivity and lifetime tests verify
+    initialization rollback, cancellation-safe shutdown, repeated lifecycle,
+    and the deliberate boundary that `Unavailable` means no interface rather
+    than proof of Internet or backend reachability. Composition tests verify
+    the imported persistent Application UI scope, banner/toast surfaces,
+    localization ownership, Canvas configuration, and the absence of a second
+    EventSystem. Loading-flow tests verify optional localization-key
+    propagation and the startup ordering that enters Loading before Persistent
+    initialization.
+  - Validation (Game Application UI consumer): Unity imported current source
+    hash
+    `0bb74e9954a96b5258780f1a32f0be9c8d9e9bb7ac0e61db9a5dbce8d709a7c0`
+    with 0 compiler errors and 0 warnings and passed 23/23 focused Edit Mode
+    tests with no skip or inconclusive result (request
+    `f043acff0ff14c8691eef2c31b65983d`). Generated Game runtime and test
+    projects build sequentially with 0 errors and 0 warnings. Bounded
+    authoring, meta pairing, GUID uniqueness, prefab-reference, and diff
+    hygiene checks pass. Play Mode visual behavior, allocation, frame budget,
+    and target-device connectivity remain deferred.
   - Verified (option selector and localized prefab slice):
     `IOptionSelectorView` owns presentation-neutral options, selection,
     interactability, visibility, and user-change semantics.
@@ -1136,12 +1168,18 @@ not-applicable APIs. No module status changes from this baseline alone.
     first, and supports retry after successful rollback. The owning focused
     fixture is included in the 12/12 current-source activation suite dated
     2026-08-23.
-  - Verified (C2A consumer slice): the real Game coordinator resolves catalog
-    descriptors, loads and prepares Gameplay and Loading, commits the active
-    scene only under transition cover, unloads the previous owner after
-    reveal, and performs the inverse return. Focused tests cover successful
-    round trip, pre-cancel no mutation, resource-failure restoration, and
-    shutdown during an active load before dependency disposal.
+  - Verified (Game application-routing consumer): direct `ApplicationRoute`
+    assets identify Menu and Gameplay without scene-address strings, while
+    `ApplicationRoutingConfig` selects the initial route and both loading
+    owners. `IApplicationRouteNavigator` owns startup entry and later route
+    handoffs; ordered `IApplicationRouteContributor` registrations return
+    reverse-released leases for feature content. Focused tests verify config
+    snapshots and registration, initial-route entry, release-on-exit,
+    retain-until-shutdown, contributor ownership, failed-target rollback, and
+    Gameplay content release. The real pointer round trip verifies Menu ->
+    Navigation Loading -> Gameplay -> Navigation Loading -> Menu with one
+    EventSystem, correct input-map ownership, no uncovered UI overlap, and one
+    Addressable instance released on return.
   - Verified (C2B local assurance): definitions, registry identity/order,
     request building, progress-loader selection, repeated load reuse,
     activation/prepare/active-scene operations, unload, failed-enter cleanup and
@@ -1164,10 +1202,14 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Gap: clocks, pause and scale policy, scheduling interaction, and lifecycle.
 - **Transition — Evidence Mapping**
   - Evidence candidate: startup verifies transition handoff.
-  - Verified (C2A consumer slice): Menu or Loading remains a valid visual owner
-    until the next scene commits. Both entry and return cover before commit and
-    reveal before previous-scene release; rollback restores an immediate valid
-    state. The real pointer Play Mode round trip completes both transitions.
+  - Verified (Game application-routing consumer): a source route remains owned
+    until Navigation Loading is visible, and Navigation Loading remains the
+    visual owner while the target route loads and prepares. The navigator
+    covers before active-scene commit, releases the exited route only after the
+    target commits, unloads Navigation Loading, then reveals. Pre-commit failure
+    restores the source route and releases partial target ownership. The real
+    pointer Play Mode round trip completes both transitions without uncovered
+    Menu/Gameplay overlap.
   - Verified (C2B local assurance): cover/reveal failure and cancellation restore
     presentation state and release the operation gate; repeated interface calls
     and immediate calls preserve requested covered/blocking state. The concrete
@@ -1197,30 +1239,53 @@ not-applicable APIs. No module status changes from this baseline alone.
 
 - **Application shell — Evidence Mapping**
   - Verified: composition, startup and shutdown, and Phase C0 order contracts.
-  - Current source reaches Menu after saved settings and quality are applied.
+  - Current source reaches the configured initial route after saved settings
+    and quality are applied. Menu is the current configuration, not a hard-coded
+    Bootstrap or GameFlow destination.
   - Verified (C1C authoring): Persistent composition registers the Game-owned
     presentation feedback adapter after Audio; Haptics remains optional. Base
     localized text and action-button prefabs provide reusable project-owned UI
     authoring assets without moving product policy into Foundation.
-  - Verified (C2A): Bootstrap composes Input and Gameplay installers with
-    declared ordering. The Menu Start ActionButton and Gameplay Back
-    ActionButton use the shared text/button prefabs. Gameplay owns one scene
-    scope with UI, Localization, and MVP participants, while the Persistent
-    EventSystem remains the sole input bridge. The pointer-driven Play Mode
-    proof completes Menu -> Loading -> Gameplay -> Loading -> Menu, observes
-    active-scene and input-map ownership, and verifies Addressable instance
-    release and application shutdown.
-  - Validation (C2A): Unity compiled Game and Game Tests with zero diagnostics
-    at source hash
-    `825f783a9d8512c3e9d10347d8b906641be5bfec83a60e632ea1713d4d874d11`.
-    Seven focused Edit Mode cases passed 7/7 (request
-    `67dcf0c50f774d23bd037afbcd24d47e`), and the exact Play Mode case passed 1/1
-    in 16.59 seconds from a fresh NUnit artifact. Both generated projects build
-    with zero warnings/errors; authoring validation is clean; Architecture
-    Doctor passes 9/9 and evaluation passes 6/6 on the fresh manifest.
-  - Current inventory boundary: the drift tool sees 686 types and 3,637 APIs
+  - Verified (C2A): Bootstrap composes Application Routing before feature route
+    contributors. GameFlow loads, prepares, and enters only the configured
+    initial route. Menu requests its selected start route; Gameplay contributes
+    level content and requests its configured return route without owning scene,
+    transition, loading, or input-suspension orchestration. UI Navigation
+    screen/popup flow remains nested within each route, while Persistent
+    Application UI remains outside route lifetime.
+  - Verified (application-routing public surface):
+    `ApplicationRoute.Id`, `Scene`, `LoadingMessageKey`, `Retention`, and
+    `Validate` expose validated immutable route authoring data.
+    `ApplicationRouteRetention.ReleaseOnExit` and `RetainUntilShutdown` are the
+    two explicit lifetime policies. `ApplicationRoutingConfig.StartupLoadingScene`,
+    `NavigationLoadingScene`, `InitialRoute`, `GetRoutes`, `Contains`, and
+    `Validate` expose validated direct references and a detached route-list
+    snapshot. `IApplicationRouteNavigator.CurrentRoute`, `IsNavigating`, and
+    `NavigateAsync` are the consumer navigation boundary.
+    `IApplicationRouteContributor.Order`, `AppliesTo`, and `PrepareAsync`, plus
+    `IApplicationRouteLease.ReleaseAsync`, are the ordered feature-content
+    extension and ownership boundary. Focused tests exercise every one of these
+    members through valid, rejected, rollback, release, retained, and shutdown
+    paths. The public initial-route GameFlow steps are covered by the authored
+    pipeline contract and the exact startup lifecycle. `GameplayConfig` route,
+    return-route, level-address, input identifiers, and `Validate` are covered
+    by config/composition, presenter, contributor, and real round-trip evidence.
+  - Validation (C2A): Unity imported source hash
+    `d124a36a3609ad2075ea37223bd26e84ebe1df06e7c7c4c0f1c5045b900aa836`
+    with zero compiler errors and warnings. The route/config/contributor and
+    affected consumer group passed 24/24 focused Edit Mode tests with no skip or
+    inconclusive result (request `cfc37333b0fc4da5ae8ebe775e0d3d3e`).
+    The exact startup lifecycle passed 1/1 from Bootstrap through the configured
+    Menu route and clean shutdown, and the exact pointer-driven route round trip
+    passed 1/1 with ownership checks. Both Play Mode fixtures produced fresh
+    exact NUnit results after their filesystem bridge callbacks were lost to
+    the documented domain-reload boundary (requests
+    `6cb35c85b441428db20aeb89f01704a2` and
+    `238cc657f5844a9484c717e781fd452a`). Generated Game runtime and test projects
+    build with zero errors and warnings.
+  - Current inventory boundary: the drift tool sees 714 types and 3,757 APIs
     at API-surface fingerprint
-    `0c083704319cf3bb9cb0b5283ea0207a481de912c81c91b4df3bfcfa4c4ba9c6`.
+    `1b8cdef251aed0544f9ce874fb6f41900cbfe15933584690d5ab612d205e94b2`.
     The current snapshot check and all six public-API tool tests pass. This row
     remains Evidence Mapping because candidate counts are navigation evidence,
     not semantic proof, and therefore do not promote module status.
@@ -1235,14 +1300,15 @@ Phase C0 protects the application-shell ordering invariant:
     Persistent services
     -> Load saved settings
     -> Apply saved quality
-    -> Refresh remote configuration and preload Menu
+    -> Refresh remote configuration and preload the configured initial route
     -> Initialize Analytics and Advertising
-    -> Prepare and enter Menu
+    -> Prepare and enter the configured initial route
 
 The focused contract test must load the authored pipeline asset, validate it,
 and assert the phase execution modes and step types. The existing Play Mode
-startup test remains the runtime proof that the reordered pipeline reaches
-Menu, preserves transition ownership, and shuts down cleanly.
+startup test remains the runtime proof that the reordered pipeline reaches the
+configured initial route, preserves transition ownership, and shuts down
+cleanly.
 
 Do not promote the Application shell or any participating module to Runtime
 Verified from this ordering test alone.

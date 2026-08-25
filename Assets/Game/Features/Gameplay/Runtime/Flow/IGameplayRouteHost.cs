@@ -1,6 +1,6 @@
 namespace Game.Gameplay
 {
-    internal interface IGameplayFlowHost
+    internal interface IGameplayRouteHost
     {
         void Attach(IGameplayView view);
 

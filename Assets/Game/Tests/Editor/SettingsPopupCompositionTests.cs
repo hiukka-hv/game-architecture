@@ -5,7 +5,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
-using Game.Gameplay;
+using Game.ApplicationRouting;
 using Game.Settings;
 using NUnit.Framework;
 using UnityEditor;
@@ -56,9 +56,6 @@ namespace Game.Tests
             "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab";
         private const string PopupGuid =
             "0a894cd77b854058aa2552ed09e232a9";
-        private const string GameplayConfigPath =
-            "Assets/Game/Features/Gameplay/Configs/GameplayConfig.asset";
-
         [Test]
         public void SettingsPopup_WhenImported_IsCompleteSharedPrefabMvpPopup()
         {
@@ -194,8 +191,6 @@ namespace Game.Tests
                 ApplicationBuilder builder = new ApplicationBuilder();
                 builder.Services.AddSingleton<IInputSource>(
                     new TestInputSource());
-                builder.Services.AddSingleton(
-                    LoadAsset<GameplayConfig>(GameplayConfigPath));
                 builder.Modules.Add(new InputModule());
                 builder.Modules.Add(new SceneModule(new SceneRegistry()));
                 builder.Modules.Add(new UnitySceneModule());
@@ -209,8 +204,8 @@ namespace Game.Tests
                     new ReadyQualityService());
                 builder.Services.AddSingleton<ILogService>(
                     new NoopLogService());
-                builder.Services.AddSingleton<IGameplayFlow>(
-                    new NoopGameplayFlow());
+                builder.Services.AddSingleton<IApplicationRouteNavigator>(
+                    new NoopRouteNavigator());
                 builder.Services.AddSingleton<IUiSensoryFeedbackService>(
                     new NoopSensoryFeedbackService());
                 builder.Services.AddSingleton<IUnityResourceService>(
@@ -675,21 +670,19 @@ namespace Game.Tests
             }
         }
 
-        private sealed class NoopGameplayFlow : IGameplayFlow
+        private sealed class NoopRouteNavigator :
+            IApplicationRouteNavigator
         {
-            public bool IsGameplayActive => false;
+            public ApplicationRoute CurrentRoute { get; private set; }
 
-            public UniTask StartGameplayAsync(
+            public bool IsNavigating => false;
+
+            public UniTask NavigateAsync(
+                ApplicationRoute targetRoute,
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                return UniTask.CompletedTask;
-            }
-
-            public UniTask ReturnToMenuAsync(
-                CancellationToken cancellationToken = default)
-            {
-                cancellationToken.ThrowIfCancellationRequested();
+                CurrentRoute = targetRoute;
                 return UniTask.CompletedTask;
             }
         }

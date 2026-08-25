@@ -13,8 +13,13 @@ progress surface while startup work continues.
 - Loading can initialize and show without Persistent services.
 - Persistent publishes Save, Settings, scheduling, network,
   localization, pooling, and audio through a shared scene service scope.
+- Persistent owns an application UI scope for cross-route notification
+  surfaces. The scope is initialized by the shared scene-service lifetime and
+  does not participate in active-route exit.
 - Settings load depends on Persistent having published Save and Settings.
-- Menu is loaded inactive and prepared before it becomes the active scene.
+- The configured initial application route is loaded inactive and prepared
+  before it becomes the active scene. Menu is the current project choice, not
+  a Bootstrap invariant.
 
 ## Reusable startup rule
 
@@ -25,9 +30,9 @@ need to block Loading itself.
 2. Prepare Loading.
 3. Cover the outgoing owner, activate and show Loading, then reveal it.
 4. Run Persistent services, settings, remote configuration, authentication,
-   content warmup, and destination preparation inside the Loading scope.
+   content warmup, and initial-route preparation inside the Loading scope.
 5. Wait for both the work and minimum display duration.
-6. Cover Loading, commit the ready destination, unload Loading, and reveal.
+6. Cover Loading, commit the ready initial route, unload Loading, and reveal.
 
 This ordering prevents an optional Splash from turning into a long blank cover:
 when Splash is disabled, only Loading preparation happens behind the initial
@@ -40,7 +45,16 @@ cover.
   transition ownership, and optional diagnostics.
 - Persistent contains long-lived services that can initialize after Loading is
   visible. Installer dependencies, not hierarchy order, determine composition.
+- Application-level UI that must outlive routes belongs to Persistent and uses
+  its own UI scope. Route screens, route popups, HUD, and chat remain owned by
+  the active route or feature.
 - Transient scenes own their views, presenters, and local scene services.
+- After startup, the application route navigator owns the same visual handoff
+  invariant. A feature contributes route-scoped content through a lease; it
+  does not duplicate scene, transition, loading, or input-suspension flow.
+- UI Navigation is nested inside the active route. Persistent Application UI
+  is outside route lifetime; retained routes are explicit policy, not an
+  implicit special case for Menu or Gameplay.
 - Do not create an empty scene solely to mirror an architectural label. Add a
   dedicated shared presentation scene only when real presentation-scoped
   services need an independent lifetime.
@@ -60,8 +74,19 @@ the move, confirm the expected GUIDs from disk and from a fresh manifest.
 
 ## Validation evidence
 
-The updated pipeline resolves every referenced step and scope and records five
-ordered Loading Work steps with explicit progress weights. SceneCatalog
+The pipeline resolves every referenced step and scope and records five ordered
+Loading Work steps with explicit progress weights. The current imported source
+enters Loading before Persistent initialization, then initializes the
+Persistent-owned Application UI scope while Loading remains the valid visual
+owner. GameFlow now loads, prepares, and enters the configured initial route;
+later route handoffs use the same Loading/transition ownership invariant
+through the application route navigator. Unity imported source hash
+`d124a36a3609ad2075ea37223bd26e84ebe1df06e7c7c4c0f1c5045b900aa836`
+with zero compiler errors and warnings and passed 24/24 focused route and
+consumer Edit Mode tests (request `cfc37333b0fc4da5ae8ebe775e0d3d3e`).
+Fresh exact NUnit results also passed the startup lifecycle 1/1 and the
+pointer-driven Menu -> Gameplay -> Menu route round trip 1/1. The imported
+Persistent scene owns one Application UI composition and the shared EventSystem. SceneCatalog
 addresses exactly match the Addressables scene group, Bootstrap is the only
 build scene, and all project source/editor assemblies compile with zero errors.
 Play Mode and device timing validation remain deferred.

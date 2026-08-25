@@ -393,6 +393,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Menu.MenuPresenterBinder
   view: {fileID: 114104}
   settingsPopupRoute: settings
+  startRoute: {fileID: 11400000, guid: f5fb169381934efbb6889989b5e42476, type: 2}
+  inputMapId: Menu
+  startActionId: Start
 --- !u!114 &114106
 MonoBehaviour:
   m_ObjectHideFlags: 0

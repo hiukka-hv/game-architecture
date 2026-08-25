@@ -16,9 +16,11 @@ The Persistent scene owns long-lived services that are not required before
 ## Hierarchy convention
 
 - `PersistentServices` contains the single `UnitySharedSceneServiceScope`.
-- Every module has one direct child named `<Module>Service`.
-- Every module child has exactly one `<Module>ServiceInstaller` derived from
-  `UnitySceneServiceInstaller`.
+- Every service-only module has one direct child named `<Module>Service` and
+  exactly one `<Module>ServiceInstaller` derived from
+  `UnitySceneServiceInstaller`. A module that owns a visible hierarchy may use
+  its purpose name directly; `ApplicationUi` is the current example and keeps
+  its installer, scope, Canvas, and presentation subtree in one prefab.
 - Installer execution order comes only from `Dependencies`; hierarchy order is
   visual and must never be used as a runtime dependency.
 - If a module needs a Unity host component, keep the host on the same GameObject
@@ -58,6 +60,12 @@ Current dependency graph:
 `SaveServiceInstaller -> RemoteConfigServiceInstaller`
 
 `SaveServiceInstaller -> LocalNotificationsServiceInstaller` (mobile assembly)
+
+`LocalizationServiceInstaller + NetworkServiceInstaller + SchedulerServiceInstaller -> ApplicationUiServiceInstaller`
+
+`ApplicationUi` is initialized through `ISceneServiceLifetime`, not through
+the active `UnitySceneRoot`. It therefore survives route activation and exit,
+shuts down with Persistent, and reuses Persistent's one `EventSystem`.
 
 Settings registers its schema migrations during scene lifetime initialization,
 before `LoadSettingsGameFlowStep` runs. Add exactly one migration for each adjacent

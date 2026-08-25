@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-08-24T15:20:59.0653349Z",
-  "projectFingerprint": "770141b0aad5c7c4d7b19698aac9e3b8de0857a137ddae96e2c557dba947f2ed",
+  "generatedAtUtc": "2026-08-25T16:05:29.0943022Z",
+  "projectFingerprint": "d2fe98a55cfcee12fc8fab043642649787bb01ce3f9e75be8b16d0c314535e1d",
   "scopeFingerprint": "8bf085d62a790524ddbcf950e4f03cc01891f7bc8ddf0138d9002ea152d109ac",
-  "sourceFingerprint": "948f076742646cc33595b954f0f8666552b42b166683ccf8e7ff4867b849f45c",
-  "apiSurfaceFingerprint": "bfc87617d3d9b6445e2b21c38be11b29ce8e76db9b527155d66194046f1dc8d3",
+  "sourceFingerprint": "b6a60fb33217f85b3cdd9902cee895c9adaf06f410443c3d0f679f31a002b64e",
+  "apiSurfaceFingerprint": "1b8cdef251aed0544f9ce874fb6f41900cbfe15933584690d5ab612d205e94b2",
   "summary": {
     "primaryModules": 27,
     "assemblies": 94,
     "compiledAssemblies": 92,
     "sourceFallbackAssemblies": 2,
-    "types": 697,
-    "apiEntries": 3684
+    "types": 714,
+    "apiEntries": 3757
   },
   "primaryModules": [
     "Advertising",
@@ -63,8 +63,8 @@
       "owner": "ApplicationShell",
       "campaign": 6,
       "assemblies": 3,
-      "types": 83,
-      "apiEntries": 384,
+      "types": 100,
+      "apiEntries": 457,
       "sourceFallbackAssemblies": 0
     },
     {
@@ -334,9 +334,9 @@
       "campaign": 6,
       "sourceMode": "compiled-metadata",
       "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Game.dll",
-      "sourceFingerprint": "e7760024779fb72adfaaed9a5ac466ea4d26ec486badd8bf98497a47fa87310d",
-      "typeCount": 77,
-      "apiEntryCount": 364
+      "sourceFingerprint": "81a10e6162e4031a554179ef49b9b371215f1ad35e52b449ed74b051b5730705",
+      "typeCount": 94,
+      "apiEntryCount": 437
     },
     {
       "name": "UnityArchitect.Game.Editor",
@@ -1281,7 +1281,7 @@
       "campaign": 2,
       "sourceMode": "compiled-metadata",
       "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Platforms.Unity.Transition.Editor.dll",
-      "sourceFingerprint": "d32c7494f089f7e564e52d2a18e653ab21a3434014cfa943c062f7459d4f3f13",
+      "sourceFingerprint": "7b222a10767530c16cc4c834a27bbed0dce7cb467c59c9d36aa8596beccf4f23",
       "typeCount": 1,
       "apiEntryCount": 3
     },
@@ -1296,7 +1296,7 @@
       "campaign": 1,
       "sourceMode": "compiled-metadata",
       "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Platforms.Unity.UGUI.Presentation.dll",
-      "sourceFingerprint": "44f082428d962ce276b88df304872a2c454e63216cdd05d17701949ae74d0272",
+      "sourceFingerprint": "64110f3d26e66e4936a617e2d743ecfd4ca8360096583ab03a4ff52ffef7e27d",
       "typeCount": 15,
       "apiEntryCount": 133
     },
@@ -1373,7 +1373,7 @@
       "campaign": 1,
       "sourceMode": "compiled-metadata",
       "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Platforms.Unity.UINavigation.Editor.dll",
-      "sourceFingerprint": "4507fe95061d08e28f5ad7a49b8ed6b453f76cf6f9e12aa77e7ae983014ac6c0",
+      "sourceFingerprint": "3b4fd3297f873f36018537fa6d5004553307d3fcb9313a0cddc28c1a6bcb4fa8",
       "typeCount": 6,
       "apiEntryCount": 20
     },
@@ -3244,6 +3244,499 @@
       "sourceMode": "compiled-metadata"
     },
     {
+      "id": "d25b2a38dcf964f8ac38cf0dc385d7ce2c411637f2510d6d36e2b5a1651b718b",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRoute",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/ApplicationRoute.cs"
+    },
+    {
+      "id": "b3b8dcd9f97223b6ebb5f30d6ff40e959f1fc48178b08cab25486e68f1359844",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRoute",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public System.Void Validate()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/ApplicationRoute.cs"
+    },
+    {
+      "id": "6ecdd892351506f6e7dd20a0832ed45cf78609d906fa04e8414b793aa691e0d5",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRoute",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "Game.ApplicationRouting.ApplicationRouteRetention Retention { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/ApplicationRoute.cs"
+    },
+    {
+      "id": "30f74e6e9b4c7955a0803a58acce79df3a28192173d3f0ce0eea39d177419a95",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRoute",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "System.String Id { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/ApplicationRoute.cs"
+    },
+    {
+      "id": "2db0b8c267d924e1d49f0ef26ec2b689831a8c58e44c00d5bb6231f3bf1f3446",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRoute",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "System.String LoadingMessageKey { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/ApplicationRoute.cs"
+    },
+    {
+      "id": "b3c09af318d5eed96396d7ba0e3f6449fd75540bd935aad06041547f3b8d136e",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRoute",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "UnityArchitect.Platforms.Unity.Scene.GameScene Scene { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/ApplicationRoute.cs"
+    },
+    {
+      "id": "4d9b07ef8341c82462e6c7621674fb630c043a26a606c3cb4b9c840eb094920b",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRoute",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.ApplicationRouting.ApplicationRoute : UnityEngine.ScriptableObject",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/ApplicationRoute.cs"
+    },
+    {
+      "id": "cbc045f675f72ba5f600f3fee4694863d0d97d29fc2b66cb475287615a070fdf",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRouteRetention",
+      "kind": "enum-value",
+      "visibility": "public",
+      "signature": "public static const Game.ApplicationRouting.ApplicationRouteRetention ReleaseOnExit = 0",
+      "sourceMode": "compiled-metadata"
+    },
+    {
+      "id": "7be01265ffc24e4d0e1bf3ad06194874e11ada1c6111642352c5df89651ead71",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRouteRetention",
+      "kind": "enum-value",
+      "visibility": "public",
+      "signature": "public static const Game.ApplicationRouting.ApplicationRouteRetention RetainUntilShutdown = 1",
+      "sourceMode": "compiled-metadata"
+    },
+    {
+      "id": "c94829e15849b6362713066f73763e21275ef8e0a07d7e98d28c90342b0d36f8",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRouteRetention",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed enum Game.ApplicationRouting.ApplicationRouteRetention",
+      "sourceMode": "compiled-metadata"
+    },
+    {
+      "id": "c1f1a8014ad70028e9e7fc920daeeb0fd9275376bd45fc80c3c0efd6a6e5bc30",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRoutingConfig",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/ApplicationRoutingConfig.cs"
+    },
+    {
+      "id": "33c183a8e96269389d3d2e271a2b69a5a0d0cb6d22d412415cec8e1af24d7b1a",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRoutingConfig",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public System.Boolean Contains(Game.ApplicationRouting.ApplicationRoute route)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/ApplicationRoutingConfig.cs"
+    },
+    {
+      "id": "1ba5934354fc3e0a61b09edb8cf3d5c76617e50bb55c84f76f2860bf562fcedd",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRoutingConfig",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public System.Collections.Generic.IReadOnlyList\u003CGame.ApplicationRouting.ApplicationRoute\u003E GetRoutes()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/ApplicationRoutingConfig.cs"
+    },
+    {
+      "id": "96ff3b771eeb2ae219c980bb37dddfa56187077d45eaddee55f924f32592ba76",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRoutingConfig",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public System.Void Validate()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/ApplicationRoutingConfig.cs"
+    },
+    {
+      "id": "7ef5a6efad9f6134f328375722bb9f0eb40571a8ddc76e7e386faaaf03f99e74",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRoutingConfig",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "Game.ApplicationRouting.ApplicationRoute InitialRoute { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/ApplicationRoutingConfig.cs"
+    },
+    {
+      "id": "4e973f171bd4d3ede38c5a62ef4fcb533b0a28e37048d594b34b18fa1e94cb3e",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRoutingConfig",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "UnityArchitect.Platforms.Unity.Scene.GameScene NavigationLoadingScene { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/ApplicationRoutingConfig.cs"
+    },
+    {
+      "id": "a5854ad772acd4fff8c7e530e7fb25b71e9a63e803330768eac1ca33dd373dc8",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRoutingConfig",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "UnityArchitect.Platforms.Unity.Scene.GameScene StartupLoadingScene { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/ApplicationRoutingConfig.cs"
+    },
+    {
+      "id": "810421390e4acb90b50acb6b7874d0e7bcee9428ded2538d510e330e8163cefc",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.ApplicationRoutingConfig",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.ApplicationRouting.ApplicationRoutingConfig : UnityEngine.ScriptableObject",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/ApplicationRoutingConfig.cs"
+    },
+    {
+      "id": "edd8c9c7c4b5abeede4906261ea0e4dca963778a19eff86a7b0bba9a06789d93",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.IApplicationRouteContributor",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract Cysharp.Threading.Tasks.UniTask\u003CGame.ApplicationRouting.IApplicationRouteLease\u003E PrepareAsync(Game.ApplicationRouting.ApplicationRoute route, System.Threading.CancellationToken cancellationToken = null)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/IApplicationRouteContributor.cs"
+    },
+    {
+      "id": "380a91bd2c23ee97973208a1a6d3467465c93364d7802837c4b00971e0715fdb",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.IApplicationRouteContributor",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract System.Boolean AppliesTo(Game.ApplicationRouting.ApplicationRoute route)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/IApplicationRouteContributor.cs"
+    },
+    {
+      "id": "6e29bba5ae61ffe1373565d752ae1d90961037e33b482322966932037ed96d49",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.IApplicationRouteContributor",
+      "kind": "property",
+      "visibility": "public",
+      "signature": " abstractSystem.Int32 Order { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/IApplicationRouteContributor.cs"
+    },
+    {
+      "id": "09f1bb00d28f887c1faef9c279b928d0e778d5db114f2de59655287511ed334d",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.IApplicationRouteContributor",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public abstract interface Game.ApplicationRouting.IApplicationRouteContributor",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/IApplicationRouteContributor.cs"
+    },
+    {
+      "id": "abca3156fb11b9d8753b8175b586c35d6c7579d1b6b9d87f0d6999dcb9574bd0",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.IApplicationRouteLease",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract Cysharp.Threading.Tasks.UniTask ReleaseAsync(System.Threading.CancellationToken cancellationToken = null)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/IApplicationRouteLease.cs"
+    },
+    {
+      "id": "ea284568ea99f4d4482834d03c558fdc361d8dc319d3b25e559a5d75280270d2",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.IApplicationRouteLease",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public abstract interface Game.ApplicationRouting.IApplicationRouteLease",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/IApplicationRouteLease.cs"
+    },
+    {
+      "id": "fb8101028d6c9faef9ab3e7be88bcd3f96ee8496da9ebd206fdcc7d75dd8f34a",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.IApplicationRouteNavigator",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract Cysharp.Threading.Tasks.UniTask NavigateAsync(Game.ApplicationRouting.ApplicationRoute targetRoute, System.Threading.CancellationToken cancellationToken = null)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/IApplicationRouteNavigator.cs"
+    },
+    {
+      "id": "4b17158fd7d73ffad79b15d9278cce93ce9f35e316d65490f5c4229ed0060977",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.IApplicationRouteNavigator",
+      "kind": "property",
+      "visibility": "public",
+      "signature": " abstractGame.ApplicationRouting.ApplicationRoute CurrentRoute { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/IApplicationRouteNavigator.cs"
+    },
+    {
+      "id": "3614a5f3175de05c1d66aab5993e94c89e0503771cf200cb171046dc100ae1bd",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.IApplicationRouteNavigator",
+      "kind": "property",
+      "visibility": "public",
+      "signature": " abstractSystem.Boolean IsNavigating { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/IApplicationRouteNavigator.cs"
+    },
+    {
+      "id": "90046094fd9c38070000e6aef98a8e462844b295edb5d2b8a91f7b4a0faaeb72",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.ApplicationRouting.IApplicationRouteNavigator",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public abstract interface Game.ApplicationRouting.IApplicationRouteNavigator",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/ApplicationRouting/IApplicationRouteNavigator.cs"
+    },
+    {
+      "id": "e0c6be08931275bdb205425937b119c10f130750cfa47cf43f605c66ea1a6bbf",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Bootstrap.ApplicationRoutingFeatureInstaller",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Bootstrap/Installers/ApplicationRoutingFeatureInstaller.cs"
+    },
+    {
+      "id": "1384f084f0ebc6bebe802ce25eb3a67be1ace611969399d747cce137093ec89a",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Bootstrap.ApplicationRoutingFeatureInstaller",
+      "kind": "property",
+      "visibility": "public",
+      "signature": " overrideSystem.Collections.Generic.IReadOnlyList\u003CSystem.Type\u003E InstallAfter { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Bootstrap/Installers/ApplicationRoutingFeatureInstaller.cs"
+    },
+    {
+      "id": "93d4d8f517051cbcc76ef65fb0c6d3cd4d8a92bff6b84148e8faa83edcd12e3d",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Bootstrap.ApplicationRoutingFeatureInstaller",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Bootstrap.ApplicationRoutingFeatureInstaller : Game.Bootstrap.GameFeatureInstaller",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Bootstrap/Installers/ApplicationRoutingFeatureInstaller.cs"
+    },
+    {
       "id": "0cc5b86d53e86f104ed40e00a1af2527046521f0b65e8f65fe65cd598fd51395",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
@@ -3996,6 +4489,54 @@
       "sourcePath": "Assets/Game/Runtime/Flow/Steps/ApplyQualityGameFlowStep.cs"
     },
     {
+      "id": "09ed02d0164d17beef0c19d43b2b8c1901b2b2b645f568d016e776f0e914e6ba",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Flow.EnterInitialRouteGameFlowStep",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Flow/Steps/EnterInitialRouteGameFlowStep.cs"
+    },
+    {
+      "id": "9c917d27014f28f2c5948ec59f2753ced5d4cf0eb36cb6498172c796123a9560",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Flow.EnterInitialRouteGameFlowStep",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public override Cysharp.Threading.Tasks.UniTask ExecuteAsync(UnityArchitect.GameFlow.GameFlowContext context, System.Threading.CancellationToken cancellationToken = null)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Flow/Steps/EnterInitialRouteGameFlowStep.cs"
+    },
+    {
+      "id": "6f18083bc3003834eb9f73fa32fbe627a5fefb266650f10e26fd8d15fc4af116",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Flow.EnterInitialRouteGameFlowStep",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Flow.EnterInitialRouteGameFlowStep : UnityArchitect.GameFlow.GameFlowStep",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Flow/Steps/EnterInitialRouteGameFlowStep.cs"
+    },
+    {
       "id": "1c95e3c5f8e572167ad07bbe8f9f90948ba4fc9241e9a705a74893ff8395a088",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
@@ -4058,70 +4599,6 @@
       "signature": "public sealed class Game.Flow.EnterLoadingGameFlowStep : UnityArchitect.GameFlow.GameFlowStep",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Runtime/Flow/Steps/EnterLoadingGameFlowStep.cs"
-    },
-    {
-      "id": "7ea0de71b24c3b6045864175bbbac43baa70a8cb94b8928c18428018941a5060",
-      "assembly": "UnityArchitect.Game",
-      "ownerKind": "application-shell",
-      "primaryOwner": "ApplicationShell",
-      "owners": [
-        "ApplicationShell"
-      ],
-      "campaign": 6,
-      "type": "Game.Flow.EnterMenuGameFlowStep",
-      "kind": "constructor",
-      "visibility": "public",
-      "signature": "public ctor()",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/Game/Runtime/Flow/Steps/EnterMenuGameFlowStep.cs"
-    },
-    {
-      "id": "96b60b7ca0fb363c6a13d413ce06aa872ad7d4fe67eac7e31b86f5c7f2e7e1b8",
-      "assembly": "UnityArchitect.Game",
-      "ownerKind": "application-shell",
-      "primaryOwner": "ApplicationShell",
-      "owners": [
-        "ApplicationShell"
-      ],
-      "campaign": 6,
-      "type": "Game.Flow.EnterMenuGameFlowStep",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public override Cysharp.Threading.Tasks.UniTask ExecuteAsync(UnityArchitect.GameFlow.GameFlowContext context, System.Threading.CancellationToken cancellationToken = null)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/Game/Runtime/Flow/Steps/EnterMenuGameFlowStep.cs"
-    },
-    {
-      "id": "4cf3ed0ddd3bd45defa42fcf448703ccef2501ef1b6575f9d810beef789d7315",
-      "assembly": "UnityArchitect.Game",
-      "ownerKind": "application-shell",
-      "primaryOwner": "ApplicationShell",
-      "owners": [
-        "ApplicationShell"
-      ],
-      "campaign": 6,
-      "type": "Game.Flow.EnterMenuGameFlowStep",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public override System.Void Validate()",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/Game/Runtime/Flow/Steps/EnterMenuGameFlowStep.cs"
-    },
-    {
-      "id": "aeb8508a6c1c65e086bd7a36fba8b981a87740eae07e8421d1e64212a916a030",
-      "assembly": "UnityArchitect.Game",
-      "ownerKind": "application-shell",
-      "primaryOwner": "ApplicationShell",
-      "owners": [
-        "ApplicationShell"
-      ],
-      "campaign": 6,
-      "type": "Game.Flow.EnterMenuGameFlowStep",
-      "kind": "type",
-      "visibility": "public",
-      "signature": "public sealed class Game.Flow.EnterMenuGameFlowStep : UnityArchitect.GameFlow.GameFlowStep",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/Game/Runtime/Flow/Steps/EnterMenuGameFlowStep.cs"
     },
     {
       "id": "fc3dc299800db56dfc830aea7039a190416a04ada17f45a7794f8b847865a214",
@@ -4284,6 +4761,54 @@
       "sourcePath": "Assets/Game/Runtime/Flow/Steps/InitializeAnalyticsGameFlowStep.cs"
     },
     {
+      "id": "7b1f0a4739560b82c07a739caca5d0bab7c62eb511b14ebd722a99dea1646a86",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Flow.LoadInitialRouteGameFlowStep",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Flow/Steps/LoadInitialRouteGameFlowStep.cs"
+    },
+    {
+      "id": "4f8fa82698588b69bb271351ba38f8c27cb73b215ce8314f0b6df183fef2a519",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Flow.LoadInitialRouteGameFlowStep",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public override Cysharp.Threading.Tasks.UniTask ExecuteAsync(UnityArchitect.GameFlow.GameFlowContext context, System.Threading.CancellationToken cancellationToken = null)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Flow/Steps/LoadInitialRouteGameFlowStep.cs"
+    },
+    {
+      "id": "94c86712783e3478be02c1a2ce68a3e082abfd15e1c114a567250f624e39d574",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Flow.LoadInitialRouteGameFlowStep",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Flow.LoadInitialRouteGameFlowStep : UnityArchitect.GameFlow.GameFlowStep",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Flow/Steps/LoadInitialRouteGameFlowStep.cs"
+    },
+    {
       "id": "8bc3822600814b16838fc1dd9995971fe8b13b30d556ff368cd42fb2feca50d5",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
@@ -4442,6 +4967,54 @@
       "signature": "public sealed class Game.Flow.PlaySplashEnterGameFlowStep : UnityArchitect.GameFlow.GameFlowStep",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Runtime/Flow/Steps/PlaySplashEnterGameFlowStep.cs"
+    },
+    {
+      "id": "57fb762b2e9a253c2dc1348d37fbb843aea6e21000c99465b43a100a74a9d4c8",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Flow.PrepareInitialRouteGameFlowStep",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Flow/Steps/PrepareInitialRouteGameFlowStep.cs"
+    },
+    {
+      "id": "30aa2609b22996ea6835540d11e4badf3a62bf2fc9ae857a13bef544dfc239af",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Flow.PrepareInitialRouteGameFlowStep",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public override Cysharp.Threading.Tasks.UniTask ExecuteAsync(UnityArchitect.GameFlow.GameFlowContext context, System.Threading.CancellationToken cancellationToken = null)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Flow/Steps/PrepareInitialRouteGameFlowStep.cs"
+    },
+    {
+      "id": "1e7cef321b78e0b1f842c870ad951f3ca4cb94b3812d0e7b176b5de77ab7ccad",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Flow.PrepareInitialRouteGameFlowStep",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Flow.PrepareInitialRouteGameFlowStep : UnityArchitect.GameFlow.GameFlowStep",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Flow/Steps/PrepareInitialRouteGameFlowStep.cs"
     },
     {
       "id": "d41f4813da72de8b8d87e653a1c67f07e8f5de9f40ffa35403b7d16d94deffed",
@@ -4620,7 +5193,7 @@
       "sourcePath": "Assets/Game/Features/Gameplay/Runtime/GameplayConfig.cs"
     },
     {
-      "id": "ee4a82a09e8137935c4028ee72b9a3785ddacc091ac461d8cc0fd9a9a4c917b4",
+      "id": "08c8f9045b955fa5778a647cf830da098ea9a5d6fbf6af45e5a4bb5af9f0d211",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
       "primaryOwner": "ApplicationShell",
@@ -4631,7 +5204,23 @@
       "type": "Game.Gameplay.GameplayConfig",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.String EnterLoadingMessage { public get; }",
+      "signature": "Game.ApplicationRouting.ApplicationRoute ReturnRoute { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Features/Gameplay/Runtime/GameplayConfig.cs"
+    },
+    {
+      "id": "6605e7d80859c9eee5debab261a92e0e4cb7b9f97ffe05067f33250413539e3f",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Gameplay.GameplayConfig",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "Game.ApplicationRouting.ApplicationRoute Route { public get; }",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Features/Gameplay/Runtime/GameplayConfig.cs"
     },
@@ -4668,38 +5257,6 @@
       "sourcePath": "Assets/Game/Features/Gameplay/Runtime/GameplayConfig.cs"
     },
     {
-      "id": "51ad769089c37c8e2469efd1a64f4728db0aa61b8629c1774d8c6aa6a5e02071",
-      "assembly": "UnityArchitect.Game",
-      "ownerKind": "application-shell",
-      "primaryOwner": "ApplicationShell",
-      "owners": [
-        "ApplicationShell"
-      ],
-      "campaign": 6,
-      "type": "Game.Gameplay.GameplayConfig",
-      "kind": "property",
-      "visibility": "public",
-      "signature": "System.String MenuInputMapId { public get; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/Game/Features/Gameplay/Runtime/GameplayConfig.cs"
-    },
-    {
-      "id": "019316ee7e9308178f712e92eb7d3a62762ec36f208dea1031f4c50956ccfae0",
-      "assembly": "UnityArchitect.Game",
-      "ownerKind": "application-shell",
-      "primaryOwner": "ApplicationShell",
-      "owners": [
-        "ApplicationShell"
-      ],
-      "campaign": 6,
-      "type": "Game.Gameplay.GameplayConfig",
-      "kind": "property",
-      "visibility": "public",
-      "signature": "System.String ReturnLoadingMessage { public get; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/Game/Features/Gameplay/Runtime/GameplayConfig.cs"
-    },
-    {
       "id": "eadc3cb52e922e1962bc9ae5516cd7846f7a5c1da554024f406a7e72fcf4142b",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
@@ -4712,70 +5269,6 @@
       "kind": "property",
       "visibility": "public",
       "signature": "System.String ReturnToMenuActionId { public get; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/Game/Features/Gameplay/Runtime/GameplayConfig.cs"
-    },
-    {
-      "id": "d7f317f889daca6f38e8f442f494830be924a710bd6909db23f7809e338c1978",
-      "assembly": "UnityArchitect.Game",
-      "ownerKind": "application-shell",
-      "primaryOwner": "ApplicationShell",
-      "owners": [
-        "ApplicationShell"
-      ],
-      "campaign": 6,
-      "type": "Game.Gameplay.GameplayConfig",
-      "kind": "property",
-      "visibility": "public",
-      "signature": "System.String StartActionId { public get; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/Game/Features/Gameplay/Runtime/GameplayConfig.cs"
-    },
-    {
-      "id": "49881018adff97af097d81a5a9a5c53932b527ba6d5f96a03a3e28e750455790",
-      "assembly": "UnityArchitect.Game",
-      "ownerKind": "application-shell",
-      "primaryOwner": "ApplicationShell",
-      "owners": [
-        "ApplicationShell"
-      ],
-      "campaign": 6,
-      "type": "Game.Gameplay.GameplayConfig",
-      "kind": "property",
-      "visibility": "public",
-      "signature": "UnityArchitect.Platforms.Unity.Scene.GameScene GameplayScene { public get; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/Game/Features/Gameplay/Runtime/GameplayConfig.cs"
-    },
-    {
-      "id": "f02e654b773059b58bc225530db2b7323975e22e86addfc5f2be5ec1bfde1172",
-      "assembly": "UnityArchitect.Game",
-      "ownerKind": "application-shell",
-      "primaryOwner": "ApplicationShell",
-      "owners": [
-        "ApplicationShell"
-      ],
-      "campaign": 6,
-      "type": "Game.Gameplay.GameplayConfig",
-      "kind": "property",
-      "visibility": "public",
-      "signature": "UnityArchitect.Platforms.Unity.Scene.GameScene MenuScene { public get; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/Game/Features/Gameplay/Runtime/GameplayConfig.cs"
-    },
-    {
-      "id": "1f81ed4c020859ecb00a5d1847e0cb47887a77ae671fa1dc7d53de971b25861e",
-      "assembly": "UnityArchitect.Game",
-      "ownerKind": "application-shell",
-      "primaryOwner": "ApplicationShell",
-      "owners": [
-        "ApplicationShell"
-      ],
-      "campaign": 6,
-      "type": "Game.Gameplay.GameplayConfig",
-      "kind": "property",
-      "visibility": "public",
-      "signature": "UnityArchitect.Platforms.Unity.Scene.GameScene NavigationLoadingScene { public get; }",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Features/Gameplay/Runtime/GameplayConfig.cs"
     },
@@ -4954,70 +5447,6 @@
       "signature": "public sealed class Game.Gameplay.GameplayView : UnityEngine.MonoBehaviour, Game.Gameplay.IGameplayView, UnityArchitect.Platforms.Unity.MVP.IPresenterView",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Features/Gameplay/Runtime/Presentation/GameplayView.cs"
-    },
-    {
-      "id": "d9a326817e18fac886b8af7c22d855d6ba3df528a04833a365f9be7ef038fbb3",
-      "assembly": "UnityArchitect.Game",
-      "ownerKind": "application-shell",
-      "primaryOwner": "ApplicationShell",
-      "owners": [
-        "ApplicationShell"
-      ],
-      "campaign": 6,
-      "type": "Game.Gameplay.IGameplayFlow",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract Cysharp.Threading.Tasks.UniTask ReturnToMenuAsync(System.Threading.CancellationToken cancellationToken = null)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/Game/Features/Gameplay/Runtime/Flow/IGameplayFlow.cs"
-    },
-    {
-      "id": "5e41b06f119929f78abb2850d8595b5c6a5ef4611d6a08c398163afe48d376fe",
-      "assembly": "UnityArchitect.Game",
-      "ownerKind": "application-shell",
-      "primaryOwner": "ApplicationShell",
-      "owners": [
-        "ApplicationShell"
-      ],
-      "campaign": 6,
-      "type": "Game.Gameplay.IGameplayFlow",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract Cysharp.Threading.Tasks.UniTask StartGameplayAsync(System.Threading.CancellationToken cancellationToken = null)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/Game/Features/Gameplay/Runtime/Flow/IGameplayFlow.cs"
-    },
-    {
-      "id": "594c47febc1cd3ed37ca5a95898a6e1bdd82e89a3026760fa5cabe2ee54853bd",
-      "assembly": "UnityArchitect.Game",
-      "ownerKind": "application-shell",
-      "primaryOwner": "ApplicationShell",
-      "owners": [
-        "ApplicationShell"
-      ],
-      "campaign": 6,
-      "type": "Game.Gameplay.IGameplayFlow",
-      "kind": "property",
-      "visibility": "public",
-      "signature": " abstractSystem.Boolean IsGameplayActive { public get; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/Game/Features/Gameplay/Runtime/Flow/IGameplayFlow.cs"
-    },
-    {
-      "id": "f2468f82ffb03f520118b9ee6d7e3b3f54f7f43b78a70d4ed4cbe2f2a91233b8",
-      "assembly": "UnityArchitect.Game",
-      "ownerKind": "application-shell",
-      "primaryOwner": "ApplicationShell",
-      "owners": [
-        "ApplicationShell"
-      ],
-      "campaign": 6,
-      "type": "Game.Gameplay.IGameplayFlow",
-      "kind": "type",
-      "visibility": "public",
-      "signature": "public abstract interface Game.Gameplay.IGameplayFlow",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/Game/Features/Gameplay/Runtime/Flow/IGameplayFlow.cs"
     },
     {
       "id": "61415db9814c35e763121b7155fbf49e033b744dd18c0ae50bdac3f7687d2738",
@@ -5244,7 +5673,7 @@
       "sourcePath": "Assets/Game/Runtime/Loading/Presentation/ILoadingPresentation.cs"
     },
     {
-      "id": "358a7077438109a6e05cc65b902a5e707a355496140e0f634a2feedd372ea5af",
+      "id": "8590cb14c7e32d6dce98e4bd269e3d3293af7b9d4dbaa5167e3ba2c8807932fc",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
       "primaryOwner": "ApplicationShell",
@@ -5255,7 +5684,7 @@
       "type": "Game.Loading.ILoadingPresentation",
       "kind": "method",
       "visibility": "public",
-      "signature": "public abstract System.Void SetProgress(System.Single progress)",
+      "signature": "public abstract System.Void SetProgress(System.Single progress, System.String messageLocalizationKey = null)",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Runtime/Loading/Presentation/ILoadingPresentation.cs"
     },
@@ -5452,7 +5881,7 @@
       "sourcePath": "Assets/Game/Runtime/Loading/Presentation/LoadingPresenter.cs"
     },
     {
-      "id": "0475ddd41c13c65a44caf851a63ca8b39dc5d6d684b36c60b2df32cfda83f5de",
+      "id": "4938ac07dc939e273dd03762da0fcf161bd9b73ab5138f320238b1b9e41b5296",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
       "primaryOwner": "ApplicationShell",
@@ -5463,7 +5892,7 @@
       "type": "Game.Loading.LoadingPresenter",
       "kind": "method",
       "visibility": "public",
-      "signature": "public sealed override System.Void SetProgress(System.Single progress)",
+      "signature": "public sealed override System.Void SetProgress(System.Single progress, System.String messageLocalizationKey = null)",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Runtime/Loading/Presentation/LoadingPresenter.cs"
     },
@@ -5596,7 +6025,7 @@
       "sourcePath": "Assets/Game/Runtime/Loading/Presentation/LoadingView.cs"
     },
     {
-      "id": "50f8f62206674dac9b05a4677d5513b7e5c46d13f8c038837086b3af61b965a0",
+      "id": "a0e58c84a09e6a4e0d6ebcd2fb015b476799fbc03499e8c8b0bb8bf10444d9aa",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
       "primaryOwner": "ApplicationShell",
@@ -5607,7 +6036,7 @@
       "type": "Game.Loading.LoadingView",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Void SetProgress(System.Single progress)",
+      "signature": "public System.Void SetProgress(System.Single progress, System.String messageLocalizationKey = null)",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Runtime/Loading/Presentation/LoadingView.cs"
     },
@@ -5884,7 +6313,7 @@
       "sourcePath": "Assets/Game/Runtime/Menu/Presentation/IMenuView.cs"
     },
     {
-      "id": "a8687167648552e089effc518625abea35b2223a71ed74a6319640b563bb5651",
+      "id": "5d223ab30fb877525d51aaef87820948f423a0b58663bbca646d47de687c3800",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
       "primaryOwner": "ApplicationShell",
@@ -5895,7 +6324,7 @@
       "type": "Game.Menu.MenuPresenter",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(Game.Menu.IMenuView view, UnityArchitect.Systems.UINavigation.IUIPopupService popupService, Game.Gameplay.IGameplayFlow gameplayFlow, UnityArchitect.Systems.Input.IInputService input, UnityArchitect.Systems.Logging.ILogService logging, Game.Gameplay.GameplayConfig gameplayConfig, System.String settingsPopupRoute)",
+      "signature": "public ctor(Game.Menu.IMenuView view, UnityArchitect.Systems.UINavigation.IUIPopupService popupService, Game.ApplicationRouting.IApplicationRouteNavigator routeNavigator, UnityArchitect.Systems.Input.IInputService input, UnityArchitect.Systems.Logging.ILogService logging, Game.ApplicationRouting.ApplicationRoute startRoute, System.String inputMapId, System.String startActionId, System.String settingsPopupRoute)",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Runtime/Menu/Presentation/MenuPresenter.cs"
     },
@@ -6170,6 +6599,734 @@
       "signature": "public sealed class Game.Persistent.AnalyticsServiceInstaller : UnityArchitect.Platforms.Unity.Scene.UnitySceneServiceInstaller",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Runtime/Persistent/Analytics/AnalyticsServiceInstaller.cs"
+    },
+    {
+      "id": "b3b6915a8ac27c4a1e1a1fc7fa4c3c84f74e9aae27161fd04c20f6cb4c31b59e",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.ApplicationUiServiceInstaller",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/ApplicationUiServiceInstaller.cs"
+    },
+    {
+      "id": "a0f8495d385cf023926ce572affd41bef1bede8edc76566291b0480505e82925",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.ApplicationUiServiceInstaller",
+      "kind": "property",
+      "visibility": "public",
+      "signature": " overrideSystem.Collections.Generic.IReadOnlyList\u003CSystem.Type\u003E Dependencies { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/ApplicationUiServiceInstaller.cs"
+    },
+    {
+      "id": "1e8b3b7fe2bf192f01a87bd8b984a6b5e17587576b8af0e5da053610108a0f12",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.ApplicationUiServiceInstaller",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Persistent.ApplicationUi.ApplicationUiServiceInstaller : UnityArchitect.Platforms.Unity.Scene.UnitySceneServiceInstaller",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/ApplicationUiServiceInstaller.cs"
+    },
+    {
+      "id": "1a497511513bb0c5ecf804846c7163642247be21dbde22dc39c9f24c53215dea",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.IInAppNotificationService",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract System.Boolean Dismiss(Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId id)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/IInAppNotificationService.cs"
+    },
+    {
+      "id": "90aa9a16d8c04ef306a369fef82313ec641e681b6cb245b018bae282c921e62f",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.IInAppNotificationService",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract System.Boolean IsVisible(Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId id)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/IInAppNotificationService.cs"
+    },
+    {
+      "id": "b9645729f53d9106f11b8557df331c912f7ecf02bb7fef5a41948808fe34d9d9",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.IInAppNotificationService",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public abstract System.Void Show(Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationRequest request)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/IInAppNotificationService.cs"
+    },
+    {
+      "id": "c3ae5edc1974b53266385a7cff6c51a021cfe6afc69980fefbd4f3655a68b741",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.IInAppNotificationService",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public abstract interface Game.Persistent.ApplicationUi.InAppNotifications.IInAppNotificationService",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/IInAppNotificationService.cs"
+    },
+    {
+      "id": "ce3d35b3dcd618020a8670ea582373e6043daac4119a336292daf9fd5be5a1f1",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationConfig",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationConfig.cs"
+    },
+    {
+      "id": "b3e90df9d3bf30e208c4437537b8e7c62c581089b1ef48a8a0a1f67f91e676e3",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationConfig",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public System.Void Validate()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationConfig.cs"
+    },
+    {
+      "id": "ca2fc97d090ec15b0a02cf6d508dbd74e32a9fe6310d6329844f63a99b1674cb",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationConfig",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "System.Int32 MaximumQueuedToasts { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationConfig.cs"
+    },
+    {
+      "id": "f5962cbe43b8a184733b2d3ea4d2a0488d8eb81a847bbdcf37678d4f4a2c6f0c",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationConfig",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "System.Single ToastDurationSeconds { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationConfig.cs"
+    },
+    {
+      "id": "bac19079e4f9fbbbd50372731e703b044c952747145c17819cc319a8e84b545f",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationConfig",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationConfig : UnityEngine.ScriptableObject",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationConfig.cs"
+    },
+    {
+      "id": "97103e0a95fbec1ec450270a0badede3e723c287c4eae8a08f71ccb5a7ff1b40",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor(System.String value)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationId.cs"
+    },
+    {
+      "id": "20691676ac2d38b48466a2163485116788286a1433f518e5b4cad5671c744bed",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public override System.Boolean Equals(System.Object obj)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationId.cs"
+    },
+    {
+      "id": "4012406ab655f563de7e862cf06b1358110e85e44e195cb821eba6e205596131",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public override System.Int32 GetHashCode()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationId.cs"
+    },
+    {
+      "id": "9aaeed71ac6886ebfe8b6f2416fe5871cc02cc1abfa0038df80517adf5f36815",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public override System.String ToString()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationId.cs"
+    },
+    {
+      "id": "f09b81657cf1bb92e7a1ae51d034bea56f2c72fec91551475c17e285ff80b1c7",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public sealed override System.Boolean Equals(Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId other)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationId.cs"
+    },
+    {
+      "id": "2f81ae9ef63121a24933c68c4500affa6c8fd5f6383cb016b22f27dcd8396035",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public static System.Boolean op_Equality(Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId left, Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId right)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationId.cs"
+    },
+    {
+      "id": "04389bb2c8a6382a98c4959957c75e6d6e990924bf1581b4541efa16cb6fc708",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public static System.Boolean op_Inequality(Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId left, Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId right)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationId.cs"
+    },
+    {
+      "id": "1d2e1643b70cccff126e3c6c08cafbf2a831d3f386c9497dd2d1319a28a90762",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "System.Boolean IsValid { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationId.cs"
+    },
+    {
+      "id": "bada0511c132ea2466e66e9e5bc103af83ca1cdb4e26d51bef67e12ff972ab6d",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "System.String Value { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationId.cs"
+    },
+    {
+      "id": "5ced7acadede94889cd733c5145fd34abb03d363aea5e101ea7ecb7cc4349a71",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed struct Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId : System.IEquatable\u003CGame.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId\u003E",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationId.cs"
+    },
+    {
+      "id": "a8f87d4c331e46fc24b3948119b1deecb3836cea54a5bdefa834b038c182030b",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationLifetime",
+      "kind": "enum-value",
+      "visibility": "public",
+      "signature": "public static const Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationLifetime Transient = 0",
+      "sourceMode": "compiled-metadata"
+    },
+    {
+      "id": "64b0f46398d9718bf9384d82dcdec89e0663073c20a6b0f75616893b638afe22",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationLifetime",
+      "kind": "enum-value",
+      "visibility": "public",
+      "signature": "public static const Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationLifetime UntilDismissed = 1",
+      "sourceMode": "compiled-metadata"
+    },
+    {
+      "id": "22acce5866d2feba523e720ff777be731658d0c892ee9792443cbf2ac5c92194",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationLifetime",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed enum Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationLifetime",
+      "sourceMode": "compiled-metadata"
+    },
+    {
+      "id": "61aa830a03f0f7ce238780c27d922d42f08fb9e53be48c5bc09818b874954d6a",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationPresenterBinder",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationPresenterBinder.cs"
+    },
+    {
+      "id": "203208e866589a6129d0ffe2a8bba2603d5d84307e7ac1e4efbf0423b30903ce",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationPresenterBinder",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationPresenterBinder : UnityArchitect.Platforms.Unity.MVP.PresenterBinder",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationPresenterBinder.cs"
+    },
+    {
+      "id": "e7824b45ec4fe16a0767583b7cae99f281e35af0899086a9ef469021a22d9709",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationRequest",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor(Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId id, System.String localizationKey, Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationSeverity severity, Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationLifetime lifetime, System.Object[] arguments)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationRequest.cs"
+    },
+    {
+      "id": "3deb5b61f5569d0b5ff29583ecb9f6f6507e4bc351338540a5ad99685e2c6826",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationRequest",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationId Id { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationRequest.cs"
+    },
+    {
+      "id": "8e38b9d0698ad98b1ec8c7c4ce52d2820435c605489c7d12999701df335b2f7f",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationRequest",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationLifetime Lifetime { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationRequest.cs"
+    },
+    {
+      "id": "179fb5686eec6833c2dd8a3473e01c524f368b8785f86884e496cdfd616e9824",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationRequest",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationSeverity Severity { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationRequest.cs"
+    },
+    {
+      "id": "8d1ea3785f060841f894713a1762e5e7e50c24f3c0ffb61a0123ef7381c284f7",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationRequest",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "System.Collections.Generic.IReadOnlyList\u003CSystem.Object\u003E Arguments { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationRequest.cs"
+    },
+    {
+      "id": "0463975ea7a3697d55a025f1a26baea076d5e995adf926b7793f072c8fa84cf8",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationRequest",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "System.String LocalizationKey { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationRequest.cs"
+    },
+    {
+      "id": "b3e106778efef95142bc2df2289455d4109665d6df0d17c78f3eb2d642f3becb",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationRequest",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationRequest",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationRequest.cs"
+    },
+    {
+      "id": "4a0955cc16bcc14e2185b3c27647e34aa388741e8261c7dacb62aea5b4a1b717",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationSeverity",
+      "kind": "enum-value",
+      "visibility": "public",
+      "signature": "public static const Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationSeverity Error = 3",
+      "sourceMode": "compiled-metadata"
+    },
+    {
+      "id": "96f6603c478fe98c620f8530d7b302fa24613fa61850af2083b6165bd32b9d63",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationSeverity",
+      "kind": "enum-value",
+      "visibility": "public",
+      "signature": "public static const Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationSeverity Info = 0",
+      "sourceMode": "compiled-metadata"
+    },
+    {
+      "id": "0fef2bac62d17f56d21341b37d32625e0fdde90462322e33b6e0eabb347f141f",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationSeverity",
+      "kind": "enum-value",
+      "visibility": "public",
+      "signature": "public static const Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationSeverity Success = 1",
+      "sourceMode": "compiled-metadata"
+    },
+    {
+      "id": "cec202f7c71d5a62441f34a3dd283298ad8691a3645755fab5dea76af8dd2215",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationSeverity",
+      "kind": "enum-value",
+      "visibility": "public",
+      "signature": "public static const Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationSeverity Warning = 2",
+      "sourceMode": "compiled-metadata"
+    },
+    {
+      "id": "cb2aab30a74dde7dd51d9090dc8e939d4f903ee93302536aa378a57c7ece1e4c",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationSeverity",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed enum Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationSeverity",
+      "sourceMode": "compiled-metadata"
+    },
+    {
+      "id": "6e77d0c6dddf5676de4fa964d0dd13682bae4effde337d19e59ad2c2a981b7b1",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationView",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationView.cs"
+    },
+    {
+      "id": "0bfc7ed461fe84d3289a21f42c387ccd4e286341a31e3d5b4cc745bef9db0a3b",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public System.Void Show(Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationRequest request)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationView.cs"
+    },
+    {
+      "id": "d0109c76e23aa7a1291fb040294239f782a90bd78b7ea62999fbaf20bc5bb7f2",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public System.Void ValidateConfiguration()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationView.cs"
+    },
+    {
+      "id": "e993c253fa8842be3aff0f0f6c6649d6406a77d3d9111ab2002968e49307dd1b",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public sealed override System.Void Hide()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationView.cs"
+    },
+    {
+      "id": "d8cfc384245ddc7e1c2f6c4a6fcf22a520548f81ed05fe00632fefc97263e255",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public sealed override System.Void Show()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationView.cs"
+    },
+    {
+      "id": "abaa773156bc73a22976ad847f4b95506b889ec20d4d2d15d0e64f6990344b8c",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationView",
+      "kind": "property",
+      "visibility": "public",
+      "signature": " sealed overrideSystem.Boolean IsVisible { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationView.cs"
+    },
+    {
+      "id": "97264511991011dd690cd7656d8f1c4b9c5ad90637cf14179ff209ba70b0cfdc",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationView",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationView : UnityEngine.MonoBehaviour, UnityArchitect.Platforms.Unity.MVP.IPresenterView, UnityArchitect.Platforms.Unity.MVP.IView",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationView.cs"
     },
     {
       "id": "8df6c107d261dd434b15e84aa540f02f75c02b2b75bbfd278f62d429c35c3f4d",

@@ -1,4 +1,5 @@
 using System;
+using Game.ApplicationRouting;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.MVP;
@@ -31,8 +32,9 @@ namespace Game.Gameplay
 
             return new GameplayPresenter(
                 view,
-                serviceProvider.GetRequiredService<IGameplayFlow>(),
-                serviceProvider.GetRequiredService<IGameplayFlowHost>(),
+                serviceProvider.GetRequiredService<
+                    IApplicationRouteNavigator>(),
+                serviceProvider.GetRequiredService<IGameplayRouteHost>(),
                 serviceProvider.GetRequiredService<IInputService>(),
                 serviceProvider.GetRequiredService<ILogService>(),
                 serviceProvider.GetRequiredService<GameplayConfig>());

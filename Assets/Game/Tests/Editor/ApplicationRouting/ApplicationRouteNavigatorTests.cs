@@ -1,0 +1,565 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using Game.ApplicationRouting;
+using Game.Loading;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Platforms.Unity.Transition;
+using UnityArchitect.Systems.Input;
+using UnityArchitect.Systems.Logging;
+using UnityArchitect.Systems.Scene;
+
+namespace Game.Tests.ApplicationRouting
+{
+    public sealed class ApplicationRouteNavigatorTests
+    {
+        private const string RoutingConfigPath =
+            "Assets/Game/Configs/Flow/ApplicationRoutingConfig.asset";
+        private const string TransitionConfigPath =
+            "Assets/Game/Configs/Presentation/TransitionConfig.asset";
+
+        private readonly List<UnityEngine.Object> _temporaryAssets =
+            new List<UnityEngine.Object>();
+        private ApplicationRouteNavigator _navigator;
+
+        [TearDown]
+        public async Task TearDown()
+        {
+            if (_navigator != null)
+            {
+                await _navigator.ShutdownAsync();
+                _navigator.Dispose();
+                _navigator = null;
+            }
+
+            for (int index = _temporaryAssets.Count - 1;
+                 index >= 0;
+                 index--)
+            {
+                UnityEngine.Object.DestroyImmediate(
+                    _temporaryAssets[index]);
+            }
+
+            _temporaryAssets.Clear();
+        }
+
+        [Test]
+        public async Task Startup_EntersConfiguredInitialRoute()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes =
+                new RecordingSceneService(config.StartupLoadingScene.Id);
+            _navigator = CreateNavigator(config, scenes);
+
+            await _navigator.LoadInitialRouteAsync(null);
+            await _navigator.PrepareInitialRouteAsync();
+            await _navigator.EnterInitialRouteAsync();
+
+            Assert.That(
+                _navigator.CurrentRoute,
+                Is.SameAs(config.InitialRoute));
+            Assert.That(
+                scenes.ActiveSceneId,
+                Is.EqualTo(config.InitialRoute.Scene.Id));
+            Assert.That(
+                scenes.IsLoaded(config.StartupLoadingScene.Id),
+                Is.False);
+        }
+
+        [Test]
+        public async Task Navigate_ReleaseOnExit_ReleasesLeaseAndScene()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            ApplicationRoute gameplayRoute = FindRoute(config, "gameplay");
+            RecordingSceneService scenes =
+                new RecordingSceneService(config.StartupLoadingScene.Id);
+            RecordingContributor contributor =
+                new RecordingContributor(gameplayRoute);
+            _navigator = CreateNavigator(
+                config,
+                scenes,
+                contributor);
+            await EnterInitialRouteAsync(_navigator);
+
+            await _navigator.NavigateAsync(gameplayRoute);
+
+            Assert.That(_navigator.CurrentRoute, Is.SameAs(gameplayRoute));
+            Assert.That(
+                scenes.IsLoaded(config.InitialRoute.Scene.Id),
+                Is.False);
+            Assert.That(contributor.PrepareCount, Is.EqualTo(1));
+            Assert.That(contributor.LastLease.ReleaseCount, Is.Zero);
+
+            await _navigator.NavigateAsync(config.InitialRoute);
+
+            Assert.That(
+                _navigator.CurrentRoute,
+                Is.SameAs(config.InitialRoute));
+            Assert.That(contributor.LastLease.ReleaseCount, Is.EqualTo(1));
+            Assert.That(
+                scenes.IsLoaded(gameplayRoute.Scene.Id),
+                Is.False);
+        }
+
+        [Test]
+        public async Task Navigate_WhenContributorFails_RestoresSourceOwner()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            ApplicationRoute gameplayRoute = FindRoute(config, "gameplay");
+            RecordingSceneService scenes =
+                new RecordingSceneService(config.StartupLoadingScene.Id);
+            RecordingContributor contributor =
+                new RecordingContributor(gameplayRoute)
+                {
+                    PrepareException =
+                        new InvalidOperationException("failed")
+                };
+            _navigator = CreateNavigator(
+                config,
+                scenes,
+                contributor);
+            await EnterInitialRouteAsync(_navigator);
+
+            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await _navigator.NavigateAsync(gameplayRoute));
+
+            Assert.That(
+                _navigator.CurrentRoute,
+                Is.SameAs(config.InitialRoute));
+            Assert.That(
+                scenes.ActiveSceneId,
+                Is.EqualTo(config.InitialRoute.Scene.Id));
+            Assert.That(
+                scenes.IsLoaded(config.InitialRoute.Scene.Id),
+                Is.True);
+            Assert.That(
+                scenes.IsLoaded(config.NavigationLoadingScene.Id),
+                Is.False);
+            Assert.That(scenes.IsLoaded(gameplayRoute.Scene.Id), Is.False);
+        }
+
+        [Test]
+        public async Task Navigate_RetainedSource_KeepsSceneUntilShutdown()
+        {
+            ApplicationRoutingConfig projectConfig = LoadConfig();
+            ApplicationRoute projectGameplay =
+                FindRoute(projectConfig, "gameplay");
+            ApplicationRoute retainedMenu = CreateRoute(
+                "retained-menu",
+                projectConfig.InitialRoute.Scene,
+                "ui.loading.return_menu",
+                ApplicationRouteRetention.RetainUntilShutdown);
+            ApplicationRoute gameplay = CreateRoute(
+                "temporary-gameplay",
+                projectGameplay.Scene,
+                "ui.loading.enter_gameplay",
+                ApplicationRouteRetention.ReleaseOnExit);
+            ApplicationRoutingConfig config = CreateConfig(
+                projectConfig.StartupLoadingScene,
+                projectConfig.NavigationLoadingScene,
+                retainedMenu,
+                retainedMenu,
+                gameplay);
+            RecordingSceneService scenes =
+                new RecordingSceneService(config.StartupLoadingScene.Id);
+            _navigator = CreateNavigator(config, scenes);
+            await EnterInitialRouteAsync(_navigator);
+
+            await _navigator.NavigateAsync(gameplay);
+
+            Assert.That(_navigator.CurrentRoute, Is.SameAs(gameplay));
+            Assert.That(
+                scenes.IsLoaded(retainedMenu.Scene.Id),
+                Is.True);
+        }
+
+        private static async Task EnterInitialRouteAsync(
+            ApplicationRouteNavigator navigator)
+        {
+            await navigator.LoadInitialRouteAsync(null);
+            await navigator.PrepareInitialRouteAsync();
+            await navigator.EnterInitialRouteAsync();
+        }
+
+        private static ApplicationRoutingConfig LoadConfig()
+        {
+            ApplicationRoutingConfig config =
+                AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(
+                    RoutingConfigPath);
+            Assert.That(config, Is.Not.Null);
+            Assert.DoesNotThrow(config.Validate);
+            return config;
+        }
+
+        private static ApplicationRoute FindRoute(
+            ApplicationRoutingConfig config,
+            string routeId)
+        {
+            IReadOnlyList<ApplicationRoute> routes = config.GetRoutes();
+            for (int index = 0; index < routes.Count; index++)
+            {
+                if (routes[index].Id == routeId)
+                {
+                    return routes[index];
+                }
+            }
+
+            Assert.Fail($"Missing application route '{routeId}'.");
+            return null;
+        }
+
+        private ApplicationRouteNavigator CreateNavigator(
+            ApplicationRoutingConfig config,
+            ISceneService scenes,
+            params IApplicationRouteContributor[] contributors)
+        {
+            TransitionConfig transitionConfig =
+                AssetDatabase.LoadAssetAtPath<TransitionConfig>(
+                    TransitionConfigPath);
+            Assert.That(transitionConfig, Is.Not.Null);
+
+            return new ApplicationRouteNavigator(
+                config,
+                scenes,
+                new RecordingTransitionService(),
+                transitionConfig,
+                new RecordingInputService(),
+                new RecordingLoadingFlow(),
+                contributors,
+                new NoopLogService());
+        }
+
+        private ApplicationRoute CreateRoute(
+            string id,
+            GameScene scene,
+            string loadingMessageKey,
+            ApplicationRouteRetention retention)
+        {
+            ApplicationRoute route =
+                ScriptableObject.CreateInstance<ApplicationRoute>();
+            _temporaryAssets.Add(route);
+            SerializedObject serialized = new SerializedObject(route);
+            serialized.FindProperty("id").stringValue = id;
+            serialized.FindProperty("scene").objectReferenceValue = scene;
+            serialized.FindProperty("loadingMessageKey").stringValue =
+                loadingMessageKey;
+            serialized.FindProperty("retention").enumValueIndex =
+                (int)retention;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            return route;
+        }
+
+        private ApplicationRoutingConfig CreateConfig(
+            GameScene startupLoading,
+            GameScene navigationLoading,
+            ApplicationRoute initialRoute,
+            params ApplicationRoute[] routes)
+        {
+            ApplicationRoutingConfig config =
+                ScriptableObject.CreateInstance<ApplicationRoutingConfig>();
+            _temporaryAssets.Add(config);
+            SerializedObject serialized = new SerializedObject(config);
+            serialized.FindProperty("startupLoadingScene")
+                .objectReferenceValue = startupLoading;
+            serialized.FindProperty("navigationLoadingScene")
+                .objectReferenceValue = navigationLoading;
+            serialized.FindProperty("initialRoute")
+                .objectReferenceValue = initialRoute;
+            SerializedProperty routeList = serialized.FindProperty("routes");
+            routeList.arraySize = routes.Length;
+            for (int index = 0; index < routes.Length; index++)
+            {
+                routeList.GetArrayElementAtIndex(index)
+                    .objectReferenceValue = routes[index];
+            }
+
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            config.Validate();
+            return config;
+        }
+
+        private sealed class RecordingContributor :
+            IApplicationRouteContributor
+        {
+            private readonly ApplicationRoute _route;
+
+            public int Order => 0;
+            public int PrepareCount { get; private set; }
+            public RecordingLease LastLease { get; private set; }
+            public Exception PrepareException { get; set; }
+
+            public RecordingContributor(ApplicationRoute route)
+            {
+                _route = route;
+            }
+
+            public bool AppliesTo(ApplicationRoute route) =>
+                ReferenceEquals(route, _route);
+
+            public UniTask<IApplicationRouteLease> PrepareAsync(
+                ApplicationRoute route,
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                PrepareCount++;
+                if (PrepareException != null)
+                {
+                    return UniTask.FromException<IApplicationRouteLease>(
+                        PrepareException);
+                }
+
+                LastLease = new RecordingLease();
+                return UniTask.FromResult<IApplicationRouteLease>(LastLease);
+            }
+        }
+
+        private sealed class RecordingLease : IApplicationRouteLease
+        {
+            public int ReleaseCount { get; private set; }
+
+            public UniTask ReleaseAsync(
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                ReleaseCount++;
+                return UniTask.CompletedTask;
+            }
+        }
+
+        private sealed class RecordingSceneService : ISceneService
+        {
+            private readonly HashSet<string> _loaded =
+                new HashSet<string>(StringComparer.Ordinal);
+            private readonly HashSet<string> _initialized =
+                new HashSet<string>(StringComparer.Ordinal);
+
+            public string ActiveSceneId { get; private set; }
+
+            public RecordingSceneService(string initialSceneId)
+            {
+                _loaded.Add(initialSceneId);
+                _initialized.Add(initialSceneId);
+                ActiveSceneId = initialSceneId;
+            }
+
+            public bool IsLoaded(string sceneId) =>
+                _loaded.Contains(sceneId);
+
+            public bool IsContentActivated(string sceneId) =>
+                _initialized.Contains(sceneId);
+
+            public bool IsInitialized(string sceneId) =>
+                _initialized.Contains(sceneId);
+
+            public bool IsEntered(string sceneId) =>
+                string.Equals(
+                    ActiveSceneId,
+                    sceneId,
+                    StringComparison.Ordinal);
+
+            public Task LoadAsync(
+                SceneRequest request,
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                _loaded.Add(request.SceneId);
+                request.Progress?.Report(1f);
+                if (request.ActivateOnLoad)
+                {
+                    _initialized.Add(request.SceneId);
+                }
+
+                if (request.SetActiveScene)
+                {
+                    ActiveSceneId = request.SceneId;
+                }
+
+                return Task.CompletedTask;
+            }
+
+            public Task ActivateContentAsync(
+                string sceneId,
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                _initialized.Add(sceneId);
+                return Task.CompletedTask;
+            }
+
+            public Task SetAsActiveSceneAsync(
+                string sceneId,
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!_initialized.Contains(sceneId))
+                {
+                    throw new InvalidOperationException(
+                        $"Scene '{sceneId}' is not initialized.");
+                }
+
+                ActiveSceneId = sceneId;
+                return Task.CompletedTask;
+            }
+
+            public Task PrepareAsync(
+                string sceneId,
+                bool setAsActiveScene,
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                _initialized.Add(sceneId);
+                if (setAsActiveScene)
+                {
+                    ActiveSceneId = sceneId;
+                }
+
+                return Task.CompletedTask;
+            }
+
+            public Task UnloadAsync(
+                string sceneId,
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                _loaded.Remove(sceneId);
+                _initialized.Remove(sceneId);
+                if (ActiveSceneId == sceneId)
+                {
+                    ActiveSceneId = null;
+                }
+
+                return Task.CompletedTask;
+            }
+        }
+
+        private sealed class RecordingTransitionService : ITransitionService
+        {
+            public bool IsCovered { get; private set; }
+            public bool IsTransitioning => false;
+
+            public UniTask CoverAsync(
+                CancellationToken cancellationToken = default) =>
+                CoverAsync(0f, cancellationToken);
+
+            public UniTask CoverAsync(
+                float duration,
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                IsCovered = true;
+                return UniTask.CompletedTask;
+            }
+
+            public UniTask RevealAsync(
+                CancellationToken cancellationToken = default) =>
+                RevealAsync(0f, cancellationToken);
+
+            public UniTask RevealAsync(
+                float duration,
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                IsCovered = false;
+                return UniTask.CompletedTask;
+            }
+
+            public void SetCoveredImmediate() => IsCovered = true;
+
+            public void SetRevealedImmediate() => IsCovered = false;
+        }
+
+        private sealed class RecordingInputService : IInputService
+        {
+            public IReadOnlyList<IInputMap> Maps => Array.Empty<IInputMap>();
+            public bool IsSuspended => false;
+            public bool ContainsMap(string mapId) => false;
+
+            public bool TryGetMap(string mapId, out IInputMap map)
+            {
+                map = null;
+                return false;
+            }
+
+            public IInputMap GetMap(string mapId) =>
+                throw new InvalidOperationException();
+
+            public IInputMapHandle AcquireMap(string mapId) =>
+                throw new InvalidOperationException();
+
+            public IInputSuspensionHandle AcquireSuspension() =>
+                new RecordingInputSuspension();
+
+            public void EnableMap(string mapId)
+            {
+            }
+
+            public void DisableMap(string mapId)
+            {
+            }
+
+            public void DisableAll()
+            {
+            }
+        }
+
+        private sealed class RecordingInputSuspension :
+            IInputSuspensionHandle
+        {
+            public bool IsActive { get; private set; } = true;
+
+            public void Dispose() => IsActive = false;
+        }
+
+        private sealed class RecordingLoadingFlow : ILoadingFlow
+        {
+            public UniTask WaitUntilReadyAsync(
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return UniTask.CompletedTask;
+            }
+
+            public UniTask ShowAsync(
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return UniTask.CompletedTask;
+            }
+
+            public void ReportProgress(
+                float progress,
+                string message = null)
+            {
+            }
+
+            public async UniTask RunAsync(
+                Func<CancellationToken, UniTask> operation,
+                CancellationToken cancellationToken = default)
+            {
+                await operation(cancellationToken);
+            }
+        }
+
+        private sealed class NoopLogService : ILogService
+        {
+            public ILogService ForSource(string source) => this;
+            public bool IsEnabled(LogLevel level) => false;
+
+            public void Log(LogLevel level, string message)
+            {
+            }
+
+            public void Log(
+                LogLevel level,
+                string message,
+                Exception exception)
+            {
+            }
+        }
+    }
+}

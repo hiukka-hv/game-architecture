@@ -5,7 +5,9 @@ namespace Game.Loading
 {
     public interface ILoadingPresentation
     {
-        void SetProgress(float progress);
+        void SetProgress(
+            float progress,
+            string messageLocalizationKey = null);
 
         UniTask ShowAsync(
             CancellationToken cancellationToken = default);

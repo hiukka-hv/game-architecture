@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using Game.ApplicationRouting;
 using Game.Gameplay;
 using Game.Loading;
 using Game.Menu;
@@ -73,8 +74,8 @@ namespace Game.Tests.Gameplay
             IServiceProvider services = bootstrap.Application.Services;
             IInputService input =
                 services.GetRequiredService<IInputService>();
-            IGameplayFlow gameplayFlow =
-                services.GetRequiredService<IGameplayFlow>();
+            IApplicationRouteNavigator routeNavigator =
+                services.GetRequiredService<IApplicationRouteNavigator>();
             ITransitionService transitions =
                 services.GetRequiredService<ITransitionService>();
             ILocalizationService localization =
@@ -85,7 +86,7 @@ namespace Game.Tests.Gameplay
             MenuView menuView = FindSingleLoaded<MenuView>(true);
             Button startButton = RequireButton(
                 menuView.transform,
-                "StartButton");
+                "VisualRoot/Content/StartButton");
 
             Assert.That(input.GetMap("Menu").IsEnabled, Is.True);
             Assert.That(input.GetMap("Gameplay").IsEnabled, Is.False);
@@ -93,9 +94,9 @@ namespace Game.Tests.Gameplay
 
             ClickThroughEventSystem(eventSystem, startButton);
             yield return WaitForFlowState(
-                gameplayFlow,
+                routeNavigator,
                 input,
-                true,
+                "gameplay",
                 "Gameplay",
                 "Menu",
                 "Gameplay",
@@ -120,7 +121,7 @@ namespace Game.Tests.Gameplay
 
             Button returnButton = RequireButton(
                 gameplayView.transform,
-                "ReturnToMenuButton");
+                "VisualRoot/ReturnToMenuButton");
             Assert.That(
                 ReadText(returnButton.transform),
                 Is.EqualTo(localization.Get("ui.gameplay.back")));
@@ -134,9 +135,9 @@ namespace Game.Tests.Gameplay
                 Is.EqualTo(localization.Get("ui.gameplay.level.sample")));
             ClickThroughEventSystem(eventSystem, returnButton);
             yield return WaitForFlowState(
-                gameplayFlow,
+                routeNavigator,
                 input,
-                false,
+                "menu",
                 "Menu",
                 "Gameplay",
                 "Menu",
@@ -257,9 +258,9 @@ namespace Game.Tests.Gameplay
         }
 
         private static IEnumerator WaitForFlowState(
-            IGameplayFlow gameplayFlow,
+            IApplicationRouteNavigator routeNavigator,
             IInputService input,
-            bool isGameplayActive,
+            string routeId,
             string activeSceneName,
             string unloadedSceneName,
             string enabledMapName,
@@ -269,9 +270,9 @@ namespace Game.Tests.Gameplay
             float deadline =
                 Time.realtimeSinceStartup + OperationTimeoutSeconds;
             while ((!IsFlowSettled(
-                        gameplayFlow,
+                        routeNavigator,
                         input,
-                        isGameplayActive,
+                        routeId,
                         activeSceneName,
                         unloadedSceneName,
                         enabledMapName,
@@ -286,9 +287,9 @@ namespace Game.Tests.Gameplay
 
             Assert.That(
                 IsFlowSettled(
-                    gameplayFlow,
+                    routeNavigator,
                     input,
-                    isGameplayActive,
+                    routeId,
                     activeSceneName,
                     unloadedSceneName,
                     enabledMapName,
@@ -316,15 +317,16 @@ namespace Game.Tests.Gameplay
         }
 
         private static bool IsFlowSettled(
-            IGameplayFlow gameplayFlow,
+            IApplicationRouteNavigator routeNavigator,
             IInputService input,
-            bool isGameplayActive,
+            string routeId,
             string activeSceneName,
             string unloadedSceneName,
             string enabledMapName,
             string disabledMapName)
         {
-            return gameplayFlow.IsGameplayActive == isGameplayActive &&
+            return routeNavigator.CurrentRoute != null &&
+                   routeNavigator.CurrentRoute.Id == routeId &&
                    SceneManager.GetActiveScene().name == activeSceneName &&
                    !SceneManager.GetSceneByName(
                        "NavigationLoading").isLoaded &&

@@ -8,9 +8,12 @@ This directory is the editable layer for the current game.
   failure handling; thin project installers live in `Bootstrap/Installers`.
   `GameApplicationCompositionRoot` is the sole project composition root.
 - `Runtime/Persistent/<Module>`: shared scene service adapters and their
-  synchronizers, grouped by their owning module.
+  synchronizers, grouped by their owning module. `ApplicationUi` owns
+  application-level banner and toast presentation that survives route changes.
 - `Runtime/Debugging/Pages`: app/device workflows exposed in Runtime Debug.
 - `Runtime/Flow`: project conditions, scopes, and ordered startup steps.
+- `Runtime/ApplicationRouting`: game-owned route identity, navigation,
+  retention, contributor, and lifecycle contracts.
 - `Runtime/Loading`, `Splash`: application-screen features with behavior under
   `Flow` and UI ownership under `Presentation`; config and module types stay at
   the feature root.
@@ -78,7 +81,8 @@ Loading scene is initialized and visible, then reveals Loading before the
 remaining phases continue unchanged.
 
 The boot pipeline prepares and enters the Loading scene before loading
-Persistent services, settings, Remote Config, and Menu content. With Splash enabled, Splash
+Persistent services, settings, Remote Config, and the configured initial route.
+With Splash enabled, Splash
 finishes its exit while the transition covers the screen; only then does the
 scene lifecycle exit Splash and enter Loading. Without Splash, the same
 transition reveals Loading immediately after its scene is ready, so persistent
@@ -92,6 +96,38 @@ applies one opaque color to the Unity Splash and Bootstrap transition overlay;
 validation requires the transition to start covered and both colors to match.
 Keep the platform-native Android/iOS launch screen visually aligned with this
 color when configuring a device build.
+
+## Application routing
+
+`Configs/Flow/ApplicationRoutingConfig.asset` selects the startup-loading and
+navigation-loading owners, the initial route, and the complete route registry.
+Each `ApplicationRoute` holds a stable id, a direct `GameScene` reference, a
+localized navigation message key, and an explicit retention policy. The
+current initial route is Menu, but changing it to a hub, world, gameplay, or
+another valid route does not change Bootstrap or GameFlow code.
+
+GameFlow only loads, prepares, and enters the configured initial route.
+`IApplicationRouteNavigator` owns every later route handoff: suspend input,
+show Navigation Loading, prepare the target and its contributors, commit the
+active scene under transition cover, release the exited route according to its
+retention policy, then reveal. Failure before commit restores the previous
+route owner and releases partial target ownership.
+
+Features extend route preparation through ordered
+`IApplicationRouteContributor` registrations and return one
+`IApplicationRouteLease` for every resource they own. Gameplay uses this seam
+to instantiate and release its level content; it no longer owns scene,
+transition, loading, or input-suspension orchestration. Use
+`ReleaseOnExit` for ordinary screens or modes and `RetainUntilShutdown` only
+for a deliberately warm route whose scene and leases should survive route
+changes.
+
+UI Navigation remains a separate, nested concern. Screens and popups still
+use their existing catalogs and scopes inside the active route. Persistent
+Application UI remains outside route lifetime for banners, toasts, and global
+conditions. A shared HUD or chat surface may live in a retained route or a
+feature contributor when its lifetime matches that route; it should move to
+Persistent only when it must outlive every route.
 
 ## Scene catalog editor
 
@@ -283,19 +319,22 @@ faded music after cancellation and releases SFX resource handles idempotently
 during concurrent playback shutdown.
 
 Loading progress is driven by `IGameFlowProgress`; the localized Message text
-prefab owns the stable `ui.loading.progress` key and receives only the numeric
-percentage argument. Internal GameFlow diagnostic messages are never treated
-as localization keys. Current boot weights exclude Splash, Loading preparation,
-and transitions. Loading
+prefab owns the default `ui.loading.progress` key and receives the numeric
+percentage argument. `ILoadingFlow.ReportProgress` may explicitly replace that
+key for a navigation operation, while internal GameFlow diagnostic messages are
+never treated as localization keys. Current boot weights exclude Splash,
+Loading preparation, and transitions. Loading
 Work uses relative weights `0.15` for Persistent services, `0.05` for settings,
-`0.10` for Remote Config, `0.60` for Menu content, and `0.20` for preparing its
-scene services/presenters. GameFlow normalizes the total automatically. Future
+`0.10` for Remote Config, `0.60` for initial-route content, and `0.20` for
+preparing its scene services/presenters. GameFlow normalizes the total
+automatically. Future
 long-running steps should report intermediate progress through their
 `GameFlowContext`.
 
-`LoadSceneGameFlowStep` forwards Addressables scene progress automatically.
-Both loading screens render it as localized text plus an `Image.fillAmount`
-horizontal bar. `StartupLoadingView` remains static, while
+`LoadInitialRouteGameFlowStep` forwards initial-route scene progress through
+GameFlow, while later navigation reports progress through
+`IApplicationRouteNavigator`. Both loading screens render it as localized text
+plus an `Image.fillAmount` horizontal bar. `StartupLoadingView` remains static, while
 `NavigationLoadingView` owns only its rotating indicator. Each scene composes
 `SceneRoot/Canvas/<LoadingScreen>`. Each screen or popup keeps its feature View
 and localization on `View`, visual content below `View/VisualRoot`, MVP
@@ -317,6 +356,13 @@ hierarchy, lifetime, naming, and Bootstrap-boundary rules.
 Persistent installer order is topologically sorted from each installer's
 `Dependencies`; scene hierarchy order is presentation only. Lifetimes initialize
 in dependency order and shut down in reverse order.
+
+Persistent also owns `ApplicationUi`, a separate `UnityUIScope` rendered above
+route UI and below the transition overlay. It uses the existing Persistent
+`EventSystem`, adaptive canvas scaling, and safe area. Banner and toast surfaces
+are project-owned prefabs whose authored severity objects are toggled by the
+presenter; runtime code does not impose colors, sizes, or motion. HUD, chat,
+route screens, and route popups remain with their route or feature.
 
 Tune availability, initial visibility, UI scale, and value refresh rate in
 `Configs/Services/Diagnostics/RuntimeDebugConfig.asset`. Release builds keep the hub disabled by

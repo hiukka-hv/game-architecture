@@ -1,6 +1,6 @@
 using System;
 using System.Threading;
-using Game.Gameplay;
+using Game.ApplicationRouting;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Logging;
@@ -12,7 +12,8 @@ namespace Game.Menu
     public sealed class MenuPresenter : Presenter<IMenuView>
     {
         private readonly IUIPopupService _popupService;
-        private readonly IGameplayFlow _gameplayFlow;
+        private readonly IApplicationRouteNavigator _routeNavigator;
+        private readonly ApplicationRoute _startRoute;
         private readonly IInputService _input;
         private readonly IInputAction _startAction;
         private readonly ILogService _logging;
@@ -28,17 +29,21 @@ namespace Game.Menu
         public MenuPresenter(
             IMenuView view,
             IUIPopupService popupService,
-            IGameplayFlow gameplayFlow,
+            IApplicationRouteNavigator routeNavigator,
             IInputService input,
             ILogService logging,
-            GameplayConfig gameplayConfig,
+            ApplicationRoute startRoute,
+            string inputMapId,
+            string startActionId,
             string settingsPopupRoute)
             : base(view)
         {
             _popupService = popupService
                 ?? throw new ArgumentNullException(nameof(popupService));
-            _gameplayFlow = gameplayFlow
-                ?? throw new ArgumentNullException(nameof(gameplayFlow));
+            _routeNavigator = routeNavigator
+                ?? throw new ArgumentNullException(nameof(routeNavigator));
+            _startRoute = startRoute
+                ?? throw new ArgumentNullException(nameof(startRoute));
             _input = input
                 ?? throw new ArgumentNullException(nameof(input));
             _logging = logging
@@ -47,15 +52,13 @@ namespace Game.Menu
             _settingsRequest =
                 new UINavigationRequest(settingsPopupRoute);
 
-            if (gameplayConfig == null)
-            {
-                throw new ArgumentNullException(nameof(gameplayConfig));
-            }
-
-            _inputMapId = gameplayConfig.MenuInputMapId;
+            _startRoute.Validate();
+            ValidateValue(inputMapId, nameof(inputMapId));
+            ValidateValue(startActionId, nameof(startActionId));
+            _inputMapId = inputMapId;
             _startAction = _input
                 .GetMap(_inputMapId)
-                .GetAction(gameplayConfig.StartActionId);
+                .GetAction(startActionId);
         }
 
         protected override void OnInitialize()
@@ -108,7 +111,8 @@ namespace Game.Menu
                 try
                 {
                     View.SetStartBusy(true);
-                    await _gameplayFlow.StartGameplayAsync(
+                    await _routeNavigator.NavigateAsync(
+                        _startRoute,
                         _lifetimeSource.Token);
                 }
                 catch (OperationCanceledException)
@@ -172,6 +176,22 @@ namespace Game.Menu
         {
             _inputMapHandle?.Dispose();
             _inputMapHandle = null;
+        }
+
+        private static void ValidateValue(
+            string value,
+            string parameterName)
+        {
+            if (string.IsNullOrWhiteSpace(value) ||
+                !string.Equals(
+                    value,
+                    value.Trim(),
+                    StringComparison.Ordinal))
+            {
+                throw new ArgumentException(
+                    "Value must contain trimmed text.",
+                    parameterName);
+            }
         }
     }
 }

@@ -1,7 +1,8 @@
 using System;
-using Game.Gameplay;
+using Game.ApplicationRouting;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Platforms.Unity.Input;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Platforms.Unity.UINavigation;
 using UnityArchitect.Systems.Input;
@@ -18,6 +19,15 @@ namespace Game.Menu
 
         [SerializeField, PopupRoute]
         private string settingsPopupRoute;
+
+        [SerializeField]
+        private ApplicationRoute startRoute;
+
+        [SerializeField, InputMapId]
+        private string inputMapId = "Menu";
+
+        [SerializeField, InputActionId(nameof(inputMapId))]
+        private string startActionId = "Start";
 
         protected override IPresenter CreatePresenter(
             IServiceProvider serviceProvider)
@@ -36,10 +46,13 @@ namespace Game.Menu
             return new MenuPresenter(
                 view,
                 serviceProvider.GetRequiredService<IUIPopupService>(),
-                serviceProvider.GetRequiredService<IGameplayFlow>(),
+                serviceProvider.GetRequiredService<
+                    IApplicationRouteNavigator>(),
                 serviceProvider.GetRequiredService<IInputService>(),
                 serviceProvider.GetRequiredService<ILogService>(),
-                serviceProvider.GetRequiredService<GameplayConfig>(),
+                startRoute,
+                inputMapId,
+                startActionId,
                 settingsPopupRoute);
         }
     }

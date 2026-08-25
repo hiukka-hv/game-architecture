@@ -1,17 +1,14 @@
 using System;
 using System.Collections.Generic;
+using Game.ApplicationRouting;
 using Game.Gameplay;
-using Game.Loading;
 using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Resource;
-using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Input;
-using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Resource;
-using UnityArchitect.Systems.Scene;
 
 namespace Game.Bootstrap
 {
@@ -22,8 +19,8 @@ namespace Game.Bootstrap
         private static readonly IReadOnlyList<Type> InstallationDependencies =
             new[]
             {
+                typeof(ApplicationRoutingFeatureInstaller),
                 typeof(InputFeatureInstaller),
-                typeof(LoadingFeatureInstaller)
             };
 
         public override IReadOnlyList<Type> InstallAfter =>
@@ -44,31 +41,24 @@ namespace Game.Bootstrap
         {
             builder.Services.AddSingleton(gameplayConfig);
 
-            builder.Services.AddSingleton<GameplayFlow>(
+            builder.Services.AddSingleton<GameplayRouteContributor>(
                 serviceProvider =>
-                    new GameplayFlow(
+                    new GameplayRouteContributor(
                         gameplayConfig,
-                        serviceProvider.GetRequiredService<ISceneService>(),
                         serviceProvider.GetRequiredService<IResourceService>(),
-                        serviceProvider.GetRequiredService<IUnityResourceService>(),
-                        serviceProvider.GetRequiredService<ITransitionService>(),
-                        serviceProvider.GetRequiredService<TransitionConfig>(),
-                        serviceProvider.GetRequiredService<IInputService>(),
-                        serviceProvider.GetRequiredService<ILoadingFlow>(),
-                        serviceProvider.GetRequiredService<ILogService>()));
-
-            builder.Services.AddSingleton<IGameplayFlow>(
-                serviceProvider =>
-                    serviceProvider.GetRequiredService<GameplayFlow>());
-
-            builder.Services.AddSingleton<IGameplayFlowHost>(
-                serviceProvider =>
-                    serviceProvider.GetRequiredService<GameplayFlow>());
+                        serviceProvider.GetRequiredService<
+                            IUnityResourceService>()));
 
             builder.Services.AddSingletonToCollection<
-                IApplicationShutdownHandler>(
+                IApplicationRouteContributor>(
                 serviceProvider =>
-                    serviceProvider.GetRequiredService<GameplayFlow>());
+                    serviceProvider.GetRequiredService<
+                        GameplayRouteContributor>());
+
+            builder.Services.AddSingleton<IGameplayRouteHost>(
+                serviceProvider =>
+                    serviceProvider.GetRequiredService<
+                        GameplayRouteContributor>());
 
             builder.Services.AddSingletonToCollection<
                 IApplicationCompositionValidator>(
@@ -76,7 +66,8 @@ namespace Game.Bootstrap
                     new GameplayCompositionValidator(
                         gameplayConfig,
                         serviceProvider.GetRequiredService<IInputService>(),
-                        serviceProvider.GetRequiredService<IGameplayFlow>()));
+                        serviceProvider.GetRequiredService<
+                            GameplayRouteContributor>()));
         }
 
         private sealed class GameplayCompositionValidator :
@@ -88,23 +79,19 @@ namespace Game.Bootstrap
             public GameplayCompositionValidator(
                 GameplayConfig config,
                 IInputService input,
-                IGameplayFlow flow)
+                GameplayRouteContributor contributor)
             {
                 _config = config
                     ?? throw new ArgumentNullException(nameof(config));
                 _input = input
                     ?? throw new ArgumentNullException(nameof(input));
-                _ = flow
-                    ?? throw new ArgumentNullException(nameof(flow));
+                _ = contributor
+                    ?? throw new ArgumentNullException(nameof(contributor));
             }
 
             public void Validate()
             {
                 _config.Validate();
-
-                _input
-                    .GetMap(_config.MenuInputMapId)
-                    .GetAction(_config.StartActionId);
 
                 _input
                     .GetMap(_config.GameplayInputMapId)

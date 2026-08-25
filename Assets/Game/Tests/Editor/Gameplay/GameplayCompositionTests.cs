@@ -114,11 +114,12 @@ namespace Game.Tests.Gameplay
             Assert.That(config, Is.Not.Null);
             Assert.DoesNotThrow(config.Validate);
             Assert.That(
-                config.NavigationLoadingScene.Id,
-                Is.EqualTo("navigation-loading"));
+                config.Route.Id,
+                Is.EqualTo("gameplay"));
             Assert.That(
-                config.NavigationLoadingScene.Address,
-                Is.EqualTo("Scenes/NavigationLoading"));
+                config.Route.Scene.Address,
+                Is.EqualTo("Scenes/Gameplay"));
+            Assert.That(config.ReturnRoute.Id, Is.EqualTo("menu"));
             Assert.That(level.name, Is.EqualTo("GameplayLevel"));
             Assert.That(
                 level.GetComponentsInChildren<Transform>(true)

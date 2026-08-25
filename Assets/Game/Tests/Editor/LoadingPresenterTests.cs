@@ -61,6 +61,15 @@ namespace Game.Tests
                 Assert.That(
                     FindNamed<Image>(scene, "Fill").fillAmount,
                     Is.EqualTo(0.75f).Within(0.001f));
+
+                presenter.SetProgress(
+                    0.9f,
+                    "ui.loading.return_menu");
+
+                Assert.That(
+                    localizedText.LocalizationKey,
+                    Is.EqualTo("ui.loading.return_menu"));
+                Assert.That(localizedText.ArgumentCount, Is.EqualTo(1));
             }
             finally
             {

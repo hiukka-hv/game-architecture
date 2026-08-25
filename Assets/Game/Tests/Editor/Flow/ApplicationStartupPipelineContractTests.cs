@@ -35,24 +35,24 @@ namespace Game.Flow.Tests
                     {
                         "Splash",
                         "Prepare Loading",
+                        "Enter Loading",
                         "Initialize Persistent",
                         "Load Settings",
-                        "Enter Loading",
                         "Apply Saved Quality",
-                        "Refresh Remote Config and Preload Menu",
+                        "Refresh Remote Config and Preload Initial Route",
                         "Initialize Analytics and Advertising",
-                        "Prepare Menu",
-                        "Enter Menu"
+                        "Prepare Initial Route",
+                        "Enter Initial Route"
                     }));
 
             AssertPhase<LoadSettingsGameFlowStep>(
-                phases[3],
+                phases[4],
                 GameFlowExecutionMode.Sequential);
 
             AssertPhase<
                 EnterLoadingGameFlowStep,
                 ReleaseInitialSceneGameFlowStep>(
-                phases[4],
+                phases[2],
                 GameFlowExecutionMode.Sequential);
 
             AssertPhase<ApplyQualityGameFlowStep>(
@@ -61,7 +61,7 @@ namespace Game.Flow.Tests
 
             AssertPhase<
                 RefreshRemoteConfigGameFlowStep,
-                LoadSceneGameFlowStep>(
+                LoadInitialRouteGameFlowStep>(
                 phases[6],
                 GameFlowExecutionMode.Parallel);
 
@@ -70,6 +70,14 @@ namespace Game.Flow.Tests
                 InitializeAdvertisingGameFlowStep>(
                 phases[7],
                 GameFlowExecutionMode.Parallel);
+
+            AssertPhase<PrepareInitialRouteGameFlowStep>(
+                phases[8],
+                GameFlowExecutionMode.Sequential);
+
+            AssertPhase<EnterInitialRouteGameFlowStep>(
+                phases[9],
+                GameFlowExecutionMode.Sequential);
         }
 
         private static string[] PhaseNames(

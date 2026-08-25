@@ -12,13 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d49f503e44b94287980109bb9d918707, type: 3}
   m_Name: GameplayConfig
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Gameplay.GameplayConfig
-  menuScene: {fileID: 11400000, guid: 3c237b4f81f6cd14d8a330b09ea45ef7, type: 2}
-  navigationLoadingScene: {fileID: 11400000, guid: 8b53f233f7814cf897d9ff1cea328b35, type: 2}
-  gameplayScene: {fileID: 11400000, guid: e8ee67a5845a47379d18ece9d4fc5ece, type: 2}
+  route: {fileID: 11400000, guid: f5fb169381934efbb6889989b5e42476, type: 2}
+  returnRoute: {fileID: 11400000, guid: c16b8c731a7f4679b1f968436404f311, type: 2}
   levelAddress: gameplay/levels/sample
-  menuInputMapId: Menu
-  startActionId: Start
   gameplayInputMapId: Gameplay
   returnToMenuActionId: ReturnToMenu
-  enterLoadingMessage: ui.loading.enter_gameplay
-  returnLoadingMessage: ui.loading.return_menu

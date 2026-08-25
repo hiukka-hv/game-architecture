@@ -38,14 +38,27 @@ namespace Game.Loading
             gameObject.activeSelf &&
             canvasGroup.alpha > 0.001f;
 
-        public void SetProgress(float progress)
+        public void SetProgress(
+            float progress,
+            string messageLocalizationKey = null)
         {
             float normalized = Mathf.Clamp01(progress);
             int percentage = Mathf.RoundToInt(normalized * 100f);
+            ILocalizedUiTextContent localizedText = ResolveMessageText();
+
+            if (!string.IsNullOrWhiteSpace(messageLocalizationKey) &&
+                !string.Equals(
+                    localizedText.LocalizationKey,
+                    messageLocalizationKey,
+                    StringComparison.Ordinal))
+            {
+                localizedText.SetLocalizationKey(messageLocalizationKey);
+                _lastProgressPercentage = -1;
+            }
 
             if (_lastProgressPercentage != percentage)
             {
-                ResolveMessageText().SetArguments(percentage);
+                localizedText.SetArguments(percentage);
                 _lastProgressPercentage = percentage;
             }
 

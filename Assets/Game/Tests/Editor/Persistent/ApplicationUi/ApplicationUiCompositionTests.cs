@@ -1,0 +1,129 @@
+using System.Linq;
+using Game.Persistent.ApplicationUi;
+using Game.Persistent.ApplicationUi.InAppNotifications;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using UnityArchitect.Platforms.Unity.Localization;
+using UnityArchitect.Platforms.Unity.MVP;
+using UnityArchitect.Platforms.Unity.Presentation;
+using UnityArchitect.Platforms.Unity.Presentation.MVP;
+using UnityArchitect.Platforms.Unity.UGUI.Presentation;
+using UnityScene = UnityEngine.SceneManagement.Scene;
+
+namespace Game.Tests.Persistent.ApplicationUi
+{
+    public sealed class ApplicationUiCompositionTests
+    {
+        private const string ApplicationUiPrefabPath =
+            "Assets/Game/Presentation/Prefabs/ApplicationUi/ApplicationUi.prefab";
+
+        private const string BannerPrefabPath =
+            "Assets/Game/Presentation/Prefabs/ApplicationUi/" +
+            "InAppNotifications/InAppNotificationBanner.prefab";
+
+        private const string ToastPrefabPath =
+            "Assets/Game/Presentation/Prefabs/ApplicationUi/" +
+            "InAppNotifications/InAppNotificationToast.prefab";
+
+        private const string PersistentScenePath =
+            "Assets/Game/Scenes/Application/Persistent.unity";
+
+        [Test]
+        public void ApplicationUiPrefab_WhenImported_HasOwnedScopeAndSurfaces()
+        {
+            GameObject prefab = LoadPrefab(ApplicationUiPrefabPath);
+
+            Assert.That(
+                prefab.GetComponentsInChildren<UnityUIScope>(true),
+                Has.Length.EqualTo(1));
+            Assert.That(
+                prefab.GetComponentsInChildren<UnityLocalizationScope>(true),
+                Has.Length.EqualTo(1));
+            Assert.That(
+                prefab.GetComponentsInChildren<ViewRoot>(true),
+                Has.Length.EqualTo(1));
+            Assert.That(
+                prefab.GetComponentsInChildren<UnityMvpUiScopeParticipant>(true),
+                Has.Length.EqualTo(1));
+            Assert.That(
+                prefab.GetComponentsInChildren<InAppNotificationView>(true),
+                Has.Length.EqualTo(2));
+            Assert.That(
+                prefab.GetComponentsInChildren<UnityLocalizedText>(true),
+                Has.Length.EqualTo(2));
+            Assert.That(
+                prefab.GetComponentsInChildren<EventSystem>(true),
+                Is.Empty);
+
+            Canvas canvas = prefab.GetComponentInChildren<Canvas>(true);
+            Assert.That(canvas.sortingOrder, Is.EqualTo(500));
+            Assert.That(
+                canvas.GetComponent<CanvasScaler>(),
+                Is.Not.Null);
+            Assert.That(
+                canvas.GetComponent<UGuiAdaptiveCanvasScaler>(),
+                Is.Not.Null);
+            Assert.That(
+                prefab.GetComponentInChildren<UGuiSafeAreaFitter>(true),
+                Is.Not.Null);
+        }
+
+        [TestCase(BannerPrefabPath)]
+        [TestCase(ToastPrefabPath)]
+        public void NotificationSurface_WhenImported_UsesLocalizedTextPrefab(
+            string prefabPath)
+        {
+            GameObject prefab = LoadPrefab(prefabPath);
+
+            Assert.That(
+                prefab.GetComponentsInChildren<InAppNotificationView>(true),
+                Has.Length.EqualTo(1));
+            Assert.That(
+                prefab.GetComponentsInChildren<UnityLocalizedText>(true),
+                Has.Length.EqualTo(1));
+            Assert.That(
+                prefab.GetComponentsInChildren<Graphic>(true)
+                    .All(graphic => !graphic.raycastTarget),
+                Is.True);
+        }
+
+        [Test]
+        public void PersistentScene_WhenImported_OwnsOneApplicationUiAndEventSystem()
+        {
+            UnityScene scene =
+                EditorSceneManager.OpenPreviewScene(PersistentScenePath);
+
+            try
+            {
+                GameObject[] roots = scene.GetRootGameObjects();
+
+                Assert.That(
+                    roots.SelectMany(root =>
+                            root.GetComponentsInChildren<
+                                ApplicationUiServiceInstaller>(true))
+                        .Count(),
+                    Is.EqualTo(1));
+                Assert.That(
+                    roots.SelectMany(root =>
+                            root.GetComponentsInChildren<EventSystem>(true))
+                        .Count(),
+                    Is.EqualTo(1));
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        private static GameObject LoadPrefab(string path)
+        {
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            Assert.That(prefab, Is.Not.Null, $"Missing prefab at '{path}'.");
+            return prefab;
+        }
+    }
+}

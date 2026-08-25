@@ -3,9 +3,10 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
-using Game.Gameplay;
+using Game.ApplicationRouting;
 using Game.Menu;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Logging;
@@ -24,10 +25,12 @@ namespace Game.Tests
             MenuPresenter presenter = new MenuPresenter(
                 view,
                 popups,
-                new RecordingGameplayFlow(),
+                new RecordingRouteNavigator(),
                 new RecordingInputService(),
                 logging,
-                ScriptableObject.CreateInstance<GameplayConfig>(),
+                LoadGameplayRoute(),
+                "Menu",
+                "Start",
                 "settings");
 
             presenter.Initialize();
@@ -59,10 +62,12 @@ namespace Game.Tests
             MenuPresenter presenter = new MenuPresenter(
                 view,
                 popups,
-                new RecordingGameplayFlow(),
+                new RecordingRouteNavigator(),
                 new RecordingInputService(),
                 logging,
-                ScriptableObject.CreateInstance<GameplayConfig>(),
+                LoadGameplayRoute(),
+                "Menu",
+                "Start",
                 "settings");
 
             presenter.Initialize();
@@ -83,10 +88,12 @@ namespace Game.Tests
             MenuPresenter presenter = new MenuPresenter(
                 view,
                 popups,
-                new RecordingGameplayFlow(),
+                new RecordingRouteNavigator(),
                 new RecordingInputService(),
                 new RecordingLogService(),
-                ScriptableObject.CreateInstance<GameplayConfig>(),
+                LoadGameplayRoute(),
+                "Menu",
+                "Start",
                 "settings");
 
             presenter.Initialize();
@@ -108,10 +115,12 @@ namespace Game.Tests
             MenuPresenter presenter = new MenuPresenter(
                 view,
                 popups,
-                new RecordingGameplayFlow(),
+                new RecordingRouteNavigator(),
                 new RecordingInputService(),
                 logging,
-                ScriptableObject.CreateInstance<GameplayConfig>(),
+                LoadGameplayRoute(),
+                "Menu",
+                "Start",
                 "settings");
 
             presenter.Initialize();
@@ -135,6 +144,15 @@ namespace Game.Tests
             }
 
             Assert.That(predicate(), Is.True);
+        }
+
+        private static ApplicationRoute LoadGameplayRoute()
+        {
+            ApplicationRoute route =
+                AssetDatabase.LoadAssetAtPath<ApplicationRoute>(
+                    "Assets/Game/Configs/Flow/Routes/GameplayRoute.asset");
+            Assert.That(route, Is.Not.Null);
+            return route;
         }
 
         private sealed class RecordingMenuView : IMenuView
@@ -178,21 +196,19 @@ namespace Game.Tests
             }
         }
 
-        private sealed class RecordingGameplayFlow : IGameplayFlow
+        private sealed class RecordingRouteNavigator :
+            IApplicationRouteNavigator
         {
-            public bool IsGameplayActive { get; private set; }
+            public ApplicationRoute CurrentRoute { get; private set; }
 
-            public UniTask StartGameplayAsync(
+            public bool IsNavigating => false;
+
+            public UniTask NavigateAsync(
+                ApplicationRoute targetRoute,
                 CancellationToken cancellationToken = default)
             {
-                IsGameplayActive = true;
-                return UniTask.CompletedTask;
-            }
-
-            public UniTask ReturnToMenuAsync(
-                CancellationToken cancellationToken = default)
-            {
-                IsGameplayActive = false;
+                cancellationToken.ThrowIfCancellationRequested();
+                CurrentRoute = targetRoute;
                 return UniTask.CompletedTask;
             }
         }

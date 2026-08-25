@@ -1,0 +1,148 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityArchitect.Platforms.Unity.Scene;
+
+namespace Game.ApplicationRouting
+{
+    [CreateAssetMenu(
+        fileName = "ApplicationRoutingConfig",
+        menuName = "Unity Architect/Application Routing/Config")]
+    public sealed class ApplicationRoutingConfig : ScriptableObject
+    {
+        [Header("Loading Owners")]
+        [SerializeField]
+        private GameScene startupLoadingScene;
+
+        [SerializeField]
+        private GameScene navigationLoadingScene;
+
+        [Header("Routes")]
+        [SerializeField]
+        private ApplicationRoute initialRoute;
+
+        [SerializeField]
+        private ApplicationRoute[] routes = Array.Empty<ApplicationRoute>();
+
+        public GameScene StartupLoadingScene => startupLoadingScene;
+
+        public GameScene NavigationLoadingScene => navigationLoadingScene;
+
+        public ApplicationRoute InitialRoute => initialRoute;
+
+        public IReadOnlyList<ApplicationRoute> GetRoutes()
+        {
+            return Array.AsReadOnly(
+                (ApplicationRoute[])routes.Clone());
+        }
+
+        public bool Contains(ApplicationRoute route)
+        {
+            if (route == null)
+            {
+                return false;
+            }
+
+            for (int index = 0; index < routes.Length; index++)
+            {
+                if (ReferenceEquals(routes[index], route))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public void Validate()
+        {
+            RequireScene(
+                startupLoadingScene,
+                nameof(startupLoadingScene));
+            RequireScene(
+                navigationLoadingScene,
+                nameof(navigationLoadingScene));
+
+            if (string.Equals(
+                    startupLoadingScene.Id,
+                    navigationLoadingScene.Id,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "Startup and navigation loading scenes must be distinct.");
+            }
+
+            if (initialRoute == null)
+            {
+                throw new InvalidOperationException(
+                    "Application routing has no initial route.");
+            }
+
+            if (routes == null || routes.Length == 0)
+            {
+                throw new InvalidOperationException(
+                    "Application routing must contain at least one route.");
+            }
+
+            HashSet<string> routeIds =
+                new HashSet<string>(StringComparer.Ordinal);
+            HashSet<string> sceneIds =
+                new HashSet<string>(StringComparer.Ordinal)
+                {
+                    startupLoadingScene.Id,
+                    navigationLoadingScene.Id
+                };
+            bool foundInitialRoute = false;
+
+            for (int index = 0; index < routes.Length; index++)
+            {
+                ApplicationRoute route = routes[index];
+                if (route == null)
+                {
+                    throw new InvalidOperationException(
+                        $"Application route at index {index} is not assigned.");
+                }
+
+                route.Validate();
+
+                if (!routeIds.Add(route.Id))
+                {
+                    throw new InvalidOperationException(
+                        $"Application route id '{route.Id}' is duplicated.");
+                }
+
+                if (!sceneIds.Add(route.Scene.Id))
+                {
+                    throw new InvalidOperationException(
+                        $"Application route scene id '{route.Scene.Id}' is " +
+                        "duplicated or reserved by a loading owner.");
+                }
+
+                if (ReferenceEquals(route, initialRoute))
+                {
+                    foundInitialRoute = true;
+                }
+            }
+
+            if (!foundInitialRoute)
+            {
+                throw new InvalidOperationException(
+                    $"Initial route '{initialRoute.name}' is not registered " +
+                    "in the route list.");
+            }
+        }
+
+        private static void RequireScene(
+            GameScene scene,
+            string fieldName)
+        {
+            if (scene == null)
+            {
+                throw new InvalidOperationException(
+                    $"Application routing scene '{fieldName}' is not assigned.");
+            }
+
+            scene.Validate();
+        }
+    }
+}
