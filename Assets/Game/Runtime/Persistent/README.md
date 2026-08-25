@@ -15,12 +15,15 @@ The Persistent scene owns long-lived services that are not required before
 
 ## Hierarchy convention
 
-- `PersistentServices` contains the single `UnitySharedSceneServiceScope`.
-- Every service-only module has one direct child named `<Module>Service` and
-  exactly one `<Module>ServiceInstaller` derived from
-  `UnitySceneServiceInstaller`. A module that owns a visible hierarchy may use
-  its purpose name directly; `ApplicationUi` is the current example and keeps
-  its installer, scope, Canvas, and presentation subtree in one prefab.
+- `PersistentSceneRoot` contains the single `UnitySharedSceneServiceScope` so
+  every installer below the scene root participates in the same provider.
+- `Services` groups service-only modules. Each module has one direct child
+  named `<Module>Service` and exactly one `<Module>ServiceInstaller` derived
+  from `UnitySceneServiceInstaller`.
+- A module that owns a visible hierarchy may be a direct child of
+  `PersistentSceneRoot`. `ApplicationUi` is the current example and keeps its
+  installer, scope, Canvas, and presentation subtree in one prefab beside the
+  `Services` group.
 - Installer execution order comes only from `Dependencies`; hierarchy order is
   visual and must never be used as a runtime dependency.
 - If a module needs a Unity host component, keep the host on the same GameObject

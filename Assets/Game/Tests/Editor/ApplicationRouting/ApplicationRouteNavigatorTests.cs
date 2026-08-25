@@ -22,10 +22,13 @@ namespace Game.Tests.ApplicationRouting
             "Assets/Game/Configs/Flow/ApplicationRoutingConfig.asset";
         private const string TransitionConfigPath =
             "Assets/Game/Configs/Presentation/TransitionConfig.asset";
+        private const string NavigationLoadingScenePath =
+            "Assets/Game/Configs/Scenes/NavigationLoadingScene.asset";
 
         private readonly List<UnityEngine.Object> _temporaryAssets =
             new List<UnityEngine.Object>();
         private ApplicationRouteNavigator _navigator;
+        private RecordingLoadingFlow _loadingFlow;
 
         [TearDown]
         public async Task TearDown()
@@ -36,6 +39,8 @@ namespace Game.Tests.ApplicationRouting
                 _navigator.Dispose();
                 _navigator = null;
             }
+
+            _loadingFlow = null;
 
             for (int index = _temporaryAssets.Count - 1;
                  index >= 0;
@@ -107,10 +112,90 @@ namespace Game.Tests.ApplicationRouting
         }
 
         [Test]
+        public async Task Navigate_WithoutLoadingOwner_KeepsSourceVisible()
+        {
+            ApplicationRoutingConfig projectConfig = LoadConfig();
+            ApplicationRoute gameplayRoute =
+                FindRoute(projectConfig, "gameplay");
+            GameScene navigationLoadingScene =
+                AssetDatabase.LoadAssetAtPath<GameScene>(
+                    NavigationLoadingScenePath);
+            Assert.That(navigationLoadingScene, Is.Not.Null);
+            ApplicationRoutingConfig config = CreateConfig(
+                projectConfig.StartupLoadingScene,
+                null,
+                projectConfig.InitialRoute,
+                projectConfig.InitialRoute,
+                gameplayRoute);
+            RecordingSceneService scenes =
+                new RecordingSceneService(config.StartupLoadingScene.Id);
+            _navigator = CreateNavigator(config, scenes);
+            await EnterInitialRouteAsync(_navigator);
+
+            await _navigator.NavigateAsync(gameplayRoute);
+
+            Assert.That(_navigator.CurrentRoute, Is.SameAs(gameplayRoute));
+            Assert.That(
+                scenes.WasLoadRequested(navigationLoadingScene.Id),
+                Is.False);
+            Assert.That(_loadingFlow.WaitUntilReadyCount, Is.Zero);
+            Assert.That(_loadingFlow.ShowCount, Is.Zero);
+            Assert.That(_loadingFlow.ReportProgressCount, Is.Zero);
+        }
+
+        [Test]
+        public async Task Navigate_WithLoadingOwner_UsesAndReleasesScene()
+        {
+            ApplicationRoutingConfig projectConfig = LoadConfig();
+            ApplicationRoute gameplayRoute =
+                FindRoute(projectConfig, "gameplay");
+            GameScene navigationLoadingScene =
+                AssetDatabase.LoadAssetAtPath<GameScene>(
+                    NavigationLoadingScenePath);
+            Assert.That(navigationLoadingScene, Is.Not.Null);
+            ApplicationRoutingConfig config = CreateConfig(
+                projectConfig.StartupLoadingScene,
+                navigationLoadingScene,
+                projectConfig.InitialRoute,
+                projectConfig.InitialRoute,
+                gameplayRoute);
+            RecordingSceneService scenes =
+                new RecordingSceneService(config.StartupLoadingScene.Id);
+            _navigator = CreateNavigator(config, scenes);
+            await EnterInitialRouteAsync(_navigator);
+
+            await _navigator.NavigateAsync(gameplayRoute);
+
+            Assert.That(_navigator.CurrentRoute, Is.SameAs(gameplayRoute));
+            Assert.That(
+                scenes.WasLoadRequested(navigationLoadingScene.Id),
+                Is.True);
+            Assert.That(
+                scenes.IsLoaded(navigationLoadingScene.Id),
+                Is.False);
+            Assert.That(_loadingFlow.WaitUntilReadyCount, Is.EqualTo(1));
+            Assert.That(_loadingFlow.ShowCount, Is.EqualTo(1));
+            Assert.That(
+                _loadingFlow.ReportProgressCount,
+                Is.GreaterThanOrEqualTo(3));
+        }
+
+        [Test]
         public async Task Navigate_WhenContributorFails_RestoresSourceOwner()
         {
-            ApplicationRoutingConfig config = LoadConfig();
-            ApplicationRoute gameplayRoute = FindRoute(config, "gameplay");
+            ApplicationRoutingConfig projectConfig = LoadConfig();
+            ApplicationRoute gameplayRoute =
+                FindRoute(projectConfig, "gameplay");
+            GameScene navigationLoadingScene =
+                AssetDatabase.LoadAssetAtPath<GameScene>(
+                    NavigationLoadingScenePath);
+            Assert.That(navigationLoadingScene, Is.Not.Null);
+            ApplicationRoutingConfig config = CreateConfig(
+                projectConfig.StartupLoadingScene,
+                navigationLoadingScene,
+                projectConfig.InitialRoute,
+                projectConfig.InitialRoute,
+                gameplayRoute);
             RecordingSceneService scenes =
                 new RecordingSceneService(config.StartupLoadingScene.Id);
             RecordingContributor contributor =
@@ -138,8 +223,10 @@ namespace Game.Tests.ApplicationRouting
                 scenes.IsLoaded(config.InitialRoute.Scene.Id),
                 Is.True);
             Assert.That(
-                scenes.IsLoaded(config.NavigationLoadingScene.Id),
+                scenes.IsLoaded(navigationLoadingScene.Id),
                 Is.False);
+            Assert.That(_loadingFlow.WaitUntilReadyCount, Is.EqualTo(1));
+            Assert.That(_loadingFlow.ShowCount, Is.EqualTo(1));
             Assert.That(scenes.IsLoaded(gameplayRoute.Scene.Id), Is.False);
         }
 
@@ -223,13 +310,15 @@ namespace Game.Tests.ApplicationRouting
                     TransitionConfigPath);
             Assert.That(transitionConfig, Is.Not.Null);
 
+            _loadingFlow = new RecordingLoadingFlow();
+
             return new ApplicationRouteNavigator(
                 config,
                 scenes,
                 new RecordingTransitionService(),
                 transitionConfig,
                 new RecordingInputService(),
-                new RecordingLoadingFlow(),
+                _loadingFlow,
                 contributors,
                 new NoopLogService());
         }
@@ -337,6 +426,8 @@ namespace Game.Tests.ApplicationRouting
                 new HashSet<string>(StringComparer.Ordinal);
             private readonly HashSet<string> _initialized =
                 new HashSet<string>(StringComparer.Ordinal);
+            private readonly HashSet<string> _loadRequests =
+                new HashSet<string>(StringComparer.Ordinal);
 
             public string ActiveSceneId { get; private set; }
 
@@ -362,11 +453,15 @@ namespace Game.Tests.ApplicationRouting
                     sceneId,
                     StringComparison.Ordinal);
 
+            public bool WasLoadRequested(string sceneId) =>
+                _loadRequests.Contains(sceneId);
+
             public Task LoadAsync(
                 SceneRequest request,
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                _loadRequests.Add(request.SceneId);
                 _loaded.Add(request.SceneId);
                 request.Progress?.Report(1f);
                 if (request.ActivateOnLoad)
@@ -517,10 +612,15 @@ namespace Game.Tests.ApplicationRouting
 
         private sealed class RecordingLoadingFlow : ILoadingFlow
         {
+            public int WaitUntilReadyCount { get; private set; }
+            public int ShowCount { get; private set; }
+            public int ReportProgressCount { get; private set; }
+
             public UniTask WaitUntilReadyAsync(
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                WaitUntilReadyCount++;
                 return UniTask.CompletedTask;
             }
 
@@ -528,6 +628,7 @@ namespace Game.Tests.ApplicationRouting
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                ShowCount++;
                 return UniTask.CompletedTask;
             }
 
@@ -535,6 +636,7 @@ namespace Game.Tests.ApplicationRouting
                 float progress,
                 string message = null)
             {
+                ReportProgressCount++;
             }
 
             public async UniTask RunAsync(

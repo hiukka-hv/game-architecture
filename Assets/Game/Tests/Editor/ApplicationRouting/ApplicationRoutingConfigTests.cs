@@ -10,7 +10,7 @@ namespace Game.Tests.ApplicationRouting
             "Assets/Game/Configs/Flow/ApplicationRoutingConfig.asset";
 
         [Test]
-        public void ProjectConfig_WhenImported_IsValidAndUsesDirectReferences()
+        public void ProjectConfig_WhenImported_IsValidAndUsesDirectRoutes()
         {
             ApplicationRoutingConfig config =
                 AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(
@@ -20,9 +20,6 @@ namespace Game.Tests.ApplicationRouting
             Assert.DoesNotThrow(config.Validate);
             Assert.That(config.InitialRoute.Id, Is.EqualTo("menu"));
             Assert.That(config.StartupLoadingScene.Id, Is.EqualTo("loading"));
-            Assert.That(
-                config.NavigationLoadingScene.Id,
-                Is.EqualTo("navigation-loading"));
             Assert.That(config.GetRoutes(), Has.Count.EqualTo(2));
             Assert.That(config.Contains(config.InitialRoute), Is.True);
             Assert.That(

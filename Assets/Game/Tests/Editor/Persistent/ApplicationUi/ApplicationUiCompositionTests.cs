@@ -11,6 +11,7 @@ using UnityArchitect.Platforms.Unity.Localization;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Platforms.Unity.Presentation;
 using UnityArchitect.Platforms.Unity.Presentation.MVP;
+using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.UGUI.Presentation;
 using UnityScene = UnityEngine.SceneManagement.Scene;
 
@@ -100,6 +101,32 @@ namespace Game.Tests.Persistent.ApplicationUi
             try
             {
                 GameObject[] roots = scene.GetRootGameObjects();
+                Assert.That(roots, Has.Length.EqualTo(1));
+                GameObject persistentRoot = roots[0];
+                Assert.That(
+                    persistentRoot.name,
+                    Is.EqualTo("PersistentSceneRoot"));
+                Assert.That(
+                    persistentRoot.GetComponent<UnitySceneRoot>(),
+                    Is.Not.Null);
+                Assert.That(
+                    persistentRoot.GetComponent<
+                        UnitySharedSceneServiceScope>(),
+                    Is.Not.Null);
+
+                Transform services =
+                    persistentRoot.transform.Find("Services");
+                Transform applicationUi =
+                    persistentRoot.transform.Find("ApplicationUi");
+                Assert.That(services, Is.Not.Null);
+                Assert.That(applicationUi, Is.Not.Null);
+                Assert.That(
+                    services.GetComponent<UnitySceneServiceScope>(),
+                    Is.Null);
+                Assert.That(
+                    applicationUi.GetComponent<
+                        ApplicationUiServiceInstaller>(),
+                    Is.Not.Null);
 
                 Assert.That(
                     roots.SelectMany(root =>

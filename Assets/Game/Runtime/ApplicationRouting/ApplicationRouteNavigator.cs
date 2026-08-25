@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.Loading;
 using UnityArchitect.Core.Application;
+using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Logging;
@@ -209,20 +210,30 @@ namespace Game.ApplicationRouting
             CancellationToken cancellationToken)
         {
             ApplicationRoute sourceRoute = CurrentRoute;
+            GameScene navigationLoadingScene =
+                _config.NavigationLoadingScene;
             bool targetStateExisted = _states.ContainsKey(targetRoute);
+            bool navigationOwnerEntered = false;
+            bool transitionCovered = false;
             bool committed = false;
 
             try
             {
-                await EnterNavigationLoadingOwnerAsync(
-                    sourceRoute,
-                    targetRoute.LoadingMessageKey,
-                    cancellationToken);
+                IProgress<float> progress = null;
 
-                Progress<float> progress = new Progress<float>(value =>
-                    _loading.ReportProgress(
-                        value * 0.65f,
-                        targetRoute.LoadingMessageKey));
+                if (navigationLoadingScene != null)
+                {
+                    navigationOwnerEntered = true;
+                    await EnterNavigationLoadingOwnerAsync(
+                        sourceRoute,
+                        navigationLoadingScene,
+                        targetRoute.LoadingMessageKey,
+                        cancellationToken);
+                    progress = new Progress<float>(value =>
+                        _loading.ReportProgress(
+                            value * 0.65f,
+                            targetRoute.LoadingMessageKey));
+                }
 
                 await LoadRouteStateAsync(
                     targetRoute,
@@ -232,13 +243,17 @@ namespace Game.ApplicationRouting
                     targetRoute,
                     cancellationToken);
 
-                _loading.ReportProgress(
-                    0.85f,
-                    targetRoute.LoadingMessageKey);
+                if (navigationLoadingScene != null)
+                {
+                    _loading.ReportProgress(
+                        0.85f,
+                        targetRoute.LoadingMessageKey);
+                }
 
                 await _transitions.CoverAsync(
                     _transitionConfig.CoverDuration,
                     cancellationToken);
+                transitionCovered = true;
 
                 await _scenes.SetAsActiveSceneAsync(
                     targetRoute.Scene.Id,
@@ -247,22 +262,26 @@ namespace Game.ApplicationRouting
                 CurrentRoute = targetRoute;
                 committed = true;
 
-                _loading.ReportProgress(
-                    1f,
-                    targetRoute.LoadingMessageKey);
+                if (navigationLoadingScene != null)
+                {
+                    _loading.ReportProgress(
+                        1f,
+                        targetRoute.LoadingMessageKey);
+                }
 
                 await ReleaseExitedRouteIfRequiredAsync(sourceRoute);
-                await UnloadSceneSafelyAsync(
-                    _config.NavigationLoadingScene.Id);
+                await UnloadNavigationLoadingOwnerSafelyAsync(
+                    navigationLoadingScene);
                 await RevealOrRestoreImmediateAsync();
+                transitionCovered = false;
             }
             catch
             {
                 if (committed)
                 {
                     await ReleaseExitedRouteIfRequiredAsync(sourceRoute);
-                    await UnloadSceneSafelyAsync(
-                        _config.NavigationLoadingScene.Id);
+                    await UnloadNavigationLoadingOwnerSafelyAsync(
+                        navigationLoadingScene);
                     await RevealOrRestoreImmediateAsync();
                 }
                 else
@@ -274,7 +293,10 @@ namespace Game.ApplicationRouting
                             true);
                     }
 
-                    await RestoreRouteOwnerAsync(sourceRoute);
+                    await RestoreRouteOwnerAsync(
+                        sourceRoute,
+                        navigationLoadingScene,
+                        navigationOwnerEntered || transitionCovered);
                 }
 
                 throw;
@@ -283,16 +305,17 @@ namespace Game.ApplicationRouting
 
         private async UniTask EnterNavigationLoadingOwnerAsync(
             ApplicationRoute sourceRoute,
+            GameScene navigationLoadingScene,
             string messageKey,
             CancellationToken cancellationToken)
         {
             _loading.ReportProgress(0f, messageKey);
 
             if (!_scenes.IsLoaded(
-                    _config.NavigationLoadingScene.Id))
+                    navigationLoadingScene.Id))
             {
                 SceneRequest request = new SceneRequestBuilder(
-                        _config.NavigationLoadingScene.Id)
+                        navigationLoadingScene.Id)
                     .ActivateOnLoad()
                     .Build();
 
@@ -301,10 +324,10 @@ namespace Game.ApplicationRouting
                     cancellationToken);
             }
             else if (!_scenes.IsInitialized(
-                         _config.NavigationLoadingScene.Id))
+                         navigationLoadingScene.Id))
             {
                 await _scenes.PrepareAsync(
-                    _config.NavigationLoadingScene.Id,
+                    navigationLoadingScene.Id,
                     false,
                     cancellationToken);
             }
@@ -316,7 +339,7 @@ namespace Game.ApplicationRouting
                 cancellationToken);
 
             await _scenes.SetAsActiveSceneAsync(
-                _config.NavigationLoadingScene.Id,
+                navigationLoadingScene.Id,
                 cancellationToken);
 
             await _loading.ShowAsync(cancellationToken);
@@ -466,8 +489,15 @@ namespace Game.ApplicationRouting
         }
 
         private async UniTask RestoreRouteOwnerAsync(
-            ApplicationRoute route)
+            ApplicationRoute route,
+            GameScene navigationLoadingScene,
+            bool restoreVisualOwner)
         {
+            if (!restoreVisualOwner)
+            {
+                return;
+            }
+
             CoverImmediateSafely();
 
             try
@@ -488,9 +518,17 @@ namespace Game.ApplicationRouting
                     exception);
             }
 
-            await UnloadSceneSafelyAsync(
-                _config.NavigationLoadingScene.Id);
+            await UnloadNavigationLoadingOwnerSafelyAsync(
+                navigationLoadingScene);
             await RevealOrRestoreImmediateAsync();
+        }
+
+        private UniTask UnloadNavigationLoadingOwnerSafelyAsync(
+            GameScene navigationLoadingScene)
+        {
+            return navigationLoadingScene == null
+                ? UniTask.CompletedTask
+                : UnloadSceneSafelyAsync(navigationLoadingScene.Id);
         }
 
         private async UniTask ReleaseRouteStateSafelyAsync(

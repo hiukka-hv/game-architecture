@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ApplicationRoutingConfig
   m_EditorClassIdentifier: UnityArchitect.Game::Game.ApplicationRouting.ApplicationRoutingConfig
   startupLoadingScene: {fileID: 11400000, guid: 9b9e29055611fd8418c5d07b12a60818, type: 2}
-  navigationLoadingScene: {fileID: 11400000, guid: 8b53f233f7814cf897d9ff1cea328b35, type: 2}
+  navigationLoadingScene: {fileID: 0}
   initialRoute: {fileID: 11400000, guid: c16b8c731a7f4679b1f968436404f311, type: 2}
   routes:
   - {fileID: 11400000, guid: c16b8c731a7f4679b1f968436404f311, type: 2}

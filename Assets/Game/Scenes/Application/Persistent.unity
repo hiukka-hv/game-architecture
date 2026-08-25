@@ -129,6 +129,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1312616091}
   - component: {fileID: 1312616090}
+  - component: {fileID: 2045631032}
   m_Layer: 0
   m_Name: PersistentSceneRoot
   m_TagString: Untagged
@@ -163,6 +164,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 2045631031}
+  - {fileID: 2045631201}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &2045631021
@@ -234,9 +236,8 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2045631031}
-  - component: {fileID: 2045631032}
   m_Layer: 0
-  m_Name: PersistentServices
+  m_Name: Services
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -269,7 +270,6 @@ Transform:
   - {fileID: 2045631171}
   - {fileID: 2045631161}
   - {fileID: 2045631181}
-  - {fileID: 2045631201}
   m_Father: {fileID: 1312616091}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &2045631032
@@ -278,7 +278,7 @@ MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2045631030}
+  m_GameObject: {fileID: 1312616089}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b8124c33b7d440c0ad852596dcfdadca, type: 3}
@@ -921,7 +921,7 @@ PrefabInstance:
   serializedVersion: 2
   m_Modification:
     serializedVersion: 3
-    m_TransformParent: {fileID: 2045631031}
+    m_TransformParent: {fileID: 1312616091}
     m_Modifications:
     - target: {fileID: 100000, guid: 87d481cf18804314966c906db5532668, type: 3}
       propertyPath: m_Name

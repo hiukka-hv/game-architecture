@@ -14,6 +14,10 @@ namespace Game.ApplicationRouting
         [SerializeField]
         private GameScene startupLoadingScene;
 
+        [Tooltip(
+            "Optional scene that owns loading presentation between routes. " +
+            "When omitted, the current route remains visible until the next " +
+            "route is ready to commit.")]
         [SerializeField]
         private GameScene navigationLoadingScene;
 
@@ -59,17 +63,20 @@ namespace Game.ApplicationRouting
             RequireScene(
                 startupLoadingScene,
                 nameof(startupLoadingScene));
-            RequireScene(
-                navigationLoadingScene,
-                nameof(navigationLoadingScene));
 
-            if (string.Equals(
-                    startupLoadingScene.Id,
-                    navigationLoadingScene.Id,
-                    StringComparison.Ordinal))
+            if (navigationLoadingScene != null)
             {
-                throw new InvalidOperationException(
-                    "Startup and navigation loading scenes must be distinct.");
+                navigationLoadingScene.Validate();
+
+                if (string.Equals(
+                        startupLoadingScene.Id,
+                        navigationLoadingScene.Id,
+                        StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException(
+                        "Startup and navigation loading scenes must be " +
+                        "distinct.");
+                }
             }
 
             if (initialRoute == null)
@@ -89,9 +96,13 @@ namespace Game.ApplicationRouting
             HashSet<string> sceneIds =
                 new HashSet<string>(StringComparer.Ordinal)
                 {
-                    startupLoadingScene.Id,
-                    navigationLoadingScene.Id
+                    startupLoadingScene.Id
                 };
+
+            if (navigationLoadingScene != null)
+            {
+                sceneIds.Add(navigationLoadingScene.Id);
+            }
             bool foundInitialRoute = false;
 
             for (int index = 0; index < routes.Length; index++)

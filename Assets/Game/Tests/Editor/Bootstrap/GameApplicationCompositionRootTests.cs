@@ -75,6 +75,43 @@ namespace Game.Bootstrap.Tests
                 List<LocalizationFeatureInstaller> localizationInstallers =
                     new List<LocalizationFeatureInstaller>();
 
+                Assert.That(sceneRoots, Has.Length.EqualTo(1));
+                Transform hierarchyRoot = sceneRoots[0].transform;
+                Assert.That(
+                    hierarchyRoot.name,
+                    Is.EqualTo("BootstrapSceneRoot"));
+                Assert.That(hierarchyRoot.childCount, Is.EqualTo(5));
+
+                Transform coreFeatures =
+                    hierarchyRoot.Find("CoreFeatures");
+                Transform applicationFeatures =
+                    hierarchyRoot.Find("ApplicationFeatures");
+                Transform gameFeatures =
+                    hierarchyRoot.Find("GameFeatures");
+                Transform developmentFeatures =
+                    hierarchyRoot.Find("DevelopmentFeatures");
+                Transform scenePresentation =
+                    hierarchyRoot.Find("ScenePresentation");
+
+                Assert.That(coreFeatures, Is.Not.Null);
+                Assert.That(applicationFeatures, Is.Not.Null);
+                Assert.That(gameFeatures, Is.Not.Null);
+                Assert.That(developmentFeatures, Is.Not.Null);
+                Assert.That(scenePresentation, Is.Not.Null);
+                Assert.That(
+                    gameFeatures.GetComponent<GameplayFeatureInstaller>(),
+                    Is.Not.Null);
+                Assert.That(
+                    applicationFeatures.GetComponent<
+                        ApplicationRoutingFeatureInstaller>(),
+                    Is.Not.Null);
+                Assert.That(
+                    scenePresentation.Find("Main Camera"),
+                    Is.Not.Null);
+                Assert.That(
+                    scenePresentation.Find("TransitionCanvas"),
+                    Is.Not.Null);
+
                 for (int index = 0;
                      index < sceneRoots.Length;
                      index++)
