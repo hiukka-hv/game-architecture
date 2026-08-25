@@ -7,9 +7,12 @@ using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Lifecycle;
+using UnityArchitect.Platforms.Unity.Pooling;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Resource;
+using UnityArchitect.Systems.Scheduling;
+using UnityArchitect.Systems.Threading;
 using UnityArchitect.Systems.Time;
 
 namespace Game.Bootstrap
@@ -42,6 +45,21 @@ namespace Game.Bootstrap
             UnityApplicationContext context)
         {
             builder.Services.AddSingleton(gameplayConfig);
+            builder.Services.AddSingleton(gameplayConfig.MissionConfig);
+            builder.Services.AddSingleton(gameplayConfig.MissionSnapshotChannel);
+
+            builder.Services.AddSingleton<MissionSessionFactory>(
+                serviceProvider =>
+                    new MissionSessionFactory(
+                        gameplayConfig.MissionConfig,
+                        gameplayConfig.MissionSnapshotChannel,
+                        serviceProvider.GetRequiredService<
+                            IUnityGameObjectPoolService>(),
+                        serviceProvider.GetRequiredService<IUnityLifecycle>(),
+                        serviceProvider.GetRequiredService<IScheduler>(),
+                        serviceProvider.GetRequiredService<IGameClock>(),
+                        serviceProvider.GetRequiredService<
+                            IMainThreadDispatcher>()));
 
             builder.Services.AddSingleton<GameplayRouteContributor>(
                 serviceProvider =>
@@ -52,7 +70,9 @@ namespace Game.Bootstrap
                             IUnityResourceService>(),
                         serviceProvider.GetRequiredService<IInputService>(),
                         serviceProvider.GetRequiredService<IUnityLifecycle>(),
-                        serviceProvider.GetRequiredService<IGameClock>()));
+                        serviceProvider.GetRequiredService<IGameClock>(),
+                        serviceProvider.GetRequiredService<
+                            MissionSessionFactory>()));
 
             builder.Services.AddSingletonToCollection<
                 IApplicationRouteContributor>(

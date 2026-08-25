@@ -17,6 +17,8 @@ MonoBehaviour:
   levelAddress: gameplay/levels/sample
   playerAddress: gameplay/players/default
   playerSpeed: 360
+  missionConfig: {fileID: 11400000, guid: df7e6c40d7ae4130ad4848adbc9edaf1, type: 2}
+  missionSnapshotChannel: {fileID: 11400000, guid: b3b3b4829abf4df293fbaae9ab30095c, type: 2}
   gameplayInputMapId: Gameplay
   moveActionId: Move
   returnToMenuActionId: ReturnToMenu

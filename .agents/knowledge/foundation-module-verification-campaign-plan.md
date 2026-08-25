@@ -7,9 +7,10 @@ verification through real Game-owned tasks. Keep it until every campaign is
 complete. Archive or remove it only after the user confirms the complete plan
 has finished.
 
-- **Current stop point:** Campaign 3 is in progress. Slice 3A1 has established
-  the device-neutral movement, player ownership, world-root, Scheduling, and
-  Unity GameObject Pool composition foundation at its local Edit Mode gate.
+- **Current stop point:** Campaign 3 is in progress. Slices 3A1 and 3A2 have
+  established device-neutral movement plus the lifecycle-safe pooled mission
+  runtime at their local Edit Mode gates. Presentation and feedback remain the
+  next incomplete slice.
 - **Complete:** Campaign 0A deterministic API inventory, Campaign 0B1 compiled
   evidence-candidate mapping, Campaign 0B2A module-readiness matrix, Campaign
   0B2B first-blocker design, all four Campaign 1 slices, and both Campaign 2
@@ -406,9 +407,13 @@ Architecture Doctor passes 9/9, and evaluation passes 6/6 with no stale input.
 **Progress:** Slice 3A1 is locally verified: `Gameplay/Move` supports joystick,
 keyboard, and gamepad bindings; route ownership now loads and releases the
 level and player exactly once; movement is lifecycle-driven, game-clock-aware,
-and bounded by scene-owned context. Focused Edit Mode evidence is 13/13 passing
-with zero compiler diagnostics. Play Mode/device behavior remains intentionally
-deferred to the Campaign 3 integration gate.
+and bounded by scene-owned context. Slice 3A2 is locally verified: mission
+spawn planning crosses the worker/main-thread boundary explicitly, pooled
+energy orbs prewarm/rent/return/clear through owned route cleanup, the game
+clock owns focus/manual pause handles, scaled scheduling owns respawn, and the
+typed event channel publishes immutable mission snapshots. The latest focused
+3A2 evidence is 11/11 passing with zero compiler diagnostics. Play Mode/device
+behavior remains intentionally deferred to the Campaign 3 integration gate.
 
 ### Real task
 

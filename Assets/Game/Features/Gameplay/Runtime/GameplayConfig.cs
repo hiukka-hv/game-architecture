@@ -31,6 +31,13 @@ namespace Game.Gameplay
         [Min(1f)]
         private float playerSpeed = 360f;
 
+        [Header("Mission")]
+        [SerializeField]
+        private MissionConfig missionConfig;
+
+        [SerializeField]
+        private MissionSnapshotEventChannel missionSnapshotChannel;
+
         [Header("Input")]
         [SerializeField]
         [InputMapId]
@@ -49,6 +56,9 @@ namespace Game.Gameplay
         public string LevelAddress => levelAddress;
         public string PlayerAddress => playerAddress;
         public float PlayerSpeed => playerSpeed;
+        public MissionConfig MissionConfig => missionConfig;
+        public MissionSnapshotEventChannel MissionSnapshotChannel =>
+            missionSnapshotChannel;
         public string GameplayInputMapId => gameplayInputMapId;
         public string MoveActionId => moveActionId;
         public string ReturnToMenuActionId => returnToMenuActionId;
@@ -63,6 +73,20 @@ namespace Game.Gameplay
             ValidateValue(gameplayInputMapId, nameof(gameplayInputMapId));
             ValidateValue(moveActionId, nameof(moveActionId));
             ValidateValue(returnToMenuActionId, nameof(returnToMenuActionId));
+
+            if (missionConfig == null)
+            {
+                throw new InvalidOperationException(
+                    "Gameplay mission config is not assigned.");
+            }
+
+            if (missionSnapshotChannel == null)
+            {
+                throw new InvalidOperationException(
+                    "Gameplay mission snapshot channel is not assigned.");
+            }
+
+            missionConfig.Validate();
 
             if (float.IsNaN(playerSpeed) ||
                 float.IsInfinity(playerSpeed) ||

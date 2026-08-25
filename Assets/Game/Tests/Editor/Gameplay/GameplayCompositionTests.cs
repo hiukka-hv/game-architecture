@@ -126,6 +126,11 @@ namespace Game.Tests.Gameplay
                 config.Route.Scene.Address,
                 Is.EqualTo("Scenes/Gameplay"));
             Assert.That(config.ReturnRoute.Id, Is.EqualTo("menu"));
+            Assert.That(config.MissionConfig, Is.Not.Null);
+            Assert.That(config.MissionSnapshotChannel, Is.Not.Null);
+            Assert.That(
+                config.MissionConfig.EnergyOrbAddress,
+                Is.EqualTo("gameplay/orbs/energy"));
             Assert.That(level.name, Is.EqualTo("GameplayLevel"));
             Assert.That(
                 level.GetComponentsInChildren<Transform>(true)
@@ -148,6 +153,10 @@ namespace Game.Tests.Gameplay
                 ContentGroupPath,
                 "53e08febe4d54897b832126da6a5b9e1",
                 "gameplay/players/default");
+            AssertAddressable(
+                ContentGroupPath,
+                "0406fc229dfd46a3923da136b5b6a9df",
+                "gameplay/orbs/energy");
         }
 
         private static void AssertAddressable(

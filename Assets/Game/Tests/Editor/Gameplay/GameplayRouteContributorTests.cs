@@ -9,9 +9,12 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.Lifecycle;
+using UnityArchitect.Platforms.Unity.Pooling;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Resource;
+using UnityArchitect.Systems.Scheduling;
+using UnityArchitect.Systems.Threading;
 using UnityArchitect.Systems.Time;
 
 namespace Game.Tests.Gameplay
@@ -134,13 +137,25 @@ namespace Game.Tests.Gameplay
             IResourceService resources,
             IUnityResourceService unityResources)
         {
+            RecordingLifecycle lifecycle = new RecordingLifecycle();
+            RecordingGameClock gameClock = new RecordingGameClock();
+            MissionSessionFactory missionSessions =
+                new MissionSessionFactory(
+                    config.MissionConfig,
+                    config.MissionSnapshotChannel,
+                    new RecordingGameObjectPoolService(),
+                    lifecycle,
+                    new RecordingScheduler(),
+                    gameClock,
+                    new RecordingDispatcher());
             return new GameplayRouteContributor(
                 config,
                 resources,
                 unityResources,
                 new RecordingInputService(config),
-                new RecordingLifecycle(),
-                new RecordingGameClock());
+                lifecycle,
+                gameClock,
+                missionSessions);
         }
 
         private void Attach(GameplayRouteContributor contributor)
@@ -549,7 +564,233 @@ namespace Game.Tests.Gameplay
             }
 
             public IGamePauseHandle AcquirePause() =>
-                throw new NotSupportedException();
+                new RecordingPauseHandle();
+        }
+
+        private sealed class RecordingPauseHandle : IGamePauseHandle
+        {
+            public bool IsActive { get; private set; } = true;
+
+            public void Dispose()
+            {
+                IsActive = false;
+            }
+        }
+
+        private sealed class RecordingDispatcher : IMainThreadDispatcher
+        {
+            public bool IsMainThread => true;
+
+            public bool TryPost(Action action)
+            {
+                action();
+                return true;
+            }
+
+            public void Post(Action action) => action();
+
+            public Task InvokeAsync(
+                Action action,
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                action();
+                return Task.CompletedTask;
+            }
+
+            public Task<TResult> InvokeAsync<TResult>(
+                Func<TResult> function,
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return Task.FromResult(function());
+            }
+        }
+
+        private sealed class RecordingScheduler : IScheduler
+        {
+            public int ScheduledCount => 0;
+
+            public IScheduledTask Schedule(
+                TimeSpan delay,
+                Action action,
+                ScheduleTimeMode timeMode = ScheduleTimeMode.Unscaled)
+            {
+                return new RecordingScheduledTask();
+            }
+
+            public IScheduledTask ScheduleRepeating(
+                TimeSpan initialDelay,
+                TimeSpan interval,
+                Action action,
+                ScheduleTimeMode timeMode = ScheduleTimeMode.Unscaled,
+                ScheduledCallbackFailurePolicy failurePolicy =
+                    ScheduledCallbackFailurePolicy.CancelTask)
+            {
+                return new RecordingScheduledTask();
+            }
+        }
+
+        private sealed class RecordingScheduledTask : IScheduledTask
+        {
+            public bool IsActive { get; private set; } = true;
+
+            public void Dispose()
+            {
+                IsActive = false;
+            }
+        }
+
+        private sealed class RecordingGameObjectPoolService :
+            IUnityGameObjectPoolService
+        {
+            private readonly Queue<GameObject> _inactive =
+                new Queue<GameObject>();
+            private readonly HashSet<GameObject> _instances =
+                new HashSet<GameObject>();
+
+            public int PoolCount => _instances.Count > 0 ? 1 : 0;
+            public int InstanceCount => _instances.Count;
+
+            public Task PreloadAsync(
+                string key,
+                int count,
+                int maximumRetained = 32,
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                while (_instances.Count < count)
+                {
+                    GameObject orb = CreateOrb();
+                    orb.SetActive(false);
+                    _instances.Add(orb);
+                    _inactive.Enqueue(orb);
+                }
+
+                return Task.CompletedTask;
+            }
+
+            public Task<GameObject> RentAsync(
+                string key,
+                Transform parent = null,
+                int maximumRetained = 32,
+                CancellationToken cancellationToken = default)
+            {
+                return Rent(key, parent, true, cancellationToken);
+            }
+
+            public Task<GameObject> RentInactiveAsync(
+                string key,
+                Transform parent = null,
+                int maximumRetained = 32,
+                CancellationToken cancellationToken = default)
+            {
+                return Rent(key, parent, false, cancellationToken);
+            }
+
+            public bool TryRent(
+                string key,
+                out GameObject instance,
+                Transform parent = null,
+                int maximumRetained = 32,
+                bool activateOnRent = true)
+            {
+                if (_inactive.Count == 0)
+                {
+                    instance = null;
+                    return false;
+                }
+
+                instance = _inactive.Dequeue();
+                instance.transform.SetParent(parent, false);
+                instance.SetActive(activateOnRent);
+                return true;
+            }
+
+            public bool TryReturn(GameObject instance)
+            {
+                if (instance == null ||
+                    !_instances.Contains(instance) ||
+                    _inactive.Contains(instance))
+                {
+                    return false;
+                }
+
+                instance.SetActive(false);
+                instance.transform.SetParent(null, false);
+                _inactive.Enqueue(instance);
+                return true;
+            }
+
+            public Task ReturnAsync(
+                GameObject instance,
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!TryReturn(instance))
+                {
+                    throw new InvalidOperationException();
+                }
+
+                return Task.CompletedTask;
+            }
+
+            public Task ClearInactiveAsync(
+                string key,
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                while (_inactive.Count > 0)
+                {
+                    GameObject instance = _inactive.Dequeue();
+                    _instances.Remove(instance);
+                    UnityEngine.Object.DestroyImmediate(instance);
+                }
+
+                return Task.CompletedTask;
+            }
+
+            public Task ReleaseAllAsync(
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                foreach (GameObject instance in _instances)
+                {
+                    UnityEngine.Object.DestroyImmediate(instance);
+                }
+
+                _instances.Clear();
+                _inactive.Clear();
+                return Task.CompletedTask;
+            }
+
+            private Task<GameObject> Rent(
+                string key,
+                Transform parent,
+                bool activate,
+                CancellationToken cancellationToken)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!TryRent(key, out GameObject instance, parent, 32, activate))
+                {
+                    throw new InvalidOperationException();
+                }
+
+                return Task.FromResult(instance);
+            }
+
+            private static GameObject CreateOrb()
+            {
+                GameObject orb = new GameObject(
+                    "EnergyOrb",
+                    typeof(RectTransform),
+                    typeof(EnergyOrbView));
+                SetField(
+                    orb.GetComponent<EnergyOrbView>(),
+                    "body",
+                    orb.transform);
+                return orb;
+            }
         }
     }
 }

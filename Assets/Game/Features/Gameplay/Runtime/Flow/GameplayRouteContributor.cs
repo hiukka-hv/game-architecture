@@ -21,6 +21,7 @@ namespace Game.Gameplay
         private readonly IInputService _input;
         private readonly IUnityLifecycle _lifecycle;
         private readonly IGameClock _gameClock;
+        private readonly MissionSessionFactory _missionSessions;
         private readonly object _viewLock = new object();
 
         private UniTaskCompletionSource<GameplayRouteBinding> _bindingSource =
@@ -35,7 +36,8 @@ namespace Game.Gameplay
             IUnityResourceService unityResources,
             IInputService input,
             IUnityLifecycle lifecycle,
-            IGameClock gameClock)
+            IGameClock gameClock,
+            MissionSessionFactory missionSessions)
         {
             _config = config
                 ?? throw new ArgumentNullException(nameof(config));
@@ -49,6 +51,8 @@ namespace Game.Gameplay
                 ?? throw new ArgumentNullException(nameof(lifecycle));
             _gameClock = gameClock
                 ?? throw new ArgumentNullException(nameof(gameClock));
+            _missionSessions = missionSessions
+                ?? throw new ArgumentNullException(nameof(missionSessions));
 
             _config.Validate();
         }
@@ -81,6 +85,7 @@ namespace Game.Gameplay
             IUnityResourceInstanceHandle playerHandle = null;
             GameplayInputReader inputReader = null;
             GameplayPlayerMotor playerMotor = null;
+            MissionSession missionSession = null;
 
             try
             {
@@ -125,20 +130,34 @@ namespace Game.Gameplay
                     _config.PlayerSpeed);
                 playerMotor.ResetPosition();
 
+                missionSession = await _missionSessions.CreateAsync(
+                    binding.SceneContext,
+                    playerMotor,
+                    inputReader,
+                    cancellationToken);
+                await missionSession.StartAsync(cancellationToken);
+
                 GameplayRouteLease lease =
                     new GameplayRouteLease(
                         levelHandle,
                         playerHandle,
                         inputReader,
-                        playerMotor);
+                        playerMotor,
+                        missionSession);
                 levelHandle = null;
                 playerHandle = null;
                 inputReader = null;
                 playerMotor = null;
+                missionSession = null;
                 return lease;
             }
             catch
             {
+                if (missionSession != null)
+                {
+                    await missionSession.StopAsync();
+                }
+
                 playerMotor?.Dispose();
                 inputReader?.Dispose();
                 playerHandle?.Release();
@@ -255,12 +274,14 @@ namespace Game.Gameplay
             private IUnityResourceInstanceHandle _player;
             private GameplayInputReader _inputReader;
             private GameplayPlayerMotor _playerMotor;
+            private MissionSession _missionSession;
 
             public GameplayRouteLease(
                 IUnityResourceInstanceHandle level,
                 IUnityResourceInstanceHandle player,
                 GameplayInputReader inputReader,
-                GameplayPlayerMotor playerMotor)
+                GameplayPlayerMotor playerMotor,
+                MissionSession missionSession)
             {
                 _level = level
                     ?? throw new ArgumentNullException(nameof(level));
@@ -270,12 +291,19 @@ namespace Game.Gameplay
                     ?? throw new ArgumentNullException(nameof(inputReader));
                 _playerMotor = playerMotor
                     ?? throw new ArgumentNullException(nameof(playerMotor));
+                _missionSession = missionSession
+                    ?? throw new ArgumentNullException(nameof(missionSession));
             }
 
-            public UniTask ReleaseAsync(
+            public async UniTask ReleaseAsync(
                 CancellationToken cancellationToken = default)
             {
-                cancellationToken.ThrowIfCancellationRequested();
+                if (_missionSession != null)
+                {
+                    await _missionSession.StopAsync();
+                    _missionSession = null;
+                }
+
                 _playerMotor?.Dispose();
                 _playerMotor = null;
                 _inputReader?.Dispose();
@@ -284,7 +312,6 @@ namespace Game.Gameplay
                 _player = null;
                 _level?.Release();
                 _level = null;
-                return UniTask.CompletedTask;
             }
         }
     }
