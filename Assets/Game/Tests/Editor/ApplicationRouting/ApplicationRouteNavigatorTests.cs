@@ -29,6 +29,7 @@ namespace Game.Tests.ApplicationRouting
             new List<UnityEngine.Object>();
         private ApplicationRouteNavigator _navigator;
         private RecordingLoadingFlow _loadingFlow;
+        private RecordingTransitionService _transitionService;
 
         [TearDown]
         public async Task TearDown()
@@ -41,6 +42,7 @@ namespace Game.Tests.ApplicationRouting
             }
 
             _loadingFlow = null;
+            _transitionService = null;
 
             for (int index = _temporaryAssets.Count - 1;
                  index >= 0;
@@ -112,7 +114,7 @@ namespace Game.Tests.ApplicationRouting
         }
 
         [Test]
-        public async Task Navigate_WithoutLoadingOwner_KeepsSourceVisible()
+        public async Task Navigate_WithoutLoadingOwner_CoversTargetPreparation()
         {
             ApplicationRoutingConfig projectConfig = LoadConfig();
             ApplicationRoute gameplayRoute =
@@ -141,6 +143,54 @@ namespace Game.Tests.ApplicationRouting
             Assert.That(_loadingFlow.WaitUntilReadyCount, Is.Zero);
             Assert.That(_loadingFlow.ShowCount, Is.Zero);
             Assert.That(_loadingFlow.ReportProgressCount, Is.Zero);
+            Assert.That(
+                scenes.WasPreparedWhileCovered(gameplayRoute.Scene.Id),
+                Is.True);
+            Assert.That(_transitionService.IsCovered, Is.False);
+        }
+
+        [Test]
+        public async Task Navigate_WithoutLoadingOwner_WhenPreparationFails_RestoresSource()
+        {
+            ApplicationRoutingConfig projectConfig = LoadConfig();
+            ApplicationRoute gameplayRoute =
+                FindRoute(projectConfig, "gameplay");
+            ApplicationRoutingConfig config = CreateConfig(
+                projectConfig.StartupLoadingScene,
+                null,
+                projectConfig.InitialRoute,
+                projectConfig.InitialRoute,
+                gameplayRoute);
+            RecordingSceneService scenes =
+                new RecordingSceneService(config.StartupLoadingScene.Id);
+            RecordingContributor contributor =
+                new RecordingContributor(gameplayRoute)
+                {
+                    PrepareException =
+                        new InvalidOperationException("failed")
+                };
+            _navigator = CreateNavigator(
+                config,
+                scenes,
+                contributor);
+            await EnterInitialRouteAsync(_navigator);
+
+            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await _navigator.NavigateAsync(gameplayRoute));
+
+            Assert.That(
+                scenes.WasPreparedWhileCovered(gameplayRoute.Scene.Id),
+                Is.True);
+            Assert.That(
+                _navigator.CurrentRoute,
+                Is.SameAs(config.InitialRoute));
+            Assert.That(
+                scenes.ActiveSceneId,
+                Is.EqualTo(config.InitialRoute.Scene.Id));
+            Assert.That(
+                scenes.IsLoaded(gameplayRoute.Scene.Id),
+                Is.False);
+            Assert.That(_transitionService.IsCovered, Is.False);
         }
 
         [Test]
@@ -159,6 +209,7 @@ namespace Game.Tests.ApplicationRouting
                 projectConfig.InitialRoute,
                 projectConfig.InitialRoute,
                 gameplayRoute);
+            SetProgressWeights(config, 50f, 30f, 20f);
             RecordingSceneService scenes =
                 new RecordingSceneService(config.StartupLoadingScene.Id);
             _navigator = CreateNavigator(config, scenes);
@@ -178,6 +229,10 @@ namespace Game.Tests.ApplicationRouting
             Assert.That(
                 _loadingFlow.ReportProgressCount,
                 Is.GreaterThanOrEqualTo(3));
+            Assert.That(
+                _loadingFlow.ReportedProgress,
+                Is.EqualTo(new[] { 0f, 0.5f, 0.8f, 1f })
+                    .Within(0.0001f));
         }
 
         [Test]
@@ -311,11 +366,17 @@ namespace Game.Tests.ApplicationRouting
             Assert.That(transitionConfig, Is.Not.Null);
 
             _loadingFlow = new RecordingLoadingFlow();
+            _transitionService = new RecordingTransitionService();
+
+            if (scenes is RecordingSceneService recordingScenes)
+            {
+                recordingScenes.TransitionService = _transitionService;
+            }
 
             return new ApplicationRouteNavigator(
                 config,
                 scenes,
-                new RecordingTransitionService(),
+                _transitionService,
                 transitionConfig,
                 new RecordingInputService(),
                 _loadingFlow,
@@ -370,6 +431,23 @@ namespace Game.Tests.ApplicationRouting
             serialized.ApplyModifiedPropertiesWithoutUndo();
             config.Validate();
             return config;
+        }
+
+        private static void SetProgressWeights(
+            ApplicationRoutingConfig config,
+            float sceneLoad,
+            float routePreparation,
+            float routeCommit)
+        {
+            SerializedObject serialized = new SerializedObject(config);
+            serialized.FindProperty("sceneLoadProgressWeight")
+                .floatValue = sceneLoad;
+            serialized.FindProperty("routePreparationProgressWeight")
+                .floatValue = routePreparation;
+            serialized.FindProperty("routeCommitProgressWeight")
+                .floatValue = routeCommit;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            config.Validate();
         }
 
         private sealed class RecordingContributor :
@@ -428,8 +506,11 @@ namespace Game.Tests.ApplicationRouting
                 new HashSet<string>(StringComparer.Ordinal);
             private readonly HashSet<string> _loadRequests =
                 new HashSet<string>(StringComparer.Ordinal);
+            private readonly Dictionary<string, bool> _prepareCoverage =
+                new Dictionary<string, bool>(StringComparer.Ordinal);
 
             public string ActiveSceneId { get; private set; }
+            public RecordingTransitionService TransitionService { get; set; }
 
             public RecordingSceneService(string initialSceneId)
             {
@@ -455,6 +536,12 @@ namespace Game.Tests.ApplicationRouting
 
             public bool WasLoadRequested(string sceneId) =>
                 _loadRequests.Contains(sceneId);
+
+            public bool WasPreparedWhileCovered(string sceneId) =>
+                _prepareCoverage.TryGetValue(
+                    sceneId,
+                    out bool wasCovered) &&
+                wasCovered;
 
             public Task LoadAsync(
                 SceneRequest request,
@@ -507,6 +594,9 @@ namespace Game.Tests.ApplicationRouting
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                _prepareCoverage[sceneId] =
+                    TransitionService != null &&
+                    TransitionService.IsCovered;
                 _initialized.Add(sceneId);
                 if (setAsActiveScene)
                 {
@@ -615,6 +705,8 @@ namespace Game.Tests.ApplicationRouting
             public int WaitUntilReadyCount { get; private set; }
             public int ShowCount { get; private set; }
             public int ReportProgressCount { get; private set; }
+            public List<float> ReportedProgress { get; } =
+                new List<float>();
 
             public UniTask WaitUntilReadyAsync(
                 CancellationToken cancellationToken = default)
@@ -637,6 +729,7 @@ namespace Game.Tests.ApplicationRouting
                 string message = null)
             {
                 ReportProgressCount++;
+                ReportedProgress.Add(progress);
             }
 
             public async UniTask RunAsync(

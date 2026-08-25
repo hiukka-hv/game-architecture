@@ -16,8 +16,9 @@ namespace Game.ApplicationRouting
 
         [Tooltip(
             "Optional scene that owns loading presentation between routes. " +
-            "When omitted, the current route remains visible until the next " +
-            "route is ready to commit.")]
+            "When omitted, the current route remains visible while the " +
+            "inactive target scene loads, then the shared transition covers " +
+            "target preparation and commit.")]
         [SerializeField]
         private GameScene navigationLoadingScene;
 
@@ -27,6 +28,27 @@ namespace Game.ApplicationRouting
 
         [SerializeField]
         private ApplicationRoute[] routes = Array.Empty<ApplicationRoute>();
+
+        [Header("Navigation Progress Weights")]
+        [Tooltip(
+            "Relative weight of target scene loading. Weights are normalized " +
+            "automatically and must all be finite positive values.")]
+        [SerializeField]
+        [Min(0.0001f)]
+        private float sceneLoadProgressWeight = 65f;
+
+        [Tooltip(
+            "Relative weight of scene preparation and route contributors.")]
+        [SerializeField]
+        [Min(0.0001f)]
+        private float routePreparationProgressWeight = 20f;
+
+        [Tooltip(
+            "Relative weight reserved for committing and revealing the new " +
+            "route so progress does not reach 100% before ownership changes.")]
+        [SerializeField]
+        [Min(0.0001f)]
+        private float routeCommitProgressWeight = 15f;
 
         public GameScene StartupLoadingScene => startupLoadingScene;
 
@@ -58,6 +80,16 @@ namespace Game.ApplicationRouting
             return false;
         }
 
+        internal float ScaleNavigationSceneProgress(float sceneProgress)
+        {
+            return Mathf.Clamp01(sceneProgress) *
+                (sceneLoadProgressWeight / GetProgressWeightTotal());
+        }
+
+        internal float NavigationPreparationCompleteProgress =>
+            (sceneLoadProgressWeight + routePreparationProgressWeight) /
+            GetProgressWeightTotal();
+
         public void Validate()
         {
             RequireScene(
@@ -77,6 +109,24 @@ namespace Game.ApplicationRouting
                         "Startup and navigation loading scenes must be " +
                         "distinct.");
                 }
+            }
+
+            ValidateProgressWeight(
+                sceneLoadProgressWeight,
+                nameof(sceneLoadProgressWeight));
+            ValidateProgressWeight(
+                routePreparationProgressWeight,
+                nameof(routePreparationProgressWeight));
+            ValidateProgressWeight(
+                routeCommitProgressWeight,
+                nameof(routeCommitProgressWeight));
+
+            float progressWeightTotal = GetProgressWeightTotal();
+            if (float.IsInfinity(progressWeightTotal))
+            {
+                throw new InvalidOperationException(
+                    "Application routing progress weights exceed the " +
+                    "supported numeric range.");
             }
 
             if (initialRoute == null)
@@ -154,6 +204,27 @@ namespace Game.ApplicationRouting
             }
 
             scene.Validate();
+        }
+
+        private float GetProgressWeightTotal()
+        {
+            return sceneLoadProgressWeight +
+                routePreparationProgressWeight +
+                routeCommitProgressWeight;
+        }
+
+        private static void ValidateProgressWeight(
+            float value,
+            string fieldName)
+        {
+            if (float.IsNaN(value) ||
+                float.IsInfinity(value) ||
+                value <= 0f)
+            {
+                throw new InvalidOperationException(
+                    $"Application routing progress weight '{fieldName}' " +
+                    "must be a finite positive value.");
+            }
         }
     }
 }

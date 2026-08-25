@@ -229,16 +229,25 @@ namespace Game.ApplicationRouting
                         navigationLoadingScene,
                         targetRoute.LoadingMessageKey,
                         cancellationToken);
-                    progress = new Progress<float>(value =>
-                        _loading.ReportProgress(
-                            value * 0.65f,
-                            targetRoute.LoadingMessageKey));
+                    progress = new RouteSceneLoadingProgress(
+                        _config,
+                        _loading,
+                        targetRoute.LoadingMessageKey);
                 }
 
                 await LoadRouteStateAsync(
                     targetRoute,
                     progress,
                     cancellationToken);
+
+                if (navigationLoadingScene == null)
+                {
+                    await _transitions.CoverAsync(
+                        _transitionConfig.CoverDuration,
+                        cancellationToken);
+                    transitionCovered = true;
+                }
+
                 await PrepareRouteStateAsync(
                     targetRoute,
                     cancellationToken);
@@ -246,14 +255,17 @@ namespace Game.ApplicationRouting
                 if (navigationLoadingScene != null)
                 {
                     _loading.ReportProgress(
-                        0.85f,
+                        _config.NavigationPreparationCompleteProgress,
                         targetRoute.LoadingMessageKey);
                 }
 
-                await _transitions.CoverAsync(
-                    _transitionConfig.CoverDuration,
-                    cancellationToken);
-                transitionCovered = true;
+                if (!transitionCovered)
+                {
+                    await _transitions.CoverAsync(
+                        _transitionConfig.CoverDuration,
+                        cancellationToken);
+                    transitionCovered = true;
+                }
 
                 await _scenes.SetAsActiveSceneAsync(
                     targetRoute.Scene.Id,
@@ -898,6 +910,30 @@ namespace Game.ApplicationRouting
             public RouteState(ApplicationRoute route)
             {
                 Route = route;
+            }
+        }
+
+        private sealed class RouteSceneLoadingProgress : IProgress<float>
+        {
+            private readonly ApplicationRoutingConfig _config;
+            private readonly ILoadingFlow _loading;
+            private readonly string _messageKey;
+
+            public RouteSceneLoadingProgress(
+                ApplicationRoutingConfig config,
+                ILoadingFlow loading,
+                string messageKey)
+            {
+                _config = config;
+                _loading = loading;
+                _messageKey = messageKey;
+            }
+
+            public void Report(float value)
+            {
+                _loading.ReportProgress(
+                    _config.ScaleNavigationSceneProgress(value),
+                    _messageKey);
             }
         }
     }

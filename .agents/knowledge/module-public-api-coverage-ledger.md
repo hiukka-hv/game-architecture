@@ -1207,9 +1207,11 @@ not-applicable APIs. No module status changes from this baseline alone.
     visual owner while the target route loads and prepares. The navigator
     covers before active-scene commit, releases the exited route only after the
     target commits, unloads Navigation Loading, then reveals. Pre-commit failure
-    restores the source route and releases partial target ownership. The real
-    pointer Play Mode round trip completes both transitions without uncovered
-    Menu/Gameplay overlap.
+    restores the source route and releases partial target ownership. When
+    Navigation Loading is omitted, the source remains visible through inactive
+    target loading, then the shared transition covers target activation,
+    preparation, commit, and source release. The real pointer Play Mode round
+    trip completes both transitions without uncovered Menu/Gameplay overlap.
   - Verified (C2B local assurance): cover/reveal failure and cancellation restore
     presentation state and release the operation gate; repeated interface calls
     and immediate calls preserve requested covered/blocking state. The concrete
@@ -1255,7 +1257,9 @@ not-applicable APIs. No module status changes from this baseline alone.
     Application UI remains outside route lifetime.
   - Verified (application-routing public surface):
     `ApplicationRoute.Id`, `Scene`, `LoadingMessageKey`, `Retention`, and
-    `Validate` expose validated immutable route authoring data.
+    `Validate` expose validated immutable route authoring data. Route ids are
+    stable lowercase slash paths while consumers continue selecting direct
+    route assets; duplicate and malformed ids fail configuration validation.
     `ApplicationRouteRetention.ReleaseOnExit` and `RetainUntilShutdown` are the
     two explicit lifetime policies. `ApplicationRoutingConfig.StartupLoadingScene`,
     `NavigationLoadingScene`, `InitialRoute`, `GetRoutes`, `Contains`, and
@@ -1266,10 +1270,16 @@ not-applicable APIs. No module status changes from this baseline alone.
     `IApplicationRouteLease.ReleaseAsync`, are the ordered feature-content
     extension and ownership boundary. Focused tests exercise every one of these
     members through valid, rejected, rollback, release, retained, and shutdown
-    paths. The public initial-route GameFlow steps are covered by the authored
-    pipeline contract and the exact startup lifecycle. `GameplayConfig` route,
-    return-route, level-address, input identifiers, and `Validate` are covered
-    by config/composition, presenter, contributor, and real round-trip evidence.
+    paths. Navigation progress uses normalized project-configured weights for
+    scene loading, route preparation, and final ownership commit instead of
+    navigator-owned milestones. Navigation without a loading scene uses the
+    shared transition as the visual owner before target preparation, preventing
+    source and target UI from being exposed together. The public initial-route
+    GameFlow steps are covered by the authored pipeline contract and the exact
+    startup lifecycle.
+    `GameplayConfig` route, return-route, level-address, input identifiers, and
+    `Validate` are covered by config/composition, presenter, contributor, and
+    real round-trip evidence.
   - Validation (C2A): Unity imported source hash
     `d124a36a3609ad2075ea37223bd26e84ebe1df06e7c7c4c0f1c5045b900aa836`
     with zero compiler errors and warnings. The route/config/contributor and
@@ -1283,6 +1293,28 @@ not-applicable APIs. No module status changes from this baseline alone.
     `6cb35c85b441428db20aeb89f01704a2` and
     `238cc657f5844a9484c717e781fd452a`). Generated Game runtime and test projects
     build with zero errors and warnings.
+  - Validation (application-routing progress and identifiers, 2026-08-25):
+    Unity imported source hash
+    `473c7cc45cd89b14350caf86849a8725b88ef356a038c6fd30625349627a160b`
+    with zero compiler errors and warnings. The 16/16 focused Edit Mode result
+    verifies project config import, stable and rejected route identifiers,
+    invalid progress weights, normalized custom weights, and monotonic immediate
+    progress delivery through navigation (request
+    `3a812944ea224d68858dde1fdb271f3f`). Generated Game runtime and test projects
+    both build with zero errors and warnings. The refreshed architecture
+    manifest passes Doctor 9/9 with no stale input.
+  - Validation (optional-loading visual ownership, 2026-08-25): Unity imported
+    source hash
+    `3f19be564dd2309acce0d9f2df9dfa5ac33038ecec371b81127a2210b40984c0`
+    with zero compiler errors and warnings, and the focused navigator lifecycle
+    fixture passed 7/7 (request `7e0f23dabd504f9ea447405d084f7d6f`).
+    The exact pointer-driven Menu -> Gameplay -> Menu proof passed 1/1 with
+    Navigation Loading omitted and its uncovered-overlap guard active. Its
+    current NUnit result ran from `2026-08-25T17:05:29Z` to
+    `2026-08-25T17:05:48Z`; the outer bridge request
+    `1cddcd575d0b44beb7f152f6758b04b4` separately timed out after Play Mode
+    domain reload, matching the documented automation boundary. Generated Game
+    runtime and test projects both build with zero errors and warnings.
   - Current inventory boundary: the drift tool sees 714 types and 3,757 APIs
     at API-surface fingerprint
     `1b8cdef251aed0544f9ce874fb6f41900cbfe15933584690d5ab612d205e94b2`.

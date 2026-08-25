@@ -101,11 +101,16 @@ color when configuring a device build.
 
 `Configs/Flow/ApplicationRoutingConfig.asset` selects the required
 startup-loading owner, an optional navigation-loading owner, the initial route,
-and the complete route registry. Each `ApplicationRoute` holds a stable id, a
-direct `GameScene` reference, a localized navigation message key, and an
-explicit retention policy. The current initial route is Menu, but changing it
-to a hub, world, gameplay, or another valid route does not change Bootstrap or
-GameFlow code.
+the complete route registry, and normalized relative weights for scene loading,
+route preparation, and route commit progress. Each `ApplicationRoute` holds a
+stable lowercase slash-path id, a direct `GameScene` reference, a localized
+navigation message key, and an explicit retention policy. Use ids such as
+`menu`, `gameplay`, or `mode/puzzle`; consumers still select route assets
+directly rather than entering those ids as strings. Keep an id stable after
+shipping because future save, analytics, or deep-link consumers may treat it as
+a data contract. The current initial route is Menu, but changing it to a hub,
+world, gameplay, or another valid route does not change Bootstrap or GameFlow
+code.
 
 `BootstrapSceneRoot` groups installers under `CoreFeatures`,
 `ApplicationFeatures`, `GameFeatures`, and `DevelopmentFeatures`, while camera
@@ -118,9 +123,12 @@ prepare the target and its contributors, commit the active scene under
 transition cover, release the exited route according to its retention policy,
 then reveal. When a navigation-loading owner is configured, it becomes the
 temporary visual owner and displays progress. When it is omitted, the source
-route remains visible until the target is ready to commit. Failure before
-commit restores or preserves the previous route owner and releases partial
-target ownership.
+route remains visible while the inactive target scene loads. The shared
+transition then covers target activation, preparation, contributor work,
+active-scene commit, and source release so source and target presentation are
+never simultaneously exposed. Failure before commit restores or preserves the
+previous route owner, releases partial target ownership, and reveals the
+transition.
 
 Features extend route preparation through ordered
 `IApplicationRouteContributor` registrations and return one
@@ -343,8 +351,11 @@ long-running steps should report intermediate progress through their
 `LoadInitialRouteGameFlowStep` forwards initial-route scene progress through
 GameFlow. Later navigation reports progress through
 `IApplicationRouteNavigator` only when its optional Navigation Loading scene is
-configured. The loading screens render progress as localized text plus an
-`Image.fillAmount` horizontal bar. `StartupLoadingView` remains static, while
+configured. Its scene-load, route-preparation, and commit weights are configured
+on `ApplicationRoutingConfig` and normalized automatically; the final commit
+weight keeps the display below 100% until the new route owns presentation. The
+loading screens render progress as localized text plus an `Image.fillAmount`
+horizontal bar. `StartupLoadingView` remains static, while
 `NavigationLoadingView` owns only its rotating indicator. Each scene composes
 `SceneRoot/Canvas/<LoadingScreen>`. Each screen or popup keeps its feature View
 and localization on `View`, visual content below `View/VisualRoot`, MVP

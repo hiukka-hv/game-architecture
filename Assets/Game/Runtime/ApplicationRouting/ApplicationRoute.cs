@@ -10,6 +10,10 @@ namespace Game.ApplicationRouting
         menuName = "Unity Architect/Application Routing/Route")]
     public sealed class ApplicationRoute : ScriptableObject
     {
+        [Tooltip(
+            "Stable lowercase slash-path identifier, for example " +
+            "'menu', 'gameplay', or 'mode/puzzle'. Do not change it after " +
+            "shipping without a migration plan.")]
         [SerializeField]
         private string id;
 
@@ -35,6 +39,7 @@ namespace Game.ApplicationRouting
         public void Validate()
         {
             ValidateTrimmed(id, nameof(id));
+            ValidateId();
             ValidateTrimmed(
                 loadingMessageKey,
                 nameof(loadingMessageKey));
@@ -71,6 +76,59 @@ namespace Game.ApplicationRouting
                     $"Application route '{name}' field '{fieldName}' must " +
                     "contain a trimmed value.");
             }
+        }
+
+        private void ValidateId()
+        {
+            bool hasSegmentCharacter = false;
+            bool previousWasHyphen = false;
+
+            for (int index = 0; index < id.Length; index++)
+            {
+                char character = id[index];
+                bool isLowercaseLetter =
+                    character >= 'a' && character <= 'z';
+                bool isDigit = character >= '0' && character <= '9';
+
+                if (isLowercaseLetter || isDigit)
+                {
+                    hasSegmentCharacter = true;
+                    previousWasHyphen = false;
+                    continue;
+                }
+
+                if (character == '-' &&
+                    hasSegmentCharacter &&
+                    !previousWasHyphen)
+                {
+                    previousWasHyphen = true;
+                    continue;
+                }
+
+                if (character == '/' &&
+                    hasSegmentCharacter &&
+                    !previousWasHyphen)
+                {
+                    hasSegmentCharacter = false;
+                    continue;
+                }
+
+                ThrowInvalidId();
+            }
+
+            if (!hasSegmentCharacter || previousWasHyphen)
+            {
+                ThrowInvalidId();
+            }
+        }
+
+        private void ThrowInvalidId()
+        {
+            throw new InvalidOperationException(
+                $"Application route '{name}' id '{id}' must be a stable " +
+                "lowercase slash path whose segments contain letters, " +
+                "digits, or single internal hyphens, for example " +
+                "'menu' or 'mode/puzzle-daily'.");
         }
     }
 }
