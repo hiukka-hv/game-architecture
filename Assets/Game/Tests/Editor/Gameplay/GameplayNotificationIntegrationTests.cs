@@ -1,0 +1,229 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Game.Gameplay;
+using Game.Persistent.ApplicationUi.InAppNotifications;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityArchitect.Systems.Logging;
+using UnityArchitect.Systems.Presentation;
+using UnityArchitect.Systems.Save;
+using UnityArchitect.Systems.UINavigation;
+
+namespace Game.Tests.Gameplay
+{
+    public sealed class GameplayNotificationIntegrationTests
+    {
+        private MissionConfig _config;
+
+        [SetUp]
+        public void SetUp()
+        {
+            _config = ScriptableObject.CreateInstance<MissionConfig>();
+            SerializedObject serialized = new SerializedObject(_config);
+            serialized.FindProperty("targetEnergy").intValue = 8;
+            serialized.FindProperty("durationSeconds").floatValue = 45f;
+            serialized.FindProperty("lowTimeWarningSeconds").floatValue = 10f;
+            serialized.FindProperty("milestoneEnergyInterval").intValue = 2;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        [TearDown]
+        public void TearDown()
+        {
+            UnityEngine.Object.DestroyImmediate(_config);
+        }
+
+        [Test]
+        public async Task Snapshots_EmitMilestoneWarningAndCompletionFeedback()
+        {
+            MissionSnapshotEventChannel channel =
+                ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
+            RecordingNotifications notifications =
+                new RecordingNotifications();
+            RecordingSensoryService sensory = new RecordingSensoryService();
+            RecordingSaveService save = new RecordingSaveService();
+            RecordingPopupService popups = new RecordingPopupService();
+            MissionNotificationCoordinator coordinator =
+                new MissionNotificationCoordinator(
+                    _config,
+                    channel,
+                    notifications,
+                    new MissionSensoryFeedback(sensory),
+                    new MissionResultRepository(save),
+                    popups,
+                    "gameplay.result",
+                    new RecordingLogService());
+
+            await coordinator.ProcessAsync(
+                Snapshot(2, 30f, true, false, false));
+            await coordinator.ProcessAsync(
+                Snapshot(2, 9f, true, false, false));
+            await coordinator.ProcessAsync(
+                Snapshot(8, 7f, false, true, true));
+            await coordinator.ProcessAsync(
+                Snapshot(8, 7f, false, true, true));
+
+            Assert.That(
+                notifications.Shown,
+                Has.Exactly(1).Matches<InAppNotificationRequest>(
+                    value => value.Id.Value == "gameplay.mission.milestone"));
+            Assert.That(
+                notifications.Shown,
+                Has.Exactly(1).Matches<InAppNotificationRequest>(
+                    value => value.Id.Value == "gameplay.mission.low_time"));
+            Assert.That(
+                sensory.Cues,
+                Is.EqualTo(new[]
+                {
+                    UiSensoryFeedbackCue.Selection,
+                    UiSensoryFeedbackCue.Warning,
+                    UiSensoryFeedbackCue.Selection,
+                    UiSensoryFeedbackCue.Success,
+                }));
+            Assert.That(save.SaveCount, Is.EqualTo(1));
+            Assert.That(popups.LastRequest.Route, Is.EqualTo("gameplay.result"));
+            Assert.That(
+                popups.LastMode,
+                Is.EqualTo(UIPopupPresentationMode.ReplaceCurrent));
+
+            coordinator.Dispose();
+            UnityEngine.Object.DestroyImmediate(channel);
+        }
+
+        private static MissionSnapshot Snapshot(
+            int energy,
+            float seconds,
+            bool running,
+            bool completed,
+            bool successful) =>
+            new MissionSnapshot(
+                energy,
+                8,
+                seconds,
+                running,
+                completed,
+                successful);
+
+        private sealed class RecordingNotifications :
+            IInAppNotificationService
+        {
+            public List<InAppNotificationRequest> Shown { get; } =
+                new List<InAppNotificationRequest>();
+
+            public void Show(InAppNotificationRequest request) =>
+                Shown.Add(request);
+
+            public bool Dismiss(InAppNotificationId id) => true;
+
+            public bool IsVisible(InAppNotificationId id) => false;
+        }
+
+        private sealed class RecordingSensoryService :
+            IUiSensoryFeedbackService
+        {
+            public List<UiSensoryFeedbackCue> Cues { get; } =
+                new List<UiSensoryFeedbackCue>();
+
+            public Task PlayAsync(
+                UiSensoryFeedbackCue cue,
+                CancellationToken cancellationToken = default)
+            {
+                Cues.Add(cue);
+                return Task.CompletedTask;
+            }
+        }
+
+        private sealed class RecordingSaveService : ISaveService
+        {
+            private object _value;
+            public int SaveCount { get; private set; }
+
+            public Task SaveAsync<TValue>(
+                string key,
+                TValue value,
+                CancellationToken cancellationToken = default)
+            {
+                _value = value;
+                SaveCount++;
+                return Task.CompletedTask;
+            }
+
+            public Task<TValue> LoadAsync<TValue>(
+                string key,
+                CancellationToken cancellationToken = default) =>
+                Task.FromResult((TValue)_value);
+
+            public Task<SaveLoadResult<TValue>> TryLoadAsync<TValue>(
+                string key,
+                CancellationToken cancellationToken = default) =>
+                Task.FromResult(SaveLoadResult<TValue>.NotFound());
+
+            public Task<bool> ExistsAsync(
+                string key,
+                CancellationToken cancellationToken = default) =>
+                Task.FromResult(_value != null);
+
+            public Task DeleteAsync(
+                string key,
+                CancellationToken cancellationToken = default)
+            {
+                _value = null;
+                return Task.CompletedTask;
+            }
+
+            public Task DeleteAllAsync(
+                CancellationToken cancellationToken = default) =>
+                DeleteAsync(string.Empty, cancellationToken);
+        }
+
+        private sealed class RecordingPopupService : IUIPopupService
+        {
+            public UINavigationRequest LastRequest { get; private set; }
+            public UIPopupPresentationMode LastMode { get; private set; }
+            public string CurrentRoute => string.Empty;
+            public int Depth => 0;
+            public int QueuedCount => 0;
+            public bool IsNavigating => false;
+            public event Action Changed
+            {
+                add { }
+                remove { }
+            }
+
+            public Task PresentAsync(
+                UINavigationRequest request,
+                UIPopupPresentationMode mode = UIPopupPresentationMode.Enqueue,
+                CancellationToken cancellationToken = default)
+            {
+                LastRequest = request;
+                LastMode = mode;
+                return Task.CompletedTask;
+            }
+
+            public Task<bool> DismissAsync(
+                CancellationToken cancellationToken = default) =>
+                Task.FromResult(true);
+
+            public Task DismissAllAsync(
+                bool clearQueue = true,
+                CancellationToken cancellationToken = default) =>
+                Task.CompletedTask;
+
+            public UINavigationSnapshot GetSnapshot() => default;
+        }
+
+        private sealed class RecordingLogService : ILogService
+        {
+            public ILogService ForSource(string source) => this;
+            public bool IsEnabled(LogLevel level) => true;
+            public void Log(LogLevel level, string message) { }
+            public void Log(
+                LogLevel level,
+                string message,
+                Exception exception) { }
+        }
+    }
+}

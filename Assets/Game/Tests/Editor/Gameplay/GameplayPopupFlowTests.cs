@@ -1,0 +1,80 @@
+using System.Linq;
+using Game.Gameplay;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityArchitect.Platforms.Unity.MVP;
+using UnityArchitect.Platforms.Unity.Presentation;
+using UnityArchitect.Platforms.Unity.UINavigation;
+
+namespace Game.Tests.Gameplay
+{
+    public sealed class GameplayPopupFlowTests
+    {
+        [TestCase(
+            "Assets/Game/Features/Gameplay/Presentation/Prefabs/" +
+            "Popups/Pause/PausePopup.prefab",
+            typeof(PausePopupView),
+            typeof(PausePopupPresenterBinder))]
+        [TestCase(
+            "Assets/Game/Features/Gameplay/Presentation/Prefabs/" +
+            "Popups/Result/ResultPopup.prefab",
+            typeof(ResultPopupView),
+            typeof(ResultPopupPresenterBinder))]
+        public void GameplayPopup_WhenImported_HasScopedNavigationComposition(
+            string path,
+            System.Type viewType,
+            System.Type binderType)
+        {
+            GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+
+            Assert.That(popup, Is.Not.Null);
+            Assert.That(
+                popup.GetComponent<UnityUINavigationPopup>(),
+                Is.Not.Null);
+            Assert.That(popup.GetComponent<UnityUIScope>(), Is.Not.Null);
+            Assert.That(
+                popup.GetComponent<UnityUINavigationScopeLifecycleBridge>(),
+                Is.Not.Null);
+            Assert.That(
+                popup.GetComponentsInChildren(viewType, true),
+                Has.Length.EqualTo(1));
+            Assert.That(
+                popup.GetComponentsInChildren(binderType, true),
+                Has.Length.EqualTo(1));
+            Assert.That(
+                popup.GetComponentsInChildren<ViewRoot>(true),
+                Has.Length.EqualTo(1));
+
+            Transform[] transforms =
+                popup.GetComponentsInChildren<Transform>(true);
+            Assert.That(
+                transforms.Single(value => value.name == "View").gameObject
+                    .activeSelf,
+                Is.False);
+            Assert.That(
+                transforms.Single(value => value.name == "Presenter")
+                    .parent.name,
+                Is.EqualTo("MvpScope"));
+        }
+
+        [Test]
+        public void GameplayPopupCatalog_WhenImported_HasBothStableRoutes()
+        {
+            UINavigationCatalog catalog =
+                AssetDatabase.LoadAssetAtPath<UINavigationCatalog>(
+                    "Assets/Game/Features/Gameplay/Configs/" +
+                    "GameplayUINavigationCatalog.asset");
+
+            Assert.That(catalog, Is.Not.Null);
+            Assert.DoesNotThrow(catalog.Validate);
+            Assert.That(
+                catalog.Entries.Select(value => value.Route),
+                Is.EquivalentTo(new[]
+                {
+                    "gameplay.pause",
+                    "gameplay.result",
+                }));
+        }
+    }
+}

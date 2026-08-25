@@ -25,6 +25,16 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f8b35415a9604c54addca8a9d6d4bf39
+    m_Address: ui/gameplay/popups/pause
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: c5b312f602fb41fa92b75adb73b6d7e9
+    m_Address: ui/gameplay/popups/result
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: 57f17675c8ca4383b42d4ce6c1159e4d
     m_Address: gameplay/levels/sample
     m_ReadOnly: 0

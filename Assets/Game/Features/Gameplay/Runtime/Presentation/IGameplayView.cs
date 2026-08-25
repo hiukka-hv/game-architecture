@@ -7,11 +7,20 @@ namespace Game.Gameplay
     public interface IGameplayView : IPresenterView
     {
         event Action ReturnToMenuRequested;
+        event Action PauseRequested;
 
         Transform ContentRoot { get; }
 
         void SetReturnToMenuBusy(bool isBusy);
 
         void SetReturnToMenuInteractable(bool isInteractable);
+
+        void SetPauseBusy(bool isBusy);
+
+        void SetPauseInteractable(bool isInteractable);
+
+        void SetTimerText(string value);
+
+        void SetObjectiveText(string value);
     }
 }

@@ -4,7 +4,11 @@ using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Systems.Input;
+using UnityArchitect.Systems.Localization;
 using UnityArchitect.Systems.Logging;
+using UnityArchitect.Systems.Presentation;
+using UnityArchitect.Systems.UINavigation;
+using Game.Persistent.ApplicationUi.InAppNotifications;
 
 namespace Game.Gameplay
 {
@@ -41,6 +45,22 @@ namespace Game.Gameplay
 
             sceneContext.ValidateConfiguration();
 
+            GameplayConfig config =
+                serviceProvider.GetRequiredService<GameplayConfig>();
+            MissionNotificationCoordinator notifications =
+                new MissionNotificationCoordinator(
+                    config.MissionConfig,
+                    config.MissionSnapshotChannel,
+                    serviceProvider.GetRequiredService<
+                        IInAppNotificationService>(),
+                    serviceProvider.GetRequiredService<
+                        MissionSensoryFeedback>(),
+                    serviceProvider.GetRequiredService<
+                        MissionResultRepository>(),
+                    serviceProvider.GetRequiredService<IUIPopupService>(),
+                    config.ResultPopupRoute,
+                    serviceProvider.GetRequiredService<ILogService>());
+
             return new GameplayPresenter(
                 view,
                 sceneContext,
@@ -48,8 +68,12 @@ namespace Game.Gameplay
                     IApplicationRouteNavigator>(),
                 serviceProvider.GetRequiredService<IGameplayRouteHost>(),
                 serviceProvider.GetRequiredService<IInputService>(),
+                serviceProvider.GetRequiredService<IUIPopupService>(),
+                serviceProvider.GetRequiredService<ILocalizationService>(),
+                serviceProvider.GetRequiredService<MissionSessionFactory>(),
+                notifications,
                 serviceProvider.GetRequiredService<ILogService>(),
-                serviceProvider.GetRequiredService<GameplayConfig>());
+                config);
         }
     }
 }

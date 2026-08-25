@@ -29,6 +29,28 @@ MonoBehaviour:
       value: Back to Menu
     - key: ui.gameplay.level.sample
       value: Sample Level
+    - key: ui.gameplay.timer
+      value: "Time: {0}"
+    - key: ui.gameplay.objective
+      value: "Energy: {0}/{1}"
+    - key: ui.gameplay.pause
+      value: Pause
+    - key: ui.gameplay.pause.title
+      value: Paused
+    - key: ui.gameplay.resume
+      value: Resume
+    - key: ui.gameplay.result.success
+      value: Mission Complete
+    - key: ui.gameplay.result.failure
+      value: Mission Failed
+    - key: ui.gameplay.result.summary
+      value: "Energy {0}/{1} - Time {2}s - Best {3}s"
+    - key: ui.gameplay.return_menu
+      value: Return to Menu
+    - key: ui.gameplay.notification.low_time
+      value: Time is running out
+    - key: ui.gameplay.notification.milestone
+      value: "Energy milestone: {0}/{1}"
     - key: ui.loading.progress
       value: Loading... {0}%
     - key: ui.loading.enter_gameplay
@@ -99,6 +121,28 @@ MonoBehaviour:
       value: "V\u1EC1 menu"
     - key: ui.gameplay.level.sample
       value: "M\xE0n ch\u01A1i m\u1EABu"
+    - key: ui.gameplay.timer
+      value: "Th\u1EDDi gian: {0}"
+    - key: ui.gameplay.objective
+      value: "N\u0103ng l\u01B0\u1EE3ng: {0}/{1}"
+    - key: ui.gameplay.pause
+      value: "T\u1EA1m d\u1EEBng"
+    - key: ui.gameplay.pause.title
+      value: "\u0110\xE3 t\u1EA1m d\u1EEBng"
+    - key: ui.gameplay.resume
+      value: "Ti\u1EBFp t\u1EE5c"
+    - key: ui.gameplay.result.success
+      value: "Ho\xE0n th\xE0nh nhi\u1EC7m v\u1EE5"
+    - key: ui.gameplay.result.failure
+      value: "Nhi\u1EC7m v\u1EE5 th\u1EA5t b\u1EA1i"
+    - key: ui.gameplay.result.summary
+      value: "N\u0103ng l\u01B0\u1EE3ng {0}/{1} - Th\u1EDDi gian {2}s - T\u1ED1t nh\u1EA5t {3}s"
+    - key: ui.gameplay.return_menu
+      value: "V\u1EC1 menu"
+    - key: ui.gameplay.notification.low_time
+      value: "S\u1EAFp h\u1EBFt th\u1EDDi gian"
+    - key: ui.gameplay.notification.milestone
+      value: "M\u1ED1c n\u0103ng l\u01B0\u1EE3ng: {0}/{1}"
     - key: ui.loading.progress
       value: "\u0110ang t\u1EA3i... {0}%"
     - key: ui.loading.enter_gameplay
@@ -169,6 +213,28 @@ MonoBehaviour:
       value: "\u8FD4\u56DE\u4E3B\u83DC\u5355"
     - key: ui.gameplay.level.sample
       value: "\u793A\u4F8B\u5173\u5361"
+    - key: ui.gameplay.timer
+      value: "\u65F6\u95F4: {0}"
+    - key: ui.gameplay.objective
+      value: "\u80FD\u91CF: {0}/{1}"
+    - key: ui.gameplay.pause
+      value: "\u6682\u505C"
+    - key: ui.gameplay.pause.title
+      value: "\u5DF2\u6682\u505C"
+    - key: ui.gameplay.resume
+      value: "\u7EE7\u7EED"
+    - key: ui.gameplay.result.success
+      value: "\u4EFB\u52A1\u5B8C\u6210"
+    - key: ui.gameplay.result.failure
+      value: "\u4EFB\u52A1\u5931\u8D25"
+    - key: ui.gameplay.result.summary
+      value: "\u80FD\u91CF {0}/{1} - \u65F6\u95F4 {2}\u79D2 - \u6700\u4F73 {3}\u79D2"
+    - key: ui.gameplay.return_menu
+      value: "\u8FD4\u56DE\u4E3B\u83DC\u5355"
+    - key: ui.gameplay.notification.low_time
+      value: "\u65F6\u95F4\u5373\u5C06\u7528\u5C3D"
+    - key: ui.gameplay.notification.milestone
+      value: "\u80FD\u91CF\u91CC\u7A0B\u7891: {0}/{1}"
     - key: ui.loading.progress
       value: "\u52A0\u8F7D\u4E2D... {0}%"
     - key: ui.loading.enter_gameplay
@@ -239,6 +305,28 @@ MonoBehaviour:
       value: "\u30E1\u30CB\u30E5\u30FC\u306B\u623B\u308B"
     - key: ui.gameplay.level.sample
       value: "\u30B5\u30F3\u30D7\u30EB\u30EC\u30D9\u30EB"
+    - key: ui.gameplay.timer
+      value: "\u6642\u9593: {0}"
+    - key: ui.gameplay.objective
+      value: "\u30A8\u30CD\u30EB\u30AE\u30FC: {0}/{1}"
+    - key: ui.gameplay.pause
+      value: "\u4E00\u6642\u505C\u6B62"
+    - key: ui.gameplay.pause.title
+      value: "\u4E00\u6642\u505C\u6B62\u4E2D"
+    - key: ui.gameplay.resume
+      value: "\u518D\u958B"
+    - key: ui.gameplay.result.success
+      value: "\u30DF\u30C3\u30B7\u30E7\u30F3\u5B8C\u4E86"
+    - key: ui.gameplay.result.failure
+      value: "\u30DF\u30C3\u30B7\u30E7\u30F3\u5931\u6557"
+    - key: ui.gameplay.result.summary
+      value: "\u30A8\u30CD\u30EB\u30AE\u30FC {0}/{1} - \u6642\u9593 {2}\u79D2 - \u30D9\u30B9\u30C8 {3}\u79D2"
+    - key: ui.gameplay.return_menu
+      value: "\u30E1\u30CB\u30E5\u30FC\u306B\u623B\u308B"
+    - key: ui.gameplay.notification.low_time
+      value: "\u6B8B\u308A\u6642\u9593\u304C\u308F\u305A\u304B\u3067\u3059"
+    - key: ui.gameplay.notification.milestone
+      value: "\u30A8\u30CD\u30EB\u30AE\u30FC\u5230\u9054: {0}/{1}"
     - key: ui.loading.progress
       value: "\u8AAD\u307F\u8FBC\u307F\u4E2D... {0}%"
     - key: ui.loading.enter_gameplay
@@ -311,6 +399,28 @@ MonoBehaviour:
       value: "\uBA54\uB274\uB85C \uB3CC\uC544\uAC00\uAE30"
     - key: ui.gameplay.level.sample
       value: "\uC0D8\uD50C \uB808\uBCA8"
+    - key: ui.gameplay.timer
+      value: "\uC2DC\uAC04: {0}"
+    - key: ui.gameplay.objective
+      value: "\uC5D0\uB108\uC9C0: {0}/{1}"
+    - key: ui.gameplay.pause
+      value: "\uC77C\uC2DC \uC815\uC9C0"
+    - key: ui.gameplay.pause.title
+      value: "\uC77C\uC2DC \uC815\uC9C0\uB428"
+    - key: ui.gameplay.resume
+      value: "\uACC4\uC18D"
+    - key: ui.gameplay.result.success
+      value: "\uBBF8\uC158 \uC644\uB8CC"
+    - key: ui.gameplay.result.failure
+      value: "\uBBF8\uC158 \uC2E4\uD328"
+    - key: ui.gameplay.result.summary
+      value: "\uC5D0\uB108\uC9C0 {0}/{1} - \uC2DC\uAC04 {2}\uCD08 - \uCD5C\uACE0 {3}\uCD08"
+    - key: ui.gameplay.return_menu
+      value: "\uBA54\uB274\uB85C \uB3CC\uC544\uAC00\uAE30"
+    - key: ui.gameplay.notification.low_time
+      value: "\uC2DC\uAC04\uC774 \uC5BC\uB9C8 \uB0A8\uC9C0 \uC54A\uC558\uC2B5\uB2C8\uB2E4"
+    - key: ui.gameplay.notification.milestone
+      value: "\uC5D0\uB108\uC9C0 \uB2EC\uC131: {0}/{1}"
     - key: ui.loading.progress
       value: "\uBD88\uB7EC\uC624\uB294 \uC911... {0}%"
     - key: ui.loading.enter_gameplay

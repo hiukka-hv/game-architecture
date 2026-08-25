@@ -21,6 +21,8 @@ namespace Game.Gameplay
         private readonly IMainThreadDispatcher _dispatcher;
         private readonly int _spawnPositionCount;
         private readonly float _spawnRadius;
+        private readonly object _activeGate = new object();
+        private MissionSession _activeSession;
 
         public MissionSessionFactory(
             MissionConfig config,
@@ -98,6 +100,66 @@ namespace Game.Gameplay
                 cancellationToken);
 
             return session;
+        }
+
+        internal void SetActive(MissionSession session)
+        {
+            if (session == null)
+            {
+                throw new ArgumentNullException(nameof(session));
+            }
+
+            lock (_activeGate)
+            {
+                if (_activeSession != null &&
+                    !ReferenceEquals(_activeSession, session))
+                {
+                    throw new InvalidOperationException(
+                        "Another mission session is already active.");
+                }
+
+                _activeSession = session;
+            }
+        }
+
+        internal void ClearActive(MissionSession session)
+        {
+            lock (_activeGate)
+            {
+                if (ReferenceEquals(_activeSession, session))
+                {
+                    _activeSession = null;
+                }
+            }
+        }
+
+        internal bool TrySetPaused(bool isPaused)
+        {
+            lock (_activeGate)
+            {
+                if (_activeSession == null)
+                {
+                    return false;
+                }
+
+                _activeSession.SetPaused(isPaused);
+                return true;
+            }
+        }
+
+        internal bool TryGetSnapshot(out MissionSnapshot snapshot)
+        {
+            lock (_activeGate)
+            {
+                if (_activeSession == null)
+                {
+                    snapshot = default;
+                    return false;
+                }
+
+                snapshot = _activeSession.CurrentSnapshot;
+                return true;
+            }
         }
 
         private static Vector2[] BuildSpawnPositions(

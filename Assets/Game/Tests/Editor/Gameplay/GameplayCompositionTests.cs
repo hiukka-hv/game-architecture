@@ -10,6 +10,7 @@ using UnityArchitect.Platforms.Unity.Presentation;
 using UnityArchitect.Platforms.Unity.Presentation.MVP;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.UGUI.Presentation;
+using UnityArchitect.Platforms.Unity.UINavigation;
 using UnityScene = UnityEngine.SceneManagement.Scene;
 
 namespace Game.Tests.Gameplay
@@ -54,6 +55,10 @@ namespace Game.Tests.Gameplay
                     FindSingle<UnityLocalizationScope>(scene);
                 UnityMvpUiScopeParticipant participant =
                     FindSingle<UnityMvpUiScopeParticipant>(scene);
+                UnityUINavigationInstaller navigation =
+                    FindSingle<UnityUINavigationInstaller>(scene);
+                UnityUINavigationScreen screen =
+                    FindSingle<UnityUINavigationScreen>(scene);
 
                 Assert.That(scope.transform.IsChildOf(root.transform), Is.True);
                 Assert.That(binder.gameObject.name, Is.EqualTo("Presenter"));
@@ -77,6 +82,17 @@ namespace Game.Tests.Gameplay
                     FindAll<EventSystem>(scene),
                     Is.Empty,
                     "Gameplay must use the persistent shared EventSystem.");
+                Assert.That(screen.Route, Is.EqualTo("screens/gameplay"));
+                Assert.That(
+                    navigation.transform,
+                    Is.SameAs(scope.transform));
+                Assert.That(
+                    scene.GetRootGameObjects()
+                        .SelectMany(value =>
+                            value.GetComponentsInChildren<Transform>(true))
+                        .Single(value => value.name == "PopupRoot")
+                        .parent.name,
+                    Is.EqualTo("GameplayCanvas"));
 
                 view.ValidateConfiguration();
                 Assert.That(view.ContentRoot.name, Is.EqualTo("ContentRoot"));
@@ -128,6 +144,8 @@ namespace Game.Tests.Gameplay
             Assert.That(config.ReturnRoute.Id, Is.EqualTo("menu"));
             Assert.That(config.MissionConfig, Is.Not.Null);
             Assert.That(config.MissionSnapshotChannel, Is.Not.Null);
+            Assert.That(config.PausePopupRoute, Is.EqualTo("gameplay.pause"));
+            Assert.That(config.ResultPopupRoute, Is.EqualTo("gameplay.result"));
             Assert.That(
                 config.MissionConfig.EnergyOrbAddress,
                 Is.EqualTo("gameplay/orbs/energy"));
@@ -157,6 +175,14 @@ namespace Game.Tests.Gameplay
                 ContentGroupPath,
                 "0406fc229dfd46a3923da136b5b6a9df",
                 "gameplay/orbs/energy");
+            AssertAddressable(
+                ContentGroupPath,
+                "f8b35415a9604c54addca8a9d6d4bf39",
+                "ui/gameplay/popups/pause");
+            AssertAddressable(
+                ContentGroupPath,
+                "c5b312f602fb41fa92b75adb73b6d7e9",
+                "ui/gameplay/popups/result");
         }
 
         private static void AssertAddressable(

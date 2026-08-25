@@ -13,10 +13,23 @@ namespace Game.Gameplay
         [SerializeField]
         private MonoBehaviour returnToMenuButton;
 
+        [SerializeField]
+        private MonoBehaviour pauseButton;
+
+        [SerializeField]
+        private MonoBehaviour timerText;
+
+        [SerializeField]
+        private MonoBehaviour objectiveText;
+
         private IActionButtonView _returnToMenuButton;
+        private IActionButtonView _pauseButton;
+        private IUiTextContent _timerText;
+        private IUiTextContent _objectiveText;
         private bool _isListening;
 
         public event Action ReturnToMenuRequested;
+        public event Action PauseRequested;
 
         public Transform ContentRoot
         {
@@ -35,7 +48,7 @@ namespace Game.Gameplay
         public void ValidateConfiguration()
         {
             _ = ContentRoot;
-            _ = ResolveButton();
+            ResolveReferences();
         }
 
         public void SetReturnToMenuBusy(bool isBusy)
@@ -48,6 +61,30 @@ namespace Game.Gameplay
             ResolveButton().SetInteractable(isInteractable);
         }
 
+        public void SetPauseBusy(bool isBusy)
+        {
+            ResolveReferences();
+            _pauseButton.SetBusy(isBusy);
+        }
+
+        public void SetPauseInteractable(bool isInteractable)
+        {
+            ResolveReferences();
+            _pauseButton.SetInteractable(isInteractable);
+        }
+
+        public void SetTimerText(string value)
+        {
+            ResolveReferences();
+            _timerText.SetLiteralText(value);
+        }
+
+        public void SetObjectiveText(string value)
+        {
+            ResolveReferences();
+            _objectiveText.SetLiteralText(value);
+        }
+
         private void OnEnable()
         {
             if (_isListening)
@@ -56,6 +93,8 @@ namespace Game.Gameplay
             }
 
             ResolveButton().Clicked += OnReturnToMenuClicked;
+            ResolveReferences();
+            _pauseButton.Clicked += OnPauseClicked;
             _isListening = true;
         }
 
@@ -67,6 +106,7 @@ namespace Game.Gameplay
             }
 
             _returnToMenuButton.Clicked -= OnReturnToMenuClicked;
+            _pauseButton.Clicked -= OnPauseClicked;
             _isListening = false;
         }
 
@@ -90,9 +130,39 @@ namespace Game.Gameplay
             return _returnToMenuButton;
         }
 
+        private void ResolveReferences()
+        {
+            _ = ResolveButton();
+            _pauseButton = Resolve<IActionButtonView>(
+                pauseButton,
+                nameof(pauseButton));
+            _timerText = Resolve<IUiTextContent>(timerText, nameof(timerText));
+            _objectiveText = Resolve<IUiTextContent>(
+                objectiveText,
+                nameof(objectiveText));
+        }
+
+        private T Resolve<T>(MonoBehaviour value, string fieldName)
+            where T : class
+        {
+            if (value is T resolved)
+            {
+                return resolved;
+            }
+
+            throw new InvalidOperationException(
+                $"Gameplay view '{name}' field '{fieldName}' must implement " +
+                $"{typeof(T).Name}.");
+        }
+
         private void OnReturnToMenuClicked()
         {
             ReturnToMenuRequested?.Invoke();
+        }
+
+        private void OnPauseClicked()
+        {
+            PauseRequested?.Invoke();
         }
     }
 }

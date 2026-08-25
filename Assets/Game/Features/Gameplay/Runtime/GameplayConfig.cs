@@ -3,6 +3,7 @@ using Game.ApplicationRouting;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.Input;
 using UnityArchitect.Platforms.Unity.Resource;
+using UnityArchitect.Platforms.Unity.UINavigation;
 
 namespace Game.Gameplay
 {
@@ -38,6 +39,15 @@ namespace Game.Gameplay
         [SerializeField]
         private MissionSnapshotEventChannel missionSnapshotChannel;
 
+        [Header("Presentation")]
+        [SerializeField]
+        [PopupRoute]
+        private string pausePopupRoute = "gameplay.pause";
+
+        [SerializeField]
+        [PopupRoute]
+        private string resultPopupRoute = "gameplay.result";
+
         [Header("Input")]
         [SerializeField]
         [InputMapId]
@@ -59,6 +69,8 @@ namespace Game.Gameplay
         public MissionConfig MissionConfig => missionConfig;
         public MissionSnapshotEventChannel MissionSnapshotChannel =>
             missionSnapshotChannel;
+        public string PausePopupRoute => pausePopupRoute;
+        public string ResultPopupRoute => resultPopupRoute;
         public string GameplayInputMapId => gameplayInputMapId;
         public string MoveActionId => moveActionId;
         public string ReturnToMenuActionId => returnToMenuActionId;
@@ -73,6 +85,17 @@ namespace Game.Gameplay
             ValidateValue(gameplayInputMapId, nameof(gameplayInputMapId));
             ValidateValue(moveActionId, nameof(moveActionId));
             ValidateValue(returnToMenuActionId, nameof(returnToMenuActionId));
+            ValidateValue(pausePopupRoute, nameof(pausePopupRoute));
+            ValidateValue(resultPopupRoute, nameof(resultPopupRoute));
+
+            if (string.Equals(
+                    pausePopupRoute,
+                    resultPopupRoute,
+                    StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "Gameplay pause and result popup routes must be distinct.");
+            }
 
             if (missionConfig == null)
             {

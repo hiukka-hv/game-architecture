@@ -136,6 +136,7 @@ namespace Game.Gameplay
                     inputReader,
                     cancellationToken);
                 await missionSession.StartAsync(cancellationToken);
+                _missionSessions.SetActive(missionSession);
 
                 GameplayRouteLease lease =
                     new GameplayRouteLease(
@@ -143,7 +144,8 @@ namespace Game.Gameplay
                         playerHandle,
                         inputReader,
                         playerMotor,
-                        missionSession);
+                        missionSession,
+                        _missionSessions);
                 levelHandle = null;
                 playerHandle = null;
                 inputReader = null;
@@ -155,6 +157,7 @@ namespace Game.Gameplay
             {
                 if (missionSession != null)
                 {
+                    _missionSessions.ClearActive(missionSession);
                     await missionSession.StopAsync();
                 }
 
@@ -275,13 +278,15 @@ namespace Game.Gameplay
             private GameplayInputReader _inputReader;
             private GameplayPlayerMotor _playerMotor;
             private MissionSession _missionSession;
+            private MissionSessionFactory _missionSessions;
 
             public GameplayRouteLease(
                 IUnityResourceInstanceHandle level,
                 IUnityResourceInstanceHandle player,
                 GameplayInputReader inputReader,
                 GameplayPlayerMotor playerMotor,
-                MissionSession missionSession)
+                MissionSession missionSession,
+                MissionSessionFactory missionSessions)
             {
                 _level = level
                     ?? throw new ArgumentNullException(nameof(level));
@@ -293,6 +298,8 @@ namespace Game.Gameplay
                     ?? throw new ArgumentNullException(nameof(playerMotor));
                 _missionSession = missionSession
                     ?? throw new ArgumentNullException(nameof(missionSession));
+                _missionSessions = missionSessions
+                    ?? throw new ArgumentNullException(nameof(missionSessions));
             }
 
             public async UniTask ReleaseAsync(
@@ -300,9 +307,12 @@ namespace Game.Gameplay
             {
                 if (_missionSession != null)
                 {
+                    _missionSessions.ClearActive(_missionSession);
                     await _missionSession.StopAsync();
                     _missionSession = null;
                 }
+
+                _missionSessions = null;
 
                 _playerMotor?.Dispose();
                 _playerMotor = null;

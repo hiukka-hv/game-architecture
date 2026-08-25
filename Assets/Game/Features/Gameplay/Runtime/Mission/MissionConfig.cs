@@ -18,6 +18,14 @@ namespace Game.Gameplay
         [Min(1f)]
         private float durationSeconds = 45f;
 
+        [SerializeField]
+        [Min(0f)]
+        private float lowTimeWarningSeconds = 10f;
+
+        [SerializeField]
+        [Min(1)]
+        private int milestoneEnergyInterval = 2;
+
         [Header("Energy Orbs")]
         [SerializeField]
         [ResourceAddress(typeof(GameObject), "gameplay/orbs/")]
@@ -45,6 +53,8 @@ namespace Game.Gameplay
 
         public int TargetEnergy => targetEnergy;
         public float DurationSeconds => durationSeconds;
+        public float LowTimeWarningSeconds => lowTimeWarningSeconds;
+        public int MilestoneEnergyInterval => milestoneEnergyInterval;
         public string EnergyOrbAddress => energyOrbAddress;
         public int ActiveOrbCount => activeOrbCount;
         public int MaximumRetainedOrbs => maximumRetainedOrbs;
@@ -63,6 +73,24 @@ namespace Game.Gameplay
             ValidateFinitePositive(durationSeconds, nameof(durationSeconds));
             ValidateFinitePositive(collectionRadius, nameof(collectionRadius));
             ValidateFinitePositive(spawnRadius, nameof(spawnRadius));
+
+            if (float.IsNaN(lowTimeWarningSeconds) ||
+                float.IsInfinity(lowTimeWarningSeconds) ||
+                lowTimeWarningSeconds < 0f ||
+                lowTimeWarningSeconds >= durationSeconds)
+            {
+                throw new InvalidOperationException(
+                    "Mission low-time warning must be finite, non-negative, " +
+                    "and less than the mission duration.");
+            }
+
+            if (milestoneEnergyInterval <= 0 ||
+                milestoneEnergyInterval > targetEnergy)
+            {
+                throw new InvalidOperationException(
+                    "Mission milestone interval must be positive and no " +
+                    "greater than the target energy.");
+            }
 
             if (string.IsNullOrWhiteSpace(energyOrbAddress) ||
                 energyOrbAddress != energyOrbAddress.Trim())

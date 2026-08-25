@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Gameplay.MissionConfig
   targetEnergy: 8
   durationSeconds: 45
+  lowTimeWarningSeconds: 10
+  milestoneEnergyInterval: 2
   energyOrbAddress: gameplay/orbs/energy
   activeOrbCount: 3
   maximumRetainedOrbs: 4

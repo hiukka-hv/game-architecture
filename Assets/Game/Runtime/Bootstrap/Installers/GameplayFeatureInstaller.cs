@@ -10,7 +10,9 @@ using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Pooling;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.Input;
+using UnityArchitect.Systems.Presentation;
 using UnityArchitect.Systems.Resource;
+using UnityArchitect.Systems.Save;
 using UnityArchitect.Systems.Scheduling;
 using UnityArchitect.Systems.Threading;
 using UnityArchitect.Systems.Time;
@@ -47,6 +49,15 @@ namespace Game.Bootstrap
             builder.Services.AddSingleton(gameplayConfig);
             builder.Services.AddSingleton(gameplayConfig.MissionConfig);
             builder.Services.AddSingleton(gameplayConfig.MissionSnapshotChannel);
+            builder.Services.AddSingleton<MissionResultRepository>(
+                serviceProvider =>
+                    new MissionResultRepository(
+                        serviceProvider.GetRequiredService<ISaveService>()));
+            builder.Services.AddSingleton<MissionSensoryFeedback>(
+                serviceProvider =>
+                    new MissionSensoryFeedback(
+                        serviceProvider.GetRequiredService<
+                            IUiSensoryFeedbackService>()));
 
             builder.Services.AddSingleton<MissionSessionFactory>(
                 serviceProvider =>
