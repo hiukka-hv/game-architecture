@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.ApplicationRouting;
@@ -6,8 +8,11 @@ using Game.Gameplay;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Resource;
+using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Resource;
+using UnityArchitect.Systems.Time;
 
 namespace Game.Tests.Gameplay
 {
@@ -60,16 +65,16 @@ namespace Game.Tests.Gameplay
 
             Assert.That(resources.LoadedKey, Is.EqualTo(config.LevelAddress));
             Assert.That(resources.ReleaseCount, Is.EqualTo(1));
-            Assert.That(unityResources.ActiveInstanceCount, Is.EqualTo(1));
+            Assert.That(unityResources.ActiveInstanceCount, Is.EqualTo(2));
             Assert.That(
-                unityResources.LastParent,
+                unityResources.ParentByKey[config.LevelAddress],
                 Is.EqualTo(_contentRoot.transform));
 
             await lease.ReleaseAsync();
             await lease.ReleaseAsync();
 
             Assert.That(unityResources.ActiveInstanceCount, Is.Zero);
-            Assert.That(unityResources.ReleaseCount, Is.EqualTo(1));
+            Assert.That(unityResources.ReleaseCount, Is.EqualTo(2));
         }
 
         [Test]
@@ -132,14 +137,53 @@ namespace Game.Tests.Gameplay
             return new GameplayRouteContributor(
                 config,
                 resources,
-                unityResources);
+                unityResources,
+                new RecordingInputService(config),
+                new RecordingLifecycle(),
+                new RecordingGameClock());
         }
 
         private void Attach(GameplayRouteContributor contributor)
         {
-            _contentRoot = new GameObject("ContentRoot");
+            _contentRoot = new GameObject(
+                "ContentRoot",
+                typeof(RectTransform),
+                typeof(GameplaySceneContext));
+            RectTransform root = (RectTransform)_contentRoot.transform;
+            RectTransform playerRoot = CreateRoot("PlayerRoot", root);
+            RectTransform runtimeEntitiesRoot = CreateRoot(
+                "RuntimeEntities",
+                root);
+            GameplaySceneContext context =
+                _contentRoot.GetComponent<GameplaySceneContext>();
+            SetField(context, "levelRoot", root);
+            SetField(context, "playerRoot", playerRoot);
+            SetField(context, "runtimeEntitiesRoot", runtimeEntitiesRoot);
+            SetField(context, "movementBounds", root);
             contributor.Attach(
-                new RecordingGameplayView(_contentRoot.transform));
+                new RecordingGameplayView(root),
+                context);
+        }
+
+        private static RectTransform CreateRoot(
+            string name,
+            Transform parent)
+        {
+            GameObject root = new GameObject(name, typeof(RectTransform));
+            root.transform.SetParent(parent, false);
+            return (RectTransform)root.transform;
+        }
+
+        private static void SetField(
+            object target,
+            string fieldName,
+            object value)
+        {
+            FieldInfo field = target.GetType().GetField(
+                fieldName,
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(field, Is.Not.Null);
+            field.SetValue(target, value);
         }
 
         private sealed class RecordingGameplayView : IGameplayView
@@ -223,7 +267,8 @@ namespace Game.Tests.Gameplay
             public Exception InstantiateException { get; set; }
             public int ActiveInstanceCount { get; private set; }
             public int ReleaseCount { get; private set; }
-            public Transform LastParent { get; private set; }
+            public Dictionary<string, Transform> ParentByKey { get; } =
+                new Dictionary<string, Transform>();
 
             public Task<IUnityResourceInstanceHandle>
                 InstantiateHandleAsync(
@@ -239,8 +284,10 @@ namespace Game.Tests.Gameplay
                         InstantiateException);
                 }
 
-                LastParent = parent;
-                GameObject instance = new GameObject("GameplayLevel");
+                ParentByKey[key] = parent;
+                GameObject instance = key.Contains("players/")
+                    ? CreatePlayer()
+                    : new GameObject("GameplayLevel");
                 instance.transform.SetParent(parent, instantiateInWorldSpace);
                 ActiveInstanceCount++;
                 return Task.FromResult<IUnityResourceInstanceHandle>(
@@ -268,6 +315,18 @@ namespace Game.Tests.Gameplay
                 {
                     UnityEngine.Object.DestroyImmediate(instance);
                 }
+            }
+
+            private static GameObject CreatePlayer()
+            {
+                GameObject player = new GameObject(
+                    "GameplayPlayer",
+                    typeof(RectTransform),
+                    typeof(GameplayPlayerMotor));
+                GameplayPlayerMotor motor =
+                    player.GetComponent<GameplayPlayerMotor>();
+                SetField(motor, "body", player.transform);
+                return player;
             }
 
             private sealed class RecordingInstanceHandle :
@@ -309,6 +368,188 @@ namespace Game.Tests.Gameplay
 
                 public void Dispose() => Release();
             }
+        }
+
+        private sealed class RecordingInputService : IInputService
+        {
+            private readonly RecordingInputMap _map;
+
+            public IReadOnlyList<IInputMap> Maps => new[] { _map };
+            public bool IsSuspended => false;
+
+            public RecordingInputService(GameplayConfig config)
+            {
+                _map = new RecordingInputMap(
+                    config.GameplayInputMapId,
+                    config.MoveActionId);
+            }
+
+            public bool ContainsMap(string mapId) =>
+                string.Equals(mapId, _map.Id, StringComparison.Ordinal);
+
+            public bool TryGetMap(string mapId, out IInputMap map)
+            {
+                map = ContainsMap(mapId) ? _map : null;
+                return map != null;
+            }
+
+            public IInputMap GetMap(string mapId)
+            {
+                if (!TryGetMap(mapId, out IInputMap map))
+                {
+                    throw new InvalidOperationException();
+                }
+
+                return map;
+            }
+
+            public IInputMapHandle AcquireMap(string mapId) =>
+                throw new NotSupportedException();
+
+            public IInputSuspensionHandle AcquireSuspension() =>
+                throw new NotSupportedException();
+
+            public void EnableMap(string mapId) => GetMap(mapId).Enable();
+            public void DisableMap(string mapId) => GetMap(mapId).Disable();
+            public void DisableAll() => _map.Disable();
+        }
+
+        private sealed class RecordingInputMap : IInputMap
+        {
+            private readonly RecordingValueAction _move;
+
+            public string Id { get; }
+            public bool IsEnabled { get; private set; }
+            public IReadOnlyList<IInputAction> Actions => new[] { _move };
+
+            public RecordingInputMap(string id, string moveActionId)
+            {
+                Id = id;
+                _move = new RecordingValueAction(moveActionId);
+            }
+
+            public void Enable() => IsEnabled = true;
+            public void Disable() => IsEnabled = false;
+            public bool ContainsAction(string actionId) =>
+                string.Equals(actionId, _move.Id, StringComparison.Ordinal);
+
+            public bool TryGetAction(
+                string actionId,
+                out IInputAction action)
+            {
+                action = ContainsAction(actionId) ? _move : null;
+                return action != null;
+            }
+
+            public IInputAction GetAction(string actionId)
+            {
+                if (!TryGetAction(actionId, out IInputAction action))
+                {
+                    throw new InvalidOperationException();
+                }
+
+                return action;
+            }
+
+            public bool TryGetValueAction<TValue>(
+                string actionId,
+                out IInputValueAction<TValue> action)
+            {
+                action = ContainsAction(actionId) &&
+                         typeof(TValue) == typeof(Vector2)
+                    ? (IInputValueAction<TValue>)(object)_move
+                    : null;
+                return action != null;
+            }
+
+            public IInputValueAction<TValue> GetValueAction<TValue>(
+                string actionId)
+            {
+                if (!TryGetValueAction(
+                        actionId,
+                        out IInputValueAction<TValue> action))
+                {
+                    throw new InvalidOperationException();
+                }
+
+                return action;
+            }
+        }
+
+        private sealed class RecordingValueAction :
+            IInputValueAction<Vector2>
+        {
+            public string Id { get; }
+            public bool IsEnabled => true;
+            public InputActionPhase Phase => InputActionPhase.Waiting;
+            public Vector2 Value => Vector2.zero;
+
+            public event Action Started
+            {
+                add { }
+                remove { }
+            }
+
+            public event Action Performed
+            {
+                add { }
+                remove { }
+            }
+
+            public event Action Canceled
+            {
+                add { }
+                remove { }
+            }
+
+            public event Action<Vector2> ValueChanged
+            {
+                add { }
+                remove { }
+            }
+
+            public RecordingValueAction(string id)
+            {
+                Id = id;
+            }
+        }
+
+        private sealed class RecordingLifecycle : IUnityLifecycle
+        {
+            public bool HasFocus => true;
+            public bool IsPaused => false;
+            public bool IsQuitting => false;
+
+            public event Action Updated { add { } remove { } }
+            public event Action LateUpdated { add { } remove { } }
+            public event Action FixedUpdated { add { } remove { } }
+            public event Action<bool> FocusChanged { add { } remove { } }
+            public event Action<bool> PauseChanged { add { } remove { } }
+            public event Action LowMemory { add { } remove { } }
+            public event Action Quitting { add { } remove { } }
+        }
+
+        private sealed class RecordingGameClock : IGameClock
+        {
+            public float DeltaTime => 0f;
+            public float UnscaledDeltaTime => 0f;
+            public float FixedDeltaTime => 0f;
+            public float TimeScale => 1f;
+            public float DesiredTimeScale => 1f;
+            public bool IsPaused => false;
+
+            public event Action<float> TimeScaleChanged
+            {
+                add { }
+                remove { }
+            }
+
+            public void SetTimeScale(float value)
+            {
+            }
+
+            public IGamePauseHandle AcquirePause() =>
+                throw new NotSupportedException();
         }
     }
 }

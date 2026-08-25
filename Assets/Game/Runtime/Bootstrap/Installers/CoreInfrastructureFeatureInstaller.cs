@@ -4,12 +4,14 @@ using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Logging;
+using UnityArchitect.Platforms.Unity.Pooling;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Threading;
 using UnityArchitect.Platforms.Unity.Timing;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Pooling;
 using UnityArchitect.Systems.Resource;
+using UnityArchitect.Systems.Scheduling;
 using UnityArchitect.Systems.Threading;
 using UnityArchitect.Systems.Time;
 
@@ -51,6 +53,9 @@ namespace Game.Bootstrap
                 new UnityTimeModule());
 
             builder.Modules.Add(
+                new UnitySchedulerModule());
+
+            builder.Modules.Add(
                 new PoolingModule());
 
             builder.Modules.Add(
@@ -58,6 +63,9 @@ namespace Game.Bootstrap
 
             builder.Modules.Add(
                 new UnityResourceModule());
+
+            builder.Modules.Add(
+                new UnityGameObjectPoolModule(context));
 
             builder.Services.AddSingletonToCollection<
                 IApplicationCompositionValidator,
@@ -76,7 +84,9 @@ namespace Game.Bootstrap
             IUnityLifecycle lifecycle,
             IClock clock,
             IGameClock gameClock,
-            IObjectPoolFactory objectPoolFactory)
+            IObjectPoolFactory objectPoolFactory,
+            IScheduler scheduler,
+            IUnityGameObjectPoolService unityGameObjectPoolService)
         {
             _ = resourceService
                 ?? throw new ArgumentNullException(
@@ -109,6 +119,13 @@ namespace Game.Bootstrap
             _ = objectPoolFactory
                 ?? throw new ArgumentNullException(
                     nameof(objectPoolFactory));
+
+            _ = scheduler
+                ?? throw new ArgumentNullException(nameof(scheduler));
+
+            _ = unityGameObjectPoolService
+                ?? throw new ArgumentNullException(
+                    nameof(unityGameObjectPoolService));
 
         }
 

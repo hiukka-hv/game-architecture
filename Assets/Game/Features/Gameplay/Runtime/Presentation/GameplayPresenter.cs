@@ -12,6 +12,7 @@ namespace Game.Gameplay
     {
         private readonly IApplicationRouteNavigator _routeNavigator;
         private readonly IGameplayRouteHost _routeHost;
+        private readonly GameplaySceneContext _sceneContext;
         private readonly ApplicationRoute _returnRoute;
         private readonly IInputService _input;
         private readonly IInputAction _returnAction;
@@ -26,6 +27,7 @@ namespace Game.Gameplay
 
         internal GameplayPresenter(
             IGameplayView view,
+            GameplaySceneContext sceneContext,
             IApplicationRouteNavigator routeNavigator,
             IGameplayRouteHost routeHost,
             IInputService input,
@@ -35,6 +37,8 @@ namespace Game.Gameplay
         {
             _routeNavigator = routeNavigator
                 ?? throw new ArgumentNullException(nameof(routeNavigator));
+            _sceneContext = sceneContext
+                ?? throw new ArgumentNullException(nameof(sceneContext));
             _routeHost = routeHost
                 ?? throw new ArgumentNullException(nameof(routeHost));
             _input = input
@@ -59,7 +63,7 @@ namespace Game.Gameplay
         {
             View.SetReturnToMenuBusy(false);
             View.SetReturnToMenuInteractable(true);
-            _routeHost.Attach(View);
+            _routeHost.Attach(View, _sceneContext);
         }
 
         protected override void OnActivate()
@@ -82,7 +86,7 @@ namespace Game.Gameplay
             View.ReturnToMenuRequested -= OnReturnToMenuRequested;
             _returnAction.Performed -= OnReturnToMenuRequested;
             ReleaseInputMap();
-            _routeHost.Detach(View);
+            _routeHost.Detach(View, _sceneContext);
             _lifetimeSource.Cancel();
             _lifetimeSource.Dispose();
             _interactionGate.Dispose();

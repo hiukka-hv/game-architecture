@@ -23,10 +23,22 @@ namespace Game.Gameplay
         [ResourceAddress(typeof(GameObject), "gameplay/levels/")]
         private string levelAddress;
 
+        [SerializeField]
+        [ResourceAddress(typeof(GameObject), "gameplay/players/")]
+        private string playerAddress;
+
+        [SerializeField]
+        [Min(1f)]
+        private float playerSpeed = 360f;
+
         [Header("Input")]
         [SerializeField]
         [InputMapId]
         private string gameplayInputMapId = "Gameplay";
+
+        [SerializeField]
+        [InputActionId(nameof(gameplayInputMapId))]
+        private string moveActionId = "Move";
 
         [SerializeField]
         [InputActionId(nameof(gameplayInputMapId))]
@@ -35,7 +47,10 @@ namespace Game.Gameplay
         public ApplicationRoute Route => route;
         public ApplicationRoute ReturnRoute => returnRoute;
         public string LevelAddress => levelAddress;
+        public string PlayerAddress => playerAddress;
+        public float PlayerSpeed => playerSpeed;
         public string GameplayInputMapId => gameplayInputMapId;
+        public string MoveActionId => moveActionId;
         public string ReturnToMenuActionId => returnToMenuActionId;
 
         public void Validate()
@@ -44,8 +59,18 @@ namespace Game.Gameplay
             RequireRoute(returnRoute, nameof(returnRoute));
 
             ValidateValue(levelAddress, nameof(levelAddress));
+            ValidateValue(playerAddress, nameof(playerAddress));
             ValidateValue(gameplayInputMapId, nameof(gameplayInputMapId));
+            ValidateValue(moveActionId, nameof(moveActionId));
             ValidateValue(returnToMenuActionId, nameof(returnToMenuActionId));
+
+            if (float.IsNaN(playerSpeed) ||
+                float.IsInfinity(playerSpeed) ||
+                playerSpeed <= 0f)
+            {
+                throw new InvalidOperationException(
+                    "Gameplay player speed must be finite and greater than zero.");
+            }
 
             if (ReferenceEquals(route, returnRoute))
             {

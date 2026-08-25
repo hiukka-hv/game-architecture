@@ -20,6 +20,7 @@
     "UnityArchitect.Systems.UINavigation",
     "UnityArchitect.Platforms.Unity.Bootstrap",
     "UnityArchitect.Platforms.Unity.Input",
+    "UnityArchitect.Platforms.Unity.Lifecycle",
     "UnityArchitect.Platforms.Unity.MVP",
     "UnityArchitect.Platforms.Unity.Presentation",
     "UnityArchitect.Platforms.Unity.Presentation.MVP",
@@ -30,6 +31,7 @@
     "UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization",
     "UnityArchitect.Platforms.Unity.UINavigation",
     "UnityArchitect.Systems.Scene",
+    "UnityArchitect.Systems.Time",
     "UniTask",
     "Unity.InputSystem"
   ],

@@ -14,6 +14,9 @@ namespace Game.Gameplay
         [SerializeField]
         private GameplayView view;
 
+        [SerializeField]
+        private GameplaySceneContext sceneContext;
+
         protected override IPresenter CreatePresenter(
             IServiceProvider serviceProvider)
         {
@@ -30,8 +33,17 @@ namespace Game.Gameplay
 
             view.ValidateConfiguration();
 
+            if (sceneContext == null)
+            {
+                throw new InvalidOperationException(
+                    "Gameplay scene context is not assigned.");
+            }
+
+            sceneContext.ValidateConfiguration();
+
             return new GameplayPresenter(
                 view,
+                sceneContext,
                 serviceProvider.GetRequiredService<
                     IApplicationRouteNavigator>(),
                 serviceProvider.GetRequiredService<IGameplayRouteHost>(),

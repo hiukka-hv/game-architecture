@@ -6,9 +6,11 @@ using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Resource;
+using UnityArchitect.Systems.Time;
 
 namespace Game.Bootstrap
 {
@@ -47,7 +49,10 @@ namespace Game.Bootstrap
                         gameplayConfig,
                         serviceProvider.GetRequiredService<IResourceService>(),
                         serviceProvider.GetRequiredService<
-                            IUnityResourceService>()));
+                            IUnityResourceService>(),
+                        serviceProvider.GetRequiredService<IInputService>(),
+                        serviceProvider.GetRequiredService<IUnityLifecycle>(),
+                        serviceProvider.GetRequiredService<IGameClock>()));
 
             builder.Services.AddSingletonToCollection<
                 IApplicationRouteContributor>(
@@ -92,6 +97,11 @@ namespace Game.Bootstrap
             public void Validate()
             {
                 _config.Validate();
+
+                _input
+                    .GetMap(_config.GameplayInputMapId)
+                    .GetValueAction<UnityEngine.Vector2>(
+                        _config.MoveActionId);
 
                 _input
                     .GetMap(_config.GameplayInputMapId)

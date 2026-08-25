@@ -18,17 +18,17 @@ namespace Game.Tests.Gameplay
             FieldInfo level = typeof(GameplayConfig).GetField(
                 "levelAddress",
                 Flags);
-            FieldInfo menuMap = typeof(GameplayConfig).GetField(
-                "menuInputMapId",
-                Flags);
-            FieldInfo startAction = typeof(GameplayConfig).GetField(
-                "startActionId",
+            FieldInfo player = typeof(GameplayConfig).GetField(
+                "playerAddress",
                 Flags);
             FieldInfo gameplayMap = typeof(GameplayConfig).GetField(
                 "gameplayInputMapId",
                 Flags);
             FieldInfo returnAction = typeof(GameplayConfig).GetField(
                 "returnToMenuActionId",
+                Flags);
+            FieldInfo moveAction = typeof(GameplayConfig).GetField(
+                "moveActionId",
                 Flags);
 
             ResourceAddressAttribute levelAttribute =
@@ -38,16 +38,20 @@ namespace Game.Tests.Gameplay
             Assert.That(
                 levelAttribute.AddressPrefix,
                 Is.EqualTo("gameplay/levels/"));
+            ResourceAddressAttribute playerAttribute =
+                player.GetCustomAttribute<ResourceAddressAttribute>();
+            Assert.That(playerAttribute, Is.Not.Null);
+            Assert.That(playerAttribute.AssetType, Is.EqualTo(typeof(GameObject)));
             Assert.That(
-                menuMap.GetCustomAttribute<InputMapIdAttribute>(),
-                Is.Not.Null);
+                playerAttribute.AddressPrefix,
+                Is.EqualTo("gameplay/players/"));
             Assert.That(
                 gameplayMap.GetCustomAttribute<InputMapIdAttribute>(),
                 Is.Not.Null);
             Assert.That(
-                startAction.GetCustomAttribute<InputActionIdAttribute>()
+                moveAction.GetCustomAttribute<InputActionIdAttribute>()
                     .MapPropertyName,
-                Is.EqualTo("menuInputMapId"));
+                Is.EqualTo("gameplayInputMapId"));
             Assert.That(
                 returnAction.GetCustomAttribute<InputActionIdAttribute>()
                     .MapPropertyName,

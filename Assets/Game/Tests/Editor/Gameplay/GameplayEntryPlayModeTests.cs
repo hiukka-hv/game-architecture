@@ -114,7 +114,7 @@ namespace Game.Tests.Gameplay
             Assert.That(input.GetMap("Menu").IsEnabled, Is.False);
             Assert.That(input.GetMap("Gameplay").IsEnabled, Is.True);
             Assert.That(resources.ActiveAssetHandleCount, Is.Zero);
-            Assert.That(resources.ActiveInstanceCount, Is.EqualTo(1));
+            Assert.That(resources.ActiveInstanceCount, Is.EqualTo(2));
             Assert.That(
                 SceneManager.GetSceneByName("NavigationLoading").isLoaded,
                 Is.False);

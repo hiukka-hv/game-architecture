@@ -7,8 +7,9 @@ verification through real Game-owned tasks. Keep it until every campaign is
 complete. Archive or remove it only after the user confirms the complete plan
 has finished.
 
-- **Current stop point:** Campaign 2 is complete at its local assurance
-  boundary; Campaign 3 has not started.
+- **Current stop point:** Campaign 3 is in progress. Slice 3A1 has established
+  the device-neutral movement, player ownership, world-root, Scheduling, and
+  Unity GameObject Pool composition foundation at its local Edit Mode gate.
 - **Complete:** Campaign 0A deterministic API inventory, Campaign 0B1 compiled
   evidence-candidate mapping, Campaign 0B2A module-readiness matrix, Campaign
   0B2B first-blocker design, all four Campaign 1 slices, and both Campaign 2
@@ -401,6 +402,13 @@ The refreshed architecture manifest includes both new test assemblies,
 Architecture Doctor passes 9/9, and evaluation passes 6/6 with no stale input.
 
 ## Campaign 3 — Gameplay Runtime Loop
+
+**Progress:** Slice 3A1 is locally verified: `Gameplay/Move` supports joystick,
+keyboard, and gamepad bindings; route ownership now loads and releases the
+level and player exactly once; movement is lifecycle-driven, game-clock-aware,
+and bounded by scene-owned context. Focused Edit Mode evidence is 13/13 passing
+with zero compiler diagnostics. Play Mode/device behavior remains intentionally
+deferred to the Campaign 3 integration gate.
 
 ### Real task
 

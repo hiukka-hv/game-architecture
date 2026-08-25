@@ -47,6 +47,8 @@ namespace Game.Tests.Gameplay
                 GameplayView view = FindSingle<GameplayView>(scene);
                 GameplayPresenterBinder binder =
                     FindSingle<GameplayPresenterBinder>(scene);
+                GameplaySceneContext sceneContext =
+                    FindSingle<GameplaySceneContext>(scene);
                 UnityUIScope uiScope = FindSingle<UnityUIScope>(scene);
                 UnityLocalizationScope localization =
                     FindSingle<UnityLocalizationScope>(scene);
@@ -78,6 +80,10 @@ namespace Game.Tests.Gameplay
 
                 view.ValidateConfiguration();
                 Assert.That(view.ContentRoot.name, Is.EqualTo("ContentRoot"));
+                Assert.DoesNotThrow(sceneContext.ValidateConfiguration);
+                Assert.That(
+                    sceneContext.LevelRoot,
+                    Is.SameAs(view.ContentRoot));
 
                 Transform returnButton =
                     view.transform.Find("VisualRoot/ReturnToMenuButton");
@@ -138,6 +144,10 @@ namespace Game.Tests.Gameplay
                 ContentGroupPath,
                 "57f17675c8ca4383b42d4ce6c1159e4d",
                 "gameplay/levels/sample");
+            AssertAddressable(
+                ContentGroupPath,
+                "53e08febe4d54897b832126da6a5b9e1",
+                "gameplay/players/default");
         }
 
         private static void AssertAddressable(

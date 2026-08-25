@@ -1,0 +1,59 @@
+using System;
+using UnityEngine;
+
+namespace Game.Gameplay
+{
+    [DisallowMultipleComponent]
+    public sealed class GameplaySceneContext : MonoBehaviour
+    {
+        [SerializeField]
+        private RectTransform levelRoot;
+
+        [SerializeField]
+        private RectTransform playerRoot;
+
+        [SerializeField]
+        private RectTransform runtimeEntitiesRoot;
+
+        [SerializeField]
+        private RectTransform movementBounds;
+
+        public Transform LevelRoot => Require(levelRoot, nameof(levelRoot));
+
+        public Transform PlayerRoot => Require(playerRoot, nameof(playerRoot));
+
+        public Transform RuntimeEntitiesRoot =>
+            Require(runtimeEntitiesRoot, nameof(runtimeEntitiesRoot));
+
+        public RectTransform MovementBounds =>
+            Require(movementBounds, nameof(movementBounds));
+
+        public void ValidateConfiguration()
+        {
+            _ = LevelRoot;
+            _ = PlayerRoot;
+            _ = RuntimeEntitiesRoot;
+            _ = MovementBounds;
+
+            if (ReferenceEquals(playerRoot, runtimeEntitiesRoot))
+            {
+                throw new InvalidOperationException(
+                    $"Gameplay scene context '{name}' requires distinct " +
+                    "player and runtime-entity roots.");
+            }
+        }
+
+        private T Require<T>(T value, string fieldName)
+            where T : UnityEngine.Object
+        {
+            if (value == null)
+            {
+                throw new InvalidOperationException(
+                    $"Gameplay scene context '{name}' field " +
+                    $"'{fieldName}' is not assigned.");
+            }
+
+            return value;
+        }
+    }
+}
