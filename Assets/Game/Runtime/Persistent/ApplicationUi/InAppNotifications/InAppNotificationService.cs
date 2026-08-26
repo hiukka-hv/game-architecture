@@ -10,22 +10,27 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
     {
         private readonly InAppNotificationConfig _config;
         private readonly IScheduler _scheduler;
-        private readonly List<InAppNotificationRequest> _banners =
-            new List<InAppNotificationRequest>();
+        private readonly List<BannerEntry> _banners =
+            new List<BannerEntry>();
+        private readonly List<ToastEntry> _visibleToasts =
+            new List<ToastEntry>();
         private readonly List<InAppNotificationRequest> _toastQueue =
             new List<InAppNotificationRequest>();
+        private readonly List<InAppNotificationRequest> _visibleBanners =
+            new List<InAppNotificationRequest>();
+        private readonly List<InAppNotificationRequest> _visibleToastRequests =
+            new List<InAppNotificationRequest>();
 
-        private IScheduledTask _toastTask;
-        private InAppNotificationRequest _currentToast;
+        private long _sequence;
         private bool _disposed;
 
         internal event Action Changed;
 
-        internal InAppNotificationRequest CurrentBanner =>
-            SelectCurrentBanner();
+        internal IReadOnlyList<InAppNotificationRequest> VisibleBanners =>
+            _visibleBanners;
 
-        internal InAppNotificationRequest CurrentToast =>
-            _currentToast;
+        internal IReadOnlyList<InAppNotificationRequest> VisibleToasts =>
+            _visibleToastRequests;
 
         public InAppNotificationService(
             InAppNotificationConfig config,
@@ -77,12 +82,14 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
             bool bannerChanged = RemoveBanner(id);
             bool toastChanged = RemoveToast(id);
 
-            if (bannerChanged || toastChanged)
+            if (!bannerChanged && !toastChanged)
             {
-                Changed?.Invoke();
+                return false;
             }
 
-            return bannerChanged || toastChanged;
+            RebuildVisibleRequests();
+            Changed?.Invoke();
+            return true;
         }
 
         public bool IsVisible(InAppNotificationId id)
@@ -94,13 +101,8 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
                 return false;
             }
 
-            if (_currentToast != null && _currentToast.Id == id)
-            {
-                return true;
-            }
-
-            InAppNotificationRequest banner = SelectCurrentBanner();
-            return banner != null && banner.Id == id;
+            return Contains(_visibleBanners, id) ||
+                   Contains(_visibleToastRequests, id);
         }
 
         public void Dispose()
@@ -111,53 +113,60 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
             }
 
             _disposed = true;
-            CancelToastTask();
+            for (int index = 0; index < _visibleToasts.Count; index++)
+            {
+                _visibleToasts[index].Dispose();
+            }
+
             _banners.Clear();
+            _visibleBanners.Clear();
+            _visibleToasts.Clear();
+            _visibleToastRequests.Clear();
             _toastQueue.Clear();
-            _currentToast = null;
             Changed = null;
         }
 
         private void ShowBanner(InAppNotificationRequest request)
         {
-            for (int index = 0; index < _banners.Count; index++)
-            {
-                if (_banners[index].Id != request.Id)
-                {
-                    continue;
-                }
+            int index = FindBanner(request.Id);
+            BannerEntry entry = new BannerEntry(request, NextSequence());
 
-                _banners.RemoveAt(index);
-                break;
+            if (index >= 0)
+            {
+                _banners[index] = entry;
+            }
+            else
+            {
+                _banners.Add(entry);
             }
 
-            _banners.Add(request);
+            RebuildVisibleRequests();
             Changed?.Invoke();
         }
 
         private void ShowToast(InAppNotificationRequest request)
         {
-            if (_currentToast != null && _currentToast.Id == request.Id)
+            int visibleIndex = FindVisibleToast(request.Id);
+            if (visibleIndex >= 0)
             {
-                _currentToast = request;
-                ScheduleCurrentToast();
+                ToastEntry entry = _visibleToasts[visibleIndex];
+                entry.Update(request, ScheduleToastExpiration(entry));
+                RebuildVisibleRequests();
                 Changed?.Invoke();
                 return;
             }
 
-            for (int index = 0; index < _toastQueue.Count; index++)
+            int queuedIndex = FindQueuedToast(request.Id);
+            if (queuedIndex >= 0)
             {
-                if (_toastQueue[index].Id == request.Id)
-                {
-                    _toastQueue[index] = request;
-                    return;
-                }
+                _toastQueue[queuedIndex] = request;
+                return;
             }
 
-            if (_currentToast == null)
+            if (_visibleToasts.Count < _config.MaximumVisibleToasts)
             {
-                _currentToast = request;
-                ScheduleCurrentToast();
+                AddVisibleToast(request);
+                RebuildVisibleRequests();
                 Changed?.Invoke();
                 return;
             }
@@ -175,96 +184,157 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
             _toastQueue.Add(request);
         }
 
-        private bool RemoveBanner(InAppNotificationId id)
+        private void AddVisibleToast(InAppNotificationRequest request)
         {
-            for (int index = 0; index < _banners.Count; index++)
-            {
-                if (_banners[index].Id != id)
-                {
-                    continue;
-                }
+            ToastEntry entry = new ToastEntry(request);
+            _visibleToasts.Add(entry);
+            entry.Update(request, ScheduleToastExpiration(entry));
+        }
 
-                _banners.RemoveAt(index);
-                return true;
+        private IScheduledTask ScheduleToastExpiration(ToastEntry entry)
+        {
+            return _scheduler.Schedule(
+                TimeSpan.FromSeconds(_config.ToastDurationSeconds),
+                () => ExpireToast(entry),
+                ScheduleTimeMode.Unscaled);
+        }
+
+        private void ExpireToast(ToastEntry entry)
+        {
+            if (_disposed || !_visibleToasts.Remove(entry))
+            {
+                return;
             }
 
-            return false;
+            entry.Dispose();
+            PromoteQueuedToasts();
+            RebuildVisibleRequests();
+            Changed?.Invoke();
+        }
+
+        private bool RemoveBanner(InAppNotificationId id)
+        {
+            int index = FindBanner(id);
+            if (index < 0)
+            {
+                return false;
+            }
+
+            _banners.RemoveAt(index);
+            return true;
         }
 
         private bool RemoveToast(InAppNotificationId id)
         {
-            if (_currentToast != null && _currentToast.Id == id)
+            int visibleIndex = FindVisibleToast(id);
+            if (visibleIndex >= 0)
             {
-                AdvanceToast(false);
+                ToastEntry entry = _visibleToasts[visibleIndex];
+                _visibleToasts.RemoveAt(visibleIndex);
+                entry.Dispose();
+                PromoteQueuedToasts();
                 return true;
             }
 
+            int queuedIndex = FindQueuedToast(id);
+            if (queuedIndex < 0)
+            {
+                return false;
+            }
+
+            _toastQueue.RemoveAt(queuedIndex);
+            return true;
+        }
+
+        private void PromoteQueuedToasts()
+        {
+            while (_visibleToasts.Count < _config.MaximumVisibleToasts &&
+                   _toastQueue.Count > 0)
+            {
+                InAppNotificationRequest request = _toastQueue[0];
+                _toastQueue.RemoveAt(0);
+                AddVisibleToast(request);
+            }
+        }
+
+        private void RebuildVisibleRequests()
+        {
+            _banners.Sort(BannerEntryComparer.Instance);
+            _visibleBanners.Clear();
+
+            int bannerCount = Math.Min(
+                _banners.Count,
+                _config.MaximumVisibleBanners);
+            for (int index = 0; index < bannerCount; index++)
+            {
+                _visibleBanners.Add(_banners[index].Request);
+            }
+
+            _visibleToastRequests.Clear();
+            for (int index = 0; index < _visibleToasts.Count; index++)
+            {
+                _visibleToastRequests.Add(_visibleToasts[index].Request);
+            }
+        }
+
+        private int FindBanner(InAppNotificationId id)
+        {
+            for (int index = 0; index < _banners.Count; index++)
+            {
+                if (_banners[index].Request.Id == id)
+                {
+                    return index;
+                }
+            }
+
+            return -1;
+        }
+
+        private int FindVisibleToast(InAppNotificationId id)
+        {
+            for (int index = 0; index < _visibleToasts.Count; index++)
+            {
+                if (_visibleToasts[index].Request.Id == id)
+                {
+                    return index;
+                }
+            }
+
+            return -1;
+        }
+
+        private int FindQueuedToast(InAppNotificationId id)
+        {
             for (int index = 0; index < _toastQueue.Count; index++)
             {
-                if (_toastQueue[index].Id != id)
+                if (_toastQueue[index].Id == id)
                 {
-                    continue;
+                    return index;
                 }
+            }
 
-                _toastQueue.RemoveAt(index);
-                return true;
+            return -1;
+        }
+
+        private long NextSequence()
+        {
+            _sequence++;
+            return _sequence;
+        }
+
+        private static bool Contains(
+            IReadOnlyList<InAppNotificationRequest> requests,
+            InAppNotificationId id)
+        {
+            for (int index = 0; index < requests.Count; index++)
+            {
+                if (requests[index].Id == id)
+                {
+                    return true;
+                }
             }
 
             return false;
-        }
-
-        private InAppNotificationRequest SelectCurrentBanner()
-        {
-            InAppNotificationRequest selected = null;
-
-            for (int index = 0; index < _banners.Count; index++)
-            {
-                InAppNotificationRequest candidate = _banners[index];
-                if (selected == null || candidate.Severity >= selected.Severity)
-                {
-                    selected = candidate;
-                }
-            }
-
-            return selected;
-        }
-
-        private void ScheduleCurrentToast()
-        {
-            CancelToastTask();
-            _toastTask = _scheduler.Schedule(
-                TimeSpan.FromSeconds(_config.ToastDurationSeconds),
-                AdvanceToast,
-                ScheduleTimeMode.Unscaled);
-        }
-
-        private void AdvanceToast()
-        {
-            AdvanceToast(true);
-        }
-
-        private void AdvanceToast(bool notify)
-        {
-            CancelToastTask();
-            _currentToast = null;
-
-            if (_toastQueue.Count > 0)
-            {
-                _currentToast = _toastQueue[0];
-                _toastQueue.RemoveAt(0);
-                ScheduleCurrentToast();
-            }
-
-            if (notify)
-            {
-                Changed?.Invoke();
-            }
-        }
-
-        private void CancelToastTask()
-        {
-            _toastTask?.Dispose();
-            _toastTask = null;
         }
 
         private void ThrowIfDisposed()
@@ -273,6 +343,62 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
             {
                 throw new ObjectDisposedException(
                     nameof(InAppNotificationService));
+            }
+        }
+
+        private sealed class BannerEntry
+        {
+            public InAppNotificationRequest Request { get; }
+            public long Sequence { get; }
+
+            public BannerEntry(
+                InAppNotificationRequest request,
+                long sequence)
+            {
+                Request = request;
+                Sequence = sequence;
+            }
+        }
+
+        private sealed class BannerEntryComparer : IComparer<BannerEntry>
+        {
+            public static readonly BannerEntryComparer Instance =
+                new BannerEntryComparer();
+
+            public int Compare(BannerEntry left, BannerEntry right)
+            {
+                int severity = right.Request.Severity.CompareTo(
+                    left.Request.Severity);
+                return severity != 0
+                    ? severity
+                    : right.Sequence.CompareTo(left.Sequence);
+            }
+        }
+
+        private sealed class ToastEntry : IDisposable
+        {
+            private IScheduledTask _expiration;
+
+            public InAppNotificationRequest Request { get; private set; }
+
+            public ToastEntry(InAppNotificationRequest request)
+            {
+                Request = request;
+            }
+
+            public void Update(
+                InAppNotificationRequest request,
+                IScheduledTask expiration)
+            {
+                _expiration?.Dispose();
+                Request = request;
+                _expiration = expiration;
+            }
+
+            public void Dispose()
+            {
+                _expiration?.Dispose();
+                _expiration = null;
             }
         }
     }

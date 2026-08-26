@@ -45,6 +45,8 @@ namespace Game.Tests.Gameplay
                 UnitySceneRoot root = FindSingle<UnitySceneRoot>(scene);
                 UnityLocalSceneServiceScope scope =
                     FindSingle<UnityLocalSceneServiceScope>(scene);
+                GameplaySceneServiceInstaller gameplayServices =
+                    FindSingle<GameplaySceneServiceInstaller>(scene);
                 GameplayView view = FindSingle<GameplayView>(scene);
                 GameplayPresenterBinder binder =
                     FindSingle<GameplayPresenterBinder>(scene);
@@ -61,6 +63,9 @@ namespace Game.Tests.Gameplay
                     FindSingle<UnityUINavigationScreen>(scene);
 
                 Assert.That(scope.transform.IsChildOf(root.transform), Is.True);
+                Assert.That(
+                    gameplayServices.gameObject,
+                    Is.SameAs(scope.gameObject));
                 Assert.That(binder.gameObject.name, Is.EqualTo("Presenter"));
                 Assert.That(
                     binder.transform.parent.name,

@@ -142,8 +142,13 @@ namespace Game.Gameplay
                     return false;
                 }
 
-                _activeSession.SetPaused(isPaused);
-                return true;
+                if (_activeSession.IsStopped)
+                {
+                    _activeSession = null;
+                    return false;
+                }
+
+                return _activeSession.TrySetPaused(isPaused);
             }
         }
 

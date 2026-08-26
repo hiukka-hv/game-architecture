@@ -7,16 +7,14 @@ namespace Game.Gameplay
 {
     internal sealed class MissionResultRepository
     {
-        private const string SaveKey = "gameplay.mission.best";
+        private const string SaveKey = "gameplay_mission_best";
 
         private readonly ISaveService _saveService;
         private readonly SemaphoreSlim _operationGate =
             new SemaphoreSlim(1, 1);
 
         private bool _loaded;
-
-        internal MissionSnapshot? Latest { get; private set; }
-        internal float BestRemainingSeconds { get; private set; }
+        private float _bestRemainingSeconds;
 
         public MissionResultRepository(ISaveService saveService)
         {
@@ -24,7 +22,7 @@ namespace Game.Gameplay
                 ?? throw new ArgumentNullException(nameof(saveService));
         }
 
-        internal async Task RecordAsync(
+        internal async Task<MissionResult> RecordAsync(
             MissionSnapshot snapshot,
             CancellationToken cancellationToken = default)
         {
@@ -39,12 +37,11 @@ namespace Game.Gameplay
             try
             {
                 await EnsureLoadedAsync(cancellationToken);
-                Latest = snapshot;
-
+                float bestRemainingSeconds = _bestRemainingSeconds;
                 if (snapshot.IsSuccessful)
                 {
-                    BestRemainingSeconds = Math.Max(
-                        BestRemainingSeconds,
+                    bestRemainingSeconds = Math.Max(
+                        bestRemainingSeconds,
                         snapshot.RemainingSeconds);
                 }
 
@@ -52,9 +49,14 @@ namespace Game.Gameplay
                     SaveKey,
                     new MissionResultData
                     {
-                        BestRemainingSeconds = BestRemainingSeconds,
+                        BestRemainingSeconds = bestRemainingSeconds,
                     },
                     cancellationToken);
+
+                _bestRemainingSeconds = bestRemainingSeconds;
+                return new MissionResult(
+                    snapshot,
+                    bestRemainingSeconds);
             }
             finally
             {
@@ -77,7 +79,7 @@ namespace Game.Gameplay
 
             if (result.Success && result.Value != null)
             {
-                BestRemainingSeconds = Math.Max(
+                _bestRemainingSeconds = Math.Max(
                     0f,
                     result.Value.BestRemainingSeconds);
             }

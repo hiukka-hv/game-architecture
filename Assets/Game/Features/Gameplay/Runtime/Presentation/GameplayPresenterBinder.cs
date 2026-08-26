@@ -1,5 +1,6 @@
 using System;
 using Game.ApplicationRouting;
+using Game.Persistent.ApplicationUi.InAppNotifications;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.MVP;
@@ -7,9 +8,7 @@ using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Localization;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Presentation;
-using UnityArchitect.Systems.Save;
 using UnityArchitect.Systems.UINavigation;
-using Game.Persistent.ApplicationUi.InAppNotifications;
 
 namespace Game.Gameplay
 {
@@ -52,9 +51,6 @@ namespace Game.Gameplay
                 new MissionSensoryFeedback(
                     serviceProvider.GetRequiredService<
                         IUiSensoryFeedbackService>());
-            MissionResultRepository results =
-                new MissionResultRepository(
-                    serviceProvider.GetRequiredService<ISaveService>());
             MissionNotificationCoordinator notifications =
                 new MissionNotificationCoordinator(
                     config.MissionConfig,
@@ -62,7 +58,8 @@ namespace Game.Gameplay
                     serviceProvider.GetRequiredService<
                         IInAppNotificationService>(),
                     sensoryFeedback,
-                    results,
+                    serviceProvider.GetRequiredService<
+                        MissionResultRepository>(),
                     serviceProvider.GetRequiredService<IUIPopupService>(),
                     config.ResultPopupRoute,
                     serviceProvider.GetRequiredService<ILogService>());

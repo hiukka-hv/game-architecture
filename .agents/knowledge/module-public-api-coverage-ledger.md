@@ -621,13 +621,16 @@ not-applicable APIs. No module status changes from this baseline alone.
     validity, equality, hashing, and string conversion define stable identity;
     `InAppNotificationRequest` construction and its Id, LocalizationKey,
     Arguments, Severity, and Lifetime properties define immutable content.
-    `InAppNotificationConfig.ToastDurationSeconds`,
-    `MaximumQueuedToasts`, and `Validate` own queue policy.
-    `InAppNotificationView.IsVisible`, both `Show` overloads, `Hide`, and
-    `ValidateConfiguration` own the authored banner/toast surface. Focused
-    service tests verify persistent banner replacement and dismissal,
-    transient toast queue ordering and capacity, visibility semantics, and
-    immutable request arguments. Connectivity and lifetime tests verify
+    `InAppNotificationConfig.ToastDurationSeconds`, `MaximumVisibleBanners`,
+    `MaximumVisibleToasts`, `MaximumQueuedToasts`, and `Validate` own bounded
+    display and overflow policy. `InAppNotificationView.IsVisible`, both
+    `Show` overloads, `Hide`, and `ValidateConfiguration` own localized content
+    and authored severity state. `InAppNotificationMotion.IsAnimating` and
+    `ValidateConfiguration` own the prefab-authored unscaled enter/exit motion
+    contract. Focused service tests verify prioritized concurrent banners,
+    concurrent transient toasts, queue promotion, replacement, dismissal,
+    visibility semantics, and immutable request arguments. Connectivity and
+    lifetime tests verify
     initialization rollback, cancellation-safe shutdown, repeated lifecycle,
     and the deliberate boundary that `Unavailable` means no interface rather
     than proof of Internet or backend reachability. Composition tests verify
@@ -1333,6 +1336,34 @@ not-applicable APIs. No module status changes from this baseline alone.
     transition, loading, or input-suspension orchestration. UI Navigation
     screen/popup flow remains nested within each route, while Persistent
     Application UI remains outside route lifetime.
+  - Current Gameplay result-ownership slice: the public immutable
+    `MissionResult` carries one completed mission snapshot and its persisted
+    best remaining time. `GameplaySceneServiceInstaller` composes the internal
+    repository in the Gameplay local scene scope, and
+    `ResultPopupNavigationTarget` consumes the result through the existing
+    typed UI Navigation payload contract. The popup no longer resolves a
+    mutable repository or reads a cross-request `Latest` value. The
+    current-source contract, scene-composition, and typed-target group passed
+    8/8 with zero compiler diagnostics on 2026-08-26 at source hash
+    `8a0a444dafb5096d4c4ab281f85c1b96e7337d102210a2c9e2bc92e1bc6431ce`
+    (request `b4b51ed51a3040d290755bf801942567`). Generated Game runtime
+    and test projects compile with zero warnings and errors. `MissionSession`
+    now retains the rented `GameObject` handle independently from its optional
+    live `EnergyOrbView`, so route cleanup can return pool ownership after
+    Unity destroys scene views. The focused mission lifecycle fixture passed
+    3/3 with zero compiler diagnostics at source hash
+    `0538a6d0793fefd65275ed870abc239eb036e08cb75f8e1aed05939f2a87cfde`
+    (request `8eabe9f5d8e34cee8183b7ee5e67a524`), including destroyed-view cleanup and
+    repeated stop. The expanded Menu-to-Gameplay-to-Result-to-Menu Play Mode
+    request `02b8d2f673904b09a3613577a4ad85a4` timed out after 180 seconds without
+    writing NUnit XML. Its forced teardown no longer logged the former
+    `MissingReferenceException`, but exposed a separate application-shutdown
+    ordering gap: module services register their shutdown handlers during
+    `ApplicationBuilder.Build`, after feature-owned handlers, so reverse-order
+    shutdown can stop the global GameObject pool before Application Routing
+    releases active route leases. Live Result popup preparation and visual
+    handoff therefore remain explicitly pending, and shutdown ordering requires
+    its own approved architecture slice rather than a Mission-level catch.
   - Verified (application-routing public surface):
     `ApplicationRoute.Id`, `Scene`, `LoadingMessageKey`, `Retention`, and
     `Validate` expose validated immutable route authoring data. Route ids are

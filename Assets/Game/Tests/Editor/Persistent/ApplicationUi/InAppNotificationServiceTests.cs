@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.Persistent.ApplicationUi.InAppNotifications;
 using NUnit.Framework;
 using UnityEngine;
@@ -32,46 +33,75 @@ namespace Game.Tests.Persistent.ApplicationUi
         {
             InAppNotificationId id = new InAppNotificationId("system.notice");
 
-            _service.Show(Create(id, InAppNotificationSeverity.Info));
-            _service.Show(Create(id, InAppNotificationSeverity.Error));
+            _service.Show(CreateBanner(id, InAppNotificationSeverity.Info));
+            _service.Show(CreateBanner(id, InAppNotificationSeverity.Error));
 
-            Assert.That(_service.CurrentBanner.Id, Is.EqualTo(id));
+            Assert.That(_service.VisibleBanners, Has.Count.EqualTo(1));
+            Assert.That(_service.VisibleBanners[0].Id, Is.EqualTo(id));
             Assert.That(
-                _service.CurrentBanner.Severity,
+                _service.VisibleBanners[0].Severity,
                 Is.EqualTo(InAppNotificationSeverity.Error));
         }
 
         [Test]
-        public void Show_WhenMultipleBanners_SelectsHighestSeverityThenLatest()
+        public void Show_WhenBannerCapacityIsReached_ShowsHighestPriority()
         {
-            InAppNotificationId warningId =
-                new InAppNotificationId("system.warning");
             InAppNotificationId infoId =
                 new InAppNotificationId("system.info");
+            InAppNotificationId warningId =
+                new InAppNotificationId("system.warning");
+            InAppNotificationId errorId =
+                new InAppNotificationId("system.error");
 
-            _service.Show(Create(warningId, InAppNotificationSeverity.Warning));
-            _service.Show(Create(infoId, InAppNotificationSeverity.Info));
+            _service.Show(CreateBanner(infoId, InAppNotificationSeverity.Info));
+            _service.Show(
+                CreateBanner(warningId, InAppNotificationSeverity.Warning));
+            _service.Show(
+                CreateBanner(errorId, InAppNotificationSeverity.Error));
 
-            Assert.That(_service.CurrentBanner.Id, Is.EqualTo(warningId));
+            Assert.That(
+                RequestIds(_service.VisibleBanners),
+                Is.EqualTo(new[] { errorId, warningId }));
+            Assert.That(_service.IsVisible(infoId), Is.False);
         }
 
         [Test]
-        public void ToastTimeout_WhenQueueContainsToast_AdvancesFifo()
+        public void Show_WhenToastCapacityIsAvailable_DisplaysConcurrently()
         {
             InAppNotificationId first = new InAppNotificationId("toast.first");
             InAppNotificationId second = new InAppNotificationId("toast.second");
+            InAppNotificationId third = new InAppNotificationId("toast.third");
 
             _service.Show(CreateToast(first));
             _service.Show(CreateToast(second));
+            _service.Show(CreateToast(third));
 
-            Assert.That(_service.CurrentToast.Id, Is.EqualTo(first));
-            Assert.That(_service.IsVisible(first), Is.True);
-            Assert.That(_service.IsVisible(second), Is.False);
+            Assert.That(
+                RequestIds(_service.VisibleToasts),
+                Is.EqualTo(new[] { first, second, third }));
+            Assert.That(_scheduler.ActiveCount, Is.EqualTo(3));
+        }
 
-            _scheduler.TriggerLatest();
+        [Test]
+        public void ToastTimeout_WhenQueueContainsToast_PromotesOldest()
+        {
+            InAppNotificationId first = new InAppNotificationId("toast.first");
+            InAppNotificationId second = new InAppNotificationId("toast.second");
+            InAppNotificationId third = new InAppNotificationId("toast.third");
+            InAppNotificationId fourth = new InAppNotificationId("toast.fourth");
 
-            Assert.That(_service.CurrentToast.Id, Is.EqualTo(second));
-            Assert.That(_service.IsVisible(second), Is.True);
+            _service.Show(CreateToast(first));
+            _service.Show(CreateToast(second));
+            _service.Show(CreateToast(third));
+            _service.Show(CreateToast(fourth));
+
+            Assert.That(_service.IsVisible(fourth), Is.False);
+            _scheduler.TriggerOldest();
+
+            Assert.That(
+                RequestIds(_service.VisibleToasts),
+                Is.EqualTo(new[] { second, third, fourth }));
+            Assert.That(_service.IsVisible(fourth), Is.True);
         }
 
         [Test]
@@ -92,22 +122,27 @@ namespace Game.Tests.Persistent.ApplicationUi
         }
 
         [Test]
-        public void Dismiss_WhenCurrentToastMatches_NotifiesOnce()
+        public void Dismiss_WhenVisibleToastMatches_NotifiesOnceAndPromotes()
         {
-            InAppNotificationId id = new InAppNotificationId("toast.dismiss");
+            InAppNotificationId first = new InAppNotificationId("toast.first");
+            InAppNotificationId queued = new InAppNotificationId("toast.queued");
             int changes = 0;
             _service.Changed += () => changes++;
-            _service.Show(CreateToast(id));
+            _service.Show(CreateToast(first));
+            _service.Show(CreateToast(new InAppNotificationId("toast.second")));
+            _service.Show(CreateToast(new InAppNotificationId("toast.third")));
+            _service.Show(CreateToast(queued));
             changes = 0;
 
-            bool dismissed = _service.Dismiss(id);
+            bool dismissed = _service.Dismiss(first);
 
             Assert.That(dismissed, Is.True);
             Assert.That(changes, Is.EqualTo(1));
-            Assert.That(_service.CurrentToast, Is.Null);
+            Assert.That(_service.IsVisible(first), Is.False);
+            Assert.That(_service.IsVisible(queued), Is.True);
         }
 
-        private static InAppNotificationRequest Create(
+        private static InAppNotificationRequest CreateBanner(
             InAppNotificationId id,
             InAppNotificationSeverity severity)
         {
@@ -128,19 +163,37 @@ namespace Game.Tests.Persistent.ApplicationUi
                 InAppNotificationLifetime.Transient);
         }
 
+        private static InAppNotificationId[] RequestIds(
+            IReadOnlyList<InAppNotificationRequest> requests)
+        {
+            InAppNotificationId[] ids =
+                new InAppNotificationId[requests.Count];
+            for (int index = 0; index < requests.Count; index++)
+            {
+                ids[index] = requests[index].Id;
+            }
+
+            return ids;
+        }
+
         private sealed class RecordingScheduler : IScheduler
         {
-            private Action _latest;
+            private readonly List<ScheduledTask> _tasks =
+                new List<ScheduledTask>();
 
-            public int ScheduledCount => _latest == null ? 0 : 1;
+            public int ActiveCount =>
+                _tasks.FindAll(task => task.IsActive).Count;
+
+            public int ScheduledCount => ActiveCount;
 
             public IScheduledTask Schedule(
                 TimeSpan delay,
                 Action action,
                 ScheduleTimeMode timeMode = ScheduleTimeMode.Unscaled)
             {
-                _latest = action;
-                return new ScheduledTask(() => _latest = null);
+                ScheduledTask task = new ScheduledTask(action);
+                _tasks.Add(task);
+                return task;
             }
 
             public IScheduledTask ScheduleRepeating(
@@ -154,30 +207,36 @@ namespace Game.Tests.Persistent.ApplicationUi
                 throw new NotSupportedException();
             }
 
-            public void TriggerLatest()
+            public void TriggerOldest()
             {
-                Action callback = _latest;
-                _latest = null;
-                callback?.Invoke();
+                ScheduledTask task =
+                    _tasks.Find(candidate => candidate.IsActive);
+                Assert.That(task, Is.Not.Null);
+                task.Trigger();
             }
         }
 
         private sealed class ScheduledTask : IScheduledTask
         {
-            private Action _cancel;
+            private Action _action;
 
-            public bool IsActive => _cancel != null;
+            public bool IsActive => _action != null;
 
-            public ScheduledTask(Action cancel)
+            public ScheduledTask(Action action)
             {
-                _cancel = cancel;
+                _action = action;
+            }
+
+            public void Trigger()
+            {
+                Action action = _action;
+                _action = null;
+                action?.Invoke();
             }
 
             public void Dispose()
             {
-                Action cancel = _cancel;
-                _cancel = null;
-                cancel?.Invoke();
+                _action = null;
             }
         }
     }

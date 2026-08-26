@@ -10,7 +10,7 @@ namespace Game.Gameplay
 {
     public sealed class ResultPopupPresenter : Presenter<ResultPopupView>
     {
-        private readonly MissionResultRepository _results;
+        private readonly ResultPopupNavigationTarget _navigationTarget;
         private readonly ILocalizationService _localization;
         private readonly IUIPopupService _popups;
         private readonly IApplicationRouteNavigator _routeNavigator;
@@ -19,9 +19,11 @@ namespace Game.Gameplay
         private readonly CancellationTokenSource _lifetimeSource =
             new CancellationTokenSource();
 
+        private MissionResult? _currentResult;
+
         internal ResultPopupPresenter(
             ResultPopupView view,
-            MissionResultRepository results,
+            ResultPopupNavigationTarget navigationTarget,
             ILocalizationService localization,
             IUIPopupService popups,
             IApplicationRouteNavigator routeNavigator,
@@ -29,8 +31,8 @@ namespace Game.Gameplay
             ILogService logging)
             : base(view)
         {
-            _results = results
-                ?? throw new ArgumentNullException(nameof(results));
+            _navigationTarget = navigationTarget
+                ?? throw new ArgumentNullException(nameof(navigationTarget));
             _localization = localization
                 ?? throw new ArgumentNullException(nameof(localization));
             _popups = popups ?? throw new ArgumentNullException(nameof(popups));
@@ -51,9 +53,17 @@ namespace Game.Gameplay
 
         protected override void OnActivate()
         {
+            View.SetReturnToMenuBusy(false);
+            View.SetReturnToMenuInteractable(true);
             View.ReturnToMenuRequested += OnReturnToMenuRequested;
             _localization.LocaleChanged += OnLocaleChanged;
-            Render();
+            _navigationTarget.ResultPrepared += OnResultPrepared;
+
+            if (_navigationTarget.TryGetCurrentResult(
+                    out MissionResult result))
+            {
+                SetResult(result);
+            }
         }
 
         protected override void OnDeactivate()
@@ -106,19 +116,27 @@ namespace Game.Gameplay
 
         private void OnLocaleChanged(string locale)
         {
-            Render();
+            if (_currentResult.HasValue)
+            {
+                Render(_currentResult.Value);
+            }
         }
 
-        private void Render()
+        private void OnResultPrepared(MissionResult result)
         {
-            MissionSnapshot? latest = _results.Latest;
-            if (!latest.HasValue)
-            {
-                throw new InvalidOperationException(
-                    "The result popup requires a recorded mission result.");
-            }
+            SetResult(result);
+        }
 
-            MissionSnapshot snapshot = latest.Value;
+        private void SetResult(MissionResult result)
+        {
+            result.Validate();
+            _currentResult = result;
+            Render(result);
+        }
+
+        private void Render(MissionResult result)
+        {
+            MissionSnapshot snapshot = result.Snapshot;
             string titleKey = snapshot.IsSuccessful
                 ? "ui.gameplay.result.success"
                 : "ui.gameplay.result.failure";
@@ -129,13 +147,15 @@ namespace Game.Gameplay
                     snapshot.CollectedEnergy,
                     snapshot.TargetEnergy,
                     (int)Math.Ceiling(snapshot.RemainingSeconds),
-                    (int)Math.Ceiling(_results.BestRemainingSeconds)));
+                    (int)Math.Ceiling(result.BestRemainingSeconds)));
         }
 
         private void Unsubscribe()
         {
             View.ReturnToMenuRequested -= OnReturnToMenuRequested;
             _localization.LocaleChanged -= OnLocaleChanged;
+            _navigationTarget.ResultPrepared -= OnResultPrepared;
+            _currentResult = null;
         }
     }
 }

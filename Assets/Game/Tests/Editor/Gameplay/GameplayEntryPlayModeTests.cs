@@ -7,6 +7,7 @@ using Game.ApplicationRouting;
 using Game.Gameplay;
 using Game.Loading;
 using Game.Menu;
+using Game.Persistent.ApplicationUi.InAppNotifications;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.EventSystems;
@@ -138,7 +139,116 @@ namespace Game.Tests.Gameplay
             Assert.That(
                 ReadText(levelText.transform),
                 Is.EqualTo(localization.Get("ui.gameplay.level.sample")));
-            ClickThroughEventSystem(eventSystem, returnButton);
+
+            Button pauseButton = RequireButton(
+                gameplayView.transform,
+                "VisualRoot/PauseButton");
+            for (int iteration = 0; iteration < 2; iteration++)
+            {
+                ClickThroughEventSystem(eventSystem, pauseButton);
+                yield return WaitForLoadedCount<PausePopupView>(
+                    1,
+                    true,
+                    "gameplay pause popup");
+                PausePopupView pauseView =
+                    FindSingleLoaded<PausePopupView>(true);
+                Button resumeButton = RequireButton(
+                    pauseView.transform,
+                    "VisualRoot/ResumeButton",
+                    false);
+                yield return WaitForInteractable(
+                    resumeButton,
+                    "gameplay pause resume button");
+                Assert.That(resumeButton.IsInteractable(), Is.True);
+                ClickThroughEventSystem(eventSystem, resumeButton);
+                yield return WaitForLoadedCount<PausePopupView>(
+                    0,
+                    false,
+                    "dismissed gameplay pause popup");
+            }
+
+            IInAppNotificationService notifications =
+                services.GetRequiredService<IInAppNotificationService>();
+            InAppNotificationId[] bannerIds =
+            {
+                new InAppNotificationId("test.banner.warning"),
+                new InAppNotificationId("test.banner.error"),
+            };
+            InAppNotificationId[] toastIds =
+            {
+                new InAppNotificationId("test.toast.first"),
+                new InAppNotificationId("test.toast.second"),
+                new InAppNotificationId("test.toast.third"),
+            };
+            notifications.Show(
+                Notification(
+                    bannerIds[0],
+                    InAppNotificationSeverity.Warning,
+                    InAppNotificationLifetime.UntilDismissed));
+            notifications.Show(
+                Notification(
+                    bannerIds[1],
+                    InAppNotificationSeverity.Error,
+                    InAppNotificationLifetime.UntilDismissed));
+            for (int index = 0; index < toastIds.Length; index++)
+            {
+                notifications.Show(
+                    Notification(
+                        toastIds[index],
+                        InAppNotificationSeverity.Info,
+                        InAppNotificationLifetime.Transient));
+            }
+
+            yield return WaitForNotificationSurfaceCount(
+                "BannerLayer",
+                2);
+            yield return WaitForNotificationSurfaceCount(
+                "ToastLayer",
+                3);
+            Assert.That(
+                FindLoaded<InAppNotificationMotion>(true)
+                    .Exists(motion => motion.IsAnimating),
+                Is.True);
+
+            for (int index = 0; index < bannerIds.Length; index++)
+            {
+                Assert.That(notifications.Dismiss(bannerIds[index]), Is.True);
+            }
+
+            for (int index = 0; index < toastIds.Length; index++)
+            {
+                Assert.That(notifications.Dismiss(toastIds[index]), Is.True);
+            }
+
+            gameplayConfig.MissionSnapshotChannel.Raise(
+                new MissionSnapshot(
+                    gameplayConfig.MissionConfig.TargetEnergy,
+                    gameplayConfig.MissionConfig.TargetEnergy,
+                    7f,
+                    false,
+                    true,
+                    true));
+            yield return WaitForLoadedCount<ResultPopupView>(
+                1,
+                true,
+                "gameplay result popup");
+            ResultPopupView resultView =
+                FindSingleLoaded<ResultPopupView>(true);
+            Button resultReturnButton = RequireButton(
+                resultView.transform,
+                "VisualRoot/ReturnToMenuButton",
+                false);
+            yield return WaitForInteractable(
+                resultReturnButton,
+                "gameplay result return-to-menu button");
+            Transform resultTitle =
+                resultView.transform.Find("VisualRoot/ResultTitleText");
+            Assert.That(resultTitle, Is.Not.Null);
+            Assert.That(
+                ReadText(resultTitle),
+                Is.EqualTo(localization.Get("ui.gameplay.result.success")));
+
+            ClickThroughEventSystem(eventSystem, resultReturnButton);
             yield return WaitForFlowState(
                 routeNavigator,
                 input,
@@ -170,13 +280,20 @@ namespace Game.Tests.Gameplay
             Assert.That(bootstrap.Application, Is.Null);
         }
 
-        private static Button RequireButton(Transform root, string path)
+        private static Button RequireButton(
+            Transform root,
+            string path,
+            bool requireInteractable = true)
         {
             Transform target = root.Find(path);
             Assert.That(target, Is.Not.Null, $"Missing button path '{path}'.");
             Button button = target.GetComponent<Button>();
             Assert.That(button, Is.Not.Null, $"'{path}' has no Unity Button.");
-            Assert.That(button.IsInteractable(), Is.True);
+            if (requireInteractable)
+            {
+                Assert.That(button.IsInteractable(), Is.True);
+            }
+
             return button;
         }
 
@@ -198,6 +315,18 @@ namespace Game.Tests.Gameplay
 
             Assert.Fail($"'{root.name}' contains no TMP text.");
             return null;
+        }
+
+        private static InAppNotificationRequest Notification(
+            InAppNotificationId id,
+            InAppNotificationSeverity severity,
+            InAppNotificationLifetime lifetime)
+        {
+            return new InAppNotificationRequest(
+                id,
+                "ui.system.network.no_connection",
+                severity,
+                lifetime);
         }
 
         private static void ClickThroughEventSystem(
@@ -301,6 +430,80 @@ namespace Game.Tests.Gameplay
                     disabledMapName),
                 Is.True,
                 $"Timed out waiting for scene '{activeSceneName}' to settle.");
+        }
+
+        private static IEnumerator WaitForLoadedCount<T>(
+            int expectedCount,
+            bool activeOnly,
+            string operationName)
+            where T : Component
+        {
+            float deadline =
+                Time.realtimeSinceStartup + OperationTimeoutSeconds;
+            while (FindLoaded<T>(activeOnly).Count != expectedCount &&
+                   Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(
+                FindLoaded<T>(activeOnly),
+                Has.Count.EqualTo(expectedCount),
+                $"Timed out waiting for {operationName}.");
+        }
+
+        private static IEnumerator WaitForInteractable(
+            Button button,
+            string operationName)
+        {
+            float deadline =
+                Time.realtimeSinceStartup + OperationTimeoutSeconds;
+            while (!button.IsInteractable() &&
+                   Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(
+                button.IsInteractable(),
+                Is.True,
+                $"Timed out waiting for {operationName}.");
+        }
+
+        private static IEnumerator WaitForNotificationSurfaceCount(
+            string containerName,
+            int expectedCount)
+        {
+            float deadline =
+                Time.realtimeSinceStartup + OperationTimeoutSeconds;
+            while (CountActiveNotifications(containerName) != expectedCount &&
+                   Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+
+            Assert.That(
+                CountActiveNotifications(containerName),
+                Is.EqualTo(expectedCount),
+                $"Timed out waiting for {expectedCount} active notification " +
+                $"views in '{containerName}'.");
+        }
+
+        private static int CountActiveNotifications(string containerName)
+        {
+            List<InAppNotificationView> views =
+                FindLoaded<InAppNotificationView>(true);
+            int count = 0;
+            for (int index = 0; index < views.Count; index++)
+            {
+                Transform parent = views[index].transform.parent;
+                if (parent != null && parent.name == containerName)
+                {
+                    count++;
+                }
+            }
+
+            return count;
         }
 
         private static void AssertNoUncoveredOwnerOverlap(

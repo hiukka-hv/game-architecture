@@ -84,13 +84,35 @@ namespace Game.Tests.Gameplay
                     UiSensoryFeedbackCue.Success,
                 }));
             Assert.That(save.SaveCount, Is.EqualTo(1));
+            Assert.That(save.LastKey, Is.EqualTo("gameplay_mission_best"));
             Assert.That(popups.LastRequest.Route, Is.EqualTo("gameplay.result"));
+            Assert.That(
+                popups.LastRequest.Payload,
+                Is.TypeOf<MissionResult>());
+            MissionResult result =
+                (MissionResult)popups.LastRequest.Payload;
+            Assert.That(result.Snapshot, Is.EqualTo(
+                Snapshot(8, 7f, false, true, true)));
+            Assert.That(result.BestRemainingSeconds, Is.EqualTo(7f));
             Assert.That(
                 popups.LastMode,
                 Is.EqualTo(UIPopupPresentationMode.ReplaceCurrent));
 
             coordinator.Dispose();
             UnityEngine.Object.DestroyImmediate(channel);
+        }
+
+        [Test]
+        public void MissionResult_WhenInputIsInvalid_RejectsConstruction()
+        {
+            Assert.Throws<ArgumentException>(() =>
+                new MissionResult(
+                    Snapshot(2, 20f, true, false, false),
+                    20f));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new MissionResult(
+                    Snapshot(8, 7f, false, true, true),
+                    float.NaN));
         }
 
         private static MissionSnapshot Snapshot(
@@ -140,6 +162,7 @@ namespace Game.Tests.Gameplay
         {
             private object _value;
             public int SaveCount { get; private set; }
+            public string LastKey { get; private set; }
 
             public Task SaveAsync<TValue>(
                 string key,
@@ -147,6 +170,7 @@ namespace Game.Tests.Gameplay
                 CancellationToken cancellationToken = default)
             {
                 _value = value;
+                LastKey = key;
                 SaveCount++;
                 return Task.CompletedTask;
             }

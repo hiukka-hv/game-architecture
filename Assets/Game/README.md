@@ -381,8 +381,10 @@ in dependency order and shut down in reverse order.
 Persistent also owns `ApplicationUi`, a separate `UnityUIScope` rendered above
 route UI and below the transition overlay. It uses the existing Persistent
 `EventSystem`, adaptive canvas scaling, and safe area. Banner and toast surfaces
-are project-owned prefabs whose authored severity objects are toggled by the
-presenter; runtime code does not impose colors, sizes, or motion. HUD, chat,
+are project-owned pooled templates whose authored severity objects and motion
+profiles stay configurable in their prefabs. The notification config owns
+concurrent visibility, transient lifetime, and overflow policy; runtime code
+does not impose colors, sprites, dimensions, offsets, or durations. HUD, chat,
 route screens, and route popups remain with their route or feature.
 
 Tune availability, initial visibility, UI scale, and value refresh rate in
@@ -461,6 +463,17 @@ Addressable and self-contained under a valid scope; no per-popup manual scene
 registration is needed. Game- or package-specific variants extend the shared
 atoms by prefab composition and presenter binders rather than introducing a
 hard dependency from base Presentation to UI Navigation or Game.
+
+Gameplay result presentation follows the payload boundary instead of using a
+shared mutable repository as a mailbox. `GameplaySceneServiceInstaller` owns
+the route-scoped result repository and resolves the Persistent save service
+through the local scope's parent provider. Mission completion records the
+result first, then passes the immutable `MissionResult` in a
+`UINavigationRequest`. `ResultPopupNavigationTarget` validates and prepares
+that typed payload before visual ownership changes; its presenter renders the
+prepared value and retains it only for locale-driven rerendering. Future
+outcome popups should follow the same split: persistence belongs to the owning
+feature scope, while one presentation request carries one immutable result.
 
 `Presentation/Prefabs/Controls/ActionButton.prefab` keeps the Unity Button
 transition at `None` and composes custom unscaled motion,

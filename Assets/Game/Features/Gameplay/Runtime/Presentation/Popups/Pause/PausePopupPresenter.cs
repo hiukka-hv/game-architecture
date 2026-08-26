@@ -53,6 +53,10 @@ namespace Game.Gameplay
 
         protected override void OnActivate()
         {
+            View.SetResumeBusy(false);
+            View.SetReturnToMenuBusy(false);
+            View.SetControlsInteractable(true);
+
             if (!_missionSessions.TrySetPaused(true))
             {
                 throw new InvalidOperationException(

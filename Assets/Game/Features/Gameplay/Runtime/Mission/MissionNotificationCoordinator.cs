@@ -142,12 +142,13 @@ namespace Game.Gameplay
             }
 
             _notifications.Dismiss(LowTimeId);
-            await _results.RecordAsync(snapshot, cancellationToken);
+            MissionResult result =
+                await _results.RecordAsync(snapshot, cancellationToken);
             await _sensory.PlayResultAsync(
                 snapshot.IsSuccessful,
                 cancellationToken);
             await _popups.PresentAsync(
-                new UINavigationRequest(_resultPopupRoute),
+                new UINavigationRequest(_resultPopupRoute, result),
                 UIPopupPresentationMode.ReplaceCurrent,
                 cancellationToken);
         }

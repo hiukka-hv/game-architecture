@@ -12,6 +12,9 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
         private CanvasGroup canvasGroup;
 
         [SerializeField]
+        private InAppNotificationMotion motion;
+
+        [SerializeField]
         private MonoBehaviour messageText;
 
         [Header("Authored Severity States")]
@@ -50,16 +53,16 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
         public void Show()
         {
             gameObject.SetActive(true);
-            canvasGroup.alpha = 1f;
             canvasGroup.interactable = false;
             canvasGroup.blocksRaycasts = false;
+            motion.ShowImmediate();
         }
 
         public void Hide()
         {
-            canvasGroup.alpha = 0f;
             canvasGroup.interactable = false;
             canvasGroup.blocksRaycasts = false;
+            motion.ResetForPool();
             gameObject.SetActive(false);
         }
 
@@ -70,6 +73,14 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
                 throw new InvalidOperationException(
                     $"Notification view '{name}' CanvasGroup is not assigned.");
             }
+
+            if (motion == null)
+            {
+                throw new InvalidOperationException(
+                    $"Notification view '{name}' motion is not assigned.");
+            }
+
+            motion.ValidateConfiguration();
 
             ResolveMessageText();
 
@@ -87,7 +98,38 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
         private void Awake()
         {
             ValidateConfiguration();
-            Hide();
+            motion.ResetForPool();
+            canvasGroup.interactable = false;
+            canvasGroup.blocksRaycasts = false;
+        }
+
+        internal void Prepare(InAppNotificationRequest request)
+        {
+            if (request == null)
+            {
+                throw new ArgumentNullException(nameof(request));
+            }
+
+            gameObject.SetActive(true);
+            canvasGroup.interactable = false;
+            canvasGroup.blocksRaycasts = false;
+            ILocalizedUiTextContent localizedText = ResolveMessageText();
+            localizedText.SetLocalizationKey(request.LocalizationKey);
+            localizedText.SetArguments(request.CopyArguments());
+            SetSeverity(request.Severity);
+        }
+
+        internal void PlayEnter() => motion.PlayEnter();
+
+        internal void PlayExit(Action completed) =>
+            motion.PlayExit(completed);
+
+        internal void ResetForPool()
+        {
+            motion.ResetForPool();
+            canvasGroup.interactable = false;
+            canvasGroup.blocksRaycasts = false;
+            gameObject.SetActive(false);
         }
 
         private ILocalizedUiTextContent ResolveMessageText()

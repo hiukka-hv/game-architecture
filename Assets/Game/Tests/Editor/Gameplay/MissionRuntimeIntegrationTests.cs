@@ -104,6 +104,10 @@ namespace Game.Tests.Gameplay
                 Assert.That(result.CollectedEnergy, Is.EqualTo(2));
                 Assert.That(_input.Movement, Is.EqualTo(Vector2.zero));
                 Assert.That(snapshots.Count, Is.GreaterThanOrEqualTo(4));
+
+                await _session.StopAsync();
+                await _session.StopAsync();
+                Assert.That(pool.ClearInactiveCount, Is.Zero);
             }
         }
 
@@ -134,6 +138,16 @@ namespace Game.Tests.Gameplay
                 new[] { new Vector2(500f, 500f) });
             await _session.StartAsync();
 
+            MissionSessionFactory factory = new MissionSessionFactory(
+                _config,
+                _channel,
+                pool,
+                lifecycle,
+                new RecordingScheduler(),
+                clock,
+                new RecordingDispatcher());
+            factory.SetActive(_session);
+
             lifecycle.RaiseFocusChanged(false);
             Assert.That(clock.ActivePauseCount, Is.EqualTo(1));
             lifecycle.RaiseUpdated();
@@ -149,6 +163,46 @@ namespace Game.Tests.Gameplay
             lifecycle.RaiseUpdated();
             Assert.That(_session.CurrentSnapshot.IsCompleted, Is.True);
             Assert.That(_session.CurrentSnapshot.IsSuccessful, Is.False);
+
+            await _session.StopAsync();
+            Assert.That(factory.TrySetPaused(true), Is.False);
+        }
+
+        [Test]
+        public async Task Mission_WhenOrbViewIsDestroyed_StillReleasesPoolOwnership()
+        {
+            CreateConfig(targetEnergy: 2, durationSeconds: 10f);
+            RecordingLifecycle lifecycle = new RecordingLifecycle();
+            RecordingGameClock clock = new RecordingGameClock
+            {
+                DeltaTime = 0.1f
+            };
+            RecordingPool pool = new RecordingPool(_ownedObjects);
+            GameplaySceneContext context = CreateSceneContext();
+            GameplayPlayerMotor player = CreatePlayer(lifecycle, clock, context);
+            _channel =
+                ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
+            _session = new MissionSession(
+                _config,
+                _channel,
+                pool,
+                lifecycle,
+                new RecordingScheduler(),
+                clock,
+                context,
+                player,
+                _input,
+                new[] { new Vector2(500f, 500f) });
+            await _session.StartAsync();
+
+            GameObject orb = pool.ActiveInstance;
+            Assert.That(orb, Is.Not.Null);
+            UnityEngine.Object.DestroyImmediate(orb);
+            Assert.That(orb == null, Is.True);
+
+            await _session.StopAsync();
+
+            Assert.That(pool.ActiveCount, Is.Zero);
         }
 
         private void CreateConfig(int targetEnergy, float durationSeconds)
@@ -426,6 +480,20 @@ namespace Game.Tests.Gameplay
             public int PoolCount => InstanceCount > 0 ? 1 : 0;
             public int InstanceCount => _inactive.Count + _active.Count;
             public int ActiveCount => _active.Count;
+            public int ClearInactiveCount { get; private set; }
+
+            public GameObject ActiveInstance
+            {
+                get
+                {
+                    foreach (GameObject instance in _active)
+                    {
+                        return instance;
+                    }
+
+                    return null;
+                }
+            }
 
             public RecordingPool(List<GameObject> owners)
             {
@@ -498,6 +566,11 @@ namespace Game.Tests.Gameplay
                     return false;
                 }
 
+                if (instance == null)
+                {
+                    return true;
+                }
+
                 instance.SetActive(false);
                 instance.transform.SetParent(null, false);
                 _inactive.Enqueue(instance);
@@ -522,6 +595,7 @@ namespace Game.Tests.Gameplay
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                ClearInactiveCount++;
                 while (_inactive.Count > 0)
                 {
                     GameObject orb = _inactive.Dequeue();

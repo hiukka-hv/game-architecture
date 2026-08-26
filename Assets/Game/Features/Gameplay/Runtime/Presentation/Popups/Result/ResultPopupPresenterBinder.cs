@@ -15,6 +15,9 @@ namespace Game.Gameplay
         [SerializeField]
         private ResultPopupView view;
 
+        [SerializeField]
+        private ResultPopupNavigationTarget navigationTarget;
+
         protected override IPresenter CreatePresenter(
             IServiceProvider serviceProvider)
         {
@@ -29,12 +32,18 @@ namespace Game.Gameplay
                     "Result popup view is not assigned.");
             }
 
+            if (navigationTarget == null)
+            {
+                throw new InvalidOperationException(
+                    "Result popup navigation target is not assigned.");
+            }
+
             view.ValidateConfiguration();
             GameplayConfig config =
                 serviceProvider.GetRequiredService<GameplayConfig>();
             return new ResultPopupPresenter(
                 view,
-                serviceProvider.GetRequiredService<MissionResultRepository>(),
+                navigationTarget,
                 serviceProvider.GetRequiredService<ILocalizationService>(),
                 serviceProvider.GetRequiredService<IUIPopupService>(),
                 serviceProvider.GetRequiredService<

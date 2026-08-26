@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.MVP;
+using UnityArchitect.Systems.Pooling;
 
 namespace Game.Persistent.ApplicationUi.InAppNotifications
 {
@@ -9,10 +10,16 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
     public sealed class InAppNotificationPresenterBinder : PresenterBinder
     {
         [SerializeField]
-        private InAppNotificationView bannerView;
+        private InAppNotificationView bannerTemplate;
 
         [SerializeField]
-        private InAppNotificationView toastView;
+        private InAppNotificationView toastTemplate;
+
+        [SerializeField]
+        private RectTransform bannerContainer;
+
+        [SerializeField]
+        private RectTransform toastContainer;
 
         protected override IPresenter CreatePresenter(
             IServiceProvider serviceProvider)
@@ -22,17 +29,28 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
                 throw new ArgumentNullException(nameof(serviceProvider));
             }
 
-            if (bannerView == null || toastView == null)
+            if (bannerTemplate == null || toastTemplate == null)
             {
                 throw new InvalidOperationException(
-                    "Notification banner and toast views must be assigned.");
+                    "Notification banner and toast templates must be assigned.");
+            }
+
+            if (bannerContainer == null || toastContainer == null)
+            {
+                throw new InvalidOperationException(
+                    "Notification banner and toast containers must be assigned.");
             }
 
             return new InAppNotificationPresenter(
-                bannerView,
-                toastView,
+                bannerTemplate,
+                toastTemplate,
+                bannerContainer,
+                toastContainer,
                 serviceProvider.GetRequiredService<
-                    InAppNotificationService>());
+                    InAppNotificationService>(),
+                serviceProvider.GetRequiredService<
+                    InAppNotificationConfig>(),
+                serviceProvider.GetRequiredService<IObjectPoolFactory>());
         }
     }
 }

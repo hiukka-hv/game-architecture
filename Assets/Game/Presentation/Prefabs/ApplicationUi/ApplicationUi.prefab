@@ -258,6 +258,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 224012}
+  - component: {fileID: 114014}
   m_Layer: 5
   m_Name: BannerLayer
   m_TagString: Untagged
@@ -282,6 +283,32 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &114014
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100012}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59f8146938fff824cb5fd77236b75775, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.VerticalLayoutGroup
+  m_Padding:
+    m_Left: 24
+    m_Right: 24
+    m_Top: 24
+    m_Bottom: 24
+  m_ChildAlignment: 1
+  m_Spacing: 12
+  m_ChildForceExpandWidth: 0
+  m_ChildForceExpandHeight: 0
+  m_ChildControlWidth: 0
+  m_ChildControlHeight: 0
+  m_ChildScaleWidth: 0
+  m_ChildScaleHeight: 0
+  m_ReverseArrangement: 0
 --- !u!1 &100013
 GameObject:
   m_ObjectHideFlags: 0
@@ -291,6 +318,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 224013}
+  - component: {fileID: 114015}
   m_Layer: 5
   m_Name: ToastLayer
   m_TagString: Untagged
@@ -315,6 +343,32 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &114015
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100013}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 59f8146938fff824cb5fd77236b75775, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.VerticalLayoutGroup
+  m_Padding:
+    m_Left: 24
+    m_Right: 24
+    m_Top: 24
+    m_Bottom: 24
+  m_ChildAlignment: 7
+  m_Spacing: 12
+  m_ChildForceExpandWidth: 0
+  m_ChildForceExpandHeight: 0
+  m_ChildControlWidth: 0
+  m_ChildControlHeight: 0
+  m_ChildScaleWidth: 0
+  m_ChildScaleHeight: 0
+  m_ReverseArrangement: 0
 --- !u!1 &100020
 GameObject:
   m_ObjectHideFlags: 0
@@ -422,8 +476,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0fe1c39c04994a49b8c99a65495091f7, type: 3}
   m_Name:
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationPresenterBinder
-  bannerView: {fileID: 114201}
-  toastView: {fileID: 114301}
+  bannerTemplate: {fileID: 114201}
+  toastTemplate: {fileID: 114301}
+  bannerContainer: {fileID: 224012}
+  toastContainer: {fileID: 224013}
 --- !u!1 &200000
 GameObject:
   m_ObjectHideFlags: 0
@@ -437,13 +493,14 @@ GameObject:
   - component: {fileID: 114200}
   - component: {fileID: 225200}
   - component: {fileID: 114201}
+  - component: {fileID: 114202}
   m_Layer: 5
   m_Name: InAppNotificationBanner
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &224200
 RectTransform:
   m_ObjectHideFlags: 0
@@ -531,11 +588,54 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationView
   canvasGroup: {fileID: 225200}
+  motion: {fileID: 114202}
   messageText: {fileID: 114250}
   infoState: {fileID: 200010}
   successState: {fileID: 200020}
   warningState: {fileID: 200030}
   errorState: {fileID: 200040}
+--- !u!114 &114202
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 200000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e94e49e616f48de908bbdb5dca85337, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationMotion
+  motionTarget: {fileID: 224200}
+  canvasGroup: {fileID: 225200}
+  enterOffset: {x: 0, y: 48}
+  exitOffset: {x: 0, y: 48}
+  enterDurationSeconds: 0.24
+  exitDurationSeconds: 0.18
+  easing:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &200010
 GameObject:
   m_ObjectHideFlags: 0
@@ -856,13 +956,14 @@ GameObject:
   - component: {fileID: 114300}
   - component: {fileID: 225300}
   - component: {fileID: 114301}
+  - component: {fileID: 114302}
   m_Layer: 5
   m_Name: InAppNotificationToast
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &224300
 RectTransform:
   m_ObjectHideFlags: 0
@@ -950,11 +1051,54 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationView
   canvasGroup: {fileID: 225300}
+  motion: {fileID: 114302}
   messageText: {fileID: 114350}
   infoState: {fileID: 300010}
   successState: {fileID: 300020}
   warningState: {fileID: 300030}
   errorState: {fileID: 300040}
+--- !u!114 &114302
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 300000}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e94e49e616f48de908bbdb5dca85337, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationMotion
+  motionTarget: {fileID: 224300}
+  canvasGroup: {fileID: 225300}
+  enterOffset: {x: 0, y: -40}
+  exitOffset: {x: 0, y: -40}
+  enterDurationSeconds: 0.2
+  exitDurationSeconds: 0.16
+  easing:
+    serializedVersion: 2
+    m_Curve:
+    - serializedVersion: 3
+      time: 0
+      value: 0
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    - serializedVersion: 3
+      time: 1
+      value: 1
+      inSlope: 0
+      outSlope: 0
+      tangentMode: 0
+      weightedMode: 0
+      inWeight: 0
+      outWeight: 0
+    m_PreInfinity: 2
+    m_PostInfinity: 2
+    m_RotationOrder: 4
 --- !u!1 &300010
 GameObject:
   m_ObjectHideFlags: 0

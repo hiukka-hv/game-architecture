@@ -22,8 +22,8 @@ namespace Game.Gameplay
         private readonly GameplayPlayerMotor _player;
         private readonly GameplayInputReader _input;
         private readonly Vector2[] _spawnPositions;
-        private readonly List<EnergyOrbView> _activeOrbs =
-            new List<EnergyOrbView>();
+        private readonly List<ActiveOrb> _activeOrbs =
+            new List<ActiveOrb>();
         private readonly List<IScheduledTask> _respawnTasks =
             new List<IScheduledTask>();
         private readonly List<GameObject> _pendingReturns =
@@ -40,7 +40,8 @@ namespace Game.Gameplay
         private bool _completed;
         private bool _successful;
         private bool _runtimeStopped;
-        private bool _poolCleared;
+
+        internal bool IsStopped => _runtimeStopped;
 
         internal MissionSnapshot CurrentSnapshot => CreateSnapshot();
 
@@ -140,6 +141,17 @@ namespace Game.Gameplay
             SetPause(ref _manualPause, isPaused);
         }
 
+        internal bool TrySetPaused(bool isPaused)
+        {
+            if (_runtimeStopped)
+            {
+                return false;
+            }
+
+            SetPause(ref _manualPause, isPaused);
+            return true;
+        }
+
         internal async Task StopAsync()
         {
             StopRuntime();
@@ -152,14 +164,6 @@ namespace Game.Gameplay
             }
 
             _pendingReturns.Clear();
-
-            if (!_poolCleared)
-            {
-                await _pool.ClearInactiveAsync(
-                    _config.EnergyOrbAddress,
-                    CancellationToken.None);
-                _poolCleared = true;
-            }
         }
 
         private void Tick()
@@ -204,10 +208,19 @@ namespace Game.Gameplay
 
             for (int index = _activeOrbs.Count - 1; index >= 0; index--)
             {
-                EnergyOrbView orb = _activeOrbs[index];
-                Vector2 offset = orb.Body.anchoredPosition - playerPosition;
+                ActiveOrb activeOrb = _activeOrbs[index];
+                if (activeOrb.View == null)
+                {
+                    _activeOrbs.RemoveAt(index);
+                    ReturnOrQueue(activeOrb.Instance);
+                    ScheduleRespawn();
+                    continue;
+                }
+
+                Vector2 offset =
+                    activeOrb.View.Body.anchoredPosition - playerPosition;
                 if (offset.sqrMagnitude > radiusSquared ||
-                    !_pool.TryReturn(orb.gameObject))
+                    !_pool.TryReturn(activeOrb.Instance))
                 {
                     continue;
                 }
@@ -267,7 +280,7 @@ namespace Game.Gameplay
             orb.PlaceAt(
                 _spawnPositions[_nextSpawnIndex % _spawnPositions.Length]);
             _nextSpawnIndex++;
-            _activeOrbs.Add(orb);
+            _activeOrbs.Add(new ActiveOrb(instance, orb));
             instance.SetActive(true);
             return true;
         }
@@ -357,14 +370,18 @@ namespace Game.Gameplay
 
             for (int index = _activeOrbs.Count - 1; index >= 0; index--)
             {
-                GameObject instance = _activeOrbs[index].gameObject;
-                if (!_pool.TryReturn(instance))
-                {
-                    _pendingReturns.Add(instance);
-                }
+                ReturnOrQueue(_activeOrbs[index].Instance);
             }
 
             _activeOrbs.Clear();
+        }
+
+        private void ReturnOrQueue(GameObject instance)
+        {
+            if (!_pool.TryReturn(instance))
+            {
+                _pendingReturns.Add(instance);
+            }
         }
 
         private void CancelRespawns()
@@ -388,6 +405,20 @@ namespace Game.Gameplay
             if (_runtimeStopped)
             {
                 throw new ObjectDisposedException(nameof(MissionSession));
+            }
+        }
+
+        private readonly struct ActiveOrb
+        {
+            internal GameObject Instance { get; }
+
+            internal EnergyOrbView View { get; }
+
+            internal ActiveOrb(GameObject instance, EnergyOrbView view)
+            {
+                Instance = instance
+                    ?? throw new ArgumentNullException(nameof(instance));
+                View = view ?? throw new ArgumentNullException(nameof(view));
             }
         }
     }

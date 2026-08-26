@@ -105,9 +105,9 @@ MonoBehaviour:
   m_GameObject: {fileID: 100000}
   m_Enabled: 1
   m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c92b4d8e8af84488a5c05fcdcab02f0e, type: 3}
+  m_Script: {fileID: 11500000, guid: c6c8b15b722f465a95679f26a8e1a043, type: 3}
   m_Name:
-  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.UINavigation::UnityArchitect.Platforms.Unity.UINavigation.UnityUINavigationPopup
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Gameplay.ResultPopupNavigationTarget
   canvasGroup: {fileID: 225010}
   visualRoot: {fileID: 100010}
   transition: {fileID: 114002}
@@ -384,6 +384,7 @@ MonoBehaviour:
   m_Name:
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Gameplay.ResultPopupPresenterBinder
   view: {fileID: 114014}
+  navigationTarget: {fileID: 114001}
 --- !u!1 &100020
 GameObject:
   m_ObjectHideFlags: 0

@@ -54,6 +54,16 @@ namespace Game.Tests.Persistent.ApplicationUi
                 prefab.GetComponentsInChildren<InAppNotificationView>(true),
                 Has.Length.EqualTo(2));
             Assert.That(
+                prefab.GetComponentsInChildren<InAppNotificationMotion>(true),
+                Has.Length.EqualTo(2));
+            Assert.That(
+                prefab.GetComponentsInChildren<VerticalLayoutGroup>(true),
+                Has.Length.EqualTo(2));
+            Assert.That(
+                prefab.GetComponentsInChildren<InAppNotificationView>(true)
+                    .All(view => !view.gameObject.activeSelf),
+                Is.True);
+            Assert.That(
                 prefab.GetComponentsInChildren<UnityLocalizedText>(true),
                 Has.Length.EqualTo(2));
             Assert.That(
@@ -83,6 +93,13 @@ namespace Game.Tests.Persistent.ApplicationUi
             Assert.That(
                 prefab.GetComponentsInChildren<InAppNotificationView>(true),
                 Has.Length.EqualTo(1));
+            Assert.That(
+                prefab.GetComponentsInChildren<InAppNotificationMotion>(true),
+                Has.Length.EqualTo(1));
+            Assert.That(
+                prefab.GetComponent<InAppNotificationView>()
+                    .gameObject.activeSelf,
+                Is.False);
             Assert.That(
                 prefab.GetComponentsInChildren<UnityLocalizedText>(true),
                 Has.Length.EqualTo(1));

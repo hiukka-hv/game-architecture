@@ -76,5 +76,28 @@ namespace Game.Tests.Gameplay
                     "gameplay.result",
                 }));
         }
+
+        [Test]
+        public void ResultPopup_WhenImported_UsesTypedMissionResultPayload()
+        {
+            GameObject popup = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Game/Features/Gameplay/Presentation/Prefabs/" +
+                "Popups/Result/ResultPopup.prefab");
+
+            Assert.That(popup, Is.Not.Null);
+            ResultPopupNavigationTarget navigationTarget =
+                popup.GetComponent<ResultPopupNavigationTarget>();
+            ResultPopupPresenterBinder binder =
+                popup.GetComponentInChildren<
+                    ResultPopupPresenterBinder>(true);
+
+            Assert.That(navigationTarget, Is.Not.Null);
+            Assert.That(binder, Is.Not.Null);
+            Assert.That(
+                new SerializedObject(binder)
+                    .FindProperty("navigationTarget")
+                    .objectReferenceValue,
+                Is.SameAs(navigationTarget));
+        }
     }
 }
