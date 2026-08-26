@@ -47,6 +47,12 @@ game backend. It should return the expected status without a response body.
 There is intentionally no default public URL: a third-party site being online
 does not prove that the game's service is usable.
 
+The reference Game currently uses Google's `generate_204` endpoint only as a
+development connectivity signal. It proves general Internet reachability, not
+game-backend health. Replace that asset value with the production backend
+health route when backend-specific availability becomes a product requirement;
+do not silently fall back to a public endpoint after a backend failure.
+
 A scene installer can register the same services directly:
 
 ```csharp
@@ -75,6 +81,12 @@ network access can await `CheckNowAsync` from its Loading flow and map later
 then no interface observer or monitor is registered, no endpoint is requested,
 and no global network notification exists. Individual online features may still
 use a separate code-driven probe and present their own policy.
+
+The reference Game demonstrates this boundary with its own connectivity gate.
+Its policy selects `OfflineCapable`, `OnlinePreferred`, or `OnlineRequired` and
+independently selects local-interface or active-probe validation. Those types
+remain Game-owned because the same technical snapshot can lead to different
+decisions for startup, a store, matchmaking, or offline gameplay.
 
 The Unity adapter polls once per second by default and refreshes immediately
 when the application regains focus or resumes. Projects can pass

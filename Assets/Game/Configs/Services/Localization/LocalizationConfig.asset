@@ -59,6 +59,8 @@ MonoBehaviour:
       value: Returning to menu... {0}%
     - key: ui.system.network.no_connection
       value: No network connection
+    - key: ui.system.network.restored
+      value: Connection restored
     - key: ui.settings.title
       value: Settings
     - key: ui.settings.master_volume
@@ -151,6 +153,8 @@ MonoBehaviour:
       value: "\u0110ang tr\u1EDF v\u1EC1 menu... {0}%"
     - key: ui.system.network.no_connection
       value: "Không có kết nối mạng"
+    - key: ui.system.network.restored
+      value: "Đã khôi phục kết nối mạng"
     - key: ui.settings.title
       value: "C\xE0i \u0111\u1EB7t"
     - key: ui.settings.master_volume
@@ -243,6 +247,8 @@ MonoBehaviour:
       value: "\u6B63\u5728\u8FD4\u56DE\u4E3B\u83DC\u5355... {0}%"
     - key: ui.system.network.no_connection
       value: "\u65E0\u7F51\u7EDC\u8FDE\u63A5"
+    - key: ui.system.network.restored
+      value: "\u7F51\u7EDC\u8FDE\u63A5\u5DF2\u6062\u590D"
     - key: ui.settings.title
       value: "\u8BBE\u7F6E"
     - key: ui.settings.master_volume
@@ -337,6 +343,8 @@ MonoBehaviour:
         {0}%"
     - key: ui.system.network.no_connection
       value: "\u30CD\u30C3\u30C8\u30EF\u30FC\u30AF\u63A5\u7D9A\u304C\u3042\u308A\u307E\u305B\u3093"
+    - key: ui.system.network.restored
+      value: "\u30CD\u30C3\u30C8\u30EF\u30FC\u30AF\u63A5\u7D9A\u304C\u5FA9\u65E7\u3057\u307E\u3057\u305F"
     - key: ui.settings.title
       value: "\u8A2D\u5B9A"
     - key: ui.settings.master_volume
@@ -429,6 +437,8 @@ MonoBehaviour:
       value: "\uBA54\uB274\uB85C \uB3CC\uC544\uAC00\uB294 \uC911... {0}%"
     - key: ui.system.network.no_connection
       value: "\uB124\uD2B8\uC6CC\uD06C \uC5F0\uACB0 \uC5C6\uC74C"
+    - key: ui.system.network.restored
+      value: "\uB124\uD2B8\uC6CC\uD06C \uC5F0\uACB0\uC774 \uBCF5\uAD6C\uB418\uC5C8\uC2B5\uB2C8\uB2E4"
     - key: ui.settings.title
       value: "\uC124\uC815"
     - key: ui.settings.master_volume

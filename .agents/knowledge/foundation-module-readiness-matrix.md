@@ -238,9 +238,15 @@ Adoption and tooling decisions:
 - **Analytics:** supply `AnalyticsConfig`, a provider factory, installer, and
   GameFlow initialization. Keep vendor adapters optional and consent-aware.
   Local fake-provider work is ready; real provider/device behavior is pending.
-- **Network:** supply `UnityNetworkConfig` and compose the Unity adapter. Use
-  the existing Network Editor and shared Health diagnostics. Real endpoints,
-  transport variability, retry, and device availability remain pending.
+- **Network:** `UnityNetworkConfig` is assigned in Persistent and composes the
+  Unity adapter. A Game-owned gate separates technical snapshots from
+  `OfflineCapable`, `OnlinePreferred`, and `OnlineRequired` access policy;
+  startup and Persistent Application UI consume that gate without giving the
+  package presentation ownership. The configured development endpoint returned
+  HTTP 204 and current source compiles cleanly. Focused NUnit execution is
+  pending because two Unity requests stalled in the global Performance Testing
+  prebuild before executing any test; the Editor required a manual restart.
+  Transport variability and target-device availability remain device-pending.
 - **RemoteConfig:** supply defaults, config, provider source, variables, and a
   GameFlow refresh step. No permanent Runtime Debug page is justified. Three
   entries and Firebase refresh behavior remain provider/device-pending.

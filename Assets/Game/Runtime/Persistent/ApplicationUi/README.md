@@ -38,3 +38,15 @@ the layout-controlled notification root is never moved by transition code.
 Motion and stack reflow use unscaled time so notifications remain responsive
 while gameplay is paused. Runtime code does not select sprites, colors,
 dimensions, placement, motion offsets, or durations.
+
+`ConnectivityPresentationCoordinator` observes the Game-owned connectivity
+gate using `ConnectivityPresentationConfig`. A short configurable grace period
+prevents transient probe changes from flashing UI. A sustained unavailable
+state owns one persistent warning banner; recovery releases that banner and may
+show one transient success toast. Repeated states do not duplicate handles, and
+shutdown cancels pending grace work and releases both notifications.
+
+This coordinator is passive application feedback only. It does not navigate,
+open a blocking popup, retry a request, or decide whether a feature may run.
+An `OnlineRequired` consumer owns its blocking screen or popup in that
+consumer's route/UI scope and asks `IConnectivityGate` for the decision.

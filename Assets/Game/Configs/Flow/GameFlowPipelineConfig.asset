@@ -51,6 +51,12 @@ MonoBehaviour:
     scope: {fileID: 0}
     steps:
     - {fileID: 11400000, guid: 3f21a4368d74459db073c5ad9f63d91d, type: 2}
+  - name: Check Connectivity
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: 6454e2997cb348f49512ba7c65811d38, type: 2}
   - name: Refresh Remote Config and Preload Initial Route
     executionMode: 1
     condition: {fileID: 0}

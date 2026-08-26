@@ -78,7 +78,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.ApplicationUi.ApplicationUiServiceInstaller
   applicationUiScope: {fileID: 114000}
   notificationConfig: {fileID: 11400000, guid: 8728963353bf486f950ffb0f911c3289, type: 2}
-  noNetworkInterfaceMessageKey: ui.system.network.no_connection
+  connectivityPresentationConfig: {fileID: 11400000, guid: 732637a0351b40cfaab9d35fe5d33f48, type: 2}
 --- !u!1 &100010
 GameObject:
   m_ObjectHideFlags: 0

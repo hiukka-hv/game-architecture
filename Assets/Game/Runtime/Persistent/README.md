@@ -66,6 +66,13 @@ Current dependency graph:
 
 `LocalizationServiceInstaller + NetworkServiceInstaller + SchedulerServiceInstaller -> ApplicationUiServiceInstaller`
 
+`NetworkServiceInstaller` composes the package from `UnityNetworkConfig` and
+adds the Game-owned `IConnectivityGate`. The package reports technical state;
+the gate evaluates a caller-supplied access policy. Startup checks the
+application policy after settings and quality are ready, before remote work.
+`OnlinePreferred` continues in degraded mode, while a future
+`OnlineRequired` route or feature may block within its own flow and UI scope.
+
 `ApplicationUi` is initialized through `ISceneServiceLifetime`, not through
 the active `UnitySceneRoot`. It therefore survives route activation and exit,
 shuts down with Persistent, and reuses Persistent's one `EventSystem`.

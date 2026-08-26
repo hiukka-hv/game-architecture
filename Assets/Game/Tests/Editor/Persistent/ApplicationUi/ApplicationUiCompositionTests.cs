@@ -1,6 +1,7 @@
 using System.Linq;
 using Game.Persistent.ApplicationUi;
 using Game.Persistent.ApplicationUi.InAppNotifications;
+using Game.Persistent.Network;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -69,6 +70,21 @@ namespace Game.Tests.Persistent.ApplicationUi
             Assert.That(
                 prefab.GetComponentsInChildren<EventSystem>(true),
                 Is.Empty);
+
+            ApplicationUiServiceInstaller installer =
+                prefab.GetComponent<ApplicationUiServiceInstaller>();
+            SerializedObject installerObject = new SerializedObject(installer);
+            ConnectivityPresentationConfig connectivityConfig =
+                installerObject
+                    .FindProperty("connectivityPresentationConfig")
+                    .objectReferenceValue as ConnectivityPresentationConfig;
+            Assert.That(connectivityConfig, Is.Not.Null);
+            Assert.That(connectivityConfig.AccessPolicy, Is.Not.Null);
+            Assert.That(
+                connectivityConfig.AccessPolicy.Access,
+                Is.EqualTo(
+                    ConnectivityAccessPolicy.AccessMode.OnlinePreferred));
+            Assert.DoesNotThrow(connectivityConfig.Validate);
 
             Canvas canvas = prefab.GetComponentInChildren<Canvas>(true);
             Assert.That(canvas.sortingOrder, Is.EqualTo(500));

@@ -373,6 +373,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 88ecee3d77af48078f6949cc09bd7243, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.NetworkServiceInstaller
+  networkConfig: {fileID: 11400000, guid: a9b4a1cd57bd465a88f4814a3476312c, type: 2}
 --- !u!1 &2045631070
 GameObject:
   m_ObjectHideFlags: 0

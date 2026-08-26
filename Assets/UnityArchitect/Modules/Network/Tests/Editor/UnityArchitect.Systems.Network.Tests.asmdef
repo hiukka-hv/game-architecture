@@ -1,0 +1,23 @@
+{
+  "name": "UnityArchitect.Systems.Network.Tests",
+  "rootNamespace": "UnityArchitect.Systems.Network.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Network",
+    "UnityArchitect.Platforms.Unity.Network"
+  ],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false
+}

@@ -39,6 +39,7 @@ namespace Game.Flow.Tests
                         "Initialize Persistent",
                         "Load Settings",
                         "Apply Saved Quality",
+                        "Check Connectivity",
                         "Refresh Remote Config and Preload Initial Route",
                         "Initialize Analytics and Advertising",
                         "Prepare Initial Route",
@@ -59,24 +60,28 @@ namespace Game.Flow.Tests
                 phases[5],
                 GameFlowExecutionMode.Sequential);
 
+            AssertPhase<CheckConnectivityGameFlowStep>(
+                phases[6],
+                GameFlowExecutionMode.Sequential);
+
             AssertPhase<
                 RefreshRemoteConfigGameFlowStep,
                 LoadInitialRouteGameFlowStep>(
-                phases[6],
+                phases[7],
                 GameFlowExecutionMode.Parallel);
 
             AssertPhase<
                 InitializeAnalyticsGameFlowStep,
                 InitializeAdvertisingGameFlowStep>(
-                phases[7],
+                phases[8],
                 GameFlowExecutionMode.Parallel);
 
             AssertPhase<PrepareInitialRouteGameFlowStep>(
-                phases[8],
+                phases[9],
                 GameFlowExecutionMode.Sequential);
 
             AssertPhase<EnterInitialRouteGameFlowStep>(
-                phases[9],
+                phases[10],
                 GameFlowExecutionMode.Sequential);
         }
 

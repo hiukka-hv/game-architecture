@@ -596,8 +596,36 @@ not-applicable APIs. No module status changes from this baseline alone.
     Inspector remain manual Editor QA; the collection, validation, ordering,
     idempotence, and Undo behavior behind those controls are automated. No
     device or performance claim is made.
-- **Network — Inventory Pending**
-  - Gap: connectivity snapshots, changes, failure, and platform behavior.
+- **Network — Evidence Mapping**
+  - Verified by source and reference-Game composition:
+    `UnityNetworkConfig` selects disabled, local-interface, or backend-probe
+    composition and validates endpoint, timeout, expected status, and online /
+    offline intervals. `UnityNetworkModule` keeps the platform adapter optional.
+    `INetworkStatus` remains a local-route signal; `IConnectivityMonitor.Current`,
+    `Changed`, and `CheckNowAsync` own active technical snapshots. The Game-owned
+    `IConnectivityGate` maps those facts through an explicit access policy, so
+    offline-capable, preferred-online, and required-online consumers may reach
+    different decisions without changing the package or UI. Startup uses
+    `OnlinePreferred`, therefore endpoint failure degrades rather than aborts.
+  - Verified operational evidence: the configured development URL
+    `https://connectivitycheck.gstatic.com/generate_204` returned HTTP 204 with
+    an empty response body on 2026-08-26. Unity imported current source hash
+    `c53a6368d35668e2d8bdfff0adeaff75714274f3da9a33d1397745b7473cc89c`
+    and verified all five affected assemblies with zero compiler errors and
+    warnings. After the no-probe fallback was added, Unity imported the changed
+    Game runtime and test source at hash
+    `1d3a93b25030c76769093266198158d163695419de519b0ac56afd16ff698a9b`
+    with zero compiler errors and warnings. Generated Game runtime, Game tests,
+    and Network tests projects also build with zero errors and warnings.
+  - Pending evidence: focused tests are authored for retry/config validation,
+    all three access policies, active-probe refresh, disposal, startup
+    allowed/degraded/blocked behavior, scene configuration, and Application UI
+    loss/recovery lifecycle. Two bounded Unity requests entered the global
+    `Unity.PerformanceTesting.Editor.TestRunBuilder` prebuild step, executed zero
+    tests, produced no NUnit XML, and required an Editor restart, so those
+    behaviors are not yet promoted to verified and were not retried again.
+    HTTP/transport variation, cancellation during a real UnityWebRequest,
+    focus/resume, in-flight cleanup, and device network changes remain pending.
 - **Pooling — Inventory Pending**
   - Verified (Campaign 3 consumer): the mission prewarms the configured orb
     pool, rents inactive instances under the gameplay runtime root, returns
@@ -637,11 +665,13 @@ not-applicable APIs. No module status changes from this baseline alone.
     service tests verify prioritized concurrent banners, concurrent transient
     toasts, queue promotion, replacement, dismissal, visibility semantics,
     immutable request arguments, idempotent handle disposal, and protection
-    against an old handle dismissing a newer issuance. Connectivity and
-    lifetime tests verify
+    against an old handle dismissing a newer issuance. Existing lifetime tests verify
     initialization rollback, cancellation-safe shutdown, repeated lifecycle,
-    and the deliberate boundary that `Unavailable` means no interface rather
-    than proof of Internet or backend reachability. Composition tests verify
+    and the deliberate boundary that local `Unavailable` means no interface
+    rather than proof of Internet or backend reachability. The new Game-owned
+    connectivity coordinator adds active-probe policy, delayed warning, and
+    recovery-toast coverage, but its focused NUnit result remains pending as
+    recorded in the Network entry. Composition tests verify
     the imported persistent Application UI scope, banner-first top stack,
     independently authored banner/toast motion, child-only motion targets,
     localization ownership, Canvas configuration, and the absence of a second

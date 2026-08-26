@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
 using Game.Persistent.ApplicationUi.InAppNotifications;
+using Game.Persistent.Network;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
-using UnityArchitect.Platforms.Unity.Localization;
 using UnityArchitect.Platforms.Unity.Presentation;
 using UnityArchitect.Platforms.Unity.Scene;
-using UnityArchitect.Systems.Network;
+using UnityArchitect.Systems.Scheduling;
 
 namespace Game.Persistent.ApplicationUi
 {
@@ -29,10 +29,8 @@ namespace Game.Persistent.ApplicationUi
         [SerializeField]
         private InAppNotificationConfig notificationConfig;
 
-        [LocalizationKey]
         [SerializeField]
-        private string noNetworkInterfaceMessageKey =
-            "ui.system.network.no_connection";
+        private ConnectivityPresentationConfig connectivityPresentationConfig;
 
         public override IReadOnlyList<Type> Dependencies =>
             ModuleDependencies;
@@ -41,6 +39,9 @@ namespace Game.Persistent.ApplicationUi
         {
             Require(applicationUiScope, nameof(applicationUiScope));
             Require(notificationConfig, nameof(notificationConfig)).Validate();
+            Require(
+                connectivityPresentationConfig,
+                nameof(connectivityPresentationConfig)).Validate();
 
             if (applicationUiScope.gameObject.scene != gameObject.scene)
             {
@@ -48,16 +49,12 @@ namespace Game.Persistent.ApplicationUi
                     "Application UI scope must belong to the Persistent scene.");
             }
 
-            if (string.IsNullOrWhiteSpace(noNetworkInterfaceMessageKey))
-            {
-                throw new InvalidOperationException(
-                    "No-network localization key is required.");
-            }
         }
 
         protected override void ConfigureServices(ServiceCollection services)
         {
             services.AddSingleton(notificationConfig);
+            services.AddSingleton(connectivityPresentationConfig);
             services.AddSingleton<InAppNotificationService>();
             services.AddSingleton<IInAppNotificationService>(
                 provider => provider.GetRequiredService<
@@ -66,17 +63,18 @@ namespace Game.Persistent.ApplicationUi
                 provider => new ApplicationUiScopeLifetime(
                     applicationUiScope,
                     provider));
-            services.AddSingleton<ConnectivityNotificationSynchronizer>(
-                provider => new ConnectivityNotificationSynchronizer(
+            services.AddSingleton<ConnectivityPresentationCoordinator>(
+                provider => new ConnectivityPresentationCoordinator(
                     provider.GetRequiredService<IInAppNotificationService>(),
-                    provider.GetRequiredService<INetworkStatus>(),
-                    noNetworkInterfaceMessageKey));
+                    provider.GetRequiredService<IConnectivityGate>(),
+                    provider.GetRequiredService<IScheduler>(),
+                    connectivityPresentationConfig));
             services.AddSingletonToCollection<ISceneServiceLifetime>(
                 provider => provider.GetRequiredService<
                     ApplicationUiScopeLifetime>());
             services.AddSingletonToCollection<ISceneServiceLifetime>(
                 provider => provider.GetRequiredService<
-                    ConnectivityNotificationSynchronizer>());
+                    ConnectivityPresentationCoordinator>());
         }
     }
 }

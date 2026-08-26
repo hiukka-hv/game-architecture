@@ -7,15 +7,18 @@ verification through real Game-owned tasks. Keep it until every campaign is
 complete. Archive or remove it only after the user confirms the complete plan
 has finished.
 
-- **Current stop point:** Campaign 3 is complete at its local integration gate.
-  The next incomplete work is Campaign 4 online configuration and telemetry.
+- **Current stop point:** Campaign 4 Network integration is implemented and
+  compiled at its local gate. Its focused NUnit run is pending recovery from a
+  Unity Performance Testing prebuild stall; RemoteConfig and Analytics remain
+  the next implementation slices after that Network validation closes.
 - **Complete:** Campaign 0A deterministic API inventory, Campaign 0B1 compiled
   evidence-candidate mapping, Campaign 0B2A module-readiness matrix, Campaign
   0B2B first-blocker design, all four Campaign 1 slices, and both Campaign 2
   gameplay-entry slices at the local assurance boundary, and all Campaign 3
   gameplay-runtime slices.
-- **Pending:** Campaigns 4 through 6 and the explicit provider/device/manual
-  checkpoints retained by completed local slices.
+- **Pending:** the Campaign 4 Network focused-test result, Campaign 4
+  RemoteConfig and Analytics, Campaigns 5 through 6, and the explicit
+  provider/device/manual checkpoints retained by completed local slices.
 - **Not started:** Phase 1C final reference-application and device gate.
 
 The [public API verification standard](public-api-verification-standard.md)
@@ -466,6 +469,18 @@ Stops Scaled Work -> Unscaled UI Continues -> Resume -> Exit Cancels Work ->
 Pool Releases All Ownership`
 
 ## Campaign 4 — Online Configuration and Telemetry
+
+Network slice status: the reference Game now configures backend connectivity
+through an asset, evaluates it through a Game-owned three-level access policy,
+checks `OnlinePreferred` during startup, and presents delayed loss/recovery
+feedback through Persistent Application UI. The development endpoint returned
+HTTP 204 in a direct external check. Current-source Unity import and all
+affected assemblies compile with zero errors and warnings. Focused tests exist
+  for retry/config, policy decisions, startup behavior, scene/prefab wiring, and
+  banner/toast lifecycle. Two bounded Test Runner requests stalled inside
+  Unity's global Performance Testing prebuild setup before executing a test or
+  producing NUnit XML; the Editor required a manual restart, so this slice is
+  not yet marked complete and no further retry is permitted in this slice.
 
 ### Real task
 
