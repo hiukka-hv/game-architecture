@@ -16,6 +16,7 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
         private readonly INetworkStatus _networkStatus;
         private readonly string _messageKey;
 
+        private IInAppNotificationHandle _notification;
         private bool _initialized;
 
         public ConnectivityNotificationSynchronizer(
@@ -73,7 +74,7 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
             }
 
             _networkStatus.Changed -= OnConnectionTypeChanged;
-            _notifications.Dismiss(NotificationId);
+            ReleaseNotification();
             _initialized = false;
             return UniTask.CompletedTask;
         }
@@ -87,16 +88,24 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
         {
             if (connectionType == NetworkConnectionType.Unavailable)
             {
-                _notifications.Show(
+                IInAppNotificationHandle next = _notifications.Show(
                     new InAppNotificationRequest(
                         NotificationId,
                         _messageKey,
                         InAppNotificationSeverity.Warning,
                         InAppNotificationLifetime.UntilDismissed));
+                _notification?.Dispose();
+                _notification = next;
                 return;
             }
 
-            _notifications.Dismiss(NotificationId);
+            ReleaseNotification();
+        }
+
+        private void ReleaseNotification()
+        {
+            _notification?.Dispose();
+            _notification = null;
         }
     }
 }

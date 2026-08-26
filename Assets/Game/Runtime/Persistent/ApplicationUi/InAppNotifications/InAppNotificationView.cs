@@ -124,6 +124,11 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
         internal void PlayExit(Action completed) =>
             motion.PlayExit(completed);
 
+        internal void CaptureLayoutPosition() =>
+            motion.CaptureLayoutPosition();
+
+        internal void PlayReflow() => motion.PlayReflow();
+
         internal void ResetForPool()
         {
             motion.ResetForPool();

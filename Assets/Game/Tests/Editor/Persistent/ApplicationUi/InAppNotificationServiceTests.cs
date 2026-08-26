@@ -142,6 +142,49 @@ namespace Game.Tests.Persistent.ApplicationUi
             Assert.That(_service.IsVisible(queued), Is.True);
         }
 
+        [Test]
+        public void Handle_WhenNotificationIsCurrent_DismissesOnlyOnce()
+        {
+            InAppNotificationId id = new InAppNotificationId("toast.handle");
+            IInAppNotificationHandle handle = _service.Show(CreateToast(id));
+
+            bool firstDismiss = handle.Dismiss();
+            bool secondDismiss = handle.Dismiss();
+
+            Assert.That(firstDismiss, Is.True);
+            Assert.That(secondDismiss, Is.False);
+            Assert.That(_service.IsVisible(id), Is.False);
+        }
+
+        [Test]
+        public void Handle_WhenSameIdIsReissued_DoesNotDismissNewIssuance()
+        {
+            InAppNotificationId id = new InAppNotificationId("toast.reissued");
+            IInAppNotificationHandle previous =
+                _service.Show(CreateToast(id));
+            IInAppNotificationHandle current =
+                _service.Show(CreateToast(id));
+
+            bool previousDismissed = previous.Dismiss();
+
+            Assert.That(previousDismissed, Is.False);
+            Assert.That(_service.IsVisible(id), Is.True);
+            Assert.That(current.Dismiss(), Is.True);
+            Assert.That(_service.IsVisible(id), Is.False);
+        }
+
+        [Test]
+        public void Handle_WhenToastAlreadyExpired_IsIdempotent()
+        {
+            InAppNotificationId id = new InAppNotificationId("toast.expired");
+            IInAppNotificationHandle handle = _service.Show(CreateToast(id));
+
+            _scheduler.TriggerOldest();
+
+            Assert.That(handle.Dismiss(), Is.False);
+            Assert.That(_service.IsVisible(id), Is.False);
+        }
+
         private static InAppNotificationRequest CreateBanner(
             InAppNotificationId id,
             InAppNotificationSeverity severity)

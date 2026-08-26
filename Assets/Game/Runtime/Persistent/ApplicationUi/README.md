@@ -18,8 +18,23 @@ presenter rents one view per visible notification from the shared domain pool,
 keeps each notification independent, and returns a view only after its exit
 motion completes.
 
+`Show` returns an issuance-bound `IInAppNotificationHandle`. A feature keeps
+and disposes that handle when its own lifetime ends; transient notifications
+still expire automatically. Disposing an older handle cannot dismiss a newer
+notification that reused the same stable id. `Dismiss(id)` remains available
+for application-level administrative cleanup rather than ordinary feature
+ownership.
+
+`SafeArea/NotificationStack` owns placement. `BannerLayer` is the first child
+and stays nearest the safe top edge; `ToastLayer` follows it farther inward.
+Anchors, padding, spacing, and alignment remain prefab-authored, so a project
+can relocate either surface without changing notification or gameplay code.
+
 Tune concurrent banner and toast capacity, toast lifetime, and queued overflow
-in `InAppNotificationConfig`. Tune offsets, durations, and easing on each
-prefab's `InAppNotificationMotion`. Motion uses unscaled time so notifications
-remain responsive while gameplay is paused. Runtime code does not select
-sprites, colors, dimensions, motion offsets, or durations.
+in `InAppNotificationConfig`. Tune banner motion on
+`InAppNotificationBannerMotion` and toast motion on
+`InAppNotificationToastMotion`. Each prefab animates a `MotionVisual` child;
+the layout-controlled notification root is never moved by transition code.
+Motion and stack reflow use unscaled time so notifications remain responsive
+while gameplay is paused. Runtime code does not select sprites, colors,
+dimensions, placement, motion offsets, or durations.

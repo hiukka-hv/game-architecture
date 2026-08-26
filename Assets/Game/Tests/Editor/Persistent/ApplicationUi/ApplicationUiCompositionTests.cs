@@ -58,7 +58,7 @@ namespace Game.Tests.Persistent.ApplicationUi
                 Has.Length.EqualTo(2));
             Assert.That(
                 prefab.GetComponentsInChildren<VerticalLayoutGroup>(true),
-                Has.Length.EqualTo(2));
+                Has.Length.EqualTo(3));
             Assert.That(
                 prefab.GetComponentsInChildren<InAppNotificationView>(true)
                     .All(view => !view.gameObject.activeSelf),
@@ -81,6 +81,28 @@ namespace Game.Tests.Persistent.ApplicationUi
             Assert.That(
                 prefab.GetComponentInChildren<UGuiSafeAreaFitter>(true),
                 Is.Not.Null);
+
+            Transform stack = prefab.transform
+                .Find("ApplicationUiCanvas/SafeArea/NotificationStack");
+            Assert.That(stack, Is.Not.Null);
+            Assert.That(stack.GetChild(0).name, Is.EqualTo("BannerLayer"));
+            Assert.That(stack.GetChild(1).name, Is.EqualTo("ToastLayer"));
+            VerticalLayoutGroup stackLayout =
+                stack.GetComponent<VerticalLayoutGroup>();
+            Assert.That(
+                stackLayout.childAlignment,
+                Is.EqualTo(TextAnchor.UpperCenter));
+            Assert.That(stackLayout.spacing, Is.GreaterThan(0f));
+
+            InAppNotificationMotion[] motions =
+                prefab.GetComponentsInChildren<InAppNotificationMotion>(true);
+            Assert.That(
+                motions.OfType<InAppNotificationBannerMotion>().Count(),
+                Is.EqualTo(1));
+            Assert.That(
+                motions.OfType<InAppNotificationToastMotion>().Count(),
+                Is.EqualTo(1));
+            Assert.That(motions.All(UsesChildMotionTarget), Is.True);
         }
 
         [TestCase(BannerPrefabPath)]
@@ -96,6 +118,14 @@ namespace Game.Tests.Persistent.ApplicationUi
             Assert.That(
                 prefab.GetComponentsInChildren<InAppNotificationMotion>(true),
                 Has.Length.EqualTo(1));
+            InAppNotificationMotion motion =
+                prefab.GetComponentInChildren<InAppNotificationMotion>(true);
+            Assert.That(UsesChildMotionTarget(motion), Is.True);
+            Assert.That(
+                prefabPath == BannerPrefabPath
+                    ? motion is InAppNotificationBannerMotion
+                    : motion is InAppNotificationToastMotion,
+                Is.True);
             Assert.That(
                 prefab.GetComponent<InAppNotificationView>()
                     .gameObject.activeSelf,
@@ -168,6 +198,22 @@ namespace Game.Tests.Persistent.ApplicationUi
             GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             Assert.That(prefab, Is.Not.Null, $"Missing prefab at '{path}'.");
             return prefab;
+        }
+
+        private static bool UsesChildMotionTarget(
+            InAppNotificationMotion motion)
+        {
+            SerializedObject serialized = new SerializedObject(motion);
+            RectTransform layoutTarget = serialized
+                .FindProperty("layoutTarget")
+                .objectReferenceValue as RectTransform;
+            RectTransform motionTarget = serialized
+                .FindProperty("motionTarget")
+                .objectReferenceValue as RectTransform;
+            return layoutTarget != null &&
+                   motionTarget != null &&
+                   layoutTarget != motionTarget &&
+                   motionTarget.IsChildOf(layoutTarget);
         }
     }
 }

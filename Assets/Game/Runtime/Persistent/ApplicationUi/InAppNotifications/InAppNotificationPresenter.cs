@@ -13,6 +13,7 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
         private readonly InAppNotificationView _toastTemplate;
         private readonly RectTransform _bannerContainer;
         private readonly RectTransform _toastContainer;
+        private readonly RectTransform _layoutRoot;
         private readonly InAppNotificationService _service;
         private readonly InAppNotificationConfig _config;
         private readonly IObjectPoolFactory _poolFactory;
@@ -36,6 +37,17 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
                 ?? throw new ArgumentNullException(nameof(bannerContainer));
             _toastContainer = toastContainer
                 ?? throw new ArgumentNullException(nameof(toastContainer));
+            _layoutRoot = bannerContainer.parent as RectTransform
+                ?? throw new ArgumentException(
+                    "Notification containers require a shared layout root.",
+                    nameof(bannerContainer));
+            if (!ReferenceEquals(_layoutRoot, toastContainer.parent))
+            {
+                throw new ArgumentException(
+                    "Banner and toast containers must share one layout root.",
+                    nameof(toastContainer));
+            }
+
             _service = service
                 ?? throw new ArgumentNullException(nameof(service));
             _config = config
@@ -123,11 +135,18 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
 
         private void Render()
         {
+            CaptureLayout(_banners);
+            CaptureLayout(_toasts);
             RenderSurface(_banners, _service.VisibleBanners);
             RenderSurface(_toasts, _service.VisibleToasts);
+            RebuildLayouts();
+            PlayReflow(_banners);
+            PlayReflow(_toasts);
+            PlayEntering(_banners);
+            PlayEntering(_toasts);
         }
 
-        private static void RenderSurface(
+        private void RenderSurface(
             SurfaceState surface,
             IReadOnlyList<InAppNotificationRequest> requests)
         {
@@ -171,14 +190,9 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
                 slot.View.transform.SetSiblingIndex(index);
             }
 
-            LayoutRebuilder.ForceRebuildLayoutImmediate(surface.Container);
-            for (int index = 0; index < surface.Entering.Count; index++)
-            {
-                surface.Entering[index].View.PlayEnter();
-            }
         }
 
-        private static void Retire(
+        private void Retire(
             SurfaceState surface,
             InAppNotificationId id)
         {
@@ -189,7 +203,7 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
                 () => CompleteRetirement(surface, id, slot));
         }
 
-        private static void CompleteRetirement(
+        private void CompleteRetirement(
             SurfaceState surface,
             InAppNotificationId id,
             ViewSlot slot)
@@ -200,8 +214,60 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
                 return;
             }
 
+            CaptureLayout(_banners);
+            CaptureLayout(_toasts);
             surface.Retiring.Remove(id);
             surface.Pool.Return(slot.View);
+            RebuildLayouts();
+            PlayReflow(_banners);
+            PlayReflow(_toasts);
+        }
+
+        private void RebuildLayouts()
+        {
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_bannerContainer);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_toastContainer);
+            LayoutRebuilder.ForceRebuildLayoutImmediate(_layoutRoot);
+        }
+
+        private static void CaptureLayout(SurfaceState surface)
+        {
+            if (surface == null)
+            {
+                return;
+            }
+
+            foreach (ViewSlot slot in surface.Active.Values)
+            {
+                slot.View.CaptureLayoutPosition();
+            }
+        }
+
+        private static void PlayReflow(SurfaceState surface)
+        {
+            if (surface == null)
+            {
+                return;
+            }
+
+            foreach (KeyValuePair<InAppNotificationId, ViewSlot> pair in
+                     surface.Active)
+            {
+                if (!surface.Entering.Contains(pair.Value))
+                {
+                    pair.Value.View.PlayReflow();
+                }
+            }
+        }
+
+        private static void PlayEntering(SurfaceState surface)
+        {
+            for (int index = 0; index < surface.Entering.Count; index++)
+            {
+                surface.Entering[index].View.PlayEnter();
+            }
+
+            surface.Entering.Clear();
         }
 
         private static InAppNotificationRequest FindRequest(

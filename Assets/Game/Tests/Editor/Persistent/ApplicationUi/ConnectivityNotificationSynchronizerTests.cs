@@ -88,24 +88,79 @@ namespace Game.Tests.Persistent.ApplicationUi
 
         private sealed class RecordingNotifications : IInAppNotificationService
         {
+            private readonly Dictionary<InAppNotificationId, int> _issuances =
+                new Dictionary<InAppNotificationId, int>();
+            private int _nextIssuance;
+
             public InAppNotificationRequest LastShown { get; private set; }
             public List<InAppNotificationId> Dismissed { get; } =
                 new List<InAppNotificationId>();
 
-            public void Show(InAppNotificationRequest request)
+            public IInAppNotificationHandle Show(
+                InAppNotificationRequest request)
             {
                 LastShown = request;
+                int issuance = ++_nextIssuance;
+                _issuances[request.Id] = issuance;
+                return new RecordingHandle(this, request.Id, issuance);
             }
 
             public bool Dismiss(InAppNotificationId id)
             {
+                _issuances.Remove(id);
                 Dismissed.Add(id);
                 return true;
             }
 
             public bool IsVisible(InAppNotificationId id)
             {
-                return LastShown != null && LastShown.Id == id;
+                return _issuances.ContainsKey(id);
+            }
+
+            private bool Dismiss(
+                InAppNotificationId id,
+                int issuance)
+            {
+                if (!_issuances.TryGetValue(id, out int current) ||
+                    current != issuance)
+                {
+                    return false;
+                }
+
+                _issuances.Remove(id);
+                Dismissed.Add(id);
+                return true;
+            }
+
+            private sealed class RecordingHandle :
+                IInAppNotificationHandle
+            {
+                private RecordingNotifications _owner;
+                private readonly int _issuance;
+
+                public InAppNotificationId Id { get; }
+
+                public RecordingHandle(
+                    RecordingNotifications owner,
+                    InAppNotificationId id,
+                    int issuance)
+                {
+                    _owner = owner;
+                    Id = id;
+                    _issuance = issuance;
+                }
+
+                public bool Dismiss()
+                {
+                    RecordingNotifications owner = _owner;
+                    _owner = null;
+                    return owner != null && owner.Dismiss(Id, _issuance);
+                }
+
+                public void Dispose()
+                {
+                    Dismiss();
+                }
             }
         }
 

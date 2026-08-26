@@ -617,8 +617,12 @@ not-applicable APIs. No module status changes from this baseline alone.
 - **Presentation — Evidence Mapping**
   - Verified (Game Application UI consumer):
     `IInAppNotificationService.Show`, `Dismiss`, and `IsVisible` define the
-    game-owned notification boundary. `InAppNotificationId` construction,
-    validity, equality, hashing, and string conversion define stable identity;
+    game-owned notification boundary. `Show` returns an issuance-bound
+    `IInAppNotificationHandle`; its `Id`, `Dismiss`, and `Dispose` members let a
+    feature release only the notification instance it owns, while stable-id
+    `Dismiss` remains an administrative operation. `InAppNotificationId`
+    construction, validity, equality, hashing, and string conversion define
+    stable identity;
     `InAppNotificationRequest` construction and its Id, LocalizationKey,
     Arguments, Severity, and Lifetime properties define immutable content.
     `InAppNotificationConfig.ToastDurationSeconds`, `MaximumVisibleBanners`,
@@ -626,17 +630,25 @@ not-applicable APIs. No module status changes from this baseline alone.
     display and overflow policy. `InAppNotificationView.IsVisible`, both
     `Show` overloads, `Hide`, and `ValidateConfiguration` own localized content
     and authored severity state. `InAppNotificationMotion.IsAnimating` and
-    `ValidateConfiguration` own the prefab-authored unscaled enter/exit motion
-    contract. Focused service tests verify prioritized concurrent banners,
-    concurrent transient toasts, queue promotion, replacement, dismissal,
-    visibility semantics, and immutable request arguments. Connectivity and
+    `ValidateConfiguration` own the prefab-authored unscaled enter, exit, and
+    layout-reflow contract. `InAppNotificationBannerMotion` and
+    `InAppNotificationToastMotion` keep their motion profiles independent and
+    animate a visual child rather than the layout-controlled root. Focused
+    service tests verify prioritized concurrent banners, concurrent transient
+    toasts, queue promotion, replacement, dismissal, visibility semantics,
+    immutable request arguments, idempotent handle disposal, and protection
+    against an old handle dismissing a newer issuance. Connectivity and
     lifetime tests verify
     initialization rollback, cancellation-safe shutdown, repeated lifecycle,
     and the deliberate boundary that `Unavailable` means no interface rather
     than proof of Internet or backend reachability. Composition tests verify
-    the imported persistent Application UI scope, banner/toast surfaces,
+    the imported persistent Application UI scope, banner-first top stack,
+    independently authored banner/toast motion, child-only motion targets,
     localization ownership, Canvas configuration, and the absence of a second
-    EventSystem. Loading-flow tests verify optional localization-key
+    EventSystem. Gameplay integration verifies that feature-owned notification
+    handles are released on deactivation and that a divisible final mission
+    milestone remains visible to the presentation flow. Loading-flow tests
+    verify optional localization-key
     propagation and the startup ordering that enters Loading before Persistent
     initialization.
   - Validation (Game Application UI consumer): Unity imported current source
@@ -649,6 +661,16 @@ not-applicable APIs. No module status changes from this baseline alone.
     authoring, meta pairing, GUID uniqueness, prefab-reference, and diff
     hygiene checks pass. Play Mode visual behavior, allocation, frame budget,
     and target-device connectivity remain deferred.
+  - Validation (notification ownership and motion slice): Unity imported the
+    notification source and all three prefabs with zero compiler errors or
+    warnings. The current-source filesystem bridge passed 20/20 focused Edit
+    Mode cases with no skip or inconclusive result at source hash
+    `392dbb42f6a6b47e280af91429e28071719800666058f8333f54de5a3a7ed987`
+    (request `cd6018517a864b0290d50e8cb594750e`). The generated Game runtime
+    and test projects build sequentially with zero errors and warnings. The
+    exact 22-path authoring validator passes with no finding. Visual motion,
+    spacing, allocation, and target-device frame behavior remain pending
+    Play Mode or device review.
   - Verified (option selector and localized prefab slice):
     `IOptionSelectorView` owns presentation-neutral options, selection,
     interactability, visibility, and user-change semantics.

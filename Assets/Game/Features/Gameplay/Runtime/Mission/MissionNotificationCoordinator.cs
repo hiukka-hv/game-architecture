@@ -26,6 +26,8 @@ namespace Game.Gameplay
             new CancellationTokenSource();
 
         private IDisposable _subscription;
+        private IInAppNotificationHandle _lowTimeNotification;
+        private IInAppNotificationHandle _milestoneNotification;
         private int _lastCollectedEnergy;
         private bool _warningShown;
         private bool _completionHandled;
@@ -69,7 +71,8 @@ namespace Game.Gameplay
         {
             _subscription?.Dispose();
             _subscription = null;
-            _notifications.Dismiss(LowTimeId);
+            Release(ref _lowTimeNotification);
+            Release(ref _milestoneNotification);
         }
 
         private async void OnSnapshot(MissionSnapshot snapshot)
@@ -106,19 +109,20 @@ namespace Game.Gameplay
                 _lastCollectedEnergy = snapshot.CollectedEnergy;
                 await _sensory.PlayCollectedAsync(cancellationToken);
 
-                if (!snapshot.IsCompleted &&
-                    snapshot.CollectedEnergy > 0 &&
+                if (snapshot.CollectedEnergy > 0 &&
                     snapshot.CollectedEnergy %
                         _config.MilestoneEnergyInterval == 0)
                 {
-                    _notifications.Show(
-                        new InAppNotificationRequest(
-                            MilestoneId,
-                            "ui.gameplay.notification.milestone",
-                            InAppNotificationSeverity.Success,
-                            InAppNotificationLifetime.Transient,
-                            snapshot.CollectedEnergy,
-                            snapshot.TargetEnergy));
+                    Replace(
+                        ref _milestoneNotification,
+                        _notifications.Show(
+                            new InAppNotificationRequest(
+                                MilestoneId,
+                                "ui.gameplay.notification.milestone",
+                                InAppNotificationSeverity.Success,
+                                InAppNotificationLifetime.Transient,
+                                snapshot.CollectedEnergy,
+                                snapshot.TargetEnergy)));
                 }
             }
 
@@ -127,7 +131,7 @@ namespace Game.Gameplay
                 snapshot.RemainingSeconds <= _config.LowTimeWarningSeconds)
             {
                 _warningShown = true;
-                _notifications.Show(
+                _lowTimeNotification = _notifications.Show(
                     new InAppNotificationRequest(
                         LowTimeId,
                         "ui.gameplay.notification.low_time",
@@ -141,7 +145,7 @@ namespace Game.Gameplay
                 return;
             }
 
-            _notifications.Dismiss(LowTimeId);
+            Release(ref _lowTimeNotification);
             MissionResult result =
                 await _results.RecordAsync(snapshot, cancellationToken);
             await _sensory.PlayResultAsync(
@@ -158,6 +162,21 @@ namespace Game.Gameplay
             Deactivate();
             _lifetimeSource.Cancel();
             _lifetimeSource.Dispose();
+        }
+
+        private static void Replace(
+            ref IInAppNotificationHandle current,
+            IInAppNotificationHandle next)
+        {
+            current?.Dispose();
+            current = next;
+        }
+
+        private static void Release(
+            ref IInAppNotificationHandle notification)
+        {
+            notification?.Dispose();
+            notification = null;
         }
     }
 }
