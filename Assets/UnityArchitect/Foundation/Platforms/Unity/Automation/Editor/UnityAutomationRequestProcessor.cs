@@ -14,8 +14,12 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
     {
         private const double PollIntervalSeconds = 0.25d;
         private const double ImportSettleSeconds = 0.75d;
+        private const double AssetDatabaseQuietPeriodSeconds = 2d;
 
         private static readonly UnityAutomationFileStore Store = new();
+        private static readonly UnityAutomationAssetDatabaseSettler
+            AssetDatabaseSettler = new(
+                TimeSpan.FromSeconds(AssetDatabaseQuietPeriodSeconds));
 
         private static double _nextPollTime;
         private static UnityAutomationTestRunCallback _testCallback;
@@ -109,6 +113,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             {
                 AssetDatabase.Refresh(
                     ImportAssetOptions.ForceSynchronousImport);
+                ImportRequestedAssets(request);
             }
             catch (Exception exception)
             {
@@ -131,6 +136,45 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 UnityAutomationProtocol.UtcTimestamp(
                     DateTime.UtcNow.AddSeconds(ImportSettleSeconds)));
             Store.WriteActive(active);
+        }
+
+        private static void ImportRequestedAssets(
+            UnityAutomationProtocol.Request request)
+        {
+            ImportAssetOptions options =
+                ImportAssetOptions.ForceUpdate |
+                ImportAssetOptions.ForceSynchronousImport;
+            foreach (string path in request.SourceEntries
+                         .Where(entry =>
+                             entry.Exists &&
+                             IsImportableAssetPath(entry.Path))
+                         .Select(entry => entry.Path)
+                         .Distinct(StringComparer.Ordinal))
+            {
+                AssetDatabase.ImportAsset(path, options);
+            }
+        }
+
+        private static bool IsImportableAssetPath(string path)
+        {
+            if (string.IsNullOrEmpty(path) ||
+                path.EndsWith(".meta", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+
+            if (path.StartsWith("Assets/", StringComparison.Ordinal))
+            {
+                return true;
+            }
+
+            const string packagesPrefix = "Packages/";
+            if (!path.StartsWith(packagesPrefix, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            return path.IndexOf('/', packagesPrefix.Length) >= 0;
         }
 
         private static void ResumeActiveRequest()
@@ -191,7 +235,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
                 case UnityAutomationProtocol.CompilingStage:
                 case UnityAutomationProtocol.AwaitingReloadStage:
-                    FinalizeCompilation(active);
+                    ReturnToAssetDatabaseSettleGate(active);
                     break;
 
                 case UnityAutomationProtocol.TestingStage:
@@ -210,13 +254,31 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
         private static bool HasSettled(
             UnityAutomationProtocol.ActiveState active)
         {
-            return DateTime.TryParse(
-                       active.SettleAfterUtc,
-                       CultureInfo.InvariantCulture,
-                       DateTimeStyles.AssumeUniversal |
-                       DateTimeStyles.AdjustToUniversal,
-                       out DateTime settleAfterUtc) &&
-                   DateTime.UtcNow >= settleAfterUtc;
+            if (!DateTime.TryParse(
+                    active.SettleAfterUtc,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal |
+                    DateTimeStyles.AdjustToUniversal,
+                    out DateTime settleAfterUtc))
+            {
+                return false;
+            }
+
+            return AssetDatabaseSettler.IsSettled(
+                active.Request.Token,
+                DateTime.UtcNow,
+                settleAfterUtc,
+                AssetDatabase.GlobalArtifactDependencyVersion,
+                AssetDatabase.GlobalArtifactProcessedVersion);
+        }
+
+        private static void ReturnToAssetDatabaseSettleGate(
+            UnityAutomationProtocol.ActiveState active)
+        {
+            active.MarkAwaitingCompilation(
+                UnityAutomationProtocol.UtcTimestamp(
+                    DateTime.UtcNow.AddSeconds(ImportSettleSeconds)));
+            Store.WriteActive(active);
         }
 
         private static void FinalizeCompilation(

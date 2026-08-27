@@ -8,9 +8,12 @@ synchronously rather than a `Task`.
 
 During Core contract-test validation, an async Edit Mode test that wrapped a
 pending shutdown task in `Assert.CatchAsync` did not complete after caller
-cancellation. The same contract completed when the test directly awaited the
-task, captured the exception with `try`/`catch`, and asserted its observable
-properties. The complete Core Edit Mode suite then passed 12 of 12 tests.
+cancellation. A later connectivity fixture reproduced the same boundary with
+`Assert.ThrowsAsync` inside a `[UnityTest]`: NUnit synchronously waited while
+the completion needed Unity's synchronization context, blocking the frame that
+would finish the operation. Both contracts completed when the tests directly
+awaited the task, captured the exception with `try`/`catch`, and asserted its
+observable properties.
 
 ## Invariant
 
@@ -22,20 +25,25 @@ synchronization context to complete.
 
 For expected exceptions from pending async work in this project:
 
-1. Make the test method return `Task` and await the operation directly.
-2. Capture the expected exception with a narrow `try`/`catch` block.
-3. Assert the exception type and contract-specific data, such as its
+1. Use an async `Task` test when the operation does not need Unity frames. Use
+   `[UnityTest]` with a returned coroutine when the contract is tied to Unity's
+   synchronization context or frame progression.
+2. Await the pending operation directly; do not place `Assert.CatchAsync` or
+   `Assert.ThrowsAsync` around it.
+3. Capture the expected exception with a narrow `try`/`catch` block.
+4. Assert the exception type and contract-specific data, such as its
    `CancellationToken` or message.
-4. Keep deterministic cleanup in `finally` so a failed assertion cannot leave
+5. Keep deterministic cleanup in `finally` so a failed assertion cannot leave
    shared lifecycle work incomplete.
-5. Retain a bounded test timeout to turn future runner stalls into actionable
+6. Retain a bounded test timeout to turn future runner stalls into actionable
    failures.
 
 ## Failure Modes and Boundaries
 
 - A broad `catch` can hide the wrong failure. Catch the expected exception type
   and assert the properties that define the contract.
-- This record does not claim that every `Assert.CatchAsync` call deadlocks.
+- This record does not claim that every `Assert.CatchAsync` or
+  `Assert.ThrowsAsync` call deadlocks.
   It records a boundary for pending context-sensitive work under the project's
   current Unity-customized NUnit version.
 - NUnit release history notes later synchronization-context improvements in
@@ -55,6 +63,12 @@ For expected exceptions from pending async work in this project:
   directly awaits caller cancellation and performs deterministic cleanup.
 - Unity 6000.3.12f1 with Test Framework 1.6.0 passed all 12 focused Core Edit
   Mode tests after the direct-await form was applied.
+- The Application connectivity requirement fixture passed 3/3 after its
+  context-sensitive tests used `[UnityTest]` and its cancellation case replaced
+  `Assert.ThrowsAsync` with a direct await and narrow
+  `OperationCanceledException` catch. The current-source result is request
+  `e3a65548da204e649442d5494889125d`, source hash
+  `580ff887b58367027d43d294716372c51afb5372bc2ad982bd1efa0591c3c550`.
 - Official NUnit release history records improved `SynchronizationContext`
   handling in NUnit 3.12:
   <https://github.com/nunit/nunit/blob/main/CHANGES.md#nunit-312---may-14-2019>.

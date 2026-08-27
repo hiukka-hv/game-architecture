@@ -30,6 +30,10 @@ performance evidence.
   Corrupt bridge state and compiler failures remain genuine error surfaces.
 - Request, active state, and result writes are atomic. Transient state belongs
   under `Library/UnityArchitect/Automation`, never package or source content.
+- Request-bound Unity asset paths are explicitly imported with both
+  `ForceUpdate` and `ForceSynchronousImport` before the bridge observes the
+  quiet period. A source compilation alone is insufficient freshness evidence
+  because a `MonoScript` artifact can still be queued on an Asset Import Worker.
 - The initial protocol supports focused Edit Mode tests only and must not run
   concurrently with a manual Test Runner session.
 
@@ -83,6 +87,16 @@ Both the C# bridge and Python client lock this format with the same test vector.
   that compilation or tests ran.
 - If an active request survives a crash, a new request remains blocked until
   the owning Editor resumes or expires it.
+- A closed Editor can leave Asset Import Worker children alive. Before retrying
+  after an Editor restart, identify workers for the exact project whose parent
+  process no longer exists and terminate only those verified orphans. Two
+  Editor generations must never own the same project Asset Database.
+- `AssetDatabase.Refresh(ForceSynchronousImport)` plus an artifact quiet period
+  does not guarantee that every changed request-bound `MonoScript` artifact was
+  published. The observed failure compiled and reloaded the new assembly, then
+  entered Test Runner while a worker imported the script artifact. Import each
+  eligible declared source with `ForceUpdate | ForceSynchronousImport`, then
+  apply the compilation, reload, and artifact-version quiet gate.
 - Test Runner callbacks do not expose the run identifier on each callback.
   Avoid concurrent manual Test Runner work and verify the requested assembly
   tree at `RunStarted`.
@@ -136,6 +150,23 @@ Test Framework `1.6.0`:
 The first Unity run intentionally exposed and recorded the nested schema
 shadowing failure before the corrected terminal result passed. This promotes
 the procedure from hypothesis to a project-verified reusable pattern.
+
+The freshness gate was revalidated on 2026-08-27 after a real stalled
+connectivity fixture exposed delayed `MonoScript` artifact publication:
+
+- the request-bound source import used `ForceUpdate | ForceSynchronousImport`;
+- the automation gate fixture passed 5/5 at source hash
+  `06b7034e303cdb6e6955e4730bd1173cae1cc2cf0c413d5b54b1463e56459c17`
+  (request `79c213819a5f4fd5aa7d9562fa683caa`);
+- the connectivity fixture passed 3/3 at source hash
+  `580ff887b58367027d43d294716372c51afb5372bc2ad982bd1efa0591c3c550`
+  (request `e3a65548da204e649442d5494889125d`);
+- the five-fixture connectivity integration group passed 20/20 at source hash
+  `44ec62244a05664e49b01b23115ed988d909e986084d19ea26a57dfd343b0c90`
+  (request `9f1b80b283cb4a4b8fd0249d8ec5e7f1`).
+
+All three terminal results reported zero compiler errors, zero warnings, no
+failed, skipped, or inconclusive tests, and emitted exact NUnit XML.
 
 ## Project-specific assumptions
 

@@ -30,6 +30,16 @@ always imports and verifies source before Test Runner execution. Compiler
 errors, stale source, missing assemblies, zero discovered tests, failed tests,
 and timeout fail closed.
 
+Before Test Runner execution, the Editor waits until compilation is complete
+and both Unity artifact versions remain unchanged for the bounded asset
+database quiet period. A compilation or domain reload returns the request to
+that same gate. Existing request-bound paths under `Assets` and embedded
+package content are explicitly imported with `ForceUpdate` and
+`ForceSynchronousImport`; `.meta` files and root package configuration are not
+passed to `ImportAsset`. This prevents package prebuild hooks from entering
+synchronous Package Manager work while Asset Import Workers still publish
+source artifacts.
+
 The client prints a compact terminal summary by default. It preserves the
 freshness identity, compiler and test counts, requested-assembly verification,
 failures, and NUnit XML path without repeating the complete Unity assembly
