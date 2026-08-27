@@ -7,22 +7,18 @@ verification through real Game-owned tasks. Keep it until every campaign is
 complete. Archive or remove it only after the user confirms the complete plan
 has finished.
 
-- **Current stop point:** Campaign 4 Network integration has passed its local
-  runtime and focused-test gate. RemoteConfig has passed its bounded local
-  schema, cache, platform-key, Variable-output, Firebase-adapter, Editor-tool,
-  and package gate. Analytics has passed its provider-neutral local contract,
-  lifecycle, Unity composition, and optional Firebase adapter slice. The final
-  Game-owned RemoteConfig-to-runtime-policy-to-Analytics flow remains the next
-  Campaign 4 integration slice.
+- **Current stop point:** Campaign 4 has passed its local integration gate.
+  Network recovery, RemoteConfig defaults/cache/provider output, and Analytics
+  operational collection now compose through one Game-owned coordinator while
+  the reusable modules remain independent. Campaign 5 consent, monetization,
+  and engagement is next.
 - **Complete:** Campaign 0A deterministic API inventory, Campaign 0B1 compiled
   evidence-candidate mapping, Campaign 0B2A module-readiness matrix, Campaign
   0B2B first-blocker design, all four Campaign 1 slices, and both Campaign 2
   gameplay-entry slices at the local assurance boundary, all Campaign 3
-  gameplay-runtime slices, Campaign 4 Network local assurance, Campaign 4
-  RemoteConfig local authoring/provider-neutral work, and the Campaign 4
-  Analytics local provider-neutral slice.
-- **Pending:** the combined Campaign 4 Game-owned consumer flow, Campaigns 5
-  through 6, and the explicit provider/device/manual
+  gameplay-runtime slices, and all Campaign 4 local Network, RemoteConfig,
+  Analytics, and Game-owned integration slices.
+- **Pending:** Campaigns 5 through 6 and the explicit provider/device/manual
   checkpoints retained by completed local slices.
 - **Not started:** Phase 1C final reference-application and device gate.
 
@@ -508,8 +504,28 @@ zero errors and warnings; Systems Analytics passes 49/49 Edit Mode tests and
 the optional Firebase assembly passes 7/7. The provider-neutral public result
 surface exposes only reachable outcomes. Firebase startup, credentials, event
 upload, DebugView/Console display, privacy policy, background delivery, and
-target-device performance remain external/device checkpoints. The Game-owned
-offline-to-online policy flow below is intentionally still pending.
+target-device performance remain external/device checkpoints.
+
+Game-owned integration status: `AnalyticsOperationalCollectionEnabled` is a
+typed Boolean Variable whose local and RemoteConfig defaults are both enabled.
+`AnalyticsCollectionPolicyCoordinator` applies
+`local enabled && operational enabled` before provider startup, ignores
+transient connectivity `Checking` states, waits until GameFlow has attempted
+Analytics startup, and serializes/coalesces later offline-to-online recovery.
+Recovery refreshes RemoteConfig, retains defaults or last-known-good values on
+provider failure, reapplies policy, retries Analytics initialization, and
+flushes accepted work. Shutdown cancels recovery and removes every
+subscription. Assigning no operational Variable leaves Analytics on its local
+config path and adds no Network/RemoteConfig installer dependency.
+
+The affected Game and Game Tests projects compile with zero errors and warnings.
+The current-source Game integration fixture passed 9/9 Edit Mode tests at source
+hash `94a8c056ece6e9c926754411c3d840314efea04cc8c12e6608291be73babb02d`
+(request `10ef5924490b485392ed16339a9f3fdf`). The terminal bridge result verified the
+Game Tests assembly with zero compiler errors or warnings and no failed,
+skipped, or inconclusive test. Consent remains a separate higher-priority
+policy input for Campaign 5; Firebase upload and target-device behavior remain
+external or device checkpoints.
 
 ### Real task
 

@@ -14,4 +14,17 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.RemoteConfig::UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigConfig
   cacheKey: remote-config
   source: {fileID: 11400000, guid: d1ab65c51172415c8991668537703b0f, type: 2}
-  entries: []
+  entries:
+  - key: analytics_collection_enabled
+    androidKeyOverride:
+    iosKeyOverride:
+    type: 1
+    stringValue:
+    booleanValue: 1
+    integerValue: 0
+    numberValue: 0
+    jsonValue: '{}'
+    description: Operational Analytics collection switch. Privacy consent cannot be overridden by this value.
+    outputVariable: {fileID: 11400000, guid: 15cb64f17e4645f8bb9d5506cbf58b9d, type: 2}
+    writeToVariable: 1
+    serializationVersion: 1

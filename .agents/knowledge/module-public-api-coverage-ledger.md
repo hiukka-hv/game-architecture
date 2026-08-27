@@ -365,12 +365,27 @@ not-applicable APIs. No module status changes from this baseline alone.
     `DroppedNotReady` status is removed; the three public result/status/state
     types now each have a matching source file without changing the retained
     `AnalyticsServiceState` asset GUID.
+  - Verified Game-owned integration slice: the operational collection switch
+    is a typed Boolean Variable with an enabled local/RemoteConfig default.
+    `AnalyticsCollectionPolicyCoordinator` applies local and operational
+    policy before startup, does not treat periodic connectivity `Checking` as
+    a loss, and serializes/coalesces offline-to-online RemoteConfig refresh,
+    Analytics retry, and flush. Remote failure retains the active fallback;
+    shutdown cancels in-flight recovery and unsubscribes. The integration is
+    optional at Game composition and adds no reusable-module dependency edge.
   - Validation: five affected generated projects built sequentially with 0
     errors and 0 warnings. The current Systems Analytics Edit Mode assembly
     passed 49/49 tests in 4.084 seconds and the optional Firebase Analytics
     assembly passed 7/7 in 0.144 seconds on 2026-08-28. Exact-path authoring
     validation passed with zero findings, and the refreshed architecture
     manifest exported schema 4 and passed Architecture Doctor 9/9.
+    The Game-owned integration fixture subsequently passed 9/9 current-source
+    Edit Mode tests at hash
+    `94a8c056ece6e9c926754411c3d840314efea04cc8c12e6608291be73babb02d`
+    (request `10ef5924490b485392ed16339a9f3fdf`); Game and Game Tests
+    compile with zero errors and warnings. The terminal bridge result verified
+    the Game Tests assembly and reported no failed, skipped, or inconclusive
+    result.
   - Evidence map: Analytics owns 129 inventory entries: 21 fresh-reference,
     two stale-reference, two passive owning-contract, 97 provider-pending, and
     seven missing candidates. Those candidates are navigation evidence; the
@@ -382,7 +397,7 @@ not-applicable APIs. No module status changes from this baseline alone.
     accepts the valid `TaskCanceledException` cancellation subtype.
   - Gap: the complete public surface still requires semantic member mapping.
     Firebase SDK startup, device connection, DebugView property application,
-    event upload, Firebase Console display, privacy policy, background
+    event upload, Firebase Console display, privacy/consent policy, background
     delivery, and target-device performance remain device or external
     checkpoints.
 - **Audio — Inventory Pending**
@@ -1346,10 +1361,14 @@ not-applicable APIs. No module status changes from this baseline alone.
     `bf2cb0e937a62ddafa5a8bb8afffa46869d5fcb4d0b3b860568c8e3c2b295f5c`
     and candidate-map fingerprint is
     `5b880323469dd4b7df8da8b9c1f1719e8ce948ca1822e7b9a9f032100ea4735a`.
-  - Gap: the Game-owned policy consumer, full member-level semantic
-    reconciliation, refresh failure/cancellation variants beyond the covered
-    lifecycle, manual Editor UX, fresh-project adoption, real Firebase, and
-    target-device checkpoints remain pending.
+  - Verified Game consumer: `analytics_collection_enabled` uses a stable
+    logical Boolean key, enabled default, and explicit output Variable. The
+    Game-owned Analytics policy coordinator consumes that typed output and
+    refreshes on a stable offline-to-online transition without adding an
+    Analytics dependency to RemoteConfig.
+  - Gap: full member-level semantic reconciliation, refresh variants beyond
+    the covered lifecycle, manual Editor UX, fresh-project adoption, real
+    Firebase, and target-device checkpoints remain pending.
 - **Resource — Evidence Mapping**
   - Evidence candidate: startup scene loading uses resource contracts.
   - Verified (C2A consumer slice): the entry flow preloads a catalog-backed

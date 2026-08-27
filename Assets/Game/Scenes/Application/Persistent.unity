@@ -778,6 +778,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.AnalyticsServiceInstaller
   config: {fileID: 11400000, guid: 367c0536a9fa4d2fbbcb5198d790fdcf, type: 2}
   providerFactory: {fileID: 11400000, guid: 255ea9fbf769440e85348e8d1cb449dd, type: 2}
+  operationalCollectionEnabled: {fileID: 11400000, guid: 15cb64f17e4645f8bb9d5506cbf58b9d, type: 2}
 --- !u!1 &2045631170
 GameObject:
   m_ObjectHideFlags: 0
