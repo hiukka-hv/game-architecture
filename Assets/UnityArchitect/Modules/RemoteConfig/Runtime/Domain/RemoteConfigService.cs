@@ -20,6 +20,7 @@ namespace UnityArchitect.Systems.RemoteConfig
         private readonly IRemoteConfigSource _source;
         private readonly IRemoteConfigSnapshotApplier _snapshotApplier;
         private readonly string _cacheKey;
+        private readonly bool _isCacheEnabled;
         private readonly object _stateGate = new object();
         private readonly SemaphoreSlim _refreshGate =
             new SemaphoreSlim(1, 1);
@@ -49,11 +50,15 @@ namespace UnityArchitect.Systems.RemoteConfig
             IReadOnlyDictionary<string, RemoteConfigValue> defaults,
             string cacheKey,
             IRemoteConfigSource source = null,
-            IRemoteConfigSnapshotApplier snapshotApplier = null)
+            IRemoteConfigSnapshotApplier snapshotApplier = null,
+            bool isCacheEnabled = true)
         {
-            _saveService = saveService
-                ?? throw new ArgumentNullException(nameof(saveService));
-            SaveKeyValidator.Validate(cacheKey);
+            if (isCacheEnabled)
+            {
+                _saveService = saveService
+                    ?? throw new ArgumentNullException(nameof(saveService));
+                SaveKeyValidator.Validate(cacheKey);
+            }
 
             _defaults = RemoteConfigValues.Normalize(
                 defaults ??
@@ -61,6 +66,7 @@ namespace UnityArchitect.Systems.RemoteConfig
                     StringComparer.Ordinal),
                 nameof(defaults));
             _cacheKey = cacheKey;
+            _isCacheEnabled = isCacheEnabled;
             _source = source;
             _snapshotApplier = snapshotApplier;
             _current = new RemoteConfigSnapshot(
@@ -149,26 +155,29 @@ namespace UnityArchitect.Systems.RemoteConfig
                     string cacheError = null;
                     bool cachePersisted = false;
 
-                    try
+                    if (_isCacheEnabled)
                     {
-                        await _saveService.SaveAsync(
-                            _cacheKey,
-                            RemoteConfigCacheData.FromSnapshot(snapshot),
-                            operationToken);
-                        cachePersisted = true;
-                    }
-                    catch (OperationCanceledException)
-                        when (operationToken.IsCancellationRequested)
-                    {
-                        throw;
-                    }
-                    catch (Exception exception)
-                    {
-                        operationToken.ThrowIfCancellationRequested();
-                        cacheError =
-                            "Remote Config values were fetched but the " +
-                            "cache could not be updated: " +
-                            exception.Message;
+                        try
+                        {
+                            await _saveService.SaveAsync(
+                                _cacheKey,
+                                RemoteConfigCacheData.FromSnapshot(snapshot),
+                                operationToken);
+                            cachePersisted = true;
+                        }
+                        catch (OperationCanceledException)
+                            when (operationToken.IsCancellationRequested)
+                        {
+                            throw;
+                        }
+                        catch (Exception exception)
+                        {
+                            operationToken.ThrowIfCancellationRequested();
+                            cacheError =
+                                "Remote Config values were fetched but the " +
+                                "cache could not be updated: " +
+                                exception.Message;
+                        }
                     }
 
                     return await CommitSnapshotAsync(
@@ -190,6 +199,11 @@ namespace UnityArchitect.Systems.RemoteConfig
         private async Task LoadCacheOnceAsync(
             CancellationToken cancellationToken)
         {
+            if (!_isCacheEnabled)
+            {
+                return;
+            }
+
             if (_cacheLoaded)
             {
                 return;
@@ -527,6 +541,9 @@ namespace UnityArchitect.Systems.RemoteConfig
                     case RemoteConfigValueType.Number:
                         return RemoteConfigValue.FromNumber(
                             numberValue);
+                    case RemoteConfigValueType.Json:
+                        return RemoteConfigValue.FromJson(
+                            stringValue);
                     default:
                         throw new InvalidOperationException(
                             $"Remote Config cache key '{key}' has " +

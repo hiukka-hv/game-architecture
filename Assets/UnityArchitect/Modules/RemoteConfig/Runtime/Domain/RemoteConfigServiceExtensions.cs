@@ -32,6 +32,13 @@ namespace UnityArchitect.Systems.RemoteConfig
             return RequireService(service).Current.GetNumber(key);
         }
 
+        public static string GetJson(
+            this IRemoteConfigService service,
+            string key)
+        {
+            return RequireService(service).Current.GetJson(key);
+        }
+
         private static IRemoteConfigService RequireService(
             IRemoteConfigService service)
         {

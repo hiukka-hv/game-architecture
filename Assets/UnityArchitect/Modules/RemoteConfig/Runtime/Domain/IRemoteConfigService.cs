@@ -81,6 +81,11 @@ namespace UnityArchitect.Systems.RemoteConfig
             return GetRequiredValue(key).GetNumber(key);
         }
 
+        public string GetJson(string key)
+        {
+            return GetRequiredValue(key).GetJson(key);
+        }
+
         internal bool HasSameValues(RemoteConfigSnapshot other)
         {
             if (other == null || Values.Count != other.Values.Count)

@@ -4,13 +4,14 @@ Remote Config provides an engine-independent, immutable configuration snapshot
 with this startup precedence:
 
 1. local defaults;
-2. a valid persisted cache;
+2. an optional valid persisted cache;
 3. a successfully fetched remote payload.
 
-The domain module depends on Save for cache persistence. Unity composition uses
-`RemoteConfigConfig`, may select a `RemoteConfigSourceAsset`, and can bind
-declared values to Scriptable Variables. The domain service does not depend on
-Unity, Events, or a provider SDK.
+Cache persistence is configurable per module instance. When disabled, Remote
+Config neither resolves `ISaveService` nor declares `SaveModule` as a runtime
+module dependency. Unity composition uses `RemoteConfigConfig`, may select a
+`RemoteConfigSourceAsset`, and can bind declared values to Scriptable Variables.
+The domain service does not depend on Unity, Events, or a provider SDK.
 
 ## Reading values
 
@@ -20,19 +21,32 @@ getters reject missing keys and type mismatches with actionable errors:
 ```csharp
 bool eventEnabled = remoteConfig.GetBoolean("holiday_event_enabled");
 long lives = remoteConfig.GetInteger("starting_lives");
+string layout = remoteConfig.GetJson("home_layout");
 ```
+
+Supported schema types are String, Boolean, Integer, Number, and JSON. JSON is
+parsed and normalized before it enters a snapshot or cache. Integer remains a
+separate client contract even though Firebase represents both integer and
+floating-point parameters as Number.
 
 Use `[RemoteConfigKey]` or
 `[RemoteConfigKey(RemoteConfigValueType.Boolean)]` on serialized string fields
 to select a declared key instead of typing it manually. This remains a string
 at runtime and does not introduce generated constants or static registries.
 
-For gameplay-facing state, assign a Bool, Int, Float, or String Variable as an
-entry's optional output. Defaults are applied during Unity composition; cache
-or remote commits marshal changes through `IMainThreadDispatcher`. Variable
-notifications only fire when the effective value changes. Remote Config entry
-defaults remain the source of truth, and the Manager initializes newly created
-Variable assets to the same value for clear authoring previews.
+For gameplay-facing state, enable **Write To Variable** and assign a Bool, Int,
+Float, or String Variable as an entry's optional output. JSON uses a
+StringVariable containing normalized JSON. Disabling output preserves the
+assigned Variable but stops writes. Defaults are applied during Unity
+composition; cache or remote commits marshal changes through
+`IMainThreadDispatcher`. Existing entries that already assigned an output
+migrate to enabled output behavior.
+
+Each entry owns one stable logical key. Optional Android and iOS provider-key
+overrides are resolved only at the provider boundary; snapshots, key pickers,
+Game code, and persisted cache continue to use the logical key. Empty overrides
+use the logical key, and validation rejects duplicate resolved keys per
+platform.
 
 ## Refresh transaction
 
@@ -66,17 +80,24 @@ to the per-frame update path.
 
 ## Authoring
 
-Open `Tools > Unity Architect > Remote Config Manager` to create or select a
-config, edit typed defaults, create or assign an optional installed provider,
-and create Variable outputs beside entries. Provider types and config assets
-are discovered on window open, explicit refresh, and project changes; repaint
-never performs a project scan. New provider and Variable assets start their
-save dialog beside the selected config. Mutation is disabled while Unity is
-playing, compiling, or updating.
+Open `Tools > Unity Architect > Remote Config > Remote Config Manager` to
+create or select a config. The Manager presents a setup summary, searchable
+compact value list, selected-value details, type-specific fallback editors,
+platform provider-key overrides, optional persisted cache, and explicit
+Variable output state. The shared `[SaveKey]` drawer from Save owns cache-key
+entry and generation. Values can be dragged into authoring order when search is
+clear; search disables reordering so a filtered subset cannot be moved by
+mistake. The config Inspector provides a compact clickable overview and routes
+creation or editing to the Manager instead of duplicating mutation controls.
+JSON has dedicated validation and normalization actions. Provider types and
+config assets are discovered on window open, explicit refresh, and project
+changes; repaint never performs a project scan. Mutation is disabled while
+Unity is playing, compiling, or updating.
 
 Game composition owns the config asset and the GameFlow refresh step. Add
-`UnityRemoteConfigModule` from the persistent installer after Save and Unity
-Threading are available. The package does not require a Runtime Debug page.
+`UnityRemoteConfigModule` from the persistent installer after Unity Threading.
+Add Save first only when **Save Last Valid Values** is enabled. The package does
+not require a Runtime Debug page.
 
 ## Firebase provider
 
@@ -84,7 +105,9 @@ Threading are available. The package does not require a Runtime Debug page.
 shared Firebase runtime, registers project defaults, fetches and activates the
 Firebase snapshot, and returns values only for keys declared in the defaults
 asset. The declared default type is the schema used to convert every Firebase
-value. Unknown backend keys are ignored.
+value. Integer uses Firebase Number with integral client validation, and JSON
+uses the Firebase string value with JSON validation before commit. Unknown
+backend keys are ignored.
 
 The provider offers three fetch policies:
 

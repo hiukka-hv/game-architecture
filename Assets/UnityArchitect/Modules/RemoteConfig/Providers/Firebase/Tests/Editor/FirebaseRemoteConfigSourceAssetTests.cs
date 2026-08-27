@@ -98,7 +98,9 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Tests
             return new Dictionary<string, RemoteConfigValue>(
                 StringComparer.Ordinal)
             {
-                ["enabled"] = RemoteConfigValue.FromBoolean(true)
+                ["enabled"] = RemoteConfigValue.FromBoolean(true),
+                ["layout"] = RemoteConfigValue.FromJson(
+                    "{ \"columns\": 3 }")
             };
         }
     }

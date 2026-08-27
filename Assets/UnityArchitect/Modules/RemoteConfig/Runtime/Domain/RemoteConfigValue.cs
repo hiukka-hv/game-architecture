@@ -2,15 +2,22 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Globalization;
+using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 
 namespace UnityArchitect.Systems.RemoteConfig
 {
+    /// <summary>
+    /// Defines the serialized and provider-neutral value formats supported by
+    /// Remote Config. Integer and Number both map to Firebase Number values.
+    /// </summary>
     public enum RemoteConfigValueType
     {
         String = 0,
         Boolean = 1,
         Integer = 2,
-        Number = 3
+        Number = 3,
+        Json = 4
     }
 
     public readonly struct RemoteConfigValue :
@@ -85,6 +92,38 @@ namespace UnityArchitect.Systems.RemoteConfig
                 value);
         }
 
+        public static RemoteConfigValue FromJson(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+            {
+                throw new ArgumentException(
+                    "Remote Config JSON cannot be empty.",
+                    nameof(value));
+            }
+
+            string normalized;
+            try
+            {
+                normalized = JToken
+                    .Parse(value)
+                    .ToString(Formatting.None);
+            }
+            catch (JsonException exception)
+            {
+                throw new ArgumentException(
+                    "Remote Config JSON must contain one valid JSON value.",
+                    nameof(value),
+                    exception);
+            }
+
+            return new RemoteConfigValue(
+                RemoteConfigValueType.Json,
+                normalized,
+                false,
+                0L,
+                0d);
+        }
+
         public bool TryGetString(out string value)
         {
             value = Type == RemoteConfigValueType.String
@@ -109,6 +148,14 @@ namespace UnityArchitect.Systems.RemoteConfig
         {
             value = NumberValue;
             return Type == RemoteConfigValueType.Number;
+        }
+
+        public bool TryGetJson(out string value)
+        {
+            value = Type == RemoteConfigValueType.Json
+                ? StringValue
+                : null;
+            return Type == RemoteConfigValueType.Json;
         }
 
         public string GetString(string key = null)
@@ -149,6 +196,16 @@ namespace UnityArchitect.Systems.RemoteConfig
             }
 
             throw CreateTypeMismatch(key, RemoteConfigValueType.Number);
+        }
+
+        public string GetJson(string key = null)
+        {
+            if (TryGetJson(out string value))
+            {
+                return value;
+            }
+
+            throw CreateTypeMismatch(key, RemoteConfigValueType.Json);
         }
 
         public bool Equals(RemoteConfigValue other)
@@ -200,6 +257,8 @@ namespace UnityArchitect.Systems.RemoteConfig
                 case RemoteConfigValueType.Number:
                     return NumberValue.ToString(
                         CultureInfo.InvariantCulture);
+                case RemoteConfigValueType.Json:
+                    return StringValue ?? string.Empty;
                 default:
                     return string.Empty;
             }
@@ -222,6 +281,20 @@ namespace UnityArchitect.Systems.RemoteConfig
             {
                 throw new InvalidOperationException(
                     $"Remote Config key '{key}' has a non-finite number.");
+            }
+
+            if (Type == RemoteConfigValueType.Json)
+            {
+                try
+                {
+                    _ = JToken.Parse(StringValue ?? string.Empty);
+                }
+                catch (JsonException exception)
+                {
+                    throw new InvalidOperationException(
+                        $"Remote Config key '{key}' has invalid JSON.",
+                        exception);
+                }
             }
         }
 

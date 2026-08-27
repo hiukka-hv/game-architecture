@@ -5077,7 +5077,7 @@ class PackagingToolTests(unittest.TestCase):
             exporter.read_json(base_path),
         )
         self.assertEqual(base["name"], "com.unityarchitect.remote-config")
-        self.assertEqual(base["version"], "0.1.0-beta.1")
+        self.assertEqual(base["version"], "0.1.0-beta.2")
         self.assertEqual(
             base["dependencies"],
             {
@@ -5085,6 +5085,7 @@ class PackagingToolTests(unittest.TestCase):
                 "com.unityarchitect.save": "0.1.0-beta.1",
                 "com.unityarchitect.threading": "0.1.0-beta.2",
                 "com.unityarchitect.events": "0.1.0-beta.3",
+                "com.unity.nuget.newtonsoft-json": "3.2.2",
             },
         )
         self.assertEqual(
@@ -5105,11 +5106,11 @@ class PackagingToolTests(unittest.TestCase):
             adapter["name"],
             "com.unityarchitect.remote-config.firebase",
         )
-        self.assertEqual(adapter["version"], "0.1.0-beta.1")
+        self.assertEqual(adapter["version"], "0.1.0-beta.2")
         self.assertEqual(
             adapter["dependencies"],
             {
-                "com.unityarchitect.remote-config": "0.1.0-beta.1",
+                "com.unityarchitect.remote-config": "0.1.0-beta.2",
                 "com.unityarchitect.integration.firebase": "0.1.0-beta.5",
             },
         )

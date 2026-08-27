@@ -8,6 +8,8 @@
   package.
 - Adds a path-selectable, Undo-aware `SaveConfig` creation workflow guarded
   against Play Mode and transient Editor work.
+- Adds the shared `[SaveKey]` string drawer with inline validation and a
+  non-overwriting Generate action backed by the common Save key generator.
 - Treats a null result from a custom serializer as corrupted data instead of a
   successful versioned load.
 - Documents checksum, encryption, anti-cheat, shutdown, and device-validation

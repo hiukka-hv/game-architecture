@@ -10,8 +10,10 @@ namespace UnityArchitect.Systems.RemoteConfig
     {
         private const string DefaultCacheKey = "remote-config";
 
-        private static readonly IReadOnlyList<Type> ModuleDependencies =
+        private static readonly IReadOnlyList<Type> CacheDependencies =
             new[] { typeof(SaveModule) };
+        private static readonly IReadOnlyList<Type> NoDependencies =
+            Array.Empty<Type>();
 
         private readonly IReadOnlyDictionary<
             string,
@@ -19,9 +21,10 @@ namespace UnityArchitect.Systems.RemoteConfig
         private readonly string _cacheKey;
         private readonly IRemoteConfigSource _source;
         private readonly IRemoteConfigSnapshotApplier _snapshotApplier;
+        private readonly bool _isCacheEnabled;
 
         public IReadOnlyList<Type> Dependencies =>
-            ModuleDependencies;
+            _isCacheEnabled ? CacheDependencies : NoDependencies;
 
         public RemoteConfigModule()
             : this(null, DefaultCacheKey, null, null)
@@ -33,11 +36,27 @@ namespace UnityArchitect.Systems.RemoteConfig
             string cacheKey,
             IRemoteConfigSource source = null,
             IRemoteConfigSnapshotApplier snapshotApplier = null)
+            : this(
+                defaults,
+                cacheKey,
+                source,
+                snapshotApplier,
+                true)
+        {
+        }
+
+        public RemoteConfigModule(
+            IReadOnlyDictionary<string, RemoteConfigValue> defaults,
+            string cacheKey,
+            IRemoteConfigSource source,
+            IRemoteConfigSnapshotApplier snapshotApplier,
+            bool isCacheEnabled)
         {
             _defaults = defaults;
             _cacheKey = cacheKey;
             _source = source;
             _snapshotApplier = snapshotApplier;
+            _isCacheEnabled = isCacheEnabled;
         }
 
         public void ConfigureServices(
@@ -52,7 +71,8 @@ namespace UnityArchitect.Systems.RemoteConfig
                 _defaults,
                 _cacheKey,
                 _source,
-                _snapshotApplier);
+                _snapshotApplier,
+                _isCacheEnabled);
         }
     }
 }

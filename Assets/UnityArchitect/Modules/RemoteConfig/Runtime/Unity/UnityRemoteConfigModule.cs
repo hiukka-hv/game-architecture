@@ -11,16 +11,20 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
 {
     public sealed class UnityRemoteConfigModule : IModule
     {
-        private static readonly IReadOnlyList<Type> ModuleDependencies =
+        private static readonly IReadOnlyList<Type> CacheDependencies =
             new[]
             {
                 typeof(SaveModule),
                 typeof(UnityMainThreadModule)
             };
+        private static readonly IReadOnlyList<Type> NoCacheDependencies =
+            new[] { typeof(UnityMainThreadModule) };
 
         private readonly RemoteConfigConfig _config;
 
-        public IReadOnlyList<Type> Dependencies => ModuleDependencies;
+        public IReadOnlyList<Type> Dependencies => _config.IsCacheEnabled
+            ? CacheDependencies
+            : NoCacheDependencies;
 
         public UnityRemoteConfigModule(RemoteConfigConfig config)
         {
@@ -59,7 +63,9 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
             services.AddRemoteConfig(
                 defaults,
                 _config.CacheKey,
-                source);
+                source,
+                null,
+                _config.IsCacheEnabled);
         }
     }
 }

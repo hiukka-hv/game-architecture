@@ -41,7 +41,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
             for (int index = 0; index < _entries.Length; index++)
             {
                 RemoteConfigEntry entry = _entries[index];
-                if (entry?.OutputVariable == null)
+                if (entry?.WritesToVariable != true)
                 {
                     continue;
                 }

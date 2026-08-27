@@ -5,6 +5,7 @@
     "UnityArchitect.Core",
     "UnityArchitect.Systems.RemoteConfig",
     "UnityArchitect.Systems.Save",
+    "UnityArchitect.Platforms.Unity.Save",
     "UnityArchitect.Systems.Threading",
     "UnityArchitect.Platforms.Unity.Events",
     "UnityArchitect.Platforms.Unity.Threading"

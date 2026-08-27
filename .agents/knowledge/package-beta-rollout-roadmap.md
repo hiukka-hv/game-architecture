@@ -172,11 +172,26 @@ Verified progress as of 2026-08-22:
   package name, selects the highest stable recommended minimum, and writes the
   unchanged URL directly to the consumer manifest; Unity locks the resolved
   revision in `packages-lock.json` and no dependency wrapper is used.
-- Remote Config base and its Firebase adapter are exported as
-  `com.unityarchitect.remote-config@0.1.0-beta.1` and
-  `com.unityarchitect.remote-config.firebase@0.1.0-beta.1`. Core focused tests
-  and package validation pass; Puzzle adoption is intentionally deferred by
-  the user.
+- Remote Config base and its Firebase adapter are exported and verified as
+  `com.unityarchitect.remote-config@0.1.0-beta.2` and
+  `com.unityarchitect.remote-config.firebase@0.1.0-beta.2`. The base package
+  now declares Newtonsoft JSON explicitly and owns validated JSON values,
+  logical-to-platform provider-key mapping, explicit optional Variable output,
+  and the module-scoped Manager workflow. Cache persistence is now optional per
+  module instance and no longer requires Save service/module resolution when
+  disabled. Save owns the shared parameterless `[SaveKey]` drawer and common
+  generation action; Remote Config only annotates its cache string. Manager
+  mutation now includes confirmed removal and filtered-safe drag reorder, while
+  the config Inspector navigates into the single Manager workflow. Firebase
+  maps String, Boolean,
+  Integer/Number, and JSON to its supported provider formats. Catalog
+  validation, generated package verification, affected assembly compilation,
+  and the current 20/20 focused base tests pass at source hash
+  `454aaf00ccb77d30661fd170697361c23e40931a07903bff41a6b2dba27139bc`;
+  the prior 22/22 base-plus-Firebase result remains the provider-local evidence.
+  Fresh-project Manager layout, actual
+  Firebase fetch/activate, console configuration, and target-device validation
+  remain pending; Puzzle adoption is intentionally deferred by the user.
 - IAP is exported and deterministically verified as
   `com.unityarchitect.iap@0.1.0-beta.6` with Unity IAP `5.4.2`, explicit
   project-owned fulfillment, bounded callbacks, and no direct UniTask

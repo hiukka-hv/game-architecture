@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Runtime.CompilerServices;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.Save;
 using UnityArchitect.Systems.RemoteConfig;
 using UnityArchitect.Systems.Save;
 using UnityArchitect.Systems.Threading;
@@ -12,12 +13,16 @@ using UnityArchitect.Systems.Threading;
 namespace UnityArchitect.Platforms.Unity.RemoteConfig
 {
     [CreateAssetMenu(
-        fileName = "RemoteConfigConfig",
-        menuName = "Unity Architect/Remote Config/Config")]
+        fileName = "RemoteConfig",
+        menuName = "Unity Architect/Remote Config/Configuration")]
     public sealed class RemoteConfigConfig : ScriptableObject
     {
         private const string DefaultCacheKey = "remote-config";
 
+        [SerializeField]
+        private bool isCacheDisabled;
+
+        [SaveKey]
         [SerializeField]
         private string cacheKey = DefaultCacheKey;
 
@@ -31,6 +36,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
         private List<RemoteConfigEntry> entries =
             new List<RemoteConfigEntry>();
 
+        public bool IsCacheEnabled => !isCacheDisabled;
         public string CacheKey => string.IsNullOrWhiteSpace(cacheKey)
             ? string.Empty
             : cacheKey.Trim();
@@ -42,7 +48,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
             {
                 for (int index = 0; index < entries.Count; index++)
                 {
-                    if (entries[index]?.OutputVariable != null)
+                    if (entries[index]?.WritesToVariable == true)
                     {
                         return true;
                     }
@@ -73,6 +79,8 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
                 }
             }
 
+            ValidateProviderKeys(values);
+
             return new ReadOnlyDictionary<string, RemoteConfigValue>(values);
         }
 
@@ -80,13 +88,31 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
         {
             IReadOnlyDictionary<string, RemoteConfigValue> defaults =
                 CreateDefaults();
-            source?.Validate(defaults);
+            if (source != null)
+            {
+                var keyMap = new RemoteConfigProviderKeyMap(
+                    entries,
+                    defaults,
+                    ResolveCurrentPlatform());
+                source.Validate(keyMap.ProviderDefaults);
+            }
         }
 
         internal IRemoteConfigSource CreateSource(
             IReadOnlyDictionary<string, RemoteConfigValue> defaults)
         {
-            return source?.CreateSource(defaults);
+            if (source == null)
+            {
+                return null;
+            }
+
+            var keyMap = new RemoteConfigProviderKeyMap(
+                entries,
+                defaults,
+                ResolveCurrentPlatform());
+            source.Validate(keyMap.ProviderDefaults);
+            return keyMap.Wrap(
+                source.CreateSource(keyMap.ProviderDefaults));
         }
 
         internal void ApplyDefaultsToOutputs()
@@ -110,8 +136,42 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
 
         private void ValidateSharedFields()
         {
-            SaveKeyValidator.Validate(CacheKey);
+            if (IsCacheEnabled)
+            {
+                SaveKeyValidator.Validate(CacheKey);
+            }
+
             entries ??= new List<RemoteConfigEntry>();
+        }
+
+        private void ValidateProviderKeys(
+            IReadOnlyDictionary<string, RemoteConfigValue> defaults)
+        {
+            _ = new RemoteConfigProviderKeyMap(
+                entries,
+                defaults,
+                RemoteConfigProviderKeyMap.Platform.Common);
+            _ = new RemoteConfigProviderKeyMap(
+                entries,
+                defaults,
+                RemoteConfigProviderKeyMap.Platform.Android);
+            _ = new RemoteConfigProviderKeyMap(
+                entries,
+                defaults,
+                RemoteConfigProviderKeyMap.Platform.Ios);
+        }
+
+        private static RemoteConfigProviderKeyMap.Platform ResolveCurrentPlatform()
+        {
+            switch (Application.platform)
+            {
+                case RuntimePlatform.Android:
+                    return RemoteConfigProviderKeyMap.Platform.Android;
+                case RuntimePlatform.IPhonePlayer:
+                    return RemoteConfigProviderKeyMap.Platform.Ios;
+                default:
+                    return RemoteConfigProviderKeyMap.Platform.Common;
+            }
         }
     }
 }

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.remote-config",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "displayName": "Unity Architect Remote Config",
-  "description": "Provider-neutral typed Remote Config snapshots, defaults and cache fallback, Scriptable Variable outputs, Unity composition, and cached Editor authoring.",
+  "description": "Provider-neutral typed Remote Config snapshots, JSON, platform provider-key mapping, optional cache fallback, optional Scriptable Variable outputs, Unity composition, and cached Editor authoring.",
   "unity": "6000.3",
   "contentMappings": [
     {
@@ -33,7 +33,8 @@
     "com.unityarchitect.core": "0.1.0-beta.14",
     "com.unityarchitect.save": "0.1.0-beta.1",
     "com.unityarchitect.threading": "0.1.0-beta.2",
-    "com.unityarchitect.events": "0.1.0-beta.3"
+    "com.unityarchitect.events": "0.1.0-beta.3",
+    "com.unity.nuget.newtonsoft-json": "3.2.2"
   },
   "consumerDependencies": {},
   "managesAgentInstructions": false,

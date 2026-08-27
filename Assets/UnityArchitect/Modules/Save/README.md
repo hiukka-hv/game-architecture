@@ -25,6 +25,14 @@ complete immutable snapshot before calling save. The Unity JSON serializer
 supports the normal `JsonUtility` serialization rules, so payload types must be
 compatible with those rules.
 
+Use `[SaveKey]` on a serialized string to get the shared Save key field in the
+Inspector. It remains a normal editable string. While the value is empty, the
+drawer offers **Generate** and creates a lowercase hyphen key from the owning
+asset name through the common `SaveKeyGenerator`; `RemoteConfig`, for example,
+becomes `remote-config`. Once a value exists the action is hidden. The drawer
+reports invalid characters inline and never replaces a non-empty key. A
+generated key remains stable when its asset is later renamed.
+
 ## Versioning and migration
 
 Register one-step migrations through `ISaveMigrationRegistry` before loading a

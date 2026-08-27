@@ -6,10 +6,18 @@ using UnityArchitect.Systems.RemoteConfig;
 namespace UnityArchitect.Platforms.Unity.RemoteConfig
 {
     [Serializable]
-    public sealed class RemoteConfigEntry
+    public sealed class RemoteConfigEntry : ISerializationCallbackReceiver
     {
+        private const int CurrentSerializationVersion = 1;
+
         [SerializeField]
         private string key = string.Empty;
+
+        [SerializeField]
+        private string androidKeyOverride = string.Empty;
+
+        [SerializeField]
+        private string iosKeyOverride = string.Empty;
 
         [SerializeField]
         private RemoteConfigValueType type = RemoteConfigValueType.String;
@@ -27,6 +35,10 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
         private double numberValue;
 
         [SerializeField]
+        [TextArea(3, 10)]
+        private string jsonValue = "{}";
+
+        [SerializeField]
         [TextArea]
         private string description = string.Empty;
 
@@ -36,12 +48,20 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
         [SerializeField]
         private ScriptableVariableBase outputVariable;
 
+        [SerializeField]
+        private bool writeToVariable;
+
+        [SerializeField]
+        [HideInInspector]
+        private int serializationVersion;
+
         public string Key => string.IsNullOrWhiteSpace(key)
             ? string.Empty
             : key.Trim();
         public RemoteConfigValueType Type => type;
         public string Description => description ?? string.Empty;
         public ScriptableVariableBase OutputVariable => outputVariable;
+        public bool WritesToVariable => writeToVariable;
 
         public RemoteConfigValue CreateDefaultValue()
         {
@@ -55,6 +75,8 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
                     return RemoteConfigValue.FromInteger(integerValue);
                 case RemoteConfigValueType.Number:
                     return RemoteConfigValue.FromNumber(numberValue);
+                case RemoteConfigValueType.Json:
+                    return RemoteConfigValue.FromJson(jsonValue);
                 default:
                     throw new InvalidOperationException(
                         $"Remote Config key '{Key}' has unsupported type " +
@@ -72,9 +94,16 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
 
             _ = CreateDefaultValue();
 
-            if (outputVariable == null)
+            if (!writeToVariable)
             {
                 return;
+            }
+
+            if (outputVariable == null)
+            {
+                throw new InvalidOperationException(
+                    $"Remote Config key '{Key}' is configured to write " +
+                    "to a Variable, but no output Variable is assigned.");
             }
 
             Type requiredType = GetRequiredVariableType(type);
@@ -92,9 +121,15 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
 
         internal void Apply(RemoteConfigValue value)
         {
-            if (outputVariable == null)
+            if (!writeToVariable)
             {
                 return;
+            }
+
+            if (outputVariable == null)
+            {
+                throw new InvalidOperationException(
+                    $"Remote Config key '{Key}' has no output Variable.");
             }
 
             if (value.Type != type)
@@ -124,6 +159,10 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
                     ((FloatVariable)outputVariable).SetValue(
                         checked((float)value.GetNumber(Key)));
                     break;
+                case RemoteConfigValueType.Json:
+                    ((StringVariable)outputVariable).SetValue(
+                        value.GetJson(Key));
+                    break;
                 default:
                     throw new InvalidOperationException(
                         $"Unsupported Remote Config value type '{type}'.");
@@ -143,11 +182,54 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig
                     return typeof(IntVariable);
                 case RemoteConfigValueType.Number:
                     return typeof(FloatVariable);
+                case RemoteConfigValueType.Json:
+                    return typeof(StringVariable);
                 default:
                     throw new InvalidOperationException(
                         $"Unsupported Remote Config value type " +
                         $"'{valueType}'.");
             }
+        }
+
+        internal string GetProviderKey(
+            RemoteConfigProviderKeyMap.Platform platform)
+        {
+            switch (platform)
+            {
+                case RemoteConfigProviderKeyMap.Platform.Android:
+                    return ResolveProviderKey(androidKeyOverride);
+                case RemoteConfigProviderKeyMap.Platform.Ios:
+                    return ResolveProviderKey(iosKeyOverride);
+                case RemoteConfigProviderKeyMap.Platform.Common:
+                    return Key;
+                default:
+                    throw new InvalidOperationException(
+                        $"Unsupported Remote Config provider platform " +
+                        $"'{platform}'.");
+            }
+        }
+
+        public void OnBeforeSerialize()
+        {
+            serializationVersion = CurrentSerializationVersion;
+        }
+
+        public void OnAfterDeserialize()
+        {
+            if (serializationVersion >= CurrentSerializationVersion)
+            {
+                return;
+            }
+
+            writeToVariable = outputVariable != null;
+            serializationVersion = CurrentSerializationVersion;
+        }
+
+        private string ResolveProviderKey(string value)
+        {
+            return string.IsNullOrWhiteSpace(value)
+                ? Key
+                : value.Trim();
         }
 
         private void ValidateOutputRange(RemoteConfigValue value)

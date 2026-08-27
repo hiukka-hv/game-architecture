@@ -10,6 +10,10 @@ using FirebaseRuntimeHost =
 
 namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
 {
+    /// <summary>
+    /// Adapts Firebase provider keys and values to the provider-neutral Remote
+    /// Config source contract. Logical-key mapping remains in the base module.
+    /// </summary>
     internal sealed class FirebaseRemoteConfigSource :
         IRemoteConfigSource
     {
@@ -145,6 +149,9 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
                 case RemoteConfigValueType.Number:
                     value.TryGetNumber(out double numberValue);
                     return numberValue;
+                case RemoteConfigValueType.Json:
+                    value.TryGetJson(out string jsonValue);
+                    return jsonValue;
                 default:
                     throw new InvalidOperationException(
                         $"Unsupported Remote Config value type " +
@@ -166,6 +173,8 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase
                     return RemoteConfigValue.FromInteger(value.LongValue);
                 case RemoteConfigValueType.Number:
                     return RemoteConfigValue.FromNumber(value.DoubleValue);
+                case RemoteConfigValueType.Json:
+                    return RemoteConfigValue.FromJson(value.StringValue);
                 default:
                     throw new InvalidOperationException(
                         $"Unsupported Remote Config value type " +

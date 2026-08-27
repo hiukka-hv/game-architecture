@@ -13,8 +13,10 @@ initialization and keeps Firebase SDK types outside provider-neutral contracts.
    the save folder, and assign the created provider to the config.
 4. Add `Assets/google-services.json` for Android or
    `Assets/GoogleService-Info.plist` for iOS.
-5. Create matching parameter keys in Firebase Console and test a startup fetch
-   on the target device.
+5. Create matching parameter keys in Firebase Console. Use the configured
+   Android or iOS provider-key override where present; Integer maps to Firebase
+   Number and JSON remains validated JSON.
+6. Test a startup fetch on the target device.
 
 Production uses a 12-hour minimum fetch interval. Development uses zero, and
 Custom accepts 0–168 hours. Build validation runs only when a Remote Config

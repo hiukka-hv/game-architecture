@@ -7,18 +7,21 @@ verification through real Game-owned tasks. Keep it until every campaign is
 complete. Archive or remove it only after the user confirms the complete plan
 has finished.
 
-- **Current stop point:** Campaign 4 Network integration is implemented and
-  compiled at its local gate. Its focused NUnit run is pending recovery from a
-  Unity Performance Testing prebuild stall; RemoteConfig and Analytics remain
-  the next implementation slices after that Network validation closes.
+- **Current stop point:** Campaign 4 Network integration has passed its local
+  runtime and focused-test gate. RemoteConfig has passed its bounded local
+  schema, cache, platform-key, Variable-output, Firebase-adapter, Editor-tool,
+  and package gate. Analytics is the next implementation slice; the final
+  Game-owned RemoteConfig-to-runtime-policy integration remains part of the
+  combined Campaign 4 flow rather than this authoring slice.
 - **Complete:** Campaign 0A deterministic API inventory, Campaign 0B1 compiled
   evidence-candidate mapping, Campaign 0B2A module-readiness matrix, Campaign
   0B2B first-blocker design, all four Campaign 1 slices, and both Campaign 2
-  gameplay-entry slices at the local assurance boundary, and all Campaign 3
-  gameplay-runtime slices.
-- **Pending:** the Campaign 4 Network focused-test result, Campaign 4
-  RemoteConfig and Analytics, Campaigns 5 through 6, and the explicit
-  provider/device/manual checkpoints retained by completed local slices.
+  gameplay-entry slices at the local assurance boundary, all Campaign 3
+  gameplay-runtime slices, Campaign 4 Network local assurance, and the
+  Campaign 4 RemoteConfig local authoring/provider-neutral slice.
+- **Pending:** Campaign 4 Analytics and the combined RemoteConfig consumer
+  flow, Campaigns 5 through 6, and the explicit provider/device/manual
+  checkpoints retained by completed local slices.
 - **Not started:** Phase 1C final reference-application and device gate.
 
 The [public API verification standard](public-api-verification-standard.md)
@@ -470,17 +473,29 @@ Pool Releases All Ownership`
 
 ## Campaign 4 — Online Configuration and Telemetry
 
-Network slice status: the reference Game now configures backend connectivity
+Network slice status: the reference Game configures backend connectivity
 through an asset, evaluates it through a Game-owned three-level access policy,
 checks `OnlinePreferred` during startup, and presents delayed loss/recovery
 feedback through Persistent Application UI. The development endpoint returned
-HTTP 204 in a direct external check. Current-source Unity import and all
-affected assemblies compile with zero errors and warnings. Focused tests exist
-  for retry/config, policy decisions, startup behavior, scene/prefab wiring, and
-  banner/toast lifecycle. Two bounded Test Runner requests stalled inside
-  Unity's global Performance Testing prebuild setup before executing a test or
-  producing NUnit XML; the Editor required a manual restart, so this slice is
-  not yet marked complete and no further retry is permitted in this slice.
+HTTP 204 in a direct external check. The current-source connectivity group
+passes 20/20 focused tests with zero compiler errors or warnings; real device
+network changes and transport variation remain later checkpoints.
+
+RemoteConfig local slice status: the provider-neutral schema now supports
+String, Boolean, Integer, Number, and validated/compact JSON defaults. A stable
+logical key owns cache and runtime access while optional Android and iOS keys
+are translated only at the provider boundary. Each entry may be consumed
+directly from the service snapshot or explicitly write to a compatible
+standard Variable; disabling that output preserves the assigned asset without
+mutating it. Existing assigned outputs migrate to the explicit enabled state.
+The Manager follows the module-scoped tool convention and provides cached
+asset/provider discovery, search, typed default editors, JSON validate/format,
+platform overrides, optional Variable creation, and provider/cache advanced
+setup. Current source compiles with zero errors or warnings, 22/22 focused base
+and Firebase Edit Mode tests pass, package catalog validation passes, and both
+beta.2 packages export and verify. Actual Firebase fetch/activate, Firebase
+console keys, manual Manager layout review, and target-device behavior remain
+external/manual checkpoints.
 
 ### Real task
 
@@ -503,9 +518,10 @@ Logging records operational evidence but remains owned by Campaign 1.
 - Network: connectivity snapshots and events, online/offline changes, endpoint
   request, timeout, cancellation, HTTP and transport failures, shutdown, and
   in-flight cleanup.
-- RemoteConfig: defaults, typed access, missing key, type mismatch, refresh,
-  cancellation, failure, last-known-good state, provider absence, and runtime
-  update notification.
+- RemoteConfig: typed defaults including JSON, logical and platform provider
+  keys, direct snapshot access or explicit Variable output, missing key, type
+  mismatch, refresh, cancellation, failure, last-known-good state, provider
+  absence, and runtime update notification.
 - Analytics: collection policy, validation, immutable default properties,
   pre-initialization buffering, batching, queue limits, sent and dropped
   accounting, retry, consent changes, flush, and shutdown.

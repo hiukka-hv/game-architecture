@@ -1247,9 +1247,68 @@ not-applicable APIs. No module status changes from this baseline alone.
 - **Quality — Inventory Pending**
   - Evidence candidate: Game applies saved quality during startup.
   - Gap: preset validation, apply results, fallback, and platform behavior.
-- **RemoteConfig — Inventory Pending**
-  - Evidence candidate: local and Firebase tests exist.
-  - Gap: defaults, refresh, typed access, failure, and provider checkpoint.
+- **RemoteConfig — Evidence Mapping**
+  - Verified (provider-neutral domain/config): typed String, Boolean, Integer,
+    Number, and validated compact JSON values preserve their declared schema;
+    missing and mismatched typed access fails explicitly. Provider results are
+    reconciled against declared defaults, invalid types retain fallback state,
+    identical refreshes suppress change notification while reapplying outputs,
+    persisted JSON round-trips through cache, schema changes reconcile cached
+    entries, and disposal cancels an active refresh without committing it.
+  - Verified (Unity configuration boundary): normalized duplicate logical keys,
+    duplicate resolved Android/iOS provider keys, mismatched Variable types,
+    and out-of-range Integer-to-`IntVariable` writes fail validation. Platform
+    provider keys map back to stable logical snapshot/cache keys. Variable
+    output is explicit and optional: disabled output preserves its assigned
+    asset without writing, enabled JSON writes compact text to `StringVariable`,
+    and legacy assigned outputs migrate to enabled writing.
+  - Verified (optional cache slice): disabling persisted cache allows provider
+    refresh with no `ISaveService`, skips `SaveModule` in the Unity module
+    dependency list, and does not require a cache key. Cache-enabled defaults
+    remain backward compatible and continue through the existing persisted
+    snapshot contract.
+  - Verified (Firebase local adapter boundary): production, development, and
+    custom fetch policies validate; a valid source constructs without starting
+    Firebase; provider defaults cover Firebase String, Boolean, Number, and
+    JSON formats. Actual SDK initialization, fetch/activate, console values,
+    transport behavior, and device lifecycle remain provider checkpoints.
+  - Validation: Unity imported the current runtime/Editor/test source with zero
+    compiler errors and warnings. The optional-cache and authoring slice passed
+    20/20 focused base Edit Mode tests at source hash
+    `454aaf00ccb77d30661fd170697361c23e40931a07903bff41a6b2dba27139bc`
+    (request `9c7fdf3f4c96439abb96af81262f3766`). Systems Save,
+    Platforms Unity Save, Save Editor, Systems Remote Config, Platforms Unity
+    Remote Config, Remote Config Editor, and Remote Config Tests then compiled
+    sequentially with zero warnings/errors. The earlier combined behavioral
+    run passed 22/22 focused base and Firebase Edit Mode tests at source hash
+    `8b01a20f251896af2366bbbe49f19418063aadf6324aabab81a9ea63ead363e8`
+    (request `2d425dd4e5634f3e811ec981d1d4fede`); the subsequent current-source compile
+    for documentation and private naming cleanup passed at hash
+    `f910369b6e6367e94865f36f45d6d1ace7f8e6c585ff48e97ffdc59b49ce0a69`.
+    Package catalog validation passes; base beta.2 exports/verifies 60 files
+    and Firebase beta.2 exports/verifies 28 files.
+  - Adoption status: configured system. The Manager is justified because setup
+    repeatedly crosses a config asset, typed defaults, optional platform keys,
+    provider asset, cache policy, and optional standard Variable assets. It
+    caches discovery outside `OnGUI`, disables mutation while Unity is busy,
+    validates/compacts JSON, exposes provider/cache fields as advanced setup,
+    and owns create/edit/confirmed-remove plus drag reorder when search is
+    clear. The config Inspector provides clickable navigation rather than a
+    second mutation workflow. Manual caret, drag, layout/reopen review and a
+    fresh consumer import are pending; no permanent Runtime Debug page is
+    justified for asset authoring.
+  - Current inventory boundary: 117 owned public/protected APIs are mapped as
+    11 fresh reference candidates, 34 stale reference candidates, 10 passive
+    owning-contract reviews, 15 stale passive reviews, 3 provider-pending, and
+    44 missing candidates. Candidate mapping is navigation evidence, not a
+    semantic completion claim. The current API-surface fingerprint is
+    `bf2cb0e937a62ddafa5a8bb8afffa46869d5fcb4d0b3b860568c8e3c2b295f5c`
+    and candidate-map fingerprint is
+    `5b880323469dd4b7df8da8b9c1f1719e8ce948ca1822e7b9a9f032100ea4735a`.
+  - Gap: the Game-owned policy consumer, full member-level semantic
+    reconciliation, refresh failure/cancellation variants beyond the covered
+    lifecycle, manual Editor UX, fresh-project adoption, real Firebase, and
+    target-device checkpoints remain pending.
 - **Resource — Evidence Mapping**
   - Evidence candidate: startup scene loading uses resource contracts.
   - Verified (C2A consumer slice): the entry flow preloads a catalog-backed
@@ -1284,6 +1343,21 @@ not-applicable APIs. No module status changes from this baseline alone.
     cancellation timing matrix remain pending.
 - **Save — Inventory Pending**
   - Evidence candidate: settings persistence uses versioned save.
+  - Verified (shared key authoring slice): `[SaveKey]` marks a serialized
+    string without module-specific arguments. The Save-owned PropertyDrawer
+    keeps Unity's native text editing, validates non-empty values with
+    `SaveKeyValidator`, and exposes the common asset-name Generate action only
+    while a single selected value is empty, so it never overwrites an assigned
+    key. Generation normalizes the owning asset name to lowercase hyphen form;
+    the resulting key remains stable across later asset renames.
+    Systems Save, Platforms Unity Save, and Save Editor compile with zero
+    warnings/errors at the current Remote Config slice hash
+    `454aaf00ccb77d30661fd170697361c23e40931a07903bff41a6b2dba27139bc`.
+    The immediate Apply/Repaint and asset-name generator correction imported
+    with zero compiler errors/warnings at source hash
+    `db0c7fa4759a9da43b6b948b94a37ff7954fc560dd7880cbab6ede0d2682fea3`.
+    Visual focus, generated-value rendering, and multi-Inspector interaction
+    remain a manual Editor check.
   - Gap: storage, migration, crash safety, cancellation, and provider behavior.
 - **Scene — Evidence Mapping**
   - Evidence candidate: the startup and shutdown Play Mode proof exists.

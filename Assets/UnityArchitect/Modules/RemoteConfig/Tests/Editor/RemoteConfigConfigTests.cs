@@ -8,6 +8,7 @@ using UnityEngine;
 using UnityArchitect.Platforms.Unity.Events;
 using UnityArchitect.Platforms.Unity.RemoteConfig.Editor;
 using UnityArchitect.Systems.RemoteConfig;
+using UnityArchitect.Systems.Save;
 using UnityArchitect.Systems.Threading;
 
 namespace UnityArchitect.Platforms.Unity.RemoteConfig.Tests
@@ -145,6 +146,161 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Tests
                 Is.EqualTo(discoveryCount + 1));
         }
 
+        [Test]
+        public void DisabledCacheDoesNotRequireAKeyOrSaveDependency()
+        {
+            RemoteConfigConfig config = Create<RemoteConfigConfig>();
+            var serialized = new SerializedObject(config);
+            serialized.FindProperty("isCacheDisabled").boolValue = true;
+            serialized.FindProperty("cacheKey").stringValue = string.Empty;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Assert.DoesNotThrow(config.Validate);
+            Assert.That(config.IsCacheEnabled, Is.False);
+
+            var module = new UnityRemoteConfigModule(config);
+            CollectionAssert.DoesNotContain(
+                module.Dependencies,
+                typeof(SaveModule));
+        }
+
+        [Test]
+        public async Task JsonDefaultAndRemoteValueUpdateStringVariable()
+        {
+            RemoteConfigConfig config = Create<RemoteConfigConfig>();
+            StringVariable output = Create<StringVariable>();
+            AddEntry(
+                config,
+                "ui_layout",
+                RemoteConfigValueType.Json,
+                output,
+                jsonValue: "{ \"columns\": 2 }");
+
+            config.Validate();
+            config.ApplyDefaultsToOutputs();
+            Assert.That(output.Value, Is.EqualTo("{\"columns\":2}"));
+
+            IRemoteConfigSnapshotApplier applier =
+                config.CreateSnapshotApplier(new ImmediateDispatcher());
+            var snapshot = new RemoteConfigSnapshot(
+                new Dictionary<string, RemoteConfigValue>
+                {
+                    ["ui_layout"] = RemoteConfigValue.FromJson(
+                        "{ \"columns\": 3 }")
+                },
+                RemoteConfigOrigin.Remote,
+                DateTimeOffset.UtcNow);
+
+            await applier.ApplyAsync(snapshot);
+
+            Assert.That(output.Value, Is.EqualTo("{\"columns\":3}"));
+        }
+
+        [Test]
+        public void DisabledOutputPreservesVariableWithoutWriting()
+        {
+            RemoteConfigConfig config = Create<RemoteConfigConfig>();
+            BoolVariable output = Create<BoolVariable>();
+            output.SetValue(false);
+            AddEntry(
+                config,
+                "holiday_enabled",
+                RemoteConfigValueType.Boolean,
+                output,
+                booleanValue: true,
+                writeToVariable: false);
+
+            config.Validate();
+            config.ApplyDefaultsToOutputs();
+
+            Assert.That(config.Entries[0].OutputVariable, Is.SameAs(output));
+            Assert.That(config.Entries[0].WritesToVariable, Is.False);
+            Assert.That(output.Value, Is.False);
+        }
+
+        [Test]
+        public async Task PlatformProviderKeyMapsBackToLogicalKey()
+        {
+            RemoteConfigConfig config = Create<RemoteConfigConfig>();
+            AddEntry(
+                config,
+                "mission_duration",
+                RemoteConfigValueType.Number,
+                null,
+                numberValue: 45d,
+                androidKeyOverride: "android_mission_duration");
+            IReadOnlyDictionary<string, RemoteConfigValue> defaults =
+                config.CreateDefaults();
+            var keyMap = new RemoteConfigProviderKeyMap(
+                config.Entries,
+                defaults,
+                RemoteConfigProviderKeyMap.Platform.Android);
+
+            Assert.That(
+                keyMap.ProviderDefaults.ContainsKey(
+                    "android_mission_duration"),
+                Is.True);
+
+            IRemoteConfigSource source = keyMap.Wrap(
+                new TestSource(
+                    new Dictionary<string, RemoteConfigValue>
+                    {
+                        ["android_mission_duration"] =
+                            RemoteConfigValue.FromNumber(30d)
+                    }));
+            RemoteConfigPayload payload = await source.FetchAsync();
+
+            Assert.That(
+                payload.Values["mission_duration"].GetNumber(),
+                Is.EqualTo(30d));
+            Assert.That(
+                payload.Values.ContainsKey("android_mission_duration"),
+                Is.False);
+        }
+
+        [Test]
+        public void DuplicateResolvedPlatformKeysAreRejected()
+        {
+            RemoteConfigConfig config = Create<RemoteConfigConfig>();
+            AddEntry(
+                config,
+                "first",
+                RemoteConfigValueType.Boolean,
+                null,
+                androidKeyOverride: "shared_android_key");
+            AddEntry(
+                config,
+                "second",
+                RemoteConfigValueType.Boolean,
+                null,
+                androidKeyOverride: "shared_android_key");
+
+            InvalidOperationException exception =
+                Assert.Throws<InvalidOperationException>(config.Validate);
+
+            StringAssert.Contains("Android", exception.Message);
+            StringAssert.Contains("shared_android_key", exception.Message);
+        }
+
+        [Test]
+        public void LegacyAssignedOutputMigratesToEnabledWriting()
+        {
+            RemoteConfigConfig config = Create<RemoteConfigConfig>();
+            BoolVariable output = Create<BoolVariable>();
+            AddEntry(
+                config,
+                "legacy_enabled",
+                RemoteConfigValueType.Boolean,
+                output,
+                writeToVariable: false,
+                serializationVersion: 0);
+
+            RemoteConfigEntry entry = config.Entries[0];
+            entry.OnAfterDeserialize();
+
+            Assert.That(entry.WritesToVariable, Is.True);
+        }
+
         private T Create<T>() where T : ScriptableObject
         {
             T value = ScriptableObject.CreateInstance<T>();
@@ -160,7 +316,12 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Tests
             string stringValue = "",
             bool booleanValue = false,
             long integerValue = 0L,
-            double numberValue = 0d)
+            double numberValue = 0d,
+            string jsonValue = "{}",
+            string androidKeyOverride = "",
+            string iosKeyOverride = "",
+            bool? writeToVariable = null,
+            int serializationVersion = 1)
         {
             var serialized = new SerializedObject(config);
             SerializedProperty entries =
@@ -170,6 +331,10 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Tests
             SerializedProperty entry =
                 entries.GetArrayElementAtIndex(index);
             entry.FindPropertyRelative("key").stringValue = key;
+            entry.FindPropertyRelative("androidKeyOverride").stringValue =
+                androidKeyOverride;
+            entry.FindPropertyRelative("iosKeyOverride").stringValue =
+                iosKeyOverride;
             entry.FindPropertyRelative("type").enumValueIndex = (int)type;
             entry.FindPropertyRelative("stringValue").stringValue =
                 stringValue;
@@ -179,11 +344,38 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Tests
                 integerValue;
             entry.FindPropertyRelative("numberValue").doubleValue =
                 numberValue;
+            entry.FindPropertyRelative("jsonValue").stringValue = jsonValue;
             entry.FindPropertyRelative("description").stringValue =
                 string.Empty;
             entry.FindPropertyRelative("outputVariable")
                 .objectReferenceValue = output;
+            entry.FindPropertyRelative("writeToVariable").boolValue =
+                writeToVariable ?? output != null;
+            entry.FindPropertyRelative("serializationVersion").intValue =
+                serializationVersion;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private sealed class TestSource : IRemoteConfigSource
+        {
+            private readonly IReadOnlyDictionary<string, RemoteConfigValue>
+                _values;
+
+            public TestSource(
+                IReadOnlyDictionary<string, RemoteConfigValue> values)
+            {
+                _values = values;
+            }
+
+            public Task<RemoteConfigPayload> FetchAsync(
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return Task.FromResult(
+                    new RemoteConfigPayload(
+                        _values,
+                        DateTimeOffset.UtcNow));
+            }
         }
     }
 

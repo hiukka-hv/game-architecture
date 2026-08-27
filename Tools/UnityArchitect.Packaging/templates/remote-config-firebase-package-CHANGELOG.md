@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.0-beta.2
+
+- Added JSON conversion and support for platform-specific provider keys from
+  Remote Config base beta.2.
+- Updated the base-package dependency to `0.1.0-beta.2`.
+
 ## 0.1.0-beta.1
 
 - Added Firebase defaults registration, fetch-and-activate, typed schema

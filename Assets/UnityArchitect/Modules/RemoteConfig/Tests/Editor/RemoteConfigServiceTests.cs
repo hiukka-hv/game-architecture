@@ -119,15 +119,81 @@ namespace UnityArchitect.Systems.RemoteConfig.Tests
         public void TypedGettersReportMissingAndMismatchedKeys()
         {
             var snapshot = new RemoteConfigSnapshot(
-                Values(("title", RemoteConfigValue.FromString("Puzzle"))),
+                Values(
+                    ("title", RemoteConfigValue.FromString("Puzzle")),
+                    ("layout", RemoteConfigValue.FromJson(
+                        "{ \"columns\": 3 }"))),
                 RemoteConfigOrigin.Defaults,
                 DateTimeOffset.MinValue);
 
             Assert.That(snapshot.GetString("title"), Is.EqualTo("Puzzle"));
+            Assert.That(
+                snapshot.GetJson("layout"),
+                Is.EqualTo("{\"columns\":3}"));
             Assert.Throws<KeyNotFoundException>(
                 () => snapshot.GetString("missing"));
             Assert.Throws<InvalidOperationException>(
                 () => snapshot.GetBoolean("title"));
+        }
+
+        [Test]
+        public async Task JsonRoundTripsThroughPersistedCache()
+        {
+            var save = new InMemorySaveService();
+            using (var writer = new RemoteConfigService(
+                       save,
+                       Values((
+                           "layout",
+                           RemoteConfigValue.FromJson("{}"))),
+                       "remote-config-json-test",
+                       new StaticSource(
+                           Values((
+                               "layout",
+                               RemoteConfigValue.FromJson(
+                                   "{ \"columns\": 4 }"))))))
+            {
+                await writer.RefreshAsync();
+            }
+
+            using var reader = new RemoteConfigService(
+                save,
+                Values((
+                    "layout",
+                    RemoteConfigValue.FromJson("{}"))),
+                "remote-config-json-test");
+
+            RemoteConfigSnapshot snapshot = await reader.RefreshAsync();
+
+            Assert.That(snapshot.Origin, Is.EqualTo(RemoteConfigOrigin.Cache));
+            Assert.That(
+                snapshot.GetJson("layout"),
+                Is.EqualTo("{\"columns\":4}"));
+        }
+
+        [Test]
+        public async Task DisabledCacheRefreshesWithoutSaveService()
+        {
+            using var service = new RemoteConfigService(
+                null,
+                Values(("enabled", RemoteConfigValue.FromBoolean(false))),
+                string.Empty,
+                new StaticSource(
+                    Values(("enabled", RemoteConfigValue.FromBoolean(true)))),
+                null,
+                false);
+
+            RemoteConfigSnapshot snapshot = await service.RefreshAsync();
+
+            Assert.That(snapshot.Origin, Is.EqualTo(RemoteConfigOrigin.Remote));
+            Assert.That(snapshot.GetBoolean("enabled"), Is.True);
+            Assert.That(service.LastError, Is.Null);
+        }
+
+        [Test]
+        public void JsonRejectsInvalidInputBeforeCreatingValue()
+        {
+            Assert.Throws<ArgumentException>(
+                () => RemoteConfigValue.FromJson("{ invalid"));
         }
 
         [Test]
