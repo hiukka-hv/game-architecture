@@ -112,6 +112,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 224011}
+  - {fileID: 224030}
   m_Father: {fileID: 224000}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -457,6 +458,7 @@ RectTransform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 224021}
+  - {fileID: 224022}
   m_Father: {fileID: 224000}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 0}
@@ -478,6 +480,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UnityArchitect.Platforms.Unity.MVP.ViewRoot
   binders:
   - {fileID: 114022}
+  - {fileID: 114023}
 --- !u!114 &114021
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -540,6 +543,52 @@ MonoBehaviour:
   toastTemplate: {fileID: 114301}
   bannerContainer: {fileID: 224012}
   toastContainer: {fileID: 224013}
+--- !u!1 &100022
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 224022}
+  - component: {fileID: 114023}
+  m_Layer: 5
+  m_Name: ConnectivityRequirementPresenter
+  m_TagString: Untagged
+  m_IsActive: 1
+--- !u!224 &224022
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100022}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 224020}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0, y: 0}
+  m_AnchorMax: {x: 1, y: 1}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 0, y: 0}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &114023
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 100022}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 748db6b228c64aad856da3cd78e5f75d, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.ApplicationUi.Connectivity.ConnectivityRequirementPresenterBinder
+  view: {fileID: 114030}
 --- !u!1 &200000
 GameObject:
   m_ObjectHideFlags: 0
@@ -1615,3 +1664,64 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 887d8414cf2045f9aa533a9c3eeac1d3, type: 3}
   m_Name:
   m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Localization::UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText
+--- !u!1001 &400000
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 224010}
+    m_Modifications:
+    - target: {fileID: 100000, guid: c535438cec314f5aae9e9d9a0f2c5139, type: 3}
+      propertyPath: m_Name
+      value: ConnectivityRequirementPopup
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000, guid: c535438cec314f5aae9e9d9a0f2c5139, type: 3}
+      propertyPath: m_RootOrder
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000, guid: c535438cec314f5aae9e9d9a0f2c5139, type: 3}
+      propertyPath: m_AnchorMin.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000, guid: c535438cec314f5aae9e9d9a0f2c5139, type: 3}
+      propertyPath: m_AnchorMin.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000, guid: c535438cec314f5aae9e9d9a0f2c5139, type: 3}
+      propertyPath: m_AnchorMax.x
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000, guid: c535438cec314f5aae9e9d9a0f2c5139, type: 3}
+      propertyPath: m_AnchorMax.y
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000, guid: c535438cec314f5aae9e9d9a0f2c5139, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 224000, guid: c535438cec314f5aae9e9d9a0f2c5139, type: 3}
+      propertyPath: m_SizeDelta.y
+      value: 0
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: c535438cec314f5aae9e9d9a0f2c5139, type: 3}
+--- !u!224 &224030 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 224000, guid: c535438cec314f5aae9e9d9a0f2c5139, type: 3}
+  m_PrefabInstance: {fileID: 400000}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &114030 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 114001, guid: c535438cec314f5aae9e9d9a0f2c5139, type: 3}
+  m_PrefabInstance: {fileID: 400000}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 842c80a1d35d4d46abdd415ea092786c, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityArchitect.Game::Game.Persistent.ApplicationUi.Connectivity.ConnectivityRequirementView

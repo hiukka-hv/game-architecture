@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4c5b701d948d451ea1677a97072a91e4, type: 3}
   m_Name: CheckConnectivityGameFlowStep
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Flow.CheckConnectivityGameFlowStep
-  failureMode: 2
-  maxRetryCount: 2
-  retryDelaySeconds: 1
-  timeoutSeconds: 6
+  failureMode: 0
+  maxRetryCount: 0
+  retryDelaySeconds: 0
+  timeoutSeconds: 0
   progressWeight: 0.05
   accessPolicy: {fileID: 11400000, guid: 584564d5d9e4411282d20c11624dce36, type: 2}

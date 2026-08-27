@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using Cysharp.Threading.Tasks;
+using Game.Persistent.ApplicationUi.Connectivity;
 using Game.Persistent.Network;
 using UnityEngine;
 using UnityArchitect.GameFlow;
@@ -37,12 +38,14 @@ namespace Game.Flow
                 .EvaluateAsync(accessPolicy, cancellationToken)
                 .AsUniTask();
 
-            if (!result.IsAllowed)
+            if (result.Decision ==
+                IConnectivityGate.AccessDecision.Blocked)
             {
-                throw new InvalidOperationException(
-                    string.IsNullOrWhiteSpace(result.Detail)
-                        ? "The current route requires an online connection."
-                        : result.Detail);
+                await context.GetRequiredService<
+                        IApplicationConnectivityRequirement>()
+                    .WaitUntilAllowedAsync(
+                        accessPolicy,
+                        cancellationToken);
             }
 
             context.ReportProgress(

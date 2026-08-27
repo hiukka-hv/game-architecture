@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.Persistent.ApplicationUi.Connectivity;
 using Game.Persistent.ApplicationUi.InAppNotifications;
 using Game.Persistent.Network;
 using UnityEngine;
@@ -59,6 +60,12 @@ namespace Game.Persistent.ApplicationUi
             services.AddSingleton<IInAppNotificationService>(
                 provider => provider.GetRequiredService<
                     InAppNotificationService>());
+            services.AddSingleton<ApplicationConnectivityRequirement>(
+                provider => new ApplicationConnectivityRequirement(
+                    provider.GetRequiredService<IConnectivityGate>()));
+            services.AddSingleton<IApplicationConnectivityRequirement>(
+                provider => provider.GetRequiredService<
+                    ApplicationConnectivityRequirement>());
             services.AddSingleton<ApplicationUiScopeLifetime>(
                 provider => new ApplicationUiScopeLifetime(
                     applicationUiScope,
@@ -72,6 +79,9 @@ namespace Game.Persistent.ApplicationUi
             services.AddSingletonToCollection<ISceneServiceLifetime>(
                 provider => provider.GetRequiredService<
                     ApplicationUiScopeLifetime>());
+            services.AddSingletonToCollection<ISceneServiceLifetime>(
+                provider => provider.GetRequiredService<
+                    ApplicationConnectivityRequirement>());
             services.AddSingletonToCollection<ISceneServiceLifetime>(
                 provider => provider.GetRequiredService<
                     ConnectivityPresentationCoordinator>());

@@ -320,6 +320,40 @@ namespace Game.Tests.ApplicationRouting
                 Is.True);
         }
 
+        [Test]
+        public async Task Shutdown_DuringReveal_SkipsDestroyedVisualRollback()
+        {
+            ApplicationRoutingConfig projectConfig = LoadConfig();
+            ApplicationRoute gameplayRoute =
+                FindRoute(projectConfig, "gameplay");
+            ApplicationRoutingConfig config = CreateConfig(
+                projectConfig.StartupLoadingScene,
+                null,
+                projectConfig.InitialRoute,
+                projectConfig.InitialRoute,
+                gameplayRoute);
+            RecordingSceneService scenes =
+                new RecordingSceneService(config.StartupLoadingScene.Id);
+            _navigator = CreateNavigator(config, scenes);
+            await EnterInitialRouteAsync(_navigator);
+            _transitionService.BlockNextReveal();
+
+            Task navigationTask = _navigator.NavigateAsync(gameplayRoute)
+                .AsTask();
+            await _transitionService.WaitUntilRevealBlockedAsync();
+            Task shutdownTask = _navigator.ShutdownAsync();
+            _transitionService.FailBlockedReveal(
+                new MissingReferenceException("destroyed CanvasGroup"));
+
+            await navigationTask;
+            await shutdownTask;
+
+            Assert.That(
+                _transitionService.SetRevealedImmediateCount,
+                Is.Zero);
+            Assert.That(_navigator.CurrentRoute, Is.Null);
+        }
+
         private static async Task EnterInitialRouteAsync(
             ApplicationRouteNavigator navigator)
         {
@@ -624,8 +658,13 @@ namespace Game.Tests.ApplicationRouting
 
         private sealed class RecordingTransitionService : ITransitionService
         {
+            private TaskCompletionSource<bool> _revealEntered;
+            private TaskCompletionSource<bool> _revealRelease;
+            private Exception _revealFailure;
+
             public bool IsCovered { get; private set; }
             public bool IsTransitioning => false;
+            public int SetRevealedImmediateCount { get; private set; }
 
             public UniTask CoverAsync(
                 CancellationToken cancellationToken = default) =>
@@ -644,18 +683,56 @@ namespace Game.Tests.ApplicationRouting
                 CancellationToken cancellationToken = default) =>
                 RevealAsync(0f, cancellationToken);
 
-            public UniTask RevealAsync(
+            public async UniTask RevealAsync(
                 float duration,
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+
+                if (_revealRelease != null)
+                {
+                    TaskCompletionSource<bool> release = _revealRelease;
+                    _revealEntered.TrySetResult(true);
+                    await release.Task.AsUniTask();
+                    Exception failure = _revealFailure;
+                    _revealEntered = null;
+                    _revealRelease = null;
+                    _revealFailure = null;
+                    if (failure != null)
+                    {
+                        throw failure;
+                    }
+                }
+
                 IsCovered = false;
-                return UniTask.CompletedTask;
             }
 
             public void SetCoveredImmediate() => IsCovered = true;
 
-            public void SetRevealedImmediate() => IsCovered = false;
+            public void SetRevealedImmediate()
+            {
+                SetRevealedImmediateCount++;
+                IsCovered = false;
+            }
+
+            public void BlockNextReveal()
+            {
+                _revealEntered = new TaskCompletionSource<bool>(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
+                _revealRelease = new TaskCompletionSource<bool>(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
+            }
+
+            public Task WaitUntilRevealBlockedAsync()
+            {
+                return _revealEntered.Task;
+            }
+
+            public void FailBlockedReveal(Exception exception)
+            {
+                _revealFailure = exception;
+                _revealRelease.TrySetResult(true);
+            }
         }
 
         private sealed class RecordingInputService : IInputService

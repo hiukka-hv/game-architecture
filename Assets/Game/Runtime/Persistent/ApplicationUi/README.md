@@ -41,12 +41,24 @@ dimensions, placement, motion offsets, or durations.
 
 `ConnectivityPresentationCoordinator` observes the Game-owned connectivity
 gate using `ConnectivityPresentationConfig`. A short configurable grace period
-prevents transient probe changes from flashing UI. A sustained unavailable
-state owns one persistent warning banner; recovery releases that banner and may
-show one transient success toast. Repeated states do not duplicate handles, and
-shutdown cancels pending grace work and releases both notifications.
+prevents transient probe changes from flashing UI. `OnlinePreferred` uses a
+transient warning toast, continues startup, and may repeat that toast at the
+configured reminder interval while connectivity remains unavailable. Recovery
+stops pending reminders and may show one transient success toast.
 
-This coordinator is passive application feedback only. It does not navigate,
-open a blocking popup, retry a request, or decide whether a feature may run.
-An `OnlineRequired` consumer owns its blocking screen or popup in that
-consumer's route/UI scope and asks `IConnectivityGate` for the decision.
+The application startup consumer resolves `OnlineRequired` through
+`ApplicationConnectivityRequirement`. Its route-independent blocking popup
+keeps the current loading visual alive, accepts an explicit Retry request, and
+also closes automatically when the connectivity monitor reports recovery.
+Expected offline state never becomes a GameFlow exception. Cancellation hides
+the popup and releases its waiter during application shutdown.
+
+The blocking popup composes the project-owned `LocalizedText` and
+`ActionButton` prefabs. Its full-screen input mask remains outside the safe
+area, while the content panel is safe-area fitted. Localization keys, grace,
+reminder cadence, and recovery feedback stay config-owned; runtime code does
+not select visual assets, dimensions, or placement.
+
+Feature-specific online requirements still belong to their owning feature or
+route UI scope. Application UI owns only the application-startup requirement
+and must not become a general feature-popup host.

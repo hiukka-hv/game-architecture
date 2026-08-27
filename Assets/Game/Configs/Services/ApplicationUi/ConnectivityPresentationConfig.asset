@@ -15,5 +15,9 @@ MonoBehaviour:
   accessPolicy: {fileID: 11400000, guid: 584564d5d9e4411282d20c11624dce36, type: 2}
   lossGraceSeconds: 1.5
   showRecoveryToast: 1
+  preferredReminderIntervalSeconds: 15
   unavailableMessageKey: ui.system.network.no_connection
   restoredMessageKey: ui.system.network.restored
+  requiredTitleKey: ui.system.network.required.title
+  requiredMessageKey: ui.system.network.required.message
+  retryActionKey: ui.system.network.retry

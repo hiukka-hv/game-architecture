@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using Game.Persistent.ApplicationUi.Connectivity;
 using Game.Persistent.Network;
 using NUnit.Framework;
 using UnityEditor;
@@ -35,18 +36,18 @@ namespace Game.Flow.Tests
         }
 
         [Test]
-        public void Execute_WhenAccessBlocked_ThrowsActionableFailure()
+        public async Task Execute_WhenAccessBlocked_WaitsForApplicationRequirement()
         {
             CheckConnectivityGameFlowStep step = LoadStep();
+            RecordingRequirement requirement = new RecordingRequirement();
             using (IApplication application = BuildApplication(
-                       IConnectivityGate.AccessDecision.Blocked))
+                       IConnectivityGate.AccessDecision.Blocked,
+                       requirement))
             {
-                Assert.That(
-                    async () => await step.ExecuteAsync(
-                            new GameFlowContext(application.Services))
-                        .AsTask(),
-                    Throws.TypeOf<InvalidOperationException>()
-                        .With.Message.EqualTo("backend unavailable"));
+                await step.ExecuteAsync(
+                        new GameFlowContext(application.Services))
+                    .AsTask();
+                Assert.That(requirement.WaitCount, Is.EqualTo(1));
             }
         }
 
@@ -59,12 +60,40 @@ namespace Game.Flow.Tests
         }
 
         private static IApplication BuildApplication(
-            IConnectivityGate.AccessDecision decision)
+            IConnectivityGate.AccessDecision decision,
+            IApplicationConnectivityRequirement requirement = null)
         {
             ApplicationBuilder builder = new ApplicationBuilder();
             builder.Services.AddSingleton<IConnectivityGate>(
                 new FixedGate(decision));
+            builder.Services.AddSingleton<IApplicationConnectivityRequirement>(
+                requirement ?? new RecordingRequirement());
             return builder.Build();
+        }
+
+        private sealed class RecordingRequirement :
+            IApplicationConnectivityRequirement
+        {
+            public bool IsVisible => false;
+            public bool IsChecking => false;
+            public int WaitCount { get; private set; }
+
+            public event Action Changed
+            {
+                add { }
+                remove { }
+            }
+
+            public UniTask WaitUntilAllowedAsync(
+                ConnectivityAccessPolicy policy,
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                WaitCount++;
+                return UniTask.CompletedTask;
+            }
+
+            public UniTask RetryAsync() => UniTask.CompletedTask;
         }
 
         private sealed class FixedGate : IConnectivityGate

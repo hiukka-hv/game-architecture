@@ -196,6 +196,11 @@ namespace Game.ApplicationRouting
             }
             catch
             {
+                if (_shutdownSource.IsCancellationRequested)
+                {
+                    throw;
+                }
+
                 if (!committed)
                 {
                     await RevealOrRestoreImmediateAsync();
@@ -289,6 +294,11 @@ namespace Game.ApplicationRouting
             }
             catch
             {
+                if (_shutdownSource.IsCancellationRequested)
+                {
+                    throw;
+                }
+
                 if (committed)
                 {
                     await ReleaseExitedRouteIfRequiredAsync(sourceRoute);
@@ -615,6 +625,11 @@ namespace Game.ApplicationRouting
 
         private async UniTask RevealOrRestoreImmediateAsync()
         {
+            if (_shutdownSource.IsCancellationRequested)
+            {
+                return;
+            }
+
             try
             {
                 await _transitions.RevealAsync(
@@ -623,6 +638,11 @@ namespace Game.ApplicationRouting
             }
             catch (Exception exception)
             {
+                if (_shutdownSource.IsCancellationRequested)
+                {
+                    return;
+                }
+
                 _logging.Error(
                     "Transition reveal failed; restoring the revealed state " +
                     "immediately.",
@@ -630,6 +650,11 @@ namespace Game.ApplicationRouting
 
                 try
                 {
+                    if (_shutdownSource.IsCancellationRequested)
+                    {
+                        return;
+                    }
+
                     _transitions.SetRevealedImmediate();
                 }
                 catch (Exception immediateException)

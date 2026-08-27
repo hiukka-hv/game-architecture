@@ -605,8 +605,11 @@ not-applicable APIs. No module status changes from this baseline alone.
     `Changed`, and `CheckNowAsync` own active technical snapshots. The Game-owned
     `IConnectivityGate` maps those facts through an explicit access policy, so
     offline-capable, preferred-online, and required-online consumers may reach
-    different decisions without changing the package or UI. Startup uses
-    `OnlinePreferred`, therefore endpoint failure degrades rather than aborts.
+    different decisions without changing the package or UI. The project-owned
+    startup policy is selectable: `OnlinePreferred` continues with transient
+    repeatable feedback, while `OnlineRequired` waits on the Persistent
+    Application UI requirement instead of treating offline state as an
+    exceptional GameFlow failure.
   - Verified operational evidence: the configured development URL
     `https://connectivitycheck.gstatic.com/generate_204` returned HTTP 204 with
     an empty response body on 2026-08-26. Unity imported current source hash
@@ -617,15 +620,29 @@ not-applicable APIs. No module status changes from this baseline alone.
     `1d3a93b25030c76769093266198158d163695419de519b0ac56afd16ff698a9b`
     with zero compiler errors and warnings. Generated Game runtime, Game tests,
     and Network tests projects also build with zero errors and warnings.
-  - Pending evidence: focused tests are authored for retry/config validation,
-    all three access policies, active-probe refresh, disposal, startup
-    allowed/degraded/blocked behavior, scene configuration, and Application UI
-    loss/recovery lifecycle. Two bounded Unity requests entered the global
-    `Unity.PerformanceTesting.Editor.TestRunBuilder` prebuild step, executed zero
-    tests, produced no NUnit XML, and required an Editor restart, so those
-    behaviors are not yet promoted to verified and were not retried again.
-    HTTP/transport variation, cancellation during a real UnityWebRequest,
-    focus/resume, in-flight cleanup, and device network changes remain pending.
+  - Verified focused behavior: the current-source five-fixture connectivity
+    group passed 20/20 with no skip or inconclusive result at source hash
+    `44ec62244a05664e49b01b23115ed988d909e986084d19ea26a57dfd343b0c90`
+    (request `9f1b80b283cb4a4b8fd0249d8ec5e7f1`). It covers all three access policies,
+    active-probe refresh, disposal, startup allowed/degraded/blocked behavior,
+    Application UI composition, preferred reminders, required retry and
+    monitor recovery, and cancellation cleanup. HTTP/transport variation,
+    cancellation during a real UnityWebRequest, focus/resume, in-flight probe
+    cleanup, and device network changes remain pending.
+  - Current connectivity UX slice: generated `UnityArchitect.Game` and
+    `UnityArchitect.Game.Tests` projects compile with zero errors and warnings.
+    Unity imported the current runtime and both Application UI prefabs without
+    compiler diagnostics or final prefab-import warnings. Automation request
+    `c3451d39967c4a7daf360e3de103a46e` executed 21 focused cases: 18 passed,
+    including preferred reminders, required presentation separation,
+    Application UI composition, GameFlow integration, and shutdown-during-
+    navigation rollback. Three new requirement cases initially failed because
+    their fixture read a stale imported user policy instead of creating its own
+    `OnlineRequired` policy. After fixture isolation, automation freshness, and
+    async assertion fixes, the exact requirement fixture passed 3/3 at source
+    hash `580ff887b58367027d43d294716372c51afb5372bc2ad982bd1efa0591c3c550`
+    (request `e3a65548da204e649442d5494889125d`), and the wider current-source group
+    passed 20/20 as recorded above.
 - **Pooling — Inventory Pending**
   - Verified (Campaign 3 consumer): the mission prewarms the configured orb
     pool, rents inactive instances under the gameplay runtime root, returns
@@ -669,9 +686,12 @@ not-applicable APIs. No module status changes from this baseline alone.
     initialization rollback, cancellation-safe shutdown, repeated lifecycle,
     and the deliberate boundary that local `Unavailable` means no interface
     rather than proof of Internet or backend reachability. The new Game-owned
-    connectivity coordinator adds active-probe policy, delayed warning, and
-    recovery-toast coverage, but its focused NUnit result remains pending as
-    recorded in the Network entry. Composition tests verify
+    connectivity coordinator adds active-probe policy, delayed transient
+    warning, configurable reminders, and recovery-toast coverage. The
+    application requirement adds a route-independent blocking startup popup
+    with retry, monitor-driven recovery, and cancellation cleanup. Their
+    focused current-source NUnit behavior is verified by the 20/20 result in
+    the Network entry. Composition tests verify
     the imported persistent Application UI scope, banner-first top stack,
     independently authored banner/toast motion, child-only motion targets,
     localization ownership, Canvas configuration, and the absence of a second
@@ -681,6 +701,11 @@ not-applicable APIs. No module status changes from this baseline alone.
     verify optional localization-key
     propagation and the startup ordering that enters Loading before Persistent
     initialization.
+    `ConnectivityRequirementView.ValidateConfiguration`, `Configure`, and
+    `SetState` own the public Unity-facing popup surface; the presenter binder
+    composes it from the shared localized-text and action-button prefabs. Those
+    members compile and import cleanly; the exact requirement fixture passes
+    3/3 and the integrated Application UI group passes as recorded above.
   - Validation (Game Application UI consumer): Unity imported current source
     hash
     `0bb74e9954a96b5258780f1a32f0be9c8d9e9bb7ac0e61db9a5dbce8d709a7c0`

@@ -25,6 +25,8 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
         private IInAppNotificationHandle _unavailableNotification;
         private IInAppNotificationHandle _restoredNotification;
         private IScheduledTask _pendingLoss;
+        private IScheduledTask _preferredReminder;
+        private bool _wasUnavailablePresented;
         private bool _initialized;
 
         public ConnectivityPresentationCoordinator(
@@ -80,6 +82,7 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
 
             _connectivityGate.Changed -= OnConnectivityChanged;
             CancelPendingLoss();
+            CancelPreferredReminder();
             ReleaseUnavailableNotification();
             ReleaseRestoredNotification();
             _initialized = false;
@@ -106,26 +109,38 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
             if (result.Decision == IConnectivityGate.AccessDecision.Allowed)
             {
                 CancelPendingLoss();
-                bool wasVisible = _unavailableNotification != null;
+                CancelPreferredReminder();
                 ReleaseUnavailableNotification();
 
-                if (wasVisible && _config.ShowRecoveryToast)
+                if (_wasUnavailablePresented && _config.ShowRecoveryToast)
                 {
                     ShowRecoveryToast();
                 }
 
+                _wasUnavailablePresented = false;
+
+                return;
+            }
+
+            if (_config.AccessPolicy.Access !=
+                ConnectivityAccessPolicy.AccessMode.OnlinePreferred)
+            {
+                _wasUnavailablePresented = true;
+                CancelPendingLoss();
+                CancelPreferredReminder();
+                ReleaseUnavailableNotification();
                 return;
             }
 
             ReleaseRestoredNotification();
-            if (_unavailableNotification != null || _pendingLoss != null)
+            if (_preferredReminder != null || _pendingLoss != null)
             {
                 return;
             }
 
             if (_config.LossGraceSeconds <= 0f)
             {
-                ShowUnavailableBanner();
+                ShowUnavailableToastAndScheduleReminder();
                 return;
             }
 
@@ -138,17 +153,38 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
         private void ShowUnavailableAfterGrace()
         {
             _pendingLoss = null;
-            ShowUnavailableBanner();
+            ShowUnavailableToastAndScheduleReminder();
         }
 
-        private void ShowUnavailableBanner()
+        private void ShowUnavailableToastAndScheduleReminder()
         {
+            _wasUnavailablePresented = true;
+            ReleaseUnavailableNotification();
             _unavailableNotification = _notifications.Show(
                 new InAppNotificationRequest(
                     UnavailableNotificationId,
                     _config.UnavailableMessageKey,
                     InAppNotificationSeverity.Warning,
-                    InAppNotificationLifetime.UntilDismissed));
+                    InAppNotificationLifetime.Transient));
+            _preferredReminder = _scheduler.Schedule(
+                TimeSpan.FromSeconds(
+                    _config.PreferredReminderIntervalSeconds),
+                ShowPreferredReminder,
+                ScheduleTimeMode.Unscaled);
+        }
+
+        private void ShowPreferredReminder()
+        {
+            _preferredReminder = null;
+            IConnectivityGate.AccessResult result =
+                _connectivityGate.Evaluate(
+                    _config.AccessPolicy,
+                    _connectivityGate.Current);
+            if (result.Decision ==
+                IConnectivityGate.AccessDecision.Degraded)
+            {
+                ShowUnavailableToastAndScheduleReminder();
+            }
         }
 
         private void ShowRecoveryToast()
@@ -166,6 +202,12 @@ namespace Game.Persistent.ApplicationUi.InAppNotifications
         {
             _pendingLoss?.Dispose();
             _pendingLoss = null;
+        }
+
+        private void CancelPreferredReminder()
+        {
+            _preferredReminder?.Dispose();
+            _preferredReminder = null;
         }
 
         private void ReleaseUnavailableNotification()

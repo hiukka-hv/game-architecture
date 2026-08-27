@@ -1,5 +1,6 @@
 using System.Linq;
 using Game.Persistent.ApplicationUi;
+using Game.Persistent.ApplicationUi.Connectivity;
 using Game.Persistent.ApplicationUi.InAppNotifications;
 using Game.Persistent.Network;
 using NUnit.Framework;
@@ -30,6 +31,10 @@ namespace Game.Tests.Persistent.ApplicationUi
         private const string ToastPrefabPath =
             "Assets/Game/Presentation/Prefabs/ApplicationUi/" +
             "InAppNotifications/InAppNotificationToast.prefab";
+
+        private const string ConnectivityPopupPrefabPath =
+            "Assets/Game/Presentation/Prefabs/ApplicationUi/" +
+            "Connectivity/ConnectivityRequirementPopup.prefab";
 
         private const string PersistentScenePath =
             "Assets/Game/Scenes/Application/Persistent.unity";
@@ -66,7 +71,15 @@ namespace Game.Tests.Persistent.ApplicationUi
                 Is.True);
             Assert.That(
                 prefab.GetComponentsInChildren<UnityLocalizedText>(true),
-                Has.Length.EqualTo(2));
+                Has.Length.EqualTo(5));
+            Assert.That(
+                prefab.GetComponentsInChildren<
+                    ConnectivityRequirementView>(true),
+                Has.Length.EqualTo(1));
+            Assert.That(
+                prefab.GetComponentsInChildren<
+                    ConnectivityRequirementPresenterBinder>(true),
+                Has.Length.EqualTo(1));
             Assert.That(
                 prefab.GetComponentsInChildren<EventSystem>(true),
                 Is.Empty);
@@ -80,10 +93,6 @@ namespace Game.Tests.Persistent.ApplicationUi
                     .objectReferenceValue as ConnectivityPresentationConfig;
             Assert.That(connectivityConfig, Is.Not.Null);
             Assert.That(connectivityConfig.AccessPolicy, Is.Not.Null);
-            Assert.That(
-                connectivityConfig.AccessPolicy.Access,
-                Is.EqualTo(
-                    ConnectivityAccessPolicy.AccessMode.OnlinePreferred));
             Assert.DoesNotThrow(connectivityConfig.Validate);
 
             Canvas canvas = prefab.GetComponentInChildren<Canvas>(true);
@@ -119,6 +128,38 @@ namespace Game.Tests.Persistent.ApplicationUi
                 motions.OfType<InAppNotificationToastMotion>().Count(),
                 Is.EqualTo(1));
             Assert.That(motions.All(UsesChildMotionTarget), Is.True);
+
+            Transform popup = prefab.transform.Find(
+                "ApplicationUiCanvas/ConnectivityRequirementPopup");
+            Assert.That(popup, Is.Not.Null);
+            Assert.That(popup.gameObject.activeSelf, Is.False);
+        }
+
+        [Test]
+        public void ConnectivityRequirementPopup_WhenImported_UsesSharedUiPrefabs()
+        {
+            GameObject prefab = LoadPrefab(ConnectivityPopupPrefabPath);
+
+            Assert.That(
+                prefab.GetComponentsInChildren<
+                    ConnectivityRequirementView>(true),
+                Has.Length.EqualTo(1));
+            Assert.That(
+                prefab.GetComponentsInChildren<
+                    UnityLocalizedText>(true),
+                Has.Length.EqualTo(3));
+            Assert.That(
+                prefab.GetComponentsInChildren<
+                    UGuiActionButtonView>(true),
+                Has.Length.EqualTo(1));
+            Assert.That(
+                prefab.GetComponentsInChildren<
+                    UGuiSafeAreaFitter>(true),
+                Has.Length.EqualTo(1));
+            Assert.That(prefab.activeSelf, Is.False);
+            Assert.DoesNotThrow(
+                prefab.GetComponent<ConnectivityRequirementView>()
+                    .ValidateConfiguration);
         }
 
         [TestCase(BannerPrefabPath)]
