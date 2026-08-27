@@ -34,7 +34,9 @@ namespace UnityArchitect.Systems.Analytics
                                 typeof(IAnalyticsUserPropertySource))
                             as IAnalyticsUserPropertySource,
                         provider.GetService(typeof(IAnalyticsEventSource))
-                            as IAnalyticsEventSource));
+                            as IAnalyticsEventSource,
+                        provider.GetService(typeof(IAnalyticsEventObserver))
+                            as IAnalyticsEventObserver));
 
             services.AddSingleton<IAnalyticsService>(
                 provider =>

@@ -16,6 +16,7 @@ namespace UnityArchitect.Systems.Analytics
         private readonly IAnalyticsFlushTrigger _flushTrigger;
         private readonly IAnalyticsUserPropertySource _userPropertySource;
         private readonly IAnalyticsEventSource _eventSource;
+        private readonly IAnalyticsEventObserver _eventObserver;
         private readonly Dictionary<string, AnalyticsUserProperty>
             _userProperties =
                 new Dictionary<string, AnalyticsUserProperty>(
@@ -62,7 +63,8 @@ namespace UnityArchitect.Systems.Analytics
             AnalyticsOptions options,
             IAnalyticsFlushTrigger flushTrigger = null,
             IAnalyticsUserPropertySource userPropertySource = null,
-            IAnalyticsEventSource eventSource = null)
+            IAnalyticsEventSource eventSource = null,
+            IAnalyticsEventObserver eventObserver = null)
         {
             _provider = provider
                 ?? throw new ArgumentNullException(nameof(provider));
@@ -75,6 +77,7 @@ namespace UnityArchitect.Systems.Analytics
             _flushTrigger = flushTrigger;
             _userPropertySource = userPropertySource;
             _eventSource = eventSource;
+            _eventObserver = eventObserver;
             _desiredCollectionEnabled = options.CollectionEnabled;
             _collectionEnabled = options.CollectionEnabled;
 
@@ -166,6 +169,7 @@ namespace UnityArchitect.Systems.Analytics
             }
 
             NotifyChanged(snapshot);
+            ObserveEvent(analyticsEvent, result);
 
             if (requestFlush)
             {
@@ -173,6 +177,25 @@ namespace UnityArchitect.Systems.Analytics
             }
 
             return result;
+        }
+
+        private void ObserveEvent(
+            AnalyticsEvent analyticsEvent,
+            AnalyticsTrackResult result)
+        {
+            if (_eventObserver == null)
+            {
+                return;
+            }
+
+            try
+            {
+                _eventObserver.Observe(analyticsEvent, result);
+            }
+            catch
+            {
+                // Diagnostics must never alter analytics delivery behavior.
+            }
         }
 
         public void SetDefaultProperties(

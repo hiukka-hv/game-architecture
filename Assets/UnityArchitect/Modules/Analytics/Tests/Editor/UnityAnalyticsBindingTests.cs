@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityArchitect.Platforms.Unity.Analytics;
 using UnityArchitect.Platforms.Unity.Events;
 
@@ -95,6 +97,60 @@ namespace UnityArchitect.Systems.Analytics.Tests
                 UnityEngine.Object.DestroyImmediate(invalid);
                 UnityEngine.Object.DestroyImmediate(valid);
             }
+        }
+
+        [Test]
+        public void EditorConsoleLoggingIsOptInAndSerialized()
+        {
+            AnalyticsConfig config =
+                ScriptableObject.CreateInstance<AnalyticsConfig>();
+
+            try
+            {
+                Assert.That(config.LogEventsInEditor, Is.False);
+
+                var serialized = new SerializedObject(config);
+                serialized.FindProperty("logEventsInEditor").boolValue = true;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                Assert.That(config.LogEventsInEditor, Is.True);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(config);
+            }
+        }
+
+        [Test]
+        public void ConsoleObserverWritesOneTypedPayloadEntry()
+        {
+            var analyticsEvent = new AnalyticsEvent(
+                1,
+                "store_opened",
+                new Dictionary<string, AnalyticsValue>
+                {
+                    ["price"] = AnalyticsValue.FromNumber(2.5d),
+                    ["player_name"] = AnalyticsValue.FromString("A\nB"),
+                    ["level"] = AnalyticsValue.FromInteger(7),
+                    ["is_vip"] = AnalyticsValue.FromBoolean(true)
+                },
+                null,
+                DateTimeOffset.UtcNow,
+                new AnalyticsOptions());
+            const string Expected =
+                "[UA][Analytics][Accepted] store_opened\n" +
+                "  is_vip = bool(true)\n" +
+                "  level = integer(7)\n" +
+                "  player_name = string(\"A\\nB\")\n" +
+                "  price = number(2.5)\n" +
+                "  pending_events = 3";
+            LogAssert.Expect(LogType.Log, Expected);
+
+            new AnalyticsConsoleEventObserver().Observe(
+                analyticsEvent,
+                new AnalyticsTrackResult(
+                    AnalyticsTrackStatus.Accepted,
+                    3));
         }
 
         private static IntVariable CreateIntVariable(int initialValue)

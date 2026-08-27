@@ -47,6 +47,14 @@ namespace UnityArchitect.Platforms.Unity.Analytics
 
             services.AddSingleton(_config.CreateOptions());
 
+#if UNITY_EDITOR
+            if (_config.LogEventsInEditor)
+            {
+                services.AddSingleton<IAnalyticsEventObserver>(
+                    _ => new AnalyticsConsoleEventObserver());
+            }
+#endif
+
             if (_config.HasUserPropertyConfiguration)
             {
                 services.AddSingleton<UnityAnalyticsUserPropertySource>(

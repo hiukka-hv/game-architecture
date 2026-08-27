@@ -79,6 +79,22 @@ request class owns its event name and parameter schema, while the shared bridge
 keeps provider SDK types out of Game code. Direct `IAnalyticsService.Track`
 remains available when the returned acceptance status matters.
 
+## Editor diagnostics
+
+Enable `Log Events In Editor` on Analytics Config to write one structured
+Unity Console entry for each tracking result while running in the Editor. The
+entry includes the event name, acceptance status, typed properties, and pending
+queue count. This observer is Editor-only, defaults to disabled, and cannot
+change event acceptance or provider delivery when diagnostics fail.
+
+Firebase DebugView device controls are available from
+`Tools > Unity Architect > Analytics > Firebase DebugView`. The tool resolves
+ADB from the SDK embedded in the running Unity Editor before checking Unity
+preferences, Android environment variables, and `PATH`. Per-machine overrides
+support `adb`, `adb.exe`, `./adb`, or an absolute path and remain in
+`EditorPrefs`; no machine path is written into project assets. Commands run
+only after an explicit button press.
+
 ## Startup composition
 
 1. Create `Unity Architect/Analytics/Config`, choose whether collection is

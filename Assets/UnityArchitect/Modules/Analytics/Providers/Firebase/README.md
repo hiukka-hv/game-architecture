@@ -27,3 +27,20 @@ official Git UPM path and installs the official Firebase App and Analytics UPM
 archives. Add
 `google-services.json` for Android or `GoogleService-Info.plist` for iOS. Do not
 mix Firebase UPM and `.unitypackage` installation methods.
+
+## DebugView workflow
+
+Open `Tools > Unity Architect > Analytics > Firebase DebugView` to inspect
+connected Android devices and explicitly enable, disable, or query the Firebase
+Analytics debug property. The tool uses the ADB bundled with the running Unity
+Editor by default. A per-machine override may supply `adb`, `adb.exe`, `./adb`,
+an absolute executable path, a working directory, package ID, device, and
+editable argument templates. These settings use `EditorPrefs` and do not alter
+the provider asset.
+
+The Editor tool executes ADB only after a button press and does not use a shell.
+Successful local compilation does not prove device connection, Firebase
+project configuration, event upload, or DebugView display; verify those on the
+target device and in the Firebase Console. For iOS, launch with
+`-FIRDebugEnabled` or `-FIRDebugDisabled`; Xcode/device automation remains
+manual.

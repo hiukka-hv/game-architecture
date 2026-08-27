@@ -16,6 +16,13 @@ namespace UnityArchitect.Platforms.Unity.Analytics
         [SerializeField]
         private bool collectionEnabled = true;
 
+        [Tooltip(
+            "Writes each tracked event and its typed payload to the Unity " +
+            "Console while running in the Editor. This does not change " +
+            "provider delivery or device DebugView settings.")]
+        [SerializeField]
+        private bool logEventsInEditor;
+
         [Min(1)]
         [SerializeField]
         private int queueCapacity =
@@ -56,6 +63,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics
             new List<string>();
 
         public bool CollectionEnabled => collectionEnabled;
+        public bool LogEventsInEditor => logEventsInEditor;
         public int QueueCapacity => queueCapacity;
         public int BatchSize => batchSize;
         public int MaximumPropertiesPerEvent => maximumPropertiesPerEvent;

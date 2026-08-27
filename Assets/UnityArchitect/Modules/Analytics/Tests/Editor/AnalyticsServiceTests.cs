@@ -391,13 +391,59 @@ namespace UnityArchitect.Systems.Analytics.Tests
             Assert.That(service.Current.LastError, Is.Not.Empty);
         }
 
+        [Test]
+        public void TrackPublishesAcceptedEventToObserver()
+        {
+            var provider = new RecordingAnalyticsProvider();
+            var observer = new RecordingAnalyticsEventObserver();
+            using var service = CreateService(
+                provider,
+                eventObserver: observer);
+
+            AnalyticsTrackResult result = service.Track(
+                "store_opened",
+                new Dictionary<string, AnalyticsValue>
+                {
+                    ["level"] = AnalyticsValue.FromInteger(7)
+                });
+
+            Assert.That(observer.Event, Is.Not.Null);
+            Assert.That(observer.Event.Name, Is.EqualTo("store_opened"));
+            Assert.That(
+                observer.Event.Properties["level"].TryGetInteger(
+                    out long level),
+                Is.True);
+            Assert.That(level, Is.EqualTo(7));
+            Assert.That(observer.Result.Status, Is.EqualTo(result.Status));
+            Assert.That(
+                observer.Result.PendingEventCount,
+                Is.EqualTo(result.PendingEventCount));
+        }
+
+        [Test]
+        public void ObserverFailureDoesNotAlterTracking()
+        {
+            var provider = new RecordingAnalyticsProvider();
+            using var service = CreateService(
+                provider,
+                eventObserver: new ThrowingAnalyticsEventObserver());
+            AnalyticsTrackResult result = default;
+
+            Assert.DoesNotThrow(
+                () => result = service.Track("safe_delivery"));
+            Assert.That(result.Status, Is.EqualTo(
+                AnalyticsTrackStatus.Accepted));
+            Assert.That(service.Current.PendingEventCount, Is.EqualTo(1));
+        }
+
         private static AnalyticsService CreateService(
             RecordingAnalyticsProvider provider,
             int queueCapacity = 16,
             int batchSize = 4,
             IAnalyticsFlushTrigger flushTrigger = null,
             IAnalyticsUserPropertySource userPropertySource = null,
-            IAnalyticsEventSource eventSource = null)
+            IAnalyticsEventSource eventSource = null,
+            IAnalyticsEventObserver eventObserver = null)
         {
             return new AnalyticsService(
                 provider,
@@ -407,7 +453,8 @@ namespace UnityArchitect.Systems.Analytics.Tests
                     batchSize: batchSize),
                 flushTrigger,
                 userPropertySource,
-                eventSource);
+                eventSource,
+                eventObserver);
         }
 
         private static async Task AssertThrowsAsync<TException>(
@@ -443,6 +490,32 @@ namespace UnityArchitect.Systems.Analytics.Tests
                     new AnalyticsParameter("score", score))
             {
             }
+        }
+    }
+
+    internal sealed class RecordingAnalyticsEventObserver :
+        IAnalyticsEventObserver
+    {
+        public AnalyticsEvent Event { get; private set; }
+        public AnalyticsTrackResult Result { get; private set; }
+
+        public void Observe(
+            AnalyticsEvent analyticsEvent,
+            AnalyticsTrackResult result)
+        {
+            Event = analyticsEvent;
+            Result = result;
+        }
+    }
+
+    internal sealed class ThrowingAnalyticsEventObserver :
+        IAnalyticsEventObserver
+    {
+        public void Observe(
+            AnalyticsEvent analyticsEvent,
+            AnalyticsTrackResult result)
+        {
+            throw new InvalidOperationException("Observer failed.");
         }
     }
 

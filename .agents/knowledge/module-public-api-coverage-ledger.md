@@ -344,7 +344,31 @@ not-applicable APIs. No module status changes from this baseline alone.
     included in the 12/12 current-source activation suite dated 2026-08-23.
   - Gap: simulation, consent, handle ownership, and device provider checkpoints.
 - **Analytics — Inventory Pending**
-  - Gap: collection policy, buffering, failure, and provider checkpoint.
+  - Verified diagnostics contract slice: `IAnalyticsEventObserver.Observe`
+    receives the immutable event and final `AnalyticsTrackResult` after queue
+    mutation. Observer failure is isolated from event acceptance, pending
+    count, and provider delivery. `AnalyticsConfig.LogEventsInEditor` remains
+    opt-in and serialized, while the Editor-only console observer emits one
+    deterministic entry with sorted typed values and pending queue count.
+  - Verified Editor workflow slice: Firebase DebugView is an internal tool
+    window at `Tools > Unity Architect > Analytics > Firebase DebugView`, not
+    a provider-asset public API. It resolves ADB from the SDK embedded in the
+    running Unity Editor before preference, environment, and `PATH` fallbacks;
+    per-machine overrides remain in `EditorPrefs`, commands require an explicit
+    button press, and process execution does not use a shell. The user accepted
+    the visible workflow on 2026-08-27.
+  - Validation: the current-source Unity bridge compiled with 0 errors and 0
+    warnings and passed all 22 Analytics Edit Mode tests on 2026-08-27 at
+    source hash
+    `692a480f8dff0b577c9e1d478500386d3c1ec2fb39ff701e6b2fdec6d8ad537e`
+    with token `fc9b51a2a3034ae3899e12755d7933ba`. The Systems Analytics,
+    Unity Analytics, Firebase Analytics Editor, and Analytics test generated
+    projects also built sequentially with 0 errors and 0 warnings.
+  - Gap: the complete public surface is not yet reconciled member by member.
+    Firebase SDK startup, device connection, DebugView property application,
+    event upload, Firebase Console display, privacy policy, background
+    delivery, and target-device performance remain device or external
+    checkpoints.
 - **Audio — Inventory Pending**
   - Evidence candidate: runtime startup uses the audio service.
   - Verified Editor authoring slice: `[AudioAddress]` fields use a searchable

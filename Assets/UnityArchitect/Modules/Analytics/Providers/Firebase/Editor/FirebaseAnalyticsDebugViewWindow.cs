@@ -1,0 +1,537 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using UnityEditor;
+using UnityEngine;
+
+namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
+{
+    internal sealed class FirebaseAnalyticsDebugViewWindow : EditorWindow
+    {
+        private const string MenuPath =
+            "Tools/Unity Architect/Analytics/Firebase DebugView";
+        private const string PreferencePrefix =
+            "UnityArchitect.Analytics.Firebase.DebugView.";
+
+        private bool _useUnityDefaults;
+        private string _executable;
+        private string _workingDirectory;
+        private string _packageId;
+        private string _deviceId;
+        private string _enableArguments;
+        private string _disableArguments;
+        private string _statusArguments;
+        private string _devicesArguments;
+        private bool _showAdvanced;
+        private bool _busy;
+        private bool _lastSucceeded;
+        private string _resultMessage;
+        private IReadOnlyList<
+            FirebaseAnalyticsDebugModeController.Device> _devices =
+            Array.Empty<FirebaseAnalyticsDebugModeController.Device>();
+        private CancellationTokenSource _operationLifetime;
+        private Vector2 _scroll;
+
+        [MenuItem(MenuPath)]
+        private static void Open()
+        {
+            FirebaseAnalyticsDebugViewWindow window =
+                GetWindow<FirebaseAnalyticsDebugViewWindow>();
+            window.titleContent = new GUIContent("Firebase DebugView");
+            window.minSize = new Vector2(520f, 460f);
+            window.Show();
+            window.Focus();
+        }
+
+        private void OnEnable()
+        {
+            titleContent = new GUIContent("Firebase DebugView");
+            minSize = new Vector2(520f, 460f);
+            _useUnityDefaults = EditorPrefs.GetBool(
+                PreferencePrefix + "UseUnityDefaults",
+                true);
+            _executable = EditorPrefs.GetString(
+                PreferencePrefix + "Executable",
+                FirebaseAnalyticsDebugModeController
+                    .ResolveUnityAdbExecutable());
+            _workingDirectory = EditorPrefs.GetString(
+                PreferencePrefix + "WorkingDirectory",
+                string.Empty);
+            _packageId = EditorPrefs.GetString(
+                PreferencePrefix + "PackageId",
+                FirebaseAnalyticsDebugModeController
+                    .ResolveAndroidPackageId());
+            _deviceId = EditorPrefs.GetString(
+                PreferencePrefix + "DeviceId",
+                string.Empty);
+            _enableArguments = EditorPrefs.GetString(
+                PreferencePrefix + "EnableArguments",
+                FirebaseAnalyticsDebugModeController
+                    .DefaultEnableArguments);
+            _disableArguments = EditorPrefs.GetString(
+                PreferencePrefix + "DisableArguments",
+                FirebaseAnalyticsDebugModeController
+                    .DefaultDisableArguments);
+            _statusArguments = EditorPrefs.GetString(
+                PreferencePrefix + "StatusArguments",
+                FirebaseAnalyticsDebugModeController
+                    .DefaultStatusArguments);
+            _devicesArguments = EditorPrefs.GetString(
+                PreferencePrefix + "DevicesArguments",
+                FirebaseAnalyticsDebugModeController
+                    .DefaultDevicesArguments);
+        }
+
+        private void OnDisable()
+        {
+            if (_operationLifetime == null)
+            {
+                return;
+            }
+
+            _operationLifetime.Cancel();
+            _operationLifetime.Dispose();
+            _operationLifetime = null;
+        }
+
+        private void OnGUI()
+        {
+            _scroll = EditorGUILayout.BeginScrollView(_scroll);
+            EditorGUILayout.Space(6f);
+            EditorGUILayout.LabelField(
+                "Unity Architect Analytics",
+                EditorStyles.boldLabel);
+            EditorGUILayout.HelpBox(
+                "Android device helper for Firebase Analytics DebugView. " +
+                "Commands run only when a button is pressed and settings " +
+                "are stored per machine, not in project assets.",
+                MessageType.Info);
+
+            bool editorBusy = _busy ||
+                              EditorApplication.isCompiling ||
+                              EditorApplication.isUpdating ||
+                              EditorApplication.isPlayingOrWillChangePlaymode;
+            using (new EditorGUI.DisabledScope(editorBusy))
+            {
+                DrawConnectionSettings();
+                DrawDeviceSelector();
+                DrawAdvancedSettings();
+                DrawActions();
+            }
+
+            DrawResult();
+
+            EditorGUILayout.Space();
+            EditorGUILayout.HelpBox(
+                "For iOS, launch the app with -FIRDebugEnabled to enable " +
+                "DebugView and -FIRDebugDisabled to disable it. This " +
+                "tool intentionally does not automate Xcode or a " +
+                "connected iOS device.",
+                MessageType.None);
+            EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawConnectionSettings()
+        {
+            EditorGUI.BeginChangeCheck();
+            _useUnityDefaults = EditorGUILayout.ToggleLeft(
+                "Use Unity / environment ADB defaults",
+                _useUnityDefaults);
+
+            string executable = _useUnityDefaults
+                ? FirebaseAnalyticsDebugModeController
+                    .ResolveUnityAdbExecutable()
+                : _executable;
+            string packageId = _useUnityDefaults
+                ? FirebaseAnalyticsDebugModeController
+                    .ResolveAndroidPackageId()
+                : _packageId;
+
+            if (_useUnityDefaults)
+            {
+                using (new EditorGUI.DisabledScope(true))
+                {
+                    EditorGUILayout.TextField(
+                        "ADB Executable",
+                        executable);
+                    EditorGUILayout.TextField(
+                        "Android Package ID",
+                        packageId);
+                }
+            }
+            else
+            {
+                _executable = EditorGUILayout.TextField(
+                    new GUIContent(
+                        "ADB Executable",
+                        "Accepts adb, adb.exe, ./adb, or an absolute path."),
+                    _executable);
+                _workingDirectory = EditorGUILayout.TextField(
+                    new GUIContent(
+                        "Working Directory",
+                        "Optional base directory, useful with ./adb."),
+                    _workingDirectory);
+                _packageId = EditorGUILayout.TextField(
+                    new GUIContent(
+                        "Android Package ID",
+                        "Application ID installed on the target device."),
+                    _packageId);
+            }
+
+            if (EditorGUI.EndChangeCheck())
+            {
+                SaveSettings();
+            }
+        }
+
+        private void DrawDeviceSelector()
+        {
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField(
+                "Target Device",
+                EditorStyles.boldLabel);
+
+            var labels = new string[_devices.Count + 1];
+            labels[0] = "Any connected device";
+            int selectedIndex = 0;
+            for (int index = 0; index < _devices.Count; index++)
+            {
+                FirebaseAnalyticsDebugModeController.Device device =
+                    _devices[index];
+                labels[index + 1] = device.Id + " (" + device.State + ")";
+                if (string.Equals(
+                        device.Id,
+                        _deviceId,
+                        StringComparison.Ordinal))
+                {
+                    selectedIndex = index + 1;
+                }
+            }
+
+            EditorGUI.BeginChangeCheck();
+            selectedIndex = EditorGUILayout.Popup(
+                "Device",
+                selectedIndex,
+                labels);
+            if (EditorGUI.EndChangeCheck())
+            {
+                _deviceId = selectedIndex == 0
+                    ? string.Empty
+                    : _devices[selectedIndex - 1].Id;
+                SaveSettings();
+            }
+
+            if (_devices.Count == 0)
+            {
+                EditorGUILayout.HelpBox(
+                    "Refresh devices to select a specific target. Leaving " +
+                    "this empty lets ADB use its default connected device.",
+                    MessageType.None);
+            }
+        }
+
+        private void DrawAdvancedSettings()
+        {
+            EditorGUILayout.Space();
+            _showAdvanced = EditorGUILayout.Foldout(
+                _showAdvanced,
+                "Command Templates — Advanced",
+                true);
+            if (!_showAdvanced)
+            {
+                return;
+            }
+
+            EditorGUILayout.HelpBox(
+                "Templates are arguments passed directly to ADB without a " +
+                "shell. Use {package} and optional {device} placeholders.",
+                MessageType.None);
+
+            EditorGUI.BeginChangeCheck();
+            _enableArguments = EditorGUILayout.TextField(
+                "Enable",
+                _enableArguments);
+            _disableArguments = EditorGUILayout.TextField(
+                "Disable",
+                _disableArguments);
+            _statusArguments = EditorGUILayout.TextField(
+                "Status",
+                _statusArguments);
+            _devicesArguments = EditorGUILayout.TextField(
+                "List Devices",
+                _devicesArguments);
+            if (EditorGUI.EndChangeCheck())
+            {
+                SaveSettings();
+            }
+
+            if (GUILayout.Button("Reset Command Templates"))
+            {
+                _enableArguments = FirebaseAnalyticsDebugModeController
+                    .DefaultEnableArguments;
+                _disableArguments = FirebaseAnalyticsDebugModeController
+                    .DefaultDisableArguments;
+                _statusArguments = FirebaseAnalyticsDebugModeController
+                    .DefaultStatusArguments;
+                _devicesArguments = FirebaseAnalyticsDebugModeController
+                    .DefaultDevicesArguments;
+                SaveSettings();
+            }
+        }
+
+        private void DrawActions()
+        {
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("Actions", EditorStyles.boldLabel);
+
+            string packageId = ActivePackageId;
+            string workingDirectory = _useUnityDefaults
+                ? string.Empty
+                : _workingDirectory;
+            bool executableAvailable =
+                FirebaseAnalyticsDebugModeController
+                    .IsExplicitExecutableAvailable(
+                        ActiveExecutable,
+                        workingDirectory);
+
+            using (new EditorGUI.DisabledScope(!executableAvailable))
+            {
+                EditorGUILayout.BeginHorizontal();
+                if (GUILayout.Button("Refresh Devices"))
+                {
+                    RunDevicesCommand();
+                }
+
+                if (GUILayout.Button("Check Status"))
+                {
+                    RunStatusCommand();
+                }
+
+                EditorGUILayout.EndHorizontal();
+
+                using (new EditorGUI.DisabledScope(
+                           string.IsNullOrWhiteSpace(packageId)))
+                {
+                    EditorGUILayout.BeginHorizontal();
+                    if (GUILayout.Button("Enable DebugView"))
+                    {
+                        RunCommand(
+                            "Enable DebugView",
+                            _enableArguments,
+                            packageId);
+                    }
+
+                    if (GUILayout.Button("Disable DebugView"))
+                    {
+                        RunCommand(
+                            "Disable DebugView",
+                            _disableArguments,
+                            packageId);
+                    }
+
+                    EditorGUILayout.EndHorizontal();
+                }
+            }
+
+            if (!executableAvailable)
+            {
+                EditorGUILayout.HelpBox(
+                    "ADB executable was not found. Use Unity defaults or " +
+                    "enter a valid executable and working directory.",
+                    MessageType.Error);
+            }
+
+            if (string.IsNullOrWhiteSpace(packageId))
+            {
+                EditorGUILayout.HelpBox(
+                    "Android Package ID is required to enable DebugView.",
+                    MessageType.Warning);
+            }
+
+            FirebaseAnalyticsDebugModeController.Command preview =
+                CreateCommand(_enableArguments, packageId);
+            EditorGUILayout.SelectableLabel(
+                preview.ToString(),
+                EditorStyles.textField,
+                GUILayout.Height(EditorGUIUtility.singleLineHeight));
+        }
+
+        private void DrawResult()
+        {
+            if (_busy)
+            {
+                EditorGUILayout.HelpBox(
+                    "Running ADB command...",
+                    MessageType.Info);
+                return;
+            }
+
+            if (!string.IsNullOrWhiteSpace(_resultMessage))
+            {
+                EditorGUILayout.HelpBox(
+                    _resultMessage,
+                    _lastSucceeded
+                        ? MessageType.Info
+                        : MessageType.Error);
+            }
+        }
+
+        private async void RunDevicesCommand()
+        {
+            FirebaseAnalyticsDebugModeController.Result result =
+                await ExecuteAsync(
+                    "Refresh devices",
+                    _devicesArguments,
+                    string.Empty);
+            if (!result.Succeeded)
+            {
+                return;
+            }
+
+            _devices = FirebaseAnalyticsDebugModeController.ParseDevices(
+                result.Output);
+            _resultMessage = _devices.Count == 0
+                ? "No ADB devices reported."
+                : $"Found {_devices.Count} ADB device(s).";
+            Repaint();
+        }
+
+        private async void RunStatusCommand()
+        {
+            FirebaseAnalyticsDebugModeController.Result result =
+                await ExecuteAsync(
+                    "Check DebugView status",
+                    _statusArguments,
+                    ActivePackageId);
+            if (!result.Succeeded)
+            {
+                return;
+            }
+
+            string value = result.Output.Trim();
+            if (string.Equals(
+                    value,
+                    ActivePackageId,
+                    StringComparison.Ordinal))
+            {
+                _resultMessage =
+                    "DebugView is enabled for " + ActivePackageId + ".";
+            }
+            else if (string.IsNullOrEmpty(value) || value == ".none.")
+            {
+                _resultMessage = "DebugView is disabled.";
+            }
+            else
+            {
+                _resultMessage =
+                    "DebugView currently targets " + value + ".";
+            }
+
+            Repaint();
+        }
+
+        private async void RunCommand(
+            string action,
+            string arguments,
+            string packageId)
+        {
+            await ExecuteAsync(action, arguments, packageId);
+        }
+
+        private async Task<
+            FirebaseAnalyticsDebugModeController.Result> ExecuteAsync(
+            string action,
+            string arguments,
+            string packageId)
+        {
+            _operationLifetime?.Cancel();
+            _operationLifetime?.Dispose();
+            _operationLifetime = new CancellationTokenSource();
+            _busy = true;
+            _resultMessage = string.Empty;
+            Repaint();
+
+            FirebaseAnalyticsDebugModeController.Result result;
+            try
+            {
+                FirebaseAnalyticsDebugModeController.Command command =
+                    CreateCommand(arguments, packageId);
+                result = await FirebaseAnalyticsDebugModeController
+                    .ExecuteAsync(
+                        command,
+                        _operationLifetime.Token);
+                _lastSucceeded = result.Succeeded;
+                _resultMessage = action + ": " + result.Message;
+            }
+            catch (OperationCanceledException)
+            {
+                result = FirebaseAnalyticsDebugModeController.Result.Failure(
+                    "ADB command cancelled.");
+                _lastSucceeded = false;
+                _resultMessage = action + ": " + result.Message;
+            }
+            finally
+            {
+                _busy = false;
+                if (this != null)
+                {
+                    Repaint();
+                }
+            }
+
+            return result;
+        }
+
+        private FirebaseAnalyticsDebugModeController.Command CreateCommand(
+            string arguments,
+            string packageId)
+        {
+            return FirebaseAnalyticsDebugModeController.CreateCommand(
+                ActiveExecutable,
+                _useUnityDefaults ? string.Empty : _workingDirectory,
+                arguments,
+                packageId,
+                _deviceId);
+        }
+
+        private string ActiveExecutable => _useUnityDefaults
+            ? FirebaseAnalyticsDebugModeController.ResolveUnityAdbExecutable()
+            : _executable;
+
+        private string ActivePackageId => _useUnityDefaults
+            ? FirebaseAnalyticsDebugModeController.ResolveAndroidPackageId()
+            : _packageId;
+
+        private void SaveSettings()
+        {
+            EditorPrefs.SetBool(
+                PreferencePrefix + "UseUnityDefaults",
+                _useUnityDefaults);
+            EditorPrefs.SetString(
+                PreferencePrefix + "Executable",
+                _executable ?? string.Empty);
+            EditorPrefs.SetString(
+                PreferencePrefix + "WorkingDirectory",
+                _workingDirectory ?? string.Empty);
+            EditorPrefs.SetString(
+                PreferencePrefix + "PackageId",
+                _packageId ?? string.Empty);
+            EditorPrefs.SetString(
+                PreferencePrefix + "DeviceId",
+                _deviceId ?? string.Empty);
+            EditorPrefs.SetString(
+                PreferencePrefix + "EnableArguments",
+                _enableArguments ?? string.Empty);
+            EditorPrefs.SetString(
+                PreferencePrefix + "DisableArguments",
+                _disableArguments ?? string.Empty);
+            EditorPrefs.SetString(
+                PreferencePrefix + "StatusArguments",
+                _statusArguments ?? string.Empty);
+            EditorPrefs.SetString(
+                PreferencePrefix + "DevicesArguments",
+                _devicesArguments ?? string.Empty);
+        }
+    }
+}
