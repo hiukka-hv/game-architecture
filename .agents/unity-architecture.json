@@ -112,6 +112,7 @@
     "UnityArchitect.LocalNotifications.Tests",
     "UnityArchitect.Systems.Advertising.Tests",
     "UnityArchitect.Systems.Analytics.Tests",
+    "UnityArchitect.Platforms.Unity.Analytics.Firebase.Tests",
     "UnityArchitect.Systems.Network.Tests",
     "UnityArchitect.Systems.Presentation.Tests",
     "UnityArchitect.GameFlow",

@@ -328,6 +328,7 @@ def ranked(
     maximum: int,
     label,
     projection=None,
+    tie_breaker=None,
 ) -> list[Tuple[int, list[str], dict]]:
     term_list = list(terms)
     distinctive = {
@@ -347,6 +348,7 @@ def ranked(
     matches.sort(
         key=lambda match: (
             -match[0],
+            tie_breaker(match[2]) if tie_breaker else 0,
             normalize_text(label(match[2])),
         )
     )
@@ -539,6 +541,13 @@ def build_feature_context(
             or "DebugPage" in str(entry.get("fullName") or "")
         )
 
+    def type_tie_breaker(entry: dict) -> int:
+        source_path = str(entry.get("sourcePath") or "")
+        assembly = str(entry.get("assembly") or "")
+        return int(
+            "/Tests/" in source_path or assembly.endswith(".Tests")
+        )
+
     eligible_types = [
         entry
         for entry in manifest.get("typeIndex", [])
@@ -563,6 +572,7 @@ def build_feature_context(
         ranking_terms,
         min(category_limit, max(3, category_limit // 2)),
         lambda entry: entry.get("fullName"),
+        tie_breaker=type_tie_breaker,
     )
     editor_convention_matches = (
         ranked(

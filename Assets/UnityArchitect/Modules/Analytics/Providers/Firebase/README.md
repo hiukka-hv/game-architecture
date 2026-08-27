@@ -44,3 +44,16 @@ project configuration, event upload, or DebugView display; verify those on the
 target device and in the Firebase Console. For iOS, launch with
 `-FIRDebugEnabled` or `-FIRDebugDisabled`; Xcode/device automation remains
 manual.
+
+## Local verification boundary
+
+The optional Firebase Analytics test assembly is enabled only when the Firebase
+Analytics, Firebase App, and UniTask package versions satisfy the same
+constraints as the runtime adapter. It verifies config-limit validation,
+factory isolation, event and User Property validation before queue mutation,
+and repeated provider initialization while collection is disabled. This keeps
+the local test deterministic and does not initialize Firebase.
+
+Enabling collection, Firebase runtime startup, platform credentials, upload,
+DebugView display, consent/privacy policy, background delivery, and
+target-device performance remain explicit external or device checkpoints.

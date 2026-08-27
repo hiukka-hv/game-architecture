@@ -678,6 +678,73 @@ class ContextTests(unittest.TestCase):
         self.assertIn("Fixture.SceneAuthoringService", selected[:3])
         self.assertNotIn("Fixture.IModuleCatalog", selected[:3])
 
+    def test_implementation_type_wins_equal_score_over_test_type(
+        self,
+    ) -> None:
+        manifest = manifest_fixture()
+        manifest["typeIndex"] = [
+            {
+                "fullName": f"Fixture.{name}",
+                "assembly": assembly,
+                "sourcePath": path,
+                "baseType": "",
+                "interfaces": [],
+                "categories": [],
+            }
+            for name, assembly, path in (
+                (
+                    "SceneCatalog",
+                    "UnityArchitect.Platforms.Unity.Scene",
+                    "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/"
+                    "SceneCatalog.cs",
+                ),
+                (
+                    "SceneCatalogEditorUtility",
+                    "UnityArchitect.Platforms.Unity.Scene.Editor",
+                    "Assets/UnityArchitect/Modules/Scene/Editor/"
+                    "SceneCatalogEditorUtility.cs",
+                ),
+                (
+                    "SceneCatalogWindow",
+                    "UnityArchitect.Platforms.Unity.Scene.Editor",
+                    "Assets/UnityArchitect/Modules/Scene/Editor/"
+                    "SceneCatalogWindow.cs",
+                ),
+                (
+                    "SceneAuthoringService",
+                    "UnityArchitect.Platforms.Unity.Scene.Editor",
+                    "Assets/UnityArchitect/Modules/Scene/Editor/"
+                    "SceneAuthoringService.cs",
+                ),
+                (
+                    "GameplayConfigAuthoringTests",
+                    "UnityArchitect.Game.Tests",
+                    "Assets/Game/Tests/Editor/Gameplay/"
+                    "GameplayConfigAuthoringTests.cs",
+                ),
+            )
+        ]
+
+        result = build_feature_context(
+            manifest,
+            (
+                "Create a Scene Catalog authoring workflow that atomically "
+                "creates a scene, Addressable entry, SceneConfig and "
+                "catalog registration"
+            ),
+            8,
+        )
+        selected = [
+            entry["fullName"]
+            for entry in result["verifiedFacts"]["types"]
+        ]
+
+        self.assertIn("Fixture.SceneAuthoringService", selected[:4])
+        self.assertNotIn(
+            "Fixture.GameplayConfigAuthoringTests",
+            selected[:4],
+        )
+
     def test_debug_request_excludes_unrelated_debug_pages(self) -> None:
         manifest = manifest_fixture()
         manifest["typeIndex"].extend(

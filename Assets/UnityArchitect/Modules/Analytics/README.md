@@ -79,6 +79,13 @@ request class owns its event name and parameter schema, while the shared bridge
 keeps provider SDK types out of Game code. Direct `IAnalyticsService.Track`
 remains available when the returned acceptance status matters.
 
+`AnalyticsTrackResult` has three observable outcomes. `Accepted` means the
+immutable event entered the bounded queue. `DroppedCollectionDisabled` means
+the active application policy rejected collection. `DroppedQueueFull` means
+the queue preserved its existing ordered events and rejected the newest event.
+Provider initialization is deliberately not a drop state because valid events
+may buffer before initialization completes.
+
 ## Editor diagnostics
 
 Enable `Log Events In Editor` on Analytics Config to write one structured
@@ -140,6 +147,19 @@ Build validation rejects a configured Firebase provider when the target config
 file or fail-closed platform collection setting is missing. Android metadata
 and generated iOS `Info.plist` keep collection disabled before managed startup.
 Firebase Console setup and platform credentials remain explicit manual steps.
+
+## Local contract verification
+
+The base Edit Mode fixtures separate immutable value and validation contracts,
+service lifecycle and cancellation, Unity configuration and composition, and
+Editor bindings. The Firebase adapter owns a separate optional test assembly so
+installing or testing base Analytics never creates a hard dependency on the
+Firebase SDK.
+
+The Firebase fixture validates config limits, factory creation, provider name
+and User Property rules, and repeated initialization while collection remains
+disabled. That path intentionally avoids Firebase SDK startup and external
+state; it proves the local adapter boundary only.
 
 ## Validation boundary
 

@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-08-27T13:42:44.4358540Z",
-  "projectFingerprint": "f55799fff5cc3f7aa586d9ad3cac6a1a661b8186baf65c417aae431ccaff3f7a",
+  "generatedAtUtc": "2026-08-27T17:45:03.2706033Z",
+  "projectFingerprint": "6824bc813db2868126a1a29a1e4e643e1ce1e990bda6ad1c7ff557179c7cf833",
   "scopeFingerprint": "8bf085d62a790524ddbcf950e4f03cc01891f7bc8ddf0138d9002ea152d109ac",
-  "sourceFingerprint": "49b17e56f2be3e4be9ad9a916497d1f5c6675cf93248e2c97434c40d63770925",
-  "apiSurfaceFingerprint": "bf2cb0e937a62ddafa5a8bb8afffa46869d5fcb4d0b3b860568c8e3c2b295f5c",
+  "sourceFingerprint": "a385dc766ea0587c583e2cbb7381b067c503ad0dae99c5b6f1421a7bf23db7ea",
+  "apiSurfaceFingerprint": "163df2bd41fa19eb90448ba042e7e4509e817c313c69c2d73085fa0cce047b58",
   "summary": {
     "primaryModules": 27,
     "assemblies": 94,
-    "compiledAssemblies": 92,
-    "sourceFallbackAssemblies": 2,
-    "types": 743,
-    "apiEntries": 3927
+    "compiledAssemblies": 85,
+    "sourceFallbackAssemblies": 9,
+    "types": 747,
+    "apiEntries": 3901
   },
   "primaryModules": [
     "Advertising",
@@ -55,9 +55,9 @@
       "owner": "Analytics",
       "campaign": 4,
       "assemblies": 6,
-      "types": 24,
-      "apiEntries": 155,
-      "sourceFallbackAssemblies": 0
+      "types": 25,
+      "apiEntries": 132,
+      "sourceFallbackAssemblies": 3
     },
     {
       "owner": "ApplicationShell",
@@ -224,8 +224,8 @@
       "campaign": 4,
       "assemblies": 6,
       "types": 20,
-      "apiEntries": 117,
-      "sourceFallbackAssemblies": 0
+      "apiEntries": 110,
+      "sourceFallbackAssemblies": 2
     },
     {
       "owner": "Resource",
@@ -239,9 +239,9 @@
       "owner": "Save",
       "campaign": 1,
       "assemblies": 3,
-      "types": 15,
-      "apiEntries": 73,
-      "sourceFallbackAssemblies": 0
+      "types": 18,
+      "apiEntries": 77,
+      "sourceFallbackAssemblies": 2
     },
     {
       "owner": "Scene",
@@ -514,9 +514,9 @@
       "campaign": 4,
       "sourceMode": "compiled-metadata",
       "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Platforms.Unity.Analytics.dll",
-      "sourceFingerprint": "ba88706f9c4253714e40b7f0eb87c1d51a8e49befe521740ca6c9451c6502398",
+      "sourceFingerprint": "091ab9f8c35e9b2a02e8e93fb791cb530e21eb170a25f333f1fb4a60a29f496d",
       "typeCount": 5,
-      "apiEntryCount": 27
+      "apiEntryCount": 28
     },
     {
       "name": "UnityArchitect.Platforms.Unity.Analytics.Editor",
@@ -527,9 +527,9 @@
         "Analytics"
       ],
       "campaign": 4,
-      "sourceMode": "compiled-metadata",
-      "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Platforms.Unity.Analytics.Editor.dll",
-      "sourceFingerprint": "03a368bc9b96d3821697890b7fe64c803ed379c4b14beaccc516cad9aec030a5",
+      "sourceMode": "source-fallback",
+      "fallbackReason": "compiled-output-older-than-source",
+      "sourceFingerprint": "1ddd897e08f9ef492ef6b1b0e8f64ff8208e9b18b256f4649d855b27aa130770",
       "typeCount": 0,
       "apiEntryCount": 0
     },
@@ -557,9 +557,9 @@
         "Analytics"
       ],
       "campaign": 4,
-      "sourceMode": "compiled-metadata",
-      "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor.dll",
-      "sourceFingerprint": "be55b8c28b192b2e80464e5f333342499c4af636414bf06a9aec9d4728d4e042",
+      "sourceMode": "source-fallback",
+      "fallbackReason": "compiled-output-older-than-source",
+      "sourceFingerprint": "c224e7eac485e6079b2cd9d1b2c155eb3b1159d6103e97e69cbb96e77308bf24",
       "typeCount": 0,
       "apiEntryCount": 0
     },
@@ -1069,11 +1069,11 @@
         "RemoteConfig"
       ],
       "campaign": 4,
-      "sourceMode": "compiled-metadata",
-      "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Platforms.Unity.RemoteConfig.dll",
-      "sourceFingerprint": "9706fa76d5679c242fb57a20a16c9cae212ef93086d0f12ca5524a075a2bd17c",
+      "sourceMode": "source-fallback",
+      "fallbackReason": "compiled-output-older-than-source",
+      "sourceFingerprint": "3913fe8cebcdf67426b60cf100063ac0dabe1ca8160b0af83a012d64a3edc6de",
       "typeCount": 5,
-      "apiEntryCount": 30
+      "apiEntryCount": 28
     },
     {
       "name": "UnityArchitect.Platforms.Unity.RemoteConfig.Editor",
@@ -1086,7 +1086,7 @@
       "campaign": 4,
       "sourceMode": "compiled-metadata",
       "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Platforms.Unity.RemoteConfig.Editor.dll",
-      "sourceFingerprint": "9337b274a26bf932d532ac17386941fb2872499993ba3b544a07216b0a058137",
+      "sourceFingerprint": "ff5d5b70899a615c88e0100eec0953a230c384fda843e8c3c61dd5b9210b0140",
       "typeCount": 1,
       "apiEntryCount": 4
     },
@@ -1159,10 +1159,10 @@
         "Save"
       ],
       "campaign": 1,
-      "sourceMode": "compiled-metadata",
-      "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Platforms.Unity.Save.dll",
-      "sourceFingerprint": "0855acff0287fe77a9f566f25ec4476e9215d6f2df00071cdb8863e82d970892",
-      "typeCount": 2,
+      "sourceMode": "source-fallback",
+      "fallbackReason": "compiled-output-older-than-source",
+      "sourceFingerprint": "6df27ab0f2d3835cc42f16db45140b319bac09391a8eb888c1714740bee14928",
+      "typeCount": 3,
       "apiEntryCount": 10
     },
     {
@@ -1174,11 +1174,11 @@
         "Save"
       ],
       "campaign": 1,
-      "sourceMode": "compiled-metadata",
-      "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Platforms.Unity.Save.Editor.dll",
-      "sourceFingerprint": "983dc9ed02b83f980bfbecbe87fcf2fb527dca453fa85cc870e9c88a2b705002",
-      "typeCount": 1,
-      "apiEntryCount": 4
+      "sourceMode": "source-fallback",
+      "fallbackReason": "compiled-output-older-than-source",
+      "sourceFingerprint": "7591437ed953110e4978ea7adecde4c00d5d973d5a260eafd124aed4d1884391",
+      "typeCount": 3,
+      "apiEntryCount": 8
     },
     {
       "name": "UnityArchitect.Platforms.Unity.Scene",
@@ -1401,11 +1401,11 @@
         "Analytics"
       ],
       "campaign": 4,
-      "sourceMode": "compiled-metadata",
-      "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Systems.Analytics.dll",
-      "sourceFingerprint": "e5f4331ae04f7da5765b82828d5cab3412c1ca2ec2a09f985d1e7607c4e8fbff",
-      "typeCount": 17,
-      "apiEntryCount": 121
+      "sourceMode": "source-fallback",
+      "fallbackReason": "compiled-output-older-than-source",
+      "sourceFingerprint": "55e03698d102f3678e103fa7f10e11ff12ffc2b27a780a6f3486f6ab5ce77bc1",
+      "typeCount": 18,
+      "apiEntryCount": 97
     },
     {
       "name": "UnityArchitect.Systems.Audio",
@@ -1596,11 +1596,11 @@
         "RemoteConfig"
       ],
       "campaign": 4,
-      "sourceMode": "compiled-metadata",
-      "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Systems.RemoteConfig.dll",
-      "sourceFingerprint": "08ae71b6712ed5684df51f91964c18cb0437d49f444fd3085264098e63698a5a",
+      "sourceMode": "source-fallback",
+      "fallbackReason": "compiled-output-older-than-source",
+      "sourceFingerprint": "3135482b96a7474590109849f9a71ffd68cca65b6ef28de472c7d81ab3a46c40",
       "typeCount": 11,
-      "apiEntryCount": 68
+      "apiEntryCount": 63
     },
     {
       "name": "UnityArchitect.Systems.Resource",
@@ -22611,6 +22611,22 @@
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Unity/AnalyticsConfig.cs"
     },
     {
+      "id": "4fc47676b217af11c6761c5d9dd3c09114a7deada30b04605e90c53db31cc368",
+      "assembly": "UnityArchitect.Platforms.Unity.Analytics",
+      "ownerKind": "module",
+      "primaryOwner": "Analytics",
+      "owners": [
+        "Analytics"
+      ],
+      "campaign": 4,
+      "type": "UnityArchitect.Platforms.Unity.Analytics.AnalyticsConfig",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "System.Boolean LogEventsInEditor { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Unity/AnalyticsConfig.cs"
+    },
+    {
       "id": "b136e92cf2666aac1c7f2de6e78a63f01ef629d5505751323d52b0604cdc0b45",
       "assembly": "UnityArchitect.Platforms.Unity.Analytics",
       "ownerKind": "module",
@@ -34112,23 +34128,7 @@
       "sourcePath": "Assets/UnityArchitect/Modules/Quality/Editor/QualityConfigEditor.cs"
     },
     {
-      "id": "3d837f5ac28cf7d17f992cfdb485963fb56a96995ffa0256e1984a997375a394",
-      "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
-      "ownerKind": "module",
-      "primaryOwner": "RemoteConfig",
-      "owners": [
-        "RemoteConfig"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigConfig",
-      "kind": "constructor",
-      "visibility": "public",
-      "signature": "public ctor()",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigConfig.cs"
-    },
-    {
-      "id": "cd75002cb3caa1d29db681c5b1bb2a98187d7f8f94efe7ccf967081353a30a55",
+      "id": "1c7cb451d95e0fed777c79aab8fb812b4ce8cdcc1d9366155f8444c5459a9e8c",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34139,12 +34139,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigConfig",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Collections.Generic.IReadOnlyDictionary\u003CSystem.String, UnityArchitect.Systems.RemoteConfig.RemoteConfigValue\u003E CreateDefaults()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public IReadOnlyDictionary\u003Cstring, RemoteConfigValue\u003E CreateDefaults()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigConfig.cs"
     },
     {
-      "id": "5fc0d68cc2c6840c84071364a0ae0d9ad775ff2e6f88814acd94cb700e0bca19",
+      "id": "7a750d88f0b65e9c84c72066cb147837cc50744987967967615603a8fed04410",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34155,12 +34155,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigConfig",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Void Validate()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public void Validate()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigConfig.cs"
     },
     {
-      "id": "9562bc83ebd965df079b5fff261879489f29ac92ae34fa7793efde94525d7836",
+      "id": "d8f19b47426a2322f6dca1960dd8eed5b2ca9aa95b87b2dd4215121000091813",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34171,12 +34171,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigConfig",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Collections.Generic.IReadOnlyList\u003CUnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry\u003E Entries { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public IReadOnlyList\u003CRemoteConfigEntry\u003E Entries { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigConfig.cs"
     },
     {
-      "id": "e3dd07a55eae3891adff262ec4fde59ce7c005b2e2a793f6232870eeb5144e62",
+      "id": "065f52ba14cdaa2b0ec0bc47a24b502d16f3ba3dc65e780bcca8520882b4c4ff",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34187,12 +34187,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigConfig",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.String CacheKey { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public RemoteConfigSourceAsset Source { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigConfig.cs"
     },
     {
-      "id": "2db3d60104b718a2ec449d45f9d6ee0674c58002b312c3faa63b870604c9cdeb",
+      "id": "e6564c94ca987d0d21f52d0a63b02d96e818762a396cb6ff13a5ea5dde20d4c2",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34203,12 +34203,28 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigConfig",
       "kind": "property",
       "visibility": "public",
-      "signature": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigSourceAsset Source { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool IsCacheEnabled { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigConfig.cs"
     },
     {
-      "id": "7e935e6cef746c0315a4116c777b79e5b1d7baeca263ef4dfb02df41536f10f9",
+      "id": "6828fd257df6b652bc4c6ffb8e828ed398ce50f8a56b8cd1d1a12455ca92fb29",
+      "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
+      "ownerKind": "module",
+      "primaryOwner": "RemoteConfig",
+      "owners": [
+        "RemoteConfig"
+      ],
+      "campaign": 4,
+      "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigConfig",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "public string CacheKey { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigConfig.cs"
+    },
+    {
+      "id": "6f0a332601b1ec2608f18d34ddbeb7a7ba78cabba922e35bf42cabf87c2aa15d",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34219,28 +34235,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigConfig",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed class UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigConfig : UnityEngine.ScriptableObject",
-      "sourceMode": "compiled-metadata",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigConfig : ScriptableObject",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigConfig.cs"
     },
     {
-      "id": "cdd86d35269d75c3eccf4a7e9f5c3f5f8b8907b3e8e37e61d602f3ced35fd356",
-      "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
-      "ownerKind": "module",
-      "primaryOwner": "RemoteConfig",
-      "owners": [
-        "RemoteConfig"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry",
-      "kind": "constructor",
-      "visibility": "public",
-      "signature": "public ctor()",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs"
-    },
-    {
-      "id": "4994eb15aba466af7652780aa702339866672a6b3f646fbaec5086b45750c500",
+      "id": "65eb271d26e2bed3b4938655fc14a87a0825a2e5f8b5df1b04d253098259ddec",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34251,12 +34251,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry",
       "kind": "method",
       "visibility": "public",
-      "signature": "public UnityArchitect.Systems.RemoteConfig.RemoteConfigValue CreateDefaultValue()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public RemoteConfigValue CreateDefaultValue()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs"
     },
     {
-      "id": "da478fbaf8cb49e8e540a91979d750918cf0c619d523806d7f466ff4e0561f37",
+      "id": "7efe8f49b12843021610ebc50cfcc5b8a4cc759287f49f98c49e08d5dc46caf5",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34267,12 +34267,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry",
       "kind": "method",
       "visibility": "public",
-      "signature": "public sealed override System.Void OnAfterDeserialize()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public void OnAfterDeserialize()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs"
     },
     {
-      "id": "d2ef465195b1fd60b9051893b0289ef2b483191f35e3f5e7dd13c87bafb21935",
+      "id": "395a73ca5052647583e1a08f7a697b4699667e95a470b4881b57b4d149191a87",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34283,12 +34283,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry",
       "kind": "method",
       "visibility": "public",
-      "signature": "public sealed override System.Void OnBeforeSerialize()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public void OnBeforeSerialize()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs"
     },
     {
-      "id": "fa2111e6c3c21cc0f3754230314780bd7c54f11dafe4ef3a6d18502308c847e6",
+      "id": "defb7d686d6bfb9a686dcbe105ef513e9121b7c0ac308dfd68678db48ce1198f",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34299,12 +34299,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Boolean WritesToVariable { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public RemoteConfigValueType Type { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs"
     },
     {
-      "id": "9f8e67b6626c98d018af6bb68c693188e80b6faa9911f74c48705f6a43fd97be",
+      "id": "786c67d5705bf5fa4fa7994e82dcd3f37025e582e24434cf25af3bfc4958b31b",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34315,12 +34315,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.String Description { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public ScriptableVariableBase OutputVariable { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs"
     },
     {
-      "id": "a1d1a97b1c3a74225901a5a38c77e27269d15d24b055a146416818d9e21264a8",
+      "id": "b68bf7dacd215894962a42e89f91dc4f5c90ed881affbcd9374ebefb594f39df",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34331,12 +34331,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.String Key { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool WritesToVariable { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs"
     },
     {
-      "id": "62cd83f78420ffe4efba85b6ac97255d24dba5c3a4778462ca6b15ea0e3fb49c",
+      "id": "2bb47930126e105a0864269637f4ebcabb6a5fe307b5fc204b03d63141e5e216",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34347,12 +34347,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry",
       "kind": "property",
       "visibility": "public",
-      "signature": "UnityArchitect.Platforms.Unity.Events.ScriptableVariableBase OutputVariable { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public string Description { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs"
     },
     {
-      "id": "6acf33b2265b1789b994bb9bea8257781c5edbe3f6faa662e45d2bf4ee7a5b1d",
+      "id": "1d6520858087ded2d42c006994e0645a72dc78394323642b33c2e2b7340ff4a6",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34363,12 +34363,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry",
       "kind": "property",
       "visibility": "public",
-      "signature": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType Type { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public string Key { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs"
     },
     {
-      "id": "d423f6072adec70f66740b8d3379a0c201890512beac316933db13fea9f59716",
+      "id": "5515b2564006d2e59b91c483308534261ffcde0561fe3aa9b340c89e5d63f6c0",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34379,8 +34379,8 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed class UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry : UnityEngine.ISerializationCallbackReceiver",
-      "sourceMode": "compiled-metadata",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry : ISerializationCallbackReceiver",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs"
     },
     {
@@ -34396,11 +34396,11 @@
       "kind": "constructor",
       "visibility": "public",
       "signature": "public ctor()",
-      "sourceMode": "compiled-metadata",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigKeyAttribute.cs"
     },
     {
-      "id": "030a99ca3c222461fe51dccee4bef4522d3052f73088bf37911898851d95933f",
+      "id": "e347a7ef9a65ecb690437e98907c3aa984a8cccbb290c2190e9bccf96f8ee363",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34411,12 +34411,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigKeyAttribute",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType requiredType)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public ctor(RemoteConfigValueType requiredType)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigKeyAttribute.cs"
     },
     {
-      "id": "1d834eb204708f08d2c2cfc984510164ab2f6cdffbbb5c0841eb70b5e528d68b",
+      "id": "1eeab9edaf3cb5c5846342d3218d9e8773b47c39442148374f40d83b99d6a84d",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34427,12 +34427,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigKeyAttribute",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Nullable\u003CUnityArchitect.Systems.RemoteConfig.RemoteConfigValueType\u003E RequiredType { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public RemoteConfigValueType? RequiredType { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigKeyAttribute.cs"
     },
     {
-      "id": "05223fb663c0cc974eee2758523a51a515ebe66a641558a33ea9335d1e3452d2",
+      "id": "41f1c71780b3ba9bb0d598bb8daa689200c5ee204c099be7f6b636c8a8ba4c1d",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34443,28 +34443,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigKeyAttribute",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed class UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigKeyAttribute : UnityEngine.PropertyAttribute",
-      "sourceMode": "compiled-metadata",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigKeyAttribute : PropertyAttribute",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigKeyAttribute.cs"
     },
     {
-      "id": "9845dd99564fef803d3e6bcced4cf1856a6097051bbdc48da794ed7af85c53be",
-      "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
-      "ownerKind": "module",
-      "primaryOwner": "RemoteConfig",
-      "owners": [
-        "RemoteConfig"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigSourceAsset",
-      "kind": "constructor",
-      "visibility": "protected",
-      "signature": "protected ctor()",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigSourceAsset.cs"
-    },
-    {
-      "id": "67daf4cd9f50d483328031c39ea32268fc482312ff4c4bcde08f10d494d023a9",
+      "id": "085d1b1fbf64767bdbd71289940eb41702354200802eaa75b55aed5ce764f2a6",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34475,12 +34459,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigSourceAsset",
       "kind": "method",
       "visibility": "public",
-      "signature": "public abstract UnityArchitect.Systems.RemoteConfig.IRemoteConfigSource CreateSource(System.Collections.Generic.IReadOnlyDictionary\u003CSystem.String, UnityArchitect.Systems.RemoteConfig.RemoteConfigValue\u003E defaults)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public abstract IRemoteConfigSource CreateSource(IReadOnlyDictionary\u003Cstring, RemoteConfigValue\u003E defaults)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigSourceAsset.cs"
     },
     {
-      "id": "3a0590599391982544afad7c14fd6c1c3d423910c9738c8dff1b2ef9becd4d0d",
+      "id": "65a9b10027ff1a233842699ee8790b05db72929c547880b07fb65d98cd0fcc8a",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34491,12 +34475,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigSourceAsset",
       "kind": "method",
       "visibility": "public",
-      "signature": "public virtual System.Void Validate(System.Collections.Generic.IReadOnlyDictionary\u003CSystem.String, UnityArchitect.Systems.RemoteConfig.RemoteConfigValue\u003E defaults)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public virtual void Validate(IReadOnlyDictionary\u003Cstring, RemoteConfigValue\u003E defaults)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigSourceAsset.cs"
     },
     {
-      "id": "e4608f9566c5dbe0d1046be974ad226c2235b1938071ceff57022a9b58b89e97",
+      "id": "25b03d35a4b267e26c5ef399bea649b7310c1e13d19d7d95d176d3fee1687a21",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34507,12 +34491,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigSourceAsset",
       "kind": "property",
       "visibility": "public",
-      "signature": " virtualSystem.String DisplayName { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public virtual string DisplayName { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigSourceAsset.cs"
     },
     {
-      "id": "a0fdc817c90e7c374c10abcf909ba2371c358224be11c1df672030a271e6c73c",
+      "id": "b44f949f962f0db6e3a830b88227e000fd16ae15505246b56cb92be4fb3aa4bf",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34523,12 +34507,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigSourceAsset",
       "kind": "type",
       "visibility": "public",
-      "signature": "public abstract class UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigSourceAsset : UnityEngine.ScriptableObject",
-      "sourceMode": "compiled-metadata",
+      "signature": "public abstract class UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigSourceAsset : ScriptableObject",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigSourceAsset.cs"
     },
     {
-      "id": "d4a1190abbe37c0e9958a20b9b06d36620a5f86b70c6a6aeb3201d83f4c93c80",
+      "id": "f4928b6164681d1486a08044bf1659f89f749718503455cdec3562ecaa87ac0a",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34539,12 +34523,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.UnityRemoteConfigModule",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigConfig config)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public ctor(RemoteConfigConfig config)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/UnityRemoteConfigModule.cs"
     },
     {
-      "id": "d6b90f03cbbf45b6f365cec5f895db050ce0e2fcaf1ba0a5a7ba651bb7c318d6",
+      "id": "a763d38f22a253c62cdb15d4273c7985e11717350ef9084b45e0d606b61fc706",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34555,12 +34539,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.UnityRemoteConfigModule",
       "kind": "method",
       "visibility": "public",
-      "signature": "public sealed override System.Void ConfigureServices(UnityArchitect.Core.DependencyInjection.ServiceCollection services)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public void ConfigureServices(ServiceCollection services)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/UnityRemoteConfigModule.cs"
     },
     {
-      "id": "71b9a0bdefa0064e4fc5bb229ebfb35f8bdd7f7326db6b9fa29a4a1b8d13b979",
+      "id": "d4781099a64ba87bafe44f7bc28c64b8f6d4f228a2ee6c789f39942828fa81e8",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34571,12 +34555,12 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.UnityRemoteConfigModule",
       "kind": "property",
       "visibility": "public",
-      "signature": " sealed overrideSystem.Collections.Generic.IReadOnlyList\u003CSystem.Type\u003E Dependencies { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public IReadOnlyList\u003CType\u003E Dependencies { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/UnityRemoteConfigModule.cs"
     },
     {
-      "id": "9cc0989608afa5459712779dc3664ed81c22106e8bd3591e1d0efe8b929e8c7c",
+      "id": "ad90aefa678f0ce337adadff2c4ff541b3bfa5972075b3c41f71ad0881e087db",
       "assembly": "UnityArchitect.Platforms.Unity.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -34587,8 +34571,8 @@
       "type": "UnityArchitect.Platforms.Unity.RemoteConfig.UnityRemoteConfigModule",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed class UnityArchitect.Platforms.Unity.RemoteConfig.UnityRemoteConfigModule : UnityArchitect.Core.Modules.IModule",
-      "sourceMode": "compiled-metadata",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.RemoteConfig.UnityRemoteConfigModule : IModule",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/UnityRemoteConfigModule.cs"
     },
     {
@@ -35292,23 +35276,7 @@
       "sourcePath": "Assets/UnityArchitect/Modules/Resource/Editor/ResourceAddressPropertyDrawer.cs"
     },
     {
-      "id": "ca183b6b02a2514f557fb35f0889c0685d57e81da4602a75742fd2d311e04127",
-      "assembly": "UnityArchitect.Platforms.Unity.Save",
-      "ownerKind": "module",
-      "primaryOwner": "Save",
-      "owners": [
-        "Save"
-      ],
-      "campaign": 1,
-      "type": "UnityArchitect.Platforms.Unity.Save.SaveConfig",
-      "kind": "constructor",
-      "visibility": "public",
-      "signature": "public ctor()",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Save/Runtime/Unity/SaveConfig.cs"
-    },
-    {
-      "id": "b131bed6273e25950fea9735c7b8ebba12b05a5d3bd0f9e3fb1f01d195f4884b",
+      "id": "52620afbf67bdcf45a6d9cd98eda8feaaf0c276263c66897fa643c6cafaeaad6",
       "assembly": "UnityArchitect.Platforms.Unity.Save",
       "ownerKind": "module",
       "primaryOwner": "Save",
@@ -35319,12 +35287,12 @@
       "type": "UnityArchitect.Platforms.Unity.Save.SaveConfig",
       "kind": "field",
       "visibility": "public",
-      "signature": "public static const System.String FileExtension = \u0022.save\u0022",
-      "sourceMode": "compiled-metadata",
+      "signature": "public const string FileExtension = \u0022.save\u0022",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Save/Runtime/Unity/SaveConfig.cs"
     },
     {
-      "id": "9b3adf4d5f1d2ca0a41942720c7fa72fdfc326d5e7556d2ab493604f9925cd37",
+      "id": "6d5755468c49d0088d483855bd936ecc900d74c68c10b9a9b23f37aa80d61d70",
       "assembly": "UnityArchitect.Platforms.Unity.Save",
       "ownerKind": "module",
       "primaryOwner": "Save",
@@ -35335,12 +35303,12 @@
       "type": "UnityArchitect.Platforms.Unity.Save.SaveConfig",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.String ResolveDirectoryPath()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public string ResolveDirectoryPath()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Save/Runtime/Unity/SaveConfig.cs"
     },
     {
-      "id": "679635a7b9be24478914b6a3042302b89e0f01d3677d3276c61c0a8abe61af70",
+      "id": "f5e8662d21330c22dcb0dfb202533bd3ba098548c0d0492840a49af8e232e7b4",
       "assembly": "UnityArchitect.Platforms.Unity.Save",
       "ownerKind": "module",
       "primaryOwner": "Save",
@@ -35351,12 +35319,12 @@
       "type": "UnityArchitect.Platforms.Unity.Save.SaveConfig",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Void Validate()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public void Validate()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Save/Runtime/Unity/SaveConfig.cs"
     },
     {
-      "id": "7b132fa90d4339302b3d248f80239183dcf800bdc811b374cf62453efda9faf4",
+      "id": "3c224f1de55eb463e6ffe907ca80039ccca7199b60e70a61c7b32046037a27f6",
       "assembly": "UnityArchitect.Platforms.Unity.Save",
       "ownerKind": "module",
       "primaryOwner": "Save",
@@ -35367,12 +35335,12 @@
       "type": "UnityArchitect.Platforms.Unity.Save.SaveConfig",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.String DirectoryName { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public string DirectoryName { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Save/Runtime/Unity/SaveConfig.cs"
     },
     {
-      "id": "e231771521f34e2b709769e72047ad44c5720b23a734cb8f2f09ae4e82d7922a",
+      "id": "447ffe0d17a70f4ec2867e6ebb42533b7fab98861ff8ddf5fd0ab75a3259e408",
       "assembly": "UnityArchitect.Platforms.Unity.Save",
       "ownerKind": "module",
       "primaryOwner": "Save",
@@ -35383,12 +35351,28 @@
       "type": "UnityArchitect.Platforms.Unity.Save.SaveConfig",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed class UnityArchitect.Platforms.Unity.Save.SaveConfig : UnityEngine.ScriptableObject",
-      "sourceMode": "compiled-metadata",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.Save.SaveConfig : ScriptableObject",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Save/Runtime/Unity/SaveConfig.cs"
     },
     {
-      "id": "a9666c6fb3a6873d323e2fb997aae00e394337819253a521672cfd3a457a42c2",
+      "id": "c0554cc5f0a78f21d9b4d2caf3d7fca1976e63e1efcf3b764f59ba6ace139c82",
+      "assembly": "UnityArchitect.Platforms.Unity.Save",
+      "ownerKind": "module",
+      "primaryOwner": "Save",
+      "owners": [
+        "Save"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.Save.SaveKeyAttribute",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.Save.SaveKeyAttribute : PropertyAttribute",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Save/Runtime/Unity/SaveKeyAttribute.cs"
+    },
+    {
+      "id": "dead64e4dbb9a423877a0fce4cc36d4bb044955220a4619585fa0596ae26f63f",
       "assembly": "UnityArchitect.Platforms.Unity.Save",
       "ownerKind": "module",
       "primaryOwner": "Save",
@@ -35399,12 +35383,12 @@
       "type": "UnityArchitect.Platforms.Unity.Save.UnitySaveModule",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(UnityArchitect.Platforms.Unity.Save.SaveConfig config)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public ctor(SaveConfig config)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Save/Runtime/Unity/UnitySaveModule.cs"
     },
     {
-      "id": "bf53cfa0ca7856a175afaaca85e2c36d23b0f93568722243b575fdad9d6a57f7",
+      "id": "0e6e6b71c0ccb2802a92db7046ac75d2c89ce882af0400903175bdb94ef7dff8",
       "assembly": "UnityArchitect.Platforms.Unity.Save",
       "ownerKind": "module",
       "primaryOwner": "Save",
@@ -35415,12 +35399,12 @@
       "type": "UnityArchitect.Platforms.Unity.Save.UnitySaveModule",
       "kind": "method",
       "visibility": "public",
-      "signature": "public sealed override System.Void ConfigureServices(UnityArchitect.Core.DependencyInjection.ServiceCollection services)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public void ConfigureServices(ServiceCollection services)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Save/Runtime/Unity/UnitySaveModule.cs"
     },
     {
-      "id": "4f7ccd1665250dea404a3f5ade4ca43c3e50f8c424845ae37ffe47dfc0ca1ae3",
+      "id": "abd057584800718ef33397858fdf598557b76f3810abe367546c5e97728e7b42",
       "assembly": "UnityArchitect.Platforms.Unity.Save",
       "ownerKind": "module",
       "primaryOwner": "Save",
@@ -35431,12 +35415,12 @@
       "type": "UnityArchitect.Platforms.Unity.Save.UnitySaveModule",
       "kind": "property",
       "visibility": "public",
-      "signature": " sealed overrideSystem.Collections.Generic.IReadOnlyList\u003CSystem.Type\u003E Dependencies { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public IReadOnlyList\u003CType\u003E Dependencies { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Save/Runtime/Unity/UnitySaveModule.cs"
     },
     {
-      "id": "721380e6626dc51bf0fc42e79ea1a3084e7ee9ef74ec7193c70d8fe2dae9d293",
+      "id": "38e053c4af731c884fc0b18073ec52ea94860dbd9d157900799ce2453cd0bbba",
       "assembly": "UnityArchitect.Platforms.Unity.Save",
       "ownerKind": "module",
       "primaryOwner": "Save",
@@ -35447,12 +35431,12 @@
       "type": "UnityArchitect.Platforms.Unity.Save.UnitySaveModule",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed class UnityArchitect.Platforms.Unity.Save.UnitySaveModule : UnityArchitect.Core.Modules.IModule",
-      "sourceMode": "compiled-metadata",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.Save.UnitySaveModule : IModule",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Save/Runtime/Unity/UnitySaveModule.cs"
     },
     {
-      "id": "978f79b93ac382304bf4d641a1448dc123af689b4ecdf9d80ae9697b8d42e3bc",
+      "id": "f509e0cdc1e0fd2c3581fff9760b86debd7105f4b2ffe12265038a291801912d",
       "assembly": "UnityArchitect.Platforms.Unity.Save.Editor",
       "ownerKind": "module",
       "primaryOwner": "Save",
@@ -35460,15 +35444,79 @@
         "Save"
       ],
       "campaign": 1,
-      "type": "UnityArchitect.Platforms.Unity.Save.Editor.SaveManagerWindow",
-      "kind": "constructor",
+      "type": "UnityArchitect.Platforms.Unity.Save.Editor.SaveKeyGenerator",
+      "kind": "method",
       "visibility": "public",
-      "signature": "public ctor()",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Save/Editor/SaveManagerWindow.cs"
+      "signature": "public static string Generate(string assetName)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Save/Editor/SaveKeyGenerator.cs"
     },
     {
-      "id": "f8b9d2122c63f5ce20b5b651515e7543ade2fa475b85b2d421a56655b043e269",
+      "id": "7d3e7cdbab12bcdc38d8dce3dbe5542dff67f74781cb64d549fbd766237c1970",
+      "assembly": "UnityArchitect.Platforms.Unity.Save.Editor",
+      "ownerKind": "module",
+      "primaryOwner": "Save",
+      "owners": [
+        "Save"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.Save.Editor.SaveKeyGenerator",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public static class UnityArchitect.Platforms.Unity.Save.Editor.SaveKeyGenerator",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Save/Editor/SaveKeyGenerator.cs"
+    },
+    {
+      "id": "4ac6167395a47f9d31911605a67865cefc3d16c1928a92037c68f217ca478052",
+      "assembly": "UnityArchitect.Platforms.Unity.Save.Editor",
+      "ownerKind": "module",
+      "primaryOwner": "Save",
+      "owners": [
+        "Save"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.Save.Editor.SaveKeyPropertyDrawer",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public override float GetPropertyHeight(SerializedProperty property, GUIContent label)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Save/Editor/SaveKeyPropertyDrawer.cs"
+    },
+    {
+      "id": "b5d372fce00592194568caba999bbc429d0dc9a67909bf3804bf6ad52bf97082",
+      "assembly": "UnityArchitect.Platforms.Unity.Save.Editor",
+      "ownerKind": "module",
+      "primaryOwner": "Save",
+      "owners": [
+        "Save"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.Save.Editor.SaveKeyPropertyDrawer",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Save/Editor/SaveKeyPropertyDrawer.cs"
+    },
+    {
+      "id": "b70225b922eb39ca8232fb61433a46a309b262f01ff283e1eef3f68a362ab2bf",
+      "assembly": "UnityArchitect.Platforms.Unity.Save.Editor",
+      "ownerKind": "module",
+      "primaryOwner": "Save",
+      "owners": [
+        "Save"
+      ],
+      "campaign": 1,
+      "type": "UnityArchitect.Platforms.Unity.Save.Editor.SaveKeyPropertyDrawer",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.Save.Editor.SaveKeyPropertyDrawer : PropertyDrawer",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Save/Editor/SaveKeyPropertyDrawer.cs"
+    },
+    {
+      "id": "b1b781d991a7b27a4d617c9ae552b99836077a33e9307c3849a0b12b3626cd0b",
       "assembly": "UnityArchitect.Platforms.Unity.Save.Editor",
       "ownerKind": "module",
       "primaryOwner": "Save",
@@ -35479,12 +35527,12 @@
       "type": "UnityArchitect.Platforms.Unity.Save.Editor.SaveManagerWindow",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.Void Open()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static void Open()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Save/Editor/SaveManagerWindow.cs"
     },
     {
-      "id": "5f7d46c4e965543c6398aaa2380736cdaa7774316d7481df9819fdcd75ce1d7a",
+      "id": "da8148d7fcde5e445c44397bb061d55aca823026c7d4e9f0874a9f2d8272f069",
       "assembly": "UnityArchitect.Platforms.Unity.Save.Editor",
       "ownerKind": "module",
       "primaryOwner": "Save",
@@ -35495,12 +35543,12 @@
       "type": "UnityArchitect.Platforms.Unity.Save.Editor.SaveManagerWindow",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.Void Open(UnityArchitect.Platforms.Unity.Save.SaveConfig config)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static void Open(SaveConfig config)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Save/Editor/SaveManagerWindow.cs"
     },
     {
-      "id": "ec1edd6f899b2d73e0e8496893f67191fdf7e1e39c742c2412683cee7c2ae8b1",
+      "id": "180d3375a85333736de140a7032bcad35e7dc29cd6fc0dc2cbd7ca95936786af",
       "assembly": "UnityArchitect.Platforms.Unity.Save.Editor",
       "ownerKind": "module",
       "primaryOwner": "Save",
@@ -35511,8 +35559,8 @@
       "type": "UnityArchitect.Platforms.Unity.Save.Editor.SaveManagerWindow",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed class UnityArchitect.Platforms.Unity.Save.Editor.SaveManagerWindow : UnityEditor.EditorWindow",
-      "sourceMode": "compiled-metadata",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.Save.Editor.SaveManagerWindow : EditorWindow",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Save/Editor/SaveManagerWindow.cs"
     },
     {
@@ -46241,7 +46289,7 @@
       "sourcePath": "Assets/UnityArchitect/Modules/Advertising/Runtime/Domain/IAdvertisingService.cs"
     },
     {
-      "id": "2bfa06118ed8cac38193d3d6f732479934342024d199aecf646e96b16a53c3d3",
+      "id": "b0c73558fc1d755fd6169c1346335ac1c93c3137e50b3d1bbb4fd46d08332979",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46252,12 +46300,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsEvent",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Collections.Generic.IReadOnlyDictionary\u003CSystem.String, UnityArchitect.Systems.Analytics.AnalyticsValue\u003E Properties { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public DateTimeOffset TimestampUtc { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsEvent.cs"
     },
     {
-      "id": "0064ac4f0f0f4182c9eb448db81edbf898b0429c080af8086b6f672b07cb064a",
+      "id": "48fa1ec2d458dd9c3e72f16a3f41e058ab987f213fdd4a1935c08edb6bce66f8",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46268,12 +46316,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsEvent",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.DateTimeOffset TimestampUtc { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public IReadOnlyDictionary\u003Cstring, AnalyticsValue\u003E Properties { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsEvent.cs"
     },
     {
-      "id": "596304762eb03d7acc7ea671bedbd3f48df34b5e70684344a52660df4988e9f0",
+      "id": "ea23107e104a876c21b263f8bdf09e1384f1391da6acd76a619efeb8bbef2c98",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46284,8 +46332,8 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsEvent",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.String Name { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public string Name { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsEvent.cs"
     },
     {
@@ -46301,11 +46349,11 @@
       "kind": "type",
       "visibility": "public",
       "signature": "public sealed class UnityArchitect.Systems.Analytics.AnalyticsEvent",
-      "sourceMode": "compiled-metadata",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsEvent.cs"
     },
     {
-      "id": "d92ac3fe3ea20022dbca177f3065933993a7e89ad358b22f82af3ebe61a11a5f",
+      "id": "a0bc33777e27b54ae906af47f6b0b6bb7eed237e0805533e3d5243f2309ff915",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46316,12 +46364,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsEventRequest",
       "kind": "constructor",
       "visibility": "protected",
-      "signature": "protected ctor(System.String name, UnityArchitect.Systems.Analytics.AnalyticsParameter[] parameters)",
-      "sourceMode": "compiled-metadata",
+      "signature": "protected ctor(string name, params AnalyticsParameter[] parameters)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsEventRequest.cs"
     },
     {
-      "id": "2093b199e97567a554da29bfaa41ea46dcdf1e341961142fa0a022da4430009c",
+      "id": "e38a9d51f20e47c253860f7c24894454b3e14dad850c20a6f1771a15082b3f3f",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46332,12 +46380,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsEventRequest",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Collections.Generic.IReadOnlyDictionary\u003CSystem.String, UnityArchitect.Systems.Analytics.AnalyticsValue\u003E Properties { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public IReadOnlyDictionary\u003Cstring, AnalyticsValue\u003E Properties { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsEventRequest.cs"
     },
     {
-      "id": "9ad9633414fd54b857a6be37435e621d84c741224be63b5eee4e811e5cf81215",
+      "id": "9533404f8a256fb3a9d6925e3f369c531d6837e96645544a279c93a7b5ad9f8e",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46348,8 +46396,8 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsEventRequest",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.String Name { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public string Name { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsEventRequest.cs"
     },
     {
@@ -46365,27 +46413,11 @@
       "kind": "type",
       "visibility": "public",
       "signature": "public abstract class UnityArchitect.Systems.Analytics.AnalyticsEventRequest",
-      "sourceMode": "compiled-metadata",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsEventRequest.cs"
     },
     {
-      "id": "bd65593457ad09e34f83df9ea2a99fe5ec35aecfeca0a579b15ce396936a3c06",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.AnalyticsModule",
-      "kind": "constructor",
-      "visibility": "public",
-      "signature": "public ctor()",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsModule.cs"
-    },
-    {
-      "id": "a636693751fcfb047a841ba9355abefa8070cbc1581b40deca7fc68112395420",
+      "id": "d97d7958150b291ffad39dfd5e8ec3493d5789a0618d3af2cd5af7a0611997ee",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46396,12 +46428,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsModule",
       "kind": "method",
       "visibility": "public",
-      "signature": "public sealed override System.Void ConfigureServices(UnityArchitect.Core.DependencyInjection.ServiceCollection services)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public void ConfigureServices(ServiceCollection services)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsModule.cs"
     },
     {
-      "id": "e28f0242ee53666d4e9b698e07348cb69e7bb2661fcb72dcae3ba1e822bde13e",
+      "id": "95a72a6f5024374f5b03de0a08fcb77465c3512ae8db6299ff36276367bdec85",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46412,12 +46444,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsModule",
       "kind": "property",
       "visibility": "public",
-      "signature": " sealed overrideSystem.Collections.Generic.IReadOnlyList\u003CSystem.Type\u003E Dependencies { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public IReadOnlyList\u003CType\u003E Dependencies { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsModule.cs"
     },
     {
-      "id": "8a6d288c1bc28037e427e9a7609bacf037f86ad1c5cb3f93bb29073a1f2f49a2",
+      "id": "25be098fc0a7c73495481a9fcc3459d6556c91c028e3f11055f4ef498dbc3577",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46428,12 +46460,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsModule",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed class UnityArchitect.Systems.Analytics.AnalyticsModule : UnityArchitect.Core.Modules.IModule",
-      "sourceMode": "compiled-metadata",
+      "signature": "public sealed class UnityArchitect.Systems.Analytics.AnalyticsModule : IModule",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsModule.cs"
     },
     {
-      "id": "759c8d0bc59e32d92f32bee7543cd41ca72bb4006ce208f92fbc763c63806de1",
+      "id": "86603d1965b7814a5de36a724930f9ddd14b03db8f1cef993856007a315b7b4d",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46444,12 +46476,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsOptions",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(System.Boolean collectionEnabled = true, System.Int32 queueCapacity = 256, System.Int32 batchSize = 32, System.Int32 maximumPropertiesPerEvent = 32, System.Int32 maximumStringLength = 256)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public ctor(bool collectionEnabled = true, int queueCapacity = DefaultQueueCapacity, int batchSize = DefaultBatchSize, int maximumPropertiesPerEvent = DefaultMaximumPropertiesPerEvent, int maximumStringLength = DefaultMaximumStringLength)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsOptions.cs"
     },
     {
-      "id": "756c58ec5a24e7704491c6c41de09498fa0d7a6756cf9a0cf1b531dc969f5709",
+      "id": "809b82a6b4e65bec7631ae4bb41fbb9ba3d549504dc5f1aacdb392b9c3f12783",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46460,12 +46492,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsOptions",
       "kind": "field",
       "visibility": "public",
-      "signature": "public static const System.Int32 DefaultBatchSize = 32",
-      "sourceMode": "compiled-metadata",
+      "signature": "public const int DefaultBatchSize = 32",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsOptions.cs"
     },
     {
-      "id": "5fd575822509e6f4318b8fd27d22f9119ba4074993ae4e319c39a6bfd85bde16",
+      "id": "b54dfc1a3cd5344b0f18aa826e70e9ab736734d3b56f3042bbf6af999c82be99",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46476,12 +46508,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsOptions",
       "kind": "field",
       "visibility": "public",
-      "signature": "public static const System.Int32 DefaultMaximumPropertiesPerEvent = 32",
-      "sourceMode": "compiled-metadata",
+      "signature": "public const int DefaultMaximumPropertiesPerEvent = 32",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsOptions.cs"
     },
     {
-      "id": "e54258b2cffbd4dbba9232f9d98e93be15ac0cca24913cae967059f5b0d8f8c9",
+      "id": "db7e757c865857704c6542c7b8a5a54a6285aa5a613f6553f8e0dc8fb5d94b70",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46492,12 +46524,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsOptions",
       "kind": "field",
       "visibility": "public",
-      "signature": "public static const System.Int32 DefaultMaximumStringLength = 256",
-      "sourceMode": "compiled-metadata",
+      "signature": "public const int DefaultMaximumStringLength = 256",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsOptions.cs"
     },
     {
-      "id": "3f28820d0b454f85442b8e9752369859f45d270739aedcf8db9d031961a34c19",
+      "id": "aebd94e0f357cd7fadf457808ede5435ad029d237285c98d5185dfc30b29f8cf",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46508,12 +46540,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsOptions",
       "kind": "field",
       "visibility": "public",
-      "signature": "public static const System.Int32 DefaultQueueCapacity = 256",
-      "sourceMode": "compiled-metadata",
+      "signature": "public const int DefaultQueueCapacity = 256",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsOptions.cs"
     },
     {
-      "id": "336995cdcc5db63d7d4c4d472b16472ac5f944da32daa8d873f29dbc44f8e408",
+      "id": "9a76450073888cfdac557de0a066ef46c85366e7f0af4b70e9b3bd5e1777a019",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46524,12 +46556,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsOptions",
       "kind": "field",
       "visibility": "public",
-      "signature": "public static const System.Int32 MaximumBatchSize = 1000",
-      "sourceMode": "compiled-metadata",
+      "signature": "public const int MaximumBatchSize = 1000",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsOptions.cs"
     },
     {
-      "id": "4a40e1017111c3d2057708d28640dc5b028f77df5f77f6460dc7c9302048bd27",
+      "id": "f5c59d55c5f9ad63b9bac0957daa7a6201d3886ecfde0d626bba86dc0b54386d",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46540,12 +46572,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsOptions",
       "kind": "field",
       "visibility": "public",
-      "signature": "public static const System.Int32 MaximumPropertiesPerEventLimit = 128",
-      "sourceMode": "compiled-metadata",
+      "signature": "public const int MaximumPropertiesPerEventLimit = 128",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsOptions.cs"
     },
     {
-      "id": "04252672de1df9afd67e8e1a39140f2db0b9f5eebb431fcc1514a3733883a5b2",
+      "id": "26714fdf97e819cce0d0b1b6c9e5cff62f4a1d20be088448527b5b275ad31df8",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46556,12 +46588,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsOptions",
       "kind": "field",
       "visibility": "public",
-      "signature": "public static const System.Int32 MaximumQueueCapacity = 10000",
-      "sourceMode": "compiled-metadata",
+      "signature": "public const int MaximumQueueCapacity = 10000",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsOptions.cs"
     },
     {
-      "id": "a1563feba9af1d841fbd190653d7011f87dba2164ecbd340aef861dd1a7fcf9d",
+      "id": "aee32b0f382684cd971cd8d381c8fff8771552721f3b71a2f419c477a8814652",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46572,12 +46604,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsOptions",
       "kind": "field",
       "visibility": "public",
-      "signature": "public static const System.Int32 MaximumStringLengthLimit = 4096",
-      "sourceMode": "compiled-metadata",
+      "signature": "public const int MaximumStringLengthLimit = 4096",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsOptions.cs"
     },
     {
-      "id": "6d34c4062fc159f08de7f9a3de5820dd9e7ae4be2ceef58b173aa3a523b49b80",
+      "id": "bdc0497a9da1ee27138e82101fdf863b8e3a78a8d28187940f7a85207278e14c",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46588,12 +46620,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsOptions",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Boolean CollectionEnabled { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool CollectionEnabled { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsOptions.cs"
     },
     {
-      "id": "5c4de1a6a9cedca496a29cb868a059cda94ddc306d247e1832477f1a58270a03",
+      "id": "9ab01c193d9751318f7a85961042629b16ab8a285786aa5d16a393513e332d9d",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46604,12 +46636,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsOptions",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Int32 BatchSize { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public int BatchSize { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsOptions.cs"
     },
     {
-      "id": "8f51b94c965c0fd8925e71bdcb595ef5aeb5d60b8a972450b7d969a0890932b7",
+      "id": "183ed721dac4d4fc0433d93d60eda58131e5c10eb0da2255ca2f7e01d272933e",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46620,12 +46652,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsOptions",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Int32 MaximumPropertiesPerEvent { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public int MaximumPropertiesPerEvent { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsOptions.cs"
     },
     {
-      "id": "ac92ad590bc60dfe5ac2bcd0c9d13d276bb69d960b74509a5bf2a092f977579e",
+      "id": "89390f71e45cbeff69d468ee229509e9e73148b1b09115cf9ed8fc7f5d78c64e",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46636,12 +46668,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsOptions",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Int32 MaximumStringLength { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public int MaximumStringLength { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsOptions.cs"
     },
     {
-      "id": "36928c24386e00b0f35e77d8faf620061ec3ed76ad3dfdf8f57070797c10b073",
+      "id": "a4aa00983f99b9ae76a9faa22b2f0475d550871a29af0bef6bfcdc38df792ca4",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46652,8 +46684,8 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsOptions",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Int32 QueueCapacity { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public int QueueCapacity { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsOptions.cs"
     },
     {
@@ -46669,11 +46701,11 @@
       "kind": "type",
       "visibility": "public",
       "signature": "public sealed class UnityArchitect.Systems.Analytics.AnalyticsOptions",
-      "sourceMode": "compiled-metadata",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsOptions.cs"
     },
     {
-      "id": "a0661734b1511adf4577077b6af7b48906f8645785ccad70f2b06fedbc3c588b",
+      "id": "3c7b7ac6e2ddeda11bc82c6d1e790e57beb005302876d4d636cc12a04f632e11",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46684,12 +46716,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsParameter",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(System.String name, System.Boolean value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public ctor(string name, AnalyticsValue value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsParameter.cs"
     },
     {
-      "id": "d3d30004f3153714395989f89c462511870742904fe8789a5fc5965575965c2d",
+      "id": "379d964794d2e0dbcd9025dbaa3a90907bd6fa0352aa0e9f9360dbc30f6287d6",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46700,12 +46732,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsParameter",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(System.String name, System.Double value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public ctor(string name, bool value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsParameter.cs"
     },
     {
-      "id": "6260d873a08c9327ac4f8536c3f727614fde78621e5ca42cfe306facc3d4506f",
+      "id": "38ccb2dabbd078624121876a4738a409f7a925fedf9abd40990ce77db286e987",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46716,12 +46748,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsParameter",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(System.String name, System.Int32 value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public ctor(string name, double value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsParameter.cs"
     },
     {
-      "id": "3c844ed08d1c3dd84ddef107e4aee175bd2404e830e4430ad3be933ab4e79f6e",
+      "id": "c74ce4cadbd0e82971716c4851d41ed9a530196c0516d3b03ec7867ed7984c4e",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46732,12 +46764,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsParameter",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(System.String name, System.Int64 value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public ctor(string name, float value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsParameter.cs"
     },
     {
-      "id": "96fb463ac404372518cfa5419fed813ccff27736b12a368c61d5179aab37b4ab",
+      "id": "9cada2a2260e697d32609d52babbb8f795e151e497f83d789c38cc50d5e806c1",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46748,12 +46780,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsParameter",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(System.String name, System.Single value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public ctor(string name, int value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsParameter.cs"
     },
     {
-      "id": "09a1584041795927131fc85434c2c40d67a06f14e19d1ce4da460695816615e8",
+      "id": "52841de7db08410b8a6c48a34694f80e63826897fce832fa6e4ae8ce88bae337",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46764,12 +46796,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsParameter",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(System.String name, System.String value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public ctor(string name, long value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsParameter.cs"
     },
     {
-      "id": "9315033484c16e93a9c676016538d9d335579e210b79460f074a615d41766b20",
+      "id": "6e2ba5ccc3ecf2297c8c1c43b9b3f6777a09297ad4eb3c67fa2854b204e5b5e9",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46780,12 +46812,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsParameter",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(System.String name, UnityArchitect.Systems.Analytics.AnalyticsValue value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public ctor(string name, string value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsParameter.cs"
     },
     {
-      "id": "65dece4513357578a8b427b5b23715eb533b9b2599cb88286546a3d5ed098a12",
+      "id": "57501761dc787e0282994dabe2471777d523b4c6e7fc4f09ddbf52bfe5b1634c",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46796,12 +46828,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsParameter",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.String Name { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public AnalyticsValue Value { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsParameter.cs"
     },
     {
-      "id": "758726a630eb8925530cd7b2be3e7d3ffb4d327c5ebce651010593082f3639f3",
+      "id": "b93c5e159748146c1fa03ec47ab0f34b10c17cfb097fe9ff0bf79bcb8108e9db",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46812,12 +46844,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsParameter",
       "kind": "property",
       "visibility": "public",
-      "signature": "UnityArchitect.Systems.Analytics.AnalyticsValue Value { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public string Name { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsParameter.cs"
     },
     {
-      "id": "c29da8fec4f4e5da62d2bdd91752e3428d1ee2201dd8ba926eb06ffba4d04693",
+      "id": "d153f27a8dcbe742b4688d81a903b30f38510dba48f9a1f9b3547a700226c032",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46828,12 +46860,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsParameter",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed struct UnityArchitect.Systems.Analytics.AnalyticsParameter",
-      "sourceMode": "compiled-metadata",
+      "signature": "public readonly struct UnityArchitect.Systems.Analytics.AnalyticsParameter",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsParameter.cs"
     },
     {
-      "id": "5ef26f394760bf00cc5591a20cb3c2fcfed5522b87031664807832dc2b8ed1a0",
+      "id": "82e7e1c6985da6e804bd7380c9780141e820d3ee60ca9daa48ef8cf8e73b472c",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46844,12 +46876,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsServiceSnapshot",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(UnityArchitect.Systems.Analytics.AnalyticsServiceState state, System.Boolean isInitialized, System.Boolean collectionEnabled, System.Boolean isFlushing, System.Int32 pendingEventCount, System.Int32 pendingUserPropertyCount, System.Int64 sentEventCount, System.Int64 droppedEventCount, System.String lastError = null)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public ctor(AnalyticsServiceState state, bool isInitialized, bool collectionEnabled, bool isFlushing, int pendingEventCount, int pendingUserPropertyCount, long sentEventCount, long droppedEventCount, string lastError = null)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceSnapshot.cs"
     },
     {
-      "id": "f56af81ef21f772a24896144b39f40b7d9948bb5618654a009a38cf5d96710b2",
+      "id": "1545e7d35dcdd9dac02ce0ae4314771b8dadd450155f2018de3135a0b0097f9c",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46860,12 +46892,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsServiceSnapshot",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Boolean CollectionEnabled { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public AnalyticsServiceState State { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceSnapshot.cs"
     },
     {
-      "id": "47e6dfc3c800901f4573036ddb3e1f836dac0cfc7b7e0169253572774e328ebf",
+      "id": "10cac1291ae0f7cf75ba7340e7ecc81cb4f526c838bf20043bff7edde75d498c",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46876,12 +46908,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsServiceSnapshot",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Boolean IsFlushing { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool CollectionEnabled { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceSnapshot.cs"
     },
     {
-      "id": "8bbd8507309f61f4584791de30965c8c430d22fa19e9d2ad48bba85022258f8e",
+      "id": "1d52a5bf56f38aa1d5a23d6e17034e366fd4052b5183dd5763feb0cd265d7fcf",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46892,12 +46924,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsServiceSnapshot",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Boolean IsInitialized { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool IsFlushing { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceSnapshot.cs"
     },
     {
-      "id": "6644c78493cf65104cc98012fae6059897072eab92708d8e3c8d3d3284a56652",
+      "id": "ba27c8b95f3abd7f27b440085af38889b3dc0f925badebeafd582fb664a89d46",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46908,12 +46940,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsServiceSnapshot",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Int32 PendingEventCount { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool IsInitialized { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceSnapshot.cs"
     },
     {
-      "id": "91e8ebee905594de99b8ca6db5d98fd7743277175c0c66e3c99ad48cd5c1b1d8",
+      "id": "a26eda24418ec1bc4da87eadd867a1e6c9d460d7655bc280b2b26615750eab34",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46924,12 +46956,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsServiceSnapshot",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Int32 PendingUserPropertyCount { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public int PendingEventCount { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceSnapshot.cs"
     },
     {
-      "id": "9e0830ba5f638fdd1680f3610391b3a4b91498243961ec0c1a84ea104ffa01e7",
+      "id": "f86fc551427ff9a6e753ef2bfcdcdb3a0b5918572f382edd169cc71b3c050a35",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46940,12 +46972,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsServiceSnapshot",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Int64 DroppedEventCount { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public int PendingUserPropertyCount { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceSnapshot.cs"
     },
     {
-      "id": "f8e7fd5c92e9298f1f9abd42c3b491dcd741f968a0cbac3aab99bf6f478d49bc",
+      "id": "5308769f45828bd86e4a97cfdfa0feddfbd2c81be87667a29b5515ed7189e104",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46956,12 +46988,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsServiceSnapshot",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Int64 SentEventCount { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public long DroppedEventCount { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceSnapshot.cs"
     },
     {
-      "id": "3bd3d04bc0cad0e2dfa62ca6e00074ec7e6646a445c1677e401719e09cf55cd7",
+      "id": "eeba7ac2a0a18dc2687c2fba16e6f3e8177ca04f1a6dfd0b7540623ae6efede7",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46972,12 +47004,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsServiceSnapshot",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.String LastError { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public long SentEventCount { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceSnapshot.cs"
     },
     {
-      "id": "42c36e7959e997bcfa2ab565c83f4f142a565ef55b6e3ccab36c5505f9f127e7",
+      "id": "839ffbf6569e45fe3abd87bf7fdb4a479b48f6fabdc5242f4cd3b13760294e35",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -46988,8 +47020,8 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsServiceSnapshot",
       "kind": "property",
       "visibility": "public",
-      "signature": "UnityArchitect.Systems.Analytics.AnalyticsServiceState State { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public string LastError { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceSnapshot.cs"
     },
     {
@@ -47005,11 +47037,11 @@
       "kind": "type",
       "visibility": "public",
       "signature": "public sealed class UnityArchitect.Systems.Analytics.AnalyticsServiceSnapshot",
-      "sourceMode": "compiled-metadata",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceSnapshot.cs"
     },
     {
-      "id": "ebc8c7bed909b2a400f88d0db4a1b9452b9bafc7bcd6be7ce699ccdd316932ae",
+      "id": "3a2d98d1cf89b090974dbc6f2eb60e39aba50f7699e07cd5f67d874b9a9fb163",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47020,11 +47052,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsServiceState",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.Analytics.AnalyticsServiceState Degraded = 3",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Degraded = 3",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceState.cs"
     },
     {
-      "id": "519b751049414805abb7ec3f966073772fb1a2915c3aab07d8e77e599269f285",
+      "id": "795ee51b521f04d1346fe96c68523c94156c190ae8948595b04b7fc222b41d35",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47035,11 +47068,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsServiceState",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.Analytics.AnalyticsServiceState Disposed = 5",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Disposed = 5",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceState.cs"
     },
     {
-      "id": "c42ca0e3c4dc83b9ccdef696edc13fd6061b4dfdd30419f9b8c722e5f0c51516",
+      "id": "ec94b040ed574a12fb497c9c5dc2bed32a59c012af03d09921b4e724650e132a",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47050,11 +47084,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsServiceState",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.Analytics.AnalyticsServiceState Failed = 4",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Failed = 4",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceState.cs"
     },
     {
-      "id": "6c85f3fca107810d68d7ed3f83e1cc5e1b8d198f9997b5481b71cf2a06016672",
+      "id": "cd5019fbdab8c3ef1fa3bf4caa924f83a8d1118865cfc8a26ac37993d823dd14",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47065,11 +47100,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsServiceState",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.Analytics.AnalyticsServiceState Initializing = 1",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Initializing = 1",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceState.cs"
     },
     {
-      "id": "1502e95b0410cdc6d263ee667db7f45da77118317c0275f531b74de3fb281731",
+      "id": "2f37e0de3be91d10a24d1279bb3671e5518ea0a3f54e4a222497f663040e14bc",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47080,11 +47116,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsServiceState",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.Analytics.AnalyticsServiceState Ready = 2",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Ready = 2",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceState.cs"
     },
     {
-      "id": "cf3b0e0a26e1e15c25ac40b01bef744f678678648d41e8c8c140233c93a99f3f",
+      "id": "672301a383b2f5bebabea4408ef0d4c897119a10a357d7795a7c3fe2514cd0f3",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47095,11 +47132,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsServiceState",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.Analytics.AnalyticsServiceState Uninitialized = 0",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Uninitialized = 0",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceState.cs"
     },
     {
-      "id": "913b9c95c4fef503ea626130cf68a7ef77c88b5cedb63b2ce4772a8c26940437",
+      "id": "fe7ccfde69b2721168c0e59d0fd0017c8846b73d1684d8556bcab4f1e0420bfb",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47110,11 +47148,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsServiceState",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed enum UnityArchitect.Systems.Analytics.AnalyticsServiceState",
-      "sourceMode": "compiled-metadata"
+      "signature": "public enum UnityArchitect.Systems.Analytics.AnalyticsServiceState",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsServiceState.cs"
     },
     {
-      "id": "a3fade06ff94261550a149f4e92356f7f81fc273b48f53869cd3b05cc7d6d41f",
+      "id": "6c8aa482209cb66634e07b102a24c2c02d506926878174648ce29715df48cda1",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47125,12 +47164,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsTrackResult",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(UnityArchitect.Systems.Analytics.AnalyticsTrackStatus status, System.Int32 pendingEventCount)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsTypes.cs"
+      "signature": "public ctor(AnalyticsTrackStatus status, int pendingEventCount)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsTrackResult.cs"
     },
     {
-      "id": "0a6d9728d25276ddca73570ea33d1bd0a9814c4c8944b2603f07e8da65861b1d",
+      "id": "0bbe2230efd4b4d413d09eb3e9d1a10561c62fbbc2b5e9466263a7d7bc30e855",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47141,12 +47180,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsTrackResult",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Boolean Accepted { public get; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsTypes.cs"
+      "signature": "public AnalyticsTrackStatus Status { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsTrackResult.cs"
     },
     {
-      "id": "04d28794a2f65809ed10741c7094cc6ce587bf858eca49b6963eca7900546ccf",
+      "id": "0aff23a8d8d096f3aa3a188f5a346ecc94fce469757304d7184ac9fc5100ed7d",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47157,12 +47196,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsTrackResult",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Int32 PendingEventCount { public get; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsTypes.cs"
+      "signature": "public bool Accepted { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsTrackResult.cs"
     },
     {
-      "id": "77f69b7ca0e51adde32fe8c2342d3d0df719d1d15285268f97f3a7d07f355300",
+      "id": "e2c41e0d0450761d9d78899bd98f1bc5f1e7b43a254b435f4935f1be4d268878",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47173,12 +47212,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsTrackResult",
       "kind": "property",
       "visibility": "public",
-      "signature": "UnityArchitect.Systems.Analytics.AnalyticsTrackStatus Status { public get; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsTypes.cs"
+      "signature": "public int PendingEventCount { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsTrackResult.cs"
     },
     {
-      "id": "dfca9635db8457aae356f1b24be58b99b4f4fe29d56c97356882cc99d4b304b4",
+      "id": "3da2d1b844a558e7c9ee0c8a3b4696d4725dc7f6b862c1867074670cbdeb237b",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47189,12 +47228,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsTrackResult",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed struct UnityArchitect.Systems.Analytics.AnalyticsTrackResult",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsTypes.cs"
+      "signature": "public readonly struct UnityArchitect.Systems.Analytics.AnalyticsTrackResult",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsTrackResult.cs"
     },
     {
-      "id": "9890672184e8cff6fe6dd6db93a6fe2c676f20cb0a4265abb055677606d86ddb",
+      "id": "7785864036dfaa35bb97f4d69eceb5f7a71f58bbf0e9c509ef35735042eab218",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47205,11 +47244,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsTrackStatus",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.Analytics.AnalyticsTrackStatus Accepted = 0",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Accepted = 0",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsTrackStatus.cs"
     },
     {
-      "id": "631473d90cff4b2f0b9c4c49fefafa3ab9e0e58d2178eae1a5cf769a8a1897ae",
+      "id": "d0a0fd411ed7352a64544f588dc2314a6f86f4b1980a39cf9294bcca8ac2b686",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47220,11 +47260,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsTrackStatus",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.Analytics.AnalyticsTrackStatus DroppedCollectionDisabled = 1",
-      "sourceMode": "compiled-metadata"
+      "signature": "public DroppedCollectionDisabled = 1",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsTrackStatus.cs"
     },
     {
-      "id": "fac7689d1cb5bd4acd8d3d093c3a62f69c1043901ce8b5e60414e7165f66a1fa",
+      "id": "778ab23be80abf3f2481cde7f4a99e60cc39062303275e04fe996d22c077f24e",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47235,26 +47276,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsTrackStatus",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.Analytics.AnalyticsTrackStatus DroppedNotReady = 2",
-      "sourceMode": "compiled-metadata"
+      "signature": "public DroppedQueueFull = 3",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsTrackStatus.cs"
     },
     {
-      "id": "0358078807d8c31bc116e3e29c0d8153a5854ae0a95df850670dbe27e83533f1",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.AnalyticsTrackStatus",
-      "kind": "enum-value",
-      "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.Analytics.AnalyticsTrackStatus DroppedQueueFull = 3",
-      "sourceMode": "compiled-metadata"
-    },
-    {
-      "id": "1ee0c4ef614ed6ecd466242036425d2de5a133359a2adea414df6d7bcad1c59b",
+      "id": "3523f86bbd8d7ab63e8faacb04b2a33a8d5ca050905be64eb1b3885ab4c28548",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47265,11 +47292,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsTrackStatus",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed enum UnityArchitect.Systems.Analytics.AnalyticsTrackStatus",
-      "sourceMode": "compiled-metadata"
+      "signature": "public enum UnityArchitect.Systems.Analytics.AnalyticsTrackStatus",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsTrackStatus.cs"
     },
     {
-      "id": "554586112e6e0fcfcc9fd44896d2f24f5a8f38e2c5929da3bee0176c7dae906f",
+      "id": "c25aba776b37d2bb18494e15e43d13597203fda45a5398465e8bc68d30aae5b3",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47280,11 +47308,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsUserProperty",
       "kind": "method",
       "visibility": "public",
-      "signature": "public override System.Boolean Equals(System.Object value)",
-      "sourceMode": "compiled-metadata"
+      "signature": "public bool Equals(AnalyticsUserProperty other)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsUserPropertySource.cs"
     },
     {
-      "id": "96b722deceb1c4d7445877ed74fe5a6984ad348aec3c1304a99ee7feb842a328",
+      "id": "aa6367c6779c0e73a0006bbb0d0bed44a6158238c8f1ea280a3f5aa6fba9e941",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47295,11 +47324,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsUserProperty",
       "kind": "method",
       "visibility": "public",
-      "signature": "public override System.Int32 GetHashCode()",
-      "sourceMode": "compiled-metadata"
+      "signature": "public override bool Equals(object value)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsUserPropertySource.cs"
     },
     {
-      "id": "b2316bbb844b3fb9ca2347d1ea72fde1197e59c4ba7f99bbe02ea80d97b1de61",
+      "id": "b0257550731d3fe078f2114a63ac0fef89a5fa58daa01e4a2d2cf597cb1591a0",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47310,11 +47340,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsUserProperty",
       "kind": "method",
       "visibility": "public",
-      "signature": "public sealed override System.Boolean Equals(UnityArchitect.Systems.Analytics.AnalyticsUserProperty other)",
-      "sourceMode": "compiled-metadata"
+      "signature": "public override int GetHashCode()",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsUserPropertySource.cs"
     },
     {
-      "id": "b155847735fefb25b3b2459a0c562871d55e8f84074051ad5391a9d9fccb8606",
+      "id": "54d885583f24a84ec87cfbb700923419249f730977374cf3c3efcb67ce2cf7ca",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47325,11 +47356,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsUserProperty",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Systems.Analytics.AnalyticsUserProperty Clear(System.String name)",
-      "sourceMode": "compiled-metadata"
+      "signature": "public static AnalyticsUserProperty Clear(string name)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsUserPropertySource.cs"
     },
     {
-      "id": "0285460446c809867dee4a4142e92bba7cfbd424caa274732ac559130d4c4e95",
+      "id": "19d51a806d2ff3dc30c4219742ab79100e65c0c7e403137f6e9152e754d149d9",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47340,11 +47372,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsUserProperty",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Systems.Analytics.AnalyticsUserProperty Set(System.String name, UnityArchitect.Systems.Analytics.AnalyticsValue value)",
-      "sourceMode": "compiled-metadata"
+      "signature": "public static AnalyticsUserProperty Set(string name, AnalyticsValue value)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsUserPropertySource.cs"
     },
     {
-      "id": "3beb561117c9eddf00e6c1190954bdef0d3ac4ee819fd75fd775f1df101cba2e",
+      "id": "e0ea24848af9094afc7f0ef09220a76b45773dfe936fe0af6cf0e9e452eed095",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47355,11 +47388,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsUserProperty",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Boolean HasValue { public get; }",
-      "sourceMode": "compiled-metadata"
+      "signature": "public AnalyticsValue Value { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsUserPropertySource.cs"
     },
     {
-      "id": "c3e1be4ead69924386a2687b86e36c7957076fdd7ade90a1f25b48eeb0155f4b",
+      "id": "d1e5161994f813aeeaaa515daed2ea5fe060e909a9f4cf59f54a58b54f554ea6",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47370,11 +47404,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsUserProperty",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.String Name { public get; }",
-      "sourceMode": "compiled-metadata"
+      "signature": "public bool HasValue { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsUserPropertySource.cs"
     },
     {
-      "id": "ed68aa4b482db9cd5fd8b6909df1cd5b5c45aab2c9e13f568667fc37ff715bca",
+      "id": "cca6b58638236c6aa58916a28868248343fa86ae8a6814dd9e1bcddefbfa6a4e",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47385,11 +47420,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsUserProperty",
       "kind": "property",
       "visibility": "public",
-      "signature": "UnityArchitect.Systems.Analytics.AnalyticsValue Value { public get; }",
-      "sourceMode": "compiled-metadata"
+      "signature": "public string Name { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsUserPropertySource.cs"
     },
     {
-      "id": "359b72ec130929af2cabe5ea211dc68e658bf9ee72be89ed83a5c5db6248dbd8",
+      "id": "8c13611aecd3a289c646cef4bf57753584d04a87b4be9b3c3e89fa232e463990",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47400,11 +47436,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsUserProperty",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed struct UnityArchitect.Systems.Analytics.AnalyticsUserProperty : System.IEquatable\u003CUnityArchitect.Systems.Analytics.AnalyticsUserProperty\u003E",
-      "sourceMode": "compiled-metadata"
+      "signature": "public readonly struct UnityArchitect.Systems.Analytics.AnalyticsUserProperty : IEquatable\u003CAnalyticsUserProperty\u003E",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsUserPropertySource.cs"
     },
     {
-      "id": "8b3f25109f05200536f1946a69a5a43e8416c4b496ac192d1373d863c886e1c7",
+      "id": "2d00dfe77668bb94c4378f5460034d9f204244ac07184e63bfc36276137942c6",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47415,12 +47452,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Boolean TryGetBoolean(out System.Boolean value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool Equals(AnalyticsValue other)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "366c734198a94b547f68622155e6c7f1845fd60af2c0f9371fe8c227b9e23372",
+      "id": "2b139680c9ccbc7e816ea89398905bf2215209ed6319e4225b512b7d0e2ff174",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47431,12 +47468,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Boolean TryGetInteger(out System.Int64 value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool TryGetBoolean(out bool value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "af162e70c483a2578daa2a07c936a12e4b2aefe5564843f969539c5dcddf31ec",
+      "id": "a0226deb34f07301cf8508d07a9c6d84970516818a583e3db8c03614cf1dff68",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47447,12 +47484,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Boolean TryGetNumber(out System.Double value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool TryGetInteger(out long value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "c3d31242278d4e1a8c8845831b4e9accc767317fa4116bec61b4a9d3fe3e57c4",
+      "id": "db17a4e28855352ec821f9762395ad4e697d439bc41a9b39bcb05453b8f392a7",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47463,12 +47500,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Boolean TryGetString(out System.String value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool TryGetNumber(out double value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "e96b83125a20c6112e9fe7bfe75ff889eedb25e1f853aaf6faa53c550aedc5ac",
+      "id": "10037a6313171f42d706c873243626f0956ff05aecf577f49a7a977158cddddd",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47479,12 +47516,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public override System.Boolean Equals(System.Object value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool TryGetString(out string value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "bcb1b004d74c2e4152111589f76879ab2efd25c0b1b88c280da02814ffb50cfb",
+      "id": "4ae8c0522fa69926211803c6d15ba5de6ac294c8ebaa44ef448f688032225c52",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47495,12 +47532,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public override System.Int32 GetHashCode()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public override bool Equals(object value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "688a0f44d58cc3f0adbf4bbdc9b4d38ea4291fa0d4eb8dc4e8714a357ad489f7",
+      "id": "1ed6eeea23dd52525928d34b865621eb058b37ae60a6277996ed015c98a4bc85",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47511,12 +47548,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public override System.String ToString()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public override int GetHashCode()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "b6c1c83d296c0943aa7cf20b125a28f1c1d993b0f28e8e9660dbe35b55bb52b2",
+      "id": "1a7f4c731209b15d4a3155c20efee1e3ef7d73768a7bba77cf3593a527739271",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47527,12 +47564,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public sealed override System.Boolean Equals(UnityArchitect.Systems.Analytics.AnalyticsValue other)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public override string ToString()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "40cd1a8e0067ce5115ba361005392aced3c2896e233925b3b1144158352ef7f7",
+      "id": "af83039481e14f845767f11ffba5f0e8cca4f4177d43badf69d964420c69fd68",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47543,12 +47580,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Systems.Analytics.AnalyticsValue FromBoolean(System.Boolean value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static AnalyticsValue FromBoolean(bool value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "696b6636470ace530ca1854453674289a0b25b3f9c0b9f29b07b3ed1fdba051f",
+      "id": "ea8195b02313484776933614963c4a2b5abf4c1f1001455c7a7ffd84470b899b",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47559,12 +47596,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Systems.Analytics.AnalyticsValue FromInteger(System.Int64 value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static AnalyticsValue FromInteger(long value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "327e37d563e285567606770f71c4d1961d051503ada4558b6e61409539fddba6",
+      "id": "85db0dadff0cbebe09552448a8ae3138c9ed77b23641428366b939c7072c139e",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47575,12 +47612,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Systems.Analytics.AnalyticsValue FromNumber(System.Double value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static AnalyticsValue FromNumber(double value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "2078c7935054bd347e2e29b09b993ba8cd72e4a9478d47bd3bf869b43d524374",
+      "id": "d5a091a68332a40c4a3e186ab09476c638844e490992dd2ac24d183355ddbba7",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47591,12 +47628,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Systems.Analytics.AnalyticsValue FromString(System.String value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static AnalyticsValue FromString(string value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "1df07240c27f74e3ebf3658af40284c7724fc5885285a2be3798f51fb339aad5",
+      "id": "7e4df39512156fcc17ad1f78ee51a326bc537ba7afa29df7f1edcb030f590a63",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47607,12 +47644,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValue",
       "kind": "property",
       "visibility": "public",
-      "signature": "UnityArchitect.Systems.Analytics.AnalyticsValueType Type { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public AnalyticsValueType Type { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "a13572886108acb2de58c194dd99fbbd5c8cfafab4b2e1e327ab3569ae13d845",
+      "id": "0ba4ec96b5439960e77be4788475b9dd539b0fdbd08394f356f06f6bba9d00ea",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47623,12 +47660,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValue",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed struct UnityArchitect.Systems.Analytics.AnalyticsValue : System.IEquatable\u003CUnityArchitect.Systems.Analytics.AnalyticsValue\u003E",
-      "sourceMode": "compiled-metadata",
+      "signature": "public readonly struct UnityArchitect.Systems.Analytics.AnalyticsValue : IEquatable\u003CAnalyticsValue\u003E",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "96a4c39d2f933c985f3a6ffd17bba18075b4688c08d36258d607c56cc3cbf5e4",
+      "id": "62d1ee0948a6bd8c1a1efe3bc94e5c6731271792254a0d5054fe3fb55ae61fff",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47639,11 +47676,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValueType",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.Analytics.AnalyticsValueType Boolean = 1",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Boolean = 1",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "0779b47e9107156bfb62e24f220b937c98bbdf589a79dbca528a2dc17d5b3abb",
+      "id": "f217a8db7ccf5e817dfccc2aa3d2134c00ef096cd2de52aa25c03c4a189e4cd6",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47654,11 +47692,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValueType",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.Analytics.AnalyticsValueType Integer = 2",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Integer = 2",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "7bb779c833386ac8104f90bcfcc9d13ee8afe46750bf7798bdad51e03ec683ac",
+      "id": "e951f38dd0190b28517d7814905e2e968e48a0f3a3c55f5e678ba5ea840f4ba0",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47669,11 +47708,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValueType",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.Analytics.AnalyticsValueType Number = 3",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Number = 3",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "d32c4c54be991d30324c5bdbaa4233822c6f1221cc2a8b8eedf47901fa0b4a24",
+      "id": "7f6f3a5f46abce38257b12e5ebc859aa0285a8ccac3166bdbb8e3357ccd987de",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47684,11 +47724,12 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValueType",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.Analytics.AnalyticsValueType String = 0",
-      "sourceMode": "compiled-metadata"
+      "signature": "public String = 0",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "05f5b2d76df9ce97556c11881358119aa44936f98351ea63bf7a4a31319bcc6a",
+      "id": "f18c7d6b912f1644a21ad88b9d0f24b0da85e899c856a454135023e3590f2a42",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47699,11 +47740,28 @@
       "type": "UnityArchitect.Systems.Analytics.AnalyticsValueType",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed enum UnityArchitect.Systems.Analytics.AnalyticsValueType",
-      "sourceMode": "compiled-metadata"
+      "signature": "public enum UnityArchitect.Systems.Analytics.AnalyticsValueType",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsValue.cs"
     },
     {
-      "id": "596e5159cdc01b440f78bf984f524bb466feeb4772ad0901e5d4a83e1ef9631b",
+      "id": "e541aed12a7b47b68df6032b8e7bd629f3854a816aefe2703a30f3457a1f9a6a",
+      "assembly": "UnityArchitect.Systems.Analytics",
+      "ownerKind": "module",
+      "primaryOwner": "Analytics",
+      "owners": [
+        "Analytics"
+      ],
+      "campaign": 4,
+      "type": "UnityArchitect.Systems.Analytics.IAnalyticsEventObserver",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public interface UnityArchitect.Systems.Analytics.IAnalyticsEventObserver",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsEventObserver.cs"
+    },
+    {
+      "id": "93718c078fb5ce3617aa18a74437d4b013629c78ce425fa1de4670ad9afca5e7",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47712,44 +47770,14 @@
       ],
       "campaign": 4,
       "type": "UnityArchitect.Systems.Analytics.IAnalyticsEventSource",
-      "kind": "event",
-      "visibility": "public",
-      "signature": " abstractevent System.Action\u003CUnityArchitect.Systems.Analytics.AnalyticsEventRequest\u003E Requested { public add; public remove; }",
-      "sourceMode": "compiled-metadata"
-    },
-    {
-      "id": "a4ff7eb2abf2fb41bb1f9d4e20c0dbfc4699dc77e4b21e83863aced82217b7c9",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsEventSource",
       "kind": "type",
       "visibility": "public",
-      "signature": "public abstract interface UnityArchitect.Systems.Analytics.IAnalyticsEventSource",
-      "sourceMode": "compiled-metadata"
+      "signature": "public interface UnityArchitect.Systems.Analytics.IAnalyticsEventSource",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsEventRequest.cs"
     },
     {
-      "id": "68e5e57e6bdea09c9b7b50f39370adcc089ea342890437dbcbc97d5ddd94460e",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsFlushTrigger",
-      "kind": "event",
-      "visibility": "public",
-      "signature": " abstractevent System.Action FlushRequested { public add; public remove; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsFlushTrigger.cs"
-    },
-    {
-      "id": "5ce0703165bc5b92f14bedd1bc1b94b9d05ac5168850d92318d39224948bffc8",
+      "id": "9636b041a633020118a2c0198ca7d86f750e2c1ed1e6dbf2b5c84f4a94304903",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47760,124 +47788,12 @@
       "type": "UnityArchitect.Systems.Analytics.IAnalyticsFlushTrigger",
       "kind": "type",
       "visibility": "public",
-      "signature": "public abstract interface UnityArchitect.Systems.Analytics.IAnalyticsFlushTrigger",
-      "sourceMode": "compiled-metadata",
+      "signature": "public interface UnityArchitect.Systems.Analytics.IAnalyticsFlushTrigger",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsFlushTrigger.cs"
     },
     {
-      "id": "687527eb34b7e583fc0f403667e84ea55d7a780c2033f250b75c1e1ade4200aa",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsProvider",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract System.Threading.Tasks.Task ApplyUserPropertiesAsync(System.Collections.Generic.IReadOnlyList\u003CUnityArchitect.Systems.Analytics.AnalyticsUserProperty\u003E properties, System.Threading.CancellationToken cancellationToken = null)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsProvider.cs"
-    },
-    {
-      "id": "16fa1241a241a16fec8414eb7b3507aa0cfb66560e71e1e8903da572ddd60234",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsProvider",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract System.Threading.Tasks.Task FlushAsync(System.Threading.CancellationToken cancellationToken = null)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsProvider.cs"
-    },
-    {
-      "id": "2e8be149a84725a7a73f16a9d4b8ec77f8a44f0852ad2849c5907a9c08e80c89",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsProvider",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract System.Threading.Tasks.Task InitializeAsync(System.Boolean collectionEnabled, System.Threading.CancellationToken cancellationToken = null)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsProvider.cs"
-    },
-    {
-      "id": "5873666bc2eff3a3b7415076172c58bc77a2e0d74052a97d3c4f6ffcf4d1f08d",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsProvider",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract System.Threading.Tasks.Task SendBatchAsync(System.Collections.Generic.IReadOnlyList\u003CUnityArchitect.Systems.Analytics.AnalyticsEvent\u003E events, System.Threading.CancellationToken cancellationToken = null)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsProvider.cs"
-    },
-    {
-      "id": "e41af26633ee4b7c512e52c1c9484a4fadad16c8a427f27b275713494f664c20",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsProvider",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract System.Threading.Tasks.Task SetCollectionEnabledAsync(System.Boolean enabled, System.Threading.CancellationToken cancellationToken = null)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsProvider.cs"
-    },
-    {
-      "id": "e741f3f680b9021501836c8d80db6ec2196de92aa03799ebef6f28c8a052a19d",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsProvider",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract System.Void ValidateEvent(UnityArchitect.Systems.Analytics.AnalyticsEvent analyticsEvent)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsProvider.cs"
-    },
-    {
-      "id": "cb2a13ce9e156d1a1f9fcf50e71c477e988a4a5dadc25cd3d0ae14e95176e20b",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsProvider",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract System.Void ValidateUserProperty(UnityArchitect.Systems.Analytics.AnalyticsUserProperty property)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsProvider.cs"
-    },
-    {
-      "id": "2272d19d06d4148beb4d6125c4d5b2f743b13a0c8acc3acc4ba58f0730896a4d",
+      "id": "d1628bef168a0b1406892815a136deceea3581c356d08d92d7ba4faa8174bba3",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -47888,188 +47804,12 @@
       "type": "UnityArchitect.Systems.Analytics.IAnalyticsProvider",
       "kind": "type",
       "visibility": "public",
-      "signature": "public abstract interface UnityArchitect.Systems.Analytics.IAnalyticsProvider : System.IDisposable",
-      "sourceMode": "compiled-metadata",
+      "signature": "public interface UnityArchitect.Systems.Analytics.IAnalyticsProvider : IDisposable",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsProvider.cs"
     },
     {
-      "id": "3a3fe433fe6a5a793920b667b7b33b18bd960006fcb88168f28fe3c69044fbee",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsService",
-      "kind": "event",
-      "visibility": "public",
-      "signature": " abstractevent System.Action\u003CUnityArchitect.Systems.Analytics.AnalyticsServiceSnapshot\u003E Changed { public add; public remove; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs"
-    },
-    {
-      "id": "e146c04e2357c3fca2db9323c251f3ab1994473be1b3c20467b6fafe0023afb9",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsService",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract System.Threading.Tasks.Task FlushAsync(System.Threading.CancellationToken cancellationToken = null)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs"
-    },
-    {
-      "id": "9203e76788d5eced9d080652e101526f67b0389b8c4abc53ee2fdd4e95905095",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsService",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract System.Threading.Tasks.Task InitializeAsync(System.Threading.CancellationToken cancellationToken = null)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs"
-    },
-    {
-      "id": "9547deb336b216105c5045df384e051f242d16cd80ea28893df3d395aa045a3f",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsService",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract System.Threading.Tasks.Task SetCollectionEnabledAsync(System.Boolean enabled, System.Threading.CancellationToken cancellationToken = null)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs"
-    },
-    {
-      "id": "bf859ceec49b435bc3b1f4a4d06103fc9982405638fa3b2ae5a273334599c774",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsService",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract System.Void ClearUserProperty(System.String name)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs"
-    },
-    {
-      "id": "1b597ebe82caa5d97c942805b3e12bc03a15b8daba373b1768e4f9947ce846cb",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsService",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract System.Void SetDefaultProperties(System.Collections.Generic.IReadOnlyDictionary\u003CSystem.String, UnityArchitect.Systems.Analytics.AnalyticsValue\u003E properties)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs"
-    },
-    {
-      "id": "b5cba8aeaa1029c234b6ed4bab0d36b984c1c01c324e3589175a5afd2611213a",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsService",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract System.Void SetUserProperties(System.Collections.Generic.IReadOnlyList\u003CUnityArchitect.Systems.Analytics.AnalyticsUserProperty\u003E properties)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs"
-    },
-    {
-      "id": "7aa887aa59aad696512d03f1553025d4d46ef590b6d3eff7b7bb126dee4b3f93",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsService",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract System.Void SetUserProperty(System.String name, UnityArchitect.Systems.Analytics.AnalyticsValue value)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs"
-    },
-    {
-      "id": "96d4b53d757cc68396cf86ec587c88324d12852089e6258131d2d53ea54a0b21",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsService",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract UnityArchitect.Systems.Analytics.AnalyticsTrackResult Track(System.String eventName, System.Collections.Generic.IReadOnlyDictionary\u003CSystem.String, UnityArchitect.Systems.Analytics.AnalyticsValue\u003E properties = null)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs"
-    },
-    {
-      "id": "2d972c033b3f63afabeff6ed4fccb86f0885329b4c867aeb21bff33c5dfc7b80",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsService",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract UnityArchitect.Systems.Analytics.AnalyticsTrackResult Track(UnityArchitect.Systems.Analytics.AnalyticsEventRequest request)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs"
-    },
-    {
-      "id": "1efd090c95503a7259df64fc18145c23fc3029f69839e34bdd54bcc88fe5e12d",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsService",
-      "kind": "property",
-      "visibility": "public",
-      "signature": " abstractUnityArchitect.Systems.Analytics.AnalyticsServiceSnapshot Current { public get; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs"
-    },
-    {
-      "id": "6e2565c01a3a7085b15205281f162c813b3c532c76c87dbb88b378d97a650786",
+      "id": "524c8c5e21f3156d25fc507caea037bf332ae5ec630fa5524fad89d298f2d95e",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -48080,60 +47820,12 @@
       "type": "UnityArchitect.Systems.Analytics.IAnalyticsService",
       "kind": "type",
       "visibility": "public",
-      "signature": "public abstract interface UnityArchitect.Systems.Analytics.IAnalyticsService",
-      "sourceMode": "compiled-metadata",
+      "signature": "public interface UnityArchitect.Systems.Analytics.IAnalyticsService",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs"
     },
     {
-      "id": "9dc1c746e508b4aa88cdc9ff43166497e242c2d49db4861a20e84847225252d1",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsUserPropertySource",
-      "kind": "event",
-      "visibility": "public",
-      "signature": " abstractevent System.Action\u003CSystem.Exception\u003E Failed { public add; public remove; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsUserPropertySource.cs"
-    },
-    {
-      "id": "be3878de67dbaea741bc855cb52463d88f8c46051b4512c332b44ef3f91301f6",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsUserPropertySource",
-      "kind": "event",
-      "visibility": "public",
-      "signature": " abstractevent System.Action\u003CUnityArchitect.Systems.Analytics.AnalyticsUserProperty\u003E Changed { public add; public remove; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsUserPropertySource.cs"
-    },
-    {
-      "id": "d3fa4a7297ea1e9484beef53f6d15ddd23428d9e72ad5626e6e30d4071e2f8ae",
-      "assembly": "UnityArchitect.Systems.Analytics",
-      "ownerKind": "module",
-      "primaryOwner": "Analytics",
-      "owners": [
-        "Analytics"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.Analytics.IAnalyticsUserPropertySource",
-      "kind": "property",
-      "visibility": "public",
-      "signature": " abstractSystem.Collections.Generic.IReadOnlyList\u003CUnityArchitect.Systems.Analytics.AnalyticsUserProperty\u003E Current { public get; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsUserPropertySource.cs"
-    },
-    {
-      "id": "847946cf5e4b449ac90832cb0dc20719a692f35b8e1d9df88ea0baaa99858c2d",
+      "id": "40471ffa010e8bea7d04ebd88af86f0e942d2cae4f5d975f19893cd8fb612936",
       "assembly": "UnityArchitect.Systems.Analytics",
       "ownerKind": "module",
       "primaryOwner": "Analytics",
@@ -48144,8 +47836,8 @@
       "type": "UnityArchitect.Systems.Analytics.IAnalyticsUserPropertySource",
       "kind": "type",
       "visibility": "public",
-      "signature": "public abstract interface UnityArchitect.Systems.Analytics.IAnalyticsUserPropertySource",
-      "sourceMode": "compiled-metadata",
+      "signature": "public interface UnityArchitect.Systems.Analytics.IAnalyticsUserPropertySource",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsUserPropertySource.cs"
     },
     {
@@ -58440,87 +58132,7 @@
       "sourcePath": "Assets/UnityArchitect/Modules/Quality/Runtime/Domain/QualityPresetIdValidator.cs"
     },
     {
-      "id": "85c4bb4e6d392f6232eb0fd7714e5e29a17c982eea2a9fda68473d1b8a8d997c",
-      "assembly": "UnityArchitect.Systems.RemoteConfig",
-      "ownerKind": "module",
-      "primaryOwner": "RemoteConfig",
-      "owners": [
-        "RemoteConfig"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.RemoteConfig.IRemoteConfigService",
-      "kind": "event",
-      "visibility": "public",
-      "signature": " abstractevent System.Action\u003CUnityArchitect.Systems.RemoteConfig.RemoteConfigSnapshot\u003E Changed { public add; public remove; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
-    },
-    {
-      "id": "75f71520969d5482ab64365fa98d57ac49bd6c2524977f2ef46cea2871bc4999",
-      "assembly": "UnityArchitect.Systems.RemoteConfig",
-      "ownerKind": "module",
-      "primaryOwner": "RemoteConfig",
-      "owners": [
-        "RemoteConfig"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.RemoteConfig.IRemoteConfigService",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract System.Threading.Tasks.Task\u003CUnityArchitect.Systems.RemoteConfig.RemoteConfigSnapshot\u003E RefreshAsync(System.Threading.CancellationToken cancellationToken = null)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
-    },
-    {
-      "id": "e46e2a3bf7ba06d2adae6cd56796c7748787d837c5a4deea7dc7cdcc0f8bef64",
-      "assembly": "UnityArchitect.Systems.RemoteConfig",
-      "ownerKind": "module",
-      "primaryOwner": "RemoteConfig",
-      "owners": [
-        "RemoteConfig"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.RemoteConfig.IRemoteConfigService",
-      "kind": "property",
-      "visibility": "public",
-      "signature": " abstractSystem.Boolean HasRemoteSource { public get; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
-    },
-    {
-      "id": "94afababc25e79aed4c679edbbcdfcc4341ab78d80e6dbe884c2ff0c9ccce0ec",
-      "assembly": "UnityArchitect.Systems.RemoteConfig",
-      "ownerKind": "module",
-      "primaryOwner": "RemoteConfig",
-      "owners": [
-        "RemoteConfig"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.RemoteConfig.IRemoteConfigService",
-      "kind": "property",
-      "visibility": "public",
-      "signature": " abstractSystem.String LastError { public get; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
-    },
-    {
-      "id": "8cb060f3730faced519e7c985fc484f4071d9a4c5e6abc41d91a9de2449d2b11",
-      "assembly": "UnityArchitect.Systems.RemoteConfig",
-      "ownerKind": "module",
-      "primaryOwner": "RemoteConfig",
-      "owners": [
-        "RemoteConfig"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.RemoteConfig.IRemoteConfigService",
-      "kind": "property",
-      "visibility": "public",
-      "signature": " abstractUnityArchitect.Systems.RemoteConfig.RemoteConfigSnapshot Current { public get; }",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
-    },
-    {
-      "id": "d7324989b1338922884e0ece0ef25bb520e8549013cd3fe73cbda6e46de48d82",
+      "id": "f7c1d2bb11500cf9701d027af31205c7d1887a94a69281f45fea523558130476",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58531,28 +58143,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.IRemoteConfigService",
       "kind": "type",
       "visibility": "public",
-      "signature": "public abstract interface UnityArchitect.Systems.RemoteConfig.IRemoteConfigService",
-      "sourceMode": "compiled-metadata",
+      "signature": "public interface UnityArchitect.Systems.RemoteConfig.IRemoteConfigService",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
     },
     {
-      "id": "f9c13ee0775aef9e285f74810110d0ee7b0fbe62a2de92809f5f9c5e9ee54528",
-      "assembly": "UnityArchitect.Systems.RemoteConfig",
-      "ownerKind": "module",
-      "primaryOwner": "RemoteConfig",
-      "owners": [
-        "RemoteConfig"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.RemoteConfig.IRemoteConfigSnapshotApplier",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract System.Threading.Tasks.Task ApplyAsync(UnityArchitect.Systems.RemoteConfig.RemoteConfigSnapshot snapshot, System.Threading.CancellationToken cancellationToken = null)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigSnapshotApplier.cs"
-    },
-    {
-      "id": "730f06254a8329e23c542ad9835ee066b9d6534faa605687e61edf751b91c2df",
+      "id": "ecb0f06d5024a2cff45e4481e92a82ceb2bfc0492b76ae617fca239e586e6e55",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58563,28 +58159,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.IRemoteConfigSnapshotApplier",
       "kind": "type",
       "visibility": "public",
-      "signature": "public abstract interface UnityArchitect.Systems.RemoteConfig.IRemoteConfigSnapshotApplier",
-      "sourceMode": "compiled-metadata",
+      "signature": "public interface UnityArchitect.Systems.RemoteConfig.IRemoteConfigSnapshotApplier",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigSnapshotApplier.cs"
     },
     {
-      "id": "09029c9f11a332a5af5bca785f8118db6bb3338e248a3e83e804616fb8a48331",
-      "assembly": "UnityArchitect.Systems.RemoteConfig",
-      "ownerKind": "module",
-      "primaryOwner": "RemoteConfig",
-      "owners": [
-        "RemoteConfig"
-      ],
-      "campaign": 4,
-      "type": "UnityArchitect.Systems.RemoteConfig.IRemoteConfigSource",
-      "kind": "method",
-      "visibility": "public",
-      "signature": "public abstract System.Threading.Tasks.Task\u003CUnityArchitect.Systems.RemoteConfig.RemoteConfigPayload\u003E FetchAsync(System.Threading.CancellationToken cancellationToken = null)",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigSource.cs"
-    },
-    {
-      "id": "2e82e210d83d51b6cf44f4d233f6575fd923b0c3da67754101c2a3e041c8cc95",
+      "id": "44af0ec72a3e34a683702fb01b043f7e0ed202aeea3e106bcaaaa2e0214f4a7f",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58595,8 +58175,8 @@
       "type": "UnityArchitect.Systems.RemoteConfig.IRemoteConfigSource",
       "kind": "type",
       "visibility": "public",
-      "signature": "public abstract interface UnityArchitect.Systems.RemoteConfig.IRemoteConfigSource",
-      "sourceMode": "compiled-metadata",
+      "signature": "public interface UnityArchitect.Systems.RemoteConfig.IRemoteConfigSource",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigSource.cs"
     },
     {
@@ -58612,11 +58192,11 @@
       "kind": "constructor",
       "visibility": "public",
       "signature": "public ctor()",
-      "sourceMode": "compiled-metadata",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigModule.cs"
     },
     {
-      "id": "6ca9c8a4ceb5b525327d71b13eb82ffda280f4b44e859387795f51237a89ad6c",
+      "id": "c6710c321def0cce1385df0aee00392b41ccde3705a79dfb14d950fa97545bd1",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58627,12 +58207,28 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigModule",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(System.Collections.Generic.IReadOnlyDictionary\u003CSystem.String, UnityArchitect.Systems.RemoteConfig.RemoteConfigValue\u003E defaults, System.String cacheKey, UnityArchitect.Systems.RemoteConfig.IRemoteConfigSource source = null, UnityArchitect.Systems.RemoteConfig.IRemoteConfigSnapshotApplier snapshotApplier = null)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public ctor(IReadOnlyDictionary\u003Cstring, RemoteConfigValue\u003E defaults, string cacheKey, IRemoteConfigSource source = null, IRemoteConfigSnapshotApplier snapshotApplier = null)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigModule.cs"
     },
     {
-      "id": "1ca53c95ed8e9128193a83934ce71a933e8f8c393a2d37d14319a15ca20f050a",
+      "id": "d1ca89df569e10eb195b6bc0091a65cc4a73894fea6b37b9f2ac0c03c91a48d2",
+      "assembly": "UnityArchitect.Systems.RemoteConfig",
+      "ownerKind": "module",
+      "primaryOwner": "RemoteConfig",
+      "owners": [
+        "RemoteConfig"
+      ],
+      "campaign": 4,
+      "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigModule",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor(IReadOnlyDictionary\u003Cstring, RemoteConfigValue\u003E defaults, string cacheKey, IRemoteConfigSource source, IRemoteConfigSnapshotApplier snapshotApplier, bool isCacheEnabled)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigModule.cs"
+    },
+    {
+      "id": "02ed8fb99157790240044659211626d1842111e649b270b3590d5db75fc20dde",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58643,12 +58239,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigModule",
       "kind": "method",
       "visibility": "public",
-      "signature": "public sealed override System.Void ConfigureServices(UnityArchitect.Core.DependencyInjection.ServiceCollection services)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public void ConfigureServices(ServiceCollection services)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigModule.cs"
     },
     {
-      "id": "5b5396942d91f778e25f9691628a31fe8fda06889455d41b9f76f7a7e1240d77",
+      "id": "118c133df653faf4917aed405f9ec291434242099f788ba74850304f04d71b8c",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58659,12 +58255,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigModule",
       "kind": "property",
       "visibility": "public",
-      "signature": " sealed overrideSystem.Collections.Generic.IReadOnlyList\u003CSystem.Type\u003E Dependencies { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public IReadOnlyList\u003CType\u003E Dependencies { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigModule.cs"
     },
     {
-      "id": "dccefa1a1d0302a912cdaec7f5807a8c6d60cc30f9c43497a3131e45edb42625",
+      "id": "8ff7df9ff9a626e99cfb312ba2e1910fd77018749640cf7a9020628bc87bc35f",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58675,12 +58271,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigModule",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed class UnityArchitect.Systems.RemoteConfig.RemoteConfigModule : UnityArchitect.Core.Modules.IModule",
-      "sourceMode": "compiled-metadata",
+      "signature": "public sealed class UnityArchitect.Systems.RemoteConfig.RemoteConfigModule : IModule",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigModule.cs"
     },
     {
-      "id": "afb0fa793a1468a7ec7c4b37a04aa61f7863e562dfa5a1281058d201437c6879",
+      "id": "bbc952031e5a601c14e14e066687ffc1936263d8e82340fe3759d45b41b64f20",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58691,11 +58287,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigOrigin",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.RemoteConfig.RemoteConfigOrigin Cache = 1",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Cache = 1",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
     },
     {
-      "id": "be558352092f4e8bbd98687c37a3658ec549fac0d0fcea2897547c60dd2dba5f",
+      "id": "729589d6ce43adf55f066bec01b6664bbf45588aa10209d3c3a25f3b5fb218e1",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58706,11 +58303,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigOrigin",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.RemoteConfig.RemoteConfigOrigin Defaults = 0",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Defaults = 0",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
     },
     {
-      "id": "c795a36a2cd95c242f69e83ebc5fc671253661345bf29517aeabe23bc6ebcda6",
+      "id": "5fa00c53a02e203128a0af6b6c19e72d53c15b27a38b9dc4e1b266ae4760b1f5",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58721,11 +58319,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigOrigin",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.RemoteConfig.RemoteConfigOrigin Remote = 2",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Remote = 2",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
     },
     {
-      "id": "e12ea7cf73edeac8593f98efe71be42fc9b468892565c301b75ac654950b98e6",
+      "id": "7eec982b254020c2c1a6085296e118528eca7c1e52f874be6b9daedb9fdec29d",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58736,11 +58335,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigOrigin",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed enum UnityArchitect.Systems.RemoteConfig.RemoteConfigOrigin",
-      "sourceMode": "compiled-metadata"
+      "signature": "public enum UnityArchitect.Systems.RemoteConfig.RemoteConfigOrigin",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
     },
     {
-      "id": "17df6c859e970df37a3640bf9e7230ae18accf523c140aba58f5b8678943428a",
+      "id": "b7e997c6e6c1c11a034420efeb71ca87b8a360537b1fe65b92838c438847bb5e",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58751,11 +58351,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigPayload",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(System.Collections.Generic.IReadOnlyDictionary\u003CSystem.String, UnityArchitect.Systems.RemoteConfig.RemoteConfigValue\u003E values, System.DateTimeOffset fetchedAtUtc)",
-      "sourceMode": "compiled-metadata"
+      "signature": "public ctor(IReadOnlyDictionary\u003Cstring, RemoteConfigValue\u003E values, DateTimeOffset fetchedAtUtc)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigSource.cs"
     },
     {
-      "id": "731c9bb0390698488fc29754e5518350f28b9c5092f038a75647710132999a8b",
+      "id": "4bfe1d0ab68bdda9a30a87e77d4f82a49c7f22766c2bd914a89ccdd7ea92e49a",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58766,11 +58367,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigPayload",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Collections.Generic.IReadOnlyDictionary\u003CSystem.String, UnityArchitect.Systems.RemoteConfig.RemoteConfigValue\u003E Values { public get; }",
-      "sourceMode": "compiled-metadata"
+      "signature": "public DateTimeOffset FetchedAtUtc { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigSource.cs"
     },
     {
-      "id": "58021906f1b9f709eb16cb44582243b06126491cb2412a61a5c755452e87df77",
+      "id": "a4850400ece5d56b457ea47e597a71518d200bd08cad79f25ab0200300fece31",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58781,8 +58383,9 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigPayload",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.DateTimeOffset FetchedAtUtc { public get; }",
-      "sourceMode": "compiled-metadata"
+      "signature": "public IReadOnlyDictionary\u003Cstring, RemoteConfigValue\u003E Values { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigSource.cs"
     },
     {
       "id": "c1d3da789d7279f9f7db9bcf2f129d1377ad2a47736d222439fd1bc60092a6a6",
@@ -58797,10 +58400,11 @@
       "kind": "type",
       "visibility": "public",
       "signature": "public sealed class UnityArchitect.Systems.RemoteConfig.RemoteConfigPayload",
-      "sourceMode": "compiled-metadata"
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigSource.cs"
     },
     {
-      "id": "cc1312090781881c05b68f64fe081d70d640b6b03255d2676a80cb60c2c18513",
+      "id": "a5c8c6d8d9417fc1a1f316c74f27a8a27a8b26cdb3c7869cec544c62159ea998",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58811,8 +58415,24 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigServiceCollectionExtensions",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Core.DependencyInjection.ServiceCollection AddRemoteConfig(UnityArchitect.Core.DependencyInjection.ServiceCollection services, System.Collections.Generic.IReadOnlyDictionary\u003CSystem.String, UnityArchitect.Systems.RemoteConfig.RemoteConfigValue\u003E defaults, System.String cacheKey, UnityArchitect.Systems.RemoteConfig.IRemoteConfigSource source = null, UnityArchitect.Systems.RemoteConfig.IRemoteConfigSnapshotApplier snapshotApplier = null)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static ServiceCollection AddRemoteConfig(this ServiceCollection services, IReadOnlyDictionary\u003Cstring, RemoteConfigValue\u003E defaults, string cacheKey, IRemoteConfigSource source = null, IRemoteConfigSnapshotApplier snapshotApplier = null)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigServiceCollectionExtensions.cs"
+    },
+    {
+      "id": "6135df94df05c5cf55b9d95178f28d8a187643edfb25f78e47c8d358b208b502",
+      "assembly": "UnityArchitect.Systems.RemoteConfig",
+      "ownerKind": "module",
+      "primaryOwner": "RemoteConfig",
+      "owners": [
+        "RemoteConfig"
+      ],
+      "campaign": 4,
+      "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigServiceCollectionExtensions",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public static ServiceCollection AddRemoteConfig(this ServiceCollection services, IReadOnlyDictionary\u003Cstring, RemoteConfigValue\u003E defaults, string cacheKey, IRemoteConfigSource source, IRemoteConfigSnapshotApplier snapshotApplier, bool isCacheEnabled)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigServiceCollectionExtensions.cs"
     },
     {
@@ -58828,11 +58448,11 @@
       "kind": "type",
       "visibility": "public",
       "signature": "public static class UnityArchitect.Systems.RemoteConfig.RemoteConfigServiceCollectionExtensions",
-      "sourceMode": "compiled-metadata",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigServiceCollectionExtensions.cs"
     },
     {
-      "id": "5e8f083ea7b2b0d70b0ef966fce4743d3dac3b8fd781ba82c3b4d6cadf284093",
+      "id": "09d2c7bb4bfcfce95511a885f909e20a55c00cddc7ed0c8b036ea22e7d8cda28",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58843,12 +58463,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigServiceExtensions",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.Boolean GetBoolean(UnityArchitect.Systems.RemoteConfig.IRemoteConfigService service, System.String key)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static bool GetBoolean(this IRemoteConfigService service, string key)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigServiceExtensions.cs"
     },
     {
-      "id": "44e1c175971d9f6ca394a147bb32ead7c3186df1579942ce89c4c470cfcb91f5",
+      "id": "4fe07f6e665c505d898b28ed5ed1fea6a4d886254c16a3ab7eb5b12f8b5f4026",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58859,12 +58479,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigServiceExtensions",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.Double GetNumber(UnityArchitect.Systems.RemoteConfig.IRemoteConfigService service, System.String key)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static double GetNumber(this IRemoteConfigService service, string key)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigServiceExtensions.cs"
     },
     {
-      "id": "fc4f5a58d00bb038747db059e1c1f2929acaf6913b31c7a7fb03fded32530383",
+      "id": "76654bdda6d3edeb61d29884af99805fe806526ad33c74e9d5a026c7622e19db",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58875,12 +58495,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigServiceExtensions",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.Int64 GetInteger(UnityArchitect.Systems.RemoteConfig.IRemoteConfigService service, System.String key)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static long GetInteger(this IRemoteConfigService service, string key)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigServiceExtensions.cs"
     },
     {
-      "id": "9f1a293e0970324f738ea7c9981a64b23b3318497516d196ecbb7121514eb8a2",
+      "id": "6aff9a7f797005940c4a47c5d6b9f40a546f077b6c252ad23ba2568e8b414ee7",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58891,12 +58511,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigServiceExtensions",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.String GetJson(UnityArchitect.Systems.RemoteConfig.IRemoteConfigService service, System.String key)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static string GetJson(this IRemoteConfigService service, string key)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigServiceExtensions.cs"
     },
     {
-      "id": "8fb08886c5f058aa8d5466591c33e2a243f3662d54e82d6a657ad7ab73632090",
+      "id": "f6ae67633d3f2f61ed37b787789b417ba726270f88c9cead3a068b877762ccf2",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58907,8 +58527,8 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigServiceExtensions",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.String GetString(UnityArchitect.Systems.RemoteConfig.IRemoteConfigService service, System.String key)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static string GetString(this IRemoteConfigService service, string key)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigServiceExtensions.cs"
     },
     {
@@ -58924,11 +58544,11 @@
       "kind": "type",
       "visibility": "public",
       "signature": "public static class UnityArchitect.Systems.RemoteConfig.RemoteConfigServiceExtensions",
-      "sourceMode": "compiled-metadata",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigServiceExtensions.cs"
     },
     {
-      "id": "20689c7637ee2dd4d31cbd9a0ef9dd652be9536f5eec40462a282ea159cb4170",
+      "id": "7345a488cd3b52a7f59b9a95bf91628a04e9b980d1e580cf7976ab7fb2b77253",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58939,11 +58559,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigSnapshot",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Boolean GetBoolean(System.String key)",
-      "sourceMode": "compiled-metadata"
+      "signature": "public bool GetBoolean(string key)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
     },
     {
-      "id": "684b4e623bdffbf2018837f2e5a39d2de79aab374484b9d5a40f00589b384e18",
+      "id": "0312af02687e2392802807bfa1e0de196174aeb093ac243cc1afba57bb13e0bc",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58954,11 +58575,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigSnapshot",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Boolean TryGetValue(System.String key, out UnityArchitect.Systems.RemoteConfig.RemoteConfigValue value)",
-      "sourceMode": "compiled-metadata"
+      "signature": "public bool TryGetValue(string key, out RemoteConfigValue value)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
     },
     {
-      "id": "519dcd11653385ae6e2fca8a31ce9717f6e65944d715b050a1e3fbc64cb903e2",
+      "id": "b0d5e97beae8c3a91d5271c30c1a1fb5e9078811caa6ae83887884e4b2c22007",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58969,11 +58591,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigSnapshot",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Double GetNumber(System.String key)",
-      "sourceMode": "compiled-metadata"
+      "signature": "public double GetNumber(string key)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
     },
     {
-      "id": "baa6d3e8987cfb9f60e25044b2cb64255e6107b9de34bd38d385edcd56112f81",
+      "id": "d0e8c4ad0959465ff8865b26164df460d79d3dfd4e374a9eb1896b8378152520",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58984,11 +58607,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigSnapshot",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Int64 GetInteger(System.String key)",
-      "sourceMode": "compiled-metadata"
+      "signature": "public long GetInteger(string key)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
     },
     {
-      "id": "e3c7930eaf39d46733873f621ec6b34475dd6edff1b5db783b42dba7a717b9bb",
+      "id": "97dc4249d21472535957e4507cab0113c09ee81bf5f373654ebf4415d802f6b0",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -58999,11 +58623,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigSnapshot",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.String GetJson(System.String key)",
-      "sourceMode": "compiled-metadata"
+      "signature": "public string GetJson(string key)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
     },
     {
-      "id": "e939e1c55094fc5c87b623e6e6e68e52d7a45a3ab3d4b8ba41ef35cae101ec6b",
+      "id": "5695c5572b7557a8e74f8e7170d12424233704423904960568207a84d30a65d5",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59014,11 +58639,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigSnapshot",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.String GetString(System.String key)",
-      "sourceMode": "compiled-metadata"
+      "signature": "public string GetString(string key)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
     },
     {
-      "id": "f41eaa9873780956aa1eef303f41964ca36249c1d2faa24206a214ff54fa8b59",
+      "id": "374f0549453213dc9269b3f619ac06113fa8762535c88089c519a6fd45af65f0",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59029,11 +58655,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigSnapshot",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Collections.Generic.IReadOnlyDictionary\u003CSystem.String, UnityArchitect.Systems.RemoteConfig.RemoteConfigValue\u003E Values { public get; }",
-      "sourceMode": "compiled-metadata"
+      "signature": "public IReadOnlyDictionary\u003Cstring, RemoteConfigValue\u003E Values { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
     },
     {
-      "id": "91445481726097cbc0bbc0f27b707cd09b1897a6964d5543538b6ad949d8263b",
+      "id": "b1f5721895bf6033a26f8c921dfd487a2f28d9ae9e9f319cca7cd970d2d53ea1",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59044,11 +58671,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigSnapshot",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.DateTimeOffset UpdatedAtUtc { public get; }",
-      "sourceMode": "compiled-metadata"
+      "signature": "public RemoteConfigOrigin Origin { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
     },
     {
-      "id": "6ad1ac19c8fc418e04cc6ecc46789c7a22c2bb74d36c7072d4bec777516efa37",
+      "id": "cdd558e11ac270035659ac36ee0bccebe22f1ca51ab61ca3bdf550c1fe8e9bb6",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59059,8 +58687,9 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigSnapshot",
       "kind": "property",
       "visibility": "public",
-      "signature": "UnityArchitect.Systems.RemoteConfig.RemoteConfigOrigin Origin { public get; }",
-      "sourceMode": "compiled-metadata"
+      "signature": "public System.DateTimeOffset UpdatedAtUtc { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
     },
     {
       "id": "03c09a8dd9f52e50785edd10e3476d79225f9e3f4b03aa7c8340c60d28bd3fce",
@@ -59075,10 +58704,11 @@
       "kind": "type",
       "visibility": "public",
       "signature": "public sealed class UnityArchitect.Systems.RemoteConfig.RemoteConfigSnapshot",
-      "sourceMode": "compiled-metadata"
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs"
     },
     {
-      "id": "c9df8e5a086473349ddc1de81c965f97e17109e974b713457d7ceed5f52b06ed",
+      "id": "c0f3fe0f46cbca93475c05db735e5e58eb5efdb28de763594f9717e1d7ec10a9",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59089,12 +58719,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Boolean GetBoolean(System.String key = null)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool Equals(RemoteConfigValue other)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "c0f69be58f4044c724d709c4e9520d5c0f206e9ac950b44377a6d6e7c6bb1459",
+      "id": "00707a0df064ce475a3b908edc5594ead192bf4f8d0292e4e47787ff7f33e744",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59105,12 +58735,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Boolean TryGetBoolean(out System.Boolean value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool GetBoolean(string key = null)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "e35f004b775cde32a198a58fc6eb7dc8e00487a67550d97df7ff27496c707caa",
+      "id": "4605ef3793e4ccb032b91f441408f1f311b4df66880af494c3dd9596f5100421",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59121,12 +58751,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Boolean TryGetInteger(out System.Int64 value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool TryGetBoolean(out bool value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "b54c6770128721a7b3adbfcf184ed89db009382eb268b05323e69203cd8c22c5",
+      "id": "c5537ccc846957e9af81b441ffe83ecf8e13642aea2bf0dd2a8c869628cac022",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59137,12 +58767,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Boolean TryGetJson(out System.String value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool TryGetInteger(out long value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "c2ea8bebaf1a95772757e159ce6bf82614a71244c3b26562457947406a0348bc",
+      "id": "24431365e7e0c71af7f426fbe0bfca3bccd7c847e2dfed1f44ce50c5113a1d8b",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59153,12 +58783,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Boolean TryGetNumber(out System.Double value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool TryGetJson(out string value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "dcbf89be55d7fbf575f6bb48893800b8258acf2b42cbaca3e270c5f5dc28f58c",
+      "id": "a947532ac96460d5679a2177151ae0a0d0213dd3782250cb95b3b9a4cb79c93e",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59169,12 +58799,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Boolean TryGetString(out System.String value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool TryGetNumber(out double value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "d0456194640127df10c4ae0d13f2cc82beb5e993dea566c977e7dfd767c28230",
+      "id": "5257214711e2d9b1d7a49aa9862d345fea137788fb0ffe3e9d67493e353f0152",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59185,12 +58815,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Double GetNumber(System.String key = null)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool TryGetString(out string value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "c82eac65b7f8353c72147af12e4d253380b9ba2e63bfe6df1fc3198e74abcd5b",
+      "id": "2cd4ae3f266476768f2fda46aeba24c0f72325f3638047ee8c24518e5225a508",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59201,12 +58831,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Int64 GetInteger(System.String key = null)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public double GetNumber(string key = null)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "5789594c3c6cb2e9f1a89c7c0db09bffd9872a2f2e45356fd59945e089abd767",
+      "id": "a1d9b4472d69750931464bb2875411d349f69e52d7f1959bd5fb6a48a6cb01ab",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59217,12 +58847,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.String GetJson(System.String key = null)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public long GetInteger(string key = null)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "7b11bab73afbebb2cf8f995173bbe9f44520da7891e55fdf5b6239118a455df3",
+      "id": "1ef019fbdd04bfd00c23caf6ed2ecdd3456ab73ada11f4ff030e2d1f473b84bc",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59233,12 +58863,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.String GetString(System.String key = null)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public override bool Equals(object value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "6f546aab045d7b11bbad7b6edcd7f4ca7b70b46fe337d653f1402e13bbdf5c42",
+      "id": "13842af8a06e6cbf49ba5d1244552c829d83c93e2fe8badaabff6f1ab02e03b3",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59249,12 +58879,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public override System.Boolean Equals(System.Object value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public override int GetHashCode()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "a8d75f2e8442321c06e42f02de58f4dff178f0e17eafc1cc31647799a544bd94",
+      "id": "577f427ecc1853fc6526d9d4b15e19a2ee0fca0c1a7932cb797da8f866ad6eed",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59265,12 +58895,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public override System.Int32 GetHashCode()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public override string ToString()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "ab93f39f53679acf38da3bfc9d674f0faa2e9f1a8d2fa3d41ead82f1d80b5e92",
+      "id": "e4984fd41f999ff39e48b13dd219de28edcf7d64d8613fb570c52ea9fb2cede0",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59281,12 +58911,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public override System.String ToString()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static RemoteConfigValue FromBoolean(bool value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "2939a374e176587bc75a691d265d50678d223d01756b2cab4f597d9149704e0c",
+      "id": "26ddfdee021132930ac42b019fe6fbca01c8bcab8f72576b5394e3f321c77729",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59297,12 +58927,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public sealed override System.Boolean Equals(UnityArchitect.Systems.RemoteConfig.RemoteConfigValue other)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static RemoteConfigValue FromInteger(long value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "b2ce1faeb4f3e1892b3190e1729f87b4cc2c144968164b89333d86b84365c7a5",
+      "id": "6f1286b45dd62b8ad96a516c18cf725776ff959107c356c4246c4f72eeeb439e",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59313,12 +58943,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Systems.RemoteConfig.RemoteConfigValue FromBoolean(System.Boolean value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static RemoteConfigValue FromJson(string value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "64dc4f5e069041d6453eb32622f8ba247dd6ee9b7b4679fd09d225519fc4989a",
+      "id": "efd4373f2334c50dc16ddb80ea24ab407258367d9a59cfef1a108811bd523ea2",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59329,12 +58959,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Systems.RemoteConfig.RemoteConfigValue FromInteger(System.Int64 value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static RemoteConfigValue FromNumber(double value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "37b60561c814cda36176852b16ca71779817fa8ac9b497bd53e419fa62c2e9ab",
+      "id": "6f5e7b642081df1d6968032da1f3e74d21850fa3536c35ac0839d40b05e0bace",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59345,12 +58975,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Systems.RemoteConfig.RemoteConfigValue FromJson(System.String value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static RemoteConfigValue FromString(string value)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "248c0a20308a5905b3b4690b4d55e982950dc50d17a2a9529792a5fcd0250533",
+      "id": "a095ce18fd8a75026ed6f152ba20c49bfba8ed10161b3b3bfc2096be47103a83",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59361,12 +58991,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Systems.RemoteConfig.RemoteConfigValue FromNumber(System.Double value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public string GetJson(string key = null)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "72abcd9f15ad493d93dd8953262a368cd624ad40804feb72f9dd749e2f124d6e",
+      "id": "72ebf5a7f5d5454484f7dc846813413fe4a13ff8dced7e4d22a95d3dbfec4959",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59377,12 +59007,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Systems.RemoteConfig.RemoteConfigValue FromString(System.String value)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public string GetString(string key = null)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "0b14cd8419d99d96c13ea336beae2584f1f935070323aeaf7d89dd8401b7a4b4",
+      "id": "6a799af58e1f3de33ae25f3bd247e086a38af8d3e4443a3bc4b350872aabfa98",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59393,12 +59023,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "property",
       "visibility": "public",
-      "signature": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType Type { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public RemoteConfigValueType Type { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "1060aa0708f89f01848165ea15a2f13a496b93468886058012ef39d7a8d15180",
+      "id": "d5cbc54927f0587fc3d8f41b439cfa8f4f0e6a27add4929ebb4e433a0f09aa99",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59409,12 +59039,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValue",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed struct UnityArchitect.Systems.RemoteConfig.RemoteConfigValue : System.IEquatable\u003CUnityArchitect.Systems.RemoteConfig.RemoteConfigValue\u003E",
-      "sourceMode": "compiled-metadata",
+      "signature": "public readonly struct UnityArchitect.Systems.RemoteConfig.RemoteConfigValue : IEquatable\u003CRemoteConfigValue\u003E",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "40f6a36c54f660f90266f5e167bbbf03da5973746bc83d952c7064d9eb0471e0",
+      "id": "db10c5f00c88bc6991b412c9ccf2e05abd304598a06fde7ce3112dbffeed46b1",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59425,11 +59055,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType Boolean = 1",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Boolean = 1",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "bc7276c319c919a48e8060600e2aa6706e143e605602250efb2c5d8788319d61",
+      "id": "124dad63e9ac59aaabc25caae094cc1a9f6b1fe206f9dd29705d25757c88392d",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59440,11 +59071,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType Integer = 2",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Integer = 2",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "02f9408749ab12a3e529244411d0c087bf6d4d6f43a12835b0fe8496325e40c3",
+      "id": "c5ac2f239c73a9bf3d95dbe3d719cf8489c22b351991eded5dce347e28a5d3ea",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59455,11 +59087,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType Json = 4",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Json = 4",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "6435109975ae96a3465aef4ffbc708d15b3d1b03b9f4f990e40af31e76bfe1cb",
+      "id": "2ba00058056ca88d42c538c1dba8218fd52f80efb2fbc73af893ef5741e6e123",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59470,11 +59103,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType Number = 3",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Number = 3",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "5e5d416e5c7683bdb2a3acb6ae1c6bcf112986bf7ec33dcdcd0e801dbd7dc849",
+      "id": "58fcadf2c15ae3386735bc52d4c7568a88009df9a414d51c76e5736757c67b4f",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59485,11 +59119,12 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType String = 0",
-      "sourceMode": "compiled-metadata"
+      "signature": "public String = 0",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
-      "id": "c6da39c473602e213e4876617afc57d4a5d22200a32447968a198a01778c7385",
+      "id": "d2706b642722a2080de1769367d0e87755e38f88ce4ef71b96e2fe94b4f13b7a",
       "assembly": "UnityArchitect.Systems.RemoteConfig",
       "ownerKind": "module",
       "primaryOwner": "RemoteConfig",
@@ -59500,8 +59135,9 @@
       "type": "UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed enum UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType",
-      "sourceMode": "compiled-metadata"
+      "signature": "public enum UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/RemoteConfigValue.cs"
     },
     {
       "id": "f5e3a164b17f409d29e816f405395a5ca869014515cabcbcb404b1fa13af28e9",

@@ -27,19 +27,18 @@ the complete approved Campaign 0 source scope at member level:
 
 - 27 primary reusable modules plus Core, Bootstrap, GameFlow, integration and
   provider packages, and the Game application shell;
-- 91 product assemblies, excluding test assemblies and Foundation automation;
-- 686 accessible public types and 3,637 type or member entries;
-- 89 assemblies read from current compiled metadata;
-- two optional Google AdMob assemblies read from source declarations because
-  their SDK-gated asmdefs are disabled in this project;
+- 94 product assemblies, excluding test assemblies and Foundation automation;
+- 747 accessible public types and 3,901 type or member entries;
+- 85 assemblies read from current compiled metadata and nine read from source
+  fallback;
 - project fingerprint
-  `72f9afbed0ef397861aebc1fd2c7e44884dd2e0526542298c4ef1186c56a7515`;
+  `6824bc813db2868126a1a29a1e4e643e1ce1e990bda6ad1c7ff557179c7cf833`;
 - scope fingerprint
-  `40ad5bb697934966a997daf4f1a1168dc3fc56c622348196f68ea116a6c6831a`;
+  `8bf085d62a790524ddbcf950e4f03cc01891f7bc8ddf0138d9002ea152d109ac`;
 - source fingerprint
-  `ee18be0136d538820f6016f014c346bf45920ba8a922203e93a81515be844c22`;
+  `a385dc766ea0587c583e2cbb7381b067c503ad0dae99c5b6f1421a7bf23db7ea`;
 - API-surface fingerprint
-  `0c083704319cf3bb9cb0b5283ea0207a481de912c81c91b4df3bfcfa4c4ba9c6`.
+  `163df2bd41fa19eb90448ba042e7e4509e817c313c69c2d73085fa0cce047b58`.
 
 This baseline proves deterministic discovery and drift identity, not behavior.
 Existing module statuses remain unchanged until Campaign 0B reconciles each
@@ -51,25 +50,25 @@ also retain an explicit provider compile and device boundary.
 
 The machine-readable
 [Foundation public API evidence-candidate map](foundation-public-api-evidence-candidates.json)
-reconciles every one of the 3,637 inventory identifiers exactly once against
+reconciles every one of the 3,901 inventory identifiers exactly once against
 compiled metadata from the approved evidence scope:
 
-- 26 Unity test assemblies: 25 current and the SDK-gated AdMob test assembly
-  explicitly missing;
+- 31 Unity evidence assemblies: 28 current, two stale, and one explicitly
+  missing;
 - three current Game-owned consumer assemblies;
-- 1,264 APIs with an exact fresh compiled-reference candidate;
-- 662 passive fields, properties, or enum values whose referenced owning type
+- 1,195 APIs with an exact fresh compiled-reference candidate and 286 with a
+  stale reference candidate;
+- 589 passive fields, properties, or enum values whose referenced owning type
   makes them candidates for owning-contract review;
-- 86 provider or source-fallback entries that retain an external, device, or
+- 292 provider or source-fallback entries that retain an external, device, or
   compiled-provider review boundary;
-- 1,625 APIs with no compiled-reference candidate;
-- zero stale evidence assemblies and zero automatic semantic, verified, or
-  not-applicable decisions.
+- 1,539 APIs with no compiled-reference candidate;
+- zero automatic semantic, verified, or not-applicable decisions.
 
 The evidence-source fingerprint is
-`cba73aed4f65dc9aeca52fc1acba3a1f5c2717d14b3ed2ce18faad6606a034f7` and
+`69d461ac1ff5bb80d77258707eac563a94227630815369ca33a87c3fef49268a` and
 the candidate-map fingerprint is
-`52a60fc9d69699f0d409f611b1fddc763eb6c73acb0e66c55ac3db02afac5808`.
+`381bf94e4364b15c703f498963b8ed2e84e6f73f561a19fa1ae57455ce0e205e`.
 
 These counts are bounded navigation evidence, not coverage claims. Campaign
 0B2 must inspect the referenced fixture or consumer behavior, reconcile it
@@ -343,7 +342,7 @@ not-applicable APIs. No module status changes from this baseline alone.
     later enter retry after successful rollback. The owning focused fixture is
     included in the 12/12 current-source activation suite dated 2026-08-23.
   - Gap: simulation, consent, handle ownership, and device provider checkpoints.
-- **Analytics — Inventory Pending**
+- **Analytics — Evidence Mapping**
   - Verified diagnostics contract slice: `IAnalyticsEventObserver.Observe`
     receives the immutable event and final `AnalyticsTrackResult` after queue
     mutation. Observer failure is isolated from event acceptance, pending
@@ -357,14 +356,31 @@ not-applicable APIs. No module status changes from this baseline alone.
     per-machine overrides remain in `EditorPrefs`, commands require an explicit
     button press, and process execution does not use a shell. The user accepted
     the visible workflow on 2026-08-27.
-  - Validation: the current-source Unity bridge compiled with 0 errors and 0
-    warnings and passed all 22 Analytics Edit Mode tests on 2026-08-27 at
-    source hash
-    `692a480f8dff0b577c9e1d478500386d3c1ec2fb39ff701e6b2fdec6d8ad537e`
-    with token `fc9b51a2a3034ae3899e12755d7933ba`. The Systems Analytics,
-    Unity Analytics, Firebase Analytics Editor, and Analytics test generated
-    projects also built sequentially with 0 errors and 0 warnings.
-  - Gap: the complete public surface is not yet reconciled member by member.
+  - Verified local contract slice: immutable events and properties, option and
+    identifier validation, bounded pre-initialization buffering, queue-full and
+    collection-disabled outcomes, provider failure and retry, flush behavior,
+    caller cancellation versus owned initialization, repeated initialization,
+    disposal, Unity config/composition, and optional Firebase adapter validation
+    are separated into owning fixtures. The obsolete unreachable
+    `DroppedNotReady` status is removed; the three public result/status/state
+    types now each have a matching source file without changing the retained
+    `AnalyticsServiceState` asset GUID.
+  - Validation: five affected generated projects built sequentially with 0
+    errors and 0 warnings. The current Systems Analytics Edit Mode assembly
+    passed 49/49 tests in 4.084 seconds and the optional Firebase Analytics
+    assembly passed 7/7 in 0.144 seconds on 2026-08-28. Exact-path authoring
+    validation passed with zero findings, and the refreshed architecture
+    manifest exported schema 4 and passed Architecture Doctor 9/9.
+  - Evidence map: Analytics owns 129 inventory entries: 21 fresh-reference,
+    two stale-reference, two passive owning-contract, 97 provider-pending, and
+    seven missing candidates. Those candidates are navigation evidence; the
+    complete public surface is not yet reconciled member by member.
+  - Test-run reliability note: Unity Edit Mode tests must not wrap operations
+    that yield back to Unity's synchronization context in NUnit's synchronous
+    `Assert.ThrowsAsync` wait. The affected lifecycle assertions now use normal
+    `await` plus typed `try/catch`, which removed the main-thread deadlock and
+    accepts the valid `TaskCanceledException` cancellation subtype.
+  - Gap: the complete public surface still requires semantic member mapping.
     Firebase SDK startup, device connection, DebugView property application,
     event upload, Firebase Console display, privacy policy, background
     delivery, and target-device performance remain device or external
@@ -871,10 +887,11 @@ not-applicable APIs. No module status changes from this baseline alone.
     Play Mode, and target-device input remain pending.
   - Validation (Toggle UGUI visual states): the fresh architecture manifest
     includes the runtime type, focused Editor, and Editor assembly. Architecture
-    Doctor passes 9/9. Architecture evaluation remains 5/6 only because the
-    pre-existing Scene Catalog routing scenario does not rank the existing
-    `SceneAuthoringService.cs` into its bounded `inspectFirst` set; that
-    unrelated routing behavior was not changed in this UI slice. The corrected
+    Doctor passes 9/9. Architecture evaluation now passes 6/6 after the
+    evidence router was corrected to prefer implementation source over test
+    source only when their lexical scores are equal. This keeps the existing
+    `SceneAuthoringService.cs` in the bounded Scene Catalog authoring evidence
+    set without hard-coding that path or weakening the scenario. The corrected
     renamed runtime and Editor generated projects compile sequentially with 0
     errors and 0 warnings. Authoring validation passes on all 13 extant
     approved paths with 0 errors and 0 warnings. Runtime and Editor script GUIDs

@@ -10,22 +10,24 @@ resolved first. It does not verify API behavior or mark a module complete.
 The matrix is bound to the current deterministic evidence:
 
 - API-surface fingerprint:
-  `0c083704319cf3bb9cb0b5283ea0207a481de912c81c91b4df3bfcfa4c4ba9c6`;
+  `163df2bd41fa19eb90448ba042e7e4509e817c313c69c2d73085fa0cce047b58`;
 - candidate-map fingerprint:
-  `52a60fc9d69699f0d409f611b1fddc763eb6c73acb0e66c55ac3db02afac5808`;
+  `381bf94e4364b15c703f498963b8ed2e84e6f73f561a19fa1ae57455ce0e205e`;
 - evidence-source fingerprint:
-  `cba73aed4f65dc9aeca52fc1acba3a1f5c2717d14b3ed2ce18faad6606a034f7`;
-- 3,637 API entries, 1,264 fresh compiled-reference candidates, 662 passive
-  owning-contract review candidates, 86 provider-pending entries, and 1,625
-  entries with no compiled-reference candidate;
-- zero stale evidence assemblies and zero automatic semantic, verified, or
-  not-applicable decisions;
+  `69d461ac1ff5bb80d77258707eac563a94227630815369ca33a87c3fef49268a`;
+- 3,901 API entries, 1,195 fresh and 286 stale compiled-reference
+  candidates, 589 passive owning-contract review candidates, 292
+  provider-pending entries, and 1,539 entries with no compiled-reference
+  candidate;
+- 28 fresh, two stale, and one missing evidence assemblies, with zero
+  automatic semantic, verified, or not-applicable decisions;
 - Architecture Doctor 9/9 checks with no error or warning;
 - 37 package definitions, no dependency cycle, and 44/44 packaging tests.
 
 Compiled references are navigation evidence only. The `Candidate split` column
-uses disjoint `primaryOwner` counts and `R/P/X/M` for fresh reference, passive
-owning-contract review, provider-pending, and missing candidates. Integration
+uses disjoint `primaryOwner` counts and `R/S/P/X/M` for fresh reference, stale
+reference, passive owning-contract review, provider-pending, and missing
+candidates. Integration
 APIs may also name secondary owners for coverage responsibility; those shared
 owner summaries intentionally overlap and are not added to inventory totals.
 None of these counts is a semantic verification decision.
@@ -59,17 +61,17 @@ Gate labels mean:
 
 ## Campaign 1 — Settings and UI
 
-| # | Module | Adoption category | Candidate split R/P/X/M | Gate |
+| # | Module | Adoption category | Candidate split R/S/P/X/M | Gate |
 | ---: | --- | --- | ---: | --- |
-| 1 | Audio | Content-authoring | 29/12/0/59 | Ready |
-| 2 | Haptics | Provider/platform | 12/18/0/19 | Device pending |
-| 3 | Localization | Content-authoring | 33/2/0/38 | Ready |
-| 4 | Logging | Configured system | 25/11/0/3 | Ready |
-| 5 | MVP | Content-authoring | 29/4/0/15 | Ready |
-| 6 | Presentation | Content-authoring | 142/35/0/40 | Ready |
-| 7 | Quality | Configured system | 19/11/0/18 | Ready |
-| 8 | Save | Configured system | 29/14/0/30 | Ready |
-| 9 | UINavigation | Content-authoring | 43/40/0/99 | Ready |
+| 1 | Audio | Content-authoring | 29/0/12/0/59 | Ready |
+| 2 | Haptics | Provider/platform | 12/0/18/0/19 | Device pending |
+| 3 | Localization | Content-authoring | 20/1/1/0/27 | Ready |
+| 4 | Logging | Configured system | 25/0/11/0/3 | Ready |
+| 5 | MVP | Content-authoring | 23/0/4/0/13 | Ready |
+| 6 | Presentation | Content-authoring | 156/2/34/0/43 | Ready |
+| 7 | Quality | Configured system | 18/1/11/0/18 | Ready |
+| 8 | Save | Configured system | 26/0/9/18/24 | Ready |
+| 9 | UINavigation | Content-authoring | 32/28/26/0/96 | Ready |
 
 Adoption and tooling decisions:
 
@@ -124,17 +126,17 @@ Adoption and tooling decisions:
   input bridges. The existing route and popup authoring workflow is sufficient;
   no separate Runtime Debug page is justified.
 
-Campaign 1 subtotal: 829 entries = 361 fresh-reference + 147 passive-review,
-0 provider-pending, and 321 missing candidates.
+Campaign 1 subtotal: 819 entries = 341 fresh-reference + 32 stale-reference +
+126 passive-review + 18 provider-pending + 302 missing candidates.
 
 ## Campaign 2 — Gameplay Entry and Scene Handoff
 
-| # | Module | Adoption category | Candidate split R/P/X/M | Gate |
+| # | Module | Adoption category | Candidate split R/S/P/X/M | Gate |
 | ---: | --- | --- | ---: | --- |
-| 10 | Input | Content-authoring | 41/10/0/2 | Device pending |
-| 11 | Resource | Provider/platform | 30/3/0/3 | Provider pending |
-| 12 | Scene | Content-authoring | 74/6/0/30 | Evidence mapping |
-| 13 | Transition | Content-authoring | 31/5/0/16 | Device pending |
+| 10 | Input | Content-authoring | 44/9/4/0/9 | Device pending |
+| 11 | Resource | Provider/platform | 32/2/3/0/7 | Provider pending |
+| 12 | Scene | Content-authoring | 73/2/6/0/29 | Evidence mapping |
+| 13 | Transition | Content-authoring | 31/0/5/0/16 | Device pending |
 
 Adoption and tooling decisions:
 
@@ -168,8 +170,8 @@ Adoption and tooling decisions:
   owns progress and remains visible until the destination commits. Visual
   quality, timing, and performance require device evidence.
 
-Campaign 2 subtotal: 251 entries = 176 fresh-reference + 24 passive-review,
-0 provider-pending, and 51 missing candidates.
+Campaign 2 subtotal: 272 entries = 180 fresh-reference + 13 stale-reference +
+18 passive-review + 0 provider-pending + 61 missing candidates.
 
 Campaign 2 / Slice A is implemented and locally validated. Slice B local
 assurance adds dedicated Input and Resource test assemblies plus expanded Scene
@@ -181,14 +183,14 @@ verification, not Phase 1B module attachment.
 
 ## Campaign 3 — Gameplay Runtime Loop
 
-| # | Module | Adoption category | Candidate split R/P/X/M | Gate |
+| # | Module | Adoption category | Candidate split R/S/P/X/M | Gate |
 | ---: | --- | --- | ---: | --- |
-| 14 | Events | Content-authoring | 43/21/0/65 | Ready |
-| 15 | Lifecycle | Zero-configuration | 5/2/0/8 | Device pending |
-| 16 | Pooling | Configured system | 8/1/0/22 | Ready |
-| 17 | Scheduling | Zero-configuration | 5/4/0/15 | Ready |
-| 18 | Threading | Zero-configuration | 5/2/0/13 | Ready |
-| 19 | Time | Zero-configuration | 19/2/0/3 | Ready |
+| 14 | Events | Content-authoring | 44/0/21/0/64 | Ready |
+| 15 | Lifecycle | Zero-configuration | 9/0/2/0/4 | Device pending |
+| 16 | Pooling | Configured system | 18/0/5/0/8 | Ready |
+| 17 | Scheduling | Zero-configuration | 10/3/8/0/3 | Ready |
+| 18 | Threading | Zero-configuration | 5/0/2/0/13 | Ready |
+| 19 | Time | Zero-configuration | 19/0/2/0/3 | Ready |
 
 Adoption and tooling decisions:
 
@@ -222,22 +224,24 @@ Campaign 3 adoption gate without changing the candidate split or claiming the
 still-open member-level, physical-device, visual, allocation, or performance
 evidence.
 
-Campaign 3 subtotal: 243 entries = 85 fresh-reference + 32 passive-review,
-0 provider-pending, and 126 missing candidates.
+Campaign 3 subtotal: 243 entries = 105 fresh-reference + 3 stale-reference +
+40 passive-review + 0 provider-pending + 95 missing candidates.
 
 ## Campaign 4 — Online Configuration and Telemetry
 
-| # | Module | Adoption category | Candidate split R/P/X/M | Gate |
+| # | Module | Adoption category | Candidate split R/S/P/X/M | Gate |
 | ---: | --- | --- | ---: | --- |
-| 20 | Analytics | Provider/platform | 51/40/0/61 | Provider pending |
-| 21 | Network | Provider/platform | 9/4/0/98 | Device pending |
-| 22 | RemoteConfig | Provider/platform | 33/23/3/49 | Provider pending |
+| 20 | Analytics | Provider/platform | 21/2/2/97/7 | Provider pending |
+| 21 | Network | Provider/platform | 29/0/28/0/54 | Device pending |
+| 22 | RemoteConfig | Provider/platform | 4/0/5/94/7 | Provider pending |
 
 Adoption and tooling decisions:
 
-- **Analytics:** supply `AnalyticsConfig`, a provider factory, installer, and
-  GameFlow initialization. Keep vendor adapters optional and consent-aware.
-  Local fake-provider work is ready; real provider/device behavior is pending.
+- **Analytics:** `AnalyticsConfig`, provider-neutral service lifecycle,
+  buffering, policy mutation, Unity composition, and the optional Firebase
+  validation boundary now have focused local evidence. Keep vendor adapters
+  optional and consent-aware. Real Firebase startup, upload, DebugView,
+  privacy policy, background delivery, and device performance remain pending.
 - **Network:** `UnityNetworkConfig` is assigned in Persistent and composes the
   Unity adapter. A Game-owned gate separates technical snapshots from
   `OfflineCapable`, `OnlinePreferred`, and `OnlineRequired` access policy;
@@ -251,17 +255,17 @@ Adoption and tooling decisions:
   GameFlow refresh step. No permanent Runtime Debug page is justified. Three
   entries and Firebase refresh behavior remain provider/device-pending.
 
-Campaign 4 subtotal: 371 entries = 93 fresh-reference + 67 passive-review,
-3 provider-pending, and 208 missing candidates.
+Campaign 4 subtotal: 350 entries = 54 fresh-reference + 2 stale-reference +
+35 passive-review + 191 provider-pending + 68 missing candidates.
 
 ## Campaign 5 — Consent, Monetization, and Engagement
 
-| # | Module | Adoption category | Candidate split R/P/X/M | Gate |
+| # | Module | Adoption category | Candidate split R/S/P/X/M | Gate |
 | ---: | --- | --- | ---: | --- |
-| 23 | Advertising | Content-authoring | 90/169/83/394 | Provider pending |
-| 24 | IAP | Content-authoring | 54/69/0/81 | Provider pending |
-| 25 | LocalNotifications | Content-authoring | 69/62/0/73 | Device pending |
-| 26 | Privacy | Provider/platform | 45/23/0/83 | Stable-release blocker |
+| 23 | Advertising | Content-authoring | 90/0/169/83/394 | Provider pending |
+| 24 | IAP | Content-authoring | 54/0/69/0/81 | Provider pending |
+| 25 | LocalNotifications | Content-authoring | 69/0/62/0/73 | Device pending |
+| 26 | Privacy | Provider/platform | 45/0/23/0/83 | Stable-release blocker |
 
 Adoption and tooling decisions:
 
@@ -279,14 +283,14 @@ Adoption and tooling decisions:
   `com.unityarchitect.privacy.app-owned` package is a stable-release blocker;
   legal, provider, and device evidence also remains pending.
 
-Campaign 5 subtotal: 1,295 entries = 258 fresh-reference + 323
-passive-review + 83 provider-pending + 631 missing candidates.
+Campaign 5 subtotal: 1,295 entries = 258 fresh-reference + 0 stale-reference +
+323 passive-review + 83 provider-pending + 631 missing candidates.
 
 ## Campaign 6 — Diagnostics
 
-| # | Module | Adoption category | Candidate split R/P/X/M | Gate |
+| # | Module | Adoption category | Candidate split R/S/P/X/M | Gate |
 | ---: | --- | --- | ---: | --- |
-| 27 | Diagnostics | Configured system | 5/4/0/3 | Stable-release blocker |
+| 27 | Diagnostics | Configured system | 5/0/4/0/3 | Stable-release blocker |
 
 Adoption and tooling decision:
 
@@ -295,21 +299,22 @@ Adoption and tooling decision:
   window is needed. The `com.unityarchitect.diagnostics` package blocks stable
   release; device usability, security, and performance remain pending.
 
-Campaign 6 primary-module subtotal: 12 entries = 5 fresh-reference + 4
-passive-review + 0 provider-pending + 3 missing candidates.
+Campaign 6 primary-module subtotal: 12 entries = 5 fresh-reference + 0
+stale-reference + 4 passive-review + 0 provider-pending + 3 missing
+candidates.
 
 ## Count Reconciliation
 
-The 27 primary module rows contain 2,969 disjoint primary-owner entries:
+The 27 primary module rows contain 2,991 disjoint primary-owner entries:
 
-| Scope | API entries | Fresh reference | Passive review | Provider pending | Missing |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 27 reusable modules | 2,969 | 958 | 596 | 86 | 1,329 |
-| Core | 103 | 87 | 3 | 0 | 13 |
-| Bootstrap | 27 | 19 | 0 | 0 | 8 |
-| GameFlow | 162 | 116 | 25 | 0 | 21 |
-| Application shell | 376 | 84 | 38 | 0 | 254 |
-| **Inventory total** | **3,637** | **1,264** | **662** | **86** | **1,625** |
+| Scope | API entries | Fresh | Stale | Passive | Provider | Missing |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 27 reusable modules | 2,991 | 943 | 50 | 546 | 292 | 1,160 |
+| Core | 103 | 86 | 1 | 3 | 0 | 13 |
+| Bootstrap | 27 | 19 | 0 | 0 | 0 | 8 |
+| GameFlow | 162 | 116 | 1 | 25 | 0 | 20 |
+| Application shell | 618 | 31 | 234 | 15 | 0 | 338 |
+| **Inventory total** | **3,901** | **1,195** | **286** | **589** | **292** | **1,539** |
 
 The four Foundation/application rows reconcile the inventory total but are not
 additional reusable modules and do not change the 27-module campaign count.

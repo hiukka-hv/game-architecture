@@ -10,17 +10,19 @@ has finished.
 - **Current stop point:** Campaign 4 Network integration has passed its local
   runtime and focused-test gate. RemoteConfig has passed its bounded local
   schema, cache, platform-key, Variable-output, Firebase-adapter, Editor-tool,
-  and package gate. Analytics is the next implementation slice; the final
-  Game-owned RemoteConfig-to-runtime-policy integration remains part of the
-  combined Campaign 4 flow rather than this authoring slice.
+  and package gate. Analytics has passed its provider-neutral local contract,
+  lifecycle, Unity composition, and optional Firebase adapter slice. The final
+  Game-owned RemoteConfig-to-runtime-policy-to-Analytics flow remains the next
+  Campaign 4 integration slice.
 - **Complete:** Campaign 0A deterministic API inventory, Campaign 0B1 compiled
   evidence-candidate mapping, Campaign 0B2A module-readiness matrix, Campaign
   0B2B first-blocker design, all four Campaign 1 slices, and both Campaign 2
   gameplay-entry slices at the local assurance boundary, all Campaign 3
-  gameplay-runtime slices, Campaign 4 Network local assurance, and the
-  Campaign 4 RemoteConfig local authoring/provider-neutral slice.
-- **Pending:** Campaign 4 Analytics and the combined RemoteConfig consumer
-  flow, Campaigns 5 through 6, and the explicit provider/device/manual
+  gameplay-runtime slices, Campaign 4 Network local assurance, Campaign 4
+  RemoteConfig local authoring/provider-neutral work, and the Campaign 4
+  Analytics local provider-neutral slice.
+- **Pending:** the combined Campaign 4 Game-owned consumer flow, Campaigns 5
+  through 6, and the explicit provider/device/manual
   checkpoints retained by completed local slices.
 - **Not started:** Phase 1C final reference-application and device gate.
 
@@ -496,6 +498,18 @@ and Firebase Edit Mode tests pass, package catalog validation passes, and both
 beta.2 packages export and verify. Actual Firebase fetch/activate, Firebase
 console keys, manual Manager layout review, and target-device behavior remain
 external/manual checkpoints.
+
+Analytics local slice status: immutable event/property and option validation,
+bounded pre-initialization buffering, explicit collection and queue outcomes,
+provider failure/retry, flush, cancellation ownership, repeated initialization,
+disposal, Unity configuration/composition, and the optional Firebase adapter
+boundary now have focused local fixtures. The affected projects compile with
+zero errors and warnings; Systems Analytics passes 49/49 Edit Mode tests and
+the optional Firebase assembly passes 7/7. The provider-neutral public result
+surface exposes only reachable outcomes. Firebase startup, credentials, event
+upload, DebugView/Console display, privacy policy, background delivery, and
+target-device performance remain external/device checkpoints. The Game-owned
+offline-to-online policy flow below is intentionally still pending.
 
 ### Real task
 
