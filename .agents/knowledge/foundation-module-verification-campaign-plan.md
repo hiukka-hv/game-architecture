@@ -664,6 +664,27 @@ they do not create hidden dependencies in the base modules.
 Reward Commit Exactly Once -> Purchase or Restore -> Fulfillment -> Schedule
 Engagement Notification`
 
+### Campaign 5B1 status — Advertising contract fixture batch
+
+Four focused fixtures now cover the planned Advertising service lifecycle,
+operation ownership and policy, public simulation-provider behavior, and value
+contracts. The Systems, Unity adapter, and Advertising Tests generated projects
+build sequentially with zero errors and warnings, and bounded authoring
+validation passes. No Advertising runtime implementation changed in this batch.
+
+Unity behavioral validation remains blocked rather than failed. Requests
+`2e82853a36e04d06b9160dcee2f63115` and
+`bbc242b31fc94560b3e0d01535e59b16` both imported exact source hash
+`bae6f2ed96ba32abbd3447f77bf319da8feb3dd7a279489d49be63d12f48197e`,
+reported zero compiler diagnostics, and discovered the requested test assembly.
+Both then froze before the first selected Advertising test while executing the
+global `Unity.PerformanceTesting.Editor.TestRunBuilder` prebuild callback. The
+resulting timeout records contain zero executed tests and do not count as
+behavioral evidence. Campaign 5B1 therefore remains incomplete. Its next safe
+action is a separately approved repair of the test-execution boundary, followed
+by one current-source rerun of these four fixtures; only then may Campaign 5B2
+add the rewarded-game consumer.
+
 ## Campaign 6 — Diagnostics and Full Application Integration
 
 ### Real task

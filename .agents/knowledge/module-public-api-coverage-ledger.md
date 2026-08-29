@@ -341,7 +341,23 @@ not-applicable APIs. No module status changes from this baseline alone.
     continues after cleanup errors, preserves error ordering, and supports a
     later enter retry after successful rollback. The owning focused fixture is
     included in the 12/12 current-source activation suite dated 2026-08-23.
-  - Gap: simulation, consent, handle ownership, and device provider checkpoints.
+  - Campaign 5B1 authored evidence: four focused fixtures now map service
+    lifecycle, operation ownership and policy, public simulation-provider
+    behavior, and immutable value contracts. The Systems, Unity adapter, and
+    Advertising Tests generated projects build with zero errors and warnings;
+    exact-path authoring validation also passes. This is compile and inventory
+    evidence only, not verified behavioral evidence yet.
+  - Campaign 5B1 execution blocker: current-source Unity requests
+    `2e82853a36e04d06b9160dcee2f63115` and
+    `bbc242b31fc94560b3e0d01535e59b16` both imported source hash
+    `bae6f2ed96ba32abbd3447f77bf319da8feb3dd7a279489d49be63d12f48197e`
+    with zero compiler diagnostics and discovered the requested test assembly,
+    then froze before the first selected test in the global
+    `Unity.PerformanceTesting.Editor.TestRunBuilder` prebuild callback. Both
+    runs timed out with zero executed tests and are not product evidence.
+  - Gap: repair and verify the Unity test-execution boundary, run the four 5B1
+    fixtures against the current source, then complete consent, rewarded-game
+    consumer, and device-provider checkpoints.
 - **Analytics — Evidence Mapping**
   - Verified diagnostics contract slice: `IAnalyticsEventObserver.Observe`
     receives the immutable event and final `AnalyticsTrackResult` after queue
