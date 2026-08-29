@@ -692,6 +692,18 @@ action is a separately approved, project-owned diagnosis and repair of the
 test-execution boundary, followed by one current-source rerun of these four
 fixtures; only then may Campaign 5B2 add the rewarded-game consumer.
 
+The package-ownership A/B test did not produce a version workaround. Removing
+the unused direct Performance Testing declaration caused Unity Package Manager
+to resolve transitive `3.2.0` at depth 2. Request
+`daa28268a4224f81ae1a3dc207f14d32` compiled the Advertising test assembly with
+zero diagnostics at source hash
+`2b7f03572c3222738a4a9d75fa0cc9defc92e2af9f1d7de9c617026234abd02d`,
+then timed out in `awaitingReload` before Test Runner started. It executed zero
+tests and emitted no NUnit XML. The package graph was restored to the direct
+`3.2.1` declaration and verified after restart. Do not repeat package-version
+experiments unless new authoritative evidence identifies a compatible fix;
+the next diagnosis belongs at the project-owned automation boundary.
+
 ## Campaign 6 — Diagnostics and Full Application Integration
 
 ### Real task

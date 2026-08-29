@@ -193,6 +193,19 @@ still blocked test execution, so this evidence validates the package-discovery
 lifecycle fix only; it does not validate the Advertising fixtures or the Test
 Runner boundary.
 
+A bounded package-ownership A/B test then removed the unused direct
+Performance Testing declaration and allowed Unity Package Manager to resolve
+the transitive graph. Unity selected `3.2.0` at depth 2 rather than the
+Collections minimum `3.0.3`. Request
+`daa28268a4224f81ae1a3dc207f14d32` compiled the requested Advertising test
+assembly with zero diagnostics at source hash
+`2b7f03572c3222738a4a9d75fa0cc9defc92e2af9f1d7de9c617026234abd02d`,
+then stopped in `awaitingReload` before Test Runner started. Its terminal
+watchdog result contains zero tests and no NUnit XML. The package graph was
+restored to the direct `3.2.1` declaration and verified after a clean restart.
+This A/B run is domain-reload evidence only; it neither confirms nor refutes
+the Performance prebuild callback as the later runner blocker.
+
 ## Project-specific assumptions
 
 The current bridge assembly depends on the installed

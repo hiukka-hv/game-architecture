@@ -362,6 +362,16 @@ not-applicable APIs. No module status changes from this baseline alone.
     `Unity.PerformanceTesting.Editor.TestRunBuilder` prebuild callback. Both
     source generations produced zero executed tests and are not product
     evidence.
+  - Campaign 5B1 package A/B boundary: removing the unused direct Performance
+    Testing declaration caused Unity Package Manager to resolve transitive
+    `3.2.0` at depth 2. Request `daa28268a4224f81ae1a3dc207f14d32`
+    compiled the required Advertising test assembly with zero diagnostics at
+    source hash
+    `2b7f03572c3222738a4a9d75fa0cc9defc92e2af9f1d7de9c617026234abd02d`,
+    then timed out in `awaitingReload` before Test Runner started. It executed
+    zero tests and emitted no NUnit XML. The graph was restored to direct
+    `3.2.1`; the A/B result is not Advertising behavioral evidence and does not
+    establish a package-version fix.
   - Gap: repair and verify the Unity test-execution boundary, run the four 5B1
     fixtures against the current source, then complete consent, rewarded-game
     consumer, and device-provider checkpoints.
