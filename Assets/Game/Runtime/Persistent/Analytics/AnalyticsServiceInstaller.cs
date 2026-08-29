@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.Persistent.Analytics.Consent;
 using Game.Persistent.Network;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
@@ -65,6 +66,12 @@ namespace Game.Persistent
         [SerializeField]
         private PrivacyPurposeReference privacyPurpose;
 
+        [Tooltip(
+            "Optional Analytics-owned consent presentation. Leave empty " +
+            "when Analytics does not collect an app-owned Privacy decision.")]
+        [SerializeField]
+        private AnalyticsConsentPresentationConfig consentPresentationConfig;
+
         public override IReadOnlyList<Type> Dependencies =>
             operationalCollectionEnabled != null
                 ? privacyPurpose.IsEmpty
@@ -86,6 +93,18 @@ namespace Game.Persistent
             {
                 privacyPurpose.RequirePurposeId();
             }
+
+            if (consentPresentationConfig != null)
+            {
+                if (privacyPurpose.IsEmpty)
+                {
+                    throw new InvalidOperationException(
+                        "Analytics consent presentation requires a Privacy " +
+                        "purpose.");
+                }
+
+                consentPresentationConfig.Validate();
+            }
         }
 
         protected override void ConfigureServices(
@@ -97,6 +116,27 @@ namespace Game.Persistent
             bool hasOperationalPolicy =
                 operationalCollectionEnabled != null;
             bool hasPrivacyPolicy = !privacyPurpose.IsEmpty;
+
+            if (consentPresentationConfig != null)
+            {
+                services.AddSingleton(consentPresentationConfig);
+            }
+
+            services.AddSingleton<AnalyticsConsentRequirement>(
+                provider => consentPresentationConfig == null
+                    ? new AnalyticsConsentRequirement()
+                    : new AnalyticsConsentRequirement(
+                        privacyPurpose.RequirePurposeId(),
+                        provider.GetRequiredService<
+                            IPrivacyConsentService>(),
+                        provider.GetRequiredService<
+                            IPrivacyConsentDecisionService>()));
+            services.AddSingleton<IAnalyticsConsentRequirement>(
+                provider => provider.GetRequiredService<
+                    AnalyticsConsentRequirement>());
+            services.AddSingletonToCollection<ISceneServiceLifetime>(
+                provider => provider.GetRequiredService<
+                    AnalyticsConsentRequirement>());
 
             if (!hasOperationalPolicy && !hasPrivacyPolicy)
             {

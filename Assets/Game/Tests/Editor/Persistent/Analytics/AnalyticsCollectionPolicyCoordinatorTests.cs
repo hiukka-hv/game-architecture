@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Persistent;
+using Game.Persistent.Analytics.Consent;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -211,6 +212,10 @@ namespace Game.Tests.Persistent.Analytics
                 string purposeId = privacyPurpose
                     .FindPropertyRelative("purposeId")
                     .stringValue;
+                var consentConfig = serialized
+                    .FindProperty("consentPresentationConfig")
+                    .objectReferenceValue as
+                    AnalyticsConsentPresentationConfig;
                 RemoteConfigConfig remoteConfig =
                     AssetDatabase.LoadAssetAtPath<RemoteConfigConfig>(
                         RemoteConfigPath);
@@ -227,6 +232,8 @@ namespace Game.Tests.Persistent.Analytics
                 Assert.That(catalog, Is.Not.Null);
                 Assert.That(catalog.Contains(purposeId), Is.True);
                 Assert.That(purposeId, Is.EqualTo("analytics"));
+                Assert.That(consentConfig, Is.Not.Null);
+                Assert.DoesNotThrow(consentConfig.Validate);
                 Assert.That(entry.Type, Is.EqualTo(
                     RemoteConfigValueType.Boolean));
                 Assert.That(entry.WritesToVariable, Is.True);

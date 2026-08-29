@@ -828,6 +828,7 @@ MonoBehaviour:
   privacyPurpose:
     catalog: {fileID: 11400000, guid: 7d5cba7494a94a818b5999e719b92def, type: 2}
     purposeId: analytics
+  consentPresentationConfig: {fileID: 11400000, guid: eb7eab44bdb04effaa157a5c5f449271, type: 2}
 --- !u!1 &2045631170
 GameObject:
   m_ObjectHideFlags: 0

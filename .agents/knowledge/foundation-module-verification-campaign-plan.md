@@ -7,18 +7,19 @@ verification through real Game-owned tasks. Keep it until every campaign is
 complete. Archive or remove it only after the user confirms the complete plan
 has finished.
 
-- **Current stop point:** Campaign 5A1 Privacy-to-Analytics composition has
-  passed its complete local gate. Privacy initializes before Analytics and
-  Advertising, policy and connectivity recovery have separate owners, and the
-  current-source Unity fixtures pass. The next Work Order must select the next
-  remaining Campaign 5 consent, monetization, or engagement slice.
+- **Current stop point:** Campaign 5A2 Analytics-owned consent presentation has
+  passed its complete local gate. Analytics owns the optional decision
+  requirement and presentation while Application UI remains only the visual
+  host. The next Work Order must select the next remaining Campaign 5
+  monetization or engagement slice.
 - **Complete:** Campaign 0A deterministic API inventory, Campaign 0B1 compiled
   evidence-candidate mapping, Campaign 0B2A module-readiness matrix, Campaign
   0B2B first-blocker design, all four Campaign 1 slices, and both Campaign 2
   gameplay-entry slices at the local assurance boundary, all Campaign 3
   gameplay-runtime slices, and all Campaign 4 local Network, RemoteConfig,
-  Analytics, and Game-owned integration slices, plus Campaign 5A1 local
-  Privacy-to-Analytics composition.
+  Analytics, and Game-owned integration slices, plus Campaign 5A1
+  Privacy-to-Analytics composition and Campaign 5A2 Analytics-owned consent
+  presentation at the local assurance boundary.
 - **Pending:** Campaigns 5 through 6 and the explicit provider/device/manual
   checkpoints retained by completed local slices.
 - **Not started:** Phase 1C final reference-application and device gate.
@@ -556,6 +557,33 @@ passed 18/18 Privacy reference, Game composition, policy, recovery, and
 startup-order Edit Mode tests in 9.015 seconds, with no failed, skipped, or
 inconclusive result. Campaign 5A1 is locally complete. Provider UI, real
 persistence choices, and device behavior remain later Campaign 5 checkpoints.
+
+Campaign 5A2 implementation status: Analytics now owns its optional app-owned
+consent requirement, localized blocking popup, presenter, and startup step.
+When the Analytics consent presentation config is absent, the requirement is
+a registered no-op and startup continues without a Privacy decision. When it
+is present, the startup step waits only while the catalog-backed `analytics`
+purpose is `Unknown`; Allow and Decline persist `Granted` or `Denied` through
+the existing Privacy decision service before Analytics initializes. The
+Application UI only hosts the visual scope and does not become a generic
+privacy manager. Advertising CMP, tracking authorization, age or parental
+policy, and account-data rights remain independently optional capabilities
+owned by their respective modules.
+
+The exact-path authoring validator passed the final 5A2 source and assets with
+zero findings. A sequential build of Game Tests and its Game dependency passed
+with zero errors and warnings. Two earlier automation attempts timed out during
+slow import or domain reload and are not product evidence. After the Editor
+restart and final EOF hygiene, current-source request
+`a5486755b21b47db9bbae9381ecdf020`
+verified `UnityArchitect.Game.Tests` at exact-path source hash
+`d463a3f0d8d910fbdee30bb2c4902987000ec01525c9f6d05a3458129a589076`.
+All 23 focused requirement, startup, composition, policy, and localization Edit
+Mode tests passed in 1.169 seconds with zero compiler errors, warnings,
+failures, skips, or inconclusive results. Campaign 5A2 is locally complete;
+the refreshed schema-4 architecture manifest passes Architecture Doctor 9/9
+and evaluation 6/6. Target-device visual behavior and later Privacy provider
+capabilities remain explicit later checkpoints.
 
 ### Real task
 

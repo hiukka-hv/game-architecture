@@ -382,6 +382,31 @@ not-applicable APIs. No module status changes from this baseline alone.
     Advertising. The exact current-source Unity run passed the policy,
     recovery, composition, and startup-order fixtures rather than inheriting
     Campaign 4 evidence.
+  - Campaign 5A2 verified Game integration evidence: Analytics owns an optional consent
+    requirement, localized blocking presentation, and pre-initialization
+    GameFlow step. Omitting the presentation config produces a no-op
+    requirement; configuring it waits only for an unresolved app-owned
+    `analytics` purpose and submits Allow or Decline through the Privacy
+    decision contract. The shared Application UI is only the visual host.
+    Other privacy capabilities remain independent and optional. The refreshed
+    Game and Game Tests projects compile with zero errors and warnings. Unity
+    request `a5486755b21b47db9bbae9381ecdf020` passed all 23 focused tests at source
+    hash `d463a3f0d8d910fbdee30bb2c4902987000ec01525c9f6d05a3458129a589076`
+    with zero compiler errors, warnings, failures, skips, or inconclusive
+    results. The post-slice schema-4 architecture manifest is fresh and passes
+    Architecture Doctor 9/9 plus evaluation 6/6.
+  - Campaign 5A2 touched-public-surface mapping: the configuration key
+    properties are owning-contract candidates exercised through
+    `AnalyticsConsentPresentationConfig.Validate` and popup configuration;
+    `AnalyticsConsentView.ValidateConfiguration`, `Configure`, `SetState`, and
+    its two request events are Unity-integration candidates exercised through
+    prefab composition and the presenter; `AnalyticsConsentPresenterBinder`
+    is public only as a Unity-authored component; and
+    `ResolveAnalyticsConsentGameFlowStep.ExecuteAsync` is a lifecycle and
+    integration contract. The current-source popup, localization, startup, and
+    requirement fixtures verify this touched surface. The decision requirement
+    and presenter remain internal Game implementation contracts rather than
+    exported module API.
   - Validation: five affected generated projects built sequentially with 0
     errors and 0 warnings. The current Systems Analytics Edit Mode assembly
     passed 49/49 tests in 4.084 seconds and the optional Firebase Analytics
@@ -406,9 +431,9 @@ not-applicable APIs. No module status changes from this baseline alone.
     accepts the valid `TaskCanceledException` cancellation subtype.
   - Gap: the complete public surface still requires semantic member mapping.
     Firebase SDK startup, device connection, DebugView property application,
-    event upload, Firebase Console display, privacy/consent policy, background
-    delivery, and target-device performance remain device or external
-    checkpoints.
+    event upload, Firebase Console display, consent-presentation runtime
+    behavior, background delivery, and target-device performance remain device
+    or external checkpoints.
 - **Audio — Inventory Pending**
   - Evidence candidate: runtime startup uses the audio service.
   - Verified Editor authoring slice: `[AudioAddress]` fields use a searchable
@@ -1319,6 +1344,17 @@ not-applicable APIs. No module status changes from this baseline alone.
     the purpose as `NotRequired`. Analytics consumes the purpose through the
     typed reference. Advertising consent remains a separate provider-owned
     decision.
+  - Campaign 5A2 verified composition evidence: the Game configuration enables consent
+    flow for the app-owned `analytics` purpose, while Analytics independently
+    owns whether the corresponding consent popup and blocking startup step are
+    active. With no Analytics consent presentation config, the registered
+    requirement is a no-op; Privacy itself, Advertising CMP, tracking
+    authorization, age or parental policy, and account-data rights remain
+    separately optional. Allow and Decline use the existing typed decision
+    service rather than a generic application privacy controller. The
+    current-source Game suite passed its requirement, cancellation, shutdown,
+    startup-order, policy, prefab, and localization checks under request
+    `a5486755b21b47db9bbae9381ecdf020`.
   - Package evidence: base Privacy `0.1.0-beta.5` exported and verified with 62
     files, catalog validation passed, and exact-path authoring validation found
     no issue. Privacy runtime, Editor, tests, Game, and Game Tests compile with
@@ -1329,9 +1365,10 @@ not-applicable APIs. No module status changes from this baseline alone.
     Mode tests in 9.015 seconds under request
     `158bdd4b999b49a59549f78f2c846a22`, with zero compiler errors, warnings,
     failures, skips, or inconclusive results.
-  - Pending evidence: consent UI, App-Owned persistence and policy-version
-    invalidation, revocation, regions/age rules, cancellation, failure, and
-    target-device provider behavior remain Campaign 5 checkpoints.
+  - Pending evidence: unexpected provider submission failure, App-Owned
+    persistence and policy-version invalidation, revocation, regions/age
+    rules, visual device behavior, and target-device provider behavior remain
+    later Campaign 5 checkpoints.
 - **Quality — Inventory Pending**
   - Evidence candidate: Game applies saved quality during startup.
   - Gap: preset validation, apply results, fallback, and platform behavior.

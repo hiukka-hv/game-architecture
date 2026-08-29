@@ -62,3 +62,11 @@ not select visual assets, dimensions, or placement.
 Feature-specific online requirements still belong to their owning feature or
 route UI scope. Application UI owns only the application-startup requirement
 and must not become a general feature-popup host.
+
+The Analytics consent popup is composed into this persistent visual scope so
+it can block startup independently from a route, but Analytics owns its
+requirement, configuration, decision, and GameFlow step. The popup and step are
+optional composition: a game without an Analytics Privacy purpose registers a
+no-op requirement and shows no consent UI. Advertising CMP, platform tracking,
+age policy, and account data rights remain independently owned capabilities;
+Application UI does not aggregate them into a generic Privacy manager.

@@ -1,7 +1,9 @@
+using System.Collections.Generic;
 using System.Linq;
 using Game.Persistent.ApplicationUi;
 using Game.Persistent.ApplicationUi.Connectivity;
 using Game.Persistent.ApplicationUi.InAppNotifications;
+using Game.Persistent.Analytics.Consent;
 using Game.Persistent.Network;
 using NUnit.Framework;
 using UnityEditor;
@@ -36,8 +38,16 @@ namespace Game.Tests.Persistent.ApplicationUi
             "Assets/Game/Presentation/Prefabs/ApplicationUi/" +
             "Connectivity/ConnectivityRequirementPopup.prefab";
 
+        private const string AnalyticsConsentPopupPrefabPath =
+            "Assets/Game/Presentation/Prefabs/ApplicationUi/" +
+            "Analytics/AnalyticsConsentPopup.prefab";
+
         private const string PersistentScenePath =
             "Assets/Game/Scenes/Application/Persistent.unity";
+
+        private const string LocalizationConfigPath =
+            "Assets/Game/Configs/Services/Localization/" +
+            "LocalizationConfig.asset";
 
         [Test]
         public void ApplicationUiPrefab_WhenImported_HasOwnedScopeAndSurfaces()
@@ -71,7 +81,7 @@ namespace Game.Tests.Persistent.ApplicationUi
                 Is.True);
             Assert.That(
                 prefab.GetComponentsInChildren<UnityLocalizedText>(true),
-                Has.Length.EqualTo(5));
+                Has.Length.EqualTo(9));
             Assert.That(
                 prefab.GetComponentsInChildren<
                     ConnectivityRequirementView>(true),
@@ -79,6 +89,13 @@ namespace Game.Tests.Persistent.ApplicationUi
             Assert.That(
                 prefab.GetComponentsInChildren<
                     ConnectivityRequirementPresenterBinder>(true),
+                Has.Length.EqualTo(1));
+            Assert.That(
+                prefab.GetComponentsInChildren<AnalyticsConsentView>(true),
+                Has.Length.EqualTo(1));
+            Assert.That(
+                prefab.GetComponentsInChildren<
+                    AnalyticsConsentPresenterBinder>(true),
                 Has.Length.EqualTo(1));
             Assert.That(
                 prefab.GetComponentsInChildren<EventSystem>(true),
@@ -133,6 +150,13 @@ namespace Game.Tests.Persistent.ApplicationUi
                 "ApplicationUiCanvas/ConnectivityRequirementPopup");
             Assert.That(popup, Is.Not.Null);
             Assert.That(popup.gameObject.activeSelf, Is.False);
+
+            Transform analyticsConsentPopup = prefab.transform.Find(
+                "ApplicationUiCanvas/AnalyticsConsentPopup");
+            Assert.That(analyticsConsentPopup, Is.Not.Null);
+            Assert.That(
+                analyticsConsentPopup.gameObject.activeSelf,
+                Is.False);
         }
 
         [Test]
@@ -160,6 +184,78 @@ namespace Game.Tests.Persistent.ApplicationUi
             Assert.DoesNotThrow(
                 prefab.GetComponent<ConnectivityRequirementView>()
                     .ValidateConfiguration);
+        }
+
+        [Test]
+        public void AnalyticsConsentPopup_WhenImported_UsesSharedUiPrefabs()
+        {
+            GameObject prefab = LoadPrefab(AnalyticsConsentPopupPrefabPath);
+
+            Assert.That(
+                prefab.GetComponentsInChildren<AnalyticsConsentView>(true),
+                Has.Length.EqualTo(1));
+            Assert.That(
+                prefab.GetComponentsInChildren<UnityLocalizedText>(true),
+                Has.Length.EqualTo(4));
+            Assert.That(
+                prefab.GetComponentsInChildren<UGuiActionButtonView>(true),
+                Has.Length.EqualTo(2));
+            Assert.That(
+                prefab.GetComponentsInChildren<UGuiSafeAreaFitter>(true),
+                Has.Length.EqualTo(1));
+            Assert.That(prefab.activeSelf, Is.False);
+            Assert.DoesNotThrow(
+                prefab.GetComponent<AnalyticsConsentView>()
+                    .ValidateConfiguration);
+        }
+
+        [Test]
+        public void AnalyticsConsentLocalization_WhenConfigured_CoversAllLocales()
+        {
+            Object config = AssetDatabase.LoadMainAssetAtPath(
+                LocalizationConfigPath);
+            Assert.That(config, Is.Not.Null);
+            var serialized = new SerializedObject(config);
+            SerializedProperty tables = serialized.FindProperty("tables");
+            Assert.That(tables, Is.Not.Null);
+            Assert.That(tables.arraySize, Is.GreaterThan(0));
+
+            string[] keys =
+            {
+                "ui.analytics.consent.title",
+                "ui.analytics.consent.message",
+                "ui.analytics.consent.allow",
+                "ui.analytics.consent.decline"
+            };
+
+            for (int tableIndex = 0;
+                 tableIndex < tables.arraySize;
+                 tableIndex++)
+            {
+                SerializedProperty table = tables
+                    .GetArrayElementAtIndex(tableIndex);
+                string locale = table.FindPropertyRelative("locale")
+                    .stringValue;
+                SerializedProperty entries = table
+                    .FindPropertyRelative("entries");
+                var localizedKeys = new HashSet<string>();
+
+                for (int entryIndex = 0;
+                     entryIndex < entries.arraySize;
+                     entryIndex++)
+                {
+                    localizedKeys.Add(
+                        entries.GetArrayElementAtIndex(entryIndex)
+                            .FindPropertyRelative("key")
+                            .stringValue);
+                }
+
+                Assert.That(
+                    localizedKeys,
+                    Is.SupersetOf(keys),
+                    $"Locale '{locale}' is missing Analytics " +
+                    "consent keys.");
+            }
         }
 
         [TestCase(BannerPrefabPath)]

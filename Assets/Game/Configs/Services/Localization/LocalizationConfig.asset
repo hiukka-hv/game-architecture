@@ -61,6 +61,14 @@ MonoBehaviour:
       value: No network connection
     - key: ui.system.network.restored
       value: Connection restored
+    - key: ui.analytics.consent.title
+      value: Help improve the game
+    - key: ui.analytics.consent.message
+      value: Allow usage analytics to help improve performance and features?
+    - key: ui.analytics.consent.allow
+      value: Allow
+    - key: ui.analytics.consent.decline
+      value: Don't allow
     - key: ui.settings.title
       value: Settings
     - key: ui.settings.master_volume
@@ -155,6 +163,14 @@ MonoBehaviour:
       value: "Không có kết nối mạng"
     - key: ui.system.network.restored
       value: "Đã khôi phục kết nối mạng"
+    - key: ui.analytics.consent.title
+      value: "Giúp cải thiện trò chơi"
+    - key: ui.analytics.consent.message
+      value: "Cho phép thu thập dữ liệu sử dụng để cải thiện hiệu năng và tính năng?"
+    - key: ui.analytics.consent.allow
+      value: "Cho phép"
+    - key: ui.analytics.consent.decline
+      value: "Không cho phép"
     - key: ui.settings.title
       value: "C\xE0i \u0111\u1EB7t"
     - key: ui.settings.master_volume
@@ -249,6 +265,14 @@ MonoBehaviour:
       value: "\u65E0\u7F51\u7EDC\u8FDE\u63A5"
     - key: ui.system.network.restored
       value: "\u7F51\u7EDC\u8FDE\u63A5\u5DF2\u6062\u590D"
+    - key: ui.analytics.consent.title
+      value: "帮助改进游戏"
+    - key: ui.analytics.consent.message
+      value: "是否允许收集使用情况数据，以改进性能和功能？"
+    - key: ui.analytics.consent.allow
+      value: "允许"
+    - key: ui.analytics.consent.decline
+      value: "不允许"
     - key: ui.settings.title
       value: "\u8BBE\u7F6E"
     - key: ui.settings.master_volume
@@ -345,6 +369,14 @@ MonoBehaviour:
       value: "\u30CD\u30C3\u30C8\u30EF\u30FC\u30AF\u63A5\u7D9A\u304C\u3042\u308A\u307E\u305B\u3093"
     - key: ui.system.network.restored
       value: "\u30CD\u30C3\u30C8\u30EF\u30FC\u30AF\u63A5\u7D9A\u304C\u5FA9\u65E7\u3057\u307E\u3057\u305F"
+    - key: ui.analytics.consent.title
+      value: "ゲームの改善にご協力ください"
+    - key: ui.analytics.consent.message
+      value: "パフォーマンスと機能の改善のため、利用状況データの収集を許可しますか？"
+    - key: ui.analytics.consent.allow
+      value: "許可する"
+    - key: ui.analytics.consent.decline
+      value: "許可しない"
     - key: ui.settings.title
       value: "\u8A2D\u5B9A"
     - key: ui.settings.master_volume
@@ -439,6 +471,14 @@ MonoBehaviour:
       value: "\uB124\uD2B8\uC6CC\uD06C \uC5F0\uACB0 \uC5C6\uC74C"
     - key: ui.system.network.restored
       value: "\uB124\uD2B8\uC6CC\uD06C \uC5F0\uACB0\uC774 \uBCF5\uAD6C\uB418\uC5C8\uC2B5\uB2C8\uB2E4"
+    - key: ui.analytics.consent.title
+      value: "게임 개선에 참여해 주세요"
+    - key: ui.analytics.consent.message
+      value: "성능과 기능 개선을 위해 사용 데이터를 수집하도록 허용하시겠어요?"
+    - key: ui.analytics.consent.allow
+      value: "허용"
+    - key: ui.analytics.consent.decline
+      value: "허용 안 함"
     - key: ui.settings.title
       value: "\uC124\uC815"
     - key: ui.settings.master_volume

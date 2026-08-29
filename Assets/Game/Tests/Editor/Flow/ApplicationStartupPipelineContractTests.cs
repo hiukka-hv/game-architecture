@@ -42,6 +42,7 @@ namespace Game.Flow.Tests
                         "Check Connectivity",
                         "Refresh Remote Config and Preload Initial Route",
                         "Initialize Privacy",
+                        "Resolve Analytics Consent",
                         "Initialize Analytics and Advertising",
                         "Prepare Initial Route",
                         "Enter Initial Route"
@@ -76,18 +77,22 @@ namespace Game.Flow.Tests
                 phases[8],
                 GameFlowExecutionMode.Sequential);
 
+            AssertPhase<ResolveAnalyticsConsentGameFlowStep>(
+                phases[9],
+                GameFlowExecutionMode.Sequential);
+
             AssertPhase<
                 InitializeAnalyticsGameFlowStep,
                 InitializeAdvertisingGameFlowStep>(
-                phases[9],
+                phases[10],
                 GameFlowExecutionMode.Parallel);
 
             AssertPhase<PrepareInitialRouteGameFlowStep>(
-                phases[10],
+                phases[11],
                 GameFlowExecutionMode.Sequential);
 
             AssertPhase<EnterInitialRouteGameFlowStep>(
-                phases[11],
+                phases[12],
                 GameFlowExecutionMode.Sequential);
         }
 
