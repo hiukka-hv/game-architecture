@@ -372,6 +372,19 @@ not-applicable APIs. No module status changes from this baseline alone.
     zero tests and emitted no NUnit XML. The graph was restored to direct
     `3.2.1`; the A/B result is not Advertising behavioral evidence and does not
     establish a package-version fix.
+  - Automation-boundary evidence (2026-08-29): a temporary
+    `Unity.PerformanceTesting` prebuild probe compiled with zero diagnostics but
+    never reached its `[InitializeOnLoad]` checkpoint. Unity stopped at the
+    forced synchronous recompile/domain-reload handoff before probe
+    initialization. Restart converted request
+    `2876e8f0a4434226bb5ae3e2dbae056e`, source hash
+    `02e87d02734666774c6483db64ffb053d83f3eda20b51e670c1d3e08f0f3b9ec`,
+    into a timeout with zero tests and no NUnit XML. The temporary source,
+    `.meta`, assembly reference, and checkpoint are clean. This does not change
+    Advertising API classifications: the fixtures remain authored and
+    compilation-verified, while behavior remains unverified until the
+    project-owned reload handoff and any subsequent Performance prebuild
+    boundary are resolved.
   - Gap: repair and verify the Unity test-execution boundary, run the four 5B1
     fixtures against the current source, then complete consent, rewarded-game
     consumer, and device-provider checkpoints.

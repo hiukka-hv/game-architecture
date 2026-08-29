@@ -704,6 +704,21 @@ tests and emitted no NUnit XML. The package graph was restored to the direct
 experiments unless new authoritative evidence identifies a compatible fix;
 the next diagnosis belongs at the project-owned automation boundary.
 
+A temporary prebuild probe narrowed that boundary without changing the
+Advertising implementation or package graph. The probe and its temporary
+assembly reference compiled with zero diagnostics, but Unity stopped at the
+forced synchronous recompile/domain-reload handoff before the probe's
+`[InitializeOnLoad]` checkpoint could execute. Restart recorded request
+`2876e8f0a4434226bb5ae3e2dbae056e`, source hash
+`02e87d02734666774c6483db64ffb053d83f3eda20b51e670c1d3e08f0f3b9ec`, as
+timed out with zero tests and no NUnit XML. The temporary source, `.meta`,
+assembly reference, and checkpoint were removed. Campaign 5B1 remains
+incomplete; the next Work Order should repair the project-owned forced
+compile/reload handoff before attempting one current-source Advertising rerun.
+The correlated disposed-`CancellationTokenSource` Editor message is not yet a
+proven cause, and the Performance prebuild callback may still be a later
+boundary after reload is healthy.
+
 ## Campaign 6 — Diagnostics and Full Application Integration
 
 ### Real task

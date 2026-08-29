@@ -206,6 +206,25 @@ restored to the direct `3.2.1` declaration and verified after a clean restart.
 This A/B run is domain-reload evidence only; it neither confirms nor refutes
 the Performance prebuild callback as the later runner blocker.
 
+A temporary, project-owned prebuild probe then narrowed the earlier boundary.
+The probe assembly and its `Unity.PerformanceTesting` reference compiled with
+zero diagnostics, but Unity stopped after the forced synchronous recompile at
+`Begin MonoManager ReloadAssembly`; the probe's `[InitializeOnLoad]` entry point
+never ran and no probe checkpoint file was created. After a clean Editor
+restart, watchdog request `2876e8f0a4434226bb5ae3e2dbae056e` at source hash
+`02e87d02734666774c6483db64ffb053d83f3eda20b51e670c1d3e08f0f3b9ec`
+was recorded as timed out with zero compiler diagnostics and zero tests. The
+temporary source, `.meta`, assembly reference, and checkpoint were removed,
+and the direct Performance Testing `3.2.1` package graph was restored.
+
+This proves that the current repeatable automation failure occurs before the
+Performance prebuild probe can initialize: at the bridge's forced compilation
+and domain-reload handoff. The nearby Editor log message about disposing an
+already disposed `CancellationTokenSource` is correlated evidence, not a
+proven cause. The Performance `TestRunBuilder` callback remains a possible
+later runner boundary after the reload handoff is repaired; no zero-test result
+is behavioral validation.
+
 ## Project-specific assumptions
 
 The current bridge assembly depends on the installed
