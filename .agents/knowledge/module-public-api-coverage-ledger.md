@@ -349,12 +349,19 @@ not-applicable APIs. No module status changes from this baseline alone.
     evidence only, not verified behavioral evidence yet.
   - Campaign 5B1 execution blocker: current-source Unity requests
     `2e82853a36e04d06b9160dcee2f63115` and
-    `bbc242b31fc94560b3e0d01535e59b16` both imported source hash
+    `bbc242b31fc94560b3e0d01535e59b16` imported source hash
     `bae6f2ed96ba32abbd3447f77bf319da8feb3dd7a279489d49be63d12f48197e`
-    with zero compiler diagnostics and discovered the requested test assembly,
-    then froze before the first selected test in the global
+    with zero compiler diagnostics and discovered the requested test assembly.
+    A third retry, `55e5ffa727aa43edb0a571c6842dcb68`, reproduced the same boundary.
+    After removing automatic Package Manager List requests from passive
+    dependency discovery, request `380747566e38454baa3e5d260eb4cc15`
+    imported source hash
+    `d53629961f6f33af3a83ed5f1d07300691c9882631a9b2ce4176fb4a968c23e6`
+    without the prior Package Setup timeout, but still froze before the first
+    selected test in the global
     `Unity.PerformanceTesting.Editor.TestRunBuilder` prebuild callback. Both
-    runs timed out with zero executed tests and are not product evidence.
+    source generations produced zero executed tests and are not product
+    evidence.
   - Gap: repair and verify the Unity test-execution boundary, run the four 5B1
     fixtures against the current source, then complete consent, rewarded-game
     consumer, and device-provider checkpoints.

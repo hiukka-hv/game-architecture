@@ -100,6 +100,18 @@ Both the C# bridge and Python client lock this format with the same test vector.
 - Test Runner callbacks do not expose the run identifier on each callback.
   Avoid concurrent manual Test Runner work and verify the requested assembly
   tree at `RunStarted`.
+- Assembly-level `PrebuildSetup` attributes are collected from every loaded
+  assembly that references Unity Test Runner, independently of the selected
+  test-name filter. A focused module request can therefore be blocked before
+  `RunStarted` by setup owned by an unrelated package. Treat a log that stops
+  at `Executing IPrebuildSetup` with zero executed tests as runner-boundary
+  evidence, not as a module test failure or pass.
+- Passive Editor initialization must not start asynchronous Package Manager
+  requests on every domain reload. Package discovery used by background
+  prompts reads Unity's registered-package snapshot; explicit Package Setup
+  actions remain the sole owners of List, Search, Resolve, and Add requests.
+  This prevents an automatic package request from overlapping compilation or
+  Test Runner setup, but it does not bypass setup owned by installed packages.
 - An Edit Mode test that enters Play Mode can complete and persist NUnit XML
   after its bridge callback instance is lost during domain reload. The bridge
   then expires the outer request even though the exact test passed. Require the
@@ -167,6 +179,19 @@ connectivity fixture exposed delayed `MonoScript` artifact publication:
 
 All three terminal results reported zero compiler errors, zero warnings, no
 failed, skipped, or inconclusive tests, and emitted exact NUnit XML.
+
+On 2026-08-29, a separate Advertising verification run established a new
+runner boundary. Three current-source requests imported and compiled the
+requested assembly, then stopped before the first selected test while Unity
+executed the assembly-level
+`Unity.PerformanceTesting.Editor.TestRunBuilder` prebuild callback. Removing
+automatic Package Manager List requests from the passive missing-dependency
+prompt eliminated the independent 60-second Package Setup timeout after a
+clean restart, and the affected Package Management and Advertising generated
+projects compiled with zero errors and warnings. The Performance callback
+still blocked test execution, so this evidence validates the package-discovery
+lifecycle fix only; it does not validate the Advertising fixtures or the Test
+Runner boundary.
 
 ## Project-specific assumptions
 

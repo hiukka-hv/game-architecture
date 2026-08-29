@@ -14,6 +14,13 @@ prompts once per missing set in the current Editor session and opens this
 window for explicit review; Git, local archive, and scoped-registry changes are
 never installed silently.
 
+The passive missing-dependency prompt reads Unity's already registered package
+snapshot and never starts a Package Manager request after a domain reload.
+Opening Package Setup or explicitly choosing Refresh, Check Updates, or Install
+owns the corresponding List, Search, Resolve, or Add operation. This separation
+keeps background dependency discovery from overlapping compilation and focused
+Test Runner work.
+
 `Check Updates` queries compatible versions only for registry packages. Git
 and local archives stay manifest-managed because their release source and
 compatibility must be reviewed explicitly. Installation always converges on

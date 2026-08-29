@@ -17,8 +17,8 @@ namespace UnityArchitect.Editor.PackageManagement
         private const double RefreshRetrySeconds = 1d;
 
         private static bool _pendingEvaluation;
-        private static bool _refreshStarted;
         private static int _requiredSnapshotVersion;
+        private static string _lastRefreshFailure;
         private static double _deadline;
         private static double _nextRefreshAttempt;
 
@@ -32,8 +32,10 @@ namespace UnityArchitect.Editor.PackageManagement
         private static void BeginEvaluation()
         {
             _pendingEvaluation = true;
-            _refreshStarted = false;
-            _requiredSnapshotVersion = 0;
+            _requiredSnapshotVersion =
+                UnityArchitectPackageInstaller
+                    .InstalledPackageSnapshotVersion + 1;
+            _lastRefreshFailure = null;
             _deadline = EditorApplication.timeSinceStartup +
                         RefreshTimeoutSeconds;
             _nextRefreshAttempt = EditorApplication.timeSinceStartup;
@@ -67,8 +69,7 @@ namespace UnityArchitect.Editor.PackageManagement
                 return;
             }
 
-            if (!_refreshStarted ||
-                !UnityArchitectPackageInstaller
+            if (!UnityArchitectPackageInstaller
                     .HasInstalledPackageSnapshot ||
                 UnityArchitectPackageInstaller
                     .InstalledPackageSnapshotVersion <
@@ -79,22 +80,20 @@ namespace UnityArchitect.Editor.PackageManagement
                     return;
                 }
 
-                if (EditorApplication.timeSinceStartup >=
+                if (EditorApplication.timeSinceStartup <
                     _nextRefreshAttempt)
                 {
-                    _refreshStarted = false;
+                    return;
                 }
 
-                if (!_refreshStarted)
+                _nextRefreshAttempt =
+                    EditorApplication.timeSinceStartup +
+                    RefreshRetrySeconds;
+                if (!UnityArchitectPackageInstaller
+                        .TryRefreshFromRegisteredPackages(
+                            out string failure))
                 {
-                    _requiredSnapshotVersion =
-                        UnityArchitectPackageInstaller
-                            .InstalledPackageSnapshotVersion + 1;
-                    _refreshStarted = true;
-                    _nextRefreshAttempt =
-                        EditorApplication.timeSinceStartup +
-                        RefreshRetrySeconds;
-                    UnityArchitectPackageInstaller.Refresh();
+                    _lastRefreshFailure = failure;
                 }
 
                 return;
@@ -232,7 +231,10 @@ namespace UnityArchitect.Editor.PackageManagement
             Debug.LogWarning(
                 "Unity Architect could not refresh installed package " +
                 "state within 60 seconds. Open Tools > Unity Architect > " +
-                "Package Setup to retry.");
+                "Package Setup to retry." +
+                (string.IsNullOrWhiteSpace(_lastRefreshFailure)
+                    ? string.Empty
+                    : " Last error: " + _lastRefreshFailure));
             StopEvaluation();
             return true;
         }

@@ -28,7 +28,6 @@ namespace UnityArchitect.Editor.PackageManagement
         private static ListRequest _listRequest;
         private static AddRequest _addRequest;
         private static SearchRequest _searchRequest;
-        private static bool _scheduled;
         private static bool _waitingForRegistryResolve;
         private static int _registryStableFrames;
         private static bool _hasInstalledPackageSnapshot;
@@ -54,11 +53,6 @@ namespace UnityArchitect.Editor.PackageManagement
                 StatusKey,
                 "Inspect package requirements, then install only the " +
                 "modules this project uses.");
-
-        static UnityArchitectPackageInstaller()
-        {
-            ScheduleRefresh();
-        }
 
         public static bool TryGetInstalledVersion(
             string packageName,
@@ -88,6 +82,27 @@ namespace UnityArchitect.Editor.PackageManagement
             SetStatus("Refreshing installed packages…");
             _listRequest = Client.List(true, true);
             EnsureUpdate();
+        }
+
+        internal static bool TryRefreshFromRegisteredPackages(
+            out string failure)
+        {
+            try
+            {
+                UnityEditor.PackageManager.PackageInfo[] packages =
+                    UnityEditor.PackageManager.PackageInfo
+                        .GetAllRegisteredPackages();
+                ApplyInstalledPackageSnapshot(packages);
+                Changed?.Invoke();
+                failure = null;
+                return true;
+            }
+            catch (Exception exception)
+            {
+                _hasInstalledPackageSnapshot = false;
+                failure = exception.Message;
+                return false;
+            }
         }
 
         public static void Install(
@@ -312,21 +327,6 @@ namespace UnityArchitect.Editor.PackageManagement
                 .IsInstalledVersionSatisfied(requirement, installed);
         }
 
-        private static void ScheduleRefresh()
-        {
-            if (_scheduled)
-            {
-                return;
-            }
-
-            _scheduled = true;
-            EditorApplication.delayCall += () =>
-            {
-                _scheduled = false;
-                Refresh();
-            };
-        }
-
         private static void ScheduleRefreshAfterRegistryChange()
         {
             _waitingForRegistryResolve = true;
@@ -417,18 +417,23 @@ namespace UnityArchitect.Editor.PackageManagement
                 return;
             }
 
+            ApplyInstalledPackageSnapshot(request.Result);
+            Changed?.Invoke();
+            ContinueQueue();
+        }
+
+        private static void ApplyInstalledPackageSnapshot(
+            IEnumerable<UnityEditor.PackageManager.PackageInfo> packages)
+        {
             InstalledVersions.Clear();
             foreach (UnityEditor.PackageManager.PackageInfo package
-                     in request.Result)
+                     in packages)
             {
                 InstalledVersions[package.name] = package.version;
             }
 
             _hasInstalledPackageSnapshot = true;
             _installedPackageSnapshotVersion++;
-
-            Changed?.Invoke();
-            ContinueQueue();
         }
 
         private static void CompleteAdd()
