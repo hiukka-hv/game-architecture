@@ -368,11 +368,20 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Verified Game-owned integration slice: the operational collection switch
     is a typed Boolean Variable with an enabled local/RemoteConfig default.
     `AnalyticsCollectionPolicyCoordinator` applies local and operational
-    policy before startup, does not treat periodic connectivity `Checking` as
-    a loss, and serializes/coalesces offline-to-online RemoteConfig refresh,
-    Analytics retry, and flush. Remote failure retains the active fallback;
-    shutdown cancels in-flight recovery and unsubscribes. The integration is
-    optional at Game composition and adds no reusable-module dependency edge.
+    policy before startup. `AnalyticsConnectivityRecoveryCoordinator` does not
+    treat periodic connectivity `Checking` as a loss and serializes/coalesces
+    offline-to-online RemoteConfig refresh, Analytics retry, and flush. Remote
+    failure retains the active fallback; shutdown cancels in-flight recovery
+    and unsubscribes. The integration is optional at Game composition and adds
+    no reusable-module dependency edge.
+  - Campaign 5A1 verified integration evidence: Analytics policy now also ANDs an optional
+    catalog-backed Privacy purpose. Installer dependencies distinguish no
+    policy, operational-only, privacy-only, and combined policy, so Privacy
+    does not force Network/RemoteConfig and recovery remains a separate owner.
+    Game initializes the app-owned `analytics` purpose before Analytics and
+    Advertising. The exact current-source Unity run passed the policy,
+    recovery, composition, and startup-order fixtures rather than inheriting
+    Campaign 4 evidence.
   - Validation: five affected generated projects built sequentially with 0
     errors and 0 warnings. The current Systems Analytics Edit Mode assembly
     passed 49/49 tests in 4.084 seconds and the optional Firebase Analytics
@@ -1298,8 +1307,31 @@ not-applicable APIs. No module status changes from this baseline alone.
     locale-font, or full screen-lifecycle claim exists yet. UI Toolkit and DOTS
     remain evaluated migration options, not implemented runtime dependencies.
 - **Privacy — Inventory Pending**
-  - Evidence candidate: Editor and composite-provider tests exist.
-  - Gap: consent lifecycle, persistence, policy, and provider checkpoints.
+  - Verified focused API evidence: `PrivacyPurposeReference` exposes a validated
+    Catalog plus stable purpose ID, preserves an optional empty reference, and
+    rejects missing Catalog purposes. Its property drawer offers a Catalog
+    picker, preserves a stale serialized ID for explicit repair, and performs
+    no project-wide scan during repaint.
+  - Verified focused Game composition evidence: one Persistent installer owns
+    `PrivacyConfiguration`; a sequential startup step precedes Analytics and
+    Advertising; the App-Owned provider owns only `analytics`; Consent Flow is
+    initially disabled and therefore preserves the provider while resolving
+    the purpose as `NotRequired`. Analytics consumes the purpose through the
+    typed reference. Advertising consent remains a separate provider-owned
+    decision.
+  - Package evidence: base Privacy `0.1.0-beta.5` exported and verified with 62
+    files, catalog validation passed, and exact-path authoring validation found
+    no issue. Privacy runtime, Editor, tests, Game, and Game Tests compile with
+    zero source errors and warnings.
+  - Unity validation: exact source hash
+    `ba2e21bbd39b895a0b1fe847d725b81c256c59ae5dfd513402f352e2f6d0a39f`
+    discovered the two required test assemblies and passed 18/18 focused Edit
+    Mode tests in 9.015 seconds under request
+    `158bdd4b999b49a59549f78f2c846a22`, with zero compiler errors, warnings,
+    failures, skips, or inconclusive results.
+  - Pending evidence: consent UI, App-Owned persistence and policy-version
+    invalidation, revocation, regions/age rules, cancellation, failure, and
+    target-device provider behavior remain Campaign 5 checkpoints.
 - **Quality — Inventory Pending**
   - Evidence candidate: Game applies saved quality during startup.
   - Gap: preset validation, apply results, fallback, and platform behavior.

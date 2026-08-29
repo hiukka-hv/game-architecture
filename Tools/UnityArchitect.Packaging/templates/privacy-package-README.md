@@ -14,18 +14,11 @@ included in this package.
 ## Adoption
 
 Open `Tools > Unity Architect > Privacy > Manager`. Create or select a
-`PrivacyConsentCatalog`, add stable purpose IDs, and create or select the one
-primary `UnityPrivacyConsentProviderFactoryAsset`. A new Catalog starts with
-`ads_personalization`. The provider assigned to the Persistent-scene Privacy
-installer is the project source of truth. Privacy Manager detects that scene
-reference, enables only the matching interactive CMP flow, and reports an
-error when no Primary CMP or more than one Primary CMP is referenced.
-
-Provider settings are preserved when the Primary CMP changes, but the inactive
-provider cannot present consent. Selecting AppLovin MAX enables its global MAX
-Consent Flow; selecting Google UMP disables that MAX flow and lets UMP own
-`ConsentInformation.Update`, the required form, and Privacy Options. This
-prevents two installed ad SDKs from presenting two consent experiences.
+`PrivacyConfiguration`, add stable purpose IDs to its Catalog, and assign the
+provider that owns those purposes. The configuration referenced by the
+project's Persistent installer is the project source of truth. Every purpose
+must have exactly one owner. Advertising SDK consent remains owned by the
+Advertising provider and is not inferred from an app-owned Analytics purpose.
 
 Advanced projects can combine disjoint providers with
 `CompositePrivacyConsentProviderFactoryAsset`; every purpose must have exactly
@@ -33,26 +26,20 @@ one provider owner. A composite may contain at most one interactive provider;
 passive providers can synchronize additional consent state but cannot open a
 second consent UI.
 
-The Manager discovers concrete providers from installed packages, embeds their
-custom settings Inspector, validates purpose coverage, and reports whether the
-Catalog and provider are referenced by the same project scene. It never edits a
-project installer or external CMP dashboard automatically.
+The Manager discovers concrete providers from installed packages, validates
+purpose coverage, and reports project composition. It never edits a project
+installer or external provider dashboard automatically.
 
 Register the runtime through the project composition root:
 
 ```csharp
-builder.Modules.Add(new UnityPrivacyModule(catalog, providerFactory));
+new UnityPrivacyModule(configuration).ConfigureServices(builder.Services);
 ```
 
 The consuming startup flow must call
 `IPrivacyConsentService.InitializeAsync` before optional data collection. Call
 `RequestConsentAsync` only while the game owns a valid loading or UI visual.
 Use `ShowPrivacyOptionsAsync` to reopen provider-owned privacy settings.
-
-Google UMP's `CanRequestAds` permits the Google SDK to serve in its legally
-selected mode, but UMP does not expose whether personalized advertising was
-granted. The normalized `ads_personalization` purpose therefore remains
-fail-closed unless the selected provider can prove that grant.
 
 `CanCollect(purposeId)` fails closed unless the service is `Ready` and the
 purpose is `Granted` or `NotRequired`. Repeated calls to the same interactive
@@ -61,6 +48,10 @@ rejected while one is active, so consent and settings UI cannot be confused.
 Provider factories declare whether they are interactive or passive through
 `PrivacyConsentInteractionMode`; invalid multi-CMP compositions fail during
 validation instead of presenting duplicate consent dialogs.
+
+Serialized consumers should use `PrivacyPurposeReference`. Its Inspector draws
+the Catalog and a purpose picker, preserves missing serialized IDs for repair,
+and rejects a purpose that is not present in the assigned Catalog.
 
 The package deliberately owns no scene, installer, GameFlow asset, legal copy,
 backend enforcement, or concrete provider SDK. Those remain explicit project

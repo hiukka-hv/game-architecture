@@ -7,17 +7,18 @@ verification through real Game-owned tasks. Keep it until every campaign is
 complete. Archive or remove it only after the user confirms the complete plan
 has finished.
 
-- **Current stop point:** Campaign 4 has passed its local integration gate.
-  Network recovery, RemoteConfig defaults/cache/provider output, and Analytics
-  operational collection now compose through one Game-owned coordinator while
-  the reusable modules remain independent. Campaign 5 consent, monetization,
-  and engagement is next.
+- **Current stop point:** Campaign 5A1 Privacy-to-Analytics composition has
+  passed its complete local gate. Privacy initializes before Analytics and
+  Advertising, policy and connectivity recovery have separate owners, and the
+  current-source Unity fixtures pass. The next Work Order must select the next
+  remaining Campaign 5 consent, monetization, or engagement slice.
 - **Complete:** Campaign 0A deterministic API inventory, Campaign 0B1 compiled
   evidence-candidate mapping, Campaign 0B2A module-readiness matrix, Campaign
   0B2B first-blocker design, all four Campaign 1 slices, and both Campaign 2
   gameplay-entry slices at the local assurance boundary, all Campaign 3
   gameplay-runtime slices, and all Campaign 4 local Network, RemoteConfig,
-  Analytics, and Game-owned integration slices.
+  Analytics, and Game-owned integration slices, plus Campaign 5A1 local
+  Privacy-to-Analytics composition.
 - **Pending:** Campaigns 5 through 6 and the explicit provider/device/manual
   checkpoints retained by completed local slices.
 - **Not started:** Phase 1C final reference-application and device gate.
@@ -509,14 +510,15 @@ target-device performance remain external/device checkpoints.
 Game-owned integration status: `AnalyticsOperationalCollectionEnabled` is a
 typed Boolean Variable whose local and RemoteConfig defaults are both enabled.
 `AnalyticsCollectionPolicyCoordinator` applies
-`local enabled && operational enabled` before provider startup, ignores
-transient connectivity `Checking` states, waits until GameFlow has attempted
-Analytics startup, and serializes/coalesces later offline-to-online recovery.
-Recovery refreshes RemoteConfig, retains defaults or last-known-good values on
-provider failure, reapplies policy, retries Analytics initialization, and
-flushes accepted work. Shutdown cancels recovery and removes every
-subscription. Assigning no operational Variable leaves Analytics on its local
-config path and adds no Network/RemoteConfig installer dependency.
+`local enabled && operational enabled` before provider startup.
+`AnalyticsConnectivityRecoveryCoordinator` independently ignores transient
+connectivity `Checking` states, waits until GameFlow has attempted Analytics
+startup, and serializes/coalesces later offline-to-online recovery. Recovery
+refreshes RemoteConfig, retains defaults or last-known-good values on provider
+failure, reapplies policy, retries Analytics initialization, and flushes
+accepted work. Shutdown cancels recovery and removes every subscription.
+Assigning no operational Variable leaves Analytics on its local config path
+and adds no Network/RemoteConfig installer dependency.
 
 The affected Game and Game Tests projects compile with zero errors and warnings.
 The current-source Game integration fixture passed 9/9 Edit Mode tests at source
@@ -526,6 +528,34 @@ Game Tests assembly with zero compiler errors or warnings and no failed,
 skipped, or inconclusive test. Consent remains a separate higher-priority
 policy input for Campaign 5; Firebase upload and target-device behavior remain
 external or device checkpoints.
+
+Campaign 5A1 implementation status: Game now owns one Persistent Privacy
+installer and initializes Privacy in a sequential GameFlow phase before the
+parallel Analytics and Advertising phase. The authored Catalog contains the
+stable `analytics` purpose and uses the App-Owned provider. Consent Flow starts
+disabled, preserving provider settings while resolving the purpose as
+`NotRequired`; a later Game-owned consent presentation slice can enable the
+flow without changing Analytics composition. Analytics combines local config,
+its optional operational Boolean Variable, and its optional catalog-backed
+Privacy purpose. Privacy-only adoption does not pull Network or RemoteConfig;
+online recovery remains an independent optional coordinator. Advertising
+consent remains owned by Advertising/MAX or Advertising/AdMob and is not
+inferred from the app-owned Analytics purpose.
+
+Static validation for 5A1 built Privacy runtime, Privacy Editor, Privacy tests,
+Game, and Game Tests sequentially with zero source errors and zero warnings.
+The exact-path authoring validator passed with no findings. Privacy
+`0.1.0-beta.5` exported and verified with 62 files, and the package catalog
+validated with zero errors. Unity then imported the exact 5A1 source at hash
+`ba2e21bbd39b895a0b1fe847d725b81c256c59ae5dfd513402f352e2f6d0a39f`.
+The first compile bridge reached its operation timeout after a slow domain
+reload but still discovered all five required assemblies with zero compiler
+errors or warnings; it was not repeated. The subsequent focused request
+`158bdd4b999b49a59549f78f2c846a22` verified both required test assemblies and
+passed 18/18 Privacy reference, Game composition, policy, recovery, and
+startup-order Edit Mode tests in 9.015 seconds, with no failed, skipped, or
+inconclusive result. Campaign 5A1 is locally complete. Provider UI, real
+persistence choices, and device behavior remain later Campaign 5 checkpoints.
 
 ### Real task
 

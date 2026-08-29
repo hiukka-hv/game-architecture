@@ -2,14 +2,12 @@
 
 ## [{{VERSION}}]
 
-- Adds one project-wide Primary CMP coordinator based on the provider asset
-  referenced by project scenes.
-- Preserves inactive provider settings while disabling their interactive
-  consent flow, including MAX's global Consent Flow switch.
-- Adds provider-neutral validation for missing or duplicate Primary CMPs and
-  exposes the coordination contract to provider packages.
-- Keeps Composite provider authoring under Advanced while retaining its
-  single-interactive-provider invariant.
+- Adds `PrivacyPurposeReference` and its Catalog-backed Inspector picker so
+  consumers no longer serialize unchecked purpose strings.
+- Preserves missing purpose IDs in the Inspector for explicit repair and keeps
+  the empty reference valid for optional policy composition.
+- Clarifies that app-owned Analytics purposes and Advertising-provider consent
+  have separate owners and must not infer policy from each other.
 
 - Exports provider-neutral consent contracts, immutable snapshots, stable
   purpose IDs, and fail-closed collection decisions.

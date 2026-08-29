@@ -64,6 +64,12 @@ MonoBehaviour:
     steps:
     - {fileID: 11400000, guid: 587b1650f541441fd0d360754d260cbf, type: 2}
     - {fileID: 11400000, guid: 4be0af19ba88d8143a91821d23b14144, type: 2}
+  - name: Initialize Privacy
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: eb07c1bfe42a469eb9ea4dfddbc2f94b, type: 2}
   - name: Initialize Analytics and Advertising
     executionMode: 1
     condition: {fileID: 0}

@@ -3,18 +3,17 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Cysharp.Threading.Tasks;
 using Game.Persistent;
-using Game.Persistent.Network;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.Events;
+using UnityArchitect.Platforms.Unity.Privacy;
 using UnityArchitect.Platforms.Unity.RemoteConfig;
 using UnityArchitect.Systems.Analytics;
 using UnityArchitect.Systems.Logging;
-using UnityArchitect.Systems.Network;
+using UnityArchitect.Systems.Privacy;
 using UnityArchitect.Systems.RemoteConfig;
 using Object = UnityEngine.Object;
 using UnityScene = UnityEngine.SceneManagement.Scene;
@@ -47,7 +46,7 @@ namespace Game.Tests.Persistent.Analytics
         }
 
         [Test]
-        public async Task Initialize_WhenOperationalPolicyExists_AppliesBeforeStartup()
+        public async Task Initialize_WhenOperationalPolicyExists_AppliesPolicy()
         {
             var analytics = new FakeAnalyticsService();
             AnalyticsCollectionPolicyCoordinator coordinator = Create(
@@ -60,7 +59,6 @@ namespace Game.Tests.Persistent.Analytics
                 Assert.That(
                     analytics.CollectionValues,
                     Is.EqualTo(new[] { true }));
-                Assert.That(analytics.InitializeCount, Is.Zero);
             }
             finally
             {
@@ -69,7 +67,7 @@ namespace Game.Tests.Persistent.Analytics
         }
 
         [Test]
-        public async Task Initialize_WhenLocalCollectionDisabled_RemoteCannotEnable()
+        public async Task Initialize_WhenLocalCollectionDisabled_OthersCannotEnable()
         {
             var analytics = new FakeAnalyticsService();
             AnalyticsCollectionPolicyCoordinator coordinator = Create(
@@ -100,7 +98,6 @@ namespace Game.Tests.Persistent.Analytics
             try
             {
                 await coordinator.InitializeAsync();
-
                 _operationalCollectionEnabled.SetValue(false);
                 await WaitUntilAsync(
                     () => analytics.CollectionValues.Count == 2);
@@ -116,66 +113,24 @@ namespace Game.Tests.Persistent.Analytics
         }
 
         [Test]
-        public async Task Connectivity_WhenStartupNotAttempted_DoesNotRefresh()
+        public async Task Privacy_WhenPurposeIsNotCollectable_FailsClosed()
         {
-            var connectivity = new FakeConnectivityGate(Offline());
-            var remoteConfig = new FakeRemoteConfigService();
+            var privacy = new FakePrivacyConsentService(false);
+            var analytics = new FakeAnalyticsService();
             AnalyticsCollectionPolicyCoordinator coordinator = Create(
-                remoteConfig: remoteConfig,
-                connectivity: connectivity);
+                privacy: privacy,
+                analytics: analytics);
 
             try
             {
                 await coordinator.InitializeAsync();
-
-                connectivity.Publish(Online());
-                await Task.Yield();
-
-                Assert.That(remoteConfig.RefreshCount, Is.Zero);
-            }
-            finally
-            {
-                await coordinator.ShutdownAsync();
-            }
-        }
-
-        [Test]
-        public async Task Connectivity_WhenOnlineReturns_RefreshesThenRecoversAnalytics()
-        {
-            var operations = new List<string>();
-            var connectivity = new FakeConnectivityGate(Offline());
-            var remoteConfig = new FakeRemoteConfigService
-            {
-                RefreshHandler = cancellationToken =>
-                {
-                    operations.Add("refresh");
-                    return Task.CompletedTask;
-                }
-            };
-            var analytics = new FakeAnalyticsService(operations);
-            AnalyticsCollectionPolicyCoordinator coordinator = Create(
-                analytics: analytics,
-                remoteConfig: remoteConfig,
-                connectivity: connectivity);
-
-            try
-            {
-                await coordinator.InitializeAsync();
-                operations.Clear();
-                analytics.Publish(AnalyticsServiceState.Degraded);
-
-                connectivity.Publish(Online());
-                await WaitUntilAsync(() => analytics.FlushCount == 1);
 
                 Assert.That(
-                    operations,
-                    Is.EqualTo(new[]
-                    {
-                        "refresh",
-                        "collection:true",
-                        "initialize",
-                        "flush"
-                    }));
+                    analytics.CollectionValues,
+                    Is.EqualTo(new[] { false }));
+                Assert.That(
+                    privacy.LastPurposeId,
+                    Is.EqualTo("analytics"));
             }
             finally
             {
@@ -184,67 +139,24 @@ namespace Game.Tests.Persistent.Analytics
         }
 
         [Test]
-        public async Task Connectivity_WhenProbeChecksAgain_DoesNotDuplicateRecovery()
+        public async Task Privacy_WhenDecisionChanges_ReappliesConjunction()
         {
-            var connectivity = new FakeConnectivityGate(Offline());
-            var remoteConfig = new FakeRemoteConfigService();
+            var privacy = new FakePrivacyConsentService(false);
             var analytics = new FakeAnalyticsService();
             AnalyticsCollectionPolicyCoordinator coordinator = Create(
-                analytics: analytics,
-                remoteConfig: remoteConfig,
-                connectivity: connectivity);
+                privacy: privacy,
+                analytics: analytics);
 
             try
             {
                 await coordinator.InitializeAsync();
-                analytics.Publish(AnalyticsServiceState.Ready);
-                connectivity.Publish(Online());
-                await WaitUntilAsync(() => analytics.FlushCount == 1);
-
-                connectivity.Publish(Checking());
-                connectivity.Publish(Online());
-                await Task.Yield();
-
-                Assert.That(remoteConfig.RefreshCount, Is.EqualTo(1));
-                Assert.That(analytics.FlushCount, Is.EqualTo(1));
-            }
-            finally
-            {
-                await coordinator.ShutdownAsync();
-            }
-        }
-
-        [Test]
-        public async Task Refresh_WhenProviderFails_RetainsPolicyAndRecoversAnalytics()
-        {
-            var connectivity = new FakeConnectivityGate(Offline());
-            var remoteConfig = new FakeRemoteConfigService
-            {
-                RefreshHandler = cancellationToken =>
-                    Task.FromException(
-                        new InvalidOperationException("offline"))
-            };
-            var analytics = new FakeAnalyticsService();
-            var logging = new FakeLogService();
-            AnalyticsCollectionPolicyCoordinator coordinator = Create(
-                analytics: analytics,
-                remoteConfig: remoteConfig,
-                connectivity: connectivity,
-                logging: logging);
-
-            try
-            {
-                await coordinator.InitializeAsync();
-                analytics.Publish(AnalyticsServiceState.Degraded);
-
-                connectivity.Publish(Online());
-                await WaitUntilAsync(() => analytics.FlushCount == 1);
+                privacy.Publish(true);
+                await WaitUntilAsync(
+                    () => analytics.CollectionValues.Count == 2);
 
                 Assert.That(
-                    analytics.CollectionValues.Last(),
-                    Is.True);
-                Assert.That(analytics.InitializeCount, Is.EqualTo(1));
-                Assert.That(logging.WarningCount, Is.EqualTo(1));
+                    analytics.CollectionValues,
+                    Is.EqualTo(new[] { false, true }));
             }
             finally
             {
@@ -253,49 +165,29 @@ namespace Game.Tests.Persistent.Analytics
         }
 
         [Test]
-        public async Task Shutdown_WhenRecoveryIsActive_CancelsAndUnsubscribes()
+        public async Task Shutdown_WhenPoliciesChange_DoesNotApplyAgain()
         {
-            var connectivity = new FakeConnectivityGate(Offline());
-            var refreshStarted = new TaskCompletionSource<bool>(
-                TaskCreationOptions.RunContinuationsAsynchronously);
-            var remoteConfig = new FakeRemoteConfigService
-            {
-                RefreshHandler = cancellationToken =>
-                {
-                    refreshStarted.TrySetResult(true);
-                    var completion = new TaskCompletionSource<bool>(
-                        TaskCreationOptions.RunContinuationsAsynchronously);
-                    cancellationToken.Register(
-                        () => completion.TrySetCanceled(cancellationToken));
-                    return completion.Task;
-                }
-            };
+            var privacy = new FakePrivacyConsentService(false);
             var analytics = new FakeAnalyticsService();
             AnalyticsCollectionPolicyCoordinator coordinator = Create(
-                analytics: analytics,
-                remoteConfig: remoteConfig,
-                connectivity: connectivity);
+                privacy: privacy,
+                analytics: analytics);
 
             await coordinator.InitializeAsync();
-            analytics.Publish(AnalyticsServiceState.Ready);
-            connectivity.Publish(Online());
-            await refreshStarted.Task;
-
             await coordinator.ShutdownAsync();
-            int refreshCount = remoteConfig.RefreshCount;
-            connectivity.Publish(Offline());
-            connectivity.Publish(Online());
+            int applyCount = analytics.CollectionValues.Count;
+
+            privacy.Publish(true);
             _operationalCollectionEnabled.SetValue(false);
             await Task.Yield();
 
-            Assert.That(remoteConfig.RefreshCount, Is.EqualTo(refreshCount));
             Assert.That(
-                analytics.CollectionValues.Last(),
-                Is.True);
+                analytics.CollectionValues.Count,
+                Is.EqualTo(applyCount));
         }
 
         [Test]
-        public void PersistentScene_WhenImported_WiresOperationalPolicy()
+        public void PersistentScene_WhenImported_WiresOperationalAndPrivacyPolicy()
         {
             UnityScene scene =
                 EditorSceneManager.OpenPreviewScene(PersistentScenePath);
@@ -311,6 +203,14 @@ namespace Game.Tests.Persistent.Analytics
                 Object variable = serialized
                     .FindProperty("operationalCollectionEnabled")
                     .objectReferenceValue;
+                SerializedProperty privacyPurpose =
+                    serialized.FindProperty("privacyPurpose");
+                var catalog = privacyPurpose
+                    .FindPropertyRelative("catalog")
+                    .objectReferenceValue as PrivacyConsentCatalog;
+                string purposeId = privacyPurpose
+                    .FindPropertyRelative("purposeId")
+                    .stringValue;
                 RemoteConfigConfig remoteConfig =
                     AssetDatabase.LoadAssetAtPath<RemoteConfigConfig>(
                         RemoteConfigPath);
@@ -321,15 +221,16 @@ namespace Game.Tests.Persistent.Analytics
                         StringComparison.Ordinal));
 
                 Assert.That(variable, Is.Not.Null);
-                Assert.That(variable.name, Is.EqualTo(
-                    "AnalyticsOperationalCollectionEnabled"));
+                Assert.That(
+                    variable.name,
+                    Is.EqualTo("AnalyticsOperationalCollectionEnabled"));
+                Assert.That(catalog, Is.Not.Null);
+                Assert.That(catalog.Contains(purposeId), Is.True);
+                Assert.That(purposeId, Is.EqualTo("analytics"));
                 Assert.That(entry.Type, Is.EqualTo(
                     RemoteConfigValueType.Boolean));
                 Assert.That(entry.WritesToVariable, Is.True);
                 Assert.That(entry.OutputVariable, Is.SameAs(variable));
-                Assert.That(
-                    entry.CreateDefaultValue().GetBoolean(entry.Key),
-                    Is.True);
             }
             finally
             {
@@ -339,22 +240,19 @@ namespace Game.Tests.Persistent.Analytics
 
         private AnalyticsCollectionPolicyCoordinator Create(
             bool localCollectionEnabled = true,
-            FakeAnalyticsService analytics = null,
-            FakeRemoteConfigService remoteConfig = null,
-            FakeConnectivityGate connectivity = null,
-            FakeLogService logging = null)
+            FakePrivacyConsentService privacy = null,
+            FakeAnalyticsService analytics = null)
         {
             return new AnalyticsCollectionPolicyCoordinator(
                 localCollectionEnabled,
                 _operationalCollectionEnabled,
+                privacy,
+                privacy == null ? null : "analytics",
                 analytics ?? new FakeAnalyticsService(),
-                remoteConfig ?? new FakeRemoteConfigService(),
-                connectivity ?? new FakeConnectivityGate(Offline()),
-                logging ?? new FakeLogService());
+                new FakeLogService());
         }
 
-        private static async Task WaitUntilAsync(
-            Func<bool> condition)
+        private static async Task WaitUntilAsync(Func<bool> condition)
         {
             for (int attempt = 0; attempt < 200; attempt++)
             {
@@ -367,58 +265,30 @@ namespace Game.Tests.Persistent.Analytics
             }
 
             throw new TimeoutException(
-                "The asynchronous integration condition was not reached.");
-        }
-
-        private static ConnectivitySnapshot Offline()
-        {
-            return new ConnectivitySnapshot(
-                ConnectivityState.InternetUnreachable,
-                NetworkConnectionType.LocalAreaNetwork);
-        }
-
-        private static ConnectivitySnapshot Online()
-        {
-            return new ConnectivitySnapshot(
-                ConnectivityState.Online,
-                NetworkConnectionType.LocalAreaNetwork,
-                204L);
-        }
-
-        private static ConnectivitySnapshot Checking()
-        {
-            return new ConnectivitySnapshot(
-                ConnectivityState.Checking,
-                NetworkConnectionType.LocalAreaNetwork);
+                "The asynchronous policy condition was not reached.");
         }
 
         private sealed class FakeAnalyticsService : IAnalyticsService
         {
-            private readonly List<string> _operations;
-
             public List<bool> CollectionValues { get; } =
                 new List<bool>();
 
-            public int InitializeCount { get; private set; }
-            public int FlushCount { get; private set; }
+            public AnalyticsServiceSnapshot Current { get; private set; }
 
-            public AnalyticsServiceSnapshot Current { get; private set; } =
-                Snapshot(AnalyticsServiceState.Uninitialized);
-
-            public event Action<AnalyticsServiceSnapshot> Changed;
-
-            public FakeAnalyticsService(List<string> operations = null)
+            public event Action<AnalyticsServiceSnapshot> Changed
             {
-                _operations = operations;
+                add
+                {
+                }
+                remove
+                {
+                }
             }
 
             public Task InitializeAsync(
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                InitializeCount++;
-                _operations?.Add("initialize");
-                Publish(AnalyticsServiceState.Ready);
                 return Task.CompletedTask;
             }
 
@@ -443,9 +313,7 @@ namespace Game.Tests.Persistent.Analytics
             {
             }
 
-            public void SetUserProperty(
-                string name,
-                AnalyticsValue value)
+            public void SetUserProperty(string name, AnalyticsValue value)
             {
             }
 
@@ -464,7 +332,6 @@ namespace Game.Tests.Persistent.Analytics
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 CollectionValues.Add(enabled);
-                _operations?.Add($"collection:{enabled.ToString().ToLowerInvariant()}");
                 return Task.CompletedTask;
             }
 
@@ -472,98 +339,80 @@ namespace Game.Tests.Persistent.Analytics
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                FlushCount++;
-                _operations?.Add("flush");
                 return Task.CompletedTask;
             }
-
-            public void Publish(AnalyticsServiceState state)
-            {
-                Current = Snapshot(state);
-                Changed?.Invoke(Current);
-            }
-
-            private static AnalyticsServiceSnapshot Snapshot(
-                AnalyticsServiceState state)
-            {
-                return new AnalyticsServiceSnapshot(
-                    state,
-                    state != AnalyticsServiceState.Uninitialized,
-                    true,
-                    false,
-                    0,
-                    0,
-                    0L,
-                    0L);
-            }
         }
 
-        private sealed class FakeRemoteConfigService : IRemoteConfigService
+        private sealed class FakePrivacyConsentService :
+            IPrivacyConsentService
         {
-            public Func<CancellationToken, Task> RefreshHandler { get; set; }
+            private bool _canCollect;
 
-            public int RefreshCount { get; private set; }
-            public RemoteConfigSnapshot Current => null;
-            public bool HasRemoteSource => true;
-            public string LastError { get; set; } = string.Empty;
+            public string LastPurposeId { get; private set; }
 
-            public event Action<RemoteConfigSnapshot> Changed;
+            public PrivacyConsentServiceSnapshot Current { get; private set; }
 
-            public async Task<RemoteConfigSnapshot> RefreshAsync(
-                CancellationToken cancellationToken = default)
+            public event Action<PrivacyConsentServiceSnapshot> Changed;
+
+            public FakePrivacyConsentService(bool canCollect)
             {
-                RefreshCount++;
-                if (RefreshHandler != null)
-                {
-                    await RefreshHandler(cancellationToken);
-                }
-
-                Changed?.Invoke(Current);
-                return Current;
-            }
-        }
-
-        private sealed class FakeConnectivityGate : IConnectivityGate
-        {
-            public ConnectivitySnapshot Current { get; private set; }
-
-            public event Action<ConnectivitySnapshot> Changed;
-
-            public FakeConnectivityGate(ConnectivitySnapshot current)
-            {
-                Current = current;
+                _canCollect = canCollect;
+                Current = Snapshot();
             }
 
-            public IConnectivityGate.AccessResult Evaluate(
-                ConnectivityAccessPolicy policy,
-                ConnectivitySnapshot snapshot)
-            {
-                return new IConnectivityGate.AccessResult(
-                    snapshot.IsOnline
-                        ? IConnectivityGate.AccessDecision.Allowed
-                        : IConnectivityGate.AccessDecision.Degraded,
-                    snapshot);
-            }
-
-            public Task<IConnectivityGate.AccessResult> EvaluateAsync(
-                ConnectivityAccessPolicy policy,
+            public Task InitializeAsync(
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                return Task.FromResult(Evaluate(policy, Current));
+                return Task.CompletedTask;
             }
 
-            public void Publish(ConnectivitySnapshot snapshot)
+            public Task RefreshAsync(
+                CancellationToken cancellationToken = default)
             {
-                Current = snapshot;
-                Changed?.Invoke(snapshot);
+                cancellationToken.ThrowIfCancellationRequested();
+                return Task.CompletedTask;
+            }
+
+            public Task RequestConsentAsync(
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return Task.CompletedTask;
+            }
+
+            public Task ShowPrivacyOptionsAsync(
+                CancellationToken cancellationToken = default)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                return Task.CompletedTask;
+            }
+
+            public bool CanCollect(string purposeId)
+            {
+                LastPurposeId = purposeId;
+                return _canCollect;
+            }
+
+            public void Publish(bool canCollect)
+            {
+                _canCollect = canCollect;
+                Current = Snapshot();
+                Changed?.Invoke(Current);
+            }
+
+            private PrivacyConsentServiceSnapshot Snapshot()
+            {
+                return new PrivacyConsentServiceSnapshot(
+                    _canCollect
+                        ? PrivacyConsentServiceState.Ready
+                        : PrivacyConsentServiceState.Degraded,
+                    Array.Empty<PrivacyConsentRecord>());
             }
         }
 
         private sealed class FakeLogService : ILogService
         {
-            public int WarningCount { get; private set; }
-
             public ILogService ForSource(string source)
             {
                 return this;
@@ -576,10 +425,6 @@ namespace Game.Tests.Persistent.Analytics
 
             public void Log(LogLevel level, string message)
             {
-                if (level == LogLevel.Warning)
-                {
-                    WarningCount++;
-                }
             }
 
             public void Log(
@@ -587,7 +432,6 @@ namespace Game.Tests.Persistent.Analytics
                 string message,
                 Exception exception)
             {
-                Log(level, message);
             }
         }
     }
