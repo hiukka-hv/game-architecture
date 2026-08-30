@@ -41,17 +41,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     "changes before analyzing.");
             }
 
-            config.EnsureDefaults();
-            for (int index = 0; index < config.Profiles.Count; index++)
+            if (!config.TryValidate(out string configError))
             {
-                OptimizationModels.OptimizationProfile profile =
-                    config.Profiles[index];
-                if (profile == null || !profile.TryValidate(out string error))
-                {
-                    throw new InvalidOperationException(
-                        $"Optimization profile at index {index} is invalid: " +
-                        (profile == null ? "Profile is missing." : error));
-                }
+                throw new InvalidOperationException(
+                    "Optimization config is invalid: " + configError);
             }
 
             OptimizationAssetSnapshot snapshot = _inventoryService.Capture();
@@ -79,7 +72,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     continue;
                 }
 
-                _textureAnalyzer.Analyze(record, profile, findings);
+                _textureAnalyzer.Analyze(
+                    record,
+                    profile,
+                    snapshot.Platform,
+                    findings);
                 _audioAnalyzer.Analyze(record, profile, findings);
             }
 

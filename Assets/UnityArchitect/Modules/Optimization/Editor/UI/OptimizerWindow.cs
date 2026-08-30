@@ -21,6 +21,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
         private readonly Dictionary<Page, Button> _tabs =
             new Dictionary<Page, Button>();
+        private readonly HashSet<string> _approvedReviewChangeKeys =
+            new HashSet<string>(StringComparer.Ordinal);
 
         private OptimizationPlatformResolver _platformResolver;
         private OptimizationAuditService _auditService;
@@ -37,6 +39,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         private Label _footerLabel;
         private Button _analyzeButton;
         private Button _applyButton;
+        private Button _applyApprovedButton;
         private Page _page;
         private bool _isBusy;
         private bool _isSnapshotStale;
@@ -130,12 +133,15 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             _footerLabel = rootVisualElement.Q<Label>("footer-label");
             _analyzeButton = rootVisualElement.Q<Button>("analyze-button");
             _applyButton = rootVisualElement.Q<Button>("apply-button");
+            _applyApprovedButton = rootVisualElement.Q<Button>(
+                "apply-approved-button");
 
             VisualElement configHost =
                 rootVisualElement.Q<VisualElement>("config-field-host");
             if (_content == null || _statusLabel == null ||
                 _environmentLabel == null || _footerLabel == null ||
                 _analyzeButton == null || _applyButton == null ||
+                _applyApprovedButton == null ||
                 configHost == null ||
                 rootVisualElement.Q<Button>("create-config-button") == null ||
                 rootVisualElement.Q<Button>("select-config-button") == null ||
@@ -160,6 +166,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
             _analyzeButton.clicked += AnalyzeProject;
             _applyButton.clicked += ApplySafeChanges;
+            _applyApprovedButton.clicked += ApplyApprovedReviewChanges;
             rootVisualElement.Q<Button>("create-config-button").clicked +=
                 CreateConfig;
             rootVisualElement.Q<Button>("select-config-button").clicked +=
@@ -213,6 +220,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
             _analysis = null;
             _plan = null;
+            _approvedReviewChangeKeys.Clear();
             _isSnapshotStale = false;
             SetStatus(_config == null
                 ? "Create or select a project config to begin."
@@ -234,6 +242,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 {
                     _analysis = _auditService.Analyze(_config);
                     _plan = _planBuilder.Build(_analysis);
+                    _approvedReviewChangeKeys.Clear();
                     _isSnapshotStale = false;
                     SetStatus(
                         $"Analysis complete: {_analysis.Findings.Count} " +
@@ -282,6 +291,63 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     {
                         _analysis = null;
                         _plan = null;
+                        _approvedReviewChangeKeys.Clear();
+                        _isSnapshotStale = true;
+                        SelectPage(Page.History);
+                    }
+                    else if (!result.IsSuccess)
+                    {
+                        _isSnapshotStale = true;
+                    }
+                });
+        }
+
+        private void ApplyApprovedReviewChanges()
+        {
+            if (_plan == null || _plan.Changes.Count == 0 || IsEditorBusy())
+            {
+                return;
+            }
+
+            int approvedCount = CountApprovedReviewChanges();
+            if (approvedCount == 0)
+            {
+                SetStatus(
+                    "Select one or more Review Required field changes " +
+                    "before applying them.");
+                return;
+            }
+
+            bool confirmed = EditorUtility.DisplayDialog(
+                "Apply Approved Optimization Changes",
+                $"Apply {approvedCount} explicitly approved Review Required " +
+                $"field change(s) for {_plan.Platform.DisplayName}? " +
+                $"{GetApprovedReviewScopeSummary()} A restore point is " +
+                "created first.",
+                "Apply",
+                "Cancel");
+            if (!confirmed)
+            {
+                return;
+            }
+
+            var selectionKeys = new List<string>(
+                _approvedReviewChangeKeys);
+            Execute(
+                "Applying approved reviewed changes...",
+                () =>
+                {
+                    OptimizationModels.OptimizationApplyResult result =
+                        _applyService.ApplyApprovedReviewChanges(
+                            _plan,
+                            selectionKeys);
+                    SetStatus(result.Message);
+                    if (result.Status ==
+                        OptimizationModels.OptimizationApplyStatus.Succeeded)
+                    {
+                        _analysis = null;
+                        _plan = null;
+                        _approvedReviewChangeKeys.Clear();
                         _isSnapshotStale = true;
                         SelectPage(Page.History);
                     }
@@ -401,6 +467,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 "Safe changes");
             AddSummaryCard(
                 cards,
+                CountApprovedReviewChanges().ToString(),
+                "Approved review changes");
+            AddSummaryCard(
+                cards,
                 (_plan?.Changes.Count ?? 0).ToString(),
                 "Field changes planned");
             _content.Add(cards);
@@ -442,6 +512,14 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 AddEmpty("Analyze Project to build a change plan.");
                 return;
             }
+
+            _content.Add(new HelpBox(
+                "Safe changes use Apply Safe Changes. For Review Required " +
+                "items, select only the individual field differences you " +
+                "reviewed, then use Apply Approved. Manual Action items " +
+                "remain manual. Override Sample Rate policy and Hz are one " +
+                "paired decision.",
+                HelpBoxMessageType.Info));
 
             for (int index = 0; index < _plan.Changes.Count; index++)
             {
@@ -584,6 +662,21 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             {
                 text = "Select Asset"
             });
+            if (change.Safety ==
+                OptimizationModels.ChangeSafety.ReviewRequired)
+            {
+                var approval = new Toggle("Approved")
+                {
+                    value = _approvedReviewChangeKeys.Contains(
+                        change.SelectionKey)
+                };
+                approval.RegisterValueChangedCallback(
+                    value => SetReviewChangeApproval(
+                        change,
+                        value.newValue));
+                actions.Add(approval);
+            }
+
             row.Add(actions);
             _content.Add(row);
         }
@@ -757,6 +850,12 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 CountSafeChanges() > 0 &&
                 !_isSnapshotStale &&
                 isReady);
+            _applyApprovedButton?.SetEnabled(
+                _plan != null &&
+                _plan.Changes.Count > 0 &&
+                CountApprovedReviewChanges() > 0 &&
+                !_isSnapshotStale &&
+                isReady);
         }
 
         private void SetStatus(string message)
@@ -794,6 +893,140 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
 
             return count;
+        }
+
+        private int CountApprovedReviewChanges()
+        {
+            int count = 0;
+            if (_plan == null)
+            {
+                return count;
+            }
+
+            for (int index = 0; index < _plan.Changes.Count; index++)
+            {
+                OptimizationModels.OptimizationPlanChange change =
+                    _plan.Changes[index];
+                if (change.Safety ==
+                        OptimizationModels.ChangeSafety.ReviewRequired &&
+                    _approvedReviewChangeKeys.Contains(
+                        change.SelectionKey))
+                {
+                    count++;
+                }
+            }
+
+            return count;
+        }
+
+        private void SetReviewChangeApproval(
+            OptimizationModels.OptimizationPlanChange change,
+            bool isApproved)
+        {
+            if (_plan == null || change == null || change.Safety !=
+                OptimizationModels.ChangeSafety.ReviewRequired)
+            {
+                return;
+            }
+
+            if (isApproved)
+            {
+                SetReviewChangeApproval(change, true, _plan.Changes);
+            }
+            else
+            {
+                SetReviewChangeApproval(change, false, _plan.Changes);
+            }
+
+            RefreshActions();
+            DrawPage();
+        }
+
+        private void SetReviewChangeApproval(
+            OptimizationModels.OptimizationPlanChange source,
+            bool isApproved,
+            IReadOnlyList<OptimizationModels.OptimizationPlanChange> changes)
+        {
+            for (int index = 0; index < changes.Count; index++)
+            {
+                OptimizationModels.OptimizationPlanChange candidate =
+                    changes[index];
+                if (!ArePairedAudioSampleRateChanges(source, candidate) &&
+                    candidate != source)
+                {
+                    continue;
+                }
+
+                if (isApproved)
+                {
+                    _approvedReviewChangeKeys.Add(candidate.SelectionKey);
+                }
+                else
+                {
+                    _approvedReviewChangeKeys.Remove(candidate.SelectionKey);
+                }
+            }
+        }
+
+        private static bool ArePairedAudioSampleRateChanges(
+            OptimizationModels.OptimizationPlanChange left,
+            OptimizationModels.OptimizationPlanChange right)
+        {
+            if (left == null || right == null || left == right ||
+                left.Safety != OptimizationModels.ChangeSafety.ReviewRequired ||
+                right.Safety != OptimizationModels.ChangeSafety.ReviewRequired ||
+                !string.Equals(
+                    left.AssetGuid,
+                    right.AssetGuid,
+                    StringComparison.OrdinalIgnoreCase) ||
+                left.Scope != right.Scope)
+            {
+                return false;
+            }
+
+            return (left.Property == OptimizationModels.ImporterProperty
+                        .AudioSampleRateSetting &&
+                    right.Property == OptimizationModels.ImporterProperty
+                        .AudioSampleRateOverride) ||
+                   (left.Property == OptimizationModels.ImporterProperty
+                        .AudioSampleRateOverride &&
+                    right.Property == OptimizationModels.ImporterProperty
+                        .AudioSampleRateSetting);
+        }
+
+        private string GetApprovedReviewScopeSummary()
+        {
+            int defaultCount = 0;
+            int overrideCount = 0;
+            if (_plan != null)
+            {
+                for (int index = 0; index < _plan.Changes.Count; index++)
+                {
+                    OptimizationModels.OptimizationPlanChange change =
+                        _plan.Changes[index];
+                    if (change.Safety !=
+                            OptimizationModels.ChangeSafety.ReviewRequired ||
+                        !_approvedReviewChangeKeys.Contains(
+                            change.SelectionKey))
+                    {
+                        continue;
+                    }
+
+                    if (change.Scope ==
+                        OptimizationModels.ImporterSettingScope.PlatformOverride)
+                    {
+                        overrideCount++;
+                    }
+                    else
+                    {
+                        defaultCount++;
+                    }
+                }
+            }
+
+            string targetName = _plan?.Platform?.DisplayName ?? "target";
+            return $"Shared default settings: {defaultCount}; existing " +
+                   $"{targetName} override settings: {overrideCount}.";
         }
 
         private bool IsEditorBusy()

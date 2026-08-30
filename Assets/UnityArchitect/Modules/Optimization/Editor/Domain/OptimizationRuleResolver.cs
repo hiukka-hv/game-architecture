@@ -58,12 +58,30 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
             string prefix = Normalize(rule.PathPrefix);
             string path = Normalize(assetPath);
-            return path.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
+            if (string.IsNullOrEmpty(prefix) || string.IsNullOrEmpty(path))
+            {
+                return false;
+            }
+
+            return string.Equals(
+                       path,
+                       prefix,
+                       StringComparison.OrdinalIgnoreCase) ||
+                   string.Equals(
+                       prefix,
+                       "Assets",
+                       StringComparison.OrdinalIgnoreCase) ||
+                   path.StartsWith(
+                       prefix + "/",
+                       StringComparison.OrdinalIgnoreCase);
         }
 
         private static string Normalize(string value)
         {
-            return (value ?? string.Empty).Replace('\\', '/').Trim();
+            return (value ?? string.Empty)
+                .Replace('\\', '/')
+                .Trim()
+                .TrimEnd('/');
         }
     }
 }

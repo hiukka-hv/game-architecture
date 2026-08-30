@@ -88,9 +88,13 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     TextureCompression = usesOverride
                         ? platformSettings.textureCompression
                         : importer.textureCompression,
+                    TextureType = importer.textureType,
                     TextureCompressionQuality = usesOverride
                         ? platformSettings.compressionQuality
-                        : importer.compressionQuality
+                        : importer.compressionQuality,
+                    TextureFormat = usesOverride
+                        ? platformSettings.format
+                        : TextureImporterFormat.Automatic
                 };
                 assets.Add(record);
             }
@@ -141,10 +145,17 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     AudioLoadType = settings.loadType,
                     AudioCompressionFormat = settings.compressionFormat,
                     AudioQuality = settings.quality,
-                    AudioSampleRateSetting = settings.sampleRateSetting
+                    AudioSampleRateSetting = settings.sampleRateSetting,
+                    AudioSampleRateOverride = ToSafeSampleRate(
+                        settings.sampleRateOverride)
                 };
                 assets.Add(record);
             }
+        }
+
+        private static int ToSafeSampleRate(uint value)
+        {
+            return value > int.MaxValue ? int.MaxValue : (int)value;
         }
 
         private static bool IsProjectAsset(string path)

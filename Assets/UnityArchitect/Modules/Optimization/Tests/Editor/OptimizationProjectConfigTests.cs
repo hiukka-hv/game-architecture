@@ -36,6 +36,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
                         Is.True,
                         error);
                 }
+                Assert.That(config.TryValidate(out string configError),
+                    Is.True,
+                    configError);
             }
             finally
             {
@@ -82,6 +85,74 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
 
             Assert.That(profile.TryValidate(out string error), Is.False);
             Assert.That(error, Does.Contain("power of two"));
+        }
+
+        [Test]
+        public void TryValidate_WhenRuleReferencesUnknownProfile_Fails()
+        {
+            OptimizationProjectConfig config =
+                ScriptableObject.CreateInstance<OptimizationProjectConfig>();
+            try
+            {
+                config.EnsureDefaults();
+                AddRule(
+                    config,
+                    "Assets/UI",
+                    OptimizationModels.AssetKind.Texture,
+                    "missing-profile",
+                    false);
+
+                Assert.That(config.TryValidate(out string error), Is.False);
+                Assert.That(error, Does.Contain("does not exist"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
+        [Test]
+        public void TryValidate_WhenRulePathHasEmptySegment_Fails()
+        {
+            OptimizationProjectConfig config =
+                ScriptableObject.CreateInstance<OptimizationProjectConfig>();
+            try
+            {
+                config.EnsureDefaults();
+                AddRule(
+                    config,
+                    "Assets/UI//Menu",
+                    OptimizationModels.AssetKind.Texture,
+                    OptimizationDefaultProfiles.BalancedId,
+                    false);
+
+                Assert.That(config.TryValidate(out string error), Is.False);
+                Assert.That(error, Does.Contain("invalid path segment"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
+        private static void AddRule(
+            OptimizationProjectConfig config,
+            string pathPrefix,
+            OptimizationModels.AssetKind assetKind,
+            string profileId,
+            bool isExcluded)
+        {
+            var serialized = new SerializedObject(config);
+            SerializedProperty rules = serialized.FindProperty("pathRules");
+            int index = rules.arraySize;
+            rules.InsertArrayElementAtIndex(index);
+            SerializedProperty rule = rules.GetArrayElementAtIndex(index);
+            rule.FindPropertyRelative("pathPrefix").stringValue = pathPrefix;
+            rule.FindPropertyRelative("assetKind").enumValueIndex =
+                (int)assetKind;
+            rule.FindPropertyRelative("profileId").stringValue = profileId;
+            rule.FindPropertyRelative("isExcluded").boolValue = isExcluded;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }
 }

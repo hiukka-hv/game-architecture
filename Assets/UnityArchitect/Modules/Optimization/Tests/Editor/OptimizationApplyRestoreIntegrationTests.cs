@@ -151,6 +151,54 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
         }
 
         [Test]
+        public void ApplyApproved_TextureCompressionQuality_ChangesAndRestores()
+        {
+            string texturePath = _testRoot + "/QualityRoundTrip.png";
+            OptimizationProjectConfig config = CreateActiveConfig();
+            CreateTextureAsset(texturePath, true);
+
+            TextureImporterState before = CaptureTextureState(texturePath);
+            int desiredQuality = GetDifferentCompressionQuality(
+                before.CompressionQuality);
+            OptimizationModels.OptimizationPlanChange change =
+                CreateTextureCompressionQualityChange(
+                    texturePath,
+                    before.CompressionQuality,
+                    desiredQuality);
+            OptimizationModels.OptimizationPlan plan = CreatePlan(
+                config,
+                change);
+
+            var restoreService = new OptimizationRestoreService();
+            var applyService = new OptimizationApplyService(restoreService);
+            OptimizationModels.OptimizationApplyResult applyResult =
+                applyService.ApplyApprovedReviewChanges(
+                    plan,
+                    new[] { change.SelectionKey });
+            TrackRestorePoint(applyResult.RestorePointPath);
+
+            Assert.That(
+                applyResult.Status,
+                Is.EqualTo(
+                    OptimizationModels.OptimizationApplyStatus.Succeeded),
+                applyResult.Message);
+            TextureImporterState applied = CaptureTextureState(texturePath);
+            Assert.That(applied.CompressionQuality, Is.EqualTo(desiredQuality));
+            AssertTextureStateEqualsExceptCompressionQuality(before, applied);
+
+            OptimizationModels.OptimizationApplyResult restoreResult =
+                restoreService.RestoreResult(applyResult.RestorePointPath);
+            Assert.That(
+                restoreResult.Status,
+                Is.EqualTo(
+                    OptimizationModels.OptimizationApplyStatus.Succeeded),
+                restoreResult.Message);
+            AssertTextureStateEquals(
+                before,
+                CaptureTextureState(texturePath));
+        }
+
+        [Test]
         public void ApplySafe_WithMissingAsset_RejectsBeforeValidMutation()
         {
             string validPath = _testRoot + "/AValid.png";
@@ -373,6 +421,40 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
                 "Integration test exact max-size change.");
         }
 
+        private static OptimizationModels.OptimizationPlanChange
+            CreateTextureCompressionQualityChange(
+                string assetPath,
+                int expectedQuality,
+                int desiredQuality)
+        {
+            string guid = AssetDatabase.AssetPathToGUID(assetPath);
+            Assert.That(guid, Is.Not.Empty);
+
+            var gateway = new OptimizationImporterGateway();
+            Assert.That(
+                gateway.TryGetAssetFingerprint(
+                    assetPath,
+                    out string fingerprint,
+                    out string fingerprintError),
+                Is.True,
+                fingerprintError);
+
+            return new OptimizationModels.OptimizationPlanChange(
+                assetPath,
+                guid,
+                fingerprint,
+                OptimizationModels.AssetKind.Texture,
+                "test.texture-compression-quality",
+                OptimizationModels.ChangeSafety.ReviewRequired,
+                OptimizationModels.ImporterProperty.TextureCompressionQuality,
+                OptimizationModels.ImporterSettingScope.Default,
+                OptimizationModels.OptimizationPropertyValue.FromInteger(
+                    expectedQuality),
+                OptimizationModels.OptimizationPropertyValue.FromInteger(
+                    desiredQuality),
+                "Integration test exact compression-quality change.");
+        }
+
         private static void CreateTextureAsset(
             string assetPath,
             bool suppressPostprocessor)
@@ -472,9 +554,41 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
             });
         }
 
+        private static void AssertTextureStateEqualsExceptCompressionQuality(
+            TextureImporterState expected,
+            TextureImporterState actual)
+        {
+            Assert.Multiple(() =>
+            {
+                Assert.That(
+                    actual.MaxTextureSize,
+                    Is.EqualTo(expected.MaxTextureSize));
+                Assert.That(actual.IsReadable, Is.EqualTo(expected.IsReadable));
+                Assert.That(actual.HasMipMaps, Is.EqualTo(expected.HasMipMaps));
+                Assert.That(
+                    actual.TextureCompression,
+                    Is.EqualTo(expected.TextureCompression));
+                Assert.That(actual.Srgb, Is.EqualTo(expected.Srgb));
+                Assert.That(
+                    actual.AlphaSource,
+                    Is.EqualTo(expected.AlphaSource));
+                Assert.That(
+                    actual.AlphaIsTransparency,
+                    Is.EqualTo(expected.AlphaIsTransparency));
+                Assert.That(actual.WrapMode, Is.EqualTo(expected.WrapMode));
+                Assert.That(actual.FilterMode, Is.EqualTo(expected.FilterMode));
+                Assert.That(actual.AnisoLevel, Is.EqualTo(expected.AnisoLevel));
+            });
+        }
+
         private static int GetDifferentMaxSize(int current)
         {
             return current == 1024 ? 512 : 1024;
+        }
+
+        private static int GetDifferentCompressionQuality(int current)
+        {
+            return current == 50 ? 70 : 50;
         }
 
         private static string CreateMissingGuid()

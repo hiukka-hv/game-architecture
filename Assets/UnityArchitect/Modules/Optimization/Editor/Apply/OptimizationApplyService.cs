@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using UnityEditor;
 
 namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 {
@@ -49,13 +50,235 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 }
             }
 
-            if (safeChanges.Count == 0)
+            return ApplyChanges(
+                plan,
+                safeChanges,
+                "Safe optimization changes",
+                "Apply Safe Optimization Settings",
+                "The plan contains no Safe importer changes.");
+        }
+
+        internal OptimizationModels.OptimizationApplyResult
+            ApplyApprovedReviewChanges(
+                OptimizationModels.OptimizationPlan plan,
+                IReadOnlyCollection<string> approvedSelectionKeys)
+        {
+            if (plan == null)
+            {
+                return Result(
+                    OptimizationModels.OptimizationApplyStatus.RejectedStale,
+                    0,
+                    string.Empty,
+                    "The optimization plan is missing.");
+            }
+
+            if (approvedSelectionKeys == null ||
+                approvedSelectionKeys.Count == 0)
             {
                 return Result(
                     OptimizationModels.OptimizationApplyStatus.NoChanges,
                     0,
                     string.Empty,
-                    "The plan contains no Safe importer changes.");
+                    "No Review Required importer changes are approved.");
+            }
+
+            var approvedKeys = new HashSet<string>(
+                StringComparer.Ordinal);
+            foreach (string selectionKey in approvedSelectionKeys)
+            {
+                if (string.IsNullOrWhiteSpace(selectionKey) ||
+                    !approvedKeys.Add(selectionKey))
+                {
+                    return Result(
+                        OptimizationModels.OptimizationApplyStatus
+                            .RejectedStale,
+                        0,
+                        string.Empty,
+                        "The approved review selection is invalid.");
+                }
+            }
+
+            var approvedChanges =
+                new List<OptimizationModels.OptimizationPlanChange>();
+            for (int index = 0; index < plan.Changes.Count; index++)
+            {
+                OptimizationModels.OptimizationPlanChange change =
+                    plan.Changes[index];
+                if (change == null ||
+                    !approvedKeys.Contains(change.SelectionKey))
+                {
+                    continue;
+                }
+
+                if (change.Safety !=
+                    OptimizationModels.ChangeSafety.ReviewRequired)
+                {
+                    return Result(
+                        OptimizationModels.OptimizationApplyStatus
+                            .RejectedStale,
+                        0,
+                        string.Empty,
+                        "Only Review Required plan changes can be " +
+                        "explicitly approved.");
+                }
+
+                approvedChanges.Add(change);
+            }
+
+            if (approvedChanges.Count != approvedKeys.Count)
+            {
+                return Result(
+                    OptimizationModels.OptimizationApplyStatus.RejectedStale,
+                    0,
+                    string.Empty,
+                    "The approved review selection no longer belongs to " +
+                        "the current plan.");
+            }
+
+            if (!TryValidateApprovedReviewSelection(
+                    plan.Changes,
+                    approvedChanges,
+                    out string selectionError))
+            {
+                return Result(
+                    OptimizationModels.OptimizationApplyStatus.RejectedStale,
+                    0,
+                    string.Empty,
+                    selectionError);
+            }
+
+            return ApplyChanges(
+                plan,
+                approvedChanges,
+                "approved Review Required changes",
+                "Apply Approved Optimization Settings",
+                "No Review Required importer changes are approved.");
+        }
+
+        private static bool TryValidateApprovedReviewSelection(
+            IReadOnlyList<OptimizationModels.OptimizationPlanChange>
+                planChanges,
+            IReadOnlyList<OptimizationModels.OptimizationPlanChange>
+                approvedChanges,
+            out string error)
+        {
+            error = string.Empty;
+            var approvedKeys = new HashSet<string>(StringComparer.Ordinal);
+            for (int index = 0; index < approvedChanges.Count; index++)
+            {
+                approvedKeys.Add(approvedChanges[index].SelectionKey);
+            }
+
+            for (int index = 0; index < approvedChanges.Count; index++)
+            {
+                OptimizationModels.OptimizationPlanChange change =
+                    approvedChanges[index];
+                if (change.Property ==
+                        OptimizationModels.ImporterProperty
+                            .AudioSampleRateSetting &&
+                    change.DesiredValue != null &&
+                    (AudioSampleRateSetting)change.DesiredValue.IntegerValue ==
+                        AudioSampleRateSetting.OverrideSampleRate &&
+                    !ContainsApprovedSampleRateProperty(
+                        approvedChanges,
+                        change,
+                        OptimizationModels.ImporterProperty
+                            .AudioSampleRateOverride))
+                {
+                    error = "Audio Override Sample Rate requires approving " +
+                            "both its policy and Hz field together.";
+                    return false;
+                }
+
+                if (change.Property !=
+                    OptimizationModels.ImporterProperty
+                        .AudioSampleRateOverride)
+                {
+                    continue;
+                }
+
+                for (int planIndex = 0;
+                     planIndex < planChanges.Count;
+                     planIndex++)
+                {
+                    OptimizationModels.OptimizationPlanChange candidate =
+                        planChanges[planIndex];
+                    if (candidate == null || candidate.Property !=
+                            OptimizationModels.ImporterProperty
+                                .AudioSampleRateSetting ||
+                        !IsSameAssetAndScope(change, candidate) ||
+                        candidate.DesiredValue == null ||
+                        (AudioSampleRateSetting)
+                        candidate.DesiredValue.IntegerValue !=
+                            AudioSampleRateSetting.OverrideSampleRate)
+                    {
+                        continue;
+                    }
+
+                    if (!approvedKeys.Contains(candidate.SelectionKey))
+                    {
+                        error = "Audio Override Sample Rate requires " +
+                                "approving both its policy and Hz field " +
+                                "together.";
+                        return false;
+                    }
+                }
+            }
+
+            return true;
+        }
+
+        private static bool ContainsApprovedSampleRateProperty(
+            IReadOnlyList<OptimizationModels.OptimizationPlanChange> changes,
+            OptimizationModels.OptimizationPlanChange source,
+            OptimizationModels.ImporterProperty property)
+        {
+            for (int index = 0; index < changes.Count; index++)
+            {
+                OptimizationModels.OptimizationPlanChange candidate =
+                    changes[index];
+                if (candidate.Property == property &&
+                    IsSameAssetAndScope(source, candidate))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        private static bool IsSameAssetAndScope(
+            OptimizationModels.OptimizationPlanChange left,
+            OptimizationModels.OptimizationPlanChange right)
+        {
+            return left != null && right != null &&
+                   string.Equals(
+                       left.AssetGuid,
+                       right.AssetGuid,
+                       StringComparison.OrdinalIgnoreCase) &&
+                   left.Scope == right.Scope;
+        }
+
+        internal OptimizationModels.OptimizationApplyResult Apply(
+            OptimizationModels.OptimizationPlan plan)
+        {
+            return ApplySafe(plan);
+        }
+
+        private OptimizationModels.OptimizationApplyResult ApplyChanges(
+            OptimizationModels.OptimizationPlan plan,
+            IReadOnlyList<OptimizationModels.OptimizationPlanChange> changes,
+            string changeDescription,
+            string undoName,
+            string noChangesMessage)
+        {
+            if (changes == null || changes.Count == 0)
+            {
+                return Result(
+                    OptimizationModels.OptimizationApplyStatus.NoChanges,
+                    0,
+                    string.Empty,
+                    noChangesMessage);
             }
 
             if (!_gateway.IsEditorReady(out string editorError))
@@ -80,7 +303,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
 
             if (!TryPreflightAssets(
-                    safeChanges,
+                    changes,
                     platform,
                     out List<OptimizationImporterGateway.AssetState> assets,
                     out string preflightError))
@@ -128,7 +351,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             string operationError = ApplyAndVerify(
                 plan,
                 assets,
-                platform);
+                platform,
+                undoName);
             if (string.IsNullOrEmpty(operationError) &&
                 !_restoreService.TryCommitRestorePoint(
                     restorePointPath,
@@ -145,7 +369,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     OptimizationModels.OptimizationApplyStatus.Succeeded,
                     assets.Count,
                     restorePointPath,
-                    $"Applied Safe changes to {assets.Count} importer(s).");
+                    $"Applied {changeDescription} to {assets.Count} " +
+                    "importer(s).");
             }
 
             bool rolledBack = TryRollback(
@@ -172,12 +397,6 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 0,
                 restorePointPath,
                 message);
-        }
-
-        internal OptimizationModels.OptimizationApplyResult Apply(
-            OptimizationModels.OptimizationPlan plan)
-        {
-            return ApplySafe(plan);
         }
 
         private bool TryValidateTransactionContext(
@@ -388,6 +607,18 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                         return false;
                     }
 
+                    if (!OptimizationImporterGateway.TryValidateWriteProperty(
+                            resolved.Importer,
+                            property.Property,
+                            property.Scope,
+                            platform,
+                            property.afterValue,
+                            out error))
+                    {
+                        error = $"{resolved.Path}: {error}";
+                        return false;
+                    }
+
                     property.beforeValue =
                         OptimizationImporterGateway.ValueState.FromModel(
                             currentValue);
@@ -400,7 +631,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         private string ApplyAndVerify(
             OptimizationModels.OptimizationPlan plan,
             IReadOnlyList<OptimizationImporterGateway.AssetState> assets,
-            OptimizationImporterGateway.PlatformState platform)
+            OptimizationImporterGateway.PlatformState platform,
+            string undoName)
         {
             string error = string.Empty;
             try
@@ -416,7 +648,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                                 OptimizationImporterGateway
                                     .StoredValueSelection.After,
                                 true,
-                                "Apply Safe Optimization Settings",
+                                undoName,
                                 out string ignoredPath,
                                 out error))
                         {

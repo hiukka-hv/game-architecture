@@ -60,7 +60,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 get;
                 internal set;
             }
+            public TextureImporterType TextureType { get; internal set; }
             public int TextureCompressionQuality { get; internal set; }
+            public TextureImporterFormat TextureFormat { get; internal set; }
             public float AudioLengthSeconds { get; internal set; }
             public int AudioChannels { get; internal set; }
             public int AudioFrequency { get; internal set; }
@@ -76,6 +78,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 get;
                 internal set;
             }
+            public int AudioSampleRateOverride { get; internal set; }
         }
     }
 }

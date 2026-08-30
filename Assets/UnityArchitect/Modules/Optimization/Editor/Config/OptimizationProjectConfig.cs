@@ -37,6 +37,80 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         public IReadOnlyList<OptimizationModels.OptimizationPathRule>
             PathRules => pathRules;
 
+        internal bool TryValidate(out string error)
+        {
+            EnsureDefaults();
+            error = string.Empty;
+            var profileIds = new HashSet<string>(
+                StringComparer.OrdinalIgnoreCase);
+
+            for (int index = 0; index < profiles.Count; index++)
+            {
+                OptimizationModels.OptimizationProfile profile =
+                    profiles[index];
+                if (profile == null || !profile.TryValidate(out string profileError))
+                {
+                    error = $"Optimization profile at index {index} is " +
+                            "invalid: " +
+                            (profile == null
+                                ? "Profile is missing."
+                                : profileError);
+                    return false;
+                }
+
+                if (!profileIds.Add(profile.Id))
+                {
+                    error = $"Optimization profile ID '{profile.Id}' is " +
+                            "duplicated.";
+                    return false;
+                }
+            }
+
+            if (!profileIds.Contains(defaultProfileId ?? string.Empty))
+            {
+                error = "The default optimization profile does not exist.";
+                return false;
+            }
+
+            for (int index = 0; index < pathRules.Count; index++)
+            {
+                OptimizationModels.OptimizationPathRule rule =
+                    pathRules[index];
+                if (rule == null)
+                {
+                    error = $"Optimization path rule at index {index} is " +
+                            "missing.";
+                    return false;
+                }
+
+                if (!Enum.IsDefined(
+                        typeof(OptimizationModels.AssetKind),
+                        rule.AssetKind))
+                {
+                    error = $"Optimization path rule at index {index} has " +
+                            "an unsupported asset kind.";
+                    return false;
+                }
+
+                if (!TryValidatePathPrefix(rule.PathPrefix, out string pathError))
+                {
+                    error = $"Optimization path rule at index {index} is " +
+                            "invalid: " + pathError;
+                    return false;
+                }
+
+                if (!rule.IsExcluded &&
+                    !profileIds.Contains(rule.ProfileId ?? string.Empty))
+                {
+                    error = $"Optimization path rule at index {index} " +
+                            "references a profile that does not exist.";
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
         internal void EnsureDefaults()
         {
             bool changed = false;
@@ -159,6 +233,49 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         {
             EnsureDefaults();
             return Hash128.Compute(EditorJsonUtility.ToJson(this)).ToString();
+        }
+
+        private static bool TryValidatePathPrefix(
+            string value,
+            out string error)
+        {
+            error = string.Empty;
+            string normalized = (value ?? string.Empty)
+                .Replace('\\', '/')
+                .Trim()
+                .TrimEnd('/');
+            if (string.IsNullOrEmpty(normalized))
+            {
+                error = "Path prefix is required.";
+                return false;
+            }
+
+            if (!string.Equals(
+                    normalized,
+                    "Assets",
+                    StringComparison.OrdinalIgnoreCase) &&
+                !normalized.StartsWith(
+                    "Assets/",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                error = "Path prefix must start at Assets/.";
+                return false;
+            }
+
+            string[] segments = normalized.Split('/');
+            for (int index = 0; index < segments.Length; index++)
+            {
+                string segment = segments[index];
+                if (string.IsNullOrEmpty(segment) ||
+                    string.Equals(segment, ".", StringComparison.Ordinal) ||
+                    string.Equals(segment, "..", StringComparison.Ordinal))
+                {
+                    error = "Path prefix contains an invalid path segment.";
+                    return false;
+                }
+            }
+
+            return true;
         }
 
         private void OnEnable()

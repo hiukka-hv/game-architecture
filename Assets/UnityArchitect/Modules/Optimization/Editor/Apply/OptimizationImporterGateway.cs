@@ -423,6 +423,46 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
         }
 
+        internal static bool TryValidateWriteProperty(
+            AssetImporter importer,
+            OptimizationModels.ImporterProperty property,
+            OptimizationModels.ImporterSettingScope scope,
+            PlatformState platform,
+            ValueState value,
+            out string error)
+        {
+            error = string.Empty;
+            if (!TryValidatePropertyRequest(
+                    importer,
+                    property,
+                    scope,
+                    platform,
+                    out error) ||
+                !TryValidateValue(property, value, out error))
+            {
+                return false;
+            }
+
+            if (property != OptimizationModels.ImporterProperty.TextureFormat)
+            {
+                return true;
+            }
+
+            var textureImporter = importer as TextureImporter;
+            if (textureImporter == null ||
+                !TextureImporter.IsPlatformTextureFormatValid(
+                    textureImporter.textureType,
+                    (BuildTarget)platform.buildTarget,
+                    (TextureImporterFormat)value.integerValue))
+            {
+                error = $"Texture format {(TextureImporterFormat)value.integerValue} " +
+                        "is not valid for the captured target.";
+                return false;
+            }
+
+            return true;
+        }
+
         internal bool TryWriteAsset(
             AssetState state,
             PlatformState platform,
@@ -462,9 +502,50 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                         undoName);
                 }
 
+                var handledPropertyIndexes = new HashSet<int>();
                 for (int index = 0; index < state.properties.Count; index++)
                 {
+                    if (handledPropertyIndexes.Contains(index))
+                    {
+                        continue;
+                    }
+
                     PropertyState propertyState = state.properties[index];
+                    if (TryFindAudioSampleRatePair(
+                            state.properties,
+                            index,
+                            out int sampleRateSettingIndex,
+                            out int sampleRateOverrideIndex))
+                    {
+                        PropertyState sampleRateSetting =
+                            state.properties[sampleRateSettingIndex];
+                        PropertyState sampleRateOverride =
+                            state.properties[sampleRateOverrideIndex];
+                        ValueState selectedSetting = selection ==
+                            StoredValueSelection.Before
+                            ? sampleRateSetting.beforeValue
+                            : sampleRateSetting.afterValue;
+                        ValueState selectedOverride = selection ==
+                            StoredValueSelection.Before
+                            ? sampleRateOverride.beforeValue
+                            : sampleRateOverride.afterValue;
+                        if (!TryWriteAudioSampleRatePair(
+                                resolved.Importer,
+                                sampleRateSetting.Scope,
+                                platform,
+                                selectedSetting,
+                                selectedOverride,
+                                out error))
+                        {
+                            error = $"{resolved.Path}: {error}";
+                            return false;
+                        }
+
+                        handledPropertyIndexes.Add(sampleRateSettingIndex);
+                        handledPropertyIndexes.Add(sampleRateOverrideIndex);
+                        continue;
+                    }
+
                     ValueState selected =
                         selection == StoredValueSelection.Before
                             ? propertyState.beforeValue
@@ -493,6 +574,155 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             catch (Exception exception)
             {
                 error = $"Could not import {resolved.Path}: " +
+                        exception.Message;
+                return false;
+            }
+        }
+
+        private static bool TryFindAudioSampleRatePair(
+            IReadOnlyList<PropertyState> properties,
+            int propertyIndex,
+            out int sampleRateSettingIndex,
+            out int sampleRateOverrideIndex)
+        {
+            sampleRateSettingIndex = -1;
+            sampleRateOverrideIndex = -1;
+            if (properties == null || propertyIndex < 0 ||
+                propertyIndex >= properties.Count)
+            {
+                return false;
+            }
+
+            PropertyState property = properties[propertyIndex];
+            if (property == null ||
+                (property.Property != OptimizationModels.ImporterProperty
+                     .AudioSampleRateSetting &&
+                 property.Property != OptimizationModels.ImporterProperty
+                     .AudioSampleRateOverride))
+            {
+                return false;
+            }
+
+            for (int index = 0; index < properties.Count; index++)
+            {
+                PropertyState candidate = properties[index];
+                if (candidate == null || candidate.Scope != property.Scope)
+                {
+                    continue;
+                }
+
+                if (candidate.Property == OptimizationModels.ImporterProperty
+                        .AudioSampleRateSetting)
+                {
+                    sampleRateSettingIndex = index;
+                }
+                else if (candidate.Property ==
+                         OptimizationModels.ImporterProperty
+                             .AudioSampleRateOverride)
+                {
+                    sampleRateOverrideIndex = index;
+                }
+            }
+
+            return sampleRateSettingIndex >= 0 &&
+                   sampleRateOverrideIndex >= 0;
+        }
+
+        private static bool TryWriteAudioSampleRatePair(
+            AssetImporter importer,
+            OptimizationModels.ImporterSettingScope scope,
+            PlatformState platform,
+            ValueState sampleRateSetting,
+            ValueState sampleRateOverride,
+            out string error)
+        {
+            error = string.Empty;
+            if (!(importer is AudioImporter audioImporter) ||
+                !TryValidatePropertyRequest(
+                    importer,
+                    OptimizationModels.ImporterProperty
+                        .AudioSampleRateSetting,
+                    scope,
+                    platform,
+                    out error) ||
+                !TryValidatePropertyRequest(
+                    importer,
+                    OptimizationModels.ImporterProperty
+                        .AudioSampleRateOverride,
+                    scope,
+                    platform,
+                    out error) ||
+                !TryValidateValue(
+                    OptimizationModels.ImporterProperty
+                        .AudioSampleRateSetting,
+                    sampleRateSetting,
+                    out error) ||
+                !TryValidateValue(
+                    OptimizationModels.ImporterProperty
+                        .AudioSampleRateOverride,
+                    sampleRateOverride,
+                    out error))
+            {
+                return false;
+            }
+
+            AudioSampleRateSetting setting =
+                (AudioSampleRateSetting)sampleRateSetting.integerValue;
+            if (!TryValidateAudioSampleRateCombination(
+                    setting,
+                    (uint)sampleRateOverride.integerValue,
+                    out error))
+            {
+                return false;
+            }
+
+            try
+            {
+                BuildTargetGroup group =
+                    (BuildTargetGroup)platform.buildTargetGroup;
+                bool isOverride = scope ==
+                    OptimizationModels.ImporterSettingScope.PlatformOverride;
+                AudioImporterSampleSettings settings;
+                if (isOverride)
+                {
+                    if (!audioImporter.ContainsSampleSettingsOverride(group))
+                    {
+                        error = "The captured audio platform override no " +
+                                "longer exists.";
+                        return false;
+                    }
+
+                    settings = audioImporter.GetOverrideSampleSettings(group);
+                }
+                else
+                {
+                    settings = audioImporter.defaultSampleSettings;
+                }
+
+                settings.sampleRateSetting = setting;
+                settings.sampleRateOverride =
+                    (uint)sampleRateOverride.integerValue;
+                if (isOverride)
+                {
+                    if (!audioImporter.SetOverrideSampleSettings(
+                            group,
+                            settings))
+                    {
+                        error = "Unity rejected the audio platform override " +
+                                "settings.";
+                        return false;
+                    }
+                }
+                else
+                {
+                    audioImporter.defaultSampleSettings = settings;
+                }
+
+                return true;
+            }
+            catch (Exception exception)
+            {
+                error = "Could not write audio sample-rate settings: " +
                         exception.Message;
                 return false;
             }
@@ -806,6 +1036,24 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                             ? importer.textureCompression
                             : platformSettings.textureCompression));
                     return true;
+                case OptimizationModels.ImporterProperty
+                    .TextureCompressionQuality:
+                    value = OptimizationModels.OptimizationPropertyValue
+                        .FromInteger(platformSettings == null
+                            ? importer.compressionQuality
+                            : platformSettings.compressionQuality);
+                    return true;
+                case OptimizationModels.ImporterProperty.TextureFormat:
+                    if (platformSettings == null)
+                    {
+                        error = "Texture format has no shared default " +
+                                "importer setting.";
+                        return false;
+                    }
+
+                    value = OptimizationModels.OptimizationPropertyValue
+                        .FromInteger((int)platformSettings.format);
+                    return true;
                 default:
                     error = $"Property {property} does not belong to a " +
                             "texture importer.";
@@ -858,6 +1106,23 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     value = OptimizationModels.OptimizationPropertyValue
                         .FromFloat(settings.quality);
                     return true;
+                case OptimizationModels.ImporterProperty
+                    .AudioSampleRateSetting:
+                    value = OptimizationModels.OptimizationPropertyValue
+                        .FromInteger((int)settings.sampleRateSetting);
+                    return true;
+                case OptimizationModels.ImporterProperty
+                    .AudioSampleRateOverride:
+                    if (settings.sampleRateOverride > int.MaxValue)
+                    {
+                        error = "Audio sample-rate override exceeds the " +
+                                "supported transaction range.";
+                        return false;
+                    }
+
+                    value = OptimizationModels.OptimizationPropertyValue
+                        .FromInteger((int)settings.sampleRateOverride);
+                    return true;
                 default:
                     error = $"Property {property} does not belong to an " +
                             "audio importer.";
@@ -874,13 +1139,13 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             out string error)
         {
             error = string.Empty;
-            if (!TryValidatePropertyRequest(
+            if (!TryValidateWriteProperty(
                     importer,
                     property,
                     scope,
                     platform,
-                    out error) ||
-                !TryValidateValue(property, value, out error))
+                    value,
+                    out error))
             {
                 return false;
             }
@@ -910,6 +1175,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                                     (TextureImporterCompression)
                                     value.integerValue;
                                 return true;
+                            case OptimizationModels.ImporterProperty
+                                .TextureCompressionQuality:
+                                textureImporter.compressionQuality =
+                                    value.integerValue;
+                                return true;
                         }
                     }
 
@@ -933,6 +1203,15 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                             .TextureCompression:
                             settings.textureCompression =
                                 (TextureImporterCompression)
+                                value.integerValue;
+                            break;
+                        case OptimizationModels.ImporterProperty
+                            .TextureCompressionQuality:
+                            settings.compressionQuality = value.integerValue;
+                            break;
+                        case OptimizationModels.ImporterProperty
+                            .TextureFormat:
+                            settings.format = (TextureImporterFormat)
                                 value.integerValue;
                             break;
                         default:
@@ -985,17 +1264,40 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                         case OptimizationModels.ImporterProperty.AudioQuality:
                             settings.quality = value.floatValue;
                             break;
+                        case OptimizationModels.ImporterProperty
+                            .AudioSampleRateSetting:
+                            settings.sampleRateSetting =
+                                (AudioSampleRateSetting)value.integerValue;
+                            break;
+                        case OptimizationModels.ImporterProperty
+                            .AudioSampleRateOverride:
+                            settings.sampleRateOverride =
+                                (uint)value.integerValue;
+                            break;
                         default:
                             error = $"Property {property} does not belong to " +
                                     "an audio importer.";
                             return false;
                     }
 
+                    if (!TryValidateAudioSampleRateCombination(
+                            settings.sampleRateSetting,
+                            settings.sampleRateOverride,
+                            out error))
+                    {
+                        return false;
+                    }
+
                     if (isOverride)
                     {
-                        audioImporter.SetOverrideSampleSettings(
-                            group,
-                            settings);
+                        if (!audioImporter.SetOverrideSampleSettings(
+                                group,
+                                settings))
+                        {
+                            error = "Unity rejected the audio platform " +
+                                    "override settings.";
+                            return false;
+                        }
                     }
                     else
                     {
@@ -1043,6 +1345,13 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     scope))
             {
                 error = $"Unsupported importer setting scope {scope}.";
+                return false;
+            }
+
+            if (property == OptimizationModels.ImporterProperty.TextureFormat &&
+                scope != OptimizationModels.ImporterSettingScope.PlatformOverride)
+            {
+                error = "Texture format requires a target platform override.";
                 return false;
             }
 
@@ -1139,6 +1448,25 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     }
 
                     break;
+                case OptimizationModels.ImporterProperty
+                    .TextureCompressionQuality:
+                    if (value.integerValue < 0 || value.integerValue > 100)
+                    {
+                        error = "Texture compression quality must be 0 to 100.";
+                        return false;
+                    }
+
+                    break;
+                case OptimizationModels.ImporterProperty.TextureFormat:
+                    if (!Enum.IsDefined(
+                            typeof(TextureImporterFormat),
+                            value.integerValue))
+                    {
+                        error = "Texture format value is invalid.";
+                        return false;
+                    }
+
+                    break;
                 case OptimizationModels.ImporterProperty.AudioLoadType:
                     if (!Enum.IsDefined(
                             typeof(AudioClipLoadType),
@@ -1160,6 +1488,27 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     }
 
                     break;
+                case OptimizationModels.ImporterProperty
+                    .AudioSampleRateSetting:
+                    if (!Enum.IsDefined(
+                            typeof(AudioSampleRateSetting),
+                            value.integerValue))
+                    {
+                        error = "Audio sample-rate setting is invalid.";
+                        return false;
+                    }
+
+                    break;
+                case OptimizationModels.ImporterProperty
+                    .AudioSampleRateOverride:
+                    if (value.integerValue < 0)
+                    {
+                        error = "Audio sample-rate override cannot be " +
+                                "negative.";
+                        return false;
+                    }
+
+                    break;
                 case OptimizationModels.ImporterProperty.AudioQuality:
                     if (float.IsNaN(value.floatValue) ||
                         float.IsInfinity(value.floatValue) ||
@@ -1170,6 +1519,23 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     }
 
                     break;
+            }
+
+            return true;
+        }
+
+        private static bool TryValidateAudioSampleRateCombination(
+            AudioSampleRateSetting setting,
+            uint sampleRateOverride,
+            out string error)
+        {
+            error = string.Empty;
+            if (setting == AudioSampleRateSetting.OverrideSampleRate &&
+                sampleRateOverride == 0u)
+            {
+                error = "Audio sample-rate override must be positive when " +
+                        "Override Sample Rate is selected.";
+                return false;
             }
 
             return true;
@@ -1213,6 +1579,25 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 restorePoint.assets.Count == 0)
             {
                 error = "Restore point header is incomplete.";
+                return false;
+            }
+
+            BuildTarget restoreTarget =
+                (BuildTarget)restorePoint.platform.buildTarget;
+            BuildTargetGroup expectedGroup =
+                BuildPipeline.GetBuildTargetGroup(restoreTarget);
+            string expectedImporterPlatformName =
+                OptimizationPlatformResolver.GetImporterPlatformName(
+                    expectedGroup);
+            if (expectedGroup !=
+                    (BuildTargetGroup)restorePoint.platform.buildTargetGroup ||
+                string.IsNullOrEmpty(expectedImporterPlatformName) ||
+                !string.Equals(
+                    expectedImporterPlatformName,
+                    restorePoint.platform.importerPlatformName,
+                    StringComparison.Ordinal))
+            {
+                error = "Restore point platform tuple is inconsistent.";
                 return false;
             }
 
@@ -1359,7 +1744,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                    property ==
                        OptimizationModels.ImporterProperty.TextureMaxSize ||
                    property == OptimizationModels.ImporterProperty
-                       .TextureCompression;
+                       .TextureCompression ||
+                   property == OptimizationModels.ImporterProperty
+                       .TextureCompressionQuality ||
+                   property == OptimizationModels.ImporterProperty
+                       .TextureFormat;
         }
     }
 }

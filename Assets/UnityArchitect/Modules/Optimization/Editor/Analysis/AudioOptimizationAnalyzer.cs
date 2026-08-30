@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using UnityEditor;
 using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Optimization.Editor
@@ -100,6 +101,81 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                             .FromFloat(record.AudioQuality),
                         OptimizationModels.OptimizationPropertyValue
                             .FromFloat(profile.AudioQuality))));
+            }
+
+            bool shouldOptimizeSampleRate =
+                profile.AudioSampleRateSetting ==
+                    AudioSampleRateSetting.OptimizeSampleRate &&
+                record.AudioSampleRateSetting ==
+                    AudioSampleRateSetting.PreserveSampleRate;
+            bool shouldOverrideSampleRate =
+                profile.AudioSampleRateSetting ==
+                    AudioSampleRateSetting.OverrideSampleRate &&
+                (record.AudioFrequency > profile.AudioSampleRateOverride ||
+                 (record.AudioSampleRateSetting ==
+                      AudioSampleRateSetting.OverrideSampleRate &&
+                  record.AudioSampleRateOverride >
+                      profile.AudioSampleRateOverride));
+            if (shouldOptimizeSampleRate || shouldOverrideSampleRate)
+            {
+                if (record.AudioSampleRateSetting !=
+                    profile.AudioSampleRateSetting)
+                {
+                    findings.Add(new OptimizationModels.OptimizationFinding(
+                        "audio.sample-rate-setting",
+                        record.AssetPath,
+                        record.AssetKind,
+                        OptimizationModels.FindingSeverity.Information,
+                        OptimizationModels.ChangeSafety.ReviewRequired,
+                        OptimizationModels.EvidenceKind.Estimated,
+                        "Audio sample-rate policy differs from profile",
+                        $"Current setting is {record.AudioSampleRateSetting}; " +
+                        $"profile setting is {profile.AudioSampleRateSetting}. " +
+                        "Review audible detail before applying.",
+                        decodedBytes,
+                        compressedBytes,
+                        new OptimizationModels.OptimizationChangeProposal(
+                            OptimizationModels.ImporterProperty
+                                .AudioSampleRateSetting,
+                            record.SettingScope,
+                            OptimizationModels.OptimizationPropertyValue
+                                .FromInteger(
+                                    (int)record.AudioSampleRateSetting),
+                            OptimizationModels.OptimizationPropertyValue
+                                .FromInteger(
+                                    (int)profile.AudioSampleRateSetting))));
+                }
+
+                if (profile.AudioSampleRateSetting ==
+                        AudioSampleRateSetting.OverrideSampleRate &&
+                    record.AudioSampleRateOverride !=
+                        profile.AudioSampleRateOverride)
+                {
+                    findings.Add(new OptimizationModels.OptimizationFinding(
+                        "audio.sample-rate-override",
+                        record.AssetPath,
+                        record.AssetKind,
+                        OptimizationModels.FindingSeverity.Information,
+                        OptimizationModels.ChangeSafety.ReviewRequired,
+                        OptimizationModels.EvidenceKind.Estimated,
+                        "Audio sample rate exceeds profile override",
+                        $"Current override is " +
+                        $"{record.AudioSampleRateOverride} Hz; profile " +
+                        $"override is {profile.AudioSampleRateOverride} Hz. " +
+                        "Review audible detail before applying.",
+                        decodedBytes,
+                        compressedBytes,
+                        new OptimizationModels.OptimizationChangeProposal(
+                            OptimizationModels.ImporterProperty
+                                .AudioSampleRateOverride,
+                            record.SettingScope,
+                            OptimizationModels.OptimizationPropertyValue
+                                .FromInteger(
+                                    record.AudioSampleRateOverride),
+                            OptimizationModels.OptimizationPropertyValue
+                                .FromInteger(
+                                    profile.AudioSampleRateOverride))));
+                }
             }
         }
     }

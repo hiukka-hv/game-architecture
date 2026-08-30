@@ -21,14 +21,16 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     "Texture platform overrides",
                     "https://docs.unity3d.com/ScriptReference/" +
                     "TextureImporterPlatformSettings.html",
-                    "Override flag and target name are platform data.",
+                    "Override flag, target name, format, and compression " +
+                    "quality are target-specific data.",
                     VerifiedDate),
                 new OptimizationModels.EvidenceEntry(
                     "audio-sample-settings",
                     "Audio sample settings",
                     "https://docs.unity3d.com/ScriptReference/" +
                     "AudioImporterSampleSettings.html",
-                    "Quality is normalized from 0 to 1.",
+                    "Quality is normalized from 0 to 1; sample-rate policy " +
+                    "controls import conversion.",
                     VerifiedDate),
                 new OptimizationModels.EvidenceEntry(
                     "asset-postprocessor",

@@ -50,7 +50,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             TextureCompression,
             AudioLoadType,
             AudioCompressionFormat,
-            AudioQuality
+            AudioQuality,
+            TextureCompressionQuality,
+            TextureFormat,
+            AudioSampleRateSetting,
+            AudioSampleRateOverride
         }
 
         internal enum ImporterSettingScope
@@ -214,7 +218,17 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 int maxTextureSize,
                 int textureCompressionQuality,
                 float audioQuality,
-                AudioClipLoadType audioLoadType)
+                AudioClipLoadType audioLoadType,
+                TextureImporterCompression textureCompression =
+                    TextureImporterCompression.Compressed,
+                TextureImporterFormat textureFormat =
+                    TextureImporterFormat.Automatic,
+                AudioCompressionFormat audioCompressionFormat =
+                    AudioCompressionFormat.Vorbis,
+                AudioSampleRateSetting audioSampleRateSetting =
+                    AudioSampleRateSetting.OptimizeSampleRate,
+                int audioSampleRateOverride = 44100,
+                float streamingThresholdSeconds = 10f)
             {
                 return new OptimizationProfile
                 {
@@ -222,8 +236,14 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     displayName = displayName,
                     maxTextureSize = maxTextureSize,
                     textureCompressionQuality = textureCompressionQuality,
+                    textureCompression = textureCompression,
+                    textureFormat = textureFormat,
+                    audioCompressionFormat = audioCompressionFormat,
                     audioQuality = audioQuality,
-                    audioLoadType = audioLoadType
+                    audioSampleRateSetting = audioSampleRateSetting,
+                    audioSampleRateOverride = audioSampleRateOverride,
+                    audioLoadType = audioLoadType,
+                    streamingThresholdSeconds = streamingThresholdSeconds
                 };
             }
         }
@@ -479,6 +499,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     case ImporterProperty.TextureCompression:
                         return ((TextureImporterCompression)IntegerValue)
                             .ToString();
+                    case ImporterProperty.TextureCompressionQuality:
+                        return IntegerValue + "%";
+                    case ImporterProperty.TextureFormat:
+                        return ((TextureImporterFormat)IntegerValue).ToString();
                     case ImporterProperty.AudioLoadType:
                         return ((AudioClipLoadType)IntegerValue).ToString();
                     case ImporterProperty.AudioCompressionFormat:
@@ -486,6 +510,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                             .ToString();
                     case ImporterProperty.AudioQuality:
                         return FloatValue.ToString("0.00");
+                    case ImporterProperty.AudioSampleRateSetting:
+                        return ((AudioSampleRateSetting)IntegerValue)
+                            .ToString();
+                    case ImporterProperty.AudioSampleRateOverride:
+                        return IntegerValue + " Hz";
                     case ImporterProperty.TextureReadable:
                         return BooleanValue ? "Enabled" : "Disabled";
                     default:
@@ -555,6 +584,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             public OptimizationPropertyValue ExpectedValue { get; }
             public OptimizationPropertyValue DesiredValue { get; }
             public string Reason { get; }
+            public string SelectionKey =>
+                $"{AssetGuid}|{(int)Scope}|{(int)Property}";
         }
 
         internal sealed class OptimizationPlan

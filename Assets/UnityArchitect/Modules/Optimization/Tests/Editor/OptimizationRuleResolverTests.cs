@@ -63,6 +63,35 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
             }
         }
 
+        [Test]
+        public void Resolve_WhenPathOnlySharesPrefix_UsesDefaultProfile()
+        {
+            OptimizationProjectConfig config = CreateConfig();
+            try
+            {
+                AddRule(
+                    config,
+                    "Assets/UI",
+                    OptimizationModels.AssetKind.Texture,
+                    OptimizationDefaultProfiles.SizeFocusedId,
+                    false);
+                var resolver = new OptimizationRuleResolver();
+
+                OptimizationModels.OptimizationProfile profile =
+                    resolver.Resolve(
+                        config,
+                        "Assets/UI2/Icon.png",
+                        OptimizationModels.AssetKind.Texture);
+
+                Assert.That(profile.Id, Is.EqualTo(
+                    OptimizationDefaultProfiles.BalancedId));
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
         private static OptimizationProjectConfig CreateConfig()
         {
             OptimizationProjectConfig config =

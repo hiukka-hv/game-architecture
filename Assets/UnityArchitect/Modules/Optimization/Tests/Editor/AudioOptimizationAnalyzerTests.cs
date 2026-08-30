@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
@@ -20,7 +21,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
                 AudioFrequency = 44100,
                 AudioCompressionFormat = AudioCompressionFormat.PCM,
                 AudioLoadType = AudioClipLoadType.DecompressOnLoad,
-                AudioQuality = 1f
+                AudioQuality = 1f,
+                AudioSampleRateSetting =
+                    AudioSampleRateSetting.OptimizeSampleRate
             };
             var findings =
                 new List<OptimizationModels.OptimizationFinding>();
@@ -51,6 +54,48 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
                 findings[2].Proposal.Property,
                 Is.EqualTo(
                     OptimizationModels.ImporterProperty.AudioQuality));
+        }
+
+        [Test]
+        public void Analyze_WhenSampleRateExceedsOverride_ProposesPair()
+        {
+            var record = new OptimizationAssetSnapshot.AssetRecord(
+                "Assets/Audio/Effect.wav",
+                "guid",
+                OptimizationModels.AssetKind.Audio,
+                1024L)
+            {
+                AudioLengthSeconds = 5f,
+                AudioChannels = 1,
+                AudioFrequency = 44100,
+                AudioCompressionFormat = AudioCompressionFormat.Vorbis,
+                AudioLoadType = AudioClipLoadType.CompressedInMemory,
+                AudioQuality = 0.7f,
+                AudioSampleRateSetting =
+                    AudioSampleRateSetting.PreserveSampleRate,
+                AudioSampleRateOverride = 0
+            };
+            OptimizationModels.OptimizationProfile profile =
+                OptimizationModels.OptimizationProfile.Create(
+                    "audio-sample-rate",
+                    "Audio Sample Rate",
+                    2048,
+                    70,
+                    0.7f,
+                    AudioClipLoadType.CompressedInMemory,
+                    audioSampleRateSetting:
+                        AudioSampleRateSetting.OverrideSampleRate,
+                    audioSampleRateOverride: 22050);
+            var findings =
+                new List<OptimizationModels.OptimizationFinding>();
+
+            new AudioOptimizationAnalyzer().Analyze(record, profile, findings);
+
+            Assert.That(findings, Has.Count.EqualTo(2));
+            Assert.That(findings[0].Proposal.Property, Is.EqualTo(
+                OptimizationModels.ImporterProperty.AudioSampleRateSetting));
+            Assert.That(findings[1].Proposal.Property, Is.EqualTo(
+                OptimizationModels.ImporterProperty.AudioSampleRateOverride));
         }
     }
 }

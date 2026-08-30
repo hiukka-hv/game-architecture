@@ -17,9 +17,12 @@ product limits.
    window never scans the project during repaint.
 5. Review the Optimization Plan as individual field diffs. Only changes
    classified as **Safe** can be applied by **Apply Safe Changes**.
-   Resolution, compression, format, and audio-quality changes are
-   **Review Required** by default and currently open the asset for deliberate
-   editing rather than changing it automatically.
+   Resolution, compression, format, quality, and sample-rate changes are
+   **Review Required** by default. Select only reviewed field differences and
+   use **Apply Approved**; the tool creates the same restore point and runs
+   the same preflight and verification as Safe apply. Override Sample Rate
+   policy and its Hz value are selected as one paired decision. Manual Action
+   items remain manual.
 6. Use Change History to restore the latest importer snapshot if required.
 
 ## Default policy
@@ -27,10 +30,14 @@ product limits.
 The supplied Balanced, Size Focused, and Visual Quality profiles use Unity's
 automatic target texture format instead of assuming one GPU format works on
 every device. They configure compressed textures and Vorbis audio defaults,
-while platform-specific format choices remain editable data. The default
-import hook remains inactive after a config is selected until automation is
-explicitly enabled. Automatic import writes default importer settings only;
-it never selects a platform from a developer's local active build target.
+texture compression quality, audio quality, and audio sample-rate policy.
+Concrete texture formats remain target-specific editable data: analysis can
+offer one only for an importer that already has a target override, and only
+when Unity validates that format for the captured target and texture type.
+The default import hook remains inactive after a config is selected until
+automation is explicitly enabled. Automatic import writes default importer
+settings only; it never creates or changes a platform override, and never
+selects a platform from a developer's local active build target.
 
 The active config reference is stored as a project-owned Editor build-settings
 config object rather than a per-user preference. Asset import depends on both
@@ -41,6 +48,15 @@ policy when project settings are version controlled.
 specific, then falls back to the selected profile. Exclusion rules always win.
 Import processing is deterministic and versioned through
 `AssetPostprocessor.GetVersion()`.
+
+## Configuration validation
+
+Profile IDs must be unique, the default profile and every non-excluded rule
+reference must exist, and profile fields must be valid Unity importer values.
+Rule paths must be rooted at `Assets` or `Assets/` with valid folder segments;
+folder matching respects boundaries, so `Assets/UI` does not match
+`Assets/UI2`. Analyze Project and import automation both fail closed when the
+config is invalid, without changing importers.
 
 ## Apply and restore safety
 
@@ -87,6 +103,13 @@ Primary references:
 - https://docs.unity3d.com/ScriptReference/AssetImporters.AssetImportContext.html
 - https://docs.unity3d.com/ScriptReference/Build.Reporting.BuildReport.html
 - https://docs.unity3d.com/Manual/ReducingFilesize.html
+
+## Compatibility
+
+The module targets Unity 2021.3 LTS or newer. It discovers Unity and active
+target capabilities at runtime instead of embedding a Unity version or mobile
+platform policy. Validate importer output, build size, quality, loading, and
+runtime performance with the Editor and target devices used by your project.
 
 ## Adoption status
 

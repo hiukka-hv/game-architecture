@@ -10,7 +10,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 {
     internal sealed class OptimizationAssetPostprocessor : AssetPostprocessor
     {
-        private const uint ProcessorVersion = 2;
+        private const uint ProcessorVersion = 3;
         private const string SuppressionDirectory =
             "Library/UnityArchitect/Optimization/ImportSuppression";
         private static readonly TimeSpan SuppressionLifetime =
@@ -39,6 +39,23 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             if (IsSuppressed(assetPath) || config == null ||
                 !config.ApplyRulesOnImport)
             {
+                return;
+            }
+
+            if (EditorUtility.IsDirty(config))
+            {
+                UnityEngine.Debug.LogError(
+                    $"Optimizer skipped {assetPath}: save the active config " +
+                    "before importing assets.",
+                    config);
+                return;
+            }
+
+            if (!config.TryValidate(out string configError))
+            {
+                UnityEngine.Debug.LogError(
+                    $"Optimizer skipped {assetPath}: {configError}",
+                    config);
                 return;
             }
 
@@ -85,6 +102,23 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             if (IsSuppressed(assetPath) || config == null ||
                 !config.ApplyRulesOnImport)
             {
+                return;
+            }
+
+            if (EditorUtility.IsDirty(config))
+            {
+                UnityEngine.Debug.LogError(
+                    $"Optimizer skipped {assetPath}: save the active config " +
+                    "before importing assets.",
+                    config);
+                return;
+            }
+
+            if (!config.TryValidate(out string configError))
+            {
+                UnityEngine.Debug.LogError(
+                    $"Optimizer skipped {assetPath}: {configError}",
+                    config);
                 return;
             }
 
