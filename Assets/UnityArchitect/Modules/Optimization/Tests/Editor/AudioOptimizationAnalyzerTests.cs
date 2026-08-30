@@ -35,6 +35,22 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
                 item => item.Safety ==
                     OptimizationModels.ChangeSafety.ReviewRequired),
                 Is.True);
+            Assert.That(
+                findings.TrueForAll(item => item.Proposal != null),
+                Is.True);
+            Assert.That(
+                findings[0].Proposal.Property,
+                Is.EqualTo(
+                    OptimizationModels.ImporterProperty
+                        .AudioCompressionFormat));
+            Assert.That(
+                findings[1].Proposal.Property,
+                Is.EqualTo(
+                    OptimizationModels.ImporterProperty.AudioLoadType));
+            Assert.That(
+                findings[2].Proposal.Property,
+                Is.EqualTo(
+                    OptimizationModels.ImporterProperty.AudioQuality));
         }
     }
 }

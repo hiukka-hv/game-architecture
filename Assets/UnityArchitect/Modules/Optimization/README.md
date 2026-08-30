@@ -2,21 +2,24 @@
 
 Unity Architect Optimizer is an Editor-only, profile-driven workflow for
 reducing imported asset cost and build size without hiding quality tradeoffs.
-It discovers the current Unity version and configured build target at runtime;
-Android and iOS are supported platform descriptors, not hard-coded product
-limits.
+It discovers the current Unity version and configured build target at runtime.
+Supported targets come from verified importer adapters rather than fixed
+product limits.
 
 ## First use
 
 1. Open `Tools > Unity Architect > Optimizer`.
 2. Create or select an `OptimizationProjectConfig`.
-3. Choose the default profile and enable import automation only after reviewing
-   its texture and audio policy.
+3. Choose the default profile. Import automation is disabled by default; enable
+   it only after reviewing the affected texture and audio policy, then save the
+   config asset before analysis.
 4. Select **Analyze Project**. Analysis is explicit and snapshot-driven; the
    window never scans the project during repaint.
-5. Review the Optimization Plan. Only changes classified as **Safe** can be
-   applied by **Apply Safe Changes**. Quality-sensitive changes remain review
-   or manual work.
+5. Review the Optimization Plan as individual field diffs. Only changes
+   classified as **Safe** can be applied by **Apply Safe Changes**.
+   Resolution, compression, format, and audio-quality changes are
+   **Review Required** by default and currently open the asset for deliberate
+   editing rather than changing it automatically.
 6. Use Change History to restore the latest importer snapshot if required.
 
 ## Default policy
@@ -25,12 +28,39 @@ The supplied Balanced, Size Focused, and Visual Quality profiles use Unity's
 automatic target texture format instead of assuming one GPU format works on
 every device. They configure compressed textures and Vorbis audio defaults,
 while platform-specific format choices remain editable data. The default
-import hook is inactive until a config is selected by the Optimizer window.
+import hook remains inactive after a config is selected until automation is
+explicitly enabled. Automatic import writes default importer settings only;
+it never selects a platform from a developer's local active build target.
+
+The active config reference is stored as a project-owned Editor build-settings
+config object rather than a per-user preference. Asset import depends on both
+that selection and the config artifact, so team and CI imports use the same
+policy when project settings are version controlled.
 
 `OptimizationRuleResolver` applies path rules from most specific to least
 specific, then falls back to the selected profile. Exclusion rules always win.
 Import processing is deterministic and versioned through
 `AssetPostprocessor.GetVersion()`.
+
+## Apply and restore safety
+
+Plans contain immutable field-level expected and desired values, the config
+fingerprint, target descriptor, asset GUID, path, and importer-state
+fingerprint captured during analysis. Apply rejects the entire plan before its
+first write if any of those facts drift.
+
+Before mutation, the tool captures every affected importer into a schema-
+versioned restore point under `Library/UnityArchitect/Optimization`. Apply is a
+verified compensating transaction: it writes each affected importer once,
+reimports it, verifies every desired field, and restores all captured states if
+any write or verification fails. Restore performs the same full preflight and
+verification. This protects Editor authoring work; the `Library` history is not
+a source-controlled backup.
+
+Prepared points from an interrupted apply, or an apply whose rollback could not
+finish, remain visible as recovery points. Recovery proceeds only while every
+targeted field still matches either its captured before-value or after-value;
+unrelated importer fields are preserved.
 
 ## Evidence and limits
 
@@ -53,6 +83,8 @@ Primary references:
 - https://docs.unity3d.com/ScriptReference/TextureImporterPlatformSettings.html
 - https://docs.unity3d.com/ScriptReference/AudioImporterSampleSettings.html
 - https://docs.unity3d.com/ScriptReference/AssetPostprocessor.html
+- https://docs.unity3d.com/ScriptReference/EditorBuildSettings.html
+- https://docs.unity3d.com/ScriptReference/AssetImporters.AssetImportContext.html
 - https://docs.unity3d.com/ScriptReference/Build.Reporting.BuildReport.html
 - https://docs.unity3d.com/Manual/ReducingFilesize.html
 

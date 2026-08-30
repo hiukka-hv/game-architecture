@@ -1,92 +1,141 @@
-using System;
 using System.Collections.Generic;
 
 namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 {
     internal sealed class OptimizationPlanBuilder
     {
-        private readonly OptimizationRuleResolver _ruleResolver;
-
-        public OptimizationPlanBuilder(
-            OptimizationRuleResolver ruleResolver)
+        public OptimizationModels.OptimizationPlan Build(
+            OptimizationModels.AnalysisResult analysis)
         {
-            _ruleResolver = ruleResolver ??
-                throw new ArgumentNullException(nameof(ruleResolver));
-        }
-
-        public IReadOnlyList<OptimizationModels.OptimizationChange> Build(
-            OptimizationProjectConfig config,
-            IReadOnlyList<OptimizationModels.OptimizationFinding> findings)
-        {
-            var changes =
-                new List<OptimizationModels.OptimizationChange>();
-            var keys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-            if (config == null || findings == null)
+            if (analysis == null || analysis.Snapshot == null)
             {
-                return changes;
+                return null;
             }
 
-            for (int index = 0; index < findings.Count; index++)
+            var records = new Dictionary<string,
+                OptimizationAssetSnapshot.AssetRecord>(
+                System.StringComparer.OrdinalIgnoreCase);
+            for (int index = 0;
+                 index < analysis.Snapshot.Assets.Count;
+                 index++)
+            {
+                OptimizationAssetSnapshot.AssetRecord record =
+                    analysis.Snapshot.Assets[index];
+                if (record != null &&
+                    !string.IsNullOrEmpty(record.AssetPath))
+                {
+                    if (string.IsNullOrWhiteSpace(record.Guid) ||
+                        string.IsNullOrWhiteSpace(record.StateFingerprint))
+                    {
+                        throw new System.InvalidOperationException(
+                            "The snapshot has no stable identity for " +
+                            $"{record.AssetPath}.");
+                    }
+
+                    records[record.AssetPath] = record;
+                }
+            }
+
+            var changesByKey = new Dictionary<string,
+                OptimizationModels.OptimizationPlanChange>(
+                System.StringComparer.OrdinalIgnoreCase);
+            for (int index = 0; index < analysis.Findings.Count; index++)
             {
                 OptimizationModels.OptimizationFinding finding =
-                    findings[index];
-                if (!TryGetChangeKind(finding, out
-                        OptimizationModels.ChangeKind kind))
-                {
-                    continue;
-                }
-
-                string key = $"{finding.AssetPath}|{kind}";
-                if (!keys.Add(key))
-                {
-                    continue;
-                }
-
-                OptimizationModels.OptimizationProfile profile =
-                    _ruleResolver.Resolve(
-                        config,
+                    analysis.Findings[index];
+                if (finding == null || finding.Proposal == null ||
+                    !records.TryGetValue(
                         finding.AssetPath,
-                        finding.AssetKind);
-                if (profile == null)
+                        out OptimizationAssetSnapshot.AssetRecord record))
                 {
                     continue;
                 }
 
-                changes.Add(new OptimizationModels.OptimizationChange(
+                OptimizationModels.OptimizationChangeProposal proposal =
+                    finding.Proposal;
+                if (proposal.ExpectedValue.Equals(proposal.DesiredValue))
+                {
+                    continue;
+                }
+
+                string key = BuildKey(
+                    record.Guid,
+                    proposal.Scope,
+                    proposal.Property);
+                var candidate =
+                    new OptimizationModels.OptimizationPlanChange(
                     finding.AssetPath,
-                    kind,
+                    record.Guid,
+                    record.StateFingerprint,
+                    finding.AssetKind,
+                    finding.RuleId,
                     finding.Safety,
-                    profile,
-                    finding.Title));
+                    proposal.Property,
+                    proposal.Scope,
+                    proposal.ExpectedValue,
+                    proposal.DesiredValue,
+                    finding.Title);
+
+                if (!changesByKey.TryGetValue(
+                        key,
+                        out OptimizationModels.OptimizationPlanChange
+                            existing))
+                {
+                    changesByKey.Add(key, candidate);
+                    continue;
+                }
+
+                if (!existing.ExpectedValue.Equals(
+                        candidate.ExpectedValue) ||
+                    !existing.DesiredValue.Equals(candidate.DesiredValue))
+                {
+                    throw new System.InvalidOperationException(
+                        "Conflicting optimization proposals target " +
+                        $"{finding.AssetPath} / {proposal.Property}.");
+                }
+
+                if (candidate.Safety > existing.Safety)
+                {
+                    changesByKey[key] = candidate;
+                }
             }
 
-            return changes;
+            var changes = new List<OptimizationModels.OptimizationPlanChange>(
+                changesByKey.Values);
+            changes.Sort(CompareChanges);
+            return new OptimizationModels.OptimizationPlan(
+                analysis.ConfigGuid,
+                analysis.ConfigFingerprint,
+                analysis.Snapshot.Platform,
+                analysis.Snapshot.CapturedAtUtc,
+                changes);
         }
 
-        private static bool TryGetChangeKind(
-            OptimizationModels.OptimizationFinding finding,
-            out OptimizationModels.ChangeKind kind)
+        private static string BuildKey(
+            string assetGuid,
+            OptimizationModels.ImporterSettingScope scope,
+            OptimizationModels.ImporterProperty property)
         {
-            kind = default;
-            if (finding == null ||
-                string.IsNullOrEmpty(finding.AssetPath) ||
-                finding.AssetKind == OptimizationModels.AssetKind.Build)
+            return $"{assetGuid}|{scope}|{property}";
+        }
+
+        private static int CompareChanges(
+            OptimizationModels.OptimizationPlanChange left,
+            OptimizationModels.OptimizationPlanChange right)
+        {
+            int path = string.Compare(
+                left.AssetPath,
+                right.AssetPath,
+                System.StringComparison.OrdinalIgnoreCase);
+            if (path != 0)
             {
-                return false;
+                return path;
             }
 
-            switch (finding.AssetKind)
-            {
-                case OptimizationModels.AssetKind.Texture:
-                    kind = OptimizationModels.ChangeKind.TextureSettings;
-                    return true;
-                case OptimizationModels.AssetKind.Audio:
-                    kind = OptimizationModels.ChangeKind.AudioSettings;
-                    return true;
-                default:
-                    return false;
-            }
+            int scope = left.Scope.CompareTo(right.Scope);
+            return scope != 0
+                ? scope
+                : left.Property.CompareTo(right.Property);
         }
     }
 }

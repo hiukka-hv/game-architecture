@@ -8,8 +8,15 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
     {
         public OptimizationModels.PlatformDescriptor ResolveActive()
         {
-            BuildTarget target = EditorUserBuildSettings.activeBuildTarget;
-            return CreateDescriptor(target, true);
+            return Resolve(EditorUserBuildSettings.activeBuildTarget);
+        }
+
+        internal OptimizationModels.PlatformDescriptor Resolve(
+            BuildTarget target)
+        {
+            return CreateDescriptor(
+                target,
+                target == EditorUserBuildSettings.activeBuildTarget);
         }
 
         public IReadOnlyList<OptimizationModels.PlatformDescriptor>
@@ -17,10 +24,16 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         {
             var descriptors =
                 new List<OptimizationModels.PlatformDescriptor>();
+            var targetValues = new HashSet<int>();
             Array targets = Enum.GetValues(typeof(BuildTarget));
 
             foreach (BuildTarget target in targets)
             {
+                if (!targetValues.Add((int)target))
+                {
+                    continue;
+                }
+
                 BuildTargetGroup group =
                     BuildPipeline.GetBuildTargetGroup(target);
                 if (group == BuildTargetGroup.Unknown ||
@@ -29,9 +42,14 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     continue;
                 }
 
-                descriptors.Add(CreateDescriptor(
+                OptimizationModels.PlatformDescriptor descriptor =
+                    CreateDescriptor(
                     target,
-                    target == EditorUserBuildSettings.activeBuildTarget));
+                    target == EditorUserBuildSettings.activeBuildTarget);
+                if (descriptor.IsSupported)
+                {
+                    descriptors.Add(descriptor);
+                }
             }
 
             return descriptors;
@@ -40,18 +58,24 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         internal static string GetImporterPlatformName(
             BuildTargetGroup group)
         {
-            switch (group)
+            switch (group.ToString())
             {
-                case BuildTargetGroup.Android:
+                case "Android":
                     return "Android";
-                case BuildTargetGroup.iOS:
+                case "iOS":
                     return "iPhone";
-                case BuildTargetGroup.WebGL:
+                case "WebGL":
                     return "WebGL";
-                case BuildTargetGroup.Standalone:
+                case "Standalone":
                     return "Standalone";
+                case "WSA":
+                    return "Windows Store Apps";
+                case "Switch":
+                    return "Nintendo Switch";
+                case "tvOS":
+                    return "tvOS";
                 default:
-                    return group.ToString();
+                    return string.Empty;
             }
         }
 
@@ -60,17 +84,20 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             bool isActive)
         {
             BuildTargetGroup group = BuildPipeline.GetBuildTargetGroup(target);
-            string id = group == BuildTargetGroup.Unknown
-                ? target.ToString()
-                : group.ToString();
+            string importerPlatformName = GetImporterPlatformName(group);
+            bool isSupported = group != BuildTargetGroup.Unknown &&
+                               !string.IsNullOrEmpty(importerPlatformName) &&
+                               BuildPipeline.IsBuildTargetSupported(
+                                   group,
+                                   target);
             return new OptimizationModels.PlatformDescriptor(
-                id,
+                target.ToString(),
                 ObjectNames.NicifyVariableName(target.ToString()),
                 target,
                 group,
-                GetImporterPlatformName(group),
+                importerPlatformName,
                 isActive,
-                BuildPipeline.IsBuildTargetSupported(group, target));
+                isSupported);
         }
     }
 }

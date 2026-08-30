@@ -7,7 +7,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
     public sealed class TextureOptimizationAnalyzerTests
     {
         [Test]
-        public void Analyze_WhenTextureIsLargeAndUncompressed_AddsSafeFindings()
+        public void Analyze_WhenTextureIsLargeAndUncompressed_RequiresReview()
         {
             var record = new OptimizationAssetSnapshot.AssetRecord(
                 "Assets/Art/Large.png",
@@ -34,8 +34,20 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
             Assert.That(findings.Count, Is.EqualTo(2));
             Assert.That(findings.TrueForAll(
                 item => item.Safety ==
-                    OptimizationModels.ChangeSafety.Safe),
+                    OptimizationModels.ChangeSafety.ReviewRequired),
                 Is.True);
+            Assert.That(
+                findings.TrueForAll(item => item.Proposal != null),
+                Is.True);
+            Assert.That(
+                findings[0].Proposal.Property,
+                Is.EqualTo(
+                    OptimizationModels.ImporterProperty.TextureMaxSize));
+            Assert.That(
+                findings[1].Proposal.Property,
+                Is.EqualTo(
+                    OptimizationModels.ImporterProperty
+                        .TextureCompression));
             Assert.That(findings[0].EstimatedSavingsBytes, Is.GreaterThan(0L));
         }
     }

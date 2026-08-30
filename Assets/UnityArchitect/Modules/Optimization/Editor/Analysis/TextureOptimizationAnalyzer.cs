@@ -25,7 +25,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             long targetBytes = TextureSizeEstimator.EstimateWithMaxSize(
                 record,
                 profile.MaxTextureSize,
-                profile.TextureCompression !=
+                record.TextureCompression !=
                     TextureImporterCompression.Uncompressed);
 
             if (record.IsReadable)
@@ -41,7 +41,14 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     "Disable only after verifying no script requires pixel " +
                     "or native texture data.",
                     currentBytes * 2L,
-                    currentBytes));
+                    currentBytes,
+                    new OptimizationModels.OptimizationChangeProposal(
+                        OptimizationModels.ImporterProperty.TextureReadable,
+                        OptimizationModels.ImporterSettingScope.Default,
+                        OptimizationModels.OptimizationPropertyValue
+                            .FromBoolean(true),
+                        OptimizationModels.OptimizationPropertyValue
+                            .FromBoolean(false))));
             }
 
             if (record.MaxTextureSize > profile.MaxTextureSize &&
@@ -53,35 +60,51 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     record.AssetPath,
                     record.AssetKind,
                     OptimizationModels.FindingSeverity.Warning,
-                    OptimizationModels.ChangeSafety.Safe,
+                    OptimizationModels.ChangeSafety.ReviewRequired,
                     OptimizationModels.EvidenceKind.Estimated,
                     "Texture exceeds profile maximum",
                     $"Importer maximum is {record.MaxTextureSize}; profile " +
                     $"maximum is {profile.MaxTextureSize}.",
                     currentBytes,
-                    targetBytes));
+                    targetBytes,
+                    new OptimizationModels.OptimizationChangeProposal(
+                        OptimizationModels.ImporterProperty.TextureMaxSize,
+                        record.SettingScope,
+                        OptimizationModels.OptimizationPropertyValue
+                            .FromInteger(record.MaxTextureSize),
+                        OptimizationModels.OptimizationPropertyValue
+                            .FromInteger(profile.MaxTextureSize))));
             }
 
             if (record.TextureCompression ==
-                TextureImporterCompression.Uncompressed)
+                    TextureImporterCompression.Uncompressed &&
+                profile.TextureCompression != record.TextureCompression)
             {
                 long compressedBytes =
                     TextureSizeEstimator.EstimateWithMaxSize(
                         record,
-                        profile.MaxTextureSize,
+                        record.MaxTextureSize,
                         true);
                 findings.Add(new OptimizationModels.OptimizationFinding(
                     "texture.compression",
                     record.AssetPath,
                     record.AssetKind,
                     OptimizationModels.FindingSeverity.Warning,
-                    OptimizationModels.ChangeSafety.Safe,
+                    OptimizationModels.ChangeSafety.ReviewRequired,
                     OptimizationModels.EvidenceKind.Estimated,
                     "Texture compression is disabled",
                     "The selected profile uses Unity target compression. " +
                     "Inspect visual artifacts on representative devices.",
                     currentBytes,
-                    compressedBytes));
+                    compressedBytes,
+                    new OptimizationModels.OptimizationChangeProposal(
+                        OptimizationModels.ImporterProperty
+                            .TextureCompression,
+                        record.SettingScope,
+                        OptimizationModels.OptimizationPropertyValue
+                            .FromInteger((int)record.TextureCompression),
+                        OptimizationModels.OptimizationPropertyValue
+                            .FromInteger((int)profile.TextureCompression))));
             }
         }
     }

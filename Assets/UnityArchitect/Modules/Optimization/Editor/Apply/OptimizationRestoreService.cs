@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using UnityEditor;
-using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 {
@@ -11,50 +9,18 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         internal const string RestoreDirectory =
             "Library/UnityArchitect/Optimization/RestorePoints";
 
-        public string CreateRestorePoint(
-            IReadOnlyList<OptimizationModels.OptimizationChange> changes)
+        private readonly OptimizationImporterGateway _gateway;
+
+        public OptimizationRestoreService()
+            : this(new OptimizationImporterGateway())
         {
-            if (changes == null || changes.Count == 0)
-            {
-                return string.Empty;
-            }
+        }
 
-            var restorePoint = new RestorePoint
-            {
-                createdAtUtc = DateTime.UtcNow.ToString("O")
-            };
-            var paths = new HashSet<string>(
-                StringComparer.OrdinalIgnoreCase);
-
-            for (int index = 0; index < changes.Count; index++)
-            {
-                OptimizationModels.OptimizationChange change = changes[index];
-                if (change == null || !paths.Add(change.AssetPath))
-                {
-                    continue;
-                }
-
-                ImporterState state = Capture(change.AssetPath);
-                if (state != null)
-                {
-                    restorePoint.importers.Add(state);
-                }
-            }
-
-            if (restorePoint.importers.Count == 0)
-            {
-                return string.Empty;
-            }
-
-            Directory.CreateDirectory(RestoreDirectory);
-            string fileName =
-                $"{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-" +
-                $"{Guid.NewGuid():N}.json";
-            string path = Path.Combine(RestoreDirectory, fileName);
-            File.WriteAllText(
-                path,
-                JsonUtility.ToJson(restorePoint, true));
-            return path.Replace('\\', '/');
+        internal OptimizationRestoreService(
+            OptimizationImporterGateway gateway)
+        {
+            _gateway = gateway ??
+                throw new ArgumentNullException(nameof(gateway));
         }
 
         public IReadOnlyList<string> GetRestorePoints()
@@ -64,15 +30,34 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 return Array.Empty<string>();
             }
 
-            string[] paths = Directory.GetFiles(
-                RestoreDirectory,
-                "*.json",
-                SearchOption.TopDirectoryOnly);
-            Array.Sort(paths, StringComparer.OrdinalIgnoreCase);
-            Array.Reverse(paths);
-            for (int index = 0; index < paths.Length; index++)
+            string[] candidates;
+            try
             {
-                paths[index] = paths[index].Replace('\\', '/');
+                candidates = Directory.GetFiles(
+                    RestoreDirectory,
+                    "*.json",
+                    SearchOption.TopDirectoryOnly);
+            }
+            catch (Exception)
+            {
+                return Array.Empty<string>();
+            }
+
+            Array.Sort(candidates, StringComparer.OrdinalIgnoreCase);
+            Array.Reverse(candidates);
+            var paths = new List<string>(candidates.Length);
+            for (int index = 0; index < candidates.Length; index++)
+            {
+                string path = NormalizePath(candidates[index]);
+                if (_gateway.TryReadRestorePoint(
+                        path,
+                        out OptimizationImporterGateway.RestorePointState
+                            restorePoint,
+                        out string ignoredReadError) &&
+                    !restorePoint.isRestored)
+                {
+                    paths.Add(path);
+                }
             }
 
             return paths;
@@ -80,278 +65,463 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
         public int RestoreLatest()
         {
+            OptimizationModels.OptimizationApplyResult result =
+                RestoreLatestResult();
+            return result.IsSuccess ? result.AppliedAssetCount : 0;
+        }
+
+        public OptimizationModels.OptimizationApplyResult
+            RestoreLatestResult()
+        {
             IReadOnlyList<string> restorePoints = GetRestorePoints();
-            return restorePoints.Count == 0
-                ? 0
-                : Restore(restorePoints[0]);
+            if (restorePoints.Count == 0)
+            {
+                return Result(
+                    OptimizationModels.OptimizationApplyStatus.NoChanges,
+                    0,
+                    string.Empty,
+                    "No restore or recovery point is available.");
+            }
+
+            return RestoreResult(restorePoints[0]);
         }
 
         internal int Restore(string restorePointPath)
         {
-            EnsureEditorReady();
-            if (string.IsNullOrEmpty(restorePointPath) ||
-                !File.Exists(restorePointPath))
+            OptimizationModels.OptimizationApplyResult result =
+                RestoreResult(restorePointPath);
+            return result.IsSuccess ? result.AppliedAssetCount : 0;
+        }
+
+        internal OptimizationModels.OptimizationApplyResult RestoreResult(
+            string restorePointPath)
+        {
+            if (!_gateway.IsEditorReady(out string editorError))
             {
-                return 0;
+                return Result(
+                    OptimizationModels.OptimizationApplyStatus.RejectedStale,
+                    0,
+                    restorePointPath,
+                    editorError);
             }
 
-            RestorePoint restorePoint = JsonUtility.FromJson<RestorePoint>(
-                File.ReadAllText(restorePointPath));
-            if (restorePoint == null)
+            if (!_gateway.TryReadRestorePoint(
+                    restorePointPath,
+                    out OptimizationImporterGateway.RestorePointState
+                        restorePoint,
+                    out string readError))
             {
-                return 0;
+                return Result(
+                    OptimizationModels.OptimizationApplyStatus.RejectedStale,
+                    0,
+                    restorePointPath,
+                    readError);
             }
 
-            int restored = 0;
-            using (OptimizationAssetPostprocessor.Suppress())
+            if (restorePoint.isRestored)
+            {
+                return Result(
+                    OptimizationModels.OptimizationApplyStatus.RejectedStale,
+                    0,
+                    restorePointPath,
+                    "The restore or recovery point was already used.");
+            }
+
+            if (!TryPreflightRestore(
+                    restorePoint,
+                    out List<OptimizationImporterGateway.AssetState>
+                        compensation,
+                    out string preflightError))
+            {
+                return Result(
+                    OptimizationModels.OptimizationApplyStatus.RejectedStale,
+                    0,
+                    restorePointPath,
+                    preflightError);
+            }
+
+            string operationError = string.Empty;
+            try
+            {
+                using (OptimizationAssetPostprocessor.Suppress(
+                           GetAssetPaths(compensation)))
+                {
+                    for (int index = 0;
+                         index < restorePoint.assets.Count;
+                         index++)
+                    {
+                        if (!_gateway.TryWriteAsset(
+                                restorePoint.assets[index],
+                                restorePoint.platform,
+                                OptimizationImporterGateway
+                                    .StoredValueSelection.Before,
+                                false,
+                                "Restore Optimization Import Settings",
+                                out string ignoredPath,
+                                out operationError))
+                        {
+                            break;
+                        }
+                    }
+                }
+            }
+            catch (Exception exception)
+            {
+                operationError = "Restore import failed: " +
+                                 exception.Message;
+            }
+
+            if (string.IsNullOrEmpty(operationError))
             {
                 for (int index = 0;
-                     index < restorePoint.importers.Count;
+                     index < restorePoint.assets.Count;
                      index++)
                 {
-                    if (Restore(restorePoint.importers[index]))
+                    OptimizationImporterGateway.AssetState asset =
+                        restorePoint.assets[index];
+                    if (!_gateway.TryVerifyAsset(
+                            asset,
+                            restorePoint.platform,
+                            OptimizationImporterGateway.StoredValueSelection
+                                .Before,
+                            false,
+                            string.Empty,
+                            out string ignoredFingerprint,
+                            out operationError))
                     {
-                        restored++;
+                        break;
                     }
                 }
             }
 
-            return restored;
+            if (string.IsNullOrEmpty(operationError))
+            {
+                restorePoint.isRestored = true;
+                restorePoint.restoredAtUtc = DateTime.UtcNow.ToString("O");
+                if (!_gateway.TryWriteRestorePointAtomically(
+                        restorePointPath,
+                        restorePoint,
+                        out operationError))
+                {
+                    restorePoint.isRestored = false;
+                    restorePoint.restoredAtUtc = string.Empty;
+                }
+            }
+
+            if (string.IsNullOrEmpty(operationError))
+            {
+                return Result(
+                    OptimizationModels.OptimizationApplyStatus.Succeeded,
+                    restorePoint.assets.Count,
+                    restorePointPath,
+                    $"Restored {restorePoint.assets.Count} importer(s).");
+            }
+
+            bool rolledBack = TryCompensate(
+                compensation,
+                restorePoint.platform,
+                out string rollbackError);
+            string message = "Restore failed: " + operationError;
+            if (!string.IsNullOrEmpty(rollbackError))
+            {
+                message += " Compensation: " + rollbackError;
+            }
+
+            return Result(
+                rolledBack
+                    ? OptimizationModels.OptimizationApplyStatus
+                        .FailedRolledBack
+                    : OptimizationModels.OptimizationApplyStatus
+                        .FailedRollbackIncomplete,
+                0,
+                restorePointPath,
+                message);
         }
 
-        private static ImporterState Capture(string assetPath)
+        internal bool TryCreatePreparedRestorePoint(
+            OptimizationModels.OptimizationPlan plan,
+            List<OptimizationImporterGateway.AssetState> assets,
+            out OptimizationImporterGateway.RestorePointState restorePoint,
+            out string path,
+            out string error)
         {
-            AssetImporter importer = AssetImporter.GetAtPath(assetPath);
-            if (importer is TextureImporter textureImporter)
+            restorePoint = null;
+            path = string.Empty;
+            error = string.Empty;
+            if (plan == null || plan.Platform == null || assets == null ||
+                assets.Count == 0)
             {
-                OptimizationModels.PlatformDescriptor platform =
-                    new OptimizationPlatformResolver().ResolveActive();
-                TextureImporterPlatformSettings overrideSettings =
-                    textureImporter.GetPlatformTextureSettings(
-                        platform.ImporterPlatformName);
-                return new ImporterState
-                {
-                    assetPath = assetPath,
-                    importerType = "texture",
-                    textureMaxSize = textureImporter.maxTextureSize,
-                    textureCompression =
-                        (int)textureImporter.textureCompression,
-                    textureCompressionQuality =
-                        textureImporter.compressionQuality,
-                    textureReadable = textureImporter.isReadable,
-                    textureMipMaps = textureImporter.mipmapEnabled,
-                    platformName = platform.ImporterPlatformName,
-                    textureHadOverride = overrideSettings.overridden,
-                    textureOverrideMaxSize = overrideSettings.maxTextureSize,
-                    textureOverrideCompression =
-                        (int)overrideSettings.textureCompression,
-                    textureOverrideCompressionQuality =
-                        overrideSettings.compressionQuality,
-                    textureOverrideFormat = (int)overrideSettings.format
-                };
+                error = "Cannot prepare an empty importer transaction.";
+                return false;
             }
 
-            if (importer is AudioImporter audioImporter)
+            restorePoint = new OptimizationImporterGateway.RestorePointState
             {
-                OptimizationModels.PlatformDescriptor platform =
-                    new OptimizationPlatformResolver().ResolveActive();
-                AudioImporterSampleSettings settings =
-                    audioImporter.defaultSampleSettings;
-                bool hasOverride = audioImporter
-                    .ContainsSampleSettingsOverride(platform.Group);
-                AudioImporterSampleSettings overrideSettings =
-                    audioImporter.GetOverrideSampleSettings(platform.Group);
-                return new ImporterState
-                {
-                    assetPath = assetPath,
-                    importerType = "audio",
-                    audioLoadType = (int)settings.loadType,
-                    audioCompressionFormat =
-                        (int)settings.compressionFormat,
-                    audioQuality = settings.quality,
-                    audioSampleRateSetting =
-                        (int)settings.sampleRateSetting,
-                    audioSampleRateOverride = settings.sampleRateOverride,
-                    audioPlatformGroup = (int)platform.Group,
-                    audioHadOverride = hasOverride,
-                    audioOverrideLoadType =
-                        (int)overrideSettings.loadType,
-                    audioOverrideCompressionFormat =
-                        (int)overrideSettings.compressionFormat,
-                    audioOverrideQuality = overrideSettings.quality,
-                    audioOverrideSampleRateSetting =
-                        (int)overrideSettings.sampleRateSetting,
-                    audioOverrideSampleRateOverride =
-                        overrideSettings.sampleRateOverride
-                };
+                transactionId = Guid.NewGuid().ToString("N"),
+                createdAtUtc = DateTime.UtcNow.ToString("O"),
+                configGuid = plan.ConfigGuid ?? string.Empty,
+                configFingerprint = plan.ConfigFingerprint ?? string.Empty,
+                isCommitted = false,
+                isRestored = false,
+                platform = OptimizationImporterGateway.PlatformState
+                    .FromDescriptor(plan.Platform),
+                assets = assets
+            };
+            path = CreateRestorePointPath();
+            if (_gateway.TryWriteRestorePointAtomically(
+                    path,
+                    restorePoint,
+                    out error))
+            {
+                return true;
             }
 
-            return null;
+            restorePoint = null;
+            path = string.Empty;
+            return false;
         }
 
-        private static bool Restore(ImporterState state)
+        internal bool TryCommitRestorePoint(
+            string path,
+            OptimizationImporterGateway.RestorePointState restorePoint,
+            out string error)
         {
-            if (state == null || string.IsNullOrEmpty(state.assetPath))
+            if (restorePoint == null)
             {
+                error = "Cannot commit a null restore point.";
                 return false;
             }
 
-            AssetImporter importer = AssetImporter.GetAtPath(state.assetPath);
-            if (importer == null)
+            restorePoint.isCommitted = true;
+            restorePoint.committedAtUtc = DateTime.UtcNow.ToString("O");
+            restorePoint.failureMessage = string.Empty;
+            if (_gateway.TryWriteRestorePointAtomically(
+                    path,
+                    restorePoint,
+                    out error))
             {
-                return false;
+                return true;
             }
 
-            Undo.RegisterCompleteObjectUndo(
-                importer,
-                "Restore Optimization Import Settings");
+            restorePoint.isCommitted = false;
+            restorePoint.committedAtUtc = string.Empty;
+            return false;
+        }
 
-            if (importer is TextureImporter textureImporter &&
-                state.importerType == "texture")
+        internal void MarkRestorePointFailed(
+            string path,
+            OptimizationImporterGateway.RestorePointState restorePoint,
+            string failureMessage,
+            bool rolledBack)
+        {
+            if (restorePoint == null || string.IsNullOrEmpty(path))
             {
-                textureImporter.maxTextureSize = state.textureMaxSize;
-                textureImporter.textureCompression =
-                    (TextureImporterCompression)state.textureCompression;
-                textureImporter.compressionQuality =
-                    state.textureCompressionQuality;
-                textureImporter.isReadable = state.textureReadable;
-                textureImporter.mipmapEnabled = state.textureMipMaps;
-                RestoreTextureOverride(textureImporter, state);
-            }
-            else if (importer is AudioImporter audioImporter &&
-                     state.importerType == "audio")
-            {
-                AudioImporterSampleSettings settings =
-                    audioImporter.defaultSampleSettings;
-                settings.loadType =
-                    (AudioClipLoadType)state.audioLoadType;
-                settings.compressionFormat =
-                    (AudioCompressionFormat)state.audioCompressionFormat;
-                settings.quality = state.audioQuality;
-                settings.sampleRateSetting =
-                    (AudioSampleRateSetting)state.audioSampleRateSetting;
-                settings.sampleRateOverride = state.audioSampleRateOverride;
-                audioImporter.defaultSampleSettings = settings;
-                RestoreAudioOverride(audioImporter, state);
-            }
-            else
-            {
-                return false;
+                return;
             }
 
-            EditorUtility.SetDirty(importer);
-            AssetDatabase.WriteImportSettingsIfDirty(state.assetPath);
-            AssetDatabase.ImportAsset(
-                state.assetPath,
-                ImportAssetOptions.ForceUpdate);
+            restorePoint.isCommitted = false;
+            restorePoint.committedAtUtc = string.Empty;
+            restorePoint.isRestored = rolledBack;
+            restorePoint.restoredAtUtc = rolledBack
+                ? DateTime.UtcNow.ToString("O")
+                : string.Empty;
+            restorePoint.failureMessage = failureMessage ?? string.Empty;
+            _gateway.TryWriteRestorePointAtomically(
+                path,
+                restorePoint,
+                out string ignoredError);
+        }
+
+        private bool TryPreflightRestore(
+            OptimizationImporterGateway.RestorePointState restorePoint,
+            out List<OptimizationImporterGateway.AssetState> compensation,
+            out string error)
+        {
+            compensation =
+                new List<OptimizationImporterGateway.AssetState>(
+                    restorePoint.assets.Count);
+            error = string.Empty;
+
+            for (int assetIndex = 0;
+                 assetIndex < restorePoint.assets.Count;
+                 assetIndex++)
+            {
+                OptimizationImporterGateway.AssetState storedAsset =
+                    restorePoint.assets[assetIndex];
+                if (!_gateway.TryResolveImporter(
+                        storedAsset.assetGuid,
+                        storedAsset.assetPath,
+                        false,
+                        storedAsset.AssetKind,
+                        out OptimizationImporterGateway.ResolvedImporter
+                            resolved,
+                        out error) ||
+                    !_gateway.TryGetAssetFingerprint(
+                        resolved.Path,
+                        out string currentFingerprint,
+                        out error))
+                {
+                    return false;
+                }
+
+                var currentAsset = new OptimizationImporterGateway.AssetState
+                {
+                    assetGuid = resolved.Guid,
+                    assetPath = resolved.Path,
+                    assetKind = storedAsset.assetKind,
+                    preApplyFingerprint = currentFingerprint,
+                    postApplyFingerprint = string.Empty
+                };
+
+                for (int propertyIndex = 0;
+                     propertyIndex < storedAsset.properties.Count;
+                     propertyIndex++)
+                {
+                    OptimizationImporterGateway.PropertyState storedProperty =
+                        storedAsset.properties[propertyIndex];
+                    if (!_gateway.TryReadProperty(
+                            resolved.Importer,
+                            storedProperty.Property,
+                            storedProperty.Scope,
+                            restorePoint.platform,
+                            out OptimizationModels.OptimizationPropertyValue
+                                currentValue,
+                            out error))
+                    {
+                        error = $"{resolved.Path}: {error}";
+                        return false;
+                    }
+
+                    bool isExpectedState = restorePoint.isCommitted
+                        ? storedProperty.afterValue.Matches(currentValue)
+                        : storedProperty.beforeValue.Matches(currentValue) ||
+                          storedProperty.afterValue.Matches(currentValue);
+                    if (!isExpectedState)
+                    {
+                        error = restorePoint.isCommitted
+                            ? $"Asset {resolved.Path} no longer has the " +
+                              $"expected post-apply value for " +
+                              $"{storedProperty.Property}."
+                            : $"Recovery point {resolved.Path} has an " +
+                              $"unexpected value for " +
+                              $"{storedProperty.Property}.";
+                        return false;
+                    }
+
+                    currentAsset.properties.Add(
+                        new OptimizationImporterGateway.PropertyState
+                        {
+                            property = storedProperty.property,
+                            scope = storedProperty.scope,
+                            beforeValue = OptimizationImporterGateway
+                                .ValueState.FromModel(currentValue),
+                            afterValue = OptimizationImporterGateway
+                                .ValueState.FromModel(currentValue)
+                        });
+                }
+
+                compensation.Add(currentAsset);
+            }
+
             return true;
         }
 
-        private static void RestoreTextureOverride(
-            TextureImporter importer,
-            ImporterState state)
+        private bool TryCompensate(
+            IReadOnlyList<OptimizationImporterGateway.AssetState> states,
+            OptimizationImporterGateway.PlatformState platform,
+            out string error)
         {
-            if (string.IsNullOrEmpty(state.platformName))
+            var failures = new List<string>();
+            try
             {
-                return;
+                using (OptimizationAssetPostprocessor.Suppress(
+                           GetAssetPaths(states)))
+                {
+                    for (int index = 0; index < states.Count; index++)
+                    {
+                        if (!_gateway.TryWriteAsset(
+                                states[index],
+                                platform,
+                                OptimizationImporterGateway
+                                    .StoredValueSelection.Before,
+                                false,
+                                null,
+                                out string ignoredPath,
+                                out string writeError))
+                        {
+                            failures.Add(writeError);
+                        }
+                    }
+                }
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception.Message);
             }
 
-            if (!state.textureHadOverride)
+            for (int index = 0; index < states.Count; index++)
             {
-                importer.ClearPlatformTextureSettings(state.platformName);
-                return;
+                OptimizationImporterGateway.AssetState state = states[index];
+                if (!_gateway.TryVerifyAsset(
+                        state,
+                        platform,
+                        OptimizationImporterGateway.StoredValueSelection
+                            .Before,
+                        false,
+                        state.preApplyFingerprint,
+                        out string ignoredFingerprint,
+                        out string verifyError))
+                {
+                    failures.Add(verifyError);
+                }
             }
 
-            TextureImporterPlatformSettings settings =
-                importer.GetPlatformTextureSettings(state.platformName);
-            settings.overridden = true;
-            settings.maxTextureSize = state.textureOverrideMaxSize;
-            settings.textureCompression =
-                (TextureImporterCompression)
-                    state.textureOverrideCompression;
-            settings.compressionQuality =
-                state.textureOverrideCompressionQuality;
-            settings.format =
-                (TextureImporterFormat)state.textureOverrideFormat;
-            importer.SetPlatformTextureSettings(settings);
+            error = string.Join(" ", failures.ToArray());
+            return failures.Count == 0;
         }
 
-        private static void RestoreAudioOverride(
-            AudioImporter importer,
-            ImporterState state)
+        private static IReadOnlyList<string> GetAssetPaths(
+            IReadOnlyList<OptimizationImporterGateway.AssetState> assets)
         {
-            BuildTargetGroup group =
-                (BuildTargetGroup)state.audioPlatformGroup;
-            if (!state.audioHadOverride)
+            var paths = new List<string>(assets.Count);
+            for (int index = 0; index < assets.Count; index++)
             {
-                importer.ClearSampleSettingOverride(group);
-                return;
+                if (assets[index] != null &&
+                    !string.IsNullOrEmpty(assets[index].assetPath))
+                {
+                    paths.Add(assets[index].assetPath);
+                }
             }
 
-            AudioImporterSampleSettings settings =
-                importer.GetOverrideSampleSettings(group);
-            settings.loadType =
-                (AudioClipLoadType)state.audioOverrideLoadType;
-            settings.compressionFormat =
-                (AudioCompressionFormat)
-                    state.audioOverrideCompressionFormat;
-            settings.quality = state.audioOverrideQuality;
-            settings.sampleRateSetting =
-                (AudioSampleRateSetting)
-                    state.audioOverrideSampleRateSetting;
-            settings.sampleRateOverride =
-                state.audioOverrideSampleRateOverride;
-            importer.SetOverrideSampleSettings(group, settings);
+            return paths;
         }
 
-        private static void EnsureEditorReady()
+        private static string CreateRestorePointPath()
         {
-            if (EditorApplication.isPlayingOrWillChangePlaymode ||
-                EditorApplication.isCompiling ||
-                EditorApplication.isUpdating)
-            {
-                throw new InvalidOperationException(
-                    "Importer restore is unavailable while the Editor is " +
-                    "playing, compiling, or updating assets.");
-            }
+            string fileName =
+                $"{DateTime.UtcNow:yyyyMMdd-HHmmss-fff}-" +
+                $"{Guid.NewGuid():N}.json";
+            return NormalizePath(Path.Combine(RestoreDirectory, fileName));
         }
 
-        [Serializable]
-        private sealed class RestorePoint
+        private static string NormalizePath(string path)
         {
-            public string createdAtUtc;
-            public List<ImporterState> importers =
-                new List<ImporterState>();
+            return string.IsNullOrEmpty(path)
+                ? string.Empty
+                : path.Replace('\\', '/');
         }
 
-        [Serializable]
-        private sealed class ImporterState
+        private static OptimizationModels.OptimizationApplyResult Result(
+            OptimizationModels.OptimizationApplyStatus status,
+            int appliedAssetCount,
+            string restorePointPath,
+            string message)
         {
-            public string assetPath;
-            public string importerType;
-            public int textureMaxSize;
-            public int textureCompression;
-            public int textureCompressionQuality;
-            public bool textureReadable;
-            public bool textureMipMaps;
-            public string platformName;
-            public bool textureHadOverride;
-            public int textureOverrideMaxSize;
-            public int textureOverrideCompression;
-            public int textureOverrideCompressionQuality;
-            public int textureOverrideFormat;
-            public int audioLoadType;
-            public int audioCompressionFormat;
-            public float audioQuality;
-            public int audioSampleRateSetting;
-            public uint audioSampleRateOverride;
-            public int audioPlatformGroup;
-            public bool audioHadOverride;
-            public int audioOverrideLoadType;
-            public int audioOverrideCompressionFormat;
-            public float audioOverrideQuality;
-            public int audioOverrideSampleRateSetting;
-            public uint audioOverrideSampleRateOverride;
+            return new OptimizationModels.OptimizationApplyResult(
+                status,
+                appliedAssetCount,
+                restorePointPath,
+                message);
         }
     }
 }

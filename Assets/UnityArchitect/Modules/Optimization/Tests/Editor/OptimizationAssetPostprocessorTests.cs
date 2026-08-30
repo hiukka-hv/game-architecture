@@ -2,6 +2,7 @@ using NUnit.Framework;
 
 namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
 {
+    [NonParallelizable]
     public sealed class OptimizationAssetPostprocessorTests
     {
         [Test]
@@ -9,7 +10,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
         {
             var processor = new OptimizationAssetPostprocessor();
 
-            Assert.That(processor.GetVersion(), Is.GreaterThan(0u));
+            Assert.That(processor.GetVersion(), Is.EqualTo(2u));
         }
 
         [TestCase("Assets/Art/Hero.png", true)]
@@ -22,6 +23,28 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
             Assert.That(
                 OptimizationAssetPostprocessor.CanProcessPath(path),
                 Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void Suppress_WithAssetPaths_DoesNotSuppressOtherAssets()
+        {
+            string target = "Assets/__OptimizerSuppressionTarget.png";
+            string other = "Assets/__OptimizerSuppressionOther.png";
+
+            using (OptimizationAssetPostprocessor.Suppress(
+                       new[] { target }))
+            {
+                Assert.That(
+                    OptimizationAssetPostprocessor.IsSuppressed(target),
+                    Is.True);
+                Assert.That(
+                    OptimizationAssetPostprocessor.IsSuppressed(other),
+                    Is.False);
+            }
+
+            Assert.That(
+                OptimizationAssetPostprocessor.IsSuppressed(target),
+                Is.False);
         }
     }
 }

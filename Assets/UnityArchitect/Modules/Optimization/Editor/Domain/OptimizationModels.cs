@@ -42,6 +42,40 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             AudioSettings
         }
 
+        internal enum ImporterProperty
+        {
+            None,
+            TextureReadable,
+            TextureMaxSize,
+            TextureCompression,
+            AudioLoadType,
+            AudioCompressionFormat,
+            AudioQuality
+        }
+
+        internal enum ImporterSettingScope
+        {
+            Default,
+            PlatformOverride
+        }
+
+        internal enum PropertyValueKind
+        {
+            Boolean,
+            Integer,
+            Float
+        }
+
+        internal enum OptimizationApplyStatus
+        {
+            Succeeded,
+            NoChanges,
+            RejectedStale,
+            FailedBeforeMutation,
+            FailedRolledBack,
+            FailedRollbackIncomplete
+        }
+
         [Serializable]
         public sealed class OptimizationProfile
         {
@@ -105,6 +139,74 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             public AudioClipLoadType AudioLoadType => audioLoadType;
             public float StreamingThresholdSeconds =>
                 streamingThresholdSeconds;
+
+            internal bool TryValidate(out string error)
+            {
+                error = string.Empty;
+                if (string.IsNullOrWhiteSpace(id))
+                {
+                    error = "Profile ID is required.";
+                    return false;
+                }
+
+                if (maxTextureSize <= 0 ||
+                    !Mathf.IsPowerOfTwo(maxTextureSize))
+                {
+                    error = "Texture max size must be a positive power of two.";
+                    return false;
+                }
+
+                if (textureCompressionQuality < 0 ||
+                    textureCompressionQuality > 100)
+                {
+                    error = "Texture compression quality must be 0 to 100.";
+                    return false;
+                }
+
+                if (!Enum.IsDefined(
+                        typeof(TextureImporterCompression),
+                        textureCompression) ||
+                    !Enum.IsDefined(
+                        typeof(TextureImporterFormat),
+                        textureFormat) ||
+                    !Enum.IsDefined(
+                        typeof(AudioCompressionFormat),
+                        audioCompressionFormat) ||
+                    !Enum.IsDefined(
+                        typeof(AudioSampleRateSetting),
+                        audioSampleRateSetting) ||
+                    !Enum.IsDefined(typeof(AudioClipLoadType), audioLoadType))
+                {
+                    error = "Profile contains an unsupported importer enum.";
+                    return false;
+                }
+
+                if (float.IsNaN(audioQuality) ||
+                    float.IsInfinity(audioQuality) ||
+                    audioQuality < 0f || audioQuality > 1f)
+                {
+                    error = "Audio quality must be between zero and one.";
+                    return false;
+                }
+
+                if (audioSampleRateSetting ==
+                        AudioSampleRateSetting.OverrideSampleRate &&
+                    audioSampleRateOverride <= 0)
+                {
+                    error = "Audio sample-rate override must be positive.";
+                    return false;
+                }
+
+                if (float.IsNaN(streamingThresholdSeconds) ||
+                    float.IsInfinity(streamingThresholdSeconds) ||
+                    streamingThresholdSeconds < 0f)
+                {
+                    error = "Streaming threshold cannot be negative.";
+                    return false;
+                }
+
+                return true;
+            }
 
             internal static OptimizationProfile Create(
                 string id,
@@ -230,6 +332,33 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 string details,
                 long currentBytes,
                 long estimatedBytes)
+                : this(
+                    ruleId,
+                    assetPath,
+                    assetKind,
+                    severity,
+                    safety,
+                    evidenceKind,
+                    title,
+                    details,
+                    currentBytes,
+                    estimatedBytes,
+                    null)
+            {
+            }
+
+            internal OptimizationFinding(
+                string ruleId,
+                string assetPath,
+                AssetKind assetKind,
+                FindingSeverity severity,
+                ChangeSafety safety,
+                EvidenceKind evidenceKind,
+                string title,
+                string details,
+                long currentBytes,
+                long estimatedBytes,
+                OptimizationChangeProposal proposal)
             {
                 RuleId = ruleId;
                 AssetPath = assetPath;
@@ -241,6 +370,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 Details = details;
                 CurrentBytes = currentBytes;
                 EstimatedBytes = estimatedBytes;
+                Proposal = proposal;
             }
 
             public string RuleId { get; }
@@ -255,6 +385,228 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             public long EstimatedBytes { get; }
             public long EstimatedSavingsBytes =>
                 Math.Max(0L, CurrentBytes - EstimatedBytes);
+            internal OptimizationChangeProposal Proposal { get; }
+        }
+
+        internal sealed class OptimizationPropertyValue :
+            IEquatable<OptimizationPropertyValue>
+        {
+            private OptimizationPropertyValue(
+                PropertyValueKind kind,
+                bool booleanValue,
+                int integerValue,
+                float floatValue)
+            {
+                Kind = kind;
+                BooleanValue = booleanValue;
+                IntegerValue = integerValue;
+                FloatValue = floatValue;
+            }
+
+            public PropertyValueKind Kind { get; }
+            public bool BooleanValue { get; }
+            public int IntegerValue { get; }
+            public float FloatValue { get; }
+
+            public static OptimizationPropertyValue FromBoolean(bool value)
+            {
+                return new OptimizationPropertyValue(
+                    PropertyValueKind.Boolean,
+                    value,
+                    0,
+                    0f);
+            }
+
+            public static OptimizationPropertyValue FromInteger(int value)
+            {
+                return new OptimizationPropertyValue(
+                    PropertyValueKind.Integer,
+                    false,
+                    value,
+                    0f);
+            }
+
+            public static OptimizationPropertyValue FromFloat(float value)
+            {
+                return new OptimizationPropertyValue(
+                    PropertyValueKind.Float,
+                    false,
+                    0,
+                    value);
+            }
+
+            public bool Equals(OptimizationPropertyValue other)
+            {
+                if (ReferenceEquals(other, null) || Kind != other.Kind)
+                {
+                    return false;
+                }
+
+                switch (Kind)
+                {
+                    case PropertyValueKind.Boolean:
+                        return BooleanValue == other.BooleanValue;
+                    case PropertyValueKind.Integer:
+                        return IntegerValue == other.IntegerValue;
+                    case PropertyValueKind.Float:
+                        return FloatValue.Equals(other.FloatValue);
+                    default:
+                        return false;
+                }
+            }
+
+            public override bool Equals(object obj)
+            {
+                return Equals(obj as OptimizationPropertyValue);
+            }
+
+            public override int GetHashCode()
+            {
+                unchecked
+                {
+                    int hash = (int)Kind;
+                    hash = (hash * 397) ^ BooleanValue.GetHashCode();
+                    hash = (hash * 397) ^ IntegerValue;
+                    hash = (hash * 397) ^ FloatValue.GetHashCode();
+                    return hash;
+                }
+            }
+
+            public string ToDisplayString(ImporterProperty property)
+            {
+                switch (property)
+                {
+                    case ImporterProperty.TextureCompression:
+                        return ((TextureImporterCompression)IntegerValue)
+                            .ToString();
+                    case ImporterProperty.AudioLoadType:
+                        return ((AudioClipLoadType)IntegerValue).ToString();
+                    case ImporterProperty.AudioCompressionFormat:
+                        return ((AudioCompressionFormat)IntegerValue)
+                            .ToString();
+                    case ImporterProperty.AudioQuality:
+                        return FloatValue.ToString("0.00");
+                    case ImporterProperty.TextureReadable:
+                        return BooleanValue ? "Enabled" : "Disabled";
+                    default:
+                        return IntegerValue.ToString();
+                }
+            }
+        }
+
+        internal sealed class OptimizationChangeProposal
+        {
+            public OptimizationChangeProposal(
+                ImporterProperty property,
+                ImporterSettingScope scope,
+                OptimizationPropertyValue expectedValue,
+                OptimizationPropertyValue desiredValue)
+            {
+                Property = property;
+                Scope = scope;
+                ExpectedValue = expectedValue ??
+                    throw new ArgumentNullException(nameof(expectedValue));
+                DesiredValue = desiredValue ??
+                    throw new ArgumentNullException(nameof(desiredValue));
+            }
+
+            public ImporterProperty Property { get; }
+            public ImporterSettingScope Scope { get; }
+            public OptimizationPropertyValue ExpectedValue { get; }
+            public OptimizationPropertyValue DesiredValue { get; }
+        }
+
+        internal sealed class OptimizationPlanChange
+        {
+            public OptimizationPlanChange(
+                string assetPath,
+                string assetGuid,
+                string assetStateFingerprint,
+                AssetKind assetKind,
+                string ruleId,
+                ChangeSafety safety,
+                ImporterProperty property,
+                ImporterSettingScope scope,
+                OptimizationPropertyValue expectedValue,
+                OptimizationPropertyValue desiredValue,
+                string reason)
+            {
+                AssetPath = assetPath;
+                AssetGuid = assetGuid;
+                AssetStateFingerprint = assetStateFingerprint;
+                AssetKind = assetKind;
+                RuleId = ruleId;
+                Safety = safety;
+                Property = property;
+                Scope = scope;
+                ExpectedValue = expectedValue;
+                DesiredValue = desiredValue;
+                Reason = reason;
+            }
+
+            public string AssetPath { get; }
+            public string AssetGuid { get; }
+            public string AssetStateFingerprint { get; }
+            public AssetKind AssetKind { get; }
+            public string RuleId { get; }
+            public ChangeSafety Safety { get; }
+            public ImporterProperty Property { get; }
+            public ImporterSettingScope Scope { get; }
+            public OptimizationPropertyValue ExpectedValue { get; }
+            public OptimizationPropertyValue DesiredValue { get; }
+            public string Reason { get; }
+        }
+
+        internal sealed class OptimizationPlan
+        {
+            private readonly IReadOnlyList<OptimizationPlanChange> _changes;
+
+            public OptimizationPlan(
+                string configGuid,
+                string configFingerprint,
+                PlatformDescriptor platform,
+                DateTime capturedAtUtc,
+                IEnumerable<OptimizationPlanChange> changes)
+            {
+                ConfigGuid = configGuid;
+                ConfigFingerprint = configFingerprint;
+                Platform = platform ??
+                    throw new ArgumentNullException(nameof(platform));
+                CapturedAtUtc = capturedAtUtc;
+                var copiedChanges = changes == null
+                    ? new List<OptimizationPlanChange>()
+                    : new List<OptimizationPlanChange>(changes);
+                _changes = copiedChanges.AsReadOnly();
+            }
+
+            public string ConfigGuid { get; }
+            public string ConfigFingerprint { get; }
+            public PlatformDescriptor Platform { get; }
+            public DateTime CapturedAtUtc { get; }
+            public IReadOnlyList<OptimizationPlanChange> Changes => _changes;
+        }
+
+        internal sealed class OptimizationApplyResult
+        {
+            public OptimizationApplyResult(
+                OptimizationApplyStatus status,
+                int appliedAssetCount,
+                string restorePointPath,
+                string message)
+            {
+                Status = status;
+                AppliedAssetCount = appliedAssetCount;
+                RestorePointPath = restorePointPath ?? string.Empty;
+                Message = message ?? string.Empty;
+            }
+
+            public OptimizationApplyStatus Status { get; }
+            public int AppliedAssetCount { get; }
+            public string RestorePointPath { get; }
+            public string Message { get; }
+            public bool IsSuccess =>
+                Status == OptimizationApplyStatus.Succeeded ||
+                Status == OptimizationApplyStatus.NoChanges;
         }
 
         [Serializable]
@@ -289,13 +641,26 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             public AnalysisResult(
                 OptimizationAssetSnapshot snapshot,
                 List<OptimizationFinding> findings)
+                : this(snapshot, findings, string.Empty, string.Empty)
+            {
+            }
+
+            internal AnalysisResult(
+                OptimizationAssetSnapshot snapshot,
+                List<OptimizationFinding> findings,
+                string configGuid,
+                string configFingerprint)
             {
                 Snapshot = snapshot;
                 _findings = findings ?? new List<OptimizationFinding>();
+                ConfigGuid = configGuid ?? string.Empty;
+                ConfigFingerprint = configFingerprint ?? string.Empty;
             }
 
             public OptimizationAssetSnapshot Snapshot { get; }
             public IReadOnlyList<OptimizationFinding> Findings => _findings;
+            internal string ConfigGuid { get; }
+            internal string ConfigFingerprint { get; }
         }
     }
 }

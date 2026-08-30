@@ -25,7 +25,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 profile.AudioQuality);
 
             if (record.AudioCompressionFormat ==
-                AudioCompressionFormat.PCM)
+                    AudioCompressionFormat.PCM &&
+                profile.AudioCompressionFormat !=
+                    record.AudioCompressionFormat)
             {
                 findings.Add(new OptimizationModels.OptimizationFinding(
                     "audio.compression",
@@ -38,12 +40,23 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     "Vorbis can reduce size, but latency and quality must be " +
                     "auditioned for this clip's role.",
                     decodedBytes,
-                    compressedBytes));
+                    compressedBytes,
+                    new OptimizationModels.OptimizationChangeProposal(
+                        OptimizationModels.ImporterProperty
+                            .AudioCompressionFormat,
+                        record.SettingScope,
+                        OptimizationModels.OptimizationPropertyValue
+                            .FromInteger(
+                                (int)record.AudioCompressionFormat),
+                        OptimizationModels.OptimizationPropertyValue
+                            .FromInteger(
+                                (int)profile.AudioCompressionFormat))));
             }
 
             if (record.AudioLengthSeconds >=
                     profile.StreamingThresholdSeconds &&
-                record.AudioLoadType == AudioClipLoadType.DecompressOnLoad)
+                record.AudioLoadType == AudioClipLoadType.DecompressOnLoad &&
+                profile.AudioLoadType != record.AudioLoadType)
             {
                 findings.Add(new OptimizationModels.OptimizationFinding(
                     "audio.load-type",
@@ -56,7 +69,14 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     "Review Streaming or Compressed In Memory for long " +
                     "content; validate playback latency and I/O on device.",
                     decodedBytes,
-                    compressedBytes));
+                    compressedBytes,
+                    new OptimizationModels.OptimizationChangeProposal(
+                        OptimizationModels.ImporterProperty.AudioLoadType,
+                        record.SettingScope,
+                        OptimizationModels.OptimizationPropertyValue
+                            .FromInteger((int)record.AudioLoadType),
+                        OptimizationModels.OptimizationPropertyValue
+                            .FromInteger((int)profile.AudioLoadType))));
             }
 
             if (record.AudioQuality > profile.AudioQuality + 0.01f)
@@ -72,7 +92,14 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     $"Current quality is {record.AudioQuality:0.00}; " +
                     $"profile quality is {profile.AudioQuality:0.00}.",
                     record.SourceBytes,
-                    compressedBytes));
+                    compressedBytes,
+                    new OptimizationModels.OptimizationChangeProposal(
+                        OptimizationModels.ImporterProperty.AudioQuality,
+                        record.SettingScope,
+                        OptimizationModels.OptimizationPropertyValue
+                            .FromFloat(record.AudioQuality),
+                        OptimizationModels.OptimizationPropertyValue
+                            .FromFloat(profile.AudioQuality))));
             }
         }
     }

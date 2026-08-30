@@ -58,16 +58,26 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     continue;
                 }
 
+                bool canReadOverride = platform.IsSupported &&
+                    !string.IsNullOrEmpty(platform.ImporterPlatformName);
                 TextureImporterPlatformSettings platformSettings =
-                    importer.GetPlatformTextureSettings(
-                        platform.ImporterPlatformName);
-                bool usesOverride = platformSettings.overridden;
+                    canReadOverride
+                        ? importer.GetPlatformTextureSettings(
+                            platform.ImporterPlatformName)
+                        : null;
+                bool usesOverride = platformSettings != null &&
+                                    platformSettings.overridden;
                 var record = new OptimizationAssetSnapshot.AssetRecord(
                     path,
                     guids[index],
                     OptimizationModels.AssetKind.Texture,
                     GetFileSize(path))
                 {
+                    StateFingerprint = GetStateFingerprint(path),
+                    SettingScope = usesOverride
+                        ? OptimizationModels.ImporterSettingScope
+                            .PlatformOverride
+                        : OptimizationModels.ImporterSettingScope.Default,
                     Width = texture.width,
                     Height = texture.height,
                     IsReadable = importer.isReadable,
@@ -107,8 +117,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     continue;
                 }
 
+                bool usesOverride = platform.IsSupported &&
+                    platform.Group != BuildTargetGroup.Unknown &&
+                    importer.ContainsSampleSettingsOverride(platform.Group);
                 AudioImporterSampleSettings settings =
-                    importer.ContainsSampleSettingsOverride(platform.Group)
+                    usesOverride
                         ? importer.GetOverrideSampleSettings(platform.Group)
                         : importer.defaultSampleSettings;
                 var record = new OptimizationAssetSnapshot.AssetRecord(
@@ -117,6 +130,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     OptimizationModels.AssetKind.Audio,
                     GetFileSize(path))
                 {
+                    StateFingerprint = GetStateFingerprint(path),
+                    SettingScope = usesOverride
+                        ? OptimizationModels.ImporterSettingScope
+                            .PlatformOverride
+                        : OptimizationModels.ImporterSettingScope.Default,
                     AudioLengthSeconds = clip.length,
                     AudioChannels = clip.channels,
                     AudioFrequency = clip.frequency,
@@ -152,6 +170,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             {
                 return 0L;
             }
+        }
+
+        private static string GetStateFingerprint(string assetPath)
+        {
+            return AssetDatabase.GetAssetDependencyHash(assetPath).ToString();
         }
     }
 }

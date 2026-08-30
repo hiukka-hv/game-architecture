@@ -32,7 +32,36 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 throw new ArgumentNullException(nameof(config));
             }
 
+            if (!config.TryGetIdentity(
+                    out string configGuid,
+                    out string configFingerprint))
+            {
+                throw new InvalidOperationException(
+                    "Save the optimization config asset and its pending " +
+                    "changes before analyzing.");
+            }
+
+            config.EnsureDefaults();
+            for (int index = 0; index < config.Profiles.Count; index++)
+            {
+                OptimizationModels.OptimizationProfile profile =
+                    config.Profiles[index];
+                if (profile == null || !profile.TryValidate(out string error))
+                {
+                    throw new InvalidOperationException(
+                        $"Optimization profile at index {index} is invalid: " +
+                        (profile == null ? "Profile is missing." : error));
+                }
+            }
+
             OptimizationAssetSnapshot snapshot = _inventoryService.Capture();
+            if (snapshot.Platform == null ||
+                !snapshot.Platform.IsSupported)
+            {
+                throw new InvalidOperationException(
+                    "The active build target has no verified optimizer " +
+                    "platform adapter.");
+            }
             var findings =
                 new List<OptimizationModels.OptimizationFinding>();
 
@@ -56,7 +85,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
             _buildAnalyzer.Analyze(findings);
             findings.Sort(CompareFindings);
-            return new OptimizationModels.AnalysisResult(snapshot, findings);
+            return new OptimizationModels.AnalysisResult(
+                snapshot,
+                findings,
+                configGuid,
+                configFingerprint);
         }
 
         private static int CompareFindings(

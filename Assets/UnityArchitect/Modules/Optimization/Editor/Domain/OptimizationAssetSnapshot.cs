@@ -44,6 +44,12 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             public string Guid { get; }
             public OptimizationModels.AssetKind AssetKind { get; }
             public long SourceBytes { get; }
+            internal string StateFingerprint { get; set; }
+            internal OptimizationModels.ImporterSettingScope SettingScope
+            {
+                get;
+                set;
+            }
             public int Width { get; internal set; }
             public int Height { get; internal set; }
             public bool IsReadable { get; internal set; }

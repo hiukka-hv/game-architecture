@@ -9,6 +9,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
         [TestCase(BuildTargetGroup.iOS, "iPhone")]
         [TestCase(BuildTargetGroup.WebGL, "WebGL")]
         [TestCase(BuildTargetGroup.Standalone, "Standalone")]
+        [TestCase(BuildTargetGroup.WSA, "Windows Store Apps")]
+        [TestCase(BuildTargetGroup.Switch, "Nintendo Switch")]
         public void GetImporterPlatformName_WhenKnownGroup_ReturnsUnityKey(
             BuildTargetGroup group,
             string expected)
@@ -16,6 +18,15 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
             Assert.That(
                 OptimizationPlatformResolver.GetImporterPlatformName(group),
                 Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void GetImporterPlatformName_WhenGroupIsUnknown_FailsClosed()
+        {
+            Assert.That(
+                OptimizationPlatformResolver.GetImporterPlatformName(
+                    BuildTargetGroup.Unknown),
+                Is.Empty);
         }
 
         [Test]
@@ -28,7 +39,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
 
             Assert.That(descriptor, Is.Not.Null);
             Assert.That(descriptor.DisplayName, Is.Not.Empty);
-            Assert.That(descriptor.ImporterPlatformName, Is.Not.Empty);
+            if (descriptor.IsSupported)
+            {
+                Assert.That(descriptor.ImporterPlatformName, Is.Not.Empty);
+            }
         }
     }
 }

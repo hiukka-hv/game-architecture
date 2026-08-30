@@ -29,8 +29,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         private OptimizationApplyService _applyService;
         private OptimizationProjectConfig _config;
         private OptimizationModels.AnalysisResult _analysis;
-        private IReadOnlyList<OptimizationModels.OptimizationChange> _plan =
-            Array.Empty<OptimizationModels.OptimizationChange>();
+        private OptimizationModels.OptimizationPlan _plan;
         private ObjectField _configField;
         private ScrollView _content;
         private Label _statusLabel;
@@ -55,8 +54,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         public void CreateGUI()
         {
             BuildServices();
-            BuildVisualTree();
-            BindControls();
+            if (!BuildVisualTree() || !BindControls())
+            {
+                return;
+            }
+
             LoadActiveConfig();
             RefreshEnvironment();
             SelectPage(Page.Overview);
@@ -88,12 +90,12 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             _auditService = new OptimizationAuditService(
                 inventoryService,
                 ruleResolver);
-            _planBuilder = new OptimizationPlanBuilder(ruleResolver);
+            _planBuilder = new OptimizationPlanBuilder();
             _restoreService = new OptimizationRestoreService();
             _applyService = new OptimizationApplyService(_restoreService);
         }
 
-        private void BuildVisualTree()
+        private bool BuildVisualTree()
         {
             rootVisualElement.Clear();
             string directory = GetScriptDirectory();
@@ -107,7 +109,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 rootVisualElement.Add(new HelpBox(
                     "OptimizerWindow.uxml could not be loaded.",
                     HelpBoxMessageType.Error));
-                return;
+                return false;
             }
 
             tree.CloneTree(rootVisualElement);
@@ -115,9 +117,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             {
                 rootVisualElement.styleSheets.Add(style);
             }
+
+            return true;
         }
 
-        private void BindControls()
+        private bool BindControls()
         {
             _content = rootVisualElement.Q<ScrollView>("content");
             _statusLabel = rootVisualElement.Q<Label>("status-label");
@@ -129,6 +133,21 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
             VisualElement configHost =
                 rootVisualElement.Q<VisualElement>("config-field-host");
+            if (_content == null || _statusLabel == null ||
+                _environmentLabel == null || _footerLabel == null ||
+                _analyzeButton == null || _applyButton == null ||
+                configHost == null ||
+                rootVisualElement.Q<Button>("create-config-button") == null ||
+                rootVisualElement.Q<Button>("select-config-button") == null ||
+                rootVisualElement.Q<Button>("overview-tab") == null ||
+                rootVisualElement.Q<Button>("analysis-tab") == null ||
+                rootVisualElement.Q<Button>("plan-tab") == null ||
+                rootVisualElement.Q<Button>("profiles-tab") == null ||
+                rootVisualElement.Q<Button>("history-tab") == null)
+            {
+                ShowLayoutError();
+                return false;
+            }
             _configField = new ObjectField
             {
                 objectType = typeof(OptimizationProjectConfig),
@@ -151,40 +170,26 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             BindTab(Page.Plan, "plan-tab");
             BindTab(Page.Profiles, "profiles-tab");
             BindTab(Page.History, "history-tab");
+            return true;
         }
 
         private void BindTab(Page page, string elementName)
         {
             Button button = rootVisualElement.Q<Button>(elementName);
+            if (button == null)
+            {
+                throw new InvalidOperationException(
+                    $"Optimizer layout is missing '{elementName}'.");
+            }
+
             _tabs[page] = button;
             button.clicked += () => SelectPage(page);
         }
 
         private void LoadActiveConfig()
         {
-            string guid = EditorPrefs.GetString(
-                OptimizationProjectConfig.ActiveConfigGuidKey,
-                string.Empty);
-            string path = string.IsNullOrEmpty(guid)
-                ? string.Empty
-                : AssetDatabase.GUIDToAssetPath(guid);
-            OptimizationProjectConfig config = string.IsNullOrEmpty(path)
-                ? null
-                : AssetDatabase.LoadAssetAtPath<OptimizationProjectConfig>(
-                    path);
-
-            if (config == null)
-            {
-                string[] guids = AssetDatabase.FindAssets(
-                    "t:OptimizationProjectConfig");
-                if (guids.Length == 1)
-                {
-                    path = AssetDatabase.GUIDToAssetPath(guids[0]);
-                    config = AssetDatabase.LoadAssetAtPath<
-                        OptimizationProjectConfig>(path);
-                }
-            }
-
+            OptimizationProjectConfig.TryGetActive(
+                out OptimizationProjectConfig config);
             SetConfig(config);
         }
 
@@ -196,6 +201,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 _config.EnsureDefaults();
                 _config.SetAsActive();
             }
+            else
+            {
+                OptimizationProjectConfig.ClearActive();
+            }
 
             if (_configField != null)
             {
@@ -203,7 +212,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
 
             _analysis = null;
-            _plan = Array.Empty<OptimizationModels.OptimizationChange>();
+            _plan = null;
             _isSnapshotStale = false;
             SetStatus(_config == null
                 ? "Create or select a project config to begin."
@@ -224,20 +233,19 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 () =>
                 {
                     _analysis = _auditService.Analyze(_config);
-                    _plan = _planBuilder.Build(
-                        _config,
-                        _analysis.Findings);
+                    _plan = _planBuilder.Build(_analysis);
                     _isSnapshotStale = false;
                     SetStatus(
                         $"Analysis complete: {_analysis.Findings.Count} " +
-                        $"finding(s), {_plan.Count} planned change(s).");
+                        $"finding(s), {_plan?.Changes.Count ?? 0} planned " +
+                        "field change(s).");
                     SelectPage(Page.Analysis);
                 });
         }
 
         private void ApplySafeChanges()
         {
-            if (_plan.Count == 0 || IsEditorBusy())
+            if (_plan == null || _plan.Changes.Count == 0 || IsEditorBusy())
             {
                 return;
             }
@@ -266,16 +274,21 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 "Applying safe changes...",
                 () =>
                 {
-                    int applied = _applyService.ApplySafe(
-                        _plan,
-                        out string restorePointPath);
-                    _analysis = null;
-                    _plan = Array.Empty<OptimizationModels.OptimizationChange>();
-                    _isSnapshotStale = true;
-                    SetStatus(
-                        $"Applied {applied} change(s). Restore point: " +
-                        $"{restorePointPath}");
-                    SelectPage(Page.History);
+                    OptimizationModels.OptimizationApplyResult result =
+                        _applyService.ApplySafe(_plan);
+                    SetStatus(result.Message);
+                    if (result.Status ==
+                        OptimizationModels.OptimizationApplyStatus.Succeeded)
+                    {
+                        _analysis = null;
+                        _plan = null;
+                        _isSnapshotStale = true;
+                        SelectPage(Page.History);
+                    }
+                    else if (!result.IsSuccess)
+                    {
+                        _isSnapshotStale = true;
+                    }
                 });
         }
 
@@ -388,8 +401,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 "Safe changes");
             AddSummaryCard(
                 cards,
-                FormatBytes(GetEstimatedSavings()),
-                "Estimated opportunity");
+                (_plan?.Changes.Count ?? 0).ToString(),
+                "Field changes planned");
             _content.Add(cards);
 
             Label captured = new Label(
@@ -424,29 +437,15 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         private void DrawPlan()
         {
             AddPageTitle("Optimization Plan");
-            if (_plan.Count == 0)
+            if (_plan == null || _plan.Changes.Count == 0)
             {
                 AddEmpty("Analyze Project to build a change plan.");
                 return;
             }
 
-            for (int index = 0; index < _plan.Count; index++)
+            for (int index = 0; index < _plan.Changes.Count; index++)
             {
-                OptimizationModels.OptimizationChange change = _plan[index];
-                var finding = new OptimizationModels.OptimizationFinding(
-                    change.Kind.ToString(),
-                    change.AssetPath,
-                    change.Kind == OptimizationModels.ChangeKind.TextureSettings
-                        ? OptimizationModels.AssetKind.Texture
-                        : OptimizationModels.AssetKind.Audio,
-                    OptimizationModels.FindingSeverity.Information,
-                    change.Safety,
-                    OptimizationModels.EvidenceKind.Estimated,
-                    change.Reason,
-                    $"Profile: {change.Profile.DisplayName}",
-                    0L,
-                    0L);
-                AddFinding(finding);
+                AddPlanChange(_plan.Changes[index]);
             }
         }
 
@@ -518,12 +517,16 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 "Restoring import settings...",
                 () =>
                 {
-                    int count = _restoreService.RestoreLatest();
-                    _analysis = null;
-                    _plan = Array.Empty<OptimizationModels.OptimizationChange>();
-                    _isSnapshotStale = true;
-                    SetStatus($"Restored {count} importer(s).");
-                    DrawPage();
+                    OptimizationModels.OptimizationApplyResult result =
+                        _restoreService.RestoreLatestResult();
+                    SetStatus(result.Message);
+                    if (result.Status ==
+                        OptimizationModels.OptimizationApplyStatus.Succeeded)
+                    {
+                        _analysis = null;
+                        _plan = null;
+                        _isSnapshotStale = true;
+                    }
                 });
         }
 
@@ -549,6 +552,40 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 });
                 _content.Add(row);
             }
+        }
+
+        private void AddPlanChange(
+            OptimizationModels.OptimizationPlanChange change)
+        {
+            var row = new VisualElement();
+            row.AddToClassList("finding-row");
+            row.AddToClassList(
+                change.Safety == OptimizationModels.ChangeSafety.Safe
+                    ? "safe"
+                    : "review");
+
+            Label title = new Label(change.Property.ToString());
+            title.AddToClassList("finding-title");
+            row.Add(title);
+            row.Add(new Label(
+                change.ExpectedValue.ToDisplayString(change.Property) +
+                " → " +
+                change.DesiredValue.ToDisplayString(change.Property)));
+            row.Add(new Label(change.Reason));
+
+            Label meta = new Label(
+                $"{change.Safety} · {change.Scope} · {change.AssetPath}");
+            meta.AddToClassList("finding-meta");
+            row.Add(meta);
+
+            var actions = new VisualElement();
+            actions.AddToClassList("finding-actions");
+            actions.Add(new Button(() => SelectAsset(change.AssetPath))
+            {
+                text = "Select Asset"
+            });
+            row.Add(actions);
+            _content.Add(row);
         }
 
         private void AddFinding(
@@ -715,7 +752,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             bool isReady = !IsEditorBusy();
             _analyzeButton?.SetEnabled(_config != null && isReady);
             _applyButton?.SetEnabled(
-                _plan.Count > 0 &&
+                _plan != null &&
+                _plan.Changes.Count > 0 &&
                 CountSafeChanges() > 0 &&
                 !_isSnapshotStale &&
                 isReady);
@@ -729,12 +767,26 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
         }
 
+        private void ShowLayoutError()
+        {
+            rootVisualElement.Clear();
+            rootVisualElement.Add(new HelpBox(
+                "Optimizer layout is incomplete. Reimport the module and " +
+                "verify OptimizerWindow.uxml.",
+                HelpBoxMessageType.Error));
+        }
+
         private int CountSafeChanges()
         {
             int count = 0;
-            for (int index = 0; index < _plan.Count; index++)
+            if (_plan == null)
             {
-                if (_plan[index].Safety ==
+                return count;
+            }
+
+            for (int index = 0; index < _plan.Changes.Count; index++)
+            {
+                if (_plan.Changes[index].Safety ==
                     OptimizationModels.ChangeSafety.Safe)
                 {
                     count++;
@@ -742,22 +794,6 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
 
             return count;
-        }
-
-        private long GetEstimatedSavings()
-        {
-            if (_analysis == null)
-            {
-                return 0L;
-            }
-
-            long total = 0L;
-            for (int index = 0; index < _analysis.Findings.Count; index++)
-            {
-                total += _analysis.Findings[index].EstimatedSavingsBytes;
-            }
-
-            return total;
         }
 
         private bool IsEditorBusy()
