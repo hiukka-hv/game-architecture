@@ -1,0 +1,36 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:VisualElement name="optimizer-root" class="optimizer-root">
+        <ui:VisualElement class="optimizer-header">
+            <ui:VisualElement>
+                <ui:Label text="Unity Architect Optimizer" class="optimizer-title" />
+                <ui:Label name="environment-label" class="optimizer-subtitle" />
+            </ui:VisualElement>
+            <ui:VisualElement class="optimizer-header-actions">
+                <ui:Button name="analyze-button" text="Analyze Project" class="primary-button" />
+                <ui:Button name="apply-button" text="Apply Safe Changes" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement class="config-strip">
+            <ui:Label text="Project Config" class="section-label" />
+            <ui:VisualElement name="config-field-host" class="config-field-host" />
+            <ui:Button name="create-config-button" text="Create Config" />
+            <ui:Button name="select-config-button" text="Select" />
+        </ui:VisualElement>
+        <ui:VisualElement name="status-banner" class="status-banner">
+            <ui:Label name="status-label" />
+        </ui:VisualElement>
+        <ui:VisualElement class="workspace">
+            <ui:VisualElement class="sidebar">
+                <ui:Button name="overview-tab" text="Overview" class="tab-button" />
+                <ui:Button name="analysis-tab" text="Analysis" class="tab-button" />
+                <ui:Button name="plan-tab" text="Optimization Plan" class="tab-button" />
+                <ui:Button name="profiles-tab" text="Profiles &amp; Rules" class="tab-button" />
+                <ui:Button name="history-tab" text="Change History" class="tab-button" />
+            </ui:VisualElement>
+            <ui:ScrollView name="content" class="content" />
+        </ui:VisualElement>
+        <ui:VisualElement class="footer">
+            <ui:Label name="footer-label" />
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

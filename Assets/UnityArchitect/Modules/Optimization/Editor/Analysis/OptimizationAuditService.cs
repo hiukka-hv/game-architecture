@@ -1,0 +1,75 @@
+using System;
+using System.Collections.Generic;
+
+namespace UnityArchitect.Platforms.Unity.Optimization.Editor
+{
+    internal sealed class OptimizationAuditService
+    {
+        private readonly OptimizationInventoryService _inventoryService;
+        private readonly OptimizationRuleResolver _ruleResolver;
+        private readonly TextureOptimizationAnalyzer _textureAnalyzer;
+        private readonly AudioOptimizationAnalyzer _audioAnalyzer;
+        private readonly BuildReportOptimizationAnalyzer _buildAnalyzer;
+
+        public OptimizationAuditService(
+            OptimizationInventoryService inventoryService,
+            OptimizationRuleResolver ruleResolver)
+        {
+            _inventoryService = inventoryService ??
+                throw new ArgumentNullException(nameof(inventoryService));
+            _ruleResolver = ruleResolver ??
+                throw new ArgumentNullException(nameof(ruleResolver));
+            _textureAnalyzer = new TextureOptimizationAnalyzer();
+            _audioAnalyzer = new AudioOptimizationAnalyzer();
+            _buildAnalyzer = new BuildReportOptimizationAnalyzer();
+        }
+
+        public OptimizationModels.AnalysisResult Analyze(
+            OptimizationProjectConfig config)
+        {
+            if (config == null)
+            {
+                throw new ArgumentNullException(nameof(config));
+            }
+
+            OptimizationAssetSnapshot snapshot = _inventoryService.Capture();
+            var findings =
+                new List<OptimizationModels.OptimizationFinding>();
+
+            for (int index = 0; index < snapshot.Assets.Count; index++)
+            {
+                OptimizationAssetSnapshot.AssetRecord record =
+                    snapshot.Assets[index];
+                OptimizationModels.OptimizationProfile profile =
+                    _ruleResolver.Resolve(
+                        config,
+                        record.AssetPath,
+                        record.AssetKind);
+                if (profile == null)
+                {
+                    continue;
+                }
+
+                _textureAnalyzer.Analyze(record, profile, findings);
+                _audioAnalyzer.Analyze(record, profile, findings);
+            }
+
+            _buildAnalyzer.Analyze(findings);
+            findings.Sort(CompareFindings);
+            return new OptimizationModels.AnalysisResult(snapshot, findings);
+        }
+
+        private static int CompareFindings(
+            OptimizationModels.OptimizationFinding left,
+            OptimizationModels.OptimizationFinding right)
+        {
+            int severity = right.Severity.CompareTo(left.Severity);
+            return severity != 0
+                ? severity
+                : string.Compare(
+                    left.AssetPath,
+                    right.AssetPath,
+                    StringComparison.OrdinalIgnoreCase);
+        }
+    }
+}

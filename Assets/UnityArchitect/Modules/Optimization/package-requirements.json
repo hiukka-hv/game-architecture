@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "moduleId": "module.optimization",
+  "displayName": "Optimization",
+  "description": "Profile-driven asset import analysis, planning, apply, and restore workflow.",
+  "packages": []
+}

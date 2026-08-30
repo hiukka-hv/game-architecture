@@ -1,0 +1,157 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace UnityArchitect.Platforms.Unity.Optimization.Editor
+{
+    internal sealed class OptimizationInventoryService
+    {
+        private readonly OptimizationPlatformResolver _platformResolver;
+
+        public OptimizationInventoryService(
+            OptimizationPlatformResolver platformResolver)
+        {
+            _platformResolver = platformResolver ??
+                throw new ArgumentNullException(nameof(platformResolver));
+        }
+
+        public OptimizationAssetSnapshot Capture()
+        {
+            var assets = new List<OptimizationAssetSnapshot.AssetRecord>();
+            OptimizationModels.PlatformDescriptor platform =
+                _platformResolver.ResolveActive();
+            CaptureTextures(assets, platform);
+            CaptureAudio(assets, platform);
+            assets.Sort((left, right) => string.Compare(
+                left.AssetPath,
+                right.AssetPath,
+                StringComparison.OrdinalIgnoreCase));
+
+            return new OptimizationAssetSnapshot(
+                DateTime.UtcNow,
+                Application.unityVersion,
+                platform,
+                assets);
+        }
+
+        private static void CaptureTextures(
+            List<OptimizationAssetSnapshot.AssetRecord> assets,
+            OptimizationModels.PlatformDescriptor platform)
+        {
+            string[] guids = AssetDatabase.FindAssets("t:Texture2D");
+            for (int index = 0; index < guids.Length; index++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[index]);
+                if (!IsProjectAsset(path))
+                {
+                    continue;
+                }
+
+                TextureImporter importer =
+                    AssetImporter.GetAtPath(path) as TextureImporter;
+                Texture2D texture =
+                    AssetDatabase.LoadAssetAtPath<Texture2D>(path);
+                if (importer == null || texture == null)
+                {
+                    continue;
+                }
+
+                TextureImporterPlatformSettings platformSettings =
+                    importer.GetPlatformTextureSettings(
+                        platform.ImporterPlatformName);
+                bool usesOverride = platformSettings.overridden;
+                var record = new OptimizationAssetSnapshot.AssetRecord(
+                    path,
+                    guids[index],
+                    OptimizationModels.AssetKind.Texture,
+                    GetFileSize(path))
+                {
+                    Width = texture.width,
+                    Height = texture.height,
+                    IsReadable = importer.isReadable,
+                    HasMipMaps = importer.mipmapEnabled,
+                    MaxTextureSize = usesOverride
+                        ? platformSettings.maxTextureSize
+                        : importer.maxTextureSize,
+                    TextureCompression = usesOverride
+                        ? platformSettings.textureCompression
+                        : importer.textureCompression,
+                    TextureCompressionQuality = usesOverride
+                        ? platformSettings.compressionQuality
+                        : importer.compressionQuality
+                };
+                assets.Add(record);
+            }
+        }
+
+        private static void CaptureAudio(
+            List<OptimizationAssetSnapshot.AssetRecord> assets,
+            OptimizationModels.PlatformDescriptor platform)
+        {
+            string[] guids = AssetDatabase.FindAssets("t:AudioClip");
+            for (int index = 0; index < guids.Length; index++)
+            {
+                string path = AssetDatabase.GUIDToAssetPath(guids[index]);
+                if (!IsProjectAsset(path))
+                {
+                    continue;
+                }
+
+                AudioImporter importer =
+                    AssetImporter.GetAtPath(path) as AudioImporter;
+                AudioClip clip = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
+                if (importer == null || clip == null)
+                {
+                    continue;
+                }
+
+                AudioImporterSampleSettings settings =
+                    importer.ContainsSampleSettingsOverride(platform.Group)
+                        ? importer.GetOverrideSampleSettings(platform.Group)
+                        : importer.defaultSampleSettings;
+                var record = new OptimizationAssetSnapshot.AssetRecord(
+                    path,
+                    guids[index],
+                    OptimizationModels.AssetKind.Audio,
+                    GetFileSize(path))
+                {
+                    AudioLengthSeconds = clip.length,
+                    AudioChannels = clip.channels,
+                    AudioFrequency = clip.frequency,
+                    AudioLoadType = settings.loadType,
+                    AudioCompressionFormat = settings.compressionFormat,
+                    AudioQuality = settings.quality,
+                    AudioSampleRateSetting = settings.sampleRateSetting
+                };
+                assets.Add(record);
+            }
+        }
+
+        private static bool IsProjectAsset(string path)
+        {
+            return !string.IsNullOrEmpty(path) && path.StartsWith(
+                "Assets/",
+                StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static long GetFileSize(string assetPath)
+        {
+            try
+            {
+                return File.Exists(assetPath)
+                    ? new FileInfo(assetPath).Length
+                    : 0L;
+            }
+            catch (IOException)
+            {
+                return 0L;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return 0L;
+            }
+        }
+    }
+}

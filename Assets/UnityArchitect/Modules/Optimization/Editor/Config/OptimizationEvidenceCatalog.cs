@@ -1,0 +1,50 @@
+using System.Collections.Generic;
+
+namespace UnityArchitect.Platforms.Unity.Optimization.Editor
+{
+    internal static class OptimizationEvidenceCatalog
+    {
+        private const string VerifiedDate = "2026-08-30";
+
+        public static IReadOnlyList<OptimizationModels.EvidenceEntry> Create()
+        {
+            return new List<OptimizationModels.EvidenceEntry>
+            {
+                new OptimizationModels.EvidenceEntry(
+                    "texture-importer",
+                    "Texture importer settings",
+                    "https://docs.unity3d.com/ScriptReference/TextureImporter.html",
+                    "Use current Editor API; review target format support.",
+                    VerifiedDate),
+                new OptimizationModels.EvidenceEntry(
+                    "texture-platform-settings",
+                    "Texture platform overrides",
+                    "https://docs.unity3d.com/ScriptReference/" +
+                    "TextureImporterPlatformSettings.html",
+                    "Override flag and target name are platform data.",
+                    VerifiedDate),
+                new OptimizationModels.EvidenceEntry(
+                    "audio-sample-settings",
+                    "Audio sample settings",
+                    "https://docs.unity3d.com/ScriptReference/" +
+                    "AudioImporterSampleSettings.html",
+                    "Quality is normalized from 0 to 1.",
+                    VerifiedDate),
+                new OptimizationModels.EvidenceEntry(
+                    "asset-postprocessor",
+                    "Versioned import processing",
+                    "https://docs.unity3d.com/ScriptReference/" +
+                    "AssetPostprocessor.html",
+                    "Behavior changes require a processor version bump.",
+                    VerifiedDate),
+                new OptimizationModels.EvidenceEntry(
+                    "build-report",
+                    "Measured build output",
+                    "https://docs.unity3d.com/ScriptReference/" +
+                    "Build.Reporting.BuildReport.html",
+                    "Available after a build produced a current report.",
+                    VerifiedDate)
+            };
+        }
+    }
+}
