@@ -13,6 +13,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         private enum Page
         {
             Overview,
+            Size,
             Analysis,
             Plan,
             Profiles,
@@ -44,6 +45,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         private bool _isBusy;
         private bool _isSnapshotStale;
         private bool _refreshScheduled;
+        private string _sizeSearchText = string.Empty;
 
         [MenuItem("Tools/Unity Architect/Optimizer")]
         public static void Open()
@@ -146,6 +148,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 rootVisualElement.Q<Button>("create-config-button") == null ||
                 rootVisualElement.Q<Button>("select-config-button") == null ||
                 rootVisualElement.Q<Button>("overview-tab") == null ||
+                rootVisualElement.Q<Button>("size-tab") == null ||
                 rootVisualElement.Q<Button>("analysis-tab") == null ||
                 rootVisualElement.Q<Button>("plan-tab") == null ||
                 rootVisualElement.Q<Button>("profiles-tab") == null ||
@@ -173,6 +176,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 SelectConfig;
 
             BindTab(Page.Overview, "overview-tab");
+            BindTab(Page.Size, "size-tab");
             BindTab(Page.Analysis, "analysis-tab");
             BindTab(Page.Plan, "plan-tab");
             BindTab(Page.Profiles, "profiles-tab");
@@ -222,6 +226,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             _plan = null;
             _approvedReviewChangeKeys.Clear();
             _isSnapshotStale = false;
+            _sizeSearchText = string.Empty;
             SetStatus(_config == null
                 ? "Create or select a project config to begin."
                 : "Ready. Analyze the project to build a fresh snapshot.");
@@ -422,6 +427,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 case Page.Overview:
                     DrawOverview();
                     break;
+                case Page.Size:
+                    DrawSize();
+                    break;
                 case Page.Analysis:
                     DrawAnalysis();
                     break;
@@ -473,6 +481,26 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 cards,
                 (_plan?.Changes.Count ?? 0).ToString(),
                 "Field changes planned");
+            OptimizationSizeSnapshot size = _analysis.SizeSnapshot;
+            if (size != null)
+            {
+                AddSummaryCard(
+                    cards,
+                    FormatBytes(size.SourceBytes),
+                    "Source files · Calculated");
+                AddSummaryCard(
+                    cards,
+                    size.NativeMemoryBytes > 0L
+                        ? FormatBytes(size.NativeMemoryBytes)
+                        : "Unavailable",
+                    "Editor native memory · Measured");
+                AddSummaryCard(
+                    cards,
+                    size.Build.IsAvailable && size.Build.MatchesTarget
+                        ? FormatBytes(size.Build.TotalBytes)
+                        : "Unavailable",
+                    "Build output · Measured");
+            }
             _content.Add(cards);
 
             Label captured = new Label(
@@ -482,6 +510,296 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             captured.AddToClassList("muted-label");
             _content.Add(captured);
             DrawEvidence();
+        }
+
+        private void DrawSize()
+        {
+            AddPageTitle("Size Intelligence");
+            OptimizationSizeSnapshot size = _analysis?.SizeSnapshot;
+            if (size == null)
+            {
+                AddEmpty(
+                    "Analyze Project to capture source size, Editor native " +
+                    "memory, imported estimates, and BuildReport evidence.");
+                return;
+            }
+
+            VisualElement cards = new VisualElement();
+            cards.AddToClassList("summary-row");
+            AddSummaryCard(
+                cards,
+                FormatBytes(size.SourceBytes),
+                "Source files · Calculated");
+            AddSummaryCard(
+                cards,
+                size.NativeMemoryBytes > 0L
+                    ? FormatBytes(size.NativeMemoryBytes)
+                    : "Unavailable",
+                "Editor native memory · Measured");
+            AddSummaryCard(
+                cards,
+                FormatBytes(size.EstimatedImportedBytes),
+                "Imported size · Estimated");
+            bool hasPackedDetails = size.Build.IsAvailable &&
+                                    size.Build.MatchesTarget &&
+                                    size.Build.HasPackedAssetDetails;
+            AddSummaryCard(
+                cards,
+                hasPackedDetails
+                    ? FormatBytes(size.MappedPackedBytes)
+                    : "Unavailable",
+                "Packed contribution · Measured");
+            bool hasMatchingBuild = size.Build.IsAvailable &&
+                                    size.Build.MatchesTarget;
+            AddSummaryCard(
+                cards,
+                hasMatchingBuild
+                    ? FormatBytes(size.Build.TotalBytes)
+                    : "Unavailable",
+                "Build output · Measured");
+            _content.Add(cards);
+
+            _content.Add(new HelpBox(
+                size.Build.Status,
+                hasMatchingBuild
+                    ? HelpBoxMessageType.Info
+                    : HelpBoxMessageType.Warning));
+            if (size.Build.IsAvailable)
+            {
+                Label report = new Label(
+                    $"Report: {size.Build.SourceLabel} · " +
+                    $"Target {size.Build.Target} · " +
+                    $"{size.Build.BuildEndedAtUtc:u}");
+                report.AddToClassList("muted-label");
+                _content.Add(report);
+            }
+
+            DrawBudgetStatus(size);
+            var search = new TextField("Filter assets");
+            search.SetValueWithoutNotify(_sizeSearchText);
+            _content.Add(search);
+            var rows = new VisualElement();
+            _content.Add(rows);
+            search.RegisterValueChangedCallback(
+                change =>
+                {
+                    _sizeSearchText = change.newValue ?? string.Empty;
+                    DrawSizeAssetRows(rows, size);
+                });
+            DrawSizeAssetRows(rows, size);
+        }
+
+        private void DrawBudgetStatus(OptimizationSizeSnapshot size)
+        {
+            OptimizationSizeSnapshot.Budget budget = size.ActiveBudget;
+            string message;
+            if (!budget.IsConfigured)
+            {
+                message = "No size budget is configured for this target. " +
+                          "Add one in Profiles & Rules when you want CI-style " +
+                          "threshold warnings.";
+            }
+            else if (!budget.IsEnabled)
+            {
+                message = $"Budget '{budget.ConfiguredPlatformId}' is " +
+                          "configured with all limits disabled (0 MB).";
+            }
+            else
+            {
+                string match = budget.IsExactMatch
+                    ? "exact target"
+                    : "wildcard fallback";
+                message = $"Active budget: {budget.ConfiguredPlatformId} " +
+                          $"({match}). Limits use 1 MB = 1,048,576 bytes. " +
+                          BuildBudgetEvaluation(size);
+            }
+
+            Label label = new Label(message);
+            label.AddToClassList("muted-label");
+            _content.Add(label);
+        }
+
+        private static string BuildBudgetEvaluation(
+            OptimizationSizeSnapshot size)
+        {
+            OptimizationSizeSnapshot.Budget budget = size.ActiveBudget;
+            OptimizationSizeSnapshot.BuildMeasurement build = size.Build;
+            if (!build.IsAvailable || !build.MatchesTarget)
+            {
+                return "Evaluation unavailable until a matching successful " +
+                       "build exists.";
+            }
+
+            var metrics = new List<string>();
+            if (budget.TotalBuildBytes > 0L)
+            {
+                metrics.Add(FormatBudgetComparison(
+                    "Build",
+                    build.TotalBytes,
+                    budget.TotalBuildBytes));
+            }
+
+            bool needsPacked = budget.TextureTotalBytes > 0L ||
+                               budget.AudioTotalBytes > 0L ||
+                               budget.SingleAssetBytes > 0L;
+            if (needsPacked && !build.HasPackedAssetDetails)
+            {
+                metrics.Add("Packed limits unavailable (detailed report " +
+                            "required)");
+                return "Measured status: " + string.Join(" · ", metrics);
+            }
+
+            long textureBytes = 0L;
+            long audioBytes = 0L;
+            long largestAssetBytes = 0L;
+            for (int index = 0; index < size.Assets.Count; index++)
+            {
+                OptimizationSizeSnapshot.AssetEntry entry =
+                    size.Assets[index];
+                if (!entry.HasPackedMeasurement)
+                {
+                    continue;
+                }
+
+                largestAssetBytes = Math.Max(
+                    largestAssetBytes,
+                    entry.PackedBytes);
+                if (entry.AssetKind == OptimizationModels.AssetKind.Texture)
+                {
+                    textureBytes = AddSizeBytes(
+                        textureBytes,
+                        entry.PackedBytes);
+                }
+                else if (entry.AssetKind ==
+                         OptimizationModels.AssetKind.Audio)
+                {
+                    audioBytes = AddSizeBytes(
+                        audioBytes,
+                        entry.PackedBytes);
+                }
+            }
+
+            if (budget.TextureTotalBytes > 0L)
+            {
+                metrics.Add(FormatBudgetComparison(
+                    "Mapped textures",
+                    textureBytes,
+                    budget.TextureTotalBytes));
+            }
+
+            if (budget.AudioTotalBytes > 0L)
+            {
+                metrics.Add(FormatBudgetComparison(
+                    "Mapped audio",
+                    audioBytes,
+                    budget.AudioTotalBytes));
+            }
+
+            if (budget.SingleAssetBytes > 0L)
+            {
+                metrics.Add(FormatBudgetComparison(
+                    "Largest packed asset",
+                    largestAssetBytes,
+                    budget.SingleAssetBytes));
+            }
+
+            return "Measured status: " + string.Join(" · ", metrics);
+        }
+
+        private static string FormatBudgetComparison(
+            string label,
+            long measuredBytes,
+            long budgetBytes)
+        {
+            return $"{label} {FormatBytes(measuredBytes)} / " +
+                   $"{FormatBytes(budgetBytes)} " +
+                   $"({(measuredBytes > budgetBytes ? "Over" : "Pass")})";
+        }
+
+        private static long AddSizeBytes(long left, long right)
+        {
+            long safeRight = Math.Max(0L, right);
+            return left >= long.MaxValue - safeRight
+                ? long.MaxValue
+                : left + safeRight;
+        }
+
+        private void DrawSizeAssetRows(
+            VisualElement parent,
+            OptimizationSizeSnapshot size)
+        {
+            const int maximumRows = 100;
+            parent.Clear();
+            int displayed = 0;
+            int matching = 0;
+            string filter = (_sizeSearchText ?? string.Empty).Trim();
+            for (int index = 0; index < size.Assets.Count; index++)
+            {
+                OptimizationSizeSnapshot.AssetEntry entry =
+                    size.Assets[index];
+                if (!string.IsNullOrEmpty(filter) &&
+                    entry.AssetPath.IndexOf(
+                        filter,
+                        StringComparison.OrdinalIgnoreCase) < 0)
+                {
+                    continue;
+                }
+
+                matching++;
+                if (displayed >= maximumRows)
+                {
+                    continue;
+                }
+
+                var row = new VisualElement();
+                row.AddToClassList("finding-row");
+                Label title = new Label(entry.AssetPath);
+                title.AddToClassList("finding-title");
+                row.Add(title);
+                row.Add(new Label(
+                    "Packed (pre-compression): " +
+                    (entry.HasPackedMeasurement
+                        ? FormatBytes(entry.PackedBytes) + " (Measured)"
+                        : "Unavailable") +
+                    " · Editor native: " +
+                    (entry.NativeMemoryBytes > 0L
+                        ? FormatBytes(entry.NativeMemoryBytes) +
+                          " (Measured)"
+                        : "Unavailable") +
+                    " · Imported: " +
+                    (entry.EstimatedImportedBytes > 0L
+                        ? FormatBytes(entry.EstimatedImportedBytes) +
+                          " (Estimated)"
+                        : "Unavailable") +
+                    " · Source: " +
+                    (entry.SourceBytes > 0L
+                        ? FormatBytes(entry.SourceBytes) + " (Calculated)"
+                        : "Unavailable")));
+                var actions = new VisualElement();
+                actions.AddToClassList("finding-actions");
+                actions.Add(new Button(() => SelectAsset(entry.AssetPath))
+                {
+                    text = "Select Asset"
+                });
+                row.Add(actions);
+                parent.Add(row);
+                displayed++;
+            }
+
+            if (matching == 0)
+            {
+                Label empty = new Label("No cached assets match the filter.");
+                empty.AddToClassList("empty-state");
+                parent.Add(empty);
+            }
+            else if (matching > maximumRows)
+            {
+                Label capped = new Label(
+                    $"Showing the top {maximumRows} of {matching} cached " +
+                    "assets. Refine the filter to narrow the list.");
+                capped.AddToClassList("muted-label");
+                parent.Add(capped);
+            }
         }
 
         private void DrawAnalysis()
@@ -539,10 +857,98 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             var help = new HelpBox(
                 "Profiles are editable project data. Automatic import uses " +
                 "the most specific matching path rule, then the default " +
-                "profile. Exclusions take precedence.",
+                "profile. Exclusions take precedence. Size budget values " +
+                "are MB (1,048,576 bytes); zero disables that limit. " +
+                "Texture, audio, and single-asset limits use measured " +
+                "pre-compression packed contribution.",
                 HelpBoxMessageType.Info);
             _content.Add(help);
-            _content.Add(new InspectorElement(_config));
+
+            OptimizationModels.PlatformDescriptor platform =
+                _platformResolver.ResolveActive();
+            _config.TryResolveSizeBudget(
+                platform,
+                out OptimizationSizeSnapshot.Budget activeBudget);
+            string budgetStatus = activeBudget.IsConfigured
+                ? $"Current target {platform.Id} resolves to " +
+                  $"'{activeBudget.ConfiguredPlatformId}' " +
+                  $"({(activeBudget.IsExactMatch ? "exact" : "wildcard")})."
+                : $"Current target {platform.Id} has no size budget.";
+            Label budgetLabel = new Label(budgetStatus);
+            budgetLabel.AddToClassList("muted-label");
+            _content.Add(budgetLabel);
+
+            if (!_config.HasExactSizeBudget(platform.Id))
+            {
+                var addBudget = new Button(AddCurrentTargetSizeBudget)
+                {
+                    text = "Add Current Target Budget"
+                };
+                addBudget.SetEnabled(
+                    platform.IsSupported && !IsEditorBusy());
+                _content.Add(addBudget);
+            }
+
+            var inspector = new InspectorElement(_config);
+            inspector.SetEnabled(!IsEditorBusy());
+            inspector.RegisterCallback<SerializedPropertyChangeEvent>(
+                _ => InvalidateAnalysisForConfigEdit());
+            _content.Add(inspector);
+        }
+
+        private void InvalidateAnalysisForConfigEdit()
+        {
+            if (_analysis == null && _plan == null)
+            {
+                return;
+            }
+
+            _analysis = null;
+            _plan = null;
+            _approvedReviewChangeKeys.Clear();
+            _isSnapshotStale = false;
+            SetStatus(
+                "Optimization config changed. Save it, then run Analyze " +
+                "Project to create a new snapshot.");
+            RefreshActions();
+        }
+
+        private void AddCurrentTargetSizeBudget()
+        {
+            if (_config == null || IsEditorBusy())
+            {
+                return;
+            }
+
+            OptimizationModels.PlatformDescriptor platform =
+                _platformResolver.ResolveActive();
+            if (!platform.IsSupported || string.IsNullOrEmpty(platform.Id))
+            {
+                SetStatus(
+                    "The current target does not expose a supported generic " +
+                    "budget ID.");
+                return;
+            }
+
+            Undo.RecordObject(_config, "Add Optimization Size Budget");
+            if (!_config.EnsureSizeBudget(platform.Id))
+            {
+                SetStatus(
+                    "A size budget already exists for the current target.");
+                return;
+            }
+
+            EditorUtility.SetDirty(_config);
+            _analysis = null;
+            _plan = null;
+            _approvedReviewChangeKeys.Clear();
+            _isSnapshotStale = false;
+            SetStatus(
+                $"Added a disabled size budget for {platform.DisplayName}. " +
+                "Set only the limits you need, then save the config before " +
+                "analysis.");
+            RefreshActions();
+            DrawPage();
         }
 
         private void DrawHistory()
@@ -695,10 +1101,32 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             title.AddToClassList("finding-title");
             row.Add(title);
             row.Add(new Label(finding.Details));
+            string sizeText;
+            if (finding.RuleId.StartsWith(
+                    "size.budget.",
+                    StringComparison.Ordinal) &&
+                finding.CurrentBytes > finding.EstimatedBytes)
+            {
+                sizeText = FormatBytes(
+                    finding.CurrentBytes - finding.EstimatedBytes) +
+                    " over budget";
+            }
+            else if (finding.AssetKind ==
+                     OptimizationModels.AssetKind.Build)
+            {
+                sizeText = finding.CurrentBytes > 0L
+                    ? FormatBytes(finding.CurrentBytes) + " measured"
+                    : "No size measurement";
+            }
+            else
+            {
+                sizeText = FormatBytes(finding.EstimatedSavingsBytes) +
+                           " potential";
+            }
+
             Label meta = new Label(
                 $"{finding.Safety} · {finding.EvidenceKind} · " +
-                $"{FormatBytes(finding.EstimatedSavingsBytes)} potential · " +
-                finding.AssetPath);
+                $"{sizeText} · {finding.AssetPath}");
             meta.AddToClassList("finding-meta");
             row.Add(meta);
 

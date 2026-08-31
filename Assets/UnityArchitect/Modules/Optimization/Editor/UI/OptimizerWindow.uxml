@@ -23,6 +23,7 @@
         <ui:VisualElement class="workspace">
             <ui:VisualElement class="sidebar">
                 <ui:Button name="overview-tab" text="Overview" class="tab-button" />
+                <ui:Button name="size-tab" text="Size Intelligence" class="tab-button" />
                 <ui:Button name="analysis-tab" text="Analysis" class="tab-button" />
                 <ui:Button name="plan-tab" text="Optimization Plan" class="tab-button" />
                 <ui:Button name="profiles-tab" text="Profiles &amp; Rules" class="tab-button" />

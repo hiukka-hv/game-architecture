@@ -30,6 +30,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         private List<OptimizationModels.OptimizationPathRule> pathRules =
             new List<OptimizationModels.OptimizationPathRule>();
 
+        [SerializeField]
+        private List<OptimizationModels.OptimizationSizeBudget> sizeBudgets =
+            new List<OptimizationModels.OptimizationSizeBudget>();
+
         public bool ApplyRulesOnImport => importAutomationEnabled;
         public string DefaultProfileId => defaultProfileId;
         public IReadOnlyList<OptimizationModels.OptimizationProfile>
@@ -108,6 +112,31 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 }
             }
 
+            var budgetIds = new HashSet<string>(
+                StringComparer.OrdinalIgnoreCase);
+            for (int index = 0; index < sizeBudgets.Count; index++)
+            {
+                OptimizationModels.OptimizationSizeBudget budget =
+                    sizeBudgets[index];
+                if (budget == null ||
+                    !budget.TryValidate(out string budgetError))
+                {
+                    error = $"Optimization size budget at index {index} is " +
+                            "invalid: " +
+                            (budget == null
+                                ? "Budget is missing."
+                                : budgetError);
+                    return false;
+                }
+
+                if (!budgetIds.Add(budget.PlatformId))
+                {
+                    error = $"Optimization size budget platform ID " +
+                            $"'{budget.PlatformId}' is duplicated.";
+                    return false;
+                }
+            }
+
             return true;
         }
 
@@ -129,6 +158,13 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             if (pathRules == null)
             {
                 pathRules = new List<OptimizationModels.OptimizationPathRule>();
+                changed = true;
+            }
+
+            if (sizeBudgets == null)
+            {
+                sizeBudgets =
+                    new List<OptimizationModels.OptimizationSizeBudget>();
                 changed = true;
             }
 
@@ -163,6 +199,89 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
 
             return null;
+        }
+
+        internal bool TryResolveSizeBudget(
+            OptimizationModels.PlatformDescriptor platform,
+            out OptimizationSizeSnapshot.Budget budget)
+        {
+            EnsureDefaults();
+            string targetId = platform?.Id ?? string.Empty;
+            OptimizationModels.OptimizationSizeBudget wildcard = null;
+
+            for (int index = 0; index < sizeBudgets.Count; index++)
+            {
+                OptimizationModels.OptimizationSizeBudget candidate =
+                    sizeBudgets[index];
+                if (candidate == null)
+                {
+                    continue;
+                }
+
+                if (string.Equals(
+                        candidate.PlatformId,
+                        targetId,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    budget = candidate.ToRuntimeBudget(targetId, true);
+                    return true;
+                }
+
+                if (string.Equals(
+                        candidate.PlatformId,
+                        "*",
+                        StringComparison.Ordinal))
+                {
+                    wildcard = candidate;
+                }
+            }
+
+            if (wildcard != null)
+            {
+                budget = wildcard.ToRuntimeBudget(targetId, false);
+                return true;
+            }
+
+            budget = OptimizationSizeSnapshot.Budget.Unconfigured(targetId);
+            return false;
+        }
+
+        internal bool HasExactSizeBudget(string platformId)
+        {
+            EnsureDefaults();
+            for (int index = 0; index < sizeBudgets.Count; index++)
+            {
+                OptimizationModels.OptimizationSizeBudget budget =
+                    sizeBudgets[index];
+                if (budget != null && string.Equals(
+                        budget.PlatformId,
+                        platformId,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        internal bool EnsureSizeBudget(string platformId)
+        {
+            EnsureDefaults();
+            if (HasExactSizeBudget(platformId))
+            {
+                return false;
+            }
+
+            OptimizationModels.OptimizationSizeBudget budget =
+                OptimizationModels.OptimizationSizeBudget.Create(platformId);
+            if (!budget.TryValidate(out _))
+            {
+                return false;
+            }
+
+            sizeBudgets.Add(budget);
+            return true;
         }
 
         internal void SetAsActive()

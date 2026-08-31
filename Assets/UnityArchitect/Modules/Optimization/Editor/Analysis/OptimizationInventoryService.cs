@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Profiling;
 
 namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 {
@@ -73,6 +74,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     OptimizationModels.AssetKind.Texture,
                     GetFileSize(path))
                 {
+                    NativeMemoryBytes = GetNativeMemorySize(texture),
                     StateFingerprint = GetStateFingerprint(path),
                     SettingScope = usesOverride
                         ? OptimizationModels.ImporterSettingScope
@@ -134,6 +136,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     OptimizationModels.AssetKind.Audio,
                     GetFileSize(path))
                 {
+                    NativeMemoryBytes = GetNativeMemorySize(clip),
                     StateFingerprint = GetStateFingerprint(path),
                     SettingScope = usesOverride
                         ? OptimizationModels.ImporterSettingScope
@@ -186,6 +189,27 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         private static string GetStateFingerprint(string assetPath)
         {
             return AssetDatabase.GetAssetDependencyHash(assetPath).ToString();
+        }
+
+        private static long GetNativeMemorySize(UnityEngine.Object asset)
+        {
+            if (asset == null)
+            {
+                return 0L;
+            }
+
+            try
+            {
+                return Math.Max(0L, Profiler.GetRuntimeMemorySizeLong(asset));
+            }
+            catch (InvalidOperationException)
+            {
+                return 0L;
+            }
+            catch (NotSupportedException)
+            {
+                return 0L;
+            }
         }
     }
 }

@@ -135,6 +135,113 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
             }
         }
 
+        [Test]
+        public void TryValidate_WhenBudgetIdsDifferOnlyByCase_Fails()
+        {
+            OptimizationProjectConfig config =
+                ScriptableObject.CreateInstance<OptimizationProjectConfig>();
+            try
+            {
+                config.EnsureDefaults();
+                AddBudget(config, "ExampleTarget", 10f, 0f, 0f, 0f);
+                AddBudget(config, "exampletarget", 20f, 0f, 0f, 0f);
+
+                Assert.That(config.TryValidate(out string error), Is.False);
+                Assert.That(error, Does.Contain("duplicated"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
+        [Test]
+        public void TryValidate_WhenBudgetValueIsNegative_Fails()
+        {
+            OptimizationProjectConfig config =
+                ScriptableObject.CreateInstance<OptimizationProjectConfig>();
+            try
+            {
+                config.EnsureDefaults();
+                AddBudget(config, "*", -1f, 0f, 0f, 0f);
+
+                Assert.That(config.TryValidate(out string error), Is.False);
+                Assert.That(error, Does.Contain("non-negative"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
+        [Test]
+        public void ResolveSizeBudget_ExactZeroBudgetOverridesWildcard()
+        {
+            OptimizationProjectConfig config =
+                ScriptableObject.CreateInstance<OptimizationProjectConfig>();
+            try
+            {
+                config.EnsureDefaults();
+                AddBudget(config, "*", 50f, 10f, 10f, 5f);
+                AddBudget(config, "ExampleTarget", 0f, 0f, 0f, 0f);
+                var platform = new OptimizationModels.PlatformDescriptor(
+                    "ExampleTarget",
+                    "Example Target",
+                    BuildTarget.StandaloneWindows64,
+                    BuildTargetGroup.Standalone,
+                    "Standalone",
+                    true,
+                    true);
+
+                Assert.That(
+                    config.TryResolveSizeBudget(
+                        platform,
+                        out OptimizationSizeSnapshot.Budget budget),
+                    Is.True);
+                Assert.That(budget.IsExactMatch, Is.True);
+                Assert.That(budget.ConfiguredPlatformId,
+                    Is.EqualTo("ExampleTarget"));
+                Assert.That(budget.IsEnabled, Is.False);
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
+        [Test]
+        public void ResolveSizeBudget_WhenExactIsMissing_UsesWildcard()
+        {
+            OptimizationProjectConfig config =
+                ScriptableObject.CreateInstance<OptimizationProjectConfig>();
+            try
+            {
+                config.EnsureDefaults();
+                AddBudget(config, "*", 12.5f, 0f, 0f, 0f);
+                var platform = new OptimizationModels.PlatformDescriptor(
+                    "FutureTarget",
+                    "Future Target",
+                    BuildTarget.StandaloneWindows64,
+                    BuildTargetGroup.Standalone,
+                    "Standalone",
+                    true,
+                    true);
+
+                Assert.That(
+                    config.TryResolveSizeBudget(
+                        platform,
+                        out OptimizationSizeSnapshot.Budget budget),
+                    Is.True);
+                Assert.That(budget.IsExactMatch, Is.False);
+                Assert.That(budget.TotalBuildBytes,
+                    Is.EqualTo(13107200L));
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
         private static void AddRule(
             OptimizationProjectConfig config,
             string pathPrefix,
@@ -152,6 +259,31 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
                 (int)assetKind;
             rule.FindPropertyRelative("profileId").stringValue = profileId;
             rule.FindPropertyRelative("isExcluded").boolValue = isExcluded;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void AddBudget(
+            OptimizationProjectConfig config,
+            string platformId,
+            float totalBuildMegabytes,
+            float textureTotalMegabytes,
+            float audioTotalMegabytes,
+            float singleAssetMegabytes)
+        {
+            var serialized = new SerializedObject(config);
+            SerializedProperty budgets = serialized.FindProperty("sizeBudgets");
+            int index = budgets.arraySize;
+            budgets.InsertArrayElementAtIndex(index);
+            SerializedProperty budget = budgets.GetArrayElementAtIndex(index);
+            budget.FindPropertyRelative("platformId").stringValue = platformId;
+            budget.FindPropertyRelative("totalBuildMegabytes").floatValue =
+                totalBuildMegabytes;
+            budget.FindPropertyRelative("textureTotalMegabytes").floatValue =
+                textureTotalMegabytes;
+            budget.FindPropertyRelative("audioTotalMegabytes").floatValue =
+                audioTotalMegabytes;
+            budget.FindPropertyRelative("singleAssetMegabytes").floatValue =
+                singleAssetMegabytes;
             serialized.ApplyModifiedPropertiesWithoutUndo();
         }
     }

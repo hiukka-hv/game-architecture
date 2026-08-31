@@ -9,7 +9,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         private readonly OptimizationRuleResolver _ruleResolver;
         private readonly TextureOptimizationAnalyzer _textureAnalyzer;
         private readonly AudioOptimizationAnalyzer _audioAnalyzer;
-        private readonly BuildReportOptimizationAnalyzer _buildAnalyzer;
+        private readonly OptimizationSizeIntelligenceService
+            _sizeIntelligenceService;
 
         public OptimizationAuditService(
             OptimizationInventoryService inventoryService,
@@ -21,7 +22,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 throw new ArgumentNullException(nameof(ruleResolver));
             _textureAnalyzer = new TextureOptimizationAnalyzer();
             _audioAnalyzer = new AudioOptimizationAnalyzer();
-            _buildAnalyzer = new BuildReportOptimizationAnalyzer();
+            _sizeIntelligenceService =
+                new OptimizationSizeIntelligenceService();
         }
 
         public OptimizationModels.AnalysisResult Analyze(
@@ -80,13 +82,18 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 _audioAnalyzer.Analyze(record, profile, findings);
             }
 
-            _buildAnalyzer.Analyze(findings);
+            OptimizationSizeSnapshot sizeSnapshot =
+                _sizeIntelligenceService.Analyze(
+                    snapshot,
+                    config,
+                    findings);
             findings.Sort(CompareFindings);
             return new OptimizationModels.AnalysisResult(
                 snapshot,
                 findings,
                 configGuid,
-                configFingerprint);
+                configFingerprint,
+                sizeSnapshot);
         }
 
         private static int CompareFindings(

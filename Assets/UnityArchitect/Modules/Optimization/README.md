@@ -15,7 +15,15 @@ product limits.
    config asset before analysis.
 4. Select **Analyze Project**. Analysis is explicit and snapshot-driven; the
    window never scans the project during repaint.
-5. Review the Optimization Plan as individual field diffs. Only changes
+5. Open **Size Intelligence** to compare calculated source bytes, measured
+   Editor native memory, estimated imported size, and measured packed/build
+   output. Build measurements apply only when the report target matches the
+   active target.
+6. Optional: add a generic current-target or `*` fallback size budget in
+   **Profiles & Rules**. Each zero value disables that limit. A successful
+   detailed build is required before packed texture, audio, or single-asset
+   limits can be evaluated.
+7. Review the Optimization Plan as individual field diffs. Only changes
    classified as **Safe** can be applied by **Apply Safe Changes**.
    Resolution, compression, format, quality, and sample-rate changes are
    **Review Required** by default. Select only reviewed field differences and
@@ -23,7 +31,7 @@ product limits.
    the same preflight and verification as Safe apply. Override Sample Rate
    policy and its Hz value are selected as one paired decision. Manual Action
    items remain manual.
-6. Use Change History to restore the latest importer snapshot if required.
+8. Use Change History to restore the latest importer snapshot if required.
 
 ## Default policy
 
@@ -58,6 +66,40 @@ folder matching respects boundaries, so `Assets/UI` does not match
 `Assets/UI2`. Analyze Project and import automation both fail closed when the
 config is invalid, without changing importers.
 
+## Size evidence and budgets
+
+Size Intelligence keeps separate evidence layers so unlike numbers are never
+presented as interchangeable:
+
+- Source file bytes are **Calculated** from files in the project snapshot.
+- Editor native memory is **Measured** with Unity's profiler API. A zero result
+  is shown as unavailable, and Editor memory is never claimed as device memory.
+- Imported texture and audio size fallbacks are **Estimated** from captured
+  importer and asset data.
+- Per-asset pre-compression packed contribution and total build output are
+  **Measured** from a successful Player BuildReport. Packed contribution is
+  available only when every packed container exposes asset contents. Unity's
+  `PackedAssetInfo.packedSize` is measured before archive compression, so it is
+  not presented as download or installed size.
+
+The build postprocessor stores the last successful report for each discovered
+BuildTarget under `Library/UnityArchitect/Optimization/SizeReports`. A failed
+build never replaces that evidence, AssetBundle reports are not accepted as
+Player output, and a report for another target never evaluates the active
+target's budget. The store is local generated evidence, not a
+source-controlled artifact.
+
+Budgets are editable config data keyed by a generic platform ID. An exact ID
+wins over the `*` wildcard, including when the exact entry contains only zeros
+to disable inherited limits. Total build, mapped project texture contribution,
+mapped project audio contribution, and single packed-asset limits are entered
+in MB, where this tool defines 1 MB as 1,048,576 bytes. Category and
+single-asset limits refer to pre-compression packed contribution; use total
+build output for an on-disk output budget. The module ships no
+invented universal size limit; teams choose thresholds from product and device
+requirements. Exceeding a budget creates a measured Manual Action finding and
+never changes quality settings automatically.
+
 ## Apply and restore safety
 
 Plans contain immutable field-level expected and desired values, the config
@@ -81,10 +123,11 @@ unrelated importer fields are preserved.
 ## Evidence and limits
 
 Findings label numbers as Calculated, Estimated, or Measured. Source-file size
-and importer state are calculated from the project snapshot. Runtime memory and
-potential savings are estimates. BuildReport totals are measured build output
-when a current report exists. Compilation or estimates are never presented as
-device performance proof.
+and importer state are calculated from the project snapshot. Editor native
+memory is measured Editor evidence, importer-derived size is estimated, and
+matching BuildReport totals and packed contents are measured build evidence.
+Missing evidence is displayed as unavailable. None of these numbers, and no
+successful compilation, is presented as device performance proof.
 
 The evidence catalog records the documentation URL, applicability, and review
 date used by the built-in rules. Defaults follow Unity guidance that Read/Write
@@ -102,6 +145,12 @@ Primary references:
 - https://docs.unity3d.com/ScriptReference/EditorBuildSettings.html
 - https://docs.unity3d.com/ScriptReference/AssetImporters.AssetImportContext.html
 - https://docs.unity3d.com/ScriptReference/Build.Reporting.BuildReport.html
+- https://docs.unity3d.com/ScriptReference/Build.Reporting.BuildReport-packedAssets.html
+- https://docs.unity3d.com/ScriptReference/Build.Reporting.PackedAssets.html
+- https://docs.unity3d.com/ScriptReference/Build.Reporting.PackedAssetInfo.html
+- https://docs.unity3d.com/ScriptReference/Build.Reporting.BuildSummary-totalSize.html
+- https://docs.unity3d.com/ScriptReference/Build.IPostprocessBuildWithReport.html
+- https://docs.unity3d.com/ScriptReference/Profiling.Profiler.GetRuntimeMemorySizeLong.html
 - https://docs.unity3d.com/Manual/ReducingFilesize.html
 
 ## Compatibility
