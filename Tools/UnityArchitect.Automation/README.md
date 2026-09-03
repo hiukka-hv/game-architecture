@@ -30,15 +30,44 @@ always imports and verifies source before Test Runner execution. Compiler
 errors, stale source, missing assemblies, zero discovered tests, failed tests,
 and timeout fail closed.
 
+The default `unity-test-runner` backend retains Unity's complete Edit Mode
+lifecycle. When a verified fixture group uses only plain NUnit contracts, an
+explicit backend can bypass Unity Test Runner package-wide prebuild hooks:
+
+```powershell
+python Tools/UnityArchitect.Automation/unity_automation.py test `
+  --runner nunit-contract `
+  --path Assets/UnityArchitect/Path/ChangedFile.cs `
+  --assembly UnityArchitect.Affected.Tests `
+  --test-name Namespace.ExactFixtureTests
+```
+
+`nunit-contract` is fail-closed and never an automatic fallback. It requires
+one or more exact fixture names, rejects wildcards, Unity test attributes,
+Unity test lifecycle interfaces, coroutine tests, missing assemblies, partial
+or zero discovery, skipped or inconclusive tests, stale source, timeout, and
+missing NUnit XML. Use the default backend for `[UnityTest]`, Play Mode,
+`IEnumerator`, `UnitySetUp`/`UnityTearDown`, prebuild/post-build setup, and any
+other Unity Test Runner extension.
+
+The direct backend executes selected NUnit work on Unity's main thread and
+temporarily detaches the synchronization context so pending `Task`
+continuations cannot deadlock the Editor. It also rejects apartment,
+parallelizable, and dedicated-thread semantics. A test may use Unity objects
+only in its synchronous main-thread portions; Unity object access after an
+asynchronously incomplete await requires the default Unity Test Runner path.
+
 Before Test Runner execution, the Editor waits until compilation is complete
 and both Unity artifact versions remain unchanged for the bounded asset
 database quiet period. A compilation or domain reload returns the request to
 that same gate. Existing request-bound paths under `Assets` and embedded
-package content are explicitly imported with `ForceUpdate` and
-`ForceSynchronousImport`; `.meta` files and root package configuration are not
-passed to `ImportAsset`. This prevents package prebuild hooks from entering
-synchronous Package Manager work while Asset Import Workers still publish
-source artifacts.
+package content are explicitly queued with `ForceUpdate`; `.meta` files and
+root package configuration are handled by the following project refresh rather
+than passed to `ImportAsset`. The active request state is persisted before any
+Asset Database call. Import, compilation, and domain reload then proceed under
+Unity's normal asynchronous lifecycle instead of forcing a reload from inside
+the bridge update callback. The artifact-version quiet gate still prevents
+Test Runner from starting while Asset Import Workers publish source artifacts.
 
 The client prints a compact terminal summary by default. It preserves the
 freshness identity, compiler and test counts, requested-assembly verification,

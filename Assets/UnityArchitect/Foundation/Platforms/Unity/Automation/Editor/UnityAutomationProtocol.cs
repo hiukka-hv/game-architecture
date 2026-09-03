@@ -16,6 +16,8 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
         public const string CompileOperation = "compile";
         public const string TestOperation = "test";
         public const string EditMode = "EditMode";
+        public const string UnityTestRunner = "unity-test-runner";
+        public const string NUnitContractRunner = "nunit-contract";
         public const string PassedStatus = "passed";
         public const string FailedStatus = "failed";
         public const string RejectedStatus = "rejected";
@@ -99,6 +101,22 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             }
 
             if (request.Operation == CompileOperation &&
+                request.TestRunner != UnityTestRunner)
+            {
+                reason = "Compile requests cannot select a test runner.";
+                return false;
+            }
+
+            if (request.Operation == TestOperation &&
+                request.TestRunner != UnityTestRunner &&
+                request.TestRunner != NUnitContractRunner)
+            {
+                reason =
+                    $"Unsupported test runner '{request.TestRunner}'.";
+                return false;
+            }
+
+            if (request.Operation == CompileOperation &&
                 !string.IsNullOrEmpty(request.TestMode))
             {
                 reason = "Compile requests must not specify a test mode.";
@@ -111,6 +129,17 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                     false,
                     out reason))
             {
+                return false;
+            }
+
+            if (request.Operation == TestOperation &&
+                request.TestRunner == NUnitContractRunner &&
+                (request.TestNames == null ||
+                 request.TestNames.Length == 0))
+            {
+                reason =
+                    "The NUnit contract runner requires at least one exact " +
+                    "fixture name.";
                 return false;
             }
 
@@ -247,6 +276,8 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             [SerializeField]
             private string testMode;
             [SerializeField]
+            private string testRunner;
+            [SerializeField]
             private string[] testNames;
             [SerializeField]
             private int timeoutSeconds;
@@ -262,7 +293,8 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 string testMode,
                 string[] testNames,
                 int timeoutSeconds,
-                string requestedUtc)
+                string requestedUtc,
+                string testRunner = null)
             {
                 schemaVersion = UnityAutomationProtocol.SchemaVersion;
                 this.token = token;
@@ -271,6 +303,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 this.sourceEntries = sourceEntries;
                 this.requiredAssemblies = requiredAssemblies;
                 this.testMode = testMode;
+                this.testRunner = testRunner;
                 this.testNames = testNames;
                 this.timeoutSeconds = timeoutSeconds;
                 this.requestedUtc = requestedUtc;
@@ -283,6 +316,10 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             public SourceEntry[] SourceEntries => sourceEntries;
             public string[] RequiredAssemblies => requiredAssemblies;
             public string TestMode => testMode;
+            public string TestRunner =>
+                string.IsNullOrEmpty(testRunner)
+                    ? UnityAutomationProtocol.UnityTestRunner
+                    : testRunner;
             public string[] TestNames => testNames;
             public int TimeoutSeconds => timeoutSeconds;
             public string RequestedUtc => requestedUtc;

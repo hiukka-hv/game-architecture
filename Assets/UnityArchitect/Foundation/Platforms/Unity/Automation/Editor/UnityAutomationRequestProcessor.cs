@@ -109,72 +109,33 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 return;
             }
 
+            active.MarkAwaitingCompilation(
+                UnityAutomationProtocol.UtcTimestamp(
+                    DateTime.UtcNow.AddSeconds(ImportSettleSeconds)));
+            Store.WriteActive(active);
+
             try
             {
+                foreach (string path in
+                         UnityAutomationImportPlan.GetSourcePaths(request))
+                {
+                    AssetDatabase.ImportAsset(
+                        path,
+                        UnityAutomationImportPlan.SourceImportOptions);
+                }
+
                 AssetDatabase.Refresh(
-                    ImportAssetOptions.ForceSynchronousImport);
-                ImportRequestedAssets(request);
+                    UnityAutomationImportPlan.RefreshOptions);
             }
             catch (Exception exception)
             {
                 Complete(
                     active,
                     UnityAutomationProtocol.FailedStatus,
-                    "Unity asset refresh failed: " + exception.Message,
+                    "Unity asset import or refresh failed: " +
+                    exception.Message,
                     Array.Empty<string>());
-                return;
             }
-
-            if (!Store.TryReadActive(out active, out _) ||
-                active.Request.Token != request.Token ||
-                active.Stage != UnityAutomationProtocol.ImportingStage)
-            {
-                return;
-            }
-
-            active.MarkAwaitingCompilation(
-                UnityAutomationProtocol.UtcTimestamp(
-                    DateTime.UtcNow.AddSeconds(ImportSettleSeconds)));
-            Store.WriteActive(active);
-        }
-
-        private static void ImportRequestedAssets(
-            UnityAutomationProtocol.Request request)
-        {
-            ImportAssetOptions options =
-                ImportAssetOptions.ForceUpdate |
-                ImportAssetOptions.ForceSynchronousImport;
-            foreach (string path in request.SourceEntries
-                         .Where(entry =>
-                             entry.Exists &&
-                             IsImportableAssetPath(entry.Path))
-                         .Select(entry => entry.Path)
-                         .Distinct(StringComparer.Ordinal))
-            {
-                AssetDatabase.ImportAsset(path, options);
-            }
-        }
-
-        private static bool IsImportableAssetPath(string path)
-        {
-            if (string.IsNullOrEmpty(path) ||
-                path.EndsWith(".meta", StringComparison.OrdinalIgnoreCase))
-            {
-                return false;
-            }
-
-            if (path.StartsWith("Assets/", StringComparison.Ordinal))
-            {
-                return true;
-            }
-
-            const string packagesPrefix = "Packages/";
-            if (!path.StartsWith(packagesPrefix, StringComparison.Ordinal))
-            {
-                return false;
-            }
-
-            return path.IndexOf('/', packagesPrefix.Length) >= 0;
         }
 
         private static void ResumeActiveRequest()
@@ -336,7 +297,63 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 return;
             }
 
+            if (active.Request.TestRunner ==
+                UnityAutomationProtocol.NUnitContractRunner)
+            {
+                RunNUnitContractTests(active, discoveredAssemblies);
+                return;
+            }
+
             StartTests(active, discoveredAssemblies);
+        }
+
+        private static void RunNUnitContractTests(
+            UnityAutomationProtocol.ActiveState active,
+            string[] discoveredAssemblies)
+        {
+            active.MarkTesting(null);
+            Store.WriteActive(active);
+
+            UnityAutomationNUnitContractRunner.RunResult run =
+                UnityAutomationNUnitContractRunner.Execute(
+                    active.Request,
+                    Store.GetTestResultPath(active.Request.Token));
+            active.SetDiscoveredTestCount(run.Discovered);
+            foreach (UnityAutomationProtocol.TestFailure failure in
+                     run.Failures)
+            {
+                active.AddTestFailure(failure);
+            }
+
+            Store.WriteActive(active);
+            UnityAutomationProtocol.Result terminal =
+                new UnityAutomationProtocol.Result(
+                    active,
+                    run.Succeeded
+                        ? UnityAutomationProtocol.PassedStatus
+                        : UnityAutomationProtocol.FailedStatus,
+                    run.Reason,
+                    UnityAutomationProtocol.UtcTimestamp(DateTime.UtcNow),
+                    discoveredAssemblies);
+            terminal.SetTestSummary(
+                run.Total,
+                run.Passed,
+                run.Failed,
+                run.Skipped,
+                run.Inconclusive,
+                run.Duration,
+                run.XmlPath);
+            Store.WriteResult(terminal);
+            Store.DeleteActiveIfToken(active.Request.Token);
+            Store.DeleteRequestIfToken(active.Request.Token);
+
+            Debug.Log(
+                run.Succeeded
+                    ? $"Unity automation NUnit contract tests passed for " +
+                      $"token {active.Request.Token}: " +
+                      $"{run.Passed}/{run.Total}."
+                    : $"Unity automation NUnit contract tests failed for " +
+                      $"token {active.Request.Token}: {run.Reason}");
         }
 
         private static void StartTests(

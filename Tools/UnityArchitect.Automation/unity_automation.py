@@ -31,6 +31,9 @@ EXCLUDED_ROOTS = {
 }
 MINIMUM_TIMEOUT_SECONDS = 5
 MAXIMUM_TIMEOUT_SECONDS = 600
+DEFAULT_TEST_RUNNER = "unity-test-runner"
+NUNIT_CONTRACT_RUNNER = "nunit-contract"
+TEST_RUNNERS = {DEFAULT_TEST_RUNNER, NUNIT_CONTRACT_RUNNER}
 
 
 class AutomationInputError(ValueError):
@@ -149,6 +152,7 @@ def build_request(
     timeout_seconds: int,
     token: str | None = None,
     requested_utc: str | None = None,
+    test_runner: str = DEFAULT_TEST_RUNNER,
 ) -> dict:
     if operation not in {"compile", "test"}:
         raise AutomationInputError(f"Unsupported operation '{operation}'.")
@@ -160,6 +164,23 @@ def build_request(
         raise AutomationInputError("Duplicate assemblies are not allowed.")
     if len(set(test_names)) != len(test_names):
         raise AutomationInputError("Duplicate test names are not allowed.")
+    if test_runner not in TEST_RUNNERS:
+        raise AutomationInputError(
+            f"Unsupported test runner '{test_runner}'."
+        )
+    if operation == "compile" and test_runner != DEFAULT_TEST_RUNNER:
+        raise AutomationInputError(
+            "Compile requests cannot select a test runner."
+        )
+    if (
+        operation == "test"
+        and test_runner == NUNIT_CONTRACT_RUNNER
+        and not test_names
+    ):
+        raise AutomationInputError(
+            "The NUnit contract runner requires at least one exact "
+            "fixture name."
+        )
     if (
         timeout_seconds < MINIMUM_TIMEOUT_SECONDS
         or timeout_seconds > MAXIMUM_TIMEOUT_SECONDS
@@ -177,6 +198,7 @@ def build_request(
         "sourceEntries": list(source_entries),
         "requiredAssemblies": list(assemblies),
         "testMode": "EditMode" if operation == "test" else "",
+        "testRunner": test_runner,
         "testNames": list(test_names),
         "timeoutSeconds": timeout_seconds,
         "requestedUtc": requested_utc or utc_timestamp(),
@@ -371,6 +393,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Optional fully qualified focused test name.",
     )
     parser.add_argument(
+        "--runner",
+        choices=tuple(sorted(TEST_RUNNERS)),
+        default=DEFAULT_TEST_RUNNER,
+        help=(
+            "Test execution backend. nunit-contract accepts only exact "
+            "plain NUnit fixture names and bypasses Unity Test Runner "
+            "prebuild lifecycle."
+        ),
+    )
+    parser.add_argument(
         "--wait-seconds",
         type=int,
         default=180,
@@ -401,6 +433,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             arguments.assemblies,
             arguments.test_names,
             arguments.wait_seconds,
+            test_runner=arguments.runner,
         )
         result, exit_code = request_and_wait(
             project_root,

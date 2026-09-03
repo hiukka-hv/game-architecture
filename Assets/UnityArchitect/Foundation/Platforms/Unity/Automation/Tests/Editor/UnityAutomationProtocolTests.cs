@@ -60,6 +60,65 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
         }
 
         [Test]
+        public void TryValidateRequest_WhenRunnerIsMissing_UsesUnityDefault()
+        {
+            DateTime utcNow = DateTime.UtcNow;
+            UnityAutomationProtocol.Request request = CreateRequest(
+                UnityAutomationProtocol.TestOperation,
+                UnityAutomationProtocol.EditMode,
+                utcNow,
+                testNames: new[] { "Example.Tests" });
+
+            bool passed = UnityAutomationProtocol.TryValidateRequest(
+                request,
+                utcNow,
+                out string reason);
+
+            Assert.That(passed, Is.True, reason);
+            Assert.That(
+                request.TestRunner,
+                Is.EqualTo(UnityAutomationProtocol.UnityTestRunner));
+        }
+
+        [Test]
+        public void TryValidateRequest_WhenNUnitRunnerHasFixture_ReturnsTrue()
+        {
+            DateTime utcNow = DateTime.UtcNow;
+            UnityAutomationProtocol.Request request = CreateRequest(
+                UnityAutomationProtocol.TestOperation,
+                UnityAutomationProtocol.EditMode,
+                utcNow,
+                testNames: new[] { "Example.Tests" },
+                testRunner: UnityAutomationProtocol.NUnitContractRunner);
+
+            bool passed = UnityAutomationProtocol.TryValidateRequest(
+                request,
+                utcNow,
+                out string reason);
+
+            Assert.That(passed, Is.True, reason);
+        }
+
+        [Test]
+        public void TryValidateRequest_WhenNUnitRunnerHasNoFixture_ReturnsFalse()
+        {
+            DateTime utcNow = DateTime.UtcNow;
+            UnityAutomationProtocol.Request request = CreateRequest(
+                UnityAutomationProtocol.TestOperation,
+                UnityAutomationProtocol.EditMode,
+                utcNow,
+                testRunner: UnityAutomationProtocol.NUnitContractRunner);
+
+            bool passed = UnityAutomationProtocol.TryValidateRequest(
+                request,
+                utcNow,
+                out string reason);
+
+            Assert.That(passed, Is.False);
+            Assert.That(reason, Does.Contain("exact fixture"));
+        }
+
+        [Test]
         public void TryValidateRequest_WhenAssemblyIsDuplicated_ReturnsFalse()
         {
             DateTime utcNow = DateTime.UtcNow;
@@ -103,7 +162,9 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
             DateTime requestedUtc,
             int timeoutSeconds = 60,
             string[] requiredAssemblies = null,
-            string sourceHash = null)
+            string sourceHash = null,
+            string[] testNames = null,
+            string testRunner = null)
         {
             UnityAutomationProtocol.SourceEntry[] entries =
             {
@@ -122,9 +183,10 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
                 entries,
                 requiredAssemblies ?? new[] { "Tests" },
                 testMode,
-                Array.Empty<string>(),
+                testNames ?? Array.Empty<string>(),
                 timeoutSeconds,
-                UnityAutomationProtocol.UtcTimestamp(requestedUtc));
+                UnityAutomationProtocol.UtcTimestamp(requestedUtc),
+                testRunner);
         }
     }
 }

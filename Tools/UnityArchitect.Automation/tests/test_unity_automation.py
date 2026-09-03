@@ -88,6 +88,52 @@ class UnityAutomationTests(unittest.TestCase):
             AUTOMATION.terminal_result_matches(result, request)
         )
 
+    def test_build_request_uses_unity_test_runner_by_default(self):
+        request = self._request()
+
+        self.assertEqual(
+            AUTOMATION.DEFAULT_TEST_RUNNER,
+            request["testRunner"],
+        )
+
+    def test_build_request_nunit_contract_requires_exact_fixture(self):
+        entries = [
+            {
+                "path": "Assets/Example.cs",
+                "exists": False,
+                "sha256": "",
+            }
+        ]
+
+        with self.assertRaises(AUTOMATION.AutomationInputError):
+            AUTOMATION.build_request(
+                "test",
+                entries,
+                ["Tests"],
+                [],
+                5,
+                test_runner=AUTOMATION.NUNIT_CONTRACT_RUNNER,
+            )
+
+    def test_build_request_compile_rejects_nunit_contract_runner(self):
+        entries = [
+            {
+                "path": "Assets/Example.cs",
+                "exists": False,
+                "sha256": "",
+            }
+        ]
+
+        with self.assertRaises(AUTOMATION.AutomationInputError):
+            AUTOMATION.build_request(
+                "compile",
+                entries,
+                ["Tests"],
+                [],
+                5,
+                test_runner=AUTOMATION.NUNIT_CONTRACT_RUNNER,
+            )
+
     def test_summarize_result_keeps_freshness_and_omits_full_discovery(self):
         result = {
             "schemaVersion": 1,

@@ -1,4 +1,25 @@
+---
+knowledgeType: standard
+topics: unity automation, source import, compilation, edit mode tests
+scope: project filesystem automation bridge
+claimState: verified
+confidence: high
+verifiedAt: 2026-09-03
+evidence: bridge protocol tests and dated current-source import, reload, and runner-boundary evidence in the linked incident history
+freshness: version-bound
+invalidatedBy: changed bridge protocol, Unity version, Test Framework version, or package graph
+---
+
 # Unity Filesystem Automation Boundary
+
+## When to use
+
+Read this operational guide before using or changing the filesystem bridge for
+Unity import, compiler, assembly-discovery, or focused Edit Mode test evidence.
+Read the separate
+[incident history](unity-filesystem-automation-incident-history.md) only when a
+failure resembles a recorded import, domain-reload, package, or Test Runner
+boundary, or when the dated validation evidence is required.
 
 ## Problem and context
 
@@ -30,12 +51,17 @@ performance evidence.
   Corrupt bridge state and compiler failures remain genuine error surfaces.
 - Request, active state, and result writes are atomic. Transient state belongs
   under `Library/UnityArchitect/Automation`, never package or source content.
-- Request-bound Unity asset paths are explicitly imported with both
-  `ForceUpdate` and `ForceSynchronousImport` before the bridge observes the
-  quiet period. A source compilation alone is insufficient freshness evidence
-  because a `MonoScript` artifact can still be queued on an Asset Import Worker.
+- The active request is persisted before request-bound Unity asset paths are
+  queued with `ForceUpdate` and the project refresh begins. Import, compilation,
+  and domain reload then follow Unity's asynchronous lifecycle before the
+  bridge observes the quiet period. A source compilation alone is insufficient
+  freshness evidence because a `MonoScript` artifact can still be queued on an
+  Asset Import Worker.
 - The initial protocol supports focused Edit Mode tests only and must not run
   concurrently with a manual Test Runner session.
+- `unity-test-runner` remains the default and owns Unity-specific lifecycle.
+  `nunit-contract` is an explicit, version-bound backend for exact plain NUnit
+  fixtures only; it never activates as an automatic fallback.
 
 ## Reusable procedure
 
@@ -53,6 +79,12 @@ performance evidence.
      --path Assets/UnityArchitect/Path/ChangedTests.cs `
      --assembly UnityArchitect.Affected.Tests
    ```
+
+   Add `--runner nunit-contract` and at least one exact fully qualified
+   `--test-name` only after verifying that the fixture does not use
+   `[UnityTest]`, `IEnumerator`, Unity setup or teardown, prebuild or post-build
+   setup, Play Mode requirements, apartment requirements, or parallel/thread
+   semantics. The direct backend rejects those contracts before execution.
 
 4. Accept only a terminal JSON result with matching schema, operation, token,
    and source hash. Require compiler error count zero, every requested assembly
@@ -91,12 +123,12 @@ Both the C# bridge and Python client lock this format with the same test vector.
   after an Editor restart, identify workers for the exact project whose parent
   process no longer exists and terminate only those verified orphans. Two
   Editor generations must never own the same project Asset Database.
-- `AssetDatabase.Refresh(ForceSynchronousImport)` plus an artifact quiet period
-  does not guarantee that every changed request-bound `MonoScript` artifact was
-  published. The observed failure compiled and reloaded the new assembly, then
-  entered Test Runner while a worker imported the script artifact. Import each
-  eligible declared source with `ForceUpdate | ForceSynchronousImport`, then
-  apply the compilation, reload, and artifact-version quiet gate.
+- The earlier synchronous import path could stop inside the bridge update
+  callback at `Begin MonoManager ReloadAssembly`. Persisting the next stage
+  first and using `ForceUpdate` without `ForceSynchronousImport` lets Unity own
+  the import and reload handoff. Keep the compilation, reload, and
+  artifact-version quiet gate; do not reintroduce a synchronous Asset Database
+  call from the bridge callback.
 - Test Runner callbacks do not expose the run identifier on each callback.
   Avoid concurrent manual Test Runner work and verify the requested assembly
   tree at `RunStarted`.
@@ -106,6 +138,25 @@ Both the C# bridge and Python client lock this format with the same test vector.
   `RunStarted` by setup owned by an unrelated package. Treat a log that stops
   at `Executing IPrebuildSetup` with zero executed tests as runner-boundary
   evidence, not as a module test failure or pass.
+- With the current Performance Testing `3.2.1` package graph, both the normal
+  API run and Unity's documented synchronous Edit Mode run stopped inside
+  `Unity.PerformanceTesting.Editor.TestRunBuilder` and left the Editor
+  unresponsive with no NUnit XML. Do not repeat either run unchanged. Use a
+  bounded external-process timeout for runner experiments and terminate only
+  the exact validation process that Codex started.
+- The explicit `nunit-contract` backend bypasses Unity Test Runner's global
+  prebuild pipeline while retaining NUnit fixture construction, setup,
+  teardown, filtering, result aggregation, and XML. It executes selected work
+  on the Unity main thread with the synchronization context temporarily
+  detached so pending `Task` continuations cannot deadlock the Editor. Unity
+  object access after an asynchronously incomplete await is outside this
+  contract and requires Unity Test Runner lifecycle instead.
+- Direct contract execution can expose real assertion failures that the blocked
+  Unity Test Runner never reached. Treat a nonzero result as module evidence,
+  not as proof that the alternate backend changed product behavior. Under the
+  embedded NUnit 3.5 semantics, `Assert.ThrowsAsync<T>` requires the exact
+  exception type; use the project's direct-await and narrow-catch convention
+  when the contract accepts cancellation subclasses.
 - Passive Editor initialization must not start asynchronous Package Manager
   requests on every domain reload. Package discovery used by background
   prompts reads Unity's registered-package snapshot; explicit Package Setup
@@ -134,102 +185,25 @@ Both the C# bridge and Python client lock this format with the same test vector.
   compilation, domain reload, or Test Runner time. C# and assembly-definition
   changes still incur those Editor-owned costs.
 
-## Validation evidence
+## Historical evidence
 
-Verified in the main project on 2026-08-22 with Unity `6000.3.12f1` and Unity
-Test Framework `1.6.0`:
-
-- Python protocol/client suite: 7/7 passed.
-- Temporary production-and-test compiler gate: 0 errors, 0 warnings.
-- Unity bridge terminal result: matching schema 1, token, operation, and source
-  hash; 0 compiler errors, 0 compiler warnings.
-- Requested Editor test assembly was present in Unity assembly discovery.
-- Focused Unity Edit Mode suite: 14/14 passed, with NUnit XML emitted.
-- A real application startup-and-shutdown proof passed 1/1 through Bootstrap,
-  Splash, Loading, Persistent, and Menu, then released Menu and Persistent.
-  Its exact current NUnit XML was saved after the request began; the outer
-  bridge request separately timed out because Play Mode domain reload removed
-  the callback owner.
-- The grouped bridge run completed in about 33 seconds. The recorded Unity
-  refresh and domain reload took about 8.984 seconds, while the focused tests
-  took about 1.094 seconds. Its raw result was 11,033 bytes and listed 230
-  discovered assemblies, which justified compact default output without
-  claiming a Unity execution-time improvement.
-- Architecture Doctor: 9/9, fresh manifest.
-- Architecture evaluation: 6/6.
-- Unity architecture skill suite: 86/86.
-
-The first Unity run intentionally exposed and recorded the nested schema
-shadowing failure before the corrected terminal result passed. This promotes
-the procedure from hypothesis to a project-verified reusable pattern.
-
-The freshness gate was revalidated on 2026-08-27 after a real stalled
-connectivity fixture exposed delayed `MonoScript` artifact publication:
-
-- the request-bound source import used `ForceUpdate | ForceSynchronousImport`;
-- the automation gate fixture passed 5/5 at source hash
-  `06b7034e303cdb6e6955e4730bd1173cae1cc2cf0c413d5b54b1463e56459c17`
-  (request `79c213819a5f4fd5aa7d9562fa683caa`);
-- the connectivity fixture passed 3/3 at source hash
-  `580ff887b58367027d43d294716372c51afb5372bc2ad982bd1efa0591c3c550`
-  (request `e3a65548da204e649442d5494889125d`);
-- the five-fixture connectivity integration group passed 20/20 at source hash
-  `44ec62244a05664e49b01b23115ed988d909e986084d19ea26a57dfd343b0c90`
-  (request `9f1b80b283cb4a4b8fd0249d8ec5e7f1`).
-
-All three terminal results reported zero compiler errors, zero warnings, no
-failed, skipped, or inconclusive tests, and emitted exact NUnit XML.
-
-On 2026-08-29, a separate Advertising verification run established a new
-runner boundary. Three current-source requests imported and compiled the
-requested assembly, then stopped before the first selected test while Unity
-executed the assembly-level
-`Unity.PerformanceTesting.Editor.TestRunBuilder` prebuild callback. Removing
-automatic Package Manager List requests from the passive missing-dependency
-prompt eliminated the independent 60-second Package Setup timeout after a
-clean restart, and the affected Package Management and Advertising generated
-projects compiled with zero errors and warnings. The Performance callback
-still blocked test execution, so this evidence validates the package-discovery
-lifecycle fix only; it does not validate the Advertising fixtures or the Test
-Runner boundary.
-
-A bounded package-ownership A/B test then removed the unused direct
-Performance Testing declaration and allowed Unity Package Manager to resolve
-the transitive graph. Unity selected `3.2.0` at depth 2 rather than the
-Collections minimum `3.0.3`. Request
-`daa28268a4224f81ae1a3dc207f14d32` compiled the requested Advertising test
-assembly with zero diagnostics at source hash
-`2b7f03572c3222738a4a9d75fa0cc9defc92e2af9f1d7de9c617026234abd02d`,
-then stopped in `awaitingReload` before Test Runner started. Its terminal
-watchdog result contains zero tests and no NUnit XML. The package graph was
-restored to the direct `3.2.1` declaration and verified after a clean restart.
-This A/B run is domain-reload evidence only; it neither confirms nor refutes
-the Performance prebuild callback as the later runner blocker.
-
-A temporary, project-owned prebuild probe then narrowed the earlier boundary.
-The probe assembly and its `Unity.PerformanceTesting` reference compiled with
-zero diagnostics, but Unity stopped after the forced synchronous recompile at
-`Begin MonoManager ReloadAssembly`; the probe's `[InitializeOnLoad]` entry point
-never ran and no probe checkpoint file was created. After a clean Editor
-restart, watchdog request `2876e8f0a4434226bb5ae3e2dbae056e` at source hash
-`02e87d02734666774c6483db64ffb053d83f3eda20b51e670c1d3e08f0f3b9ec`
-was recorded as timed out with zero compiler diagnostics and zero tests. The
-temporary source, `.meta`, assembly reference, and checkpoint were removed,
-and the direct Performance Testing `3.2.1` package graph was restored.
-
-This proves that the current repeatable automation failure occurs before the
-Performance prebuild probe can initialize: at the bridge's forced compilation
-and domain-reload handoff. The nearby Editor log message about disposing an
-already disposed `CancellationTokenSource` is correlated evidence, not a
-proven cause. The Performance `TestRunBuilder` callback remains a possible
-later runner boundary after the reload handoff is repaired; no zero-test result
-is behavioral validation.
+Detailed dated validation runs, request identities, source hashes, and incident
+investigations are retained in the
+[Unity Filesystem Automation Incident History](unity-filesystem-automation-incident-history.md).
+Historical results explain the current boundary but do not establish freshness
+for changed source, a new Editor session, or a later package graph.
 
 ## Project-specific assumptions
 
 The current bridge assembly depends on the installed
-`com.unity.test-framework@1.6.0` Editor and Engine Test Runner assemblies. A
-consumer that extracts this bridge must declare that package dependency and
-retain the Editor-only boundary. The project currently keeps architecture
-manifest export in `Game.Editor`; filesystem compile/test evidence and
-architecture manifest evidence therefore remain two coordinated protocols.
+`com.unity.test-framework@1.6.0` Editor and Engine Test Runner assemblies and
+`com.unity.ext.nunit@2.0.5`. The direct backend uses public NUnit execution
+types from that version's low-level `Internal` namespace, so a Unity or NUnit
+package upgrade invalidates its evidence and requires the Automation fixtures
+to run again. A consumer that extracts this bridge must declare those package
+dependencies and retain the Editor-only boundary. The project currently keeps
+architecture manifest export in `Game.Editor`; filesystem compile/test
+evidence and architecture manifest evidence therefore remain two coordinated
+protocols. The default Unity Test Runner path remains blocked by the recorded
+Performance prebuild boundary; exact compatible fixtures can use the explicit
+direct backend instead.

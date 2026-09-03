@@ -1,28 +1,31 @@
+---
+knowledgeType: plan
+topics: foundation verification, campaign sequencing, public api coverage
+scope: foundation phase 1a verification campaigns
+claimState: approved
+confidence: high
+verifiedAt: 2026-08-29
+evidence: approved campaign order, completion gates, coverage ledger, and dated validation history
+freshness: policy-bound
+invalidatedBy: an approved campaign scope, order, obligation, completion gate, or closure change
+---
+
 # Foundation Module Verification Campaign Plan
 
-## Status
+## Status and current checkpoint
 
-This is the canonical execution plan for completing Foundation module
-verification through real Game-owned tasks. Keep it until every campaign is
-complete. Archive or remove it only after the user confirms the complete plan
-has finished.
+This is the canonical execution plan for campaign scope, order, obligations,
+completion gates, and detailed evidence history. Keep it until every campaign
+is complete. Archive or remove it only after the user confirms the complete
+plan has finished.
 
-- **Current stop point:** Campaign 5A2 Analytics-owned consent presentation has
-  passed its complete local gate. Analytics owns the optional decision
-  requirement and presentation while Application UI remains only the visual
-  host. The next Work Order must select the next remaining Campaign 5
-  monetization or engagement slice.
-- **Complete:** Campaign 0A deterministic API inventory, Campaign 0B1 compiled
-  evidence-candidate mapping, Campaign 0B2A module-readiness matrix, Campaign
-  0B2B first-blocker design, all four Campaign 1 slices, and both Campaign 2
-  gameplay-entry slices at the local assurance boundary, all Campaign 3
-  gameplay-runtime slices, and all Campaign 4 local Network, RemoteConfig,
-  Analytics, and Game-owned integration slices, plus Campaign 5A1
-  Privacy-to-Analytics composition and Campaign 5A2 Analytics-owned consent
-  presentation at the local assurance boundary.
-- **Pending:** Campaigns 5 through 6 and the explicit provider/device/manual
-  checkpoints retained by completed local slices.
-- **Not started:** Phase 1C final reference-application and device gate.
+Use the compact
+[Foundation module verification checkpoint](foundation-module-verification-checkpoint.md)
+to select or resume the first incomplete Work Order. Update that checkpoint
+only after validated progress. Read this full plan when changing campaign
+design, reviewing detailed evidence history, or applying a completion gate.
+Status blocks below remain source-bound historical evidence and must not be
+treated as proof that the current working tree or Editor state is fresh.
 
 The [public API verification standard](public-api-verification-standard.md)
 defines evidence and completion. The
@@ -713,11 +716,36 @@ forced synchronous recompile/domain-reload handoff before the probe's
 `02e87d02734666774c6483db64ffb053d83f3eda20b51e670c1d3e08f0f3b9ec`, as
 timed out with zero tests and no NUnit XML. The temporary source, `.meta`,
 assembly reference, and checkpoint were removed. Campaign 5B1 remains
-incomplete; the next Work Order should repair the project-owned forced
-compile/reload handoff before attempting one current-source Advertising rerun.
-The correlated disposed-`CancellationTokenSource` Editor message is not yet a
-proven cause, and the Performance prebuild callback may still be a later
-boundary after reload is healthy.
+incomplete.
+
+The approved asynchronous repair was validated on 2026-09-03. Its initial
+bridge request crossed import, compilation, and domain reload, while both Unity
+Test Runner routes then stopped in the package-owned global prebuild callback.
+The follow-up `nunit-contract` backend preserves `unity-test-runner` as the
+default but explicitly bypasses that package-wide prebuild pipeline for exact
+plain NUnit fixtures. Its Automation self-check passed 14/14 under request
+`7efc29bb31b3400d8daf0880410de764` at source hash
+`351847d685927be23034092d1cccb577a142ff56b257d14455a4e700667cf08a`;
+the Python client suite passed 12/12, authoring validation passed, and affected
+generated projects built sequentially with zero errors and warnings.
+
+Current Advertising request `764bf713edb543dca64960f368a87760` at source hash
+`f168faae0613f4514dd55a22e66b4fe1f17d44c321d70a25a17f24271daf617f`
+verified all five requested assemblies, reported zero compiler diagnostics,
+discovered all 28 selected tests, and emitted exact NUnit XML. The result was
+26 passed, 2 failed, 0 skipped, and 0 inconclusive; all five
+simulation-provider tests passed. The two remaining failures are exact
+exception-type assertions: each expects `OperationCanceledException` via
+`Assert.ThrowsAsync`, while the operation returns its valid subclass
+`TaskCanceledException`.
+
+Campaign 5B1 remains incomplete, but the test-execution blocker is resolved.
+The next separately approved slice should apply the existing direct-await and
+narrow-catch async assertion rule to those two cancellation tests, rerun the
+same 28-test group once, and advance only if all tests pass. No Advertising
+runtime change is currently indicated by this evidence. The correlated
+disposed-`CancellationTokenSource` message remains unproven and must not drive
+the correction.
 
 ## Campaign 6 — Diagnostics and Full Application Integration
 

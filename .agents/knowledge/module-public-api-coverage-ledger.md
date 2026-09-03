@@ -380,14 +380,32 @@ not-applicable APIs. No module status changes from this baseline alone.
     `2876e8f0a4434226bb5ae3e2dbae056e`, source hash
     `02e87d02734666774c6483db64ffb053d83f3eda20b51e670c1d3e08f0f3b9ec`,
     into a timeout with zero tests and no NUnit XML. The temporary source,
-    `.meta`, assembly reference, and checkpoint are clean. This does not change
-    Advertising API classifications: the fixtures remain authored and
-    compilation-verified, while behavior remains unverified until the
-    project-owned reload handoff and any subsequent Performance prebuild
-    boundary are resolved.
-  - Gap: repair and verify the Unity test-execution boundary, run the four 5B1
-    fixtures against the current source, then complete consent, rewarded-game
-    consumer, and device-provider checkpoints.
+    `.meta`, assembly reference, and checkpoint are clean.
+  - Automation execution evidence (2026-09-03): request-bound import persists
+    the next stage before `ForceUpdate` and lets Unity own compilation and
+    domain reload. The explicit `nunit-contract` backend then bypasses the
+    package-owned global prebuild pipeline for exact compatible fixtures. Its
+    Automation self-check passed 14/14 under request
+    `7efc29bb31b3400d8daf0880410de764` at source hash
+    `351847d685927be23034092d1cccb577a142ff56b257d14455a4e700667cf08a`.
+    The Python client suite passed 12/12, authoring validation passed, and
+    affected generated projects built sequentially with zero errors and
+    warnings.
+  - Current Campaign 5B1 behavioral evidence: request
+    `764bf713edb543dca64960f368a87760` at source hash
+    `f168faae0613f4514dd55a22e66b4fe1f17d44c321d70a25a17f24271daf617f`
+    verified all five requested assemblies, discovered all 28 selected tests,
+    reported zero compiler diagnostics, and emitted exact NUnit XML. It passed
+    26 tests, including all five simulation-provider tests, and failed two
+    cancellation assertions with zero skipped or inconclusive results. Both
+    failures expected exact `OperationCanceledException` through
+    `Assert.ThrowsAsync`; the observed `TaskCanceledException` is its valid
+    subclass. This is partial behavioral evidence and does not yet promote the
+    Advertising module status.
+  - Gap: apply the existing direct-await and narrow-catch async assertion rule
+    to the two cancellation tests under a separately approved change list,
+    rerun the same 28-test group to green, then complete consent,
+    rewarded-game consumer, and device-provider checkpoints.
 - **Analytics — Evidence Mapping**
   - Verified diagnostics contract slice: `IAnalyticsEventObserver.Observe`
     receives the immutable event and final `AnalyticsTrackResult` after queue
