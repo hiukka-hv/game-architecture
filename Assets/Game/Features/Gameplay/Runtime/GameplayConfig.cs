@@ -1,9 +1,11 @@
 using System;
 using Game.ApplicationRouting;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.Advertising;
 using UnityArchitect.Platforms.Unity.Input;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.UINavigation;
+using UnityArchitect.Systems.Advertising;
 
 namespace Game.Gameplay
 {
@@ -39,6 +41,14 @@ namespace Game.Gameplay
         [SerializeField]
         private MissionSnapshotEventChannel missionSnapshotChannel;
 
+        [SerializeField]
+        [AdvertisingPlacementId(AdvertisingBehavior.Rewarded)]
+        private string rewardedAdPlacementId = "reward";
+
+        [SerializeField]
+        [Min(1)]
+        private int rewardedAdCoinAmount = 25;
+
         [Header("Presentation")]
         [SerializeField]
         [PopupRoute]
@@ -69,6 +79,8 @@ namespace Game.Gameplay
         public MissionConfig MissionConfig => missionConfig;
         public MissionSnapshotEventChannel MissionSnapshotChannel =>
             missionSnapshotChannel;
+        public string RewardedAdPlacementId => rewardedAdPlacementId;
+        public int RewardedAdCoinAmount => rewardedAdCoinAmount;
         public string PausePopupRoute => pausePopupRoute;
         public string ResultPopupRoute => resultPopupRoute;
         public string GameplayInputMapId => gameplayInputMapId;
@@ -107,6 +119,16 @@ namespace Game.Gameplay
             {
                 throw new InvalidOperationException(
                     "Gameplay mission snapshot channel is not assigned.");
+            }
+
+            AdvertisingPlacementId.Require(
+                rewardedAdPlacementId,
+                nameof(rewardedAdPlacementId));
+
+            if (rewardedAdCoinAmount <= 0)
+            {
+                throw new InvalidOperationException(
+                    "Gameplay rewarded-ad coin amount must be greater than zero.");
             }
 
             missionConfig.Validate();

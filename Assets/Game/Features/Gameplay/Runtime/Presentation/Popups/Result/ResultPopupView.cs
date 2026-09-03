@@ -15,13 +15,22 @@ namespace Game.Gameplay
         private MonoBehaviour summaryText;
 
         [SerializeField]
+        private MonoBehaviour rewardStatusText;
+
+        [SerializeField]
+        private MonoBehaviour rewardButton;
+
+        [SerializeField]
         private MonoBehaviour returnToMenuButton;
 
         private IUiTextContent _titleText;
         private IUiTextContent _summaryText;
+        private ILocalizedUiTextContent _rewardStatusText;
+        private IActionButtonView _rewardButton;
         private IActionButtonView _returnToMenuButton;
         private bool _isListening;
 
+        public event Action RewardRequested;
         public event Action ReturnToMenuRequested;
 
         public void ValidateConfiguration()
@@ -39,6 +48,43 @@ namespace Game.Gameplay
         {
             ResolveReferences();
             _summaryText.SetLiteralText(value);
+        }
+
+        public void SetRewardStatus(
+            string localizationKey,
+            params object[] arguments)
+        {
+            ResolveReferences();
+            _rewardStatusText.SetLocalizationKey(localizationKey);
+            _rewardStatusText.SetArguments(arguments);
+        }
+
+        public void ClearRewardStatus()
+        {
+            ResolveReferences();
+            _rewardStatusText.SetLiteralText(string.Empty);
+        }
+
+        public void SetRewardBusy(bool isBusy)
+        {
+            ResolveReferences();
+            _rewardButton.SetBusy(isBusy);
+        }
+
+        public void SetRewardInteractable(bool isInteractable)
+        {
+            ResolveReferences();
+            _rewardButton.SetInteractable(isInteractable);
+        }
+
+        public void SetRewardVisible(bool isVisible)
+        {
+            ResolveReferences();
+            _rewardButton.SetVisible(isVisible);
+            if (rewardStatusText.gameObject.activeSelf != isVisible)
+            {
+                rewardStatusText.gameObject.SetActive(isVisible);
+            }
         }
 
         public void SetReturnToMenuBusy(bool isBusy)
@@ -61,6 +107,7 @@ namespace Game.Gameplay
             }
 
             ResolveReferences();
+            _rewardButton.Clicked += OnRewardClicked;
             _returnToMenuButton.Clicked += OnReturnToMenuClicked;
             _isListening = true;
         }
@@ -72,6 +119,7 @@ namespace Game.Gameplay
                 return;
             }
 
+            _rewardButton.Clicked -= OnRewardClicked;
             _returnToMenuButton.Clicked -= OnReturnToMenuClicked;
             _isListening = false;
         }
@@ -82,6 +130,12 @@ namespace Game.Gameplay
             _summaryText = Resolve<IUiTextContent>(
                 summaryText,
                 nameof(summaryText));
+            _rewardStatusText = Resolve<ILocalizedUiTextContent>(
+                rewardStatusText,
+                nameof(rewardStatusText));
+            _rewardButton = Resolve<IActionButtonView>(
+                rewardButton,
+                nameof(rewardButton));
             _returnToMenuButton = Resolve<IActionButtonView>(
                 returnToMenuButton,
                 nameof(returnToMenuButton));
@@ -102,5 +156,8 @@ namespace Game.Gameplay
 
         private void OnReturnToMenuClicked() =>
             ReturnToMenuRequested?.Invoke();
+
+        private void OnRewardClicked() =>
+            RewardRequested?.Invoke();
     }
 }

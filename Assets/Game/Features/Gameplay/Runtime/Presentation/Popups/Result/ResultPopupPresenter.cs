@@ -15,11 +15,14 @@ namespace Game.Gameplay
         private readonly IUIPopupService _popups;
         private readonly IApplicationRouteNavigator _routeNavigator;
         private readonly ApplicationRoute _returnRoute;
+        private readonly MissionRewardedAdClaimService _rewardClaims;
         private readonly ILogService _logging;
         private readonly CancellationTokenSource _lifetimeSource =
             new CancellationTokenSource();
 
         private MissionResult? _currentResult;
+        private MissionRewardClaimResult? _currentRewardState;
+        private bool _rewardRequestActive;
 
         internal ResultPopupPresenter(
             ResultPopupView view,
@@ -28,6 +31,7 @@ namespace Game.Gameplay
             IUIPopupService popups,
             IApplicationRouteNavigator routeNavigator,
             ApplicationRoute returnRoute,
+            MissionRewardedAdClaimService rewardClaims,
             ILogService logging)
             : base(view)
         {
@@ -40,6 +44,8 @@ namespace Game.Gameplay
                 ?? throw new ArgumentNullException(nameof(routeNavigator));
             _returnRoute = returnRoute
                 ?? throw new ArgumentNullException(nameof(returnRoute));
+            _rewardClaims = rewardClaims
+                ?? throw new ArgumentNullException(nameof(rewardClaims));
             _logging = logging
                 ?.For<ResultPopupPresenter>()
                 ?? throw new ArgumentNullException(nameof(logging));
@@ -49,12 +55,16 @@ namespace Game.Gameplay
         {
             View.SetReturnToMenuBusy(false);
             View.SetReturnToMenuInteractable(true);
+            View.SetRewardBusy(false);
+            View.SetRewardInteractable(false);
+            View.SetRewardVisible(false);
         }
 
         protected override void OnActivate()
         {
             View.SetReturnToMenuBusy(false);
             View.SetReturnToMenuInteractable(true);
+            View.RewardRequested += OnRewardRequested;
             View.ReturnToMenuRequested += OnReturnToMenuRequested;
             _localization.LocaleChanged += OnLocaleChanged;
             _navigationTarget.ResultPrepared += OnResultPrepared;
@@ -114,11 +124,73 @@ namespace Game.Gameplay
             }
         }
 
+        private async void OnRewardRequested()
+        {
+            if (_rewardRequestActive || !_currentResult.HasValue)
+            {
+                return;
+            }
+
+            MissionResult result = _currentResult.Value;
+            _rewardRequestActive = true;
+            View.SetRewardBusy(true);
+            View.SetRewardInteractable(false);
+            View.SetReturnToMenuInteractable(false);
+
+            try
+            {
+                MissionRewardClaimResult rewardState =
+                    await _rewardClaims.ClaimAsync(
+                        result,
+                        _lifetimeSource.Token);
+                if (IsCurrent(result))
+                {
+                    _currentRewardState = rewardState;
+                    RenderReward(rewardState);
+                }
+            }
+            catch (OperationCanceledException)
+                when (_lifetimeSource.IsCancellationRequested)
+            {
+            }
+            catch (Exception exception)
+            {
+                _logging.Error(
+                    "Claiming the mission rewarded-ad bonus failed.",
+                    exception);
+                if (IsCurrent(result))
+                {
+                    int balance = _currentRewardState?.CoinBalance ?? 0;
+                    _currentRewardState = new MissionRewardClaimResult(
+                        MissionRewardClaimResult.OutcomeKind.Failed,
+                        balance,
+                        exception.Message);
+                    RenderReward(_currentRewardState.Value);
+                }
+            }
+            finally
+            {
+                _rewardRequestActive = false;
+                if (!IsDisposed && IsActive && IsCurrent(result))
+                {
+                    View.SetRewardBusy(false);
+                    View.SetRewardInteractable(
+                        _currentRewardState?.CanClaim == true);
+                    View.SetReturnToMenuInteractable(true);
+                }
+            }
+        }
+
         private void OnLocaleChanged(string locale)
         {
             if (_currentResult.HasValue)
             {
                 Render(_currentResult.Value);
+            }
+
+            if (_currentRewardState.HasValue)
+            {
+                RenderReward(_currentRewardState.Value);
             }
         }
 
@@ -131,8 +203,92 @@ namespace Game.Gameplay
         {
             result.Validate();
             _currentResult = result;
+            _currentRewardState = null;
             Render(result);
+            View.SetRewardVisible(false);
+            View.ClearRewardStatus();
+            View.SetRewardInteractable(false);
+            RefreshRewardState(result);
         }
+
+        private async void RefreshRewardState(MissionResult result)
+        {
+            if (result.Sequence <= 0L)
+            {
+                return;
+            }
+
+            try
+            {
+                MissionRewardClaimResult rewardState =
+                    await _rewardClaims.GetStateAsync(
+                        result,
+                        _lifetimeSource.Token);
+                if (IsCurrent(result))
+                {
+                    _currentRewardState = rewardState;
+                    RenderReward(rewardState);
+                }
+            }
+            catch (OperationCanceledException)
+                when (_lifetimeSource.IsCancellationRequested)
+            {
+            }
+            catch (Exception exception)
+            {
+                _logging.Error(
+                    "Loading the mission reward state failed.",
+                    exception);
+                if (IsCurrent(result))
+                {
+                    _currentRewardState = new MissionRewardClaimResult(
+                        MissionRewardClaimResult.OutcomeKind.Failed,
+                        0,
+                        exception.Message);
+                    RenderReward(_currentRewardState.Value);
+                }
+            }
+        }
+
+        private void RenderReward(MissionRewardClaimResult rewardState)
+        {
+            string statusKey;
+            switch (rewardState.Outcome)
+            {
+                case MissionRewardClaimResult.OutcomeKind.Available:
+                    statusKey = "ui.gameplay.result.reward_ready";
+                    break;
+                case MissionRewardClaimResult.OutcomeKind.Rewarded:
+                    statusKey = "ui.gameplay.result.reward_received";
+                    break;
+                case MissionRewardClaimResult.OutcomeKind.AlreadyClaimed:
+                    statusKey = "ui.gameplay.result.reward_claimed";
+                    break;
+                case MissionRewardClaimResult.OutcomeKind.Unavailable:
+                    statusKey = "ui.gameplay.result.reward_unavailable";
+                    break;
+                case MissionRewardClaimResult.OutcomeKind.NotEarned:
+                    statusKey = "ui.gameplay.result.reward_not_earned";
+                    break;
+                default:
+                    statusKey = "ui.gameplay.result.reward_failed";
+                    break;
+            }
+
+            View.SetRewardStatus(
+                statusKey,
+                _rewardClaims.CoinAmount,
+                rewardState.CoinBalance);
+            View.SetRewardVisible(true);
+            View.SetRewardBusy(_rewardRequestActive);
+            View.SetRewardInteractable(
+                !_rewardRequestActive && rewardState.CanClaim);
+        }
+
+        private bool IsCurrent(MissionResult result) =>
+            !IsDisposed &&
+            _currentResult.HasValue &&
+            _currentResult.Value.Equals(result);
 
         private void Render(MissionResult result)
         {
@@ -152,10 +308,12 @@ namespace Game.Gameplay
 
         private void Unsubscribe()
         {
+            View.RewardRequested -= OnRewardRequested;
             View.ReturnToMenuRequested -= OnReturnToMenuRequested;
             _localization.LocaleChanged -= OnLocaleChanged;
             _navigationTarget.ResultPrepared -= OnResultPrepared;
             _currentResult = null;
+            _currentRewardState = null;
         }
     }
 }

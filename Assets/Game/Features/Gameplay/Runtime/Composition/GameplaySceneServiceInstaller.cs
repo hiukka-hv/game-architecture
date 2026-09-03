@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Systems.Advertising;
 using UnityArchitect.Systems.Save;
 
 namespace Game.Gameplay
@@ -16,6 +17,23 @@ namespace Game.Gameplay
             services.AddSingleton<MissionResultRepository>(
                 serviceProvider => new MissionResultRepository(
                     serviceProvider.GetRequiredService<ISaveService>()));
+            services.AddSingleton<MissionRewardRepository>(
+                serviceProvider => new MissionRewardRepository(
+                    serviceProvider.GetRequiredService<
+                        IVersionedSaveService>()));
+            services.AddSingleton<MissionRewardedAdClaimService>(
+                serviceProvider =>
+                {
+                    GameplayConfig config = serviceProvider
+                        .GetRequiredService<GameplayConfig>();
+                    return new MissionRewardedAdClaimService(
+                        serviceProvider.GetRequiredService<
+                            IAdvertisingService>(),
+                        serviceProvider.GetRequiredService<
+                            MissionRewardRepository>(),
+                        config.RewardedAdPlacementId,
+                        config.RewardedAdCoinAmount);
+                });
         }
     }
 }

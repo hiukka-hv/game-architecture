@@ -269,6 +269,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Gameplay.ResultPopupView
   titleText: {fileID: 114100}
   summaryText: {fileID: 114200}
+  rewardStatusText: {fileID: 114400}
+  rewardButton: {fileID: 114500}
   returnToMenuButton: {fileID: 114300}
 --- !u!1 &100011
 GameObject:
@@ -415,6 +417,8 @@ RectTransform:
   m_Children:
   - {fileID: 224100}
   - {fileID: 224200}
+  - {fileID: 224400}
+  - {fileID: 224500}
   - {fileID: 224300}
   m_Father: {fileID: 224010}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
@@ -523,7 +527,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 224100, guid: 66fd128577d8440fa47ab0f6dc3bec3a, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -100
+      value: -210
       objectReference: {fileID: 0}
     - target: {fileID: 11400000, guid: effe346252924f18a5adfcf18ea36f3d, type: 3}
       propertyPath: m_text
@@ -547,6 +551,100 @@ RectTransform:
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 114103, guid: 66fd128577d8440fa47ab0f6dc3bec3a, type: 3}
   m_PrefabInstance: {fileID: 100300}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 70e098875fa94e798870b0274414d109, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.UGUI.Presentation::UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonView
+--- !u!1001 &100400
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 224020}
+    m_Modifications:
+    - target: {fileID: 100000, guid: effe346252924f18a5adfcf18ea36f3d, type: 3}
+      propertyPath: m_Name
+      value: RewardStatusText
+      objectReference: {fileID: 0}
+    - target: {fileID: 11400000, guid: effe346252924f18a5adfcf18ea36f3d, type: 3}
+      propertyPath: m_text
+      value: Bonus available
+      objectReference: {fileID: 0}
+    - target: {fileID: 11400001, guid: effe346252924f18a5adfcf18ea36f3d, type: 3}
+      propertyPath: localizationKey
+      value: ui.gameplay.result.reward_ready
+      objectReference: {fileID: 0}
+    - target: {fileID: 22400000, guid: effe346252924f18a5adfcf18ea36f3d, type: 3}
+      propertyPath: m_SizeDelta.x
+      value: 720
+      objectReference: {fileID: 0}
+    - target: {fileID: 22400000, guid: effe346252924f18a5adfcf18ea36f3d, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -55
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: effe346252924f18a5adfcf18ea36f3d, type: 3}
+--- !u!224 &224400 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 22400000, guid: effe346252924f18a5adfcf18ea36f3d, type: 3}
+  m_PrefabInstance: {fileID: 100400}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &114400 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 11400001, guid: effe346252924f18a5adfcf18ea36f3d, type: 3}
+  m_PrefabInstance: {fileID: 100400}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 887d8414cf2045f9aa533a9c3eeac1d3, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Localization::UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText
+--- !u!1001 &100500
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 224020}
+    m_Modifications:
+    - target: {fileID: 100100, guid: 66fd128577d8440fa47ab0f6dc3bec3a, type: 3}
+      propertyPath: m_Name
+      value: RewardButton
+      objectReference: {fileID: 0}
+    - target: {fileID: 224100, guid: 66fd128577d8440fa47ab0f6dc3bec3a, type: 3}
+      propertyPath: m_AnchoredPosition.y
+      value: -130
+      objectReference: {fileID: 0}
+    - target: {fileID: 11400000, guid: effe346252924f18a5adfcf18ea36f3d, type: 3}
+      propertyPath: m_text
+      value: Watch Ad
+      objectReference: {fileID: 0}
+    - target: {fileID: 114105, guid: 66fd128577d8440fa47ab0f6dc3bec3a, type: 3}
+      propertyPath: localizationKey
+      value: ui.gameplay.result.reward_claim
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 66fd128577d8440fa47ab0f6dc3bec3a, type: 3}
+--- !u!224 &224500 stripped
+RectTransform:
+  m_CorrespondingSourceObject: {fileID: 224100, guid: 66fd128577d8440fa47ab0f6dc3bec3a, type: 3}
+  m_PrefabInstance: {fileID: 100500}
+  m_PrefabAsset: {fileID: 0}
+--- !u!114 &114500 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 114103, guid: 66fd128577d8440fa47ab0f6dc3bec3a, type: 3}
+  m_PrefabInstance: {fileID: 100500}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 0}
   m_Enabled: 1

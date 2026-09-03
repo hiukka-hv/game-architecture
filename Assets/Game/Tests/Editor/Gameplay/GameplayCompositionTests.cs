@@ -11,6 +11,7 @@ using UnityArchitect.Platforms.Unity.Presentation.MVP;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.UGUI.Presentation;
 using UnityArchitect.Platforms.Unity.UINavigation;
+using UnityArchitect.Systems.Localization;
 using UnityScene = UnityEngine.SceneManagement.Scene;
 
 namespace Game.Tests.Gameplay
@@ -27,6 +28,9 @@ namespace Game.Tests.Gameplay
             "GameplayLevel.prefab";
         private const string GameplayConfigPath =
             "Assets/Game/Features/Gameplay/Configs/GameplayConfig.asset";
+        private const string LocalizationConfigPath =
+            "Assets/Game/Configs/Services/Localization/" +
+            "LocalizationConfig.asset";
         private const string ActionButtonPath =
             "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab";
         private const string SceneGroupPath =
@@ -166,6 +170,8 @@ namespace Game.Tests.Gameplay
             Assert.That(config.ReturnRoute.Id, Is.EqualTo("menu"));
             Assert.That(config.MissionConfig, Is.Not.Null);
             Assert.That(config.MissionSnapshotChannel, Is.Not.Null);
+            Assert.That(config.RewardedAdPlacementId, Is.EqualTo("reward"));
+            Assert.That(config.RewardedAdCoinAmount, Is.EqualTo(25));
             Assert.That(config.PausePopupRoute, Is.EqualTo("gameplay.pause"));
             Assert.That(config.ResultPopupRoute, Is.EqualTo("gameplay.result"));
             Assert.That(
@@ -176,6 +182,28 @@ namespace Game.Tests.Gameplay
                 level.GetComponentsInChildren<Transform>(true)
                     .Any(value => value.name == "LevelTitleText"),
                 Is.True);
+
+            LocalizationConfig localization =
+                AssetDatabase.LoadAssetAtPath<LocalizationConfig>(
+                    LocalizationConfigPath);
+            Assert.That(localization, Is.Not.Null);
+            string[] rewardKeys =
+            {
+                "ui.gameplay.result.reward_claim",
+                "ui.gameplay.result.reward_ready",
+                "ui.gameplay.result.reward_received",
+                "ui.gameplay.result.reward_claimed",
+                "ui.gameplay.result.reward_unavailable",
+                "ui.gameplay.result.reward_not_earned",
+                "ui.gameplay.result.reward_failed",
+            };
+            foreach (LocalizationTable table in localization.CreateTables())
+            {
+                Assert.That(
+                    rewardKeys.All(table.Entries.ContainsKey),
+                    Is.True,
+                    $"Locale '{table.Locale}' is missing a reward key.");
+            }
 
             AssertAddressable(
                 SceneGroupPath,

@@ -3,6 +3,7 @@ using Game.Gameplay;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.Localization;
 using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Platforms.Unity.Presentation;
 using UnityArchitect.Platforms.Unity.UINavigation;
@@ -98,6 +99,38 @@ namespace Game.Tests.Gameplay
                     .FindProperty("navigationTarget")
                     .objectReferenceValue,
                 Is.SameAs(navigationTarget));
+
+            ResultPopupView view = popup.GetComponentInChildren<
+                ResultPopupView>(true);
+            Assert.That(view, Is.Not.Null);
+            SerializedObject serializedView = new SerializedObject(view);
+            Assert.That(
+                serializedView.FindProperty("rewardStatusText")
+                    .objectReferenceValue,
+                Is.Not.Null);
+            Assert.That(
+                serializedView.FindProperty("rewardButton")
+                    .objectReferenceValue,
+                Is.Not.Null);
+            Assert.That(
+                view.transform.Find("VisualRoot/RewardStatusText"),
+                Is.Not.Null);
+            Assert.That(
+                view.transform.Find("VisualRoot/RewardButton"),
+                Is.Not.Null);
+            Assert.That(
+                view.transform
+                    .Find("VisualRoot/RewardStatusText")
+                    .GetComponent<UnityLocalizedText>()
+                    .LocalizationKey,
+                Is.EqualTo("ui.gameplay.result.reward_ready"));
+            Assert.That(
+                view.transform
+                    .Find("VisualRoot/RewardButton")
+                    .GetComponentInChildren<UnityLocalizedText>(true)
+                    .LocalizationKey,
+                Is.EqualTo("ui.gameplay.result.reward_claim"));
+            Assert.DoesNotThrow(view.ValidateConfiguration);
         }
     }
 }

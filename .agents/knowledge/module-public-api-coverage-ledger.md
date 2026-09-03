@@ -401,9 +401,23 @@ not-applicable APIs. No module status changes from this baseline alone.
     discovered and passed all 28 selected tests, emitted exact NUnit XML, and
     completed the test body in 0.165 seconds with zero failed, skipped, or
     inconclusive tests. Campaign 5B1 is locally complete.
-  - Gap: complete the Game-owned rewarded-ad consumer, consent integration, and
-    retained real-provider and target-device checkpoints. This 28-test result
-    does not promote MAX or mobile interruption behavior.
+  - Campaign 5B2 verified Game consumer evidence: `GameplayConfig` owns a typed
+    rewarded placement and reward amount; successful mission results receive a
+    persisted monotonic sequence; and one versioned Save snapshot atomically
+    stores coin balance with the last claimed sequence. The Game-owned claim
+    service serializes overlapping calls, commits only `RewardEarned`, makes
+    repeat callbacks idempotent, and preserves an earned reward after show
+    ownership even when the caller cancels. The localized result popup owns
+    claim presentation and blocks conflicting return navigation while a claim
+    is active. Focused request `d18dbbf77d074fa1b865cd8c0046890c`
+    imported source hash
+    `8341e0fd07014cef57af516d2f1d7470b2a515ac462b0dabdb712986c0d767b2`,
+    verified Game Tests with zero compiler diagnostics, and passed 22/22
+    selected Game tests in 0.378 seconds with no failed, skipped, or
+    inconclusive tests. It emitted exact NUnit XML.
+  - Gap: retained real MAX/provider, mobile interruption, target-device visual,
+    and performance checkpoints remain. Local contract and Game consumer
+    evidence do not promote those behaviors.
 - **Analytics — Evidence Mapping**
   - Verified diagnostics contract slice: `IAnalyticsEventObserver.Observe`
     receives the immutable event and final `AnalyticsTrackResult` after queue

@@ -706,6 +706,39 @@ device interruption behavior remains deferred. Campaign 5B2 may now add the
 Game-owned rewarded-ad consumer without changing reusable Advertising runtime
 ownership.
 
+### Campaign 5B2 status — complete locally
+
+Game now owns the rewarded mission policy and consumer. `GameplayConfig`
+selects a typed rewarded Advertising placement and reward amount. Persisted
+mission results receive a monotonic sequence, while the reward
+repository stores coin balance and last claimed sequence in one versioned Save
+snapshot. The claim service serializes overlapping calls, transfers operation
+ownership before showing the ad, commits only `RewardEarned`, and makes a
+repeated or concurrent claim idempotent. Close, unavailable, failure, access
+denial, and cancellation before ownership do not grant a reward; cancellation
+after show ownership cannot discard an earned reward.
+
+The result popup owns the Game presentation. It binds the claim service,
+disables conflicting navigation while a claim is active, and renders every
+state through localized keys. This keeps product policy and presentation under
+`Assets/Game` while the reusable Advertising and Save modules retain their
+existing contracts and dependency direction.
+
+Both affected generated projects built sequentially with zero errors and
+warnings, and exact-path authoring validation passed without findings. Fresh
+`nunit-contract` request `d18dbbf77d074fa1b865cd8c0046890c` imported source
+hash `8341e0fd07014cef57af516d2f1d7470b2a515ac462b0dabdb712986c0d767b2`,
+verified the required Game Tests assembly, and reported zero compiler
+diagnostics. It discovered and passed all 22 selected Game tests in 0.378
+seconds with zero failed, skipped, or inconclusive tests and emitted exact
+NUnit XML.
+
+Campaign 5B2 is locally complete. The result does not establish real MAX
+delivery, mobile interruption, target-device presentation, or performance;
+those remain explicit provider and device checkpoints. Campaign 5C is the next
+incomplete slice and must cover IAP contracts plus Game-owned idempotent
+fulfillment before LocalNotifications work begins.
+
 ## Campaign 6 — Diagnostics and Full Application Integration
 
 ### Real task

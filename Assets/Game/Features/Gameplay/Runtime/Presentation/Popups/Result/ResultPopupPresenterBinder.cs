@@ -49,6 +49,8 @@ namespace Game.Gameplay
                 serviceProvider.GetRequiredService<
                     IApplicationRouteNavigator>(),
                 config.ReturnRoute,
+                serviceProvider.GetRequiredService<
+                    MissionRewardedAdClaimService>(),
                 serviceProvider.GetRequiredService<ILogService>());
         }
     }

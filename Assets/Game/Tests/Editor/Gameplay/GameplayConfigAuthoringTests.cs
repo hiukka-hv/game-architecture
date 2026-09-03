@@ -3,8 +3,10 @@ using Game.Gameplay;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.Advertising;
 using UnityArchitect.Platforms.Unity.Input;
 using UnityArchitect.Platforms.Unity.Resource;
+using UnityArchitect.Systems.Advertising;
 
 namespace Game.Tests.Gameplay
 {
@@ -23,6 +25,9 @@ namespace Game.Tests.Gameplay
                 Flags);
             FieldInfo gameplayMap = typeof(GameplayConfig).GetField(
                 "gameplayInputMapId",
+                Flags);
+            FieldInfo rewardedPlacement = typeof(GameplayConfig).GetField(
+                "rewardedAdPlacementId",
                 Flags);
             FieldInfo returnAction = typeof(GameplayConfig).GetField(
                 "returnToMenuActionId",
@@ -48,6 +53,14 @@ namespace Game.Tests.Gameplay
             Assert.That(
                 gameplayMap.GetCustomAttribute<InputMapIdAttribute>(),
                 Is.Not.Null);
+            AdvertisingPlacementIdAttribute rewardedAttribute =
+                rewardedPlacement.GetCustomAttribute<
+                    AdvertisingPlacementIdAttribute>();
+            Assert.That(rewardedAttribute, Is.Not.Null);
+            Assert.That(rewardedAttribute.HasBehaviorFilter, Is.True);
+            Assert.That(
+                rewardedAttribute.Behavior,
+                Is.EqualTo(AdvertisingBehavior.Rewarded));
             Assert.That(
                 moveAction.GetCustomAttribute<InputActionIdAttribute>()
                     .MapPropertyName,

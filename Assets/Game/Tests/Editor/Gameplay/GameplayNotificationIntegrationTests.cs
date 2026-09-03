@@ -100,6 +100,7 @@ namespace Game.Tests.Gameplay
                 Is.TypeOf<MissionResult>());
             MissionResult result =
                 (MissionResult)popups.LastRequest.Payload;
+            Assert.That(result.Sequence, Is.EqualTo(1L));
             Assert.That(result.Snapshot, Is.EqualTo(
                 Snapshot(8, 7f, false, true, true)));
             Assert.That(result.BestRemainingSeconds, Is.EqualTo(7f));
@@ -130,6 +131,11 @@ namespace Game.Tests.Gameplay
                 new MissionResult(
                     Snapshot(8, 7f, false, true, true),
                     float.NaN));
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new MissionResult(
+                    -1L,
+                    Snapshot(8, 7f, false, true, true),
+                    7f));
         }
 
         private static MissionSnapshot Snapshot(

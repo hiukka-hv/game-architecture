@@ -4,19 +4,30 @@ namespace Game.Gameplay
 {
     public readonly struct MissionResult : IEquatable<MissionResult>
     {
+        public long Sequence { get; }
         public MissionSnapshot Snapshot { get; }
         public float BestRemainingSeconds { get; }
 
         public MissionResult(
             MissionSnapshot snapshot,
             float bestRemainingSeconds)
+            : this(0L, snapshot, bestRemainingSeconds)
         {
-            Validate(snapshot, bestRemainingSeconds);
+        }
+
+        internal MissionResult(
+            long sequence,
+            MissionSnapshot snapshot,
+            float bestRemainingSeconds)
+        {
+            Validate(sequence, snapshot, bestRemainingSeconds);
+            Sequence = sequence;
             Snapshot = snapshot;
             BestRemainingSeconds = bestRemainingSeconds;
         }
 
         public bool Equals(MissionResult other) =>
+            Sequence == other.Sequence &&
             Snapshot.Equals(other.Snapshot) &&
             BestRemainingSeconds.Equals(other.BestRemainingSeconds);
 
@@ -27,18 +38,29 @@ namespace Game.Gameplay
         {
             unchecked
             {
-                return (Snapshot.GetHashCode() * 397) ^
+                int hashCode = Sequence.GetHashCode();
+                hashCode = (hashCode * 397) ^ Snapshot.GetHashCode();
+                return (hashCode * 397) ^
                        BestRemainingSeconds.GetHashCode();
             }
         }
 
         internal void Validate() =>
-            Validate(Snapshot, BestRemainingSeconds);
+            Validate(Sequence, Snapshot, BestRemainingSeconds);
 
         private static void Validate(
+            long sequence,
             MissionSnapshot snapshot,
             float bestRemainingSeconds)
         {
+            if (sequence < 0L)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(sequence),
+                    sequence,
+                    "Mission result sequence cannot be negative.");
+            }
+
             if (!snapshot.IsCompleted)
             {
                 throw new ArgumentException(

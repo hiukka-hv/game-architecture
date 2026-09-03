@@ -15,6 +15,7 @@ namespace Game.Gameplay
 
         private bool _loaded;
         private float _bestRemainingSeconds;
+        private long _lastSequence;
 
         public MissionResultRepository(ISaveService saveService)
         {
@@ -37,6 +38,7 @@ namespace Game.Gameplay
             try
             {
                 await EnsureLoadedAsync(cancellationToken);
+                long sequence = checked(_lastSequence + 1L);
                 float bestRemainingSeconds = _bestRemainingSeconds;
                 if (snapshot.IsSuccessful)
                 {
@@ -50,11 +52,14 @@ namespace Game.Gameplay
                     new MissionResultData
                     {
                         BestRemainingSeconds = bestRemainingSeconds,
+                        LastSequence = sequence,
                     },
                     cancellationToken);
 
                 _bestRemainingSeconds = bestRemainingSeconds;
+                _lastSequence = sequence;
                 return new MissionResult(
+                    sequence,
                     snapshot,
                     bestRemainingSeconds);
             }
@@ -82,6 +87,9 @@ namespace Game.Gameplay
                 _bestRemainingSeconds = Math.Max(
                     0f,
                     result.Value.BestRemainingSeconds);
+                _lastSequence = Math.Max(
+                    0L,
+                    result.Value.LastSequence);
             }
 
             _loaded = true;
@@ -91,6 +99,7 @@ namespace Game.Gameplay
         private sealed class MissionResultData
         {
             public float BestRemainingSeconds;
+            public long LastSequence;
         }
     }
 }
