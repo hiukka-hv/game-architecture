@@ -264,6 +264,74 @@ class PublicApiInventoryTests(unittest.TestCase):
         self.assertEqual(3, result.returncode, result.stderr)
         self.assertIn("snapshot-stale", result.stdout)
 
+    def test_query_by_id_joins_snapshots_without_writing_them(self):
+        generated = self._run()
+        self.assertEqual(0, generated.returncode, generated.stderr)
+        inventory_before = self.output.read_bytes()
+        evidence_before = self.evidence_output.read_bytes()
+        api = self._read_snapshot()["apis"][0]
+
+        result = self._run("--query", "--id", api["id"])
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        response = json.loads(result.stdout)
+        self.assertEqual(1, response["summary"]["matched"])
+        self.assertEqual(api["id"], response["apis"][0]["id"])
+        self.assertIsNotNone(response["apis"][0]["evidence"])
+        self.assertEqual(
+            self._read_snapshot()["apiSurfaceFingerprint"],
+            response["snapshot"]["apiSurfaceFingerprint"],
+        )
+        self.assertEqual(inventory_before, self.output.read_bytes())
+        self.assertEqual(evidence_before, self.evidence_output.read_bytes())
+
+    def test_query_combines_filters_and_bounds_results(self):
+        generated = self._run()
+        self.assertEqual(0, generated.returncode, generated.stderr)
+
+        result = self._run(
+            "--query",
+            "--owner",
+            "fixture",
+            "--assembly",
+            "fixture",
+            "--type",
+            "sample",
+            "--member",
+            "run",
+            "--readiness",
+            "fresh-reference-candidate",
+            "--limit",
+            "1",
+        )
+
+        self.assertEqual(0, result.returncode, result.stderr)
+        response = json.loads(result.stdout)
+        self.assertGreater(response["summary"]["matched"], 1)
+        self.assertEqual(1, response["summary"]["returned"])
+        self.assertTrue(response["summary"]["truncated"])
+        self.assertEqual("Fixture", response["apis"][0]["primaryOwner"])
+
+    def test_query_rejects_missing_selectors_and_invalid_limits(self):
+        self.assertEqual(2, self._run("--query").returncode)
+        self.assertEqual(
+            2,
+            self._run("--query", "--owner", "Fixture", "--limit", "0").returncode,
+        )
+        self.assertEqual(2, self._run("--owner", "Fixture").returncode)
+
+    def test_query_rejects_snapshot_fingerprint_mismatch(self):
+        generated = self._run()
+        self.assertEqual(0, generated.returncode, generated.stderr)
+        evidence = self._read_evidence()
+        evidence["inventoryApiSurfaceFingerprint"] = "0" * 64
+        self.evidence_output.write_text(json.dumps(evidence), encoding="utf-8")
+
+        result = self._run("--query", "--owner", "Fixture")
+
+        self.assertEqual(2, result.returncode)
+        self.assertIn("fingerprints do not match", result.stderr)
+
     def _compile_fixture(self):
         project = self.root / "Fixture.csproj"
         project.write_text(

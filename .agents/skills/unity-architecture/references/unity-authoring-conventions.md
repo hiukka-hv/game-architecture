@@ -70,7 +70,7 @@ list changes, recompute its approval fingerprint and request approval again.
 
 Keep the dependency direction:
 
-`Core -> Systems -> Platforms.Unity -> GameFlow -> Game`
+`Core -> Systems -> Platforms.Unity -> GameFlow -> Genres -> Game`
 
 Place behavior with the layer that owns it:
 
@@ -80,8 +80,8 @@ Place behavior with the layer that owns it:
 | `Systems` | Reusable domain systems and policies | Unity hosts or title-specific content |
 | `Platforms.Unity` | Unity adapters, hosts, Addressables, main-thread access | Game-specific composition |
 | `GameFlow` | Ordered startup and transitions | Reusable system behavior |
+| `Genres` | Optional reusable genre flow, defaults, and contracts | Game dependencies or title-specific policy |
 | `Game` | Project composition, installers, presenters, content configuration | Reusable lower-layer policy |
-| `Genres` | Optional genre packages and extension features | Changes that force genre policy into Core |
 
 Use the nearest owning `.asmdef`; do not create a folder or assembly when an
 existing focused owner is sufficient. Add an assembly only when it creates a

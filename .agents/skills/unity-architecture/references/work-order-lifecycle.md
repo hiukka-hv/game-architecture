@@ -29,6 +29,7 @@ context unless a durable or machine-consumed artifact is genuinely needed.
     "deviceValidation": false
   },
   "requestedActions": {
+    "unityObservation": false,
     "localMutation": true,
     "unityMutation": false,
     "externalWrite": false,
@@ -41,6 +42,7 @@ context unless a durable or machine-consumed artifact is genuinely needed.
   "validationObligations": [],
   "approvals": {
     "exactChangeListFingerprint": null,
+    "unityObservation": false,
     "localMutation": false,
     "unityMutation": false,
     "externalWrite": false,
@@ -74,6 +76,12 @@ Use for low-risk discussion, explanation, documentation, or a narrow change
 with fresh evidence and no live or external dependency. Codex executes all
 logical roles inline. Skip web, Unity MCP, external advisors, broad manifest
 queries, and unrelated validation unless a concrete trigger appears.
+
+For a read-only Fast task, the Work Order may remain implicit in the task
+context: goal, scope, exclusions, evidence freshness, and validation boundary.
+Serialize and route the full schema only when mutation, live/external access,
+multi-stage continuation, stale/conflicting evidence, or a deterministic
+permission consequence requires it.
 
 ### Standard
 
@@ -193,6 +201,7 @@ Observation never authorizes mutation. For every requested action, Codex must
 bind the user's approval to the exact target class:
 
 - local files;
+- live Unity observation;
 - Unity Editor state or assets;
 - external service writes;
 - connection or installation;
@@ -208,6 +217,9 @@ blocked when the fingerprint is absent or different. If implementation
 discovers a new file, operation, assembly edge, provider write, or Unity
 mutation, update the list and request approval for its new fingerprint rather
 than silently widening scope.
+
+`requires.liveUnity` automatically requests `unityObservation`. This approval
+does not use an exact change list and never authorizes `unityMutation`.
 
 Provider automation remains optional. Before using `prepare-run`, `run-agent`,
 or `apply-agent-response`, read [agent-runner.md](agent-runner.md). A provider

@@ -137,7 +137,7 @@
     "unity-mcp": {
       "authority": "live-unity",
       "permission": "observe-unity",
-      "purpose": "Observe live Editor, scene, console, reflection, and tests when static evidence is insufficient."
+      "purpose": "Observe an explicitly authorized live Editor, scene, console, reflection, and tests when static evidence is insufficient."
     },
     "official-web": {
       "authority": "external-official",
@@ -164,6 +164,11 @@
       "permission": "observe-local",
       "purpose": "Compile affected assemblies after authorized code changes."
     },
+    "code-engineering-gate": {
+      "authority": "project-policy",
+      "permission": "observe-local",
+      "purpose": "Classify code changes and require proportionate ownership, compatibility, lifecycle, and cleanup evidence."
+    },
     "human-device": {
       "authority": "target-device",
       "permission": "device-manual",
@@ -171,6 +176,11 @@
     }
   },
   "actions": {
+    "unityObservation": {
+      "permission": "observe-unity",
+      "approvalKey": "unityObservation",
+      "requiresExactChanges": false
+    },
     "localMutation": {
       "permission": "mutate-local",
       "approvalKey": "localMutation",
@@ -199,8 +209,13 @@
   },
   "validation": {
     "always": ["scope-and-diff-hygiene"],
+    "unityObservation": ["unity-console-and-focused-test-observation"],
     "localMutation": ["exact-path-and-unrelated-change-check"],
-    "code": ["compile-affected-assemblies", "focused-tests-when-present"],
+    "code": [
+      "code-engineering-change-shape-check",
+      "compile-affected-assemblies",
+      "focused-tests-when-present"
+    ],
     "authoringRules": [
       "naming-location-format-check",
       "unity-meta-guid-pair-check"

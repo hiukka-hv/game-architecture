@@ -35,6 +35,31 @@ evidence assemblies, passive-member review, optional source fallback, and
 provider boundaries stay explicit. The tool never assigns a semantic
 `verified` or `not-applicable` decision.
 
+## Query Existing Snapshots
+
+Use query mode to inspect the existing inventory and evidence map without
+regenerating or rewriting either snapshot:
+
+```powershell
+dotnet run --project Tools/UnityArchitect.PublicApi -- --query --owner Audio
+dotnet run --project Tools/UnityArchitect.PublicApi -- `
+  --query --type AudioService --member Initialize --limit 10
+dotnet run --project Tools/UnityArchitect.PublicApi -- `
+  --query --readiness missing --limit 25
+```
+
+Available selectors are `--id`, `--owner`, `--assembly`, `--type`, `--member`,
+and `--readiness`. Exact matching is used for identifiers, owners, assemblies,
+and readiness; type and member selectors use case-insensitive substring
+matching. Selectors compose with AND semantics. The default limit is 25 and the
+hard maximum is 100.
+
+The JSON response includes inventory and evidence fingerprints, the total and
+returned match counts, and a compact member/evidence projection. Per-member
+reference lists are capped and report whether they were truncated. Query mode
+fails closed when the inventory and evidence fingerprints disagree. It cannot
+be combined with generation, `--evidence-only`, or `--check`.
+
 To regenerate only the evidence map while requiring the existing inventory to
 be current, use:
 

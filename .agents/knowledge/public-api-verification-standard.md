@@ -1,3 +1,15 @@
+---
+knowledgeType: standard
+topics: public api, verification, module completion, evidence
+scope: unity architect modules and game application shell
+claimState: approved
+confidence: high
+verifiedAt: 2026-09-03
+evidence: repository module-completion policy and the canonical coverage ledger workflow
+freshness: policy-bound
+invalidatedBy: an approved public api evidence or module-completion policy change
+---
+
 # Public API Verification Standard
 
 ## Purpose
@@ -124,6 +136,49 @@ For each bounded module slice:
    remaining limits, and evidence paths.
 9. When a public signature is added, removed, or changed, reconcile the ledger
    in the same approved slice or leave the module explicitly incomplete.
+
+## Bounded Snapshot Queries
+
+Do not load the complete inventory or evidence-candidate snapshots into model
+context. Query their owning deterministic tool with at least one selector:
+
+```powershell
+dotnet run --project Tools/UnityArchitect.PublicApi -- --query --owner Audio
+dotnet run --project Tools/UnityArchitect.PublicApi -- `
+  --query --assembly UnityArchitect.Systems.Audio --member Initialize --limit 10
+```
+
+Use `--id` for one stable API identity; otherwise filter by `--owner`,
+`--assembly`, `--type`, `--member`, or `--readiness`. Keep the smallest useful
+limit. Query output is navigation evidence: reconcile the returned candidates
+with current source and the canonical ledger before changing a verification
+status.
+
+## Bounded Coverage Ledger Queries
+
+Do not load the complete coverage ledger when selecting or resuming one module.
+Start with aggregate metadata or a selector-bounded module list:
+
+```powershell
+python .agents/skills/unity-architecture/scripts/query_coverage_ledger.py `
+  summary --compact
+python .agents/skills/unity-architecture/scripts/query_coverage_ledger.py `
+  list --module Presentation --compact
+```
+
+The list result returns status, section, line boundaries, and evidence-topic
+labels without embedding the evidence body. Request one exact module and one
+item selector only after those labels identify the required detail:
+
+```powershell
+python .agents/skills/unity-architecture/scripts/query_coverage_ledger.py `
+  detail --module Presentation --item Gap --limit 3 --compact
+```
+
+The query is read-only, includes the ledger SHA-256 fingerprint, and enforces
+hard result and character limits. Treat its output as bounded navigation and
+verification context. Edit the canonical ledger only through an approved
+module-reconciliation slice, never through the query tool.
 
 ## Boundaries
 

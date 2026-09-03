@@ -30,6 +30,7 @@ REQUIRE_KEYS = (
 )
 
 ACTION_KEYS = (
+    "unityObservation",
     "localMutation",
     "unityMutation",
     "externalWrite",
@@ -341,6 +342,10 @@ def normalize_work_order(
 
     if requires["externalPlanningOpinion"]:
         actions["externalAdvisory"] = True
+    if actions["unityObservation"] or actions["unityMutation"]:
+        requires["liveUnity"] = True
+    if requires["liveUnity"]:
+        actions["unityObservation"] = True
 
     exact_changes = _normalize_exact_changes(
         raw.get("exactChanges"), actions, work_order_policy
@@ -475,7 +480,7 @@ def select_capabilities(
         ids.append("focused-source")
     if requires["architecture"]:
         ids.append("architecture-manifest")
-    if requires["liveUnity"] or actions["unityMutation"]:
+    if actions["unityObservation"] or actions["unityMutation"]:
         ids.append("unity-mcp")
 
     external_knowledge_needed = (
@@ -488,6 +493,8 @@ def select_capabilities(
         ids.append("chatgpt-advisory")
     if requires["externalService"] or actions["externalWrite"] or actions["installOrConnect"]:
         ids.append("connected-plugin")
+    if requires["code"]:
+        ids.append("code-engineering-gate")
     if requires["formatting"] or requires["code"]:
         ids.append("formatter-linter")
     if requires["code"]:
@@ -498,7 +505,9 @@ def select_capabilities(
     catalog = _mapping(config, "capabilities")
     items = _catalog_items(dict.fromkeys(ids), catalog)
     for item in items:
-        if item["id"] == "chatgpt-advisory" and not order["approvals"]["externalAdvisory"]:
+        if item["id"] == "unity-mcp" and not order["approvals"]["unityObservation"]:
+            item["status"] = "approval-required"
+        elif item["id"] == "chatgpt-advisory" and not order["approvals"]["externalAdvisory"]:
             item["status"] = "approval-required"
         else:
             item["status"] = "ready"
@@ -568,8 +577,6 @@ def approval_state(
 
     requires = order["requires"]
     knowledge = order["knowledge"]
-    if requires["liveUnity"] or actions["unityMutation"]:
-        allowed_permissions.append("observe-unity")
     if requires["currentExternalFacts"] or (
         knowledge["state"] != "fresh"
         and knowledge["scope"] in {"unity-api", "external", "mixed"}
@@ -619,6 +626,10 @@ def approval_state(
         not actions["externalAdvisory"]
         or authorization.get("externalAdvisory", False)
     )
+    unity_observation_authorized = (
+        not actions["unityObservation"]
+        or authorization.get("unityObservation", False)
+    )
 
     return {
         "requiredApprovals": list(dict.fromkeys(required)),
@@ -628,6 +639,7 @@ def approval_state(
         "exactChangeFingerprint": exact_fingerprint,
         "approvedChangeFingerprint": approved_fingerprint,
         "mutationAuthorized": mutation_authorized,
+        "unityObservationAuthorized": unity_observation_authorized,
         "externalAdvisoryAuthorized": advisory_authorized,
     }
 
@@ -642,6 +654,8 @@ def select_validation(
 
     if actions["localMutation"]:
         checks.extend(catalog.get("localMutation", []))
+    if actions["unityObservation"]:
+        checks.extend(catalog.get("unityObservation", []))
     for trigger in (
         "code",
         "authoringRules",
@@ -662,7 +676,7 @@ def stage_state(
     mutating = any(order["requestedActions"][key] for key in MUTATION_ACTIONS)
     if approval["requiredApprovals"]:
         approval_status = "waiting"
-    elif mutating or order["requestedActions"]["externalAdvisory"]:
+    elif any(order["requestedActions"].values()):
         approval_status = "ready"
     else:
         approval_status = "not-required"

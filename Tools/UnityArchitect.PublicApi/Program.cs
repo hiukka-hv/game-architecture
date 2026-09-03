@@ -14,6 +14,17 @@ namespace UnityArchitect.Tools.PublicApi
             try
             {
                 Options options = Options.Parse(args);
+                if (options.Query)
+                {
+                    Console.WriteLine(
+                        PublicApiSnapshotQuery.Execute(
+                            options.ProjectRoot,
+                            options.OutputPath,
+                            options.EvidenceOutputPath,
+                            options.QueryRequest));
+                    return 0;
+                }
+
                 PublicApiInventory.ExecutionResult result = PublicApiInventory.Execute(
                     options.ProjectRoot,
                     options.ScopePath,
@@ -61,7 +72,9 @@ namespace UnityArchitect.Tools.PublicApi
                 string outputPath,
                 string evidenceOutputPath,
                 bool evidenceOnly,
-                bool check)
+                bool check,
+                bool query,
+                PublicApiSnapshotQuery.Request queryRequest)
             {
                 ProjectRoot = projectRoot;
                 ScopePath = scopePath;
@@ -69,6 +82,8 @@ namespace UnityArchitect.Tools.PublicApi
                 EvidenceOutputPath = evidenceOutputPath;
                 EvidenceOnly = evidenceOnly;
                 Check = check;
+                Query = query;
+                QueryRequest = queryRequest;
             }
 
             public string ProjectRoot { get; }
@@ -83,6 +98,10 @@ namespace UnityArchitect.Tools.PublicApi
 
             public bool Check { get; }
 
+            public bool Query { get; }
+
+            public PublicApiSnapshotQuery.Request QueryRequest { get; }
+
             public static Options Parse(IReadOnlyList<string> args)
             {
                 string projectRoot = Directory.GetCurrentDirectory();
@@ -92,6 +111,15 @@ namespace UnityArchitect.Tools.PublicApi
                     ".agents/knowledge/foundation-public-api-evidence-candidates.json";
                 bool evidenceOnly = false;
                 bool check = false;
+                bool query = false;
+                string? queryId = null;
+                string? queryOwner = null;
+                string? queryAssembly = null;
+                string? queryType = null;
+                string? queryMember = null;
+                string? queryReadiness = null;
+                int queryLimit = PublicApiSnapshotQuery.DefaultLimit;
+                bool hasQueryLimit = false;
 
                 for (int index = 0; index < args.Count; index++)
                 {
@@ -116,15 +144,78 @@ namespace UnityArchitect.Tools.PublicApi
                         case "--check":
                             check = true;
                             break;
+                        case "--query":
+                            query = true;
+                            break;
+                        case "--id":
+                            queryId = ReadValue(args, ref index, argument);
+                            break;
+                        case "--owner":
+                            queryOwner = ReadValue(args, ref index, argument);
+                            break;
+                        case "--assembly":
+                            queryAssembly = ReadValue(args, ref index, argument);
+                            break;
+                        case "--type":
+                            queryType = ReadValue(args, ref index, argument);
+                            break;
+                        case "--member":
+                            queryMember = ReadValue(args, ref index, argument);
+                            break;
+                        case "--readiness":
+                            queryReadiness = ReadValue(args, ref index, argument);
+                            break;
+                        case "--limit":
+                            string limitValue = ReadValue(args, ref index, argument);
+                            if (!int.TryParse(limitValue, out queryLimit) ||
+                                queryLimit < 1 ||
+                                queryLimit > PublicApiSnapshotQuery.MaximumLimit)
+                            {
+                                throw new ArgumentException(
+                                    $"--limit must be between 1 and " +
+                                    $"{PublicApiSnapshotQuery.MaximumLimit}.");
+                            }
+
+                            hasQueryLimit = true;
+                            break;
                         case "--help":
                         case "-h":
                             throw new ArgumentException(
                                 "Usage: dotnet run --project Tools/UnityArchitect.PublicApi -- " +
                                 "[--project-root PATH] [--scope PATH] [--output PATH] " +
-                                "[--evidence-output PATH] [--evidence-only] [--check]");
+                                "[--evidence-output PATH] [--evidence-only] [--check] " +
+                                "[--query (--id ID | --owner OWNER | --assembly ASSEMBLY | " +
+                                "--type TYPE | --member TEXT | --readiness STATE) " +
+                                "[--limit COUNT]]");
                         default:
                             throw new ArgumentException($"Unknown argument '{argument}'.");
                     }
+                }
+
+                PublicApiSnapshotQuery.Request queryRequest =
+                    new PublicApiSnapshotQuery.Request(
+                        queryId,
+                        queryOwner,
+                        queryAssembly,
+                        queryType,
+                        queryMember,
+                        queryReadiness,
+                        queryLimit);
+                if (query && (evidenceOnly || check))
+                {
+                    throw new ArgumentException(
+                        "--query cannot be combined with --evidence-only or --check.");
+                }
+
+                if (query && !queryRequest.HasSelector)
+                {
+                    throw new ArgumentException("--query requires at least one selector.");
+                }
+
+                if (!query && (queryRequest.HasSelector || hasQueryLimit))
+                {
+                    throw new ArgumentException(
+                        "Query selectors and --limit require --query.");
                 }
 
                 return new Options(
@@ -133,7 +224,9 @@ namespace UnityArchitect.Tools.PublicApi
                     outputPath,
                     evidenceOutputPath,
                     evidenceOnly,
-                    check);
+                    check,
+                    query,
+                    queryRequest);
             }
 
             private static string ReadValue(

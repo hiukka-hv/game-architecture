@@ -19,38 +19,26 @@ without coupling them to one scene, feature, or title.
 
 ## Codex Orchestration
 
-Codex is the single logic owner for repository work. It classifies the request,
-selects evidence and tools, activates specialist roles, owns the plan and
-approval state, and produces the final result. A specialist is a bounded role,
-tool, or optional delegated worker; it is not another controller.
+Codex is the single logic, dispatch, approval, and result owner. Specialists are
+bounded responsibilities, tools, or optional workers; they never become
+controllers or dispatch one another. Keep roles inline unless a deterministic
+tool or an independently bounded workstream has clear value.
 
-- Only Codex may dispatch work. Specialists must not call, create, or hand work
-  to other specialists.
-- Keep logical roles separate from execution threads. Run roles inline by
-  default, use deterministic tools for repeatable mechanics, and delegate only
-  an independent bounded workstream whose benefit exceeds coordination cost.
-- Start from one Work Order containing the goal, task kind, risk, knowledge
-  state, required capabilities, invariants, exact scope, approval state, and
-  validation obligations. Pass bounded evidence from that Work Order instead
-  of letting each role rescan the repository.
-- Select the cheapest evidence source authoritative enough for the decision:
-  verified repository knowledge, focused source or assets, architecture
-  manifest queries, Unity MCP live observation, official web documentation,
-  then an approved external advisor or connected service.
-- External AI is advisory. It cannot define project facts, expand scope,
-  authorize mutation, or replace Codex's final reasoning.
-- Keep local file, Unity Editor, external write, connection/install, and device
-  permissions distinct. Observation permission never implies mutation
-  permission.
-- Preserve `mutationAuthorized: false` until Codex has produced an exact change
-  list and the user has approved the relevant mutation target. Bind that
-  approval to the router-computed SHA-256 fingerprint; a changed list requires
-  approval again.
+Use one Work Order and one bounded Evidence Pack. Prefer, in order of sufficient
+authority, verified project knowledge, focused source/assets, architecture
+queries, explicitly authorized live Unity observation, official documentation,
+an approved external advisor or connected service, then device evidence.
+External AI is advisory and cannot define project facts or permissions.
+
+Keep local mutation, Unity observation, Unity mutation, external writes,
+install/connect, and device work as distinct permissions. Preserve
+`mutationAuthorized: false` until an exact change list is approved with the
+router-computed SHA-256 fingerprint; any changed list requires new approval.
 
 Choose one route rather than running the full process for every task:
 
-- **Fast** — clear, low-risk, fresh evidence; Codex handles roles inline and
-  validates only the affected surface.
+- **Fast** — clear, low-risk, fresh evidence; use a compact implicit Work Order
+  for read-only work and validate only the affected surface.
 - **Standard** — ordinary diagnosis, architecture, authoring, or code work;
   Codex builds bounded evidence, obtains approval when mutation is requested,
   implements, and runs focused assurance.
@@ -60,9 +48,9 @@ Choose one route rather than running the full process for every task:
 
 ## Execution Efficiency
 
-- Unity MCP is not part of the default workflow. Use filesystem automation and
-  deterministic repository tools unless the user explicitly re-enables and
-  approves Unity MCP for evidence that cannot be obtained another way.
+- Unity MCP is not part of the default workflow. Prefer filesystem automation.
+  Set `unityObservation` only after the user explicitly authorizes live Unity;
+  Unity mutations additionally require their own exact approved list.
 - Batch an approved slice's file edits instead of creating or patching files
   one at a time. Because Codex protects `.agents` in workspace-write mode,
   combine approved `.agents` updates into one narrowly scoped elevated patch.
@@ -82,6 +70,10 @@ and the `unity-architecture` skill for the detailed Work Order lifecycle. The
 routing helper is advisory and deterministic: it may propose roles,
 capabilities, approvals, and validation, but it must never spawn workers, call
 external systems, or mutate the project.
+
+For a governance audit or when locating conditional guidance, run the skill's
+metadata index before opening references. Do not load machine evidence snapshots
+or every knowledge record directly.
 
 ## Coding and Authoring Standard
 
@@ -103,9 +95,12 @@ runtime identifiers, formatting, tests, and file placement.
 
 ## Working Loop
 
-For beta UPM packaging and fresh-project adoption work, read
-`.agents/knowledge/package-beta-rollout-roadmap.md` before selecting the next
-module. Treat that file as the canonical rollout order and progress record.
+For the active Foundation verification sequence, read
+`.agents/knowledge/foundation-module-verification-checkpoint.md` when selecting
+or resuming work. Read the full campaign plan only when changing campaign
+scope, order, or completion gates, or when detailed history is required. The
+archived package rollout roadmap is historical and applies only if the user
+explicitly resumes package-consumer validation.
 
 Before adopting, replacing, or broadly migrating to a Unity technology such
 as UI Toolkit, DOTS/Entities, Jobs/Burst, a render pipeline, Input System, or
@@ -186,6 +181,7 @@ composition override, or consumer extension point.
 - Require a consumer proof that replaces at least one default policy, one
   gameplay implementation, and one presentation without modifying package
   source before calling a genre template reusable.
+
 ## Runtime Quality Rules
 
 - Define a target-device frame budget for every visible runtime feature and
@@ -218,27 +214,17 @@ composition override, or consumer extension point.
 
 ## Module Completion Standard
 
-A mature module should normally provide:
+A mature module needs clear contracts and ownership, explicit composition,
+lifecycle-safe initialization and shutdown, actionable validation, a minimal
+fresh-project path, and concise operational documentation. Add Editor,
+Architecture Dashboard, or Runtime Debug surfaces only when they serve a real
+recurring workflow.
 
-- clear runtime contracts and ownership;
-- validation and actionable failure messages;
-- explicit composition and dependencies;
-- lifecycle-safe initialization and shutdown;
-- an Editor workflow for configuration, discovery, and validation when useful;
-- a mobile-friendly Runtime Debug surface only when recurring on-device
-  inspection or adjustment is genuinely useful;
-- Architecture Dashboard integration for project-wide validation when useful;
-- a clear fresh-project adoption path with minimal hidden setup;
-- concise operational documentation.
-
-Before calling a module complete, read
-.agents/knowledge/public-api-verification-standard.md and reconcile every
-project-authored public API with
-.agents/knowledge/module-public-api-coverage-ledger.md. Each API must have an
-explicit evidence classification. Registration, compilation, test-file
-presence, and a coverage percentage do not by themselves prove an API's
-behavior. Update the ledger after each bounded module slice so its verified,
-device-pending, and uncovered limits remain current.
+Before declaring a module complete, read
+`.agents/knowledge/public-api-verification-standard.md` and reconcile its public
+API in `.agents/knowledge/module-public-api-coverage-ledger.md`. Compilation,
+registration, test presence, and raw coverage do not prove behavior. Query the
+machine snapshots through their owning tool; do not load them as model context.
 
 Keep each Runtime Debug provider in its own file under
 `Assets/Game/Runtime/Debugging/Pages`. Shared debug helpers belong in the parent
@@ -246,58 +232,24 @@ Keep each Runtime Debug provider in its own file under
 
 ## Module Adoption Review
 
-Every module review must explicitly evaluate how easily the module can be
-imported and used in a new project. Classify the module as zero-configuration
-infrastructure, configured system, content-authoring workflow, or
-provider/platform adapter, then review only the setup surface appropriate to
-that category.
-
-- Identify every required package, assembly reference, module dependency,
-  installer, configuration asset, scene object, Addressable entry, catalog
-  registration, provider, and platform setting.
-- Prefer a useful default path that works after the minimum explicit setup.
-  Avoid hidden hierarchy order, Inspector order, magic names, and undocumented
-  manual registration.
-- Check first-use validation and error messages from the perspective of a user
-  importing the module without knowledge of its implementation.
-- Add an Editor workflow when setup requires repeated, multi-asset, cross-system,
-  or error-prone actions such as creating an asset, assigning an address,
-  generating an identifier, and registering it in a catalog.
-- Do not add a custom Editor merely to wrap a few clear Inspector fields or a
-  one-time composition call. Record that no Editor tool is needed when the
-  default Inspector and concise setup documentation are sufficient.
-- Setup operations should be discoverable, idempotent, Undo-aware, safe to
-  rerun, and able to detect existing assets or registrations instead of
-  producing duplicates.
-- Keep provider credentials and platform-console work explicit; Editor tools
-  may validate local configuration but must not pretend external setup is
-  complete.
-- Document the shortest working setup path and any optional advanced path.
-
-The review result must state the adoption status, the Editor-tool decision and
-its reason, and any remaining manual steps before the module is ready for a new
-project.
+Classify an adoption review as zero-configuration infrastructure, configured
+system, content-authoring workflow, or provider/platform adapter. Inspect only
+the setup surface relevant to that class: packages, assemblies, dependencies,
+installers, configuration, scene objects, Addressables/catalogs, providers, and
+platform settings. Prefer useful defaults and reject hidden order or magic
+names. Report adoption status, Editor-tool decision, shortest setup path, and
+remaining external/manual work.
 
 ## Editor Tool Rules
 
-- Before designing or changing a non-trivial Editor workflow, read
-  `.agents/knowledge/editor-authoring-workflow-standard.md`. When the task
-  includes slow or repeated Editor UI work, also read
-  `.agents/knowledge/editor-ui-performance-boundary.md`.
-- Editor tools must improve a real authoring or diagnostic workflow.
-- Do not create an Editor tool merely because a module exists. Prioritize
-  Systems/content modules with meaningful app-level configuration, discovery,
-  batch editing, or cross-asset validation.
-- Infrastructure modules with only a few direct fields should use Unity's
-  default Inspector. When runtime interaction is genuinely needed, put it in
-  Runtime Debug instead of adding a custom Editor surface.
-- Disable mutating Editor operations during Play Mode when they could race
-  runtime storage or scene state.
-- Use `SerializedObject`, `SerializedProperty`, and Undo for asset edits.
-- Validate cross-asset relationships, not only individual fields.
-- Make errors actionable and identify the affected asset or address.
-- Keep touch/device operations in Runtime Debug; keep asset authoring in Editor
-  windows and inspectors.
+Before non-trivial Editor work, read
+`.agents/knowledge/editor-authoring-workflow-standard.md`; add
+`.agents/knowledge/editor-ui-performance-boundary.md` only for slow or repeated
+UI work. Use the default Inspector for a few clear fields. A custom tool must
+serve repeated authoring or diagnosis and remain serialized, Undo-aware,
+idempotent, cross-asset validated, actionable, and safe from Play Mode races.
+Keep asset authoring in Editor surfaces and touch/device workflows in Runtime
+Debug.
 
 ## Runtime Debug Tool Rules
 
@@ -315,58 +267,28 @@ project.
 
 ## Evidence-Driven Learning
 
-Treat knowledge as one of three states:
+Keep knowledge explicitly classified as a project fact, validated reusable
+pattern, or hypothesis. Never promote a hypothesis without validation. Capture
+only non-obvious failures, repeated workflows, clarified invariants, fragile
+procedures, reusable solutions, or learning explicitly requested by the user.
+Update the existing canonical record and retain its context, decision,
+procedure, failure boundaries, evidence, and project-specific assumptions.
+Never store secrets, personal paths, transient logs, generated artifacts, or
+unverified conclusions.
 
-1. **Project fact** — verified directly from code, assets, configuration, or a
-   successful build.
-2. **Reusable pattern** — verified by implementation and validation, with
-   project-specific assumptions separated from the general rule.
-3. **Hypothesis** — plausible but not yet validated.
-
-Never present or store a hypothesis as a reusable rule. Mark uncertainty and
-identify the validation needed to promote it.
-
-Capture knowledge when at least one condition applies:
-
-- a non-obvious failure was diagnosed;
-- a workflow has been repeated or is likely to recur;
-- an architectural invariant was clarified;
-- a fragile tool/API sequence required discovery;
-- a solution has value across modules or projects;
-- the user explicitly asks the agent to learn it.
-
-Before writing new knowledge, search existing repository guidance and installed
-skills. Update the canonical source instead of duplicating it.
-
-Useful knowledge records should state:
-
-- problem and context;
-- invariant or decision;
-- reusable procedure;
-- failure modes and boundaries;
-- validation evidence;
-- project-specific assumptions that must not be generalized.
-
-Do not store secrets, credentials, personal paths, transient logs, generated
-artifacts, or unverified conclusions as knowledge.
+The `unity-architecture` skill is the canonical owner for project knowledge
+capture and retrieval. New or materially updated knowledge records must declare
+their type, topics, scope, claim state, confidence, evidence, freshness basis,
+verification date, and invalidation conditions. Missing, stale, superseded, or
+hypothetical knowledge is navigation only; current repository evidence always
+outranks a stored record.
 
 ## Skill Development Lifecycle
 
-When knowledge becomes procedural and reusable, develop it as a skill:
-
-1. Collect concrete successful and failed examples from real work.
-2. Separate reusable workflow from project-specific reference material.
-3. Define clear trigger language: what the skill does and when it should load.
-4. Keep `SKILL.md` concise and imperative.
-5. Put deterministic repeated operations in `scripts/`.
-6. Put detailed domain knowledge in `references/` and load it only when needed.
-7. Include assets only when the skill produces or consumes them.
-8. Validate scripts by running them and validate the skill structure with the
-   available skill validation tooling.
-9. Forward-test complex skills on realistic tasks without leaking the expected
-   answer.
-10. Promote a skill for cross-project use only after its assumptions and
-    limitations are explicit.
+When verified knowledge becomes a reusable procedure, keep `SKILL.md` concise,
+give it a discriminating trigger, move conditional detail to references, and put
+repeatable mechanics in validated scripts. Forward-test complex behavior and
+make assumptions explicit before cross-project promotion.
 
 Use these locations:
 
@@ -377,22 +299,15 @@ Use these locations:
 - the personal Codex skills directory for reusable cross-project skills, only
   when the user authorizes installation or promotion outside this repository.
 
-Do not create a skill for a one-off fact, generic programming knowledge, or a
-procedure that is shorter and clearer as normal project documentation.
+Do not create a skill for one-off facts, generic knowledge, or a procedure that
+is clearer as normal documentation.
 
 ## Skill Improvement
 
-After a skill is used:
-
-- compare expected and actual behavior;
-- record where the skill lacked context, chose a fragile path, or required
-  manual recovery;
-- improve the smallest relevant instruction, script, or reference;
-- rerun validation;
-- avoid adding broad rules from a single unexplained failure.
-
-Prefer a small set of strong, composable skills over many overlapping skills.
-Remove stale guidance when the architecture or toolchain makes it incorrect.
+After use, compare expected and actual behavior, improve the smallest responsible
+instruction/script/reference, and rerun validation. Do not generalize one
+unexplained failure. Prefer a small set of composable skills and remove stale
+guidance.
 
 ## Change Review Checklist
 

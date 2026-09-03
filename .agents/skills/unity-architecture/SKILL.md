@@ -1,6 +1,6 @@
 ---
 name: unity-architecture
-description: Route Unity project requests through Codex-owned Work Orders, bounded architecture evidence, exact-path approval gates, authoring rules, implementation, and proportionate validation. Use when planning, reviewing, diagnosing, or implementing Unity architecture, modules, assemblies, scene composition, Editor workflows, packages, assets, code, live Unity evidence, or reusable project learning; and whenever an agent would otherwise rescan broad Unity folders or create overlapping specialist tasks.
+description: Route Unity repository work that needs architecture evidence, project inspection, mutation approval, scene or assembly reasoning, Editor/package authoring, live Unity observation, or proportionate validation. Skip simple answers that need no project evidence or mutation.
 ---
 
 # Unity Architecture
@@ -15,12 +15,14 @@ Do not run the full architecture pipeline for every task.
 
 ## Start
 
-1. Read the repository `AGENTS.md`, the nearest nested `AGENTS.md`, and
-   `.agents/agent-orchestration.json`.
+1. Read the repository `AGENTS.md` and the nearest nested `AGENTS.md`.
+   `.agents/agent-orchestration.json` is the machine-readable routing source;
+   load it through the router when deterministic consequences are needed.
 2. Locate the Unity project root containing `Assets` and `ProjectSettings`.
-3. Normalize one Work Order: goal, task kind, risk, knowledge state, required
-   capabilities, invariants, exclusions, requested actions, approvals, and
-   validation obligations.
+3. Normalize a Work Order. A Fast read-only task may keep only goal, scope,
+   exclusions, evidence freshness, and validation boundary in context. Use the
+   full schema for mutation, live/external access, continuation, or
+   stale/conflicting evidence.
 4. Choose `fast`, `standard`, or `deep`. Codex performs semantic classification;
    use `scripts/route_work_order.py` only to make the normalized routing and
    permission consequences deterministic.
@@ -28,6 +30,13 @@ Do not run the full architecture pipeline for every task.
    a missing, stale, conflicting, time-sensitive, or live-state fact.
 6. Build one bounded Evidence Pack and pass it between roles. Do not allow each
    role, tool, or worker to rescan the project.
+
+For governance audits or when locating conditional guidance, build the metadata
+index before opening references:
+
+```powershell
+python .agents/skills/unity-architecture/scripts/validate_governance.py index --compact
+```
 
 For the full state machine, approval rules, architecture command reference,
 validation matrix, and resume packet, read
@@ -44,9 +53,8 @@ connected service, then human/device evidence.
 - Read [capability-routing.md](references/capability-routing.md) before using
   Unity MCP, web research, ChatGPT/external advice, plugins/connectors, or
   device validation.
-- Read [specialist-registry.md](references/specialist-registry.md) when deciding
-  which logical responsibilities to activate or whether independent delegation
-  is justified.
+- Read [specialist-registry.md](references/specialist-registry.md) only when
+  responsibility boundaries or independent delegation are genuinely unclear.
 - Keep roles inline by default. Only Codex may dispatch; specialists may not
   spawn, call, or hand work to other specialists.
 - External AI is advisory. Codex verifies its claims, decides the plan, and
@@ -89,6 +97,12 @@ mutation. Read
 [unity-authoring-conventions.md](references/unity-authoring-conventions.md)
 before creating or editing code, or creating, moving, or renaming files,
 folders, assets, types, assemblies, tests, Editor tools, or package content.
+
+For non-trivial C# work, assembly-definition changes, public or protected API
+changes, serialized migrations, provider or platform adapters, and refactoring
+or cleanup, read [code-engineering.md](references/code-engineering.md). Select
+only the checks required by the change shape; the gate does not broaden scope
+or replace compilation, Unity, provider, performance, or device evidence.
 
 Keep `mutationAuthorized: false` until Codex has:
 
@@ -173,6 +187,12 @@ instead of duplicating it, and keep project facts, reusable patterns, and
 hypotheses separate. End multi-stage work with a compact Resume Packet so the
 next task verifies changed evidence and resumes at the first incomplete stage.
 
+For project knowledge capture, retrieval, decision records, research notes,
+incident history, or context resumption, read
+[knowledge-capability.md](references/knowledge-capability.md). Query knowledge
+metadata before opening record bodies; records with incomplete or unresolved
+freshness metadata remain navigation only.
+
 ## Validate This Skill
 
 After changing routing, scripts, planning, review, or runner behavior, run:
@@ -183,6 +203,8 @@ python -m unittest discover `
   -p "test_*.py" -v
 
 python .agents/skills/unity-architecture/scripts/query_architecture.py evaluate
+
+python .agents/skills/unity-architecture/scripts/validate_governance.py check
 ```
 
 Also validate the skill structure with the available skill validator. The unit

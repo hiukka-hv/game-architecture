@@ -29,7 +29,7 @@ Editor instance; a current SDK version may go directly to official docs.
 | --- | --- | --- | --- |
 | Project policy or learned fact | AGENTS, skills, `.agents/knowledge` | A current canonical record exists | Evidence is stale or does not answer the question |
 | Ownership, assembly, exact path | Manifest query plus focused source | Static project evidence is sufficient | The claim depends on current Editor/runtime state |
-| Live scene, console, import, tests | Unity MCP observer | Static evidence cannot establish current state | Source or generated evidence already proves the decision |
+| Live scene, console, import, tests | Authorized Unity MCP observer | Static evidence cannot establish current state and the user authorized observation | Source or generated evidence already proves the decision |
 | Unity API shape | Unity reflection, then official Unity docs | Version-specific API certainty matters | Project code already wraps the API and the wrapper is the decision boundary |
 | Current SDK/package/platform fact | Official web or repository | The fact may have changed | Fresh verified knowledge already covers the exact version |
 | External account/service data | Existing connected plugin or API | User placed that account/data in scope | Local configuration alone answers the question |
@@ -40,7 +40,11 @@ Editor instance; a current SDK version may go directly to official docs.
 
 ## Unity MCP
 
-Use Unity MCP as a read-only observer by default.
+Unity MCP is not a default capability. Set `requires.liveUnity` only when static
+evidence is insufficient and the user has explicitly authorized
+`unityObservation`. That authorization permits observation only; scene, asset,
+Play Mode, package, menu, and project-setting changes additionally require an
+exact `unityMutation` list and approval.
 
 1. Identify the intended Unity instance and confirm Editor state before asking
    for live evidence.
@@ -51,9 +55,8 @@ Use Unity MCP as a read-only observer by default.
 4. Read the console after script/import operations and run only focused tests.
 5. Keep live results in the Evidence Pack with instance and freshness context.
 
-Do not control visible Unity UI. Scene, asset, component, Play Mode, package,
-menu, and project-setting mutations require a separate exact plan and explicit
-Unity mutation approval. A read connection does not authorize any of them.
+Do not control visible Unity UI. A read connection or `unityObservation`
+approval does not authorize mutation.
 
 When `Tools/UnityArchitect.Automation/unity_automation.py` is installed, use
 its filesystem request/result protocol before MCP for non-UI source import,

@@ -72,15 +72,38 @@ class WorkOrderRoutingTests(unittest.TestCase):
         capability_ids = [item["id"] for item in result["capabilities"]]
         self.assertIn("focused-source", capability_ids)
         self.assertIn("architecture-manifest", capability_ids)
+        self.assertIn("code-engineering-gate", capability_ids)
         self.assertIn("formatter-linter", capability_ids)
         self.assertIn("local-compiler", capability_ids)
         self.assertNotIn("official-web", capability_ids)
         self.assertNotIn("unity-mcp", capability_ids)
+        self.assertIn(
+            "code-engineering-change-shape-check",
+            result["validation"],
+        )
         self.assertEqual(
             ["exactChangeList", "localMutation"],
             result["approval"]["requiredApprovals"],
         )
         self.assertFalse(result["approval"]["mutationAuthorized"])
+
+    def test_documentation_change_does_not_use_code_engineering_gate(self):
+        result = route_work_order(
+            work_order(
+                request="Update one project guide",
+                taskKind="documentation",
+                requires={"formatting": True},
+                requestedActions={"localMutation": True},
+            ),
+            self.config,
+        )
+
+        capability_ids = [item["id"] for item in result["capabilities"]]
+        self.assertNotIn("code-engineering-gate", capability_ids)
+        self.assertNotIn(
+            "code-engineering-change-shape-check",
+            result["validation"],
+        )
 
     def test_exact_local_approval_authorizes_only_the_requested_mutation(self):
         order = work_order(
@@ -124,6 +147,7 @@ class WorkOrderRoutingTests(unittest.TestCase):
         draft = route_work_order(order, self.config)
         order["approvals"] = {
             "exactChangeListFingerprint": draft["workOrder"]["exactChangeFingerprint"],
+            "unityObservation": True,
             "unityMutation": True,
         }
         result = route_work_order(order, self.config)
@@ -133,6 +157,43 @@ class WorkOrderRoutingTests(unittest.TestCase):
         self.assertTrue(result["approval"]["mutationAuthorized"])
         self.assertIn("observe-unity", result["approval"]["allowedPermissions"])
         self.assertIn("mutate-unity", result["approval"]["allowedPermissions"])
+
+    def test_live_unity_observation_requires_explicit_authorization(self):
+        order = work_order(
+            request="Inspect the current Unity console",
+            taskKind="diagnosis",
+            requires={"liveUnity": True},
+        )
+
+        blocked = route_work_order(order, self.config)
+        order["approvals"] = {"unityObservation": True}
+        approved = route_work_order(order, self.config)
+
+        self.assertIn("unityObservation", blocked["approval"]["requiredApprovals"])
+        capability = next(
+            item for item in blocked["capabilities"] if item["id"] == "unity-mcp"
+        )
+        self.assertEqual("approval-required", capability["status"])
+        self.assertNotIn("observe-unity", blocked["approval"]["allowedPermissions"])
+        self.assertFalse(blocked["approval"]["unityObservationAuthorized"])
+        self.assertEqual([], approved["approval"]["requiredApprovals"])
+        self.assertIn("observe-unity", approved["approval"]["allowedPermissions"])
+        self.assertTrue(approved["approval"]["unityObservationAuthorized"])
+        self.assertFalse(approved["approval"]["mutationAuthorized"])
+
+    def test_explicit_unity_observation_action_enables_live_requirement(self):
+        result = route_work_order(
+            work_order(
+                request="Inspect the live Unity console",
+                requestedActions={"unityObservation": True},
+                approvals={"unityObservation": True},
+            ),
+            self.config,
+        )
+
+        self.assertTrue(result["workOrder"]["requires"]["liveUnity"])
+        self.assertEqual("deep", result["route"]["id"])
+        self.assertIn("observe-unity", result["approval"]["allowedPermissions"])
 
     def test_changed_exact_list_invalidates_prior_approval(self):
         order = work_order(
