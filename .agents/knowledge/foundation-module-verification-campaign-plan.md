@@ -667,85 +667,44 @@ they do not create hidden dependencies in the base modules.
 Reward Commit Exactly Once -> Purchase or Restore -> Fulfillment -> Schedule
 Engagement Notification`
 
-### Campaign 5B1 status — Advertising contract fixture batch
+### Campaign 5B1 status — complete locally
 
-Four focused fixtures now cover the planned Advertising service lifecycle,
+Four focused fixtures cover the planned Advertising service lifecycle,
 operation ownership and policy, public simulation-provider behavior, and value
-contracts. The Systems, Unity adapter, and Advertising Tests generated projects
-build sequentially with zero errors and warnings, and bounded authoring
-validation passes. No Advertising runtime implementation changed in this batch.
+contracts. The affected generated projects build with zero errors and warnings,
+and bounded authoring validation passes. No Advertising runtime implementation
+changed in this batch.
 
-Unity behavioral validation remains blocked rather than failed. Requests
-`2e82853a36e04d06b9160dcee2f63115` and
-`bbc242b31fc94560b3e0d01535e59b16` imported exact source hash
-`bae6f2ed96ba32abbd3447f77bf319da8feb3dd7a279489d49be63d12f48197e`,
-reported zero compiler diagnostics, and discovered the requested test assembly;
-request `55e5ffa727aa43edb0a571c6842dcb68` reproduced the same stop. A bounded
-Package Management lifecycle repair then removed automatic List requests from
-passive missing-dependency discovery. After a clean restart there was no
-Package Setup timeout, while the affected Package Management and Advertising
-generated projects compiled with zero errors and warnings. Current-source
-request `380747566e38454baa3e5d260eb4cc15` at hash
-`d53629961f6f33af3a83ed5f1d07300691c9882631a9b2ce4176fb4a968c23e6`
-still froze before the first selected Advertising test while executing the
-global `Unity.PerformanceTesting.Editor.TestRunBuilder` prebuild callback. The
-resulting timeout records contain zero executed tests and do not count as
-behavioral evidence. Campaign 5B1 therefore remains incomplete. Its next safe
-action is a separately approved, project-owned diagnosis and repair of the
-test-execution boundary, followed by one current-source rerun of these four
-fixtures; only then may Campaign 5B2 add the rewarded-game consumer.
+Unity Test Runner could not execute the selected fixtures because the installed
+Performance Testing package blocked in its global prebuild callback. Package
+version experiments and a synchronous prebuild probe did not establish a safe
+workaround. Their bounded evidence and cleanup history remain in the
+[Automation incident record](unity-filesystem-automation-incident-history.md)
+and must not be repeated without new authoritative evidence.
 
-The package-ownership A/B test did not produce a version workaround. Removing
-the unused direct Performance Testing declaration caused Unity Package Manager
-to resolve transitive `3.2.0` at depth 2. Request
-`daa28268a4224f81ae1a3dc207f14d32` compiled the Advertising test assembly with
-zero diagnostics at source hash
-`2b7f03572c3222738a4a9d75fa0cc9defc92e2af9f1d7de9c617026234abd02d`,
-then timed out in `awaitingReload` before Test Runner started. It executed zero
-tests and emitted no NUnit XML. The package graph was restored to the direct
-`3.2.1` declaration and verified after restart. Do not repeat package-version
-experiments unless new authoritative evidence identifies a compatible fix;
-the next diagnosis belongs at the project-owned automation boundary.
+The project-owned asynchronous import/reload repair and explicit
+`nunit-contract` backend preserve `unity-test-runner` as the default while
+bypassing that package-wide prebuild pipeline only for exact compatible plain
+NUnit fixtures. Automation self-check request
+`7efc29bb31b3400d8daf0880410de764` passed 14/14; the Python client suite passed
+12/12; affected generated projects and authoring validation reported no errors
+or warnings.
 
-A temporary prebuild probe narrowed that boundary without changing the
-Advertising implementation or package graph. The probe and its temporary
-assembly reference compiled with zero diagnostics, but Unity stopped at the
-forced synchronous recompile/domain-reload handoff before the probe's
-`[InitializeOnLoad]` checkpoint could execute. Restart recorded request
-`2876e8f0a4434226bb5ae3e2dbae056e`, source hash
-`02e87d02734666774c6483db64ffb053d83f3eda20b51e670c1d3e08f0f3b9ec`, as
-timed out with zero tests and no NUnit XML. The temporary source, `.meta`,
-assembly reference, and checkpoint were removed. Campaign 5B1 remains
-incomplete.
+The first complete Advertising run exposed two test-only exact exception-type
+assertions. Both were converted to direct await, narrow
+`OperationCanceledException` capture, and caller-token assertions. The
+operation-ownership test also replaced post-completion yield polling with its
+owned `ShowCompleted` completion signal and a bounded NUnit timeout.
 
-The approved asynchronous repair was validated on 2026-09-03. Its initial
-bridge request crossed import, compilation, and domain reload, while both Unity
-Test Runner routes then stopped in the package-owned global prebuild callback.
-The follow-up `nunit-contract` backend preserves `unity-test-runner` as the
-default but explicitly bypasses that package-wide prebuild pipeline for exact
-plain NUnit fixtures. Its Automation self-check passed 14/14 under request
-`7efc29bb31b3400d8daf0880410de764` at source hash
-`351847d685927be23034092d1cccb577a142ff56b257d14455a4e700667cf08a`;
-the Python client suite passed 12/12, authoring validation passed, and affected
-generated projects built sequentially with zero errors and warnings.
-
-Current Advertising request `764bf713edb543dca64960f368a87760` at source hash
-`f168faae0613f4514dd55a22e66b4fe1f17d44c321d70a25a17f24271daf617f`
-verified all five requested assemblies, reported zero compiler diagnostics,
-discovered all 28 selected tests, and emitted exact NUnit XML. The result was
-26 passed, 2 failed, 0 skipped, and 0 inconclusive; all five
-simulation-provider tests passed. The two remaining failures are exact
-exception-type assertions: each expects `OperationCanceledException` via
-`Assert.ThrowsAsync`, while the operation returns its valid subclass
-`TaskCanceledException`.
-
-Campaign 5B1 remains incomplete, but the test-execution blocker is resolved.
-The next separately approved slice should apply the existing direct-await and
-narrow-catch async assertion rule to those two cancellation tests, rerun the
-same 28-test group once, and advance only if all tests pass. No Advertising
-runtime change is currently indicated by this evidence. The correlated
-disposed-`CancellationTokenSource` message remains unproven and must not drive
-the correction.
+Final request `701ec81908474609a5e1d09d5514e1ba` at source hash
+`883a6b1fddf4c27a226b30da752093bba67483a564614664ac78673c13e1a964`
+verified the requested test assembly, reported zero compiler diagnostics,
+discovered and passed all 28 selected tests, emitted exact NUnit XML, and
+completed the test body in 0.165 seconds. It reported zero failed, skipped, or
+inconclusive tests. Campaign 5B1 is locally complete; real MAX/provider and
+device interruption behavior remains deferred. Campaign 5B2 may now add the
+Game-owned rewarded-ad consumer without changing reusable Advertising runtime
+ownership.
 
 ## Campaign 6 — Diagnostics and Full Application Integration
 

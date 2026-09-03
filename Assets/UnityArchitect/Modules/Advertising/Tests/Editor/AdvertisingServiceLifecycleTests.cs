@@ -51,10 +51,24 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 () => gateway.InitializeCalls == 1);
             cancellation.Cancel();
 
-            Assert.ThrowsAsync<OperationCanceledException>(
-                async () => await waiting);
+            OperationCanceledException cancellationException = null;
+            try
+            {
+                await waiting;
+            }
+            catch (OperationCanceledException exception)
+            {
+                cancellationException = exception;
+            }
+            finally
+            {
+                gateway.CompleteInitialization();
+            }
 
-            gateway.CompleteInitialization();
+            Assert.That(cancellationException, Is.Not.Null);
+            Assert.That(
+                cancellationException.CancellationToken,
+                Is.EqualTo(cancellation.Token));
             await service.InitializeAsync();
 
             Assert.That(gateway.InitializeCalls, Is.EqualTo(1));

@@ -59,6 +59,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
         }
 
         [Test]
+        [Timeout(5000)]
         public async Task ShowAsync_WhenCallerCancels_ProviderCompletionRetainsOwnership()
         {
             var gateway = new OperationGateway
@@ -70,8 +71,11 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 gateway,
                 Rewarded(),
                 presentationGuard: guard);
-            AdvertisingShowResult ownedCompletion = null;
-            service.ShowCompleted += result => ownedCompletion = result;
+            var ownedCompletion =
+                new TaskCompletionSource<AdvertisingShowResult>(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
+            service.ShowCompleted += result =>
+                ownedCompletion.TrySetResult(result);
             await service.InitializeAsync();
             using var cancellation = new CancellationTokenSource();
 
@@ -81,14 +85,28 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 () => gateway.ShowCalls == 1);
             cancellation.Cancel();
 
-            Assert.ThrowsAsync<OperationCanceledException>(
-                async () => await waiting);
+            OperationCanceledException cancellationException = null;
+            try
+            {
+                await waiting;
+            }
+            catch (OperationCanceledException exception)
+            {
+                cancellationException = exception;
+            }
+            finally
+            {
+                gateway.CompleteShow(
+                    AdvertisingShowStatus.RewardEarned);
+            }
 
-            gateway.CompleteShow(AdvertisingShowStatus.RewardEarned);
-            await WaitUntilAsync(
-                () => ownedCompletion != null);
+            Assert.That(cancellationException, Is.Not.Null);
+            Assert.That(
+                cancellationException.CancellationToken,
+                Is.EqualTo(cancellation.Token));
+            AdvertisingShowResult result = await ownedCompletion.Task;
 
-            Assert.That(ownedCompletion.RewardEarned, Is.True);
+            Assert.That(result.RewardEarned, Is.True);
             Assert.That(guard.ReleaseCalls, Is.EqualTo(1));
             Assert.That(service.Current.IsFullScreenShowing, Is.False);
         }

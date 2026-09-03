@@ -194,6 +194,23 @@ existing project rule is to directly await pending cancellation, catch
 Advertising test edits were outside this Work Order, so Campaign 5B1 remains
 incomplete pending a separately approved correction and one rerun.
 
+The approved correction first ran as request
+`4681af2ded674955800623ca35dfbce2` at source hash
+`9183c0c76cfc303e3b0b2a4481434d696af848c95c04dfba177c6cc432f54e76`.
+It passed 27/28 tests and showed that a fixed `200`-yield poll could finish
+before the owned `ShowCompleted` callback. The test then awaited an explicit
+`TaskCompletionSource<AdvertisingShowResult>` completed by that event and kept
+a bounded NUnit timeout; no runtime delay or Advertising implementation change
+was introduced.
+
+Final request `701ec81908474609a5e1d09d5514e1ba` at source hash
+`883a6b1fddf4c27a226b30da752093bba67483a564614664ac78673c13e1a964`
+reported zero compiler diagnostics, discovered and passed all 28 selected
+Advertising tests, emitted exact NUnit XML, and completed the test body in
+0.165 seconds with zero failed, skipped, or inconclusive tests. This closes the
+Campaign 5B1 local test-execution blocker while retaining Unity Test Runner as
+the default for fixtures that require Unity lifecycle support.
+
 The Automation self-check then passed 14/14 with request
 `7efc29bb31b3400d8daf0880410de764` at source hash
 `351847d685927be23034092d1cccb577a142ff56b257d14455a4e700667cf08a`.

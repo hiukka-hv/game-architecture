@@ -341,12 +341,11 @@ not-applicable APIs. No module status changes from this baseline alone.
     continues after cleanup errors, preserves error ordering, and supports a
     later enter retry after successful rollback. The owning focused fixture is
     included in the 12/12 current-source activation suite dated 2026-08-23.
-  - Campaign 5B1 authored evidence: four focused fixtures now map service
+  - Campaign 5B1 local contract evidence: four focused fixtures map service
     lifecycle, operation ownership and policy, public simulation-provider
-    behavior, and immutable value contracts. The Systems, Unity adapter, and
-    Advertising Tests generated projects build with zero errors and warnings;
-    exact-path authoring validation also passes. This is compile and inventory
-    evidence only, not verified behavioral evidence yet.
+    behavior, and immutable value contracts. The affected generated projects
+    build with zero errors and warnings, and exact-path authoring validation
+    passes. No Advertising runtime implementation changed in this batch.
   - Campaign 5B1 execution blocker: current-source Unity requests
     `2e82853a36e04d06b9160dcee2f63115` and
     `bbc242b31fc94560b3e0d01535e59b16` imported source hash
@@ -391,21 +390,20 @@ not-applicable APIs. No module status changes from this baseline alone.
     The Python client suite passed 12/12, authoring validation passed, and
     affected generated projects built sequentially with zero errors and
     warnings.
-  - Current Campaign 5B1 behavioral evidence: request
-    `764bf713edb543dca64960f368a87760` at source hash
-    `f168faae0613f4514dd55a22e66b4fe1f17d44c321d70a25a17f24271daf617f`
-    verified all five requested assemblies, discovered all 28 selected tests,
-    reported zero compiler diagnostics, and emitted exact NUnit XML. It passed
-    26 tests, including all five simulation-provider tests, and failed two
-    cancellation assertions with zero skipped or inconclusive results. Both
-    failures expected exact `OperationCanceledException` through
-    `Assert.ThrowsAsync`; the observed `TaskCanceledException` is its valid
-    subclass. This is partial behavioral evidence and does not yet promote the
-    Advertising module status.
-  - Gap: apply the existing direct-await and narrow-catch async assertion rule
-    to the two cancellation tests under a separately approved change list,
-    rerun the same 28-test group to green, then complete consent,
-    rewarded-game consumer, and device-provider checkpoints.
+  - Current Campaign 5B1 behavioral evidence: the two cancellation contracts
+    now directly await caller cancellation, narrowly capture
+    `OperationCanceledException`, assert the caller token, and deterministically
+    release owned gateway work. The full-screen ownership test awaits its
+    `ShowCompleted` signal instead of polling a fixed number of yields. Request
+    `701ec81908474609a5e1d09d5514e1ba` at source hash
+    `883a6b1fddf4c27a226b30da752093bba67483a564614664ac78673c13e1a964`
+    verified the requested test assembly, reported zero compiler diagnostics,
+    discovered and passed all 28 selected tests, emitted exact NUnit XML, and
+    completed the test body in 0.165 seconds with zero failed, skipped, or
+    inconclusive tests. Campaign 5B1 is locally complete.
+  - Gap: complete the Game-owned rewarded-ad consumer, consent integration, and
+    retained real-provider and target-device checkpoints. This 28-test result
+    does not promote MAX or mobile interruption behavior.
 - **Analytics — Evidence Mapping**
   - Verified diagnostics contract slice: `IAnalyticsEventObserver.Observe`
     receives the immutable event and final `AnalyticsTrackResult` after queue
