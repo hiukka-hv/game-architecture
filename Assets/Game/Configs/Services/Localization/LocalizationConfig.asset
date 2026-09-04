@@ -23,6 +23,44 @@ MonoBehaviour:
       value: Main Menu
     - key: ui.menu.settings
       value: Settings
+    - key: ui.menu.shop
+      value: Shop
+    - key: ui.shop.purchase
+      value: Purchase
+    - key: ui.shop.restore
+      value: Restore Purchases
+    - key: ui.shop.close
+      value: Close
+    - key: ui.shop.product.unavailable
+      value: Product unavailable
+    - key: ui.shop.price.unavailable
+      value: Price unavailable
+    - key: ui.shop.status.initializing
+      value: Initializing purchases
+    - key: ui.shop.status.ready
+      value: Shop ready
+    - key: ui.shop.status.purchasing
+      value: Processing purchase...
+    - key: ui.shop.status.degraded
+      value: Shop available with limitations
+    - key: ui.shop.status.failed
+      value: Shop initialization failed
+    - key: ui.shop.status.unavailable
+      value: Purchases unavailable
+    - key: ui.shop.status.purchased
+      value: Purchase completed
+    - key: ui.shop.status.pending
+      value: Purchase pending
+    - key: ui.shop.status.cancelled
+      value: Purchase cancelled
+    - key: ui.shop.status.restore_requested
+      value: Restore requested
+    - key: ui.shop.status.restore_failed
+      value: Restore failed
+    - key: ui.shop.status.operation_failed
+      value: Operation failed
+    - key: ui.shop.status.purchase_failed
+      value: Purchase failed
     - key: ui.menu.start
       value: Start
     - key: ui.gameplay.back
@@ -75,6 +113,12 @@ MonoBehaviour:
       value: No network connection
     - key: ui.system.network.restored
       value: Connection restored
+    - key: ui.system.network.required.title
+      value: Connection required
+    - key: ui.system.network.required.message
+      value: Connect to the Internet to continue.
+    - key: ui.system.network.retry
+      value: Retry
     - key: ui.analytics.consent.title
       value: Help improve the game
     - key: ui.analytics.consent.message
@@ -139,6 +183,44 @@ MonoBehaviour:
       value: "Menu ch\xEDnh"
     - key: ui.menu.settings
       value: "C\xE0i \u0111\u1EB7t"
+    - key: ui.menu.shop
+      value: "C\u1EEDa h\xE0ng"
+    - key: ui.shop.purchase
+      value: Mua
+    - key: ui.shop.restore
+      value: "Kh\xF4i ph\u1EE5c giao d\u1ECBch"
+    - key: ui.shop.close
+      value: "\u0110\xF3ng"
+    - key: ui.shop.product.unavailable
+      value: "S\u1EA3n ph\u1EA9m kh\xF4ng kh\u1EA3 d\u1EE5ng"
+    - key: ui.shop.price.unavailable
+      value: "Ch\u01B0a c\xF3 gi\xE1"
+    - key: ui.shop.status.initializing
+      value: "\u0110ang kh\u1EDFi t\u1EA1o giao d\u1ECBch mua"
+    - key: ui.shop.status.ready
+      value: "C\u1EEDa h\xE0ng \u0111\xE3 s\u1EB5n s\xE0ng"
+    - key: ui.shop.status.purchasing
+      value: "\u0110ang x\u1EED l\xFD giao d\u1ECBch mua..."
+    - key: ui.shop.status.degraded
+      value: "C\u1EEDa h\xE0ng \u0111ang ho\u1EA1t \u0111\u1ED9ng h\u1EA1n ch\u1EBF"
+    - key: ui.shop.status.failed
+      value: "Kh\xF4ng th\u1EC3 kh\u1EDFi t\u1EA1o c\u1EEDa h\xE0ng"
+    - key: ui.shop.status.unavailable
+      value: "Giao d\u1ECBch mua kh\xF4ng kh\u1EA3 d\u1EE5ng"
+    - key: ui.shop.status.purchased
+      value: "\u0110\xE3 mua th\xE0nh c\xF4ng"
+    - key: ui.shop.status.pending
+      value: "Giao d\u1ECBch \u0111ang ch\u1EDD x\u1EED l\xFD"
+    - key: ui.shop.status.cancelled
+      value: "\u0110\xE3 h\u1EE7y giao d\u1ECBch"
+    - key: ui.shop.status.restore_requested
+      value: "\u0110\xE3 g\u1EEDi y\xEAu c\u1EA7u kh\xF4i ph\u1EE5c"
+    - key: ui.shop.status.restore_failed
+      value: "Kh\xF4ng th\u1EC3 kh\xF4i ph\u1EE5c giao d\u1ECBch"
+    - key: ui.shop.status.operation_failed
+      value: "Thao t\xE1c kh\xF4ng th\xE0nh c\xF4ng"
+    - key: ui.shop.status.purchase_failed
+      value: "Mua h\xE0ng kh\xF4ng th\xE0nh c\xF4ng"
     - key: ui.menu.start
       value: "B\u1EAFt \u0111\u1EA7u"
     - key: ui.gameplay.back
@@ -191,6 +273,12 @@ MonoBehaviour:
       value: "Không có kết nối mạng"
     - key: ui.system.network.restored
       value: "Đã khôi phục kết nối mạng"
+    - key: ui.system.network.required.title
+      value: "Yêu cầu kết nối"
+    - key: ui.system.network.required.message
+      value: "Hãy kết nối Internet để tiếp tục."
+    - key: ui.system.network.retry
+      value: "Thử lại"
     - key: ui.analytics.consent.title
       value: "Giúp cải thiện trò chơi"
     - key: ui.analytics.consent.message
@@ -255,6 +343,44 @@ MonoBehaviour:
       value: "\u4E3B\u83DC\u5355"
     - key: ui.menu.settings
       value: "\u8BBE\u7F6E"
+    - key: ui.menu.shop
+      value: "\u5546\u5E97"
+    - key: ui.shop.purchase
+      value: "\u8D2D\u4E70"
+    - key: ui.shop.restore
+      value: "\u6062\u590D\u8D2D\u4E70"
+    - key: ui.shop.close
+      value: "\u5173\u95ED"
+    - key: ui.shop.product.unavailable
+      value: "\u5546\u54C1\u4E0D\u53EF\u7528"
+    - key: ui.shop.price.unavailable
+      value: "\u4EF7\u683C\u4E0D\u53EF\u7528"
+    - key: ui.shop.status.initializing
+      value: "\u6B63\u5728\u521D\u59CB\u5316\u8D2D\u4E70\u670D\u52A1"
+    - key: ui.shop.status.ready
+      value: "\u5546\u5E97\u5DF2\u5C31\u7EEA"
+    - key: ui.shop.status.purchasing
+      value: "\u6B63\u5728\u5904\u7406\u8D2D\u4E70..."
+    - key: ui.shop.status.degraded
+      value: "\u5546\u5E97\u529F\u80FD\u53D7\u9650"
+    - key: ui.shop.status.failed
+      value: "\u5546\u5E97\u521D\u59CB\u5316\u5931\u8D25"
+    - key: ui.shop.status.unavailable
+      value: "\u8D2D\u4E70\u4E0D\u53EF\u7528"
+    - key: ui.shop.status.purchased
+      value: "\u8D2D\u4E70\u6210\u529F"
+    - key: ui.shop.status.pending
+      value: "\u8D2D\u4E70\u5F85\u5904\u7406"
+    - key: ui.shop.status.cancelled
+      value: "\u8D2D\u4E70\u5DF2\u53D6\u6D88"
+    - key: ui.shop.status.restore_requested
+      value: "\u5DF2\u8BF7\u6C42\u6062\u590D\u8D2D\u4E70"
+    - key: ui.shop.status.restore_failed
+      value: "\u6062\u590D\u8D2D\u4E70\u5931\u8D25"
+    - key: ui.shop.status.operation_failed
+      value: "\u64CD\u4F5C\u5931\u8D25"
+    - key: ui.shop.status.purchase_failed
+      value: "\u8D2D\u4E70\u5931\u8D25"
     - key: ui.menu.start
       value: "\u5F00\u59CB"
     - key: ui.gameplay.back
@@ -307,6 +433,12 @@ MonoBehaviour:
       value: "\u65E0\u7F51\u7EDC\u8FDE\u63A5"
     - key: ui.system.network.restored
       value: "\u7F51\u7EDC\u8FDE\u63A5\u5DF2\u6062\u590D"
+    - key: ui.system.network.required.title
+      value: "需要网络连接"
+    - key: ui.system.network.required.message
+      value: "请连接互联网后继续。"
+    - key: ui.system.network.retry
+      value: "重试"
     - key: ui.analytics.consent.title
       value: "帮助改进游戏"
     - key: ui.analytics.consent.message
@@ -371,6 +503,44 @@ MonoBehaviour:
       value: "\u30E1\u30A4\u30F3\u30E1\u30CB\u30E5\u30FC"
     - key: ui.menu.settings
       value: "\u8A2D\u5B9A"
+    - key: ui.menu.shop
+      value: "\u30B7\u30E7\u30C3\u30D7"
+    - key: ui.shop.purchase
+      value: "\u8CFC\u5165"
+    - key: ui.shop.restore
+      value: "\u8CFC\u5165\u3092\u5FA9\u5143"
+    - key: ui.shop.close
+      value: "\u9589\u3058\u308B"
+    - key: ui.shop.product.unavailable
+      value: "\u5546\u54C1\u3092\u5229\u7528\u3067\u304D\u307E\u305B\u3093"
+    - key: ui.shop.price.unavailable
+      value: "\u4FA1\u683C\u3092\u5229\u7528\u3067\u304D\u307E\u305B\u3093"
+    - key: ui.shop.status.initializing
+      value: "\u8CFC\u5165\u30B5\u30FC\u30D3\u30B9\u3092\u521D\u671F\u5316\u4E2D"
+    - key: ui.shop.status.ready
+      value: "\u30B7\u30E7\u30C3\u30D7\u306E\u6E96\u5099\u5B8C\u4E86"
+    - key: ui.shop.status.purchasing
+      value: "\u8CFC\u5165\u3092\u51E6\u7406\u4E2D..."
+    - key: ui.shop.status.degraded
+      value: "\u30B7\u30E7\u30C3\u30D7\u306E\u4E00\u90E8\u6A5F\u80FD\u304C\u5236\u9650\u3055\u308C\u3066\u3044\u307E\u3059"
+    - key: ui.shop.status.failed
+      value: "\u30B7\u30E7\u30C3\u30D7\u306E\u521D\u671F\u5316\u306B\u5931\u6557\u3057\u307E\u3057\u305F"
+    - key: ui.shop.status.unavailable
+      value: "\u8CFC\u5165\u3092\u5229\u7528\u3067\u304D\u307E\u305B\u3093"
+    - key: ui.shop.status.purchased
+      value: "\u8CFC\u5165\u304C\u5B8C\u4E86\u3057\u307E\u3057\u305F"
+    - key: ui.shop.status.pending
+      value: "\u8CFC\u5165\u51E6\u7406\u4E2D"
+    - key: ui.shop.status.cancelled
+      value: "\u8CFC\u5165\u304C\u30AD\u30E3\u30F3\u30BB\u30EB\u3055\u308C\u307E\u3057\u305F"
+    - key: ui.shop.status.restore_requested
+      value: "\u8CFC\u5165\u306E\u5FA9\u5143\u3092\u30EA\u30AF\u30A8\u30B9\u30C8\u3057\u307E\u3057\u305F"
+    - key: ui.shop.status.restore_failed
+      value: "\u8CFC\u5165\u306E\u5FA9\u5143\u306B\u5931\u6557\u3057\u307E\u3057\u305F"
+    - key: ui.shop.status.operation_failed
+      value: "\u64CD\u4F5C\u306B\u5931\u6557\u3057\u307E\u3057\u305F"
+    - key: ui.shop.status.purchase_failed
+      value: "\u8CFC\u5165\u306B\u5931\u6557\u3057\u307E\u3057\u305F"
     - key: ui.menu.start
       value: "\u30B9\u30BF\u30FC\u30C8"
     - key: ui.gameplay.back
@@ -425,6 +595,12 @@ MonoBehaviour:
       value: "\u30CD\u30C3\u30C8\u30EF\u30FC\u30AF\u63A5\u7D9A\u304C\u3042\u308A\u307E\u305B\u3093"
     - key: ui.system.network.restored
       value: "\u30CD\u30C3\u30C8\u30EF\u30FC\u30AF\u63A5\u7D9A\u304C\u5FA9\u65E7\u3057\u307E\u3057\u305F"
+    - key: ui.system.network.required.title
+      value: "ネットワーク接続が必要です"
+    - key: ui.system.network.required.message
+      value: "続行するにはインターネットに接続してください。"
+    - key: ui.system.network.retry
+      value: "再試行"
     - key: ui.analytics.consent.title
       value: "ゲームの改善にご協力ください"
     - key: ui.analytics.consent.message
@@ -489,6 +665,44 @@ MonoBehaviour:
       value: "\uBA54\uC778 \uBA54\uB274"
     - key: ui.menu.settings
       value: "\uC124\uC815"
+    - key: ui.menu.shop
+      value: "\uC0C1\uC810"
+    - key: ui.shop.purchase
+      value: "\uAD6C\uB9E4"
+    - key: ui.shop.restore
+      value: "\uAD6C\uB9E4 \uBCF5\uC6D0"
+    - key: ui.shop.close
+      value: "\uB2EB\uAE30"
+    - key: ui.shop.product.unavailable
+      value: "\uC0C1\uD488\uC744 \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.price.unavailable
+      value: "\uAC00\uACA9\uC744 \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.status.initializing
+      value: "\uAD6C\uB9E4 \uC11C\uBE44\uC2A4 \uCD08\uAE30\uD654 \uC911"
+    - key: ui.shop.status.ready
+      value: "\uC0C1\uC810 \uC900\uBE44 \uC644\uB8CC"
+    - key: ui.shop.status.purchasing
+      value: "\uAD6C\uB9E4 \uCC98\uB9AC \uC911..."
+    - key: ui.shop.status.degraded
+      value: "\uC0C1\uC810 \uAE30\uB2A5\uC774 \uC81C\uD55C\uB429\uB2C8\uB2E4"
+    - key: ui.shop.status.failed
+      value: "\uC0C1\uC810 \uCD08\uAE30\uD654\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.status.unavailable
+      value: "\uAD6C\uB9E4\uB97C \uC0AC\uC6A9\uD560 \uC218 \uC5C6\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.status.purchased
+      value: "\uAD6C\uB9E4\uAC00 \uC644\uB8CC\uB418\uC5C8\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.status.pending
+      value: "\uAD6C\uB9E4 \uCC98\uB9AC \uC911"
+    - key: ui.shop.status.cancelled
+      value: "\uAD6C\uB9E4\uAC00 \uCDE8\uC18C\uB418\uC5C8\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.status.restore_requested
+      value: "\uAD6C\uB9E4 \uBCF5\uC6D0\uC744 \uC694\uCCAD\uD588\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.status.restore_failed
+      value: "\uAD6C\uB9E4 \uBCF5\uC6D0\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.status.operation_failed
+      value: "\uC791\uC5C5\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4"
+    - key: ui.shop.status.purchase_failed
+      value: "\uAD6C\uB9E4\uC5D0 \uC2E4\uD328\uD588\uC2B5\uB2C8\uB2E4"
     - key: ui.menu.start
       value: "\uC2DC\uC791"
     - key: ui.gameplay.back
@@ -541,6 +755,12 @@ MonoBehaviour:
       value: "\uB124\uD2B8\uC6CC\uD06C \uC5F0\uACB0 \uC5C6\uC74C"
     - key: ui.system.network.restored
       value: "\uB124\uD2B8\uC6CC\uD06C \uC5F0\uACB0\uC774 \uBCF5\uAD6C\uB418\uC5C8\uC2B5\uB2C8\uB2E4"
+    - key: ui.system.network.required.title
+      value: "네트워크 연결 필요"
+    - key: ui.system.network.required.message
+      value: "계속하려면 인터넷에 연결하세요."
+    - key: ui.system.network.retry
+      value: "다시 시도"
     - key: ui.analytics.consent.title
       value: "게임 개선에 참여해 주세요"
     - key: ui.analytics.consent.message

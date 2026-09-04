@@ -15,10 +15,11 @@ namespace UnityArchitect.Platforms.Unity.IAP
         private IAPCatalog catalog;
 
         [Tooltip(
-            "Project-owned fulfillment processor. It must grant and persist " +
-            "each order idempotently before returning Fulfilled.")]
+            "Project-owned factory for runtime fulfillment. The created " +
+            "processor must grant and persist each order idempotently " +
+            "before returning Fulfilled.")]
         [SerializeField]
-        private UnityIAPPurchaseProcessorAsset purchaseProcessor;
+        private UnityIAPPurchaseProcessorFactoryAsset purchaseProcessor;
 
         [Tooltip(
             "Verify store proof with the project backend before fulfillment.")]
@@ -26,10 +27,10 @@ namespace UnityArchitect.Platforms.Unity.IAP
         private bool useServerToServerVerification;
 
         [Tooltip(
-            "Optional project backend adapter. Never store credentials or " +
-            "backend secrets in this asset.")]
+            "Optional factory for the project backend adapter. Never store " +
+            "credentials or backend secrets in this asset.")]
         [SerializeField]
-        private UnityIAPServerVerificationAsset serverVerification;
+        private UnityIAPServerVerificationFactoryAsset serverVerification;
 
         [Header("Store Timeouts")]
         [SerializeField, Min(1f)]
@@ -41,12 +42,18 @@ namespace UnityArchitect.Platforms.Unity.IAP
             DefaultCallbackTimeoutSeconds;
 
         public IAPCatalog Catalog => catalog;
+
         public UnityIAPPurchaseProcessorAsset PurchaseProcessor =>
+            purchaseProcessor as UnityIAPPurchaseProcessorAsset;
+        public UnityIAPPurchaseProcessorFactoryAsset PurchaseProcessorFactory =>
             purchaseProcessor;
         public bool UseServerToServerVerification =>
             useServerToServerVerification;
+
         public UnityIAPServerVerificationAsset ServerVerification =>
-            serverVerification;
+            serverVerification as UnityIAPServerVerificationAsset;
+        public UnityIAPServerVerificationFactoryAsset
+            ServerVerificationFactory => serverVerification;
         public TimeSpan InitializationTimeout =>
             TimeSpan.FromSeconds(initializationTimeoutSeconds);
         public TimeSpan CallbackTimeout =>
@@ -66,7 +73,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
             {
                 throw new InvalidOperationException(
                     $"IAP configuration '{name}' requires a project " +
-                    "Purchase Processor.");
+                    "Purchase Processor Factory.");
             }
 
             purchaseProcessor.Validate();
@@ -77,7 +84,8 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 {
                     throw new InvalidOperationException(
                         $"IAP configuration '{name}' enables server " +
-                        "verification but has no Server Verification asset.");
+                        "verification but has no Server Verification " +
+                        "Factory.");
                 }
 
                 serverVerification.Validate();

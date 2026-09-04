@@ -9,36 +9,49 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
     [CustomEditor(typeof(IAPCatalog))]
     public sealed class IAPCatalogEditor : UnityEditor.Editor
     {
-        private IAPProductListGUI _productList;
         private List<string> _validationMessages = new List<string>();
 
         private void OnEnable()
         {
-            _productList = new IAPProductListGUI();
             RefreshValidation();
         }
 
         public override void OnInspectorGUI()
         {
+            EditorGUILayout.LabelField(
+                "IAP Product Catalog",
+                EditorStyles.largeLabel);
             EditorGUILayout.HelpBox(
-                "Use stable app product IDs in gameplay code. Store-specific " +
-                "IDs are selected by the Unity adapter at runtime. Local " +
-                "metadata is only a fallback until the store responds.",
+                "Edit products in IAP Manager so Catalog, fulfillment and " +
+                "verification stay visible in one workflow.",
                 MessageType.Info);
 
-            if (_productList.Draw((IAPCatalog)target))
+            IAPCatalog catalog = (IAPCatalog)target;
+            using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
             {
-                RefreshValidation();
+                EditorGUILayout.LabelField(
+                    $"Products: {catalog.Entries.Count}",
+                    EditorStyles.boldLabel);
+                GUILayout.FlexibleSpace();
+
+                if (GUILayout.Button(
+                        "Open IAP Manager",
+                        GUILayout.Width(128f)))
+                {
+                    IAPManagerWindow.Open(catalog);
+                }
             }
 
-            EditorGUILayout.Space(8f);
+            EditorGUILayout.Space(4f);
             DrawValidation();
 
-            if (GUILayout.Button(
-                    "Refresh Validation",
-                    GUILayout.Height(28f)))
+            using (new EditorGUILayout.HorizontalScope())
             {
-                RefreshValidation();
+                GUILayout.FlexibleSpace();
+                if (GUILayout.Button("Validate", GUILayout.Width(72f)))
+                {
+                    RefreshValidation();
+                }
             }
         }
 
@@ -73,8 +86,8 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
     internal sealed class IAPProductCreatePopup : PopupWindowContent
     {
-        private const float Width = 440f;
-        private const float Height = 390f;
+        private const float Width = 420f;
+        private const float Height = 410f;
 
         private readonly IAPCatalog _catalog;
 
@@ -119,37 +132,59 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 new GUIContent("Product Type"),
                 _productType);
             _useProductIdForStores = EditorGUILayout.Toggle(
-                new GUIContent("Same ID For Stores"),
+                new GUIContent(
+                    "Use Product ID For Stores",
+                    "Keep store IDs empty and resolve them to Product ID."),
                 _useProductIdForStores);
 
-            using (new EditorGUI.DisabledScope(
-                       _useProductIdForStores))
+            if (_useProductIdForStores)
             {
-                _googlePlayId = EditorGUILayout.TextField(
+                string resolvedId = string.IsNullOrWhiteSpace(_productId)
+                    ? "<enter Product ID>"
+                    : _productId.Trim();
+                EditorGUILayout.LabelField(
                     new GUIContent("Google Play ID"),
-                    _googlePlayId);
-                _appleAppStoreId = EditorGUILayout.TextField(
+                    "Uses Product ID: " + resolvedId);
+                EditorGUILayout.LabelField(
                     new GUIContent("Apple App Store ID"),
-                    _appleAppStoreId);
+                    "Uses Product ID: " + resolvedId);
+            }
+            else
+            {
+                DrawStoreIdField(
+                    "Google Play ID",
+                    ref _googlePlayId,
+                    _productId);
+                DrawStoreIdField(
+                    "Apple App Store ID",
+                    ref _appleAppStoreId,
+                    _productId);
             }
 
             EditorGUILayout.Space(4f);
-            EditorGUILayout.LabelField(
-                "Offline Fallback",
-                EditorStyles.boldLabel);
-            _fallbackTitle = EditorGUILayout.TextField(
-                new GUIContent("Title"),
-                _fallbackTitle);
-            EditorGUILayout.LabelField("Description");
-            _fallbackDescription = EditorGUILayout.TextArea(
-                _fallbackDescription,
-                GUILayout.Height(48f));
-            _fallbackPrice = EditorGUILayout.DoubleField(
-                new GUIContent("Price"),
-                _fallbackPrice);
-            _fallbackCurrencyCode = EditorGUILayout.TextField(
-                new GUIContent("Currency"),
-                _fallbackCurrencyCode);
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                EditorGUILayout.LabelField(
+                    "Offline Fallback",
+                    EditorStyles.boldLabel);
+                EditorGUILayout.LabelField(
+                    "Shown in the Editor or while localized store metadata " +
+                    "is unavailable.",
+                    EditorStyles.wordWrappedMiniLabel);
+                _fallbackTitle = EditorGUILayout.TextField(
+                    new GUIContent("Title"),
+                    _fallbackTitle);
+                EditorGUILayout.LabelField("Description");
+                _fallbackDescription = EditorGUILayout.TextArea(
+                    _fallbackDescription,
+                    GUILayout.Height(54f));
+                _fallbackPrice = EditorGUILayout.DoubleField(
+                    new GUIContent("Price"),
+                    _fallbackPrice);
+                _fallbackCurrencyCode = EditorGUILayout.TextField(
+                    new GUIContent("ISO Currency"),
+                    _fallbackCurrencyCode);
+            }
 
             if (!string.IsNullOrWhiteSpace(_error))
             {
@@ -160,7 +195,8 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Cancel", GUILayout.Height(28f)))
+                GUILayout.FlexibleSpace();
+                if (GUILayout.Button("Cancel", GUILayout.Width(72f)))
                 {
                     editorWindow.Close();
                 }
@@ -171,11 +207,46 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 {
                     if (GUILayout.Button(
                             "Create Product",
-                            GUILayout.Height(28f)))
+                            GUILayout.Width(104f)))
                     {
                         TryCreateProduct();
                     }
                 }
+            }
+        }
+
+        private static void DrawStoreIdField(
+            string label,
+            ref string value,
+            string productId)
+        {
+            Rect lineRect = EditorGUILayout.GetControlRect();
+            Rect valueRect = EditorGUI.PrefixLabel(
+                lineRect,
+                new GUIContent(
+                    label,
+                    "Leave blank to use the stable Product ID."));
+            value = EditorGUI.TextField(valueRect, value);
+
+            if (string.IsNullOrWhiteSpace(value) &&
+                Event.current.type == EventType.Repaint)
+            {
+                Color previous = GUI.color;
+                GUI.color = EditorGUIUtility.isProSkin
+                    ? new Color(0.72f, 0.72f, 0.72f, 0.72f)
+                    : new Color(0.35f, 0.35f, 0.35f, 0.72f);
+                EditorGUI.LabelField(
+                    new Rect(
+                        valueRect.x + 3f,
+                        valueRect.y,
+                        Mathf.Max(1f, valueRect.width - 6f),
+                        valueRect.height),
+                    "Uses Product ID: " +
+                    (string.IsNullOrWhiteSpace(productId)
+                        ? "<enter Product ID>"
+                        : productId.Trim()),
+                    EditorStyles.miniLabel);
+                GUI.color = previous;
             }
         }
 
@@ -184,10 +255,10 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             try
             {
                 string googlePlayId = _useProductIdForStores
-                    ? _productId
+                    ? string.Empty
                     : _googlePlayId;
                 string appleAppStoreId = _useProductIdForStores
-                    ? _productId
+                    ? string.Empty
                     : _appleAppStoreId;
                 IAPProductDefinition definition =
                     new IAPProductDefinition(

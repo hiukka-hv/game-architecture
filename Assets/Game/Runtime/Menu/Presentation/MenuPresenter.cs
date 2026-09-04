@@ -18,6 +18,7 @@ namespace Game.Menu
         private readonly IInputAction _startAction;
         private readonly ILogService _logging;
         private readonly UINavigationRequest _settingsRequest;
+        private readonly UINavigationRequest _shopRequest;
         private readonly string _inputMapId;
         private readonly AsyncInteractionGate _interactionGate =
             new AsyncInteractionGate();
@@ -35,7 +36,8 @@ namespace Game.Menu
             ApplicationRoute startRoute,
             string inputMapId,
             string startActionId,
-            string settingsPopupRoute)
+            string settingsPopupRoute,
+            string shopPopupRoute)
             : base(view)
         {
             _popupService = popupService
@@ -51,6 +53,7 @@ namespace Game.Menu
                 ?? throw new ArgumentNullException(nameof(logging));
             _settingsRequest =
                 new UINavigationRequest(settingsPopupRoute);
+            _shopRequest = new UINavigationRequest(shopPopupRoute);
 
             _startRoute.Validate();
             ValidateValue(inputMapId, nameof(inputMapId));
@@ -67,12 +70,15 @@ namespace Game.Menu
             View.SetStartInteractable(true);
             View.SetSettingsBusy(false);
             View.SetSettingsInteractable(true);
+            View.SetShopBusy(false);
+            View.SetShopInteractable(true);
         }
 
         protected override void OnActivate()
         {
             View.StartRequested += OnStartRequested;
             View.SettingsRequested += OnSettingsRequested;
+            View.ShopRequested += OnShopRequested;
             _startAction.Performed += OnStartRequested;
             _inputMapHandle = _input.AcquireMap(_inputMapId);
         }
@@ -81,6 +87,7 @@ namespace Game.Menu
         {
             View.StartRequested -= OnStartRequested;
             View.SettingsRequested -= OnSettingsRequested;
+            View.ShopRequested -= OnShopRequested;
             _startAction.Performed -= OnStartRequested;
             ReleaseInputMap();
             View.SetStartBusy(false);
@@ -90,6 +97,7 @@ namespace Game.Menu
         {
             View.StartRequested -= OnStartRequested;
             View.SettingsRequested -= OnSettingsRequested;
+            View.ShopRequested -= OnShopRequested;
             _startAction.Performed -= OnStartRequested;
             ReleaseInputMap();
             _lifetimeSource.Cancel();
@@ -97,6 +105,7 @@ namespace Game.Menu
             _interactionGate.Dispose();
             View.SetStartBusy(false);
             View.SetSettingsBusy(false);
+            View.SetShopBusy(false);
         }
 
         private async void OnStartRequested()
@@ -167,6 +176,43 @@ namespace Game.Menu
                     if (!IsDisposed)
                     {
                         View.SetSettingsBusy(false);
+                    }
+                }
+            }
+        }
+
+        private async void OnShopRequested()
+        {
+            if (!_interactionGate.TryEnter(out IDisposable lease))
+            {
+                return;
+            }
+
+            using (lease)
+            {
+                try
+                {
+                    View.SetShopBusy(true);
+                    await _popupService.PresentAsync(
+                        _shopRequest,
+                        UIPopupPresentationMode.Enqueue,
+                        _lifetimeSource.Token);
+                }
+                catch (OperationCanceledException)
+                    when (_lifetimeSource.IsCancellationRequested)
+                {
+                }
+                catch (Exception exception)
+                {
+                    _logging.Error(
+                        "Opening the Shop popup failed.",
+                        exception);
+                }
+                finally
+                {
+                    if (!IsDisposed)
+                    {
+                        View.SetShopBusy(false);
                     }
                 }
             }

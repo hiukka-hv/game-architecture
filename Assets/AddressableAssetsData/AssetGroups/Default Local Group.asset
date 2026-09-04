@@ -25,6 +25,11 @@ MonoBehaviour:
     m_ReadOnly: 0
     m_SerializedLabels: []
     FlaggedDuringContentUpdateRestriction: 0
+  - m_GUID: f97fc755e17141c081574ad8228a1931
+    m_Address: ui/popups/shop
+    m_ReadOnly: 0
+    m_SerializedLabels: []
+    FlaggedDuringContentUpdateRestriction: 0
   - m_GUID: f8b35415a9604c54addca8a9d6d4bf39
     m_Address: ui/gameplay/popups/pause
     m_ReadOnly: 0

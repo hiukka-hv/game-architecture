@@ -76,13 +76,14 @@ MonoBehaviour:
     scope: {fileID: 0}
     steps:
     - {fileID: 11400000, guid: 7968475cc3e24d90adf3f27db8f81077, type: 2}
-  - name: Initialize Analytics and Advertising
+  - name: Initialize Analytics, Advertising, and IAP
     executionMode: 1
     condition: {fileID: 0}
     scope: {fileID: 0}
     steps:
     - {fileID: 11400000, guid: b3ab538538d84b098738a04107fcde44, type: 2}
     - {fileID: 11400000, guid: ad5e003000034e99a001000000000103, type: 2}
+    - {fileID: 11400000, guid: 134c0214893c492488a6402e3b447e3f, type: 2}
   - name: Prepare Initial Route
     executionMode: 0
     condition: {fileID: 0}

@@ -148,6 +148,22 @@ namespace Game.Tests
                 Assert.That(settingsRect.pivot, Is.EqualTo(Vector2.one));
                 Assert.That(settingsRect.anchoredPosition.x, Is.LessThan(0f));
                 Assert.That(settingsRect.anchoredPosition.y, Is.LessThan(0f));
+                Transform shopButton =
+                    screen.transform.Find(
+                        "View/VisualRoot/Overlay/ShopButton");
+                Assert.That(shopButton, Is.Not.Null);
+                Assert.That(
+                    PrefabUtility.GetCorrespondingObjectFromOriginalSource(
+                        shopButton.gameObject),
+                    Is.SameAs(LoadPrefab(ActionButtonPath)));
+                RectTransform shopRect =
+                    shopButton.GetComponent<RectTransform>();
+                Assert.That(shopRect.anchorMin, Is.EqualTo(Vector2.one));
+                Assert.That(shopRect.anchorMax, Is.EqualTo(Vector2.one));
+                Assert.That(shopRect.pivot, Is.EqualTo(Vector2.one));
+                Assert.That(
+                    shopRect.anchoredPosition.y,
+                    Is.LessThan(settingsRect.anchoredPosition.y));
                 menuView.ValidateConfiguration();
             }
             finally
@@ -191,7 +207,8 @@ namespace Game.Tests
                             {
                                 ["ui.menu.title"] = "Main Menu",
                                 ["ui.menu.start"] = "Start",
-                                ["ui.menu.settings"] = "Settings"
+                                ["ui.menu.settings"] = "Settings",
+                                ["ui.menu.shop"] = "Shop"
                             })
                     },
                     "en");
@@ -214,9 +231,9 @@ namespace Game.Tests
                 Assert.That(root.IsEntered, Is.True);
                 Assert.That(uiScope.IsInitialized, Is.True);
                 Assert.That(uiScope.IsEntered, Is.True);
-                Assert.That(uiScope.ParticipantCount, Is.EqualTo(4));
+                Assert.That(uiScope.ParticipantCount, Is.EqualTo(5));
                 Assert.That(localizationScope.IsInitialized, Is.True);
-                Assert.That(localizationScope.BindingCount, Is.EqualTo(3));
+                Assert.That(localizationScope.BindingCount, Is.EqualTo(4));
                 Assert.That(
                     ReadText(screen.transform.Find(
                         "View/VisualRoot/Header/TitleText")),
@@ -229,6 +246,10 @@ namespace Game.Tests
                     ReadText(screen.transform.Find(
                         "View/VisualRoot/Overlay/SettingsButton")),
                     Is.EqualTo("Settings"));
+                Assert.That(
+                    ReadText(screen.transform.Find(
+                        "View/VisualRoot/Overlay/ShopButton")),
+                    Is.EqualTo("Shop"));
                 Assert.That(screen.gameObject.activeSelf, Is.True);
                 Assert.That(canvasGroup.alpha, Is.EqualTo(1f));
                 Assert.That(canvasGroup.interactable, Is.True);

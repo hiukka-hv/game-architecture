@@ -110,9 +110,10 @@ namespace Game.Tests
                     CatalogPath);
             Assert.That(catalog, Is.Not.Null);
             catalog.Validate();
-            Assert.That(catalog.Entries, Has.Count.EqualTo(1));
+            Assert.That(catalog.Entries, Has.Count.EqualTo(2));
 
-            UINavigationCatalogEntry entry = catalog.Entries[0];
+            UINavigationCatalogEntry entry = catalog.Entries.Single(
+                value => value.Route == "settings");
             Assert.That(entry.Route, Is.EqualTo("settings"));
             Assert.That(
                 entry.ResourceKey,

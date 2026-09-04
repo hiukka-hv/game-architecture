@@ -90,23 +90,39 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         internal static string CreateProcessorTemplate(string className)
         {
             return
-$@"using System.Threading;
+                $@"using System;
+using System.Threading;
 using System.Threading.Tasks;
 using UnityArchitect.Platforms.Unity.IAP;
 using UnityArchitect.Systems.IAP;
 
-public sealed class {MakeValidClassName(className)} : UnityIAPPurchaseProcessorAsset
+public sealed class {MakeValidClassName(className)} : UnityIAPPurchaseProcessorFactoryAsset
 {{
-    public override Task<IAPPurchaseProcessingResult> ProcessAsync(
-        IAPPurchaseOrder order,
-        CancellationToken cancellationToken = default)
+    public override IIAPPurchaseProcessor CreateProcessor(
+        IServiceProvider services)
     {{
-        cancellationToken.ThrowIfCancellationRequested();
+        if (services == null)
+        {{
+            throw new ArgumentNullException(nameof(services));
+        }}
 
-        // TODO: Grant and persist the entitlement idempotently by order ID.
-        return Task.FromResult(
-            IAPPurchaseProcessingResult.Deferred(
-                ""Project fulfillment is not implemented.""));
+        // TODO: Resolve project services required to grant and persist
+        // entitlements idempotently by order ID.
+        return new PurchaseProcessor();
+    }}
+
+    private sealed class PurchaseProcessor : IIAPPurchaseProcessor
+    {{
+        public Task<IAPPurchaseProcessingResult> ProcessAsync(
+            IAPPurchaseOrder order,
+            CancellationToken cancellationToken = default)
+        {{
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return Task.FromResult(
+                IAPPurchaseProcessingResult.Deferred(
+                    ""Project fulfillment is not implemented.""));
+        }}
     }}
 }}
 ";
@@ -115,23 +131,39 @@ public sealed class {MakeValidClassName(className)} : UnityIAPPurchaseProcessorA
         internal static string CreateVerificationTemplate(string className)
         {
             return
-$@"using System.Threading;
+                $@"using System;
+using System.Threading;
 using System.Threading.Tasks;
 using UnityArchitect.Platforms.Unity.IAP;
 using UnityArchitect.Systems.IAP;
 
-public sealed class {MakeValidClassName(className)} : UnityIAPServerVerificationAsset
+public sealed class {MakeValidClassName(className)} : UnityIAPServerVerificationFactoryAsset
 {{
-    protected override Task<IAPPurchaseVerificationResult> VerifyWithServerAsync(
-        IAPPurchaseOrder order,
-        CancellationToken cancellationToken)
+    public override IIAPPurchaseVerifier CreateVerifier(
+        IServiceProvider services)
     {{
-        cancellationToken.ThrowIfCancellationRequested();
+        if (services == null)
+        {{
+            throw new ArgumentNullException(nameof(services));
+        }}
 
-        // TODO: Send store proof to the project backend. Keep secrets off-device.
-        return Task.FromResult(
-            IAPPurchaseVerificationResult.Deferred(
-                ""Project server verification is not implemented.""));
+        // TODO: Resolve the project backend client. Keep store credentials
+        // and verification secrets off-device.
+        return new ServerVerifier();
+    }}
+
+    private sealed class ServerVerifier : IIAPPurchaseVerifier
+    {{
+        public Task<IAPPurchaseVerificationResult> VerifyAsync(
+            IAPPurchaseOrder order,
+            CancellationToken cancellationToken = default)
+        {{
+            cancellationToken.ThrowIfCancellationRequested();
+
+            return Task.FromResult(
+                IAPPurchaseVerificationResult.Deferred(
+                    ""Project server verification is not implemented.""));
+        }}
     }}
 }}
 ";
@@ -181,13 +213,13 @@ public sealed class {MakeValidClassName(className)} : UnityIAPServerVerification
         private static Type[] GetProcessorTypes()
         {
             return _processorTypes ??= GetConcreteTypes<
-                UnityIAPPurchaseProcessorAsset>();
+                UnityIAPPurchaseProcessorFactoryAsset>();
         }
 
         private static Type[] GetVerificationTypes()
         {
             return _verificationTypes ??= GetConcreteTypes<
-                UnityIAPServerVerificationAsset>();
+                UnityIAPServerVerificationFactoryAsset>();
         }
 
         private static Type[] GetConcreteTypes<T>()
@@ -195,10 +227,54 @@ public sealed class {MakeValidClassName(className)} : UnityIAPServerVerification
         {
             return TypeCache.GetTypesDerivedFrom<T>()
                 .Where(type =>
-                    !type.IsAbstract &&
-                    !type.IsGenericTypeDefinition)
+                    IsCreatableImplementationType(type, typeof(T)))
                 .OrderBy(type => type.FullName, StringComparer.Ordinal)
                 .ToArray();
+        }
+
+        internal static bool IsCreatableImplementationType(
+            Type type,
+            Type implementationBaseType)
+        {
+            if (type == null || implementationBaseType == null ||
+                !implementationBaseType.IsAssignableFrom(type) ||
+                type.IsAbstract ||
+                type.IsGenericTypeDefinition ||
+                !type.IsPublic ||
+                type.IsNested)
+            {
+                return false;
+            }
+
+            string assemblyName = type.Assembly.GetName().Name ?? string.Empty;
+            return assemblyName.IndexOf(
+                       ".Tests",
+                       StringComparison.OrdinalIgnoreCase) < 0 &&
+                   assemblyName.IndexOf(
+                       ".Editor",
+                       StringComparison.OrdinalIgnoreCase) < 0 &&
+                   !assemblyName.EndsWith(
+                       "-Editor",
+                       StringComparison.OrdinalIgnoreCase);
+        }
+
+        internal static bool IsRuntimeImplementationPath(string path)
+        {
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                return false;
+            }
+
+            string normalized = "/" + path.Replace('\\', '/').Trim('/') + "/";
+            return normalized.StartsWith(
+                       "/Assets/",
+                       StringComparison.OrdinalIgnoreCase) &&
+                   normalized.IndexOf(
+                       "/Editor/",
+                       StringComparison.OrdinalIgnoreCase) < 0 &&
+                   normalized.IndexOf(
+                       "/Tests/",
+                       StringComparison.OrdinalIgnoreCase) < 0;
         }
 
         private static void CreateConcreteAsset(
@@ -220,6 +296,20 @@ public sealed class {MakeValidClassName(className)} : UnityIAPServerVerification
 
             ScriptableObject asset =
                 ScriptableObject.CreateInstance(concreteType);
+            MonoScript script = MonoScript.FromScriptableObject(asset);
+
+            if (script == null || script.GetClass() != concreteType)
+            {
+                UnityEngine.Object.DestroyImmediate(asset);
+                EditorUtility.DisplayDialog(
+                    "Create IAP Implementation",
+                    $"'{concreteType.FullName}' is not backed by a " +
+                    "runtime-loadable MonoScript asset. Generate a project " +
+                    "script instead.",
+                    "OK");
+                return;
+            }
+
             AssetDatabase.CreateAsset(asset, path);
             Undo.RegisterCreatedObjectUndo(
                 asset,
@@ -249,6 +339,17 @@ public sealed class {MakeValidClassName(className)} : UnityIAPServerVerification
 
             if (string.IsNullOrWhiteSpace(path))
             {
+                return;
+            }
+
+            if (!IsRuntimeImplementationPath(path))
+            {
+                EditorUtility.DisplayDialog(
+                    "Generate IAP Implementation",
+                    "IAP processor and verification scripts must be saved " +
+                    "under Assets in a runtime folder, not an Editor or " +
+                    "Tests folder.",
+                    "OK");
                 return;
             }
 
@@ -367,15 +468,25 @@ public sealed class {MakeValidClassName(className)} : UnityIAPServerVerification
 
         private static Type FindPendingType(PendingCreation pending)
         {
-            Type[] types = pending.isProcessor
-                ? GetProcessorTypes()
-                : GetVerificationTypes();
+            MonoScript script = AssetDatabase.LoadAssetAtPath<MonoScript>(
+                pending.scriptPath);
+            Type type = script?.GetClass();
+            Type expectedBaseType = pending.isProcessor
+                ? typeof(UnityIAPPurchaseProcessorFactoryAsset)
+                : typeof(UnityIAPServerVerificationFactoryAsset);
 
-            return types.FirstOrDefault(type =>
-                string.Equals(
+            if (!IsCreatableImplementationType(type, expectedBaseType) ||
+                !string.Equals(
                     type.Name,
                     pending.className,
-                    StringComparison.Ordinal));
+                    StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            _processorTypes = null;
+            _verificationTypes = null;
+            return type;
         }
 
         private static void StopCompletion()

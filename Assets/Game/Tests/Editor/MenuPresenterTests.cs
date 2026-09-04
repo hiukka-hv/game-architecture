@@ -31,7 +31,8 @@ namespace Game.Tests
                 LoadGameplayRoute(),
                 "Menu",
                 "Start",
-                "settings");
+                "settings",
+                "shop");
 
             presenter.Initialize();
             presenter.Activate();
@@ -68,7 +69,8 @@ namespace Game.Tests
                 LoadGameplayRoute(),
                 "Menu",
                 "Start",
-                "settings");
+                "settings",
+                "shop");
 
             presenter.Initialize();
             presenter.Activate();
@@ -94,7 +96,8 @@ namespace Game.Tests
                 LoadGameplayRoute(),
                 "Menu",
                 "Start",
-                "settings");
+                "settings",
+                "shop");
 
             presenter.Initialize();
             presenter.Activate();
@@ -121,7 +124,8 @@ namespace Game.Tests
                 LoadGameplayRoute(),
                 "Menu",
                 "Start",
-                "settings");
+                "settings",
+                "shop");
 
             presenter.Initialize();
             presenter.Activate();
@@ -146,6 +150,38 @@ namespace Game.Tests
             Assert.That(predicate(), Is.True);
         }
 
+        [Test]
+        public async Task ShopRequested_WhenRepeated_PresentsOnceUntilComplete()
+        {
+            RecordingMenuView view = new RecordingMenuView();
+            RecordingPopupService popups = new RecordingPopupService();
+            MenuPresenter presenter = new MenuPresenter(
+                view,
+                popups,
+                new RecordingRouteNavigator(),
+                new RecordingInputService(),
+                new RecordingLogService(),
+                LoadGameplayRoute(),
+                "Menu",
+                "Start",
+                "settings",
+                "shop");
+
+            presenter.Initialize();
+            presenter.Activate();
+
+            view.RequestShop();
+            view.RequestShop();
+
+            Assert.That(popups.PresentCount, Is.EqualTo(1));
+            Assert.That(popups.LastRequest.Route, Is.EqualTo("shop"));
+            Assert.That(view.IsShopBusy, Is.True);
+
+            popups.CompletePresent();
+            await WaitUntilAsync(() => !view.IsShopBusy);
+            presenter.Dispose();
+        }
+
         private static ApplicationRoute LoadGameplayRoute()
         {
             ApplicationRoute route =
@@ -165,9 +201,13 @@ namespace Game.Tests
 
             public event Action SettingsRequested;
 
+            public event Action ShopRequested;
+
             public bool IsBusy { get; private set; }
 
             public bool IsStartBusy { get; private set; }
+
+            public bool IsShopBusy { get; private set; }
 
             public bool IsInteractable { get; private set; }
 
@@ -190,9 +230,23 @@ namespace Game.Tests
                 IsInteractable = isInteractable;
             }
 
+            public void SetShopBusy(bool isBusy)
+            {
+                IsShopBusy = isBusy;
+            }
+
+            public void SetShopInteractable(bool isInteractable)
+            {
+            }
+
             public void RequestSettings()
             {
                 SettingsRequested?.Invoke();
+            }
+
+            public void RequestShop()
+            {
+                ShopRequested?.Invoke();
             }
         }
 

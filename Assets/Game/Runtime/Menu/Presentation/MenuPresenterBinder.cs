@@ -20,6 +20,9 @@ namespace Game.Menu
         [SerializeField, PopupRoute]
         private string settingsPopupRoute;
 
+        [SerializeField, PopupRoute]
+        private string shopPopupRoute;
+
         [SerializeField]
         private ApplicationRoute startRoute;
 
@@ -53,7 +56,8 @@ namespace Game.Menu
                 startRoute,
                 inputMapId,
                 startActionId,
-                settingsPopupRoute);
+                settingsPopupRoute,
+                shopPopupRoute);
         }
     }
 }

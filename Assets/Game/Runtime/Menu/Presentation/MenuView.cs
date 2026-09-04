@@ -13,18 +13,25 @@ namespace Game.Menu
         [SerializeField]
         private MonoBehaviour settingsButton;
 
+        [SerializeField]
+        private MonoBehaviour shopButton;
+
         private IActionButtonView _startButton;
         private IActionButtonView _settingsButton;
+        private IActionButtonView _shopButton;
         private bool _isListening;
 
         public event Action StartRequested;
 
         public event Action SettingsRequested;
 
+        public event Action ShopRequested;
+
         public void ValidateConfiguration()
         {
             _ = ResolveStartButton();
             _ = ResolveSettingsButton();
+            _ = ResolveShopButton();
         }
 
         public void SetStartBusy(bool isBusy)
@@ -47,6 +54,16 @@ namespace Game.Menu
             ResolveSettingsButton().SetInteractable(isInteractable);
         }
 
+        public void SetShopBusy(bool isBusy)
+        {
+            ResolveShopButton().SetBusy(isBusy);
+        }
+
+        public void SetShopInteractable(bool isInteractable)
+        {
+            ResolveShopButton().SetInteractable(isInteractable);
+        }
+
         private void OnEnable()
         {
             if (_isListening)
@@ -56,6 +73,7 @@ namespace Game.Menu
 
             ResolveStartButton().Clicked += OnStartClicked;
             ResolveSettingsButton().Clicked += OnSettingsClicked;
+            ResolveShopButton().Clicked += OnShopClicked;
             _isListening = true;
         }
 
@@ -74,6 +92,11 @@ namespace Game.Menu
             if (_settingsButton != null)
             {
                 _settingsButton.Clicked -= OnSettingsClicked;
+            }
+
+            if (_shopButton != null)
+            {
+                _shopButton.Clicked -= OnShopClicked;
             }
 
             _isListening = false;
@@ -115,6 +138,24 @@ namespace Game.Menu
             return _settingsButton;
         }
 
+        private IActionButtonView ResolveShopButton()
+        {
+            if (_shopButton != null)
+            {
+                return _shopButton;
+            }
+
+            _shopButton = shopButton as IActionButtonView;
+            if (_shopButton == null)
+            {
+                throw new InvalidOperationException(
+                    $"Menu view '{name}' Shop button must implement " +
+                    $"{nameof(IActionButtonView)}.");
+            }
+
+            return _shopButton;
+        }
+
         private void OnStartClicked()
         {
             StartRequested?.Invoke();
@@ -123,6 +164,11 @@ namespace Game.Menu
         private void OnSettingsClicked()
         {
             SettingsRequested?.Invoke();
+        }
+
+        private void OnShopClicked()
+        {
+            ShopRequested?.Invoke();
         }
     }
 }

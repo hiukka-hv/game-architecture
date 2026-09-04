@@ -43,7 +43,7 @@ namespace Game.Flow.Tests
                         "Refresh Remote Config and Preload Initial Route",
                         "Initialize Privacy",
                         "Resolve Analytics Consent",
-                        "Initialize Analytics and Advertising",
+                        "Initialize Analytics, Advertising, and IAP",
                         "Prepare Initial Route",
                         "Enter Initial Route"
                     }));
@@ -83,7 +83,8 @@ namespace Game.Flow.Tests
 
             AssertPhase<
                 InitializeAnalyticsGameFlowStep,
-                InitializeAdvertisingGameFlowStep>(
+                InitializeAdvertisingGameFlowStep,
+                InitializeIAPGameFlowStep>(
                 phases[10],
                 GameFlowExecutionMode.Parallel);
 
@@ -129,6 +130,23 @@ namespace Game.Flow.Tests
             Assert.That(phase.Steps.Count, Is.EqualTo(2));
             Assert.That(phase.Steps[0], Is.TypeOf<TFirstStep>());
             Assert.That(phase.Steps[1], Is.TypeOf<TSecondStep>());
+        }
+
+        private static void AssertPhase<
+            TFirstStep,
+            TSecondStep,
+            TThirdStep>(
+            GameFlowPhase phase,
+            GameFlowExecutionMode executionMode)
+            where TFirstStep : GameFlowStep
+            where TSecondStep : GameFlowStep
+            where TThirdStep : GameFlowStep
+        {
+            Assert.That(phase.ExecutionMode, Is.EqualTo(executionMode));
+            Assert.That(phase.Steps.Count, Is.EqualTo(3));
+            Assert.That(phase.Steps[0], Is.TypeOf<TFirstStep>());
+            Assert.That(phase.Steps[1], Is.TypeOf<TSecondStep>());
+            Assert.That(phase.Steps[2], Is.TypeOf<TThirdStep>());
         }
     }
 }

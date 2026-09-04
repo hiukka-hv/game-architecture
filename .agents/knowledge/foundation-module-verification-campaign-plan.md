@@ -4,7 +4,7 @@ topics: foundation verification, campaign sequencing, public api coverage
 scope: foundation phase 1a verification campaigns
 claimState: approved
 confidence: high
-verifiedAt: 2026-08-29
+verifiedAt: 2026-09-03
 evidence: approved campaign order, completion gates, coverage ledger, and dated validation history
 freshness: policy-bound
 invalidatedBy: an approved campaign scope, order, obligation, completion gate, or closure change
@@ -738,6 +738,113 @@ delivery, mobile interruption, target-device presentation, or performance;
 those remain explicit provider and device checkpoints. Campaign 5C is the next
 incomplete slice and must cover IAP contracts plus Game-owned idempotent
 fulfillment before LocalNotifications work begins.
+
+### Campaign 5C1 status — complete locally
+
+The Unity IAP adapter now composes project-owned fulfillment and optional
+server verification through DI-aware factory assets. New Game implementations
+can resolve Save, networking, authentication, or other application services
+without creating a reusable-module dependency on Game. The legacy direct
+processor and verifier assets adapt to the new factory contracts by returning
+themselves, preserving existing source and serialized configuration behavior.
+
+The IAP Manager and generated project scripts follow the factory workflow and
+remain fail closed: generated fulfillment and verification return `Deferred`
+until the project supplies real behavior. Runtime-created fulfillment is owned
+by the application service lifetime, including when verification decorates it.
+
+Fresh `nunit-contract` request `3c83ed9af58f40848a32a4c4ec6c5c63`
+at source hash
+`fedc31254790e1fdfc18a0bd59cd4b5ec66d92d48e608782caf7ee87a33f3516`
+verified all four required IAP assemblies with zero compiler diagnostics. It
+discovered and passed all 48 selected tests in 0.141 seconds with zero failed,
+skipped, or inconclusive results and emitted exact NUnit XML. The group covers
+configuration, legacy and DI factory composition, lifecycle ownership and
+retry, purchase and pending-order coordination, restore delegation,
+verification decisions, value contracts, disposal, and Editor generation.
+
+Campaign 5C1 is locally complete. It does not establish project entitlement
+idempotency, restart recovery, a Shop/Restore presentation, store sandbox
+callbacks, backend receipt verification, native interruption, or target-device
+performance. Campaign 5C2 is the next incomplete slice and must add the
+Game-owned persistence consumer before Campaign 5C3 adds presentation and
+store-facing integration.
+
+### Campaign 5C2 status — complete locally
+
+The Game layer now owns a configurable non-consumable entitlement processor
+factory under its Persistent IAP boundary. The factory resolves
+`IVersionedSaveService` from the application provider and creates a plain
+processor plus a Save-backed entitlement repository. The repository commits the
+grant and its stable order identity before publishing in-memory ownership, so a
+failed or cancelled save remains retryable and cannot be reported as fulfilled.
+
+The processor validates the complete order before persistence, rejects an
+unconfigured product without mutation, serializes overlapping callbacks, and
+treats an already persisted entitlement as fulfilled without writing a second
+grant. Constructing a new repository over the same Save service proves the
+restart boundary, including a restored callback for the same order identity.
+This keeps product policy in Game while the reusable IAP and Save modules remain
+independent of Game.
+
+Fresh `nunit-contract` request `92e91b42d30e4e1a83baea788af7babb`
+at source hash
+`91967632773031efa9a5af1f5bf79699d3dbadaaa5cb72ecc3cebdd276002d45`
+verified the required Game and Game Tests assemblies with zero compiler
+diagnostics. It discovered and passed all 9 selected tests in 0.375 seconds
+with zero failed, skipped, or inconclusive results and emitted exact NUnit XML.
+Both Unity-generated projects then built sequentially with zero errors and
+warnings. Bounded authoring validation passed without findings, new GUIDs are
+unique, and the refreshed architecture manifest passed Doctor with zero errors
+or warnings.
+
+Campaign 5C2 is locally complete. It does not create an IAP Catalog or
+Configuration asset, wire startup, expose Shop/Restore presentation, establish
+store sandbox callbacks, verify backend receipts, prove native interruption,
+or establish target-device behavior or performance. Campaign 5C3 remains the
+next incomplete slice and owns those store-facing integration and presentation
+boundaries.
+
+### Campaign 5C3 status — complete locally
+
+The Game now owns one real non-consumable `premium_access` Catalog entry, IAP
+Configuration, Save-backed processor factory asset, Persistent installer, and
+bounded startup step. Startup initializes the store and retries pending orders
+inside the parallel Analytics/Advertising/IAP phase. The phase uses
+`RetryThenContinue`, so unavailable store infrastructure cannot indefinitely
+retain the Loading screen or block Menu entry.
+
+The Menu now exposes a localized Shop action backed by an Addressable,
+keep-alive `shop` popup. Its presenter renders service and product snapshots,
+delegates purchase and restore to `IIAPService`, serializes interactions, and
+keeps entitlement grants exclusively in the already verified processor. The
+popup closes through `IUIPopupService`, reuses its retained instance, and
+releases it during application shutdown.
+
+Fresh `nunit-contract` request `23c829bf322a4047a2d8f16bb0169d97`
+at source hash
+`0444c702dcd9388fc57a2986d631ec03d54df5ad1764e285b7fcb94a7d35a9dd`
+verified the Game and Game Tests assemblies with zero compiler errors or
+warnings and passed 15/15 selected contract and composition tests. Fresh Unity
+Test Runner request `c67d6f15a13848bd995c262019038210` at the same source
+hash passed 7/7 startup and scene-lifecycle tests with zero compiler errors or
+warnings. The exact Shop PlayMode fixture then passed 1/1 through Bootstrap
+startup, IAP initialization, open/close/reuse, and shutdown. Its bridge callback
+did not survive the Enter/Exit Play Mode reload and timed out after the runner
+wrote a fresh passing NUnit XML, so the PlayMode result is retained as
+source-correlated composite evidence rather than a passing bridge terminal.
+Bounded authoring validation and governance checks passed without findings;
+both affected Unity-generated projects built sequentially with zero errors or
+warnings;
+the refreshed schema-4 architecture manifest is fresh, Architecture Doctor
+passes 9/9, and architecture evaluation passes 6/6.
+
+Campaign 5C3 is locally complete. It does not establish store sandbox
+callbacks, backend receipt verification, native purchase interruption,
+provider-side Restore delivery, or target-device behavior and performance.
+Campaign 5D is the next incomplete slice and owns LocalNotifications permission,
+scheduling, cancellation, and Game composition without weakening those IAP
+provider and device checkpoints.
 
 ## Campaign 6 — Diagnostics and Full Application Integration
 

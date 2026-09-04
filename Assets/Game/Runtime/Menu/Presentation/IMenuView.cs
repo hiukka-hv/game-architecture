@@ -9,6 +9,8 @@ namespace Game.Menu
 
         event Action SettingsRequested;
 
+        event Action ShopRequested;
+
         void SetStartBusy(bool isBusy);
 
         void SetStartInteractable(bool isInteractable);
@@ -16,5 +18,9 @@ namespace Game.Menu
         void SetSettingsBusy(bool isBusy);
 
         void SetSettingsInteractable(bool isInteractable);
+
+        void SetShopBusy(bool isBusy);
+
+        void SetShopInteractable(bool isInteractable);
     }
 }

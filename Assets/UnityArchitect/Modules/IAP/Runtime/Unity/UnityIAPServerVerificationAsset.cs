@@ -1,15 +1,25 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using UnityEngine;
 using UnityArchitect.Systems.IAP;
 
 namespace UnityArchitect.Platforms.Unity.IAP
 {
     public abstract class UnityIAPServerVerificationAsset :
-        ScriptableObject,
+        UnityIAPServerVerificationFactoryAsset,
         IIAPPurchaseVerifier
     {
+        public sealed override IIAPPurchaseVerifier CreateVerifier(
+            IServiceProvider services)
+        {
+            if (services == null)
+            {
+                throw new ArgumentNullException(nameof(services));
+            }
+
+            return this;
+        }
+
         public async Task<IAPPurchaseVerificationResult> VerifyAsync(
             IAPPurchaseOrder order,
             CancellationToken cancellationToken = default)
@@ -41,9 +51,5 @@ namespace UnityArchitect.Platforms.Unity.IAP
             VerifyWithServerAsync(
                 IAPPurchaseOrder order,
                 CancellationToken cancellationToken);
-
-        public virtual void Validate()
-        {
-        }
     }
 }

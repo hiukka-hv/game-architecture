@@ -23,8 +23,10 @@ namespace UnityArchitect.Platforms.Unity.IAP
             TimeSpan.FromSeconds(30d);
 
         private readonly IAPCatalog _catalog;
-        private readonly UnityIAPPurchaseProcessorAsset _processor;
-        private readonly UnityIAPServerVerificationAsset _serverVerification;
+        private readonly UnityIAPPurchaseProcessorFactoryAsset
+            _processorFactory;
+        private readonly UnityIAPServerVerificationFactoryAsset
+            _serverVerificationFactory;
         private readonly TimeSpan _initializationTimeout;
         private readonly TimeSpan _callbackTimeout;
 
@@ -33,9 +35,9 @@ namespace UnityArchitect.Platforms.Unity.IAP
         public UnityIAPModule(IAPConfiguration configuration)
             : this(
                 RequireConfiguration(configuration).Catalog,
-                configuration.PurchaseProcessor,
+                configuration.PurchaseProcessorFactory,
                 configuration.UseServerToServerVerification
-                    ? configuration.ServerVerification
+                    ? configuration.ServerVerificationFactory
                     : null,
                 configuration.InitializationTimeout,
                 configuration.CallbackTimeout)
@@ -57,16 +59,16 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
         private UnityIAPModule(
             IAPCatalog catalog,
-            UnityIAPPurchaseProcessorAsset processor,
-            UnityIAPServerVerificationAsset serverVerification,
+            UnityIAPPurchaseProcessorFactoryAsset processorFactory,
+            UnityIAPServerVerificationFactoryAsset serverVerificationFactory,
             TimeSpan initializationTimeout,
             TimeSpan callbackTimeout)
         {
             _catalog = catalog
                 ?? throw new ArgumentNullException(nameof(catalog));
-            _processor = processor
-                ?? throw new ArgumentNullException(nameof(processor));
-            _serverVerification = serverVerification;
+            _processorFactory = processorFactory
+                ?? throw new ArgumentNullException(nameof(processorFactory));
+            _serverVerificationFactory = serverVerificationFactory;
             _initializationTimeout = initializationTimeout;
             _callbackTimeout = callbackTimeout;
         }
@@ -79,23 +81,31 @@ namespace UnityArchitect.Platforms.Unity.IAP
             }
 
             _catalog.Validate();
-            _processor.Validate();
-            _serverVerification?.Validate();
+            _processorFactory.Validate();
+            _serverVerificationFactory?.Validate();
 
             services.AddSingleton<IIAPProductCatalog>(_catalog);
 
-            if (_serverVerification == null)
+            if (_serverVerificationFactory == null)
             {
-                services.AddSingleton<IIAPPurchaseProcessor>(_processor);
+                services.AddSingleton<IIAPPurchaseProcessor>(
+                    CreatePurchaseProcessor);
             }
             else
             {
                 services.AddSingleton<IIAPPurchaseVerifier>(
-                    _serverVerification);
+                    CreatePurchaseVerifier);
+                services.AddSingleton<FulfillmentProcessorLifetime>(
+                    provider =>
+                        new FulfillmentProcessorLifetime(
+                            CreatePurchaseProcessor(provider)));
                 services.AddSingleton<IIAPPurchaseProcessor>(
-                    new IAPVerifyingPurchaseProcessor(
-                        _serverVerification,
-                        _processor));
+                    provider =>
+                        new IAPVerifyingPurchaseProcessor(
+                            provider.GetRequiredService<
+                                IIAPPurchaseVerifier>(),
+                            provider.GetRequiredService<
+                                FulfillmentProcessorLifetime>().Processor));
             }
 
             services.AddSingleton<UnityIAPStore>(
@@ -122,6 +132,51 @@ namespace UnityArchitect.Platforms.Unity.IAP
 
             configuration.Validate();
             return configuration;
+        }
+
+        private IIAPPurchaseProcessor CreatePurchaseProcessor(
+            IServiceProvider services)
+        {
+            IIAPPurchaseProcessor processor =
+                _processorFactory.CreateProcessor(services);
+
+            return processor
+                ?? throw new InvalidOperationException(
+                    $"IAP purchase processor factory " +
+                    $"'{_processorFactory.name}' returned no processor.");
+        }
+
+        private IIAPPurchaseVerifier CreatePurchaseVerifier(
+            IServiceProvider services)
+        {
+            IIAPPurchaseVerifier verifier =
+                _serverVerificationFactory.CreateVerifier(services);
+
+            return verifier
+                ?? throw new InvalidOperationException(
+                    $"IAP server verification factory " +
+                    $"'{_serverVerificationFactory.name}' returned no " +
+                    "verifier.");
+        }
+
+        private sealed class FulfillmentProcessorLifetime : IDisposable
+        {
+            public IIAPPurchaseProcessor Processor { get; }
+
+            public FulfillmentProcessorLifetime(
+                IIAPPurchaseProcessor processor)
+            {
+                Processor = processor
+                    ?? throw new ArgumentNullException(nameof(processor));
+            }
+
+            public void Dispose()
+            {
+                if (Processor is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+            }
         }
     }
 }

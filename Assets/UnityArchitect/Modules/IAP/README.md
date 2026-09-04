@@ -11,9 +11,11 @@ small Catalog authoring workflow.
 - `UnityArchitect.Platforms.Unity.IAP` owns `StoreController`, Unity Purchasing
   types, store callbacks, platform IDs, receipt extraction, and main-thread
   access.
-- `Game` owns the concrete `UnityIAPPurchaseProcessorAsset`, optional
-  `UnityIAPServerVerificationAsset`, backend calls, entitlement grants,
-  analytics, and scene/GameFlow composition.
+- `Game` owns concrete `UnityIAPPurchaseProcessorFactoryAsset` and optional
+  `UnityIAPServerVerificationFactoryAsset` implementations, backend calls,
+  entitlement grants, analytics, and scene/GameFlow composition. Factories
+  receive the application service provider and create ordinary runtime
+  processors or verifiers with explicit dependencies.
 - Raw `UnityEngine.Purchasing` types never leave the Unity adapter.
 
 The purchase order is processed in this order:
@@ -35,20 +37,38 @@ and grant failures leave the order pending so it can be reconciled again.
 2. Add and edit stable app IDs, product types, store IDs, ordering, and offline
    fallback metadata directly in the Manager's compact product list. Validation
    is shown inline after real edits or an explicit refresh.
-3. Assign an existing concrete `UnityIAPPurchaseProcessorAsset`, or use
-   **Create / Generate Processor...**. A generated project script is editable
-   and deliberately returns `Deferred` until its TODO grants and persists the
+3. Assign an existing concrete `UnityIAPPurchaseProcessorFactoryAsset`, or use
+   **Create / Generate Processor Factory...**. A generated project script is
+   editable, resolves required project services in `CreateProcessor`, and
+   deliberately returns `Deferred` until its TODO grants and persists the
    entitlement idempotently by transaction/order ID.
 4. Assign the Catalog and processor to `IAPConfiguration`, then let the
    consuming project's Persistent installer compose
    `new UnityIAPModule(configuration)`.
 
 To enable S2S verification, enable **Use Server Verification** and assign an
-existing concrete `UnityIAPServerVerificationAsset`, or generate an editable
-project adapter from the same section. Its safe template returns `Deferred`
-until implemented. The adapter sends store proof to your backend; the backend
-owns Apple/Google credentials and store verification. The client asset must
-contain no backend or store secret.
+existing concrete `UnityIAPServerVerificationFactoryAsset`, or generate an
+editable project factory from the same section. Its safe template returns
+`Deferred` until implemented. The created adapter sends store proof to your
+backend; the backend owns Apple/Google credentials and store verification. The
+client asset must contain no backend or store secret.
+
+The creation menu only offers public, top-level implementations compiled into
+a runtime assembly. Test, nested, and Editor-only types are rejected because
+Unity cannot serialize them as player-loadable configuration assets. Generated
+scripts must likewise be saved below `Assets` outside `Editor` and `Tests`
+folders. After compilation, the creator resolves the generated `MonoScript`
+directly, creates its asset, and assigns it to the originating Configuration.
+
+The legacy `UnityIAPPurchaseProcessorAsset` and
+`UnityIAPServerVerificationAsset` extension points remain valid. They adapt to
+the factory contracts by returning themselves, so existing serialized
+configuration references and dependency-free project implementations do not
+need a migration. Prefer factories for new implementations that depend on
+Save, authentication, networking, or another application service.
+The factory transfers ownership of each created runtime processor or verifier
+to the application service lifetime; it must not return an object owned and
+disposed by an unrelated scope.
 
 Verification decisions have explicit ownership:
 
@@ -81,9 +101,10 @@ selector remain available for code-driven and backward-compatible usage.
 
 After a project-owned Persistent installer configures `UnityIAPModule`, add a
 project-owned `GameFlowStep` that resolves `IIAPService` and awaits
-`InitializeAsync`. Put it in the parallel **Preload Menu and Startup Data**
-phase with a bounded timeout and `RetryThenContinue`; Store availability must
-not hold the Loading screen indefinitely or prevent entry to Menu.
+`InitializeAsync`, then `RetryPendingAsync`. The reference Game puts this step
+in the parallel **Initialize Analytics, Advertising, and IAP** phase with a
+bounded timeout and `RetryThenContinue`; Store availability must not hold the
+Loading screen indefinitely or prevent entry to Menu.
 
 Initialization connects to the current store, fetches localized products, and
 then reconciles existing purchases. A purchase-fetch failure produces a
@@ -94,6 +115,34 @@ calls are marshalled through `IMainThreadDispatcher`; initialization, restore,
 and confirmation callbacks are bounded by the Configuration timeouts.
 
 No scene or pipeline asset is wired automatically by the module.
+
+## Editor purchase simulation
+
+In the Unity Editor, the adapter uses Unity Purchasing's Fake Store controller
+for product connection and metadata, but owns purchase confirmation in the
+project-owned **Unity Architect Purchase Simulator**. Pressing Buy from the
+reference Shop keeps the Shop button busy and presents an Editor-only UI Toolkit
+purchase sheet directly over the Game view. It displays the store title,
+product metadata, price, purchase type, simulated payment method, and normal
+Cancel/Buy actions without opening an Editor window. Confirming creates an
+Editor-only pending order that travels through the normal verification,
+fulfillment, and confirmation flow; cancelling completes the request as
+`Cancelled`. Player builds exclude the simulator assets and call the native
+platform store unchanged.
+
+Simulated orders intentionally contain no receipt or Apple JWS. A server
+verifier must return `Deferred` before contacting its backend when proof is
+missing; the legacy verification asset and generated safe template follow this
+rule. Use the simulator to validate presentation and fulfillment only with
+verification disabled; validate a real backend with store sandbox proof on the
+target platform. An invalid API key, unreachable backend, verifier exception,
+or missing proof must return or become `Deferred`: payment may already exist at
+the platform, but the client does not grant the product and keeps the order
+pending for a later verified retry.
+
+Keep **Use Server Verification** disabled until a real project backend factory
+is assigned. The generated verifier is deliberately fail-closed: `Deferred`
+means the order remains pending and fulfillment/store confirmation do not run.
 
 ## Runtime usage
 
@@ -120,6 +169,13 @@ Subscribe to `PurchaseCompleted` for presentation feedback only. Do not grant
 currency or ownership from UI callbacks; grants belong exclusively in the
 purchase processor.
 
+The reference Game exposes the `shop` route as a keep-alive Addressable popup.
+Its presenter reads the configured `IAPProductReference`, renders product and
+service snapshots, delegates purchase and restore to `IIAPService`, and only
+displays completion status. The Persistent installer owns the module service;
+the startup step owns initialization and pending-order recovery; the processor
+remains the sole entitlement owner.
+
 ## Restore and receipts
 
 - Google Play restores known purchases during the first purchase fetch.
@@ -133,7 +189,37 @@ purchase processor.
 
 ## Validation boundary
 
-Compilation validates API and assembly compatibility. Store sandbox behavior,
-receipt verification, entitlement idempotency, restore, interrupted purchases,
-and frame-time impact require Play Mode and target-device validation with real
-project products.
+The local Campaign 5C1 contract group verifies configuration, DI-aware and
+legacy composition, initialization ownership and retry, purchase and pending
+order coordination, restore delegation, verification decisions, immutable
+value contracts, fail-closed Editor generation, and disposal. Current-source
+request `3c83ed9af58f40848a32a4c4ec6c5c63` passed all 48 selected tests with
+zero compiler diagnostics at source hash
+`fedc31254790e1fdfc18a0bd59cd4b5ec66d92d48e608782caf7ee87a33f3516`.
+
+Campaign 5C2 adds a Game-owned non-consumable entitlement consumer. Its
+processor factory resolves `IVersionedSaveService`, rejects orders outside the
+configured product, and persists the grant plus stable order identity before
+returning `Fulfilled`. Duplicate, overlapping, restored-after-restart,
+cancellation, invalid-save, and failed-save retry behavior passed 9/9 focused
+tests with zero compiler diagnostics in request
+`92e91b42d30e4e1a83baea788af7babb` at source hash
+`91967632773031efa9a5af1f5bf79699d3dbadaaa5cb72ecc3cebdd276002d45`.
+
+Campaign 5C3 adds the real Game Catalog, Configuration, Persistent installer,
+startup step, localized Shop/Restore popup, Menu route, and Addressable
+composition. Current-source contract and composition request
+`23c829bf322a4047a2d8f16bb0169d97` passed 15/15 tests; Unity lifecycle request
+`c67d6f15a13848bd995c262019038210` passed 7/7 tests. Both used source hash
+`0444c702dcd9388fc57a2986d631ec03d54df5ad1764e285b7fcb94a7d35a9dd`
+with zero compiler errors or warnings. The exact Shop PlayMode fixture also
+passed 1/1 through Bootstrap startup, popup reuse, and shutdown; its bridge
+callback timed out after writing a fresh passing NUnit XML, so that result is
+composite test evidence rather than a passing bridge terminal result.
+Bounded authoring and governance checks pass, and the fresh schema-4
+architecture manifest passes Doctor 9/9 and evaluation 6/6. Both affected
+Unity-generated projects build sequentially with zero errors or warnings.
+
+Store sandbox callbacks, real receipt verification, interrupted native
+purchases, provider-side Restore delivery, and target-device behavior and
+frame-time impact remain separate provider and device checkpoints.

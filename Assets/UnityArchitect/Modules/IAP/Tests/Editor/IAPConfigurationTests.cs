@@ -103,10 +103,56 @@ namespace UnityArchitect.IAP.Tests
                 Does.Contain("Server Verification"));
         }
 
+        [Test]
+        public void Validate_WhenDependencyAwareFactoryAssigned_AcceptsFactory()
+        {
+            TestProcessorFactory factory = ScriptableObject.CreateInstance<
+                TestProcessorFactory>();
+
+            try
+            {
+                SerializedObject serialized =
+                    new SerializedObject(_configuration);
+                serialized.FindProperty("purchaseProcessor")
+                    .objectReferenceValue = factory;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+
+                Assert.DoesNotThrow(_configuration.Validate);
+                Assert.That(
+                    _configuration.PurchaseProcessorFactory,
+                    Is.SameAs(factory));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(factory);
+            }
+        }
+
         private sealed class TestPurchaseProcessor :
             UnityIAPPurchaseProcessorAsset
         {
             public override Task<IAPPurchaseProcessingResult> ProcessAsync(
+                IAPPurchaseOrder order,
+                CancellationToken cancellationToken = default)
+            {
+                return Task.FromResult(
+                    IAPPurchaseProcessingResult.Fulfilled());
+            }
+        }
+
+        private sealed class TestProcessorFactory :
+            UnityIAPPurchaseProcessorFactoryAsset
+        {
+            public override IIAPPurchaseProcessor CreateProcessor(
+                IServiceProvider services)
+            {
+                return new RecordingProcessor();
+            }
+        }
+
+        private sealed class RecordingProcessor : IIAPPurchaseProcessor
+        {
+            public Task<IAPPurchaseProcessingResult> ProcessAsync(
                 IAPPurchaseOrder order,
                 CancellationToken cancellationToken = default)
             {

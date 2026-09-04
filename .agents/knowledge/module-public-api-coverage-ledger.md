@@ -553,8 +553,58 @@ not-applicable APIs. No module status changes from this baseline alone.
 - **Haptics — Inventory Pending**
   - Evidence candidate: a Game settings synchronizer is present.
   - Gap: service semantics and device checkpoint.
-- **IAP — Inventory Pending**
-  - Gap: purchase lifecycle, restore, idempotence, and store checkpoint.
+- **IAP — Evidence Mapping**
+  - Verified (Campaign 5C1 local contracts): configuration accepts DI-aware
+    fulfillment and optional server-verification factories. Legacy direct
+    processor and verifier assets remain valid adapters. Application lifetime
+    owns factory-created fulfillment, including the verified/decorated path;
+    null factory results fail closed.
+  - Verified (Campaign 5C1 local contracts): initialization coalescing,
+    retry after failure, caller cancellation without stealing store ownership,
+    availability, duplicate purchase rejection, same-token order coalescing,
+    pending retry, fulfillment-before-confirmation, restore delegation,
+    observer isolation, disposal, verification decisions, immutable value
+    snapshots, catalog conflicts, and fail-closed Editor generation.
+  - Validation: request `3c83ed9af58f40848a32a4c4ec6c5c63`
+    at source hash
+    `fedc31254790e1fdfc18a0bd59cd4b5ec66d92d48e608782caf7ee87a33f3516`
+    verified all four required IAP assemblies with zero compiler diagnostics
+    and passed 48/48 selected tests with no skipped or inconclusive results.
+  - Verified (Campaign 5C2 Game consumer): a project-owned processor factory
+    resolves `IVersionedSaveService`; its non-consumable entitlement repository
+    persists a stable order identity before reporting fulfillment. Duplicate
+    and overlapping callbacks grant once, failed or cancelled saves remain
+    retryable, invalid saved state fails closed, and a new repository instance
+    recovers the grant before a restored callback is processed.
+  - Validation: request `92e91b42d30e4e1a83baea788af7babb`
+    at source hash
+    `91967632773031efa9a5af1f5bf79699d3dbadaaa5cb72ecc3cebdd276002d45`
+    verified the Game and Game Tests assemblies with zero compiler diagnostics
+    and passed 9/9 selected tests with no failed, skipped, or inconclusive
+    results. Both generated projects built sequentially with zero errors and
+    warnings; authoring, GUID, manifest freshness, and architecture Doctor
+    checks passed.
+  - Verified (Campaign 5C3 Game integration): a real Catalog, Configuration,
+    Save-backed processor asset, Persistent installer, and bounded startup step
+    compose the service. A localized Addressable keep-alive Shop popup renders
+    snapshots, delegates purchase and restore, serializes interaction, closes
+    through `IUIPopupService`, reuses its instance, and never grants ownership
+    outside the processor.
+  - Validation: current-source request
+    `23c829bf322a4047a2d8f16bb0169d97` passed 15/15 contract and composition
+    tests, and request `c67d6f15a13848bd995c262019038210`
+    passed 7/7 Unity startup and scene-lifecycle tests, all at source hash
+    `0444c702dcd9388fc57a2986d631ec03d54df5ad1764e285b7fcb94a7d35a9dd`
+    with zero compiler errors or warnings. The exact Shop PlayMode fixture
+    passed 1/1 through Bootstrap startup, popup reuse, and shutdown in a fresh
+    source-correlated NUnit XML; its bridge callback terminal timed out after
+    the Enter/Exit Play Mode reload. Bounded authoring and governance checks
+    passed, both Unity-generated projects built sequentially with zero errors
+    or warnings, and the fresh schema-4 architecture manifest passed Doctor
+    9/9 and evaluation 6/6.
+  - Gap: complete member-level public API reconciliation, store sandbox
+    callbacks, backend receipt verification, native interruption,
+    provider-side Restore delivery, and target-device behavior remain pending.
 - **Input — Evidence Mapping**
   - Verified (C2A consumer slice): the Game-owned Input Action asset contains
     Menu/Start and Gameplay/ReturnToMenu actions. Menu and Gameplay presenters

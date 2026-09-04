@@ -7,12 +7,11 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 {
     internal sealed class IAPProductListGUI
     {
-        private const float TypeWidth = 90f;
-        private const float StoreIdsWidth = 170f;
-        private const float FallbackWidth = 86f;
-        private const float ColumnSpacing = 4f;
         private const float ElementPadding = 3f;
         private const float DetailIndent = 18f;
+        private const float SummaryContentIndent = 14f;
+        private const float SummaryMetaMaxWidth = 220f;
+        private const float SummaryMetaMinWidth = 100f;
 
         private IAPCatalog _catalog;
         private SerializedObject _serializedCatalog;
@@ -37,7 +36,6 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             _entries = _serializedCatalog.FindProperty("entries");
 
             DrawToolbar(_entries);
-            DrawColumnHeader();
             _productList.draggable = string.IsNullOrWhiteSpace(_search);
             _productList.DoLayoutList();
             RemovePendingProduct();
@@ -132,27 +130,6 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             }
         }
 
-        private static void DrawColumnHeader()
-        {
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                GUILayout.Space(28f);
-                GUILayout.Label("Product ID", EditorStyles.miniBoldLabel);
-                GUILayout.Label(
-                    "Type",
-                    EditorStyles.miniBoldLabel,
-                    GUILayout.Width(TypeWidth));
-                GUILayout.Label(
-                    "Store IDs",
-                    EditorStyles.miniBoldLabel,
-                    GUILayout.Width(StoreIdsWidth));
-                GUILayout.Label(
-                    "Fallback",
-                    EditorStyles.miniBoldLabel,
-                    GUILayout.Width(FallbackWidth));
-            }
-        }
-
         private float GetProductElementHeight(int index)
         {
             if (_entries == null ||
@@ -180,17 +157,22 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 return height;
             }
 
-            height += ElementPadding;
-            height += (line + spacing) * 4f;
-            height += line + spacing;
-
-            SerializedProperty fallbackTitle =
-                entry.FindPropertyRelative("fallbackTitle");
-            if (fallbackTitle.isExpanded)
-            {
-                height += (line + spacing) * 4f;
-            }
-
+            height += ElementPadding + line + spacing;
+            height += GetPropertyBlockHeight(
+                entry,
+                spacing,
+                "id",
+                "productType",
+                "googlePlayId",
+                "appleAppStoreId");
+            height += ElementPadding + line + spacing;
+            height += GetPropertyBlockHeight(
+                entry,
+                spacing,
+                "fallbackTitle",
+                "fallbackDescription",
+                "fallbackPrice",
+                "fallbackCurrencyCode");
             height += ElementPadding;
             height += line + ElementPadding;
             return height;
@@ -237,13 +219,18 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             using (new EditorGUI.DisabledScope(
                        EditorApplication.isPlayingOrWillChangePlaymode))
             {
+                EditorGUI.LabelField(
+                    new Rect(detailX, y, detailWidth, line),
+                    "Product & Store Mapping",
+                    EditorStyles.miniBoldLabel);
+                y += line + spacing;
+
                 DrawPropertyLine(
                     ref y,
                     detailX,
                     detailWidth,
                     entry.FindPropertyRelative("id"),
                     "Product ID",
-                    line,
                     spacing);
                 DrawPropertyLine(
                     ref y,
@@ -251,76 +238,61 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                     detailWidth,
                     entry.FindPropertyRelative("productType"),
                     "Product Type",
-                    line,
                     spacing);
-                DrawPropertyLine(
+                DrawStoreIdLine(
                     ref y,
                     detailX,
                     detailWidth,
                     entry.FindPropertyRelative("googlePlayId"),
                     "Google Play ID",
-                    line,
+                    id,
                     spacing);
-                DrawPropertyLine(
+                DrawStoreIdLine(
                     ref y,
                     detailX,
                     detailWidth,
                     entry.FindPropertyRelative("appleAppStoreId"),
                     "Apple App Store ID",
-                    line,
+                    id,
                     spacing);
 
-                SerializedProperty fallbackTitle =
-                    entry.FindPropertyRelative("fallbackTitle");
-                var fallbackRect =
-                    new Rect(detailX, y, detailWidth, line);
-                fallbackTitle.isExpanded = EditorGUI.Foldout(
-                    fallbackRect,
-                    fallbackTitle.isExpanded,
-                    "Offline Fallback",
-                    true);
+                y += ElementPadding;
+                EditorGUI.LabelField(
+                    new Rect(detailX, y, detailWidth, line),
+                    new GUIContent(
+                        "Offline Fallback",
+                        "Shown before localized store metadata is available."),
+                    EditorStyles.miniBoldLabel);
                 y += line + spacing;
 
-                if (fallbackTitle.isExpanded)
-                {
-                    float fallbackX = detailX + DetailIndent;
-                    float fallbackWidth =
-                        Mathf.Max(1f, detailWidth - DetailIndent);
-                    DrawPropertyLine(
-                        ref y,
-                        fallbackX,
-                        fallbackWidth,
-                        fallbackTitle,
-                        "Title",
-                        line,
-                        spacing);
-                    DrawPropertyLine(
-                        ref y,
-                        fallbackX,
-                        fallbackWidth,
-                        entry.FindPropertyRelative(
-                            "fallbackDescription"),
-                        "Description",
-                        line,
-                        spacing);
-                    DrawPropertyLine(
-                        ref y,
-                        fallbackX,
-                        fallbackWidth,
-                        entry.FindPropertyRelative("fallbackPrice"),
-                        "Price",
-                        line,
-                        spacing);
-                    DrawPropertyLine(
-                        ref y,
-                        fallbackX,
-                        fallbackWidth,
-                        entry.FindPropertyRelative(
-                            "fallbackCurrencyCode"),
-                        "Currency",
-                        line,
-                        spacing);
-                }
+                DrawPropertyLine(
+                    ref y,
+                    detailX,
+                    detailWidth,
+                    entry.FindPropertyRelative("fallbackTitle"),
+                    "Title",
+                    spacing);
+                DrawPropertyLine(
+                    ref y,
+                    detailX,
+                    detailWidth,
+                    entry.FindPropertyRelative("fallbackDescription"),
+                    "Description",
+                    spacing);
+                DrawPropertyLine(
+                    ref y,
+                    detailX,
+                    detailWidth,
+                    entry.FindPropertyRelative("fallbackPrice"),
+                    "Price",
+                    spacing);
+                DrawPropertyLine(
+                    ref y,
+                    detailX,
+                    detailWidth,
+                    entry.FindPropertyRelative("fallbackCurrencyCode"),
+                    "Currency",
+                    spacing);
 
                 y += ElementPadding;
                 var removeRect = new Rect(
@@ -340,10 +312,16 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             SerializedProperty entry,
             string id)
         {
-            float fixedWidth =
-                TypeWidth + StoreIdsWidth + FallbackWidth +
-                ColumnSpacing * 3f;
-            float productWidth = Mathf.Max(80f, rect.width - fixedWidth);
+            rect.x += SummaryContentIndent;
+            rect.width = Mathf.Max(1f, rect.width - SummaryContentIndent);
+            string meta = BuildProductSummary(entry);
+            float metaWidth = Mathf.Clamp(
+                rect.width * 0.42f,
+                SummaryMetaMinWidth,
+                SummaryMetaMaxWidth);
+            float productWidth = Mathf.Max(
+                80f,
+                rect.width - metaWidth - ElementPadding);
 
             var productRect =
                 new Rect(rect.x, rect.y, productWidth, rect.height);
@@ -355,32 +333,60 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                     "Expand this Product. Drag its handle to reorder."),
                 true);
 
-            float x = productRect.xMax + ColumnSpacing;
-            SerializedProperty type =
-                entry.FindPropertyRelative("productType");
             EditorGUI.LabelField(
-                new Rect(x, rect.y, TypeWidth, rect.height),
-                type.enumDisplayNames[type.enumValueIndex]);
-
-            x += TypeWidth + ColumnSpacing;
-            string google =
-                entry.FindPropertyRelative("googlePlayId").stringValue;
-            string apple =
-                entry.FindPropertyRelative("appleAppStoreId").stringValue;
-            EditorGUI.LabelField(
-                new Rect(x, rect.y, StoreIdsWidth, rect.height),
-                BuildStoreSummary(google, apple),
+                new Rect(
+                    productRect.xMax + ElementPadding,
+                    rect.y,
+                    metaWidth,
+                    rect.height),
+                new GUIContent(meta, meta),
                 EditorStyles.miniLabel);
+        }
 
-            x += StoreIdsWidth + ColumnSpacing;
-            double price =
-                entry.FindPropertyRelative("fallbackPrice").doubleValue;
-            string currency = entry
-                .FindPropertyRelative("fallbackCurrencyCode").stringValue;
-            EditorGUI.LabelField(
-                new Rect(x, rect.y, FallbackWidth, rect.height),
-                $"{price:0.##} {currency}",
-                EditorStyles.miniLabel);
+        private static void DrawStoreIdLine(
+            ref float y,
+            float x,
+            float width,
+            SerializedProperty property,
+            string label,
+            string productId,
+            float spacing)
+        {
+            float height = EditorGUI.GetPropertyHeight(property, true);
+            var lineRect = new Rect(x, y, width, height);
+            Rect valueRect = EditorGUI.PrefixLabel(
+                lineRect,
+                new GUIContent(
+                    label,
+                    "Leave blank to use the stable Product ID."));
+            EditorGUI.PropertyField(
+                valueRect,
+                property,
+                GUIContent.none,
+                true);
+
+            if (string.IsNullOrWhiteSpace(property.stringValue) &&
+                Event.current.type == EventType.Repaint)
+            {
+                Color previous = GUI.color;
+                GUI.color = EditorGUIUtility.isProSkin
+                    ? new Color(0.72f, 0.72f, 0.72f, 0.72f)
+                    : new Color(0.35f, 0.35f, 0.35f, 0.72f);
+                EditorGUI.LabelField(
+                    new Rect(
+                        valueRect.x + 3f,
+                        valueRect.y,
+                        Mathf.Max(1f, valueRect.width - 6f),
+                        valueRect.height),
+                    "Uses Product ID: " +
+                    (string.IsNullOrWhiteSpace(productId)
+                        ? "<missing id>"
+                        : productId),
+                    EditorStyles.miniLabel);
+                GUI.color = previous;
+            }
+
+            y += height + spacing;
         }
 
         private static void DrawPropertyLine(
@@ -389,14 +395,52 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             float width,
             SerializedProperty property,
             string label,
-            float line,
             float spacing)
         {
-            EditorGUI.PropertyField(
-                new Rect(x, y, width, line),
+            GUIContent content = new GUIContent(label);
+            float height = EditorGUI.GetPropertyHeight(
                 property,
-                new GUIContent(label));
-            y += line + spacing;
+                content,
+                true);
+            EditorGUI.PropertyField(
+                new Rect(x, y, width, height),
+                property,
+                content,
+                true);
+            y += height + spacing;
+        }
+
+        private static float GetPropertyBlockHeight(
+            SerializedProperty entry,
+            float spacing,
+            params string[] propertyNames)
+        {
+            float height = 0f;
+
+            for (int index = 0; index < propertyNames.Length; index++)
+            {
+                SerializedProperty property =
+                    entry.FindPropertyRelative(propertyNames[index]);
+                height += EditorGUI.GetPropertyHeight(property, true) + spacing;
+            }
+
+            return height;
+        }
+
+        private static string BuildProductSummary(SerializedProperty entry)
+        {
+            SerializedProperty type =
+                entry.FindPropertyRelative("productType");
+            double price =
+                entry.FindPropertyRelative("fallbackPrice").doubleValue;
+            string currency = entry
+                .FindPropertyRelative("fallbackCurrencyCode").stringValue;
+            string fallback = string.IsNullOrWhiteSpace(currency)
+                ? $"{price:0.##}"
+                : $"{price:0.##} {currency.Trim().ToUpperInvariant()}";
+
+            return $"{type.enumDisplayNames[type.enumValueIndex]}  •  " +
+                   fallback;
         }
 
         private void RequestRemoveProduct(int index, string id)
@@ -454,34 +498,5 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                        StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        private static string BuildStoreSummary(
-            string google,
-            string apple)
-        {
-            bool hasGoogle = !string.IsNullOrWhiteSpace(google);
-            bool hasApple = !string.IsNullOrWhiteSpace(apple);
-
-            if (hasGoogle && hasApple)
-            {
-                return string.Equals(
-                    google,
-                    apple,
-                    StringComparison.Ordinal)
-                        ? google
-                        : "Google + Apple";
-            }
-
-            if (hasGoogle)
-            {
-                return "Google only";
-            }
-
-            if (hasApple)
-            {
-                return "Apple only";
-            }
-
-            return "App ID fallback";
-        }
     }
 }

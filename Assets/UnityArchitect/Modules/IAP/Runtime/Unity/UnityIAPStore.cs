@@ -29,6 +29,10 @@ namespace UnityArchitect.Platforms.Unity.IAP
                     StringComparer.Ordinal);
         private readonly HashSet<string> _confirmedUnityOrders =
             new HashSet<string>(StringComparer.Ordinal);
+#if UNITY_EDITOR
+        private readonly HashSet<string> _pendingEditorOrders =
+            new HashSet<string>(StringComparer.Ordinal);
+#endif
 
         private StoreController _controller;
         private IReadOnlyList<IAPProductSnapshot> _products =
@@ -248,6 +252,37 @@ namespace UnityArchitect.Platforms.Unity.IAP
             CancellationToken cancellationToken = default)
         {
             string normalized = IAPProductId.Require(productId);
+#if UNITY_EDITOR
+            Task<IAPEditorPurchaseSimulation.Decision> request =
+                await _dispatcher.InvokeAsync(
+                        () =>
+                        {
+                            ThrowIfDisposed();
+                            Product product = _controller?
+                                .GetProductByCatalogListingId(normalized);
+
+                            if (product == null ||
+                                !product.availableToPurchase)
+                            {
+                                throw new InvalidOperationException(
+                                    $"Unity IAP product '{normalized}' is " +
+                                    "unavailable.");
+                            }
+
+                            return IAPEditorPurchaseSimulation.RequestAsync(
+                                GetProductSnapshot(normalized),
+                                cancellationToken);
+                        },
+                        cancellationToken)
+                    .ConfigureAwait(false);
+            IAPEditorPurchaseSimulation.Decision decision = await request
+                .ConfigureAwait(false);
+
+            await _dispatcher.InvokeAsync(
+                    () => PublishEditorPurchase(normalized, decision),
+                    cancellationToken)
+                .ConfigureAwait(false);
+#else
             await _dispatcher.InvokeAsync(
                     () =>
                     {
@@ -267,6 +302,7 @@ namespace UnityArchitect.Platforms.Unity.IAP
                     },
                     cancellationToken)
                 .ConfigureAwait(false);
+#endif
         }
 
         public async Task<IAPRestoreResult> RestoreAsync(
@@ -335,6 +371,14 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 {
                     return;
                 }
+
+#if UNITY_EDITOR
+                if (_pendingEditorOrders.Remove(orderToken))
+                {
+                    _confirmedUnityOrders.Add(orderToken);
+                    return;
+                }
+#endif
 
                 if (!_pendingUnityOrders.TryGetValue(
                         orderToken,
@@ -409,6 +453,9 @@ namespace UnityArchitect.Platforms.Unity.IAP
                 _confirmationWaiters.Values.CopyTo(confirmations, 0);
                 _confirmationWaiters.Clear();
                 _pendingUnityOrders.Clear();
+#if UNITY_EDITOR
+                _pendingEditorOrders.Clear();
+#endif
                 _confirmedUnityOrders.Clear();
                 _canPurchase = false;
                 _productFetch?.TrySetCanceled();
@@ -440,7 +487,14 @@ namespace UnityArchitect.Platforms.Unity.IAP
         {
             if (_controller == null)
             {
+#if UNITY_EDITOR
+                // The fake controller supplies Editor product metadata and
+                // purchase history. Purchase confirmation is owned by the
+                // Unity Architect Editor simulator instead of package UI.
+                _controller = UnityIAPServices.StoreController("fake");
+#else
                 _controller = UnityIAPServices.StoreController();
+#endif
             }
 
             if (_handlersAttached)
@@ -460,6 +514,64 @@ namespace UnityArchitect.Platforms.Unity.IAP
             _controller.OnPurchaseDeferred += HandlePurchaseDeferred;
             _handlersAttached = true;
         }
+
+#if UNITY_EDITOR
+        private IAPProductSnapshot GetProductSnapshot(string productId)
+        {
+            lock (_sync)
+            {
+                for (int index = 0; index < _products.Count; index++)
+                {
+                    IAPProductSnapshot product = _products[index];
+
+                    if (string.Equals(
+                            product.Id,
+                            productId,
+                            StringComparison.Ordinal))
+                    {
+                        return product;
+                    }
+                }
+            }
+
+            throw new InvalidOperationException(
+                $"Unity IAP product snapshot '{productId}' is unavailable.");
+        }
+
+        private void PublishEditorPurchase(
+            string productId,
+            IAPEditorPurchaseSimulation.Decision decision)
+        {
+            ThrowIfDisposed();
+
+            if (decision ==
+                IAPEditorPurchaseSimulation.Decision.Cancelled)
+            {
+                InvokeSafely(
+                    PurchaseFailed,
+                    new IAPStorePurchaseFailure(
+                        productId,
+                        IAPPurchaseStatus.Cancelled,
+                        "Editor purchase was cancelled."));
+                return;
+            }
+
+            IAPStoreOrder order =
+                IAPEditorPurchaseSimulation.CreateOrder(productId);
+
+            lock (_sync)
+            {
+                if (_disposed)
+                {
+                    return;
+                }
+
+                _pendingEditorOrders.Add(order.Token);
+            }
+
+            InvokeSafely(OrderDiscovered, order);
+        }
+#endif
 
         private void DetachHandlers()
         {
