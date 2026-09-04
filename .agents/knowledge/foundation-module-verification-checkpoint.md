@@ -4,8 +4,8 @@ topics: foundation verification, campaign 5d, local notifications, resume
 scope: foundation phase 1a module verification
 claimState: verified
 confidence: high
-verifiedAt: 2026-09-03
-evidence: current position reconciled through current-source Campaign 5C3 Shop and IAP integration evidence
+verifiedAt: 2026-09-04
+evidence: current position reconciled through current-source Campaign 5D2 LocalNotifications and Game Settings evidence
 freshness: source-bound
 invalidatedBy: changed source, newer Unity evidence, campaign advancement, or an approved scope change
 ---
@@ -37,22 +37,20 @@ and execution-readiness record, not behavioral proof.
 ## Current position
 
 - **Phase:** Foundation Phase 1A module verification.
-- **Last complete local gate:** Campaign 5C3, real IAP composition, bounded
-  startup, and Shop/Restore presentation.
-- **First incomplete slice:** Campaign 5D, LocalNotifications permission,
-  scheduling, cancellation, and Game composition.
+- **Last complete local gate:** Campaign 5D2, explicit Game-owned notification
+  permission and engagement composition.
+- **First incomplete slice:** Campaign 6, Diagnostics and full application
+  integration.
 - **Current recorded evidence:** `nunit-contract` request
-  `23c829bf322a4047a2d8f16bb0169d97` passed 15/15 selected contract and
-  composition tests; Unity Test Runner request
-  `c67d6f15a13848bd995c262019038210` passed 7/7 startup and scene-lifecycle
-  tests. Both used source hash
-  `0444c702dcd9388fc57a2986d631ec03d54df5ad1764e285b7fcb94a7d35a9dd`
-  with zero compiler errors or warnings. The exact Shop PlayMode fixture passed
-  1/1 through Bootstrap startup, popup reuse, and shutdown in a fresh NUnit XML;
-  its bridge terminal timed out after the Enter/Exit Play Mode callback reload.
-- **Next campaign boundary:** Campaign 5D owns LocalNotifications while IAP
-  store sandbox, backend receipt, native interruption, provider Restore, and
-  target-device checkpoints remain deferred.
+  `06bdb05828c54877ab7420324f5aac84` passed 35/35 focused
+  LocalNotifications and Game presenter tests at source hash
+  `3a26afd90bedf2b01fcc34860d6109af67ab0105637553e62d62e953ed050b55`.
+  Unity Test Runner request `26dec96a23c14499a2a60ab6a43d5cc4`
+  passed 3/3 Settings popup composition and lifecycle tests at the same hash.
+  All required assemblies were verified with zero compiler errors or warnings.
+- **Next campaign boundary:** Campaign 6 owns Diagnostics and complete
+  application integration while store/provider, notification, physical-input,
+  visual, performance, and target-device checkpoints remain deferred.
 
 Application UI remains the visual host for Analytics consent. Analytics owns
 its optional decision requirement and presentation. Advertising CMP, tracking
@@ -75,6 +73,10 @@ their respective modules or Game composition.
 - Campaign 5C1 IAP contract and DI-aware composition.
 - Campaign 5C2 Game-owned IAP fulfillment and restart recovery through Save.
 - Campaign 5C3 real IAP composition, startup, and Shop/Restore presentation.
+- Campaign 5D1 LocalNotifications immediate scheduling, restart-safe group
+  cancellation, and ownership save-failure cleanup.
+- Campaign 5D2 Game-owned notification permission action, daily engagement
+  reminder, Settings presentation, and exact registry-backed ownership.
 
 These completion statements preserve the local gates recorded in the full
 plan. Their provider, physical-input, visual, allocation, performance, and
@@ -83,15 +85,19 @@ not silently promote those boundaries.
 
 ## Next safe action
 
-1. Preserve the validated asynchronous import/reload repair and explicit
+1. Include the generated architecture manifest in a separately approved
+   Campaign 6 planning slice and refresh it before relying on architecture
+   queries; the current Doctor result is stale only on manifest freshness.
+2. Preserve the validated asynchronous import/reload repair and explicit
    contract runner. For Enter/Exit Play Mode, accept only a fresh exact NUnit
    result correlated to the current source when the callback terminal is lost.
-2. Define Campaign 5D around LocalNotifications permission ownership,
-   immediate and scheduled delivery, cancellation, restart behavior, and the
-   smallest real Game consumer.
-3. Keep notification platform/provider and target-device behavior explicitly
-   deferred until separately authorized checkpoints.
-4. Keep IAP fulfillment exclusively in the processor; Shop callbacks remain
+3. Define Campaign 6 around bounded Diagnostics and full-application
+   integration, reusing the verified consumers without reopening their module
+   ownership.
+4. Keep store/provider, notification platform, physical-input, visual,
+   performance, and target-device behavior explicitly deferred until their
+   separately authorized checkpoints.
+5. Keep IAP fulfillment exclusively in the processor; Shop callbacks remain
    presentation-only.
 
 The detailed request identities, package A/B test, prebuild probe, correlated
@@ -100,11 +106,9 @@ Editor message, and failure classification remain in the full plan and the
 
 ## Remaining sequence
 
-1. Complete remaining Campaign 5 LocalNotifications work through separately
-   approved slices.
-2. Complete Campaign 6 Diagnostics and full application integration.
-3. Run Phase 1C final reference-application and device gates.
-4. Close retained provider, store, notification, physical-input, visual,
+1. Complete Campaign 6 Diagnostics and full application integration.
+2. Run Phase 1C final reference-application and device gates.
+3. Close retained provider, store, notification, physical-input, visual,
    allocation, performance, and target-device checkpoints where required.
 
 ## Maintenance

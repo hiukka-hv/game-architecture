@@ -16,6 +16,7 @@ namespace UnityArchitect.Systems.LocalNotifications
         public string id;
         public int nativeId;
         public bool repeats;
+        public string group;
 
         public LocalNotificationRegistryEntry()
         {
@@ -24,11 +25,13 @@ namespace UnityArchitect.Systems.LocalNotifications
         public LocalNotificationRegistryEntry(
             string id,
             int nativeId,
-            bool repeats)
+            bool repeats,
+            string group)
         {
             this.id = id;
             this.nativeId = nativeId;
             this.repeats = repeats;
+            this.group = group;
         }
     }
 }

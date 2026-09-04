@@ -262,6 +262,12 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications
 
             switch (source.Schedule.Kind)
             {
+                case LocalNotificationScheduleKind.Immediate:
+                    return NotificationCenter.ScheduleNotification(
+                        notification,
+                        new NotificationIntervalSchedule(
+                            source.Schedule.Delay));
+
                 case LocalNotificationScheduleKind.Delay:
                     return NotificationCenter.ScheduleNotification(
                         notification,

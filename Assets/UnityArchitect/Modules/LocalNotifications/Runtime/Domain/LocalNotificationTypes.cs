@@ -25,7 +25,8 @@ namespace UnityArchitect.Systems.LocalNotifications
     {
         Delay = 0,
         DateTime = 1,
-        DailyLocalTime = 2
+        DailyLocalTime = 2,
+        Immediate = 3
     }
 
     public enum LocalNotificationOperationStatus

@@ -24,8 +24,16 @@ namespace UnityArchitect.Systems.LocalNotifications
             LocalNotificationRequest request,
             CancellationToken cancellationToken = default);
 
+        Task<bool> IsOwnedAsync(
+            string id,
+            CancellationToken cancellationToken = default);
+
         Task<LocalNotificationOperationResult> CancelAsync(
             string id,
+            CancellationToken cancellationToken = default);
+
+        Task<LocalNotificationOperationResult> CancelGroupAsync(
+            string group,
             CancellationToken cancellationToken = default);
 
         Task<LocalNotificationOperationResult> CancelAllOwnedAsync(

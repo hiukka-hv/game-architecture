@@ -692,7 +692,49 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Gap: the wider service, table, fallback, notification, font-coverage, and
     authoring public surface still requires member-level reconciliation.
 - **LocalNotifications — Inventory Pending**
-  - Gap: scheduling, permission, cancellation, and device checkpoint.
+  - Verified (contract): initialization does not request authorization;
+    authorization refresh and explicit requests publish deterministic state;
+    immediate, delayed, absolute local date/time, and daily schedules validate
+    before provider mutation; stable logical IDs reuse native ownership;
+    payload open handling removes one-time ownership and retains daily
+    ownership; individual, group, and all-owned cancellation affect only
+    registry-owned native IDs.
+  - Verified (lifecycle and persistence): group and repeat metadata survive a
+    service restart, legacy registry entries without group metadata remain
+    loadable, and a failed ownership save rolls back new or updated in-memory
+    metadata before native scheduling. `IsOwnedAsync` exposes the exact durable
+    logical-ID state without creating a second preference or GameSettings key.
+  - Verified (Game consumer): the Settings popup owns a localized daily
+    engagement reminder toggle and honest loading, enabled, disabled, denied,
+    blocked, unsupported, and failed states. Popup activation initializes and
+    reads exact ownership without requesting OS permission. Only the explicit
+    user enable action may refresh/request permission and schedule; repeated
+    enable is idempotent, disable cancels the exact configured ID, and blocked
+    authorization routes to platform settings. The reminder uses the
+    Game-authored 19:00 daily schedule and localized content in all configured
+    locales.
+  - Validation: fresh `nunit-contract` request
+    `06bdb05828c54877ab7420324f5aac84` passed 35/35 LocalNotifications and Game
+    presenter tests at source hash
+    `3a26afd90bedf2b01fcc34860d6109af67ab0105637553e62d62e953ed050b55`
+    with all four required assemblies present and zero compiler errors or
+    warnings. Unity Test Runner request
+    `26dec96a23c14499a2a60ab6a43d5cc4` passed 3/3 Settings popup composition and
+    lifecycle tests at the same hash. The regenerated Game and Game Tests
+    projects build with zero errors and warnings. New meta GUIDs are unique,
+    diff hygiene is clean, and bounded authoring validation reports only the
+    pre-existing dotted partial filename and multi-type LocalNotifications test
+    conventions. Architecture Doctor retains valid layer coverage, reference
+    integrity, and dependency order; its sole failing check is the pre-existing
+    stale manifest, whose generated refresh path was outside this approved
+    slice.
+  - Gap: the wider 204-member domain, Unity, and Editor surface remains
+    member-level inventory work. Android/iOS permission presentation, delivery,
+    tap behavior, reboot persistence, timezone changes, icons, platform
+    settings, and visual/device confirmation of the new Settings row remain
+    target-device checkpoints. The existing Play Mode fixture produced no test
+    result through the Edit Mode filesystem bridge and is not counted as
+    passing evidence.
 - **Logging — Runtime Verified**
   - Inventory: engine-independent `LogLevel`; `ILogService.ForSource`,
     `IsEnabled`, and both `Log` overloads; `LogServiceExtensions.For<T>`,

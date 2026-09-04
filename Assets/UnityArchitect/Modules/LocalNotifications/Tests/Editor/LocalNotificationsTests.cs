@@ -87,6 +87,50 @@ namespace UnityArchitect.LocalNotifications.Tests
         }
 
         [Test]
+        public async Task Schedule_WhenImmediateRequested_UsesSafeInterval()
+        {
+            var provider = new RecordingNotificationProvider
+            {
+                Authorization =
+                    LocalNotificationAuthorizationStatus.Granted
+            };
+            ILocalNotificationService service = CreateService(provider);
+            LocalNotificationSchedule schedule =
+                LocalNotificationSchedule.Immediate();
+            var request = new LocalNotificationRequest(
+                "welcome_back",
+                "Welcome Back",
+                "Your game is ready.",
+                schedule);
+
+            LocalNotificationOperationResult result =
+                await service.ScheduleAsync(request);
+
+            Assert.That(result.Success, Is.True);
+            Assert.That(
+                schedule.Kind,
+                Is.EqualTo(LocalNotificationScheduleKind.Immediate));
+            Assert.That(schedule.Delay, Is.EqualTo(TimeSpan.FromSeconds(1)));
+            Assert.That(provider.Scheduled, Has.Count.EqualTo(1));
+            Assert.That(
+                provider.Scheduled[0].Notification.Schedule.Kind,
+                Is.EqualTo(LocalNotificationScheduleKind.Immediate));
+        }
+
+        [Test]
+        public void ScheduleKind_PreservesSerializedNumericValues()
+        {
+            Assert.That((int)LocalNotificationScheduleKind.Delay, Is.Zero);
+            Assert.That((int)LocalNotificationScheduleKind.DateTime, Is.EqualTo(1));
+            Assert.That(
+                (int)LocalNotificationScheduleKind.DailyLocalTime,
+                Is.EqualTo(2));
+            Assert.That(
+                (int)LocalNotificationScheduleKind.Immediate,
+                Is.EqualTo(3));
+        }
+
+        [Test]
         public void Content_NormalizesReusableText()
         {
             var content = new LocalNotificationContent(
@@ -447,6 +491,100 @@ namespace UnityArchitect.LocalNotifications.Tests
         }
 
         [Test]
+        public async Task Schedule_WhenRegistrySaveFails_RollsBackOwnership()
+        {
+            var provider = new RecordingNotificationProvider
+            {
+                Authorization =
+                    LocalNotificationAuthorizationStatus.Granted
+            };
+            var save = new InMemorySaveService
+            {
+                FailNextSave = true
+            };
+            ILocalNotificationService service = CreateService(provider, save);
+
+            LocalNotificationOperationResult failed =
+                await service.ScheduleAsync(Request("energy", "Energy"));
+            LocalNotificationOperationResult retried =
+                await service.ScheduleAsync(Request("energy", "Energy"));
+
+            Assert.That(
+                failed.Status,
+                Is.EqualTo(LocalNotificationOperationStatus.Failed));
+            Assert.That(retried.Success, Is.True);
+            Assert.That(provider.Scheduled, Has.Count.EqualTo(1));
+            Assert.That(service.Current.OwnedNotificationCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task Schedule_WhenMetadataSaveFails_RestoresPreviousGroup()
+        {
+            var provider = new RecordingNotificationProvider
+            {
+                Authorization =
+                    LocalNotificationAuthorizationStatus.Granted
+            };
+            var save = new InMemorySaveService();
+            ILocalNotificationService service = CreateService(provider, save);
+            await service.ScheduleAsync(
+                Request("energy", "Energy", group: "engagement"));
+            save.FailNextSave = true;
+            var updated = new LocalNotificationRequest(
+                "energy",
+                "Energy",
+                "Notification body",
+                LocalNotificationSchedule.Daily(9, 0),
+                group: "daily");
+
+            LocalNotificationOperationResult failed =
+                await service.ScheduleAsync(updated);
+            LocalNotificationOperationResult cancelled =
+                await service.CancelGroupAsync("engagement");
+
+            Assert.That(
+                failed.Status,
+                Is.EqualTo(LocalNotificationOperationStatus.Failed));
+            Assert.That(cancelled.Success, Is.True);
+            Assert.That(provider.Scheduled, Has.Count.EqualTo(1));
+            Assert.That(service.Current.OwnedNotificationCount, Is.Zero);
+        }
+
+        [Test]
+        public async Task IsOwned_AfterRestart_UsesExactPersistedId()
+        {
+            var save = new InMemorySaveService();
+            var firstProvider = new RecordingNotificationProvider
+            {
+                Authorization =
+                    LocalNotificationAuthorizationStatus.Granted
+            };
+            ILocalNotificationService firstService =
+                CreateService(firstProvider, save);
+            await firstService.ScheduleAsync(Request("energy", "Energy"));
+            ((IDisposable)firstService).Dispose();
+
+            var restartedProvider = new RecordingNotificationProvider
+            {
+                Authorization =
+                    LocalNotificationAuthorizationStatus.Granted
+            };
+            ILocalNotificationService restartedService =
+                CreateService(restartedProvider, save);
+
+            bool ownsEnergy =
+                await restartedService.IsOwnedAsync("energy");
+            bool ownsChest =
+                await restartedService.IsOwnedAsync("chest");
+
+            Assert.That(ownsEnergy, Is.True);
+            Assert.That(ownsChest, Is.False);
+            Assert.That(
+                restartedProvider.RequestAuthorizationCount,
+                Is.Zero);
+        }
+
+        [Test]
         public async Task CancelAll_CancelsOnlyOwnedNativeIds()
         {
             var provider = new RecordingNotificationProvider
@@ -470,6 +608,125 @@ namespace UnityArchitect.LocalNotifications.Tests
                 provider.Cancelled.OrderBy(id => id).ToArray(),
                 Is.EqualTo(ownedIds));
             Assert.That(service.Current.OwnedNotificationCount, Is.Zero);
+        }
+
+        [Test]
+        public async Task CancelGroup_CancelsOnlyMatchingOwnedIds()
+        {
+            var provider = new RecordingNotificationProvider
+            {
+                Authorization =
+                    LocalNotificationAuthorizationStatus.Granted
+            };
+            ILocalNotificationService service = CreateService(provider);
+            await service.ScheduleAsync(
+                Request("energy", "Energy", group: "engagement"));
+            await service.ScheduleAsync(
+                Request("chest", "Chest", group: "engagement"));
+            await service.ScheduleAsync(
+                Request("daily", "Daily", group: "rewards"));
+            int[] engagementIds = provider.Scheduled
+                .Where(entry =>
+                    entry.Notification.Group == "engagement")
+                .Select(entry => entry.NativeId)
+                .OrderBy(id => id)
+                .ToArray();
+
+            LocalNotificationOperationResult result =
+                await service.CancelGroupAsync("engagement");
+
+            Assert.That(result.Success, Is.True);
+            Assert.That(
+                provider.Cancelled.OrderBy(id => id).ToArray(),
+                Is.EqualTo(engagementIds));
+            Assert.That(service.Current.OwnedNotificationCount, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void CancelGroup_WhenGroupInvalid_RejectsBeforeInitialization()
+        {
+            var provider = new RecordingNotificationProvider();
+            ILocalNotificationService service = CreateService(provider);
+
+            Assert.ThrowsAsync<ArgumentException>(
+                () => service.CancelGroupAsync("daily rewards"));
+
+            Assert.That(provider.InitializeCount, Is.Zero);
+            Assert.That(provider.Cancelled, Is.Empty);
+        }
+
+        [Test]
+        public async Task CancelGroup_AfterRestart_UsesPersistedOwnership()
+        {
+            var save = new InMemorySaveService();
+            var firstProvider = new RecordingNotificationProvider
+            {
+                Authorization =
+                    LocalNotificationAuthorizationStatus.Granted
+            };
+            ILocalNotificationService firstService =
+                CreateService(firstProvider, save);
+            await firstService.ScheduleAsync(
+                Request("energy", "Energy", group: "engagement"));
+            await firstService.ScheduleAsync(
+                Request("chest", "Chest", group: "engagement"));
+            int[] persistedIds = firstProvider.Scheduled
+                .Select(entry => entry.NativeId)
+                .OrderBy(id => id)
+                .ToArray();
+            ((IDisposable)firstService).Dispose();
+
+            var restartedProvider = new RecordingNotificationProvider
+            {
+                Authorization =
+                    LocalNotificationAuthorizationStatus.Granted
+            };
+            ILocalNotificationService restartedService =
+                CreateService(restartedProvider, save);
+
+            LocalNotificationOperationResult result =
+                await restartedService.CancelGroupAsync("engagement");
+
+            Assert.That(result.Success, Is.True);
+            Assert.That(
+                restartedProvider.Cancelled.OrderBy(id => id).ToArray(),
+                Is.EqualTo(persistedIds));
+            Assert.That(
+                restartedService.Current.OwnedNotificationCount,
+                Is.Zero);
+        }
+
+        [Test]
+        public async Task Initialize_WithLegacyUngroupedEntry_LoadsRegistry()
+        {
+            var save = new InMemorySaveService();
+            var firstProvider = new RecordingNotificationProvider
+            {
+                Authorization =
+                    LocalNotificationAuthorizationStatus.Granted
+            };
+            ILocalNotificationService firstService =
+                CreateService(firstProvider, save);
+            await firstService.ScheduleAsync(Request("energy", "Energy"));
+            save.RemovePersistedGroups("local_notification_tests");
+            ((IDisposable)firstService).Dispose();
+
+            var restartedProvider = new RecordingNotificationProvider
+            {
+                Authorization =
+                    LocalNotificationAuthorizationStatus.Granted
+            };
+            ILocalNotificationService restartedService =
+                CreateService(restartedProvider, save);
+
+            await restartedService.InitializeAsync();
+            LocalNotificationOperationResult result =
+                await restartedService.CancelAsync("energy");
+
+            Assert.That(result.Success, Is.True);
+            Assert.That(
+                restartedService.Current.OwnedNotificationCount,
+                Is.Zero);
         }
 
         [Test]
@@ -522,7 +779,8 @@ namespace UnityArchitect.LocalNotifications.Tests
         }
 
         private ILocalNotificationService CreateService(
-            RecordingNotificationProvider provider)
+            RecordingNotificationProvider provider,
+            ISaveService save = null)
         {
             Type serviceType = typeof(LocalNotificationModule)
                 .Assembly
@@ -533,7 +791,7 @@ namespace UnityArchitect.LocalNotifications.Tests
             var service = (ILocalNotificationService)Activator.CreateInstance(
                 serviceType,
                 provider,
-                new InMemorySaveService(),
+                save ?? new InMemorySaveService(),
                 "local_notification_tests");
             _disposables.Add((IDisposable)service);
             return service;
@@ -571,14 +829,16 @@ namespace UnityArchitect.LocalNotifications.Tests
         private static LocalNotificationRequest Request(
             string id,
             string title,
-            string payload = "")
+            string payload = "",
+            string group = "")
         {
             return new LocalNotificationRequest(
                 id,
                 title,
                 "Notification body",
                 LocalNotificationSchedule.After(TimeSpan.FromMinutes(1)),
-                payload);
+                payload,
+                group: group);
         }
 
         private static async Task WaitUntilAsync(Func<bool> condition)
@@ -690,14 +950,38 @@ namespace UnityArchitect.LocalNotifications.Tests
         private readonly Dictionary<string, object> _values =
             new Dictionary<string, object>(StringComparer.Ordinal);
 
+        public bool FailNextSave { get; set; }
+
         public Task SaveAsync<TValue>(
             string key,
             TValue value,
             CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
+
+            if (FailNextSave)
+            {
+                FailNextSave = false;
+                throw new InvalidOperationException(
+                    "Simulated notification registry save failure.");
+            }
+
             _values[key] = value;
             return Task.CompletedTask;
+        }
+
+        public void RemovePersistedGroups(string key)
+        {
+            object registry = _values[key];
+            object entries = registry
+                .GetType()
+                .GetField("entries")
+                ?.GetValue(registry);
+
+            foreach (object entry in (System.Collections.IEnumerable)entries)
+            {
+                entry.GetType().GetField("group")?.SetValue(entry, null);
+            }
         }
 
         public Task<TValue> LoadAsync<TValue>(

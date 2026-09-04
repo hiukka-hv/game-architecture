@@ -15,9 +15,13 @@ Notifications. The module does not provide push messaging or contact a server.
   schedule. Initialization never displays a permission prompt or schedules
   content automatically.
 
-The registry is saved through `ISaveService`. `CancelAllOwnedAsync` cancels only
-the native IDs registered by this service; it never calls a platform-wide
-cancel-all API that could remove notifications owned by another SDK.
+The registry is saved through `ISaveService`. `CancelGroupAsync` and
+`CancelAllOwnedAsync` cancel only native IDs registered by this service; they
+never call a platform-wide cancel-all API that could remove notifications
+owned by another SDK. Logical IDs, repeat ownership and stable group keys
+survive application restart. `IsOwnedAsync` checks one exact logical ID after
+loading that registry, allowing a Game-owned UI to restore its durable state
+without maintaining a second preference key.
 
 ## Composition
 
@@ -109,14 +113,20 @@ an already scheduled notification. The raw
 `ScheduleAsync(LocalNotificationRequest)` API remains available for advanced
 or generated runtime content.
 
-Supported schedules are delay, absolute `DateTimeOffset`, and daily local time.
-One-time ownership is removed after a verified notification-open response;
-daily ownership remains so it can be cancelled later.
+Supported schedules are immediate, delay, absolute `DateTimeOffset`, and daily
+local time. `LocalNotificationSchedule.Immediate()` uses the earliest portable
+Unity Mobile Notifications interval of one second; it does not synchronously
+display an in-app message. One-time ownership is removed after a verified
+notification-open response; daily ownership remains so it can be cancelled
+later.
 
 `Group` is optional. Blank means no operating-system grouping. Reuse a stable
 key such as `daily_rewards` when related notifications should share an Android
 group and iOS thread. Keys allow letters, numbers, periods, hyphens and
-underscores; duplicate Group values are intentional.
+underscores; duplicate Group values are intentional. Use
+`CancelGroupAsync("daily_rewards")` to cancel every owned notification in that
+group without affecting ungrouped notifications, another group, or native
+notifications created by another SDK.
 
 ## Boundaries
 

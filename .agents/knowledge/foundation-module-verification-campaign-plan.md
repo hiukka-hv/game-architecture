@@ -4,7 +4,7 @@ topics: foundation verification, campaign sequencing, public api coverage
 scope: foundation phase 1a verification campaigns
 claimState: approved
 confidence: high
-verifiedAt: 2026-09-03
+verifiedAt: 2026-09-04
 evidence: approved campaign order, completion gates, coverage ledger, and dated validation history
 freshness: policy-bound
 invalidatedBy: an approved campaign scope, order, obligation, completion gate, or closure change
@@ -845,6 +845,82 @@ provider-side Restore delivery, or target-device behavior and performance.
 Campaign 5D is the next incomplete slice and owns LocalNotifications permission,
 scheduling, cancellation, and Game composition without weakening those IAP
 provider and device checkpoints.
+
+### Campaign 5D1 status — complete locally
+
+The LocalNotifications domain now exposes an explicit immediate schedule and
+restart-safe group cancellation. Immediate means the earliest portable Unity
+Mobile Notifications interval of one second, not synchronous in-app
+presentation. The existing serialized schedule values remain fixed at 0-2 and
+the new Immediate value is appended at 3. Ownership persistence now includes
+the stable group key while continuing to load legacy entries without that
+field.
+
+Scheduling keeps the crash-safety rule that ownership is persisted before the
+native mutation. If that save fails, newly allocated ownership or changes to an
+existing entry's group and repeat metadata are rolled back in memory. If the
+subsequent native schedule fails, the harmless persisted mapping remains so a
+future cancellation can still address the native identifier. Group
+cancellation validates before initialization, cancels only matching owned
+native identifiers, retains unrelated ownership, and remains usable after a
+service restart.
+
+All four affected generated projects built sequentially with zero errors or
+warnings. Fresh `nunit-contract` request
+`bedc80aa88a34f4088af4933db6b12bb` imported source hash
+`cc7440b36b1fee4b6c8d7052f89ad7f062c4f49d9c51545c5453074a341a3a0c`,
+verified every required assembly, and passed 29/29 focused tests with zero
+failed, skipped, or inconclusive results. Exact diff checking found no
+whitespace errors. Bounded authoring validation reported only the existing
+legacy multi-type and dotted filename conventions in the touched files; this
+slice did not rename or split those compatibility surfaces.
+
+Campaign 5D1 is locally complete. It does not establish a real Game-owned
+permission or engagement flow, native permission presentation, delivery,
+icons, tap behavior, reboot persistence, timezone behavior, or any Android/iOS
+device result. Campaign 5D2 must compose the smallest real Game consumer while
+keeping initialization prompt-free and permission requests tied to an
+explicit user-facing action.
+
+### Campaign 5D2 status — complete locally
+
+The Game Settings popup now owns the real engagement consumer. A dedicated
+presenter and view bind one shared Switch to a Game-authored notification
+configuration; the LocalNotifications registry remains the only durable source
+of truth. No notification preference was duplicated into `GameSettings` or a
+second Save key. The configuration schedules the stable
+`settings.daily_engagement` ID every day at 19:00 with localized title and body
+content across all five configured locales.
+
+Activating or reopening Settings initializes LocalNotifications and reads exact
+logical-ID ownership without refreshing or requesting OS permission. Only an
+explicit user enable event may refresh/request authorization and schedule the
+reminder. Repeated enable does not reschedule an owned ID, disable cancels that
+exact ID, blocked authorization opens platform settings, and the UI distinguishes
+loading, enabled, disabled, denied, blocked, unsupported, and failed states.
+
+Fresh `nunit-contract` request `06bdb05828c54877ab7420324f5aac84`
+imported source hash
+`3a26afd90bedf2b01fcc34860d6109af67ab0105637553e62d62e953ed050b55`,
+verified all four required assemblies with zero compiler diagnostics, and
+passed 35/35 selected LocalNotifications and presenter tests with no failure,
+skip, or inconclusive result. Unity Test Runner request
+`26dec96a23c14499a2a60ab6a43d5cc4` passed 3/3 Settings popup composition and
+lifecycle tests at the same hash. The regenerated Game runtime and test
+projects build with zero errors and warnings. New GUIDs are unique and diff
+hygiene is clean; bounded authoring validation reports only the existing dotted
+partial filename and multi-type test-file conventions retained from 5D1.
+Architecture Doctor retains valid layer coverage, reference integrity, and
+dependency order; only manifest freshness remains red because the generated
+manifest refresh was outside this slice's approved paths.
+
+Campaign 5D2 and Campaign 5 are locally complete. The filesystem bridge cannot
+establish the existing Enter/Exit Play Mode fixture: the attempted request
+timed out with zero discovered test results and is excluded from evidence.
+Android/iOS permission presentation, native delivery and tap behavior, reboot
+and timezone behavior, icons, visual layout confirmation, and target-device
+performance remain explicit provider/device checkpoints. Campaign 6 is now the
+first incomplete campaign.
 
 ## Campaign 6 — Diagnostics and Full Application Integration
 

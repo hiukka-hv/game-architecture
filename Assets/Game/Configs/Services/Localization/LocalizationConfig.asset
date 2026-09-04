@@ -175,6 +175,26 @@ MonoBehaviour:
       value: Medium
     - key: ui.settings.quality.high
       value: High
+    - key: ui.settings.notifications
+      value: Daily reminders
+    - key: ui.settings.notifications.status.loading
+      value: Checking reminders...
+    - key: ui.settings.notifications.status.disabled
+      value: Daily reminder disabled
+    - key: ui.settings.notifications.status.enabled
+      value: Daily reminder enabled
+    - key: ui.settings.notifications.status.denied
+      value: Notification permission was denied
+    - key: ui.settings.notifications.status.blocked
+      value: Allow notifications in system settings
+    - key: ui.settings.notifications.status.unsupported
+      value: Notifications are unavailable
+    - key: ui.settings.notifications.status.failed
+      value: Could not update the reminder
+    - key: notification.engagement.title
+      value: Your next mission is ready
+    - key: notification.engagement.body
+      value: Come back and continue your adventure.
   - locale: vi
     entries:
     - key: ui.action.start
@@ -335,6 +355,26 @@ MonoBehaviour:
       value: "Trung b\xECnh"
     - key: ui.settings.quality.high
       value: Cao
+    - key: ui.settings.notifications
+      value: Nhắc hằng ngày
+    - key: ui.settings.notifications.status.loading
+      value: Đang kiểm tra lời nhắc...
+    - key: ui.settings.notifications.status.disabled
+      value: Đã tắt lời nhắc hằng ngày
+    - key: ui.settings.notifications.status.enabled
+      value: Đã bật lời nhắc hằng ngày
+    - key: ui.settings.notifications.status.denied
+      value: Quyền thông báo đã bị từ chối
+    - key: ui.settings.notifications.status.blocked
+      value: Cho phép thông báo trong cài đặt hệ thống
+    - key: ui.settings.notifications.status.unsupported
+      value: Thông báo không khả dụng
+    - key: ui.settings.notifications.status.failed
+      value: Không thể cập nhật lời nhắc
+    - key: notification.engagement.title
+      value: Nhiệm vụ tiếp theo đã sẵn sàng
+    - key: notification.engagement.body
+      value: Hãy quay lại và tiếp tục cuộc phiêu lưu.
   - locale: zh-CN
     entries:
     - key: ui.action.start
@@ -495,6 +535,26 @@ MonoBehaviour:
       value: "\u4E2D"
     - key: ui.settings.quality.high
       value: "\u9AD8"
+    - key: ui.settings.notifications
+      value: 每日提醒
+    - key: ui.settings.notifications.status.loading
+      value: 正在检查提醒...
+    - key: ui.settings.notifications.status.disabled
+      value: 每日提醒已关闭
+    - key: ui.settings.notifications.status.enabled
+      value: 每日提醒已开启
+    - key: ui.settings.notifications.status.denied
+      value: 通知权限已被拒绝
+    - key: ui.settings.notifications.status.blocked
+      value: 请在系统设置中允许通知
+    - key: ui.settings.notifications.status.unsupported
+      value: 通知不可用
+    - key: ui.settings.notifications.status.failed
+      value: 无法更新提醒
+    - key: notification.engagement.title
+      value: 你的下一个任务已准备好
+    - key: notification.engagement.body
+      value: 回来继续你的冒险吧。
   - locale: ja
     entries:
     - key: ui.action.start
@@ -657,6 +717,26 @@ MonoBehaviour:
       value: "\u4E2D"
     - key: ui.settings.quality.high
       value: "\u9AD8"
+    - key: ui.settings.notifications
+      value: 毎日のリマインダー
+    - key: ui.settings.notifications.status.loading
+      value: リマインダーを確認中...
+    - key: ui.settings.notifications.status.disabled
+      value: 毎日のリマインダーはオフです
+    - key: ui.settings.notifications.status.enabled
+      value: 毎日のリマインダーはオンです
+    - key: ui.settings.notifications.status.denied
+      value: 通知の許可が拒否されました
+    - key: ui.settings.notifications.status.blocked
+      value: システム設定で通知を許可してください
+    - key: ui.settings.notifications.status.unsupported
+      value: 通知は利用できません
+    - key: ui.settings.notifications.status.failed
+      value: リマインダーを更新できませんでした
+    - key: notification.engagement.title
+      value: 次のミッションの準備ができました
+    - key: notification.engagement.body
+      value: 戻って冒険を続けましょう。
   - locale: ko
     entries:
     - key: ui.action.start
@@ -818,3 +898,23 @@ MonoBehaviour:
       value: "\uC911\uAC04"
     - key: ui.settings.quality.high
       value: "\uB192\uC74C"
+    - key: ui.settings.notifications
+      value: 매일 알림
+    - key: ui.settings.notifications.status.loading
+      value: 알림을 확인하는 중...
+    - key: ui.settings.notifications.status.disabled
+      value: 매일 알림이 꺼져 있습니다
+    - key: ui.settings.notifications.status.enabled
+      value: 매일 알림이 켜져 있습니다
+    - key: ui.settings.notifications.status.denied
+      value: 알림 권한이 거부되었습니다
+    - key: ui.settings.notifications.status.blocked
+      value: 시스템 설정에서 알림을 허용하세요
+    - key: ui.settings.notifications.status.unsupported
+      value: 알림을 사용할 수 없습니다
+    - key: ui.settings.notifications.status.failed
+      value: 알림을 업데이트할 수 없습니다
+    - key: notification.engagement.title
+      value: 다음 임무가 준비되었습니다
+    - key: notification.engagement.body
+      value: 돌아와서 모험을 계속하세요.

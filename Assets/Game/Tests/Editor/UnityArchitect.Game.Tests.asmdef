@@ -12,6 +12,7 @@
     "UnityArchitect.Systems.Haptics",
     "UnityArchitect.Systems.IAP",
     "UnityArchitect.Systems.Input",
+    "UnityArchitect.Systems.LocalNotifications",
     "UnityArchitect.Systems.Localization",
     "UnityArchitect.Systems.Logging",
     "UnityArchitect.Systems.Network",

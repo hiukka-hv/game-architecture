@@ -148,7 +148,20 @@ namespace UnityArchitect.Systems.LocalNotifications
             return normalized;
         }
 
-        private static string RequireOptionalGroup(string group)
+        internal static string RequireGroup(string group)
+        {
+            string normalized = RequireOptionalGroup(group);
+            if (normalized.Length == 0)
+            {
+                throw new ArgumentException(
+                    "Notification group is required.",
+                    nameof(group));
+            }
+
+            return normalized;
+        }
+
+        internal static string RequireOptionalGroup(string group)
         {
             if (string.IsNullOrWhiteSpace(group))
             {

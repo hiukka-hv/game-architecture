@@ -233,16 +233,19 @@ namespace UnityArchitect.Systems.LocalNotifications
                     ?? throw new InvalidOperationException(
                         $"Local notification registry entry {index} is null.");
                 string id;
+                string group;
 
                 try
                 {
                     id = LocalNotificationRequest.RequireId(entry.id);
+                    group = LocalNotificationRequest.RequireOptionalGroup(
+                        entry.group);
                 }
                 catch (ArgumentException exception)
                 {
                     throw new InvalidOperationException(
                         $"Local notification registry entry {index} has an " +
-                        "invalid logical id.",
+                        "invalid logical id or group.",
                         exception);
                 }
 
@@ -254,6 +257,7 @@ namespace UnityArchitect.Systems.LocalNotifications
                 }
 
                 entry.id = id;
+                entry.group = group;
 
                 if (!_entriesById.TryAdd(id, entry) ||
                     !_entriesByNativeId.TryAdd(entry.nativeId, entry))
@@ -276,7 +280,8 @@ namespace UnityArchitect.Systems.LocalNotifications
                     new LocalNotificationRegistryEntry(
                         entry.id,
                         entry.nativeId,
-                        entry.repeats));
+                        entry.repeats,
+                        entry.group));
             }
 
             data.entries.Sort(
@@ -291,15 +296,20 @@ namespace UnityArchitect.Systems.LocalNotifications
 
         private LocalNotificationRegistryEntry GetOrCreateEntry(
             LocalNotificationRequest request,
-            out bool created)
+            out bool created,
+            out bool previousRepeats,
+            out string previousGroup)
         {
             if (_entriesById.TryGetValue(
                     request.Id,
                     out LocalNotificationRegistryEntry existing))
             {
+                previousRepeats = existing.repeats;
+                previousGroup = existing.group;
                 existing.repeats =
                     request.Schedule.Kind ==
                     LocalNotificationScheduleKind.DailyLocalTime;
+                existing.group = request.Group;
                 created = false;
                 return existing;
             }
@@ -309,11 +319,30 @@ namespace UnityArchitect.Systems.LocalNotifications
                 request.Id,
                 nativeId,
                 request.Schedule.Kind ==
-                LocalNotificationScheduleKind.DailyLocalTime);
+                LocalNotificationScheduleKind.DailyLocalTime,
+                request.Group);
             _entriesById.Add(entry.id, entry);
             _entriesByNativeId.Add(entry.nativeId, entry);
             created = true;
+            previousRepeats = false;
+            previousGroup = string.Empty;
             return entry;
+        }
+
+        private void RollbackEntryMutation(
+            LocalNotificationRegistryEntry entry,
+            bool created,
+            bool previousRepeats,
+            string previousGroup)
+        {
+            if (created)
+            {
+                RemoveEntry(entry);
+                return;
+            }
+
+            entry.repeats = previousRepeats;
+            entry.group = previousGroup;
         }
 
         private int AllocateNativeId(string id)

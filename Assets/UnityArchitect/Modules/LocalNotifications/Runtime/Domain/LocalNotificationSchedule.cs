@@ -24,6 +24,16 @@ namespace UnityArchitect.Systems.LocalNotifications
             Minute = minute;
         }
 
+        public static LocalNotificationSchedule Immediate()
+        {
+            return new LocalNotificationSchedule(
+                LocalNotificationScheduleKind.Immediate,
+                TimeSpan.FromSeconds(1),
+                default,
+                0,
+                0);
+        }
+
         public static LocalNotificationSchedule After(TimeSpan delay)
         {
             if (delay < TimeSpan.FromSeconds(1))
@@ -84,6 +94,16 @@ namespace UnityArchitect.Systems.LocalNotifications
         {
             switch (Kind)
             {
+                case LocalNotificationScheduleKind.Immediate:
+                    if (Delay != TimeSpan.FromSeconds(1))
+                    {
+                        throw new InvalidOperationException(
+                            "An immediate notification must use the " +
+                            "platform-safe one-second interval.");
+                    }
+
+                    break;
+
                 case LocalNotificationScheduleKind.Delay:
                     if (Delay < TimeSpan.FromSeconds(1))
                     {

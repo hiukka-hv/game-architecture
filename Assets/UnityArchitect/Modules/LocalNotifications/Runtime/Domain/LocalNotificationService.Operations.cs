@@ -54,6 +54,27 @@ namespace UnityArchitect.Systems.LocalNotifications
             return WaitForCallerAsync(operation, cancellationToken);
         }
 
+        public Task<bool> IsOwnedAsync(
+            string id,
+            CancellationToken cancellationToken = default)
+        {
+            string normalized = LocalNotificationRequest.RequireId(id);
+            cancellationToken.ThrowIfCancellationRequested();
+            Task<bool> operation = IsOwnedCoreAsync(normalized);
+            return WaitForCallerAsync(operation, cancellationToken);
+        }
+
+        public Task<LocalNotificationOperationResult> CancelGroupAsync(
+            string group,
+            CancellationToken cancellationToken = default)
+        {
+            string normalized = LocalNotificationRequest.RequireGroup(group);
+            cancellationToken.ThrowIfCancellationRequested();
+            Task<LocalNotificationOperationResult> operation =
+                CancelGroupCoreAsync(normalized);
+            return WaitForCallerAsync(operation, cancellationToken);
+        }
+
         public Task<LocalNotificationOperationResult> CancelAllOwnedAsync(
             CancellationToken cancellationToken = default)
         {
@@ -176,13 +197,29 @@ namespace UnityArchitect.Systems.LocalNotifications
                         request.Id);
                 }
 
-                LocalNotificationRegistryEntry entry =
-                    GetOrCreateEntry(request, out _);
+                LocalNotificationRegistryEntry entry = GetOrCreateEntry(
+                    request,
+                    out bool created,
+                    out bool previousRepeats,
+                    out string previousGroup);
 
                 // Persist ownership before the native mutation. A crash can
                 // leave a harmless stale mapping, never an unowned notification.
-                await SaveRegistryAsync(_lifetime.Token)
-                    .ConfigureAwait(false);
+                try
+                {
+                    await SaveRegistryAsync(_lifetime.Token)
+                        .ConfigureAwait(false);
+                }
+                catch
+                {
+                    RollbackEntryMutation(
+                        entry,
+                        created,
+                        previousRepeats,
+                        previousGroup);
+                    throw;
+                }
+
                 await _provider.ScheduleAsync(
                         new LocalNotificationProviderRequest(
                             entry.nativeId,
@@ -263,6 +300,102 @@ namespace UnityArchitect.Systems.LocalNotifications
                     LocalNotificationOperationStatus.Failed,
                     id,
                     exception.Message);
+            }
+            finally
+            {
+                _operationGate.Release();
+            }
+        }
+
+        private async Task<bool> IsOwnedCoreAsync(string id)
+        {
+            await InitializeAsync(_lifetime.Token).ConfigureAwait(false);
+            await _operationGate.WaitAsync(_lifetime.Token)
+                .ConfigureAwait(false);
+
+            try
+            {
+                return _entriesById.ContainsKey(id);
+            }
+            finally
+            {
+                _operationGate.Release();
+            }
+        }
+
+        private async Task<LocalNotificationOperationResult>
+            CancelGroupCoreAsync(string group)
+        {
+            await InitializeAsync(_lifetime.Token).ConfigureAwait(false);
+            await _operationGate.WaitAsync(_lifetime.Token)
+                .ConfigureAwait(false);
+
+            try
+            {
+                if (!_provider.IsSupported)
+                {
+                    return Result(
+                        LocalNotificationOperationStatus.Unsupported);
+                }
+
+                var entries = new List<LocalNotificationRegistryEntry>();
+                foreach (LocalNotificationRegistryEntry entry in
+                         _entriesById.Values)
+                {
+                    if (string.Equals(
+                            entry.group,
+                            group,
+                            StringComparison.Ordinal))
+                    {
+                        entries.Add(entry);
+                    }
+                }
+
+                if (entries.Count == 0)
+                {
+                    return Result(
+                        LocalNotificationOperationStatus.NotFound);
+                }
+
+                for (int index = 0; index < entries.Count; index++)
+                {
+                    await _provider.CancelAsync(
+                            entries[index].nativeId,
+                            _lifetime.Token)
+                        .ConfigureAwait(false);
+                }
+
+                for (int index = 0; index < entries.Count; index++)
+                {
+                    RemoveEntry(entries[index]);
+                }
+
+                try
+                {
+                    await SaveRegistryAsync(_lifetime.Token)
+                        .ConfigureAwait(false);
+                }
+                catch
+                {
+                    for (int index = 0; index < entries.Count; index++)
+                    {
+                        LocalNotificationRegistryEntry entry = entries[index];
+                        _entriesById[entry.id] = entry;
+                        _entriesByNativeId[entry.nativeId] = entry;
+                    }
+
+                    throw;
+                }
+
+                PublishReady(_provider.Authorization);
+                return Result(LocalNotificationOperationStatus.Succeeded);
+            }
+            catch (Exception exception)
+            {
+                PublishFailure(exception);
+                return Result(
+                    LocalNotificationOperationStatus.Failed,
+                    error: exception.Message);
             }
             finally
             {

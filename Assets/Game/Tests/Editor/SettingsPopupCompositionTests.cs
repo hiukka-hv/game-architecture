@@ -20,6 +20,7 @@ using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.UGUI.Presentation;
 using UnityArchitect.Platforms.Unity.UINavigation;
 using UnityArchitect.Systems.Input;
+using UnityArchitect.Systems.LocalNotifications;
 using UnityArchitect.Systems.Localization;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Presentation;
@@ -54,6 +55,9 @@ namespace Game.Tests
             "Assets/Game/Presentation/Prefabs/Controls/Dropdown.prefab";
         private const string LocalizedTextPath =
             "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab";
+        private const string NotificationConfigPath =
+            "Assets/Game/Configs/Services/LocalNotifications/" +
+            "SettingsNotificationConfig.asset";
         private const string PopupGuid =
             "0a894cd77b854058aa2552ed09e232a9";
         [Test]
@@ -72,6 +76,10 @@ namespace Game.Tests
             SettingsView view = RequireSingle<SettingsView>(popup);
             SettingsPresenterBinder binder =
                 RequireSingle<SettingsPresenterBinder>(popup);
+            NotificationSettingsView notificationView =
+                RequireSingle<NotificationSettingsView>(popup);
+            NotificationSettingsPresenterBinder notificationBinder =
+                RequireSingle<NotificationSettingsPresenterBinder>(popup);
 
             Assert.That(navigation, Is.Not.Null);
             Assert.That(transition, Is.Not.Null);
@@ -85,10 +93,23 @@ namespace Game.Tests
                 Is.EqualTo("MvpScope"));
             Assert.That(binder.gameObject.name, Is.EqualTo("Presenter"));
             Assert.That(
+                notificationBinder.gameObject,
+                Is.SameAs(binder.gameObject));
+            Assert.That(
                 localizationScope.gameObject,
                 Is.SameAs(view.gameObject));
             Assert.That(view.gameObject.activeSelf, Is.False);
             view.ValidateConfiguration();
+            notificationView.ValidateConfiguration();
+            SerializedObject serializedNotificationBinder =
+                new SerializedObject(notificationBinder);
+            Assert.That(
+                serializedNotificationBinder
+                    .FindProperty("config")
+                    .objectReferenceValue,
+                Is.SameAs(
+                    LoadAsset<SettingsNotificationConfig>(
+                        NotificationConfigPath)));
 
             AssertSettingsHierarchy(view.transform);
 
@@ -97,9 +118,9 @@ namespace Game.Tests
                 ActionButtonPath,
                 4);
             AssertSharedRoots<UGuiSliderView>(popup, SliderPath, 3);
-            AssertSharedRoots<UGuiSwitchView>(popup, SwitchPath, 1);
+            AssertSharedRoots<UGuiSwitchView>(popup, SwitchPath, 2);
             AssertSharedRoots<UGuiDropdownView>(popup, DropdownPath, 1);
-            AssertLocalizedTextRoots(popup, 14, 0);
+            AssertLocalizedTextRoots(popup, 16, 0);
         }
 
         [Test]
@@ -203,6 +224,8 @@ namespace Game.Tests
                     new ReadyPersistence());
                 builder.Services.AddSingleton<IQualityService>(
                     new ReadyQualityService());
+                builder.Services.AddSingleton<ILocalNotificationService>(
+                    new ReadyLocalNotificationService());
                 builder.Services.AddSingleton<ILogService>(
                     new NoopLogService());
                 builder.Services.AddSingleton<IApplicationRouteNavigator>(
@@ -241,6 +264,9 @@ namespace Game.Tests
                     Is.True);
                 firstInstance
                     .GetComponentInChildren<SettingsView>(true)
+                    .ValidateConfiguration();
+                firstInstance
+                    .GetComponentInChildren<NotificationSettingsView>(true)
                     .ValidateConfiguration();
 
                 Assert.That(await popups.DismissAsync(), Is.True);
@@ -360,6 +386,16 @@ namespace Game.Tests
                 viewRoot,
                 "VisualRoot/Panel/Content/PreferencesSection/QualityRow",
                 "ValueButton");
+            AssertRow(
+                viewRoot,
+                "VisualRoot/Panel/Content/PreferencesSection/" +
+                "NotificationsRow",
+                "Switch");
+            Assert.That(
+                viewRoot.Find(
+                    "VisualRoot/Panel/Content/PreferencesSection/" +
+                    "NotificationsRow/StatusText"),
+                Is.Not.Null);
             Assert.That(
                 viewRoot.Find("VisualRoot/Panel/Footer/SaveStatusText"),
                 Is.Not.Null);
@@ -658,6 +694,86 @@ namespace Game.Tests
                 Exception exception)
             {
             }
+        }
+
+        private sealed class ReadyLocalNotificationService :
+            ILocalNotificationService
+        {
+            public LocalNotificationServiceSnapshot Current { get; } =
+                new LocalNotificationServiceSnapshot(
+                    LocalNotificationServiceState.Ready,
+                    true,
+                    LocalNotificationAuthorizationStatus.NotDetermined,
+                    0);
+
+            public event Action<LocalNotificationServiceSnapshot> Changed
+            {
+                add { }
+                remove { }
+            }
+
+            public event Action<LocalNotificationOpened> Opened
+            {
+                add { }
+                remove { }
+            }
+
+            public Task InitializeAsync(
+                CancellationToken cancellationToken = default) =>
+                Task.CompletedTask;
+
+            public Task<LocalNotificationAuthorizationStatus>
+                RefreshAuthorizationAsync(
+                    CancellationToken cancellationToken = default) =>
+                Task.FromResult(Current.Authorization);
+
+            public Task<LocalNotificationAuthorizationStatus>
+                RequestAuthorizationAsync(
+                    CancellationToken cancellationToken = default) =>
+                Task.FromResult(
+                    LocalNotificationAuthorizationStatus.Granted);
+
+            public Task<LocalNotificationOperationResult> ScheduleAsync(
+                LocalNotificationRequest request,
+                CancellationToken cancellationToken = default) =>
+                SucceededAsync(request.Id);
+
+            public Task<bool> IsOwnedAsync(
+                string id,
+                CancellationToken cancellationToken = default) =>
+                Task.FromResult(false);
+
+            public Task<LocalNotificationOperationResult> CancelAsync(
+                string id,
+                CancellationToken cancellationToken = default) =>
+                Task.FromResult(
+                    new LocalNotificationOperationResult(
+                        LocalNotificationOperationStatus.NotFound,
+                        id));
+
+            public Task<LocalNotificationOperationResult> CancelGroupAsync(
+                string group,
+                CancellationToken cancellationToken = default) =>
+                SucceededAsync(group);
+
+            public Task<LocalNotificationOperationResult> CancelAllOwnedAsync(
+                CancellationToken cancellationToken = default) =>
+                SucceededAsync();
+
+            public Task<LocalNotificationOperationResult> ClearBadgeAsync(
+                CancellationToken cancellationToken = default) =>
+                SucceededAsync();
+
+            public Task<LocalNotificationOperationResult> OpenSettingsAsync(
+                CancellationToken cancellationToken = default) =>
+                SucceededAsync();
+
+            private static Task<LocalNotificationOperationResult>
+                SucceededAsync(string id = "") =>
+                Task.FromResult(
+                    new LocalNotificationOperationResult(
+                        LocalNotificationOperationStatus.Succeeded,
+                        id));
         }
 
         private sealed class NoopSensoryFeedbackService :
