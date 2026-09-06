@@ -4,7 +4,8 @@
   "references": [
     "UnityArchitect.Systems.Advertising",
     "UnityArchitect.Platforms.Unity.Advertising",
-    "UnityArchitect.PackageManagement.Editor"
+    "UnityArchitect.PackageManagement.Editor",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

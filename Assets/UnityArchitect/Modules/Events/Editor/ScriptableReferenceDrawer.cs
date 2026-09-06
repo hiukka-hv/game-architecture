@@ -1,6 +1,8 @@
 using System;
+using System.Reflection;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Events.Editor
 {
@@ -9,7 +11,24 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
     {
         private const float ModeWidth = 82f;
         private const float CreateButtonWidth = 58f;
-        private const float VerticalSpacing = 2f;
+        private const float CompositeMinimumControlWidth =
+            ModeWidth +
+            EditorUiMetrics.InlineSpacing +
+            EditorUiMetrics.PropertyMinimumControlWidth;
+
+        private static readonly GUIContent CreateContent = new GUIContent(
+            "Create",
+            "Create a compatible project-owned variable asset and assign " +
+            "it to this reference.");
+        private static readonly GUIContent MissingVariableContent =
+            new GUIContent(
+                "Variable asset is required. Create one or assign an " +
+                "existing compatible variable.");
+        private static readonly GUIContent SchemaErrorContent = new GUIContent(
+            "Scriptable Reference serialization is incomplete.");
+
+        private FieldInfo _resolvedField;
+        private Type _resolvedVariableType;
 
         public override void OnGUI(
             Rect position,
@@ -17,152 +36,238 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
             GUIContent label)
         {
             EditorGUI.BeginProperty(position, label, property);
-
-            Rect content = EditorGUI.PrefixLabel(position, label);
-            SerializedProperty mode =
-                property.FindPropertyRelative("mode");
-            SerializedProperty constant =
-                property.FindPropertyRelative("constantValue");
-            SerializedProperty variable =
-                property.FindPropertyRelative("variable");
-
-            if (mode == null || constant == null || variable == null)
+            var contentScope = new EditorUiProperty.ContentScope(position);
+            try
             {
-                EditorGUI.LabelField(
-                    content,
-                    "Invalid Scriptable Reference serialization.");
-                EditorGUI.EndProperty();
-                return;
-            }
+                Rect contentPosition = contentScope.Position;
+                SerializedProperty mode =
+                    property.FindPropertyRelative("mode");
+                SerializedProperty constant =
+                    property.FindPropertyRelative("constantValue");
+                SerializedProperty variable =
+                    property.FindPropertyRelative("variable");
 
-            Rect modeRect = new Rect(
-                content.x,
-                content.y,
-                ModeWidth,
-                content.height);
-            Rect valueRect = new Rect(
-                modeRect.xMax + 4f,
-                content.y,
-                Mathf.Max(0f, content.width - ModeWidth - 4f),
-                content.height);
+                if (mode == null || constant == null || variable == null)
+                {
+                    EditorGUI.HelpBox(
+                        contentPosition,
+                        SchemaErrorContent.text,
+                        MessageType.Error);
+                    return;
+                }
 
-            EditorGUI.PropertyField(
-                modeRect,
-                mode,
-                GUIContent.none);
+                bool mixedMode = mode.hasMultipleDifferentValues;
+                bool useVariable =
+                    !mixedMode &&
+                    mode.enumValueIndex ==
+                    (int)ScriptableReferenceMode.Variable;
+                bool missingVariable =
+                    useVariable &&
+                    !variable.hasMultipleDifferentValues &&
+                    variable.objectReferenceValue == null;
+                float valueHeight = mixedMode
+                    ? EditorGUIUtility.singleLineHeight
+                    : EditorGUI.GetPropertyHeight(
+                        useVariable ? variable : constant,
+                        true);
+                float messageHeight = missingVariable
+                    ? EditorUiProperty.GetHelpBoxHeight(
+                        MissingVariableContent,
+                        contentPosition.width)
+                    : 0f;
+                EditorUiProperty.Layout layout =
+                    EditorUiProperty.CalculateLayout(
+                        contentPosition,
+                        valueHeight,
+                        EditorUiProperty.GetLabelWidth(label),
+                        missingVariable,
+                        GetActionWidth(contentPosition.width),
+                        messageHeight,
+                        CompositeMinimumControlWidth);
+                if (layout.Label.width > 0f)
+                {
+                    EditorGUI.LabelField(layout.Label, label);
+                }
 
-            bool useVariable =
-                mode.enumValueIndex ==
-                (int)ScriptableReferenceMode.Variable;
-            if (useVariable)
-            {
-                DrawVariableField(valueRect, variable);
-            }
-            else
-            {
-                EditorGUI.PropertyField(
-                    valueRect,
-                    constant,
-                    GUIContent.none,
-                    true);
-            }
-
-            if (useVariable &&
-                variable.objectReferenceValue == null)
-            {
-                Rect helpRect = new Rect(
-                    position.x,
-                    position.y +
-                    EditorGUIUtility.singleLineHeight +
-                    VerticalSpacing,
-                    position.width,
+                float modeWidth = Mathf.Min(
+                    ModeWidth,
+                    Mathf.Max(
+                        0f,
+                        layout.Control.width * 0.45f));
+                Rect modeRect = new Rect(
+                    layout.Control.x,
+                    layout.Control.y,
+                    modeWidth,
                     EditorGUIUtility.singleLineHeight);
-                EditorGUI.HelpBox(
-                    helpRect,
-                    "Variable asset is required.",
-                    MessageType.Error);
-            }
+                Rect valueRect = new Rect(
+                    modeRect.xMax + EditorUiMetrics.InlineSpacing,
+                    layout.Control.y,
+                    Mathf.Max(
+                        0f,
+                        layout.Control.width - modeWidth -
+                        EditorUiMetrics.InlineSpacing),
+                    valueHeight);
 
-            EditorGUI.EndProperty();
+                using (EditorUiProperty.AuthoringBusyScope())
+                {
+                    EditorGUI.PropertyField(
+                        modeRect,
+                        mode,
+                        GUIContent.none);
+
+                    if (mixedMode)
+                    {
+                        using (new EditorGUI.DisabledScope(true))
+                        {
+                            bool previousMixedValue =
+                                EditorGUI.showMixedValue;
+                            EditorGUI.showMixedValue = true;
+                            EditorGUI.TextField(
+                                valueRect,
+                                GUIContent.none,
+                                string.Empty);
+                            EditorGUI.showMixedValue = previousMixedValue;
+                        }
+                    }
+                    else if (useVariable)
+                    {
+                        EditorGUI.PropertyField(
+                            valueRect,
+                            variable,
+                            GUIContent.none,
+                            true);
+                    }
+                    else
+                    {
+                        EditorGUI.PropertyField(
+                            valueRect,
+                            constant,
+                            GUIContent.none,
+                            true);
+                    }
+
+                    if (missingVariable)
+                    {
+                        DrawCreateButton(
+                            layout.Action,
+                            variable,
+                            GetResolvedVariableType());
+                    }
+                }
+
+                if (missingVariable)
+                {
+                    EditorGUI.HelpBox(
+                        layout.Message,
+                        MissingVariableContent.text,
+                        MessageType.Error);
+                }
+            }
+            finally
+            {
+                contentScope.Dispose();
+                EditorGUI.EndProperty();
+            }
         }
 
         public override float GetPropertyHeight(
             SerializedProperty property,
             GUIContent label)
         {
+            float availableWidth =
+                EditorUiProperty.GetCurrentContentWidth();
             SerializedProperty mode =
                 property.FindPropertyRelative("mode");
-            SerializedProperty value =
-                mode != null &&
-                mode.enumValueIndex ==
-                (int)ScriptableReferenceMode.Variable
-                    ? property.FindPropertyRelative("variable")
-                    : property.FindPropertyRelative("constantValue");
+            SerializedProperty constant =
+                property.FindPropertyRelative("constantValue");
+            SerializedProperty variable =
+                property.FindPropertyRelative("variable");
+            if (mode == null || constant == null || variable == null)
+            {
+                return EditorUiProperty.GetHelpBoxHeight(
+                    SchemaErrorContent,
+                    availableWidth);
+            }
 
-            float height = value == null
+            bool mixedMode = mode.hasMultipleDifferentValues;
+            bool useVariable =
+                !mixedMode &&
+                mode.enumValueIndex ==
+                (int)ScriptableReferenceMode.Variable;
+            SerializedProperty value = useVariable ? variable : constant;
+            float valueHeight = mixedMode
                 ? EditorGUIUtility.singleLineHeight
                 : EditorGUI.GetPropertyHeight(value, true);
-
-            if (mode != null &&
-                mode.enumValueIndex ==
-                (int)ScriptableReferenceMode.Variable &&
-                value != null &&
-                value.objectReferenceValue == null)
-            {
-                height += VerticalSpacing +
-                          EditorGUIUtility.singleLineHeight;
-            }
-
-            return height;
+            bool missingVariable =
+                useVariable &&
+                !variable.hasMultipleDifferentValues &&
+                variable.objectReferenceValue == null;
+            float messageHeight = missingVariable
+                ? EditorUiProperty.GetHelpBoxHeight(
+                    MissingVariableContent,
+                    availableWidth)
+                : 0f;
+            return EditorUiProperty.GetHeight(
+                availableWidth,
+                valueHeight,
+                EditorUiProperty.GetLabelWidth(label),
+                missingVariable,
+                GetActionWidth(availableWidth),
+                messageHeight,
+                CompositeMinimumControlWidth);
         }
 
-        private void DrawVariableField(
-            Rect position,
-            SerializedProperty variable)
+        private static float GetActionWidth(float availableWidth)
         {
-            bool showCreate = variable.objectReferenceValue == null;
-            Rect fieldRect = position;
+            return availableWidth <
+                EditorUiMetrics.PropertyInlineMinimumWidth
+                    ? availableWidth
+                    : CreateButtonWidth;
+        }
 
-            if (showCreate)
-            {
-                fieldRect.width = Mathf.Max(
-                    0f,
-                    position.width - CreateButtonWidth - 4f);
-            }
-
-            EditorGUI.PropertyField(
-                fieldRect,
-                variable,
-                GUIContent.none,
-                true);
-
-            if (!showCreate)
-            {
-                return;
-            }
-
-            Type variableType =
-                ScriptableAssetCreationUtility.
-                    ResolveReferenceVariableType(fieldInfo.FieldType);
+        private static void DrawCreateButton(
+            Rect position,
+            SerializedProperty variable,
+            Type variableType)
+        {
             bool canCreate =
-                ScriptableAssetCreationUtility.CanMutate(variable) &&
-                ScriptableAssetCreationUtility.HasCreatableType(
-                    variableType);
-            Rect buttonRect = new Rect(
-                fieldRect.xMax + 4f,
-                position.y,
-                CreateButtonWidth,
-                EditorGUIUtility.singleLineHeight);
-
-            using (new EditorGUI.DisabledScope(!canCreate))
+                ScriptableAssetCreationUtility.CanMutate(variable);
+            bool cacheReady =
+                ScriptableAssetCreationUtility.TryHasCreatableType(
+                    variableType,
+                    out bool hasCreatableType);
+            using (new EditorGUI.DisabledScope(
+                       !canCreate ||
+                       !cacheReady ||
+                       !hasCreatableType))
             {
-                if (GUI.Button(buttonRect, "Create"))
+                if (GUI.Button(
+                        position,
+                        CreateContent,
+                        EditorStyles.miniButton))
                 {
                     ScriptableAssetCreationUtility.ShowCreateWorkflow(
                         variable,
                         variableType);
                 }
             }
+        }
+
+        private Type GetResolvedVariableType()
+        {
+            if (Equals(_resolvedField, fieldInfo))
+            {
+                return _resolvedVariableType;
+            }
+
+            _resolvedField = fieldInfo;
+            Type referenceType =
+                ScriptableAssetCreationUtility.ResolveFieldAssetType(
+                    fieldInfo);
+            _resolvedVariableType =
+                ScriptableAssetCreationUtility.ResolveReferenceVariableType(
+                    referenceType);
+            return _resolvedVariableType;
         }
     }
 }

@@ -411,6 +411,33 @@ namespace UnityArchitect.GameFlow.Tests
             }
 
             Assert.That(foundReuse, Is.True);
+
+            MethodInfo tryGetSnapshot = report.GetType().GetMethod(
+                "TryGetStepSnapshot",
+                BindingFlags.Instance | BindingFlags.Public);
+            Assert.That(tryGetSnapshot, Is.Not.Null);
+            object[] snapshotArguments = { step, null };
+            Assert.That(
+                tryGetSnapshot.Invoke(report, snapshotArguments),
+                Is.EqualTo(true));
+            object snapshot = snapshotArguments[1];
+            Assert.That(snapshot, Is.Not.Null);
+            Assert.That(
+                snapshot.GetType().GetProperty("UsageCount")
+                    ?.GetValue(snapshot),
+                Is.EqualTo(2));
+            Assert.That(
+                snapshot.GetType().GetProperty("ProgressLabel")
+                    ?.GetValue(snapshot),
+                Is.EqualTo("50%"));
+            Assert.That(
+                snapshot.GetType().GetProperty("FailureLabel")
+                    ?.GetValue(snapshot),
+                Is.EqualTo("Optional"));
+            Assert.That(
+                snapshot.GetType().GetProperty("SummaryLabel")
+                    ?.GetValue(snapshot),
+                Is.EqualTo("50% · Optional"));
         }
 
         private static Type GetEditorType(string typeName)

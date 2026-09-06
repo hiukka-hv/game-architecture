@@ -1,5 +1,6 @@
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Editor
 {
@@ -16,9 +17,10 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Editor
             SerializedProperty policy =
                 serializedObject.FindProperty("fetchPolicy");
             bool locked = EditorApplication.isPlayingOrWillChangePlaymode ||
-                          EditorApplication.isCompiling ||
-                          EditorApplication.isUpdating;
+                EditorApplication.isCompiling ||
+                EditorApplication.isUpdating;
 
+            EditorUiLayout.DrawSectionHeader("Fetch Policy");
             using (new EditorGUI.DisabledScope(locked))
             {
                 EditorGUILayout.PropertyField(policy);
@@ -42,7 +44,10 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Editor
                     policy.enumValueIndex),
                 MessageType.Info);
 
-            if (GUILayout.Button("Open Firebase Remote Config Documentation"))
+            EditorUiLayout.DrawSectionHeader("Provider Resources");
+            if (EditorUiLayout.CompactButton(
+                    "Open Firebase Documentation",
+                    184f))
             {
                 Application.OpenURL(DocumentationUrl);
             }

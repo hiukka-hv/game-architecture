@@ -147,6 +147,63 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Tests
         }
 
         [Test]
+        public void KeyDrawerMissingValuesReuseBoundedBaseOptions()
+        {
+            RemoteConfigKeyCache.RefreshForTests();
+            RemoteConfigKeyCache.GetOptions(
+                null,
+                "missing_a",
+                out string[] labels,
+                out string[] keys,
+                out int selectedIndex);
+
+            Assert.That(selectedIndex, Is.EqualTo(-1));
+            for (int index = 0; index < keys.Length; index++)
+            {
+                Assert.That(labels[index], Is.EqualTo(
+                    string.IsNullOrEmpty(keys[index]) ? "None" : keys[index]));
+            }
+
+            for (int index = 0; index < 20; index++)
+            {
+                RemoteConfigKeyCache.GetOptions(
+                    null,
+                    "missing_" + index,
+                    out string[] nextLabels,
+                    out string[] nextKeys,
+                    out int nextSelectedIndex);
+                Assert.That(nextLabels, Is.SameAs(labels));
+                Assert.That(nextKeys, Is.SameAs(keys));
+                Assert.That(nextSelectedIndex, Is.EqualTo(-1));
+            }
+        }
+
+        [Test]
+        public void KeyOptionSet_PreservesDuplicateMatchCount()
+        {
+            var options = new RemoteConfigKeyCache.OptionSet(
+                new[] { "None", "difficulty", "difficulty" },
+                new[] { string.Empty, "difficulty", "difficulty" },
+                new[]
+                {
+                    RemoteConfigValueType.String,
+                    RemoteConfigValueType.Integer,
+                    RemoteConfigValueType.Number
+                },
+                new[] { string.Empty, "Integer", "Number" },
+                new[]
+                {
+                    "Clear",
+                    "difficulty · Integer · ambiguous",
+                    "difficulty · Number · ambiguous"
+                },
+                new[] { 1, 2, 2 });
+
+            Assert.That(options.GetIndex("difficulty"), Is.EqualTo(1));
+            Assert.That(options.GetMatchCount("difficulty"), Is.EqualTo(2));
+        }
+
+        [Test]
         public void DisabledCacheDoesNotRequireAKeyOrSaveDependency()
         {
             RemoteConfigConfig config = Create<RemoteConfigConfig>();

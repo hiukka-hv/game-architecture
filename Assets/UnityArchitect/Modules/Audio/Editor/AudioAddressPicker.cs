@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Runtime.CompilerServices;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 [assembly: InternalsVisibleTo(
     "UnityArchitect.Platforms.Unity.Audio.Tests")]
@@ -11,25 +12,65 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 {
     internal sealed class AudioAddressPicker : PopupWindowContent
     {
-        private readonly AudioEntryInfo[] _entries;
+        private const string SearchControlName = "AudioAddressSearch";
+        private static readonly PickerRow NoneRow = new PickerRow(
+            string.Empty,
+            "None",
+            string.Empty,
+            "Clear the Audio Address.",
+            null,
+            0);
+
+        private readonly PickerRow[] _rows;
         private readonly string _currentAddress;
         private readonly Action<string> _onSelected;
-        private readonly List<int> _visibleIndices = new List<int>();
+        private readonly EditorUiList.SearchFilter<PickerRow> _filter =
+            new EditorUiList.SearchFilter<PickerRow>(MatchesRowSearch);
+        private readonly GUIContent _primaryContent = new GUIContent();
+        private readonly GUIContent _secondaryContent = new GUIContent();
+        private readonly GUIContent _badgeContent = new GUIContent();
         private string _search = string.Empty;
         private Vector2 _scroll;
+        private bool _didFocusSearch;
 
         public AudioAddressPicker(
             AudioEntryInfo[] entries,
             string currentAddress,
             Action<string> onSelected)
         {
-            _entries = entries == null
-                ? Array.Empty<AudioEntryInfo>()
-                : (AudioEntryInfo[])entries.Clone();
+            AudioEntryInfo[] source = entries ??
+                                      Array.Empty<AudioEntryInfo>();
+            var matchCounts = new Dictionary<string, int>(
+                StringComparer.Ordinal);
+            for (int index = 0; index < source.Length; index++)
+            {
+                string address = source[index].Address;
+                matchCounts.TryGetValue(address, out int count);
+                matchCounts[address] = count + 1;
+            }
+
+            _rows = new PickerRow[source.Length];
+            for (int index = 0; index < source.Length; index++)
+            {
+                AudioEntryInfo entry = source[index];
+                string details = string.IsNullOrEmpty(entry.GroupName)
+                    ? entry.AssetPath
+                    : $"{entry.GroupName} · {entry.AssetPath}";
+                string tooltip = string.IsNullOrEmpty(entry.GroupName)
+                    ? entry.AssetPath
+                    : $"{entry.Address}\nGroup: {entry.GroupName}\n" +
+                      entry.AssetPath;
+                _rows[index] = new PickerRow(
+                    entry.Address,
+                    entry.Address,
+                    details,
+                    tooltip,
+                    entry,
+                    matchCounts[entry.Address]);
+            }
             _currentAddress = currentAddress ?? string.Empty;
             _onSelected = onSelected ??
                           throw new ArgumentNullException(nameof(onSelected));
-            RebuildVisibleIndices();
         }
 
         public override Vector2 GetWindowSize()
@@ -48,6 +89,12 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 return;
             }
 
+            if (!_didFocusSearch &&
+                currentEvent.rawType == EventType.MouseDown)
+            {
+                _didFocusSearch = true;
+            }
+
             EditorGUILayout.Space(5f);
             EditorGUILayout.LabelField(
                 "Audio Address",
@@ -56,7 +103,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 "Search by address, group, clip, or asset path.",
                 EditorStyles.miniLabel);
 
-            GUI.SetNextControlName("AudioAddressSearch");
+            GUI.SetNextControlName(SearchControlName);
             string nextSearch = EditorGUILayout.TextField(
                 _search,
                 EditorStyles.toolbarSearchField);
@@ -66,36 +113,40 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                     StringComparison.Ordinal))
             {
                 _search = nextSearch;
-                RebuildVisibleIndices();
+                _filter.Invalidate();
             }
 
-            if (currentEvent.type == EventType.Repaint &&
-                string.IsNullOrEmpty(_search))
+            if (!_didFocusSearch &&
+                currentEvent.type == EventType.Repaint)
             {
-                EditorGUI.FocusTextInControl("AudioAddressSearch");
+                EditorGUI.FocusTextInControl(SearchControlName);
+                _didFocusSearch = true;
+                editorWindow?.Repaint();
             }
 
             EditorGUILayout.Space(3f);
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
-            DrawOption(string.Empty, "None", string.Empty, string.Empty);
-
-            for (int index = 0; index < _visibleIndices.Count; index++)
+            using (EditorUiProperty.AuthoringBusyScope())
             {
-                AudioEntryInfo entry = _entries[_visibleIndices[index]];
-                DrawOption(
-                    entry.Address,
-                    entry.Address,
-                    entry.GroupName,
-                    entry.AssetPath);
-            }
+                DrawOption(NoneRow);
 
-            if (_visibleIndices.Count == 0)
-            {
-                EditorGUILayout.HelpBox(
-                    string.IsNullOrWhiteSpace(_search)
-                        ? "No Addressable AudioClip entries are available."
-                        : "No audio address matches this search.",
-                    MessageType.Info);
+                IReadOnlyList<int> visibleIndices =
+                    _filter.GetVisibleIndices(_rows, _search);
+
+                for (int index = 0; index < visibleIndices.Count; index++)
+                {
+                    DrawOption(_rows[visibleIndices[index]]);
+                }
+
+                if (visibleIndices.Count == 0)
+                {
+                    EditorGUILayout.HelpBox(
+                        string.IsNullOrWhiteSpace(_search)
+                            ? "No Addressable AudioClip entries are " +
+                              "available."
+                            : "No audio address matches this search.",
+                        MessageType.Info);
+                }
             }
 
             EditorGUILayout.EndScrollView();
@@ -122,101 +173,52 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                    Contains(entry.Clip?.name, normalized);
         }
 
-        private void RebuildVisibleIndices()
+        private static bool MatchesRowSearch(
+            PickerRow row,
+            string search)
         {
-            _visibleIndices.Clear();
-            for (int index = 0; index < _entries.Length; index++)
+            return row != null && MatchesSearch(row.Entry, search);
+        }
+
+        private void DrawOption(PickerRow row)
+        {
+            bool selected = string.Equals(
+                row.Value,
+                _currentAddress,
+                StringComparison.Ordinal);
+            EditorUiProperty.UpdateContent(
+                _primaryContent,
+                row.Primary,
+                row.Tooltip);
+            GUIContent secondary = string.IsNullOrEmpty(row.Secondary)
+                ? null
+                : EditorUiProperty.UpdateContent(
+                    _secondaryContent,
+                    row.Secondary,
+                    row.Tooltip);
+            GUIContent badge = row.MatchCount > 1
+                ? EditorUiProperty.UpdateContent(
+                    _badgeContent,
+                    "Duplicate",
+                    "This audio address has more than one owner.")
+                : null;
+            if (EditorUiList.SelectableRow(
+                    _primaryContent,
+                    secondary,
+                    badge,
+                    selected,
+                    row.Entry == null ||
+                    IsOptionSelectable(row.MatchCount)))
             {
-                if (MatchesSearch(_entries[index], _search))
-                {
-                    _visibleIndices.Add(index);
-                }
+                editorWindow.Close();
+                _onSelected(row.Value);
+                GUIUtility.ExitGUI();
             }
         }
 
-        private void DrawOption(
-            string value,
-            string display,
-            string groupName,
-            string assetPath)
+        internal static bool IsOptionSelectable(int matchCount)
         {
-            bool selected = string.Equals(
-                value,
-                _currentAddress,
-                StringComparison.Ordinal);
-            bool isNone = string.IsNullOrEmpty(value);
-            float height = isNone ? 30f : 48f;
-            Rect row = GUILayoutUtility.GetRect(
-                0f,
-                height,
-                GUILayout.ExpandWidth(true));
-            row.width = Mathf.Max(0f, row.width - 2f);
-
-            if (Event.current.type == EventType.Repaint)
-            {
-                GUI.Box(row, GUIContent.none, EditorStyles.helpBox);
-                if (selected)
-                {
-                    Color selection = EditorGUIUtility.isProSkin
-                        ? new Color(0.20f, 0.48f, 0.78f, 0.45f)
-                        : new Color(0.18f, 0.45f, 0.82f, 0.28f);
-                    EditorGUI.DrawRect(
-                        new Rect(
-                            row.x + 1f,
-                            row.y + 1f,
-                            row.width - 2f,
-                            row.height - 2f),
-                        selection);
-                    EditorGUI.DrawRect(
-                        new Rect(
-                            row.x + 1f,
-                            row.y + 1f,
-                            3f,
-                            row.height - 2f),
-                        new Color(0.20f, 0.58f, 0.95f, 1f));
-                }
-
-                Rect markerRect = new Rect(
-                    row.x + 8f,
-                    row.y + 5f,
-                    18f,
-                    EditorGUIUtility.singleLineHeight);
-                GUI.Label(markerRect, selected ? "✓" : string.Empty);
-
-                Rect addressRect = new Rect(
-                    row.x + 28f,
-                    row.y + (isNone ? 5f : 3f),
-                    row.width - 34f,
-                    EditorGUIUtility.singleLineHeight);
-                GUI.Label(
-                    addressRect,
-                    new GUIContent(display, assetPath),
-                    EditorStyles.label);
-
-                if (!isNone)
-                {
-                    string details = string.IsNullOrEmpty(groupName)
-                        ? assetPath
-                        : $"{groupName} | {assetPath}";
-                    Rect detailsRect = new Rect(
-                        addressRect.x,
-                        row.y + 23f,
-                        addressRect.width,
-                        EditorGUIUtility.singleLineHeight);
-                    GUI.Label(
-                        detailsRect,
-                        new GUIContent(details, assetPath),
-                        EditorStyles.miniLabel);
-                }
-            }
-
-            EditorGUIUtility.AddCursorRect(row, MouseCursor.Link);
-            if (GUI.Button(row, GUIContent.none, GUIStyle.none))
-            {
-                editorWindow.Close();
-                _onSelected(value);
-                GUIUtility.ExitGUI();
-            }
+            return matchCount == 1;
         }
 
         private static bool Contains(string value, string search)
@@ -224,6 +226,32 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             return (value?.IndexOf(
                         search,
                         StringComparison.OrdinalIgnoreCase) ?? -1) >= 0;
+        }
+
+        private sealed class PickerRow
+        {
+            public string Value { get; }
+            public string Primary { get; }
+            public string Secondary { get; }
+            public string Tooltip { get; }
+            public AudioEntryInfo Entry { get; }
+            public int MatchCount { get; }
+
+            public PickerRow(
+                string value,
+                string primary,
+                string secondary,
+                string tooltip,
+                AudioEntryInfo entry,
+                int matchCount)
+            {
+                Value = value ?? string.Empty;
+                Primary = primary ?? string.Empty;
+                Secondary = secondary ?? string.Empty;
+                Tooltip = tooltip ?? string.Empty;
+                Entry = entry;
+                MatchCount = matchCount;
+            }
         }
     }
 }

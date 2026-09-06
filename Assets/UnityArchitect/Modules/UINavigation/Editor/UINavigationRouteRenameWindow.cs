@@ -1,6 +1,7 @@
 using System;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Systems.UINavigation;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
@@ -59,12 +60,15 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         private void OnGUI()
         {
-            EditorGUILayout.HelpBox(
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            EditorUiLayout.DrawPageHeader(
+                "Rename UI Navigation Route",
                 "Rename changes the route definition and known serialized " +
                 "[ScreenRoute]/[PopupRoute] references together. C# string " +
-                "literals are reported but never edited automatically.",
-                MessageType.Info);
+                "literals are reported but never edited automatically.");
 
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawSectionHeader("Route");
             using (new EditorGUI.DisabledScope(true))
             {
                 EditorGUILayout.EnumPopup("Layer", _layer);
@@ -80,13 +84,15 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 EditorGUILayout.HelpBox(validation, MessageType.Error);
             }
 
-            EditorGUILayout.Space(6f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             DrawAnalysis();
             GUILayout.FlexibleSpace();
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Cancel", GUILayout.Height(28f)))
+                if (EditorUiLayout.CompactButton(
+                        "Cancel",
+                        EditorUiMetrics.StandardActionWidth))
                 {
                     Close();
                 }
@@ -95,9 +101,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                            !string.IsNullOrEmpty(validation) ||
                            EditorApplication.isPlayingOrWillChangePlaymode))
                 {
-                    if (GUILayout.Button(
-                            "Rename Route",
-                            GUILayout.Height(28f)))
+                    if (EditorUiLayout.CompactButton(
+                            "Rename",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Commit the route rename."))
                     {
                         Rename();
                     }
@@ -112,9 +119,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 return;
             }
 
-            EditorGUILayout.LabelField(
-                "Migration Preview",
-                EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Migration Preview");
             EditorGUILayout.LabelField(
                 "Serialized References",
                 _analysis.SerializedReferences.Count.ToString());

@@ -3,7 +3,8 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Editor",
   "references": [
     "UnityArchitect.Platforms.Unity.RemoteConfig",
-    "UnityArchitect.Platforms.Unity.RemoteConfig.Firebase"
+    "UnityArchitect.Platforms.Unity.RemoteConfig.Firebase",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

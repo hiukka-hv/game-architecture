@@ -4,6 +4,7 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
 using UnityEditor;
+using UnityEditor.Compilation;
 using UnityEngine;
 
 [assembly: InternalsVisibleTo("UnityArchitect.IAP.Tests")]
@@ -15,7 +16,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
     {
         private const string PendingKey =
             "UnityArchitect.IAP.PendingImplementation";
-        private const double CompletionTimeoutSeconds = 30d;
+        private const double CompletionTimeoutSeconds = 120d;
 
         [Serializable]
         private sealed class PendingCreation
@@ -24,6 +25,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             public string propertyName;
             public string className;
             public string scriptPath;
+            public string assetDirectory;
             public bool isProcessor;
         }
 
@@ -158,8 +160,25 @@ public sealed class {MakeValidClassName(className)} : UnityIAPServerVerification
             IAPPurchaseOrder order,
             CancellationToken cancellationToken = default)
         {{
+            if (order == null)
+            {{
+                throw new ArgumentNullException(nameof(order));
+            }}
+
             cancellationToken.ThrowIfCancellationRequested();
 
+            if (string.IsNullOrWhiteSpace(order.Receipt) &&
+                string.IsNullOrWhiteSpace(order.AppleJwsRepresentation))
+            {{
+                return Task.FromResult(
+                    IAPPurchaseVerificationResult.Deferred(
+                        ""Store proof is not available yet.""));
+            }}
+
+            // TODO: Send the order proof to the project backend. Return
+            // Verified only for an authoritative success. Authentication,
+            // connectivity, timeout and transient server failures must stay
+            // Deferred so fulfillment and store confirmation do not run.
             return Task.FromResult(
                 IAPPurchaseVerificationResult.Deferred(
                     ""Project server verification is not implemented.""));
@@ -201,7 +220,7 @@ public sealed class {MakeValidClassName(className)} : UnityIAPServerVerification
 
             menu.AddSeparator(string.Empty);
             menu.AddItem(
-                new GUIContent("Generate Project Script..."),
+                new GUIContent("Generate Project Adapter Script..."),
                 false,
                 () => GenerateProjectScript(
                     configuration,
@@ -270,6 +289,9 @@ public sealed class {MakeValidClassName(className)} : UnityIAPServerVerification
                        "/Assets/",
                        StringComparison.OrdinalIgnoreCase) &&
                    normalized.IndexOf(
+                       "/Runtime/",
+                       StringComparison.OrdinalIgnoreCase) >= 0 &&
+                   normalized.IndexOf(
                        "/Editor/",
                        StringComparison.OrdinalIgnoreCase) < 0 &&
                    normalized.IndexOf(
@@ -334,21 +356,24 @@ public sealed class {MakeValidClassName(className)} : UnityIAPServerVerification
                     : "Generate Server Verification Script",
                 defaultName,
                 "cs",
-                "Choose where to save the editable project implementation.",
-                GetConfigurationDirectory(configuration));
+                "Choose a project Runtime assembly for the editable " +
+                "adapter. The generated asset will be saved beside the " +
+                "IAP Configuration.",
+                GetDefaultScriptDirectory(configuration));
 
             if (string.IsNullOrWhiteSpace(path))
             {
                 return;
             }
 
-            if (!IsRuntimeImplementationPath(path))
+            if (!TryGetRuntimeAssembly(
+                    path,
+                    out string assemblyName,
+                    out string pathError))
             {
                 EditorUtility.DisplayDialog(
                     "Generate IAP Implementation",
-                    "IAP processor and verification scripts must be saved " +
-                    "under Assets in a runtime folder, not an Editor or " +
-                    "Tests folder.",
+                    pathError,
                     "OK");
                 return;
             }
@@ -374,6 +399,8 @@ public sealed class {MakeValidClassName(className)} : UnityIAPServerVerification
                 propertyName = propertyName,
                 className = className,
                 scriptPath = path,
+                assetDirectory =
+                    GetConfigurationDirectory(configuration),
                 isProcessor = isProcessor
             };
             SessionState.SetString(
@@ -393,6 +420,10 @@ public sealed class {MakeValidClassName(className)} : UnityIAPServerVerification
             AssetDatabase.ImportAsset(
                 path,
                 ImportAssetOptions.ForceUpdate);
+            Debug.Log(
+                $"Generated IAP adapter '{path}' in runtime assembly " +
+                $"'{assemblyName}'. Waiting for compilation before " +
+                "creating and assigning its asset.");
         }
 
         private static void TryCompletePendingCreation()
@@ -425,8 +456,11 @@ public sealed class {MakeValidClassName(className)} : UnityIAPServerVerification
 
                 Debug.LogError(
                     $"IAP generated script '{pending.scriptPath}' did not " +
-                    "produce concrete type '{pending.className}'. Fix any " +
-                    "compiler errors, then use Create Asset again.");
+                    $"produce concrete runtime type '{pending.className}' " +
+                    $"within {CompletionTimeoutSeconds:0} seconds. Open the " +
+                    "Console, fix compiler or assembly-reference errors, " +
+                    "then select Create Asset for the compiled type from " +
+                    "IAP Manager.");
                 SessionState.EraseString(PendingKey);
                 StopCompletion();
                 return;
@@ -448,8 +482,10 @@ public sealed class {MakeValidClassName(className)} : UnityIAPServerVerification
                 return;
             }
 
-            string directory = Path.GetDirectoryName(pending.scriptPath)
-                ?.Replace('\\', '/');
+            string directory = string.IsNullOrWhiteSpace(
+                pending.assetDirectory)
+                ? GetConfigurationDirectory(configuration)
+                : pending.assetDirectory;
             string assetPath = AssetDatabase.GenerateUniqueAssetPath(
                 $"{directory}/{pending.className}.asset");
             ScriptableObject asset =
@@ -518,6 +554,91 @@ public sealed class {MakeValidClassName(className)} : UnityIAPServerVerification
             return string.IsNullOrWhiteSpace(directory)
                 ? "Assets"
                 : directory.Replace('\\', '/');
+        }
+
+        private static string GetDefaultScriptDirectory(
+            IAPConfiguration configuration)
+        {
+            string configurationPath =
+                AssetDatabase.GetAssetPath(configuration)
+                    .Replace('\\', '/');
+            string[] segments = configurationPath.Split('/');
+
+            if (segments.Length >= 2 &&
+                string.Equals(
+                    segments[0],
+                    "Assets",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                string projectRoot = segments[0] + "/" + segments[1];
+                string iapDirectory =
+                    projectRoot + "/Runtime/Persistent/IAP";
+                if (AssetDatabase.IsValidFolder(iapDirectory))
+                {
+                    return iapDirectory;
+                }
+
+                string runtimeDirectory = projectRoot + "/Runtime";
+                if (AssetDatabase.IsValidFolder(runtimeDirectory))
+                {
+                    return runtimeDirectory;
+                }
+            }
+
+            return "Assets";
+        }
+
+        private static bool TryGetRuntimeAssembly(
+            string path,
+            out string assemblyName,
+            out string error)
+        {
+            assemblyName = string.Empty;
+
+            if (!IsRuntimeImplementationPath(path))
+            {
+                error =
+                    "IAP adapters must be saved under an Assets/.../Runtime " +
+                    "folder, outside Editor and Tests folders.";
+                return false;
+            }
+
+            string resolvedAssembly =
+                CompilationPipeline.GetAssemblyNameFromScriptPath(path);
+            assemblyName = Path.GetFileNameWithoutExtension(
+                resolvedAssembly ?? string.Empty);
+
+            if (string.IsNullOrWhiteSpace(assemblyName) ||
+                assemblyName.StartsWith(
+                    "Assembly-CSharp",
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                error =
+                    "Choose a Runtime folder owned by an explicit asmdef. " +
+                    "The generated adapter must compile into a project " +
+                    "runtime assembly that references the IAP runtime " +
+                    "assembly.";
+                return false;
+            }
+
+            if (assemblyName.IndexOf(
+                    ".Editor",
+                    StringComparison.OrdinalIgnoreCase) >= 0 ||
+                assemblyName.EndsWith(
+                    "-Editor",
+                    StringComparison.OrdinalIgnoreCase) ||
+                assemblyName.IndexOf(
+                    ".Tests",
+                    StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                error =
+                    $"Assembly '{assemblyName}' is not a runtime assembly. " +
+                    "Choose a project Runtime folder.";
+                return false;
+            }
+
+            error = string.Empty;
+            return true;
         }
     }
 }

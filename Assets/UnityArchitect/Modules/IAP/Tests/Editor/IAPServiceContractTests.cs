@@ -184,6 +184,30 @@ namespace UnityArchitect.IAP.Tests
         }
 
         [Test]
+        public async Task PurchaseAsync_WhenProcessorThrows_RemainsPending()
+        {
+            ControlledStore store = CreateStore(true);
+            using IAPService service = CreateService(
+                store,
+                new ThrowingProcessor());
+            await service.InitializeAsync();
+
+            Task<IAPPurchaseResult> purchase =
+                service.PurchaseAsync(ProductId);
+            store.PublishOrder("token-failed-verification", CreateOrder());
+            IAPPurchaseResult result = await purchase;
+
+            Assert.That(
+                result.Status,
+                Is.EqualTo(IAPPurchaseStatus.Deferred));
+            Assert.That(
+                result.Message,
+                Does.Contain("backend unavailable"));
+            Assert.That(store.ConfirmedTokens, Is.Empty);
+            Assert.That(service.Current.PendingOrderCount, Is.EqualTo(1));
+        }
+
+        [Test]
         public async Task Events_WhenObserverThrows_ContinueInvokingObservers()
         {
             ControlledStore store = CreateStore(true);
@@ -404,6 +428,16 @@ namespace UnityArchitect.IAP.Tests
             public void Complete(IAPPurchaseProcessingResult result)
             {
                 _completion.TrySetResult(result);
+            }
+        }
+
+        private sealed class ThrowingProcessor : IIAPPurchaseProcessor
+        {
+            public Task<IAPPurchaseProcessingResult> ProcessAsync(
+                IAPPurchaseOrder order,
+                CancellationToken cancellationToken = default)
+            {
+                throw new InvalidOperationException("backend unavailable");
             }
         }
     }

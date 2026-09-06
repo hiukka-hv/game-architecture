@@ -1,13 +1,28 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 {
     [CustomPropertyDrawer(typeof(AdvertisingPlacementIdAttribute))]
     public sealed class AdvertisingPlacementIdPropertyDrawer : PropertyDrawer
     {
-        private const float Spacing = 2f;
+        private static readonly GUIContent SchemaErrorContent = new GUIContent(
+            "AdvertisingPlacementId can only be used on a string field.");
+
+        private readonly GUIContent _selectorContent = new GUIContent();
+        private readonly GUIContent _warningContent = new GUIContent();
+        private AdvertisingCatalogEditorUtility.PlacementOption[]
+            _resolvedOptions;
+        private string _resolvedPlacementId = string.Empty;
+        private int _resolvedIndex = -1;
+        private int _resolvedMatchCount;
+        private string _warningPlacementId = string.Empty;
+        private int _warningKind;
+        private int _warningMatchCount;
+        private string _warningMessage = string.Empty;
 
         public override void OnGUI(
             Rect position,
@@ -15,164 +30,527 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             GUIContent label)
         {
             EditorGUI.BeginProperty(position, label, property);
-
-            if (property.propertyType != SerializedPropertyType.String)
+            var contentScope = new EditorUiProperty.ContentScope(position);
+            try
             {
-                EditorGUI.HelpBox(
-                    position,
-                    "AdvertisingPlacementId can only be used on a string field.",
-                    MessageType.Error);
-                EditorGUI.EndProperty();
-                return;
-            }
+                Rect contentPosition = contentScope.Position;
+                if (property.propertyType != SerializedPropertyType.String)
+                {
+                    EditorGUI.HelpBox(
+                        contentPosition,
+                        SchemaErrorContent.text,
+                        MessageType.Error);
+                    return;
+                }
 
-            AdvertisingCatalogEditorUtility.PlacementOption[] options =
-                GetPlacementOptions();
-            int currentIndex = FindCurrentIndex(
-                options,
-                property.stringValue);
-            bool missing =
-                !string.IsNullOrEmpty(property.stringValue) &&
-                currentIndex < 0;
-            GUIContent[] labels = BuildLabels(
-                options,
-                property.stringValue,
-                missing);
-            int displayedIndex = missing
-                ? labels.Length - 1
-                : currentIndex + 1;
-            Rect fieldRect = position;
-            fieldRect.height = EditorGUIUtility.singleLineHeight;
-
-            EditorGUI.showMixedValue = property.hasMultipleDifferentValues;
-            EditorGUI.BeginChangeCheck();
-            int nextIndex;
-
-            using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode))
-            {
-                nextIndex = EditorGUI.Popup(
-                    fieldRect,
-                    label,
-                    displayedIndex,
-                    labels);
-            }
-
-            if (EditorGUI.EndChangeCheck())
-            {
-                property.stringValue = nextIndex <= 0
+                bool cacheReady = TryGetPlacementOptions(
+                    out AdvertisingCatalogEditorUtility.PlacementOption[]
+                        options);
+                bool hasMixedValues = property.hasMultipleDifferentValues;
+                string currentId = hasMixedValues
                     ? string.Empty
-                    : nextIndex <= options.Length
-                        ? options[nextIndex - 1].Id
-                        : property.stringValue;
+                    : property.stringValue;
+                ResolveCurrentOption(options, currentId);
+                bool missing = cacheReady &&
+                               !hasMixedValues &&
+                               !string.IsNullOrEmpty(currentId) &&
+                               _resolvedMatchCount == 0;
+                bool ambiguous = cacheReady &&
+                                 !hasMixedValues &&
+                                 _resolvedMatchCount > 1;
+                string warningMessage = GetWarningMessage(
+                    currentId,
+                    missing,
+                    ambiguous,
+                    _resolvedMatchCount);
+                float messageHeight = GetMessageHeight(
+                    warningMessage,
+                    contentPosition.width);
+                EditorUiProperty.Layout layout =
+                    EditorUiProperty.CalculateLayout(
+                        contentPosition,
+                        EditorGUIUtility.singleLineHeight,
+                        EditorUiProperty.GetLabelWidth(label),
+                        false,
+                        0f,
+                        messageHeight);
+                if (layout.Label.width > 0f)
+                {
+                    EditorGUI.LabelField(layout.Label, label);
+                }
+
+                EditorUiProperty.SelectorState state = ResolveState(
+                    hasMixedValues,
+                    cacheReady,
+                    currentId,
+                    _resolvedMatchCount);
+                EditorUiProperty.UpdateSelectorContent(
+                    _selectorContent,
+                    currentId,
+                    "Select Placement…",
+                    state,
+                    GetTooltip(
+                        options,
+                        currentId,
+                        cacheReady,
+                        warningMessage));
+
+                using (EditorUiProperty.AuthoringBusyScope())
+                {
+                    if (EditorUiProperty.DrawSelector(
+                            layout.Control,
+                            _selectorContent,
+                            state,
+                            cacheReady))
+                    {
+                        PopupWindow.Show(
+                            layout.Control,
+                            new AdvertisingPlacementPicker(
+                                options,
+                                currentId,
+                                property.serializedObject.targetObjects,
+                                property.propertyPath));
+                    }
+                }
+
+                if (!string.IsNullOrEmpty(warningMessage))
+                {
+                    EditorGUI.HelpBox(
+                        layout.Message,
+                        warningMessage,
+                        MessageType.Warning);
+                }
             }
-
-            EditorGUI.showMixedValue = false;
-
-            if (missing)
+            finally
             {
-                Rect warningRect = position;
-                warningRect.y +=
-                    EditorGUIUtility.singleLineHeight + Spacing;
-                warningRect.height =
-                    EditorGUIUtility.singleLineHeight * 2f;
-                EditorGUI.HelpBox(
-                    warningRect,
-                    CreateMissingMessage(property.stringValue),
-                    MessageType.Warning);
+                contentScope.Dispose();
+                EditorGUI.EndProperty();
             }
-
-            EditorGUI.EndProperty();
         }
 
         public override float GetPropertyHeight(
             SerializedProperty property,
             GUIContent label)
         {
+            float availableWidth =
+                EditorUiProperty.GetCurrentContentWidth();
             if (property.propertyType != SerializedPropertyType.String)
             {
-                return EditorGUIUtility.singleLineHeight * 2f;
+                return EditorUiProperty.GetHelpBoxHeight(
+                    SchemaErrorContent,
+                    availableWidth);
             }
 
-            AdvertisingCatalogEditorUtility.PlacementOption[] options =
-                GetPlacementOptions();
-            bool missing =
-                !string.IsNullOrEmpty(property.stringValue) &&
-                FindCurrentIndex(options, property.stringValue) < 0;
+            bool cacheReady = TryGetPlacementOptions(
+                out AdvertisingCatalogEditorUtility.PlacementOption[]
+                    options);
+            bool hasMixedValues = property.hasMultipleDifferentValues;
+            string currentId = hasMixedValues
+                ? string.Empty
+                : property.stringValue;
+            ResolveCurrentOption(options, currentId);
+            bool missing = cacheReady &&
+                           !hasMixedValues &&
+                           !string.IsNullOrEmpty(currentId) &&
+                           _resolvedMatchCount == 0;
+            bool ambiguous = cacheReady &&
+                             !hasMixedValues &&
+                             _resolvedMatchCount > 1;
+            string warningMessage = GetWarningMessage(
+                currentId,
+                missing,
+                ambiguous,
+                _resolvedMatchCount);
 
-            return missing
-                ? EditorGUIUtility.singleLineHeight * 3f + Spacing
-                : EditorGUIUtility.singleLineHeight;
+            return EditorUiProperty.GetHeight(
+                availableWidth,
+                EditorGUIUtility.singleLineHeight,
+                EditorUiProperty.GetLabelWidth(label),
+                false,
+                0f,
+                GetMessageHeight(warningMessage, availableWidth));
         }
 
-        private AdvertisingCatalogEditorUtility.PlacementOption[]
-            GetPlacementOptions()
+        private bool TryGetPlacementOptions(
+            out AdvertisingCatalogEditorUtility.PlacementOption[] options)
         {
             var placementAttribute =
                 (AdvertisingPlacementIdAttribute)attribute;
             if (!placementAttribute.HasBehaviorFilter)
             {
-                return AdvertisingCatalogEditorUtility.GetPlacementOptions();
+                return AdvertisingCatalogEditorUtility
+                    .TryGetCachedPlacementOptions(out options);
             }
 
-            return placementAttribute.HasFormatFilter
-                ? AdvertisingCatalogEditorUtility.GetPlacementOptions(
+            return AdvertisingCatalogEditorUtility
+                .TryGetCachedPlacementOptions(
                     placementAttribute.Behavior,
-                    placementAttribute.FormatKey)
-                : AdvertisingCatalogEditorUtility.GetPlacementOptions(
-                    placementAttribute.Behavior);
+                    placementAttribute.HasFormatFilter
+                        ? placementAttribute.FormatKey
+                        : null,
+                    out options);
+        }
+
+        private void ResolveCurrentOption(
+            AdvertisingCatalogEditorUtility.PlacementOption[] options,
+            string placementId)
+        {
+            string resolvedId = placementId ?? string.Empty;
+            if (ReferenceEquals(_resolvedOptions, options) &&
+                string.Equals(
+                    _resolvedPlacementId,
+                    resolvedId,
+                    StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _resolvedOptions = options;
+            _resolvedPlacementId = resolvedId;
+            _resolvedIndex = -1;
+            _resolvedMatchCount = 0;
+            for (int index = 0; index < options.Length; index++)
+            {
+                if (!string.Equals(
+                        options[index].Id,
+                        resolvedId,
+                        StringComparison.Ordinal))
+                {
+                    continue;
+                }
+
+                _resolvedIndex = index;
+                _resolvedMatchCount = options[index].MatchCount;
+                break;
+            }
         }
 
         private string CreateMissingMessage(string placementId)
         {
             var placementAttribute =
                 (AdvertisingPlacementIdAttribute)attribute;
-            return placementAttribute.HasFormatFilter
-                ? $"Advertising placement key '{placementId}' is missing or does not use format '{placementAttribute.FormatKey}'."
+            string problem = placementAttribute.HasFormatFilter
+                ? $"Advertising placement '{placementId}' is missing or " +
+                  $"does not use format '{placementAttribute.FormatKey}'."
                 : placementAttribute.HasBehaviorFilter
-                    ? $"Advertising placement key '{placementId}' is missing or does not use {placementAttribute.Behavior} behavior."
-                : $"Advertising placement key '{placementId}' is not present in a valid AdvertisingCatalog.";
+                    ? $"Advertising placement '{placementId}' is missing " +
+                      "or does not use " +
+                      $"{placementAttribute.Behavior} behavior."
+                    : $"Advertising placement '{placementId}' is not " +
+                      "present in an Advertising Catalog.";
+            return problem +
+                   " Add or repair it in Advertising Manager, or choose " +
+                   "another placement.";
         }
 
-        private static int FindCurrentIndex(
-            AdvertisingCatalogEditorUtility.PlacementOption[] options,
-            string id)
+        private string GetWarningMessage(
+            string placementId,
+            bool missing,
+            bool ambiguous,
+            int matchCount)
         {
-            for (int index = 0; index < options.Length; index++)
+            int kind = missing ? 1 : ambiguous ? 2 : 0;
+            if (kind == 0)
             {
-                if (string.Equals(
-                        options[index].Id,
-                        id,
+                return string.Empty;
+            }
+
+            string resolved = placementId ?? string.Empty;
+            if (_warningKind == kind &&
+                _warningMatchCount == matchCount &&
+                string.Equals(
+                    _warningPlacementId,
+                    resolved,
+                    StringComparison.Ordinal))
+            {
+                return _warningMessage;
+            }
+
+            _warningKind = kind;
+            _warningMatchCount = matchCount;
+            _warningPlacementId = resolved;
+            _warningMessage = missing
+                ? CreateMissingMessage(resolved)
+                : $"Advertising placement '{resolved}' matches " +
+                  $"{matchCount} eligible catalog entries. Keep one " +
+                  "placement owner before using this ID.";
+            return _warningMessage;
+        }
+
+        private float GetMessageHeight(string message, float width)
+        {
+            if (string.IsNullOrEmpty(message))
+            {
+                return 0f;
+            }
+
+            _warningContent.text = message;
+            return EditorUiProperty.GetHelpBoxHeight(
+                _warningContent,
+                width);
+        }
+
+        private string GetTooltip(
+            AdvertisingCatalogEditorUtility.PlacementOption[] options,
+            string currentId,
+            bool cacheReady,
+            string warningMessage)
+        {
+            if (!cacheReady)
+            {
+                return "Advertising placements are refreshing.";
+            }
+
+            if (!string.IsNullOrEmpty(warningMessage))
+            {
+                return warningMessage;
+            }
+
+            return _resolvedIndex >= 0 &&
+                   ReferenceEquals(_resolvedOptions, options)
+                ? options[_resolvedIndex].Tooltip
+                : currentId;
+        }
+
+        private static void ApplySelection(
+            UnityEngine.Object[] targets,
+            string propertyPath,
+            string placementId)
+        {
+            EditorUiProperty.ApplyStringToTargets(
+                targets,
+                propertyPath,
+                placementId,
+                "Select Advertising Placement");
+        }
+
+        private static EditorUiProperty.SelectorState ResolveState(
+            bool hasMixedValues,
+            bool cacheReady,
+            string currentId,
+            int matchCount)
+        {
+            if (hasMixedValues)
+            {
+                return EditorUiProperty.SelectorState.Mixed;
+            }
+
+            if (!cacheReady)
+            {
+                return EditorUiProperty.SelectorState.Loading;
+            }
+
+            if (string.IsNullOrEmpty(currentId))
+            {
+                return EditorUiProperty.SelectorState.Empty;
+            }
+
+            if (matchCount == 0)
+            {
+                return EditorUiProperty.SelectorState.Missing;
+            }
+
+            return matchCount > 1
+                ? EditorUiProperty.SelectorState.Ambiguous
+                : EditorUiProperty.SelectorState.Normal;
+        }
+
+        private sealed class AdvertisingPlacementPicker : PopupWindowContent
+        {
+            private const string SearchControlName =
+                "AdvertisingPlacementSearch";
+            private static readonly GUIContent NoneContent = new GUIContent(
+                "None",
+                "Clear the Advertising Placement ID.");
+
+            private readonly AdvertisingCatalogEditorUtility.PlacementOption[]
+                _options;
+            private readonly string _currentId;
+            private readonly UnityEngine.Object[] _targets;
+            private readonly string _propertyPath;
+            private readonly EditorUiList.SearchFilter<
+                AdvertisingCatalogEditorUtility.PlacementOption> _filter =
+                    new EditorUiList.SearchFilter<
+                        AdvertisingCatalogEditorUtility.PlacementOption>(
+                            MatchesSearch);
+            private readonly GUIContent _primaryContent = new GUIContent();
+            private readonly GUIContent _secondaryContent = new GUIContent();
+            private readonly GUIContent _badgeContent = new GUIContent();
+            private string _search = string.Empty;
+            private Vector2 _scroll;
+            private bool _didFocusSearch;
+
+            public AdvertisingPlacementPicker(
+                AdvertisingCatalogEditorUtility.PlacementOption[] options,
+                string currentId,
+                UnityEngine.Object[] targets,
+                string propertyPath)
+            {
+                _options = options ?? Array.Empty<
+                    AdvertisingCatalogEditorUtility.PlacementOption>();
+                _currentId = currentId ?? string.Empty;
+                _targets = targets ?? Array.Empty<UnityEngine.Object>();
+                _propertyPath = propertyPath ?? string.Empty;
+            }
+
+            public override Vector2 GetWindowSize()
+            {
+                return new Vector2(480f, 440f);
+            }
+
+            public override void OnGUI(Rect rect)
+            {
+                Event currentEvent = Event.current;
+                if (currentEvent.type == EventType.KeyDown &&
+                    currentEvent.keyCode == KeyCode.Escape)
+                {
+                    editorWindow.Close();
+                    currentEvent.Use();
+                    return;
+                }
+
+                if (!_didFocusSearch &&
+                    currentEvent.rawType == EventType.MouseDown)
+                {
+                    _didFocusSearch = true;
+                }
+
+                EditorGUILayout.Space(5f);
+                EditorGUILayout.LabelField(
+                    "Advertising Placement",
+                    EditorStyles.boldLabel);
+                EditorGUILayout.LabelField(
+                    "Search by stable ID, format, behavior, provider, or " +
+                    "catalog.",
+                    EditorStyles.miniLabel);
+
+                GUI.SetNextControlName(SearchControlName);
+                string nextSearch = EditorGUILayout.TextField(
+                    _search,
+                    EditorStyles.toolbarSearchField);
+                if (!string.Equals(
+                        nextSearch,
+                        _search,
                         StringComparison.Ordinal))
                 {
-                    return index;
+                    _search = nextSearch;
+                    _filter.Invalidate();
+                }
+
+                if (!_didFocusSearch &&
+                    currentEvent.type == EventType.Repaint)
+                {
+                    EditorGUI.FocusTextInControl(SearchControlName);
+                    _didFocusSearch = true;
+                    editorWindow?.Repaint();
+                }
+
+                EditorGUILayout.Space(3f);
+                _scroll = EditorGUILayout.BeginScrollView(_scroll);
+                using (EditorUiProperty.AuthoringBusyScope())
+                {
+                    DrawNoneOption();
+                    IReadOnlyList<int> visibleIndices =
+                        _filter.GetVisibleIndices(_options, _search);
+                    for (int index = 0;
+                         index < visibleIndices.Count;
+                         index++)
+                    {
+                        DrawOption(_options[visibleIndices[index]]);
+                    }
+
+                    if (visibleIndices.Count == 0)
+                    {
+                        EditorGUILayout.HelpBox(
+                            string.IsNullOrWhiteSpace(_search)
+                                ? "No compatible Advertising placements " +
+                                  "are available."
+                                : "No placement matches this search.",
+                            MessageType.Info);
+                    }
+                }
+
+                EditorGUILayout.EndScrollView();
+            }
+
+            private void DrawNoneOption()
+            {
+                bool selected = string.IsNullOrEmpty(_currentId);
+                if (EditorUiList.SelectableRow(
+                        NoneContent,
+                        null,
+                        null,
+                        selected))
+                {
+                    Select(string.Empty);
                 }
             }
 
-            return -1;
-        }
-
-        private static GUIContent[] BuildLabels(
-            AdvertisingCatalogEditorUtility.PlacementOption[] options,
-            string currentId,
-            bool includeMissing)
-        {
-            int extra = includeMissing ? 2 : 1;
-            var labels = new GUIContent[options.Length + extra];
-            labels[0] = new GUIContent("<None>");
-
-            for (int index = 0; index < options.Length; index++)
+            private void DrawOption(
+                AdvertisingCatalogEditorUtility.PlacementOption option)
             {
-                labels[index + 1] = new GUIContent(options[index].Label);
+                EditorUiProperty.UpdateContent(
+                    _primaryContent,
+                    option.Id,
+                    option.Tooltip);
+                EditorUiProperty.UpdateContent(
+                    _secondaryContent,
+                    option.Detail,
+                    option.Tooltip);
+                GUIContent badge = null;
+                if (option.MatchCount > 1)
+                {
+                    badge = EditorUiProperty.UpdateContent(
+                        _badgeContent,
+                        "Duplicate",
+                        "This stable placement ID has more than one owner.");
+                }
+
+                bool selected = string.Equals(
+                    option.Id,
+                    _currentId,
+                    StringComparison.Ordinal);
+                if (EditorUiList.SelectableRow(
+                        _primaryContent,
+                        _secondaryContent,
+                        badge,
+                        selected,
+                        IsOptionSelectable(option.MatchCount)))
+                {
+                    Select(option.Id);
+                }
             }
 
-            if (includeMissing)
+            private static bool IsOptionSelectable(int matchCount)
             {
-                labels[labels.Length - 1] =
-                    new GUIContent($"<Missing: {currentId}>");
+                return matchCount == 1;
             }
 
-            return labels;
+            private void Select(string placementId)
+            {
+                ApplySelection(
+                    _targets,
+                    _propertyPath,
+                    placementId);
+                editorWindow.Close();
+                GUIUtility.ExitGUI();
+            }
+
+            private static bool MatchesSearch(
+                AdvertisingCatalogEditorUtility.PlacementOption option,
+                string search)
+            {
+                return Contains(option.Id, search) ||
+                       Contains(option.Label, search) ||
+                       Contains(option.Detail, search);
+            }
+
+            private static bool Contains(string value, string search)
+            {
+                return (value?.IndexOf(
+                            search,
+                            StringComparison.OrdinalIgnoreCase) ?? -1) >= 0;
+            }
         }
     }
 }

@@ -2,7 +2,8 @@
   "name": "UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor",
   "rootNamespace": "UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor",
   "references": [
-    "UnityArchitect.Platforms.Unity.Analytics.Firebase"
+    "UnityArchitect.Platforms.Unity.Analytics.Firebase",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

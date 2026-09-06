@@ -21,3 +21,19 @@ MonoBehaviour:
     fallbackDescription: Unlocks premium access for this game.
     fallbackPrice: 0
     fallbackCurrencyCode: 
+  - id: tet
+    productType: 0
+    googlePlayId: 
+    appleAppStoreId: 
+    fallbackTitle: 
+    fallbackDescription: 
+    fallbackPrice: 0
+    fallbackCurrencyCode: USD
+  - id: fff
+    productType: 0
+    googlePlayId: 
+    appleAppStoreId: 
+    fallbackTitle: 
+    fallbackDescription: 
+    fallbackPrice: 0
+    fallbackCurrencyCode: USD

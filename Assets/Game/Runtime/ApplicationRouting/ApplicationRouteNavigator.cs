@@ -34,6 +34,7 @@ namespace Game.ApplicationRouting
         private readonly CancellationTokenSource _shutdownSource =
             new CancellationTokenSource();
         private readonly object _lifecycleLock = new object();
+        private readonly List<Exception> _cleanupFailures = new List<Exception>();
 
         private Task _shutdownTask;
         private bool _isNavigating;
@@ -482,6 +483,7 @@ namespace Game.ApplicationRouting
             {
                 List<Exception> cleanupExceptions =
                     await ReleaseLeasesAsync(state.Leases);
+                _cleanupFailures.AddRange(cleanupExceptions);
                 _states.Remove(route);
                 await UnloadSceneSafelyAsync(route.Scene.Id);
 
@@ -562,15 +564,23 @@ namespace Game.ApplicationRouting
                 _states.Remove(route);
                 List<Exception> exceptions =
                     await ReleaseLeasesAsync(state.Leases);
+                _cleanupFailures.AddRange(exceptions);
 
                 for (int index = 0;
                      index < exceptions.Count;
                      index++)
                 {
-                    _logging.Error(
-                        $"Releasing application route '{route.Id}' content " +
-                        "failed.",
-                        exceptions[index]);
+                    try
+                    {
+                        _logging.Error(
+                            $"Releasing application route '{route.Id}' content " +
+                            "failed.",
+                            exceptions[index]);
+                    }
+                    catch (Exception loggingException)
+                    {
+                        _cleanupFailures.Add(loggingException);
+                    }
                 }
             }
 
@@ -617,9 +627,17 @@ namespace Game.ApplicationRouting
             }
             catch (Exception exception)
             {
-                _logging.Error(
-                    $"Cleaning up scene '{sceneId}' failed.",
-                    exception);
+                _cleanupFailures.Add(exception);
+                try
+                {
+                    _logging.Error(
+                        $"Cleaning up scene '{sceneId}' failed.",
+                        exception);
+                }
+                catch (Exception loggingException)
+                {
+                    _cleanupFailures.Add(loggingException);
+                }
             }
         }
 
@@ -812,9 +830,7 @@ namespace Game.ApplicationRouting
             {
                 ThrowIfDisposed();
 
-                if (_shutdownTask == null ||
-                    _shutdownTask.IsCanceled ||
-                    _shutdownTask.IsFaulted)
+                if (_shutdownTask == null)
                 {
                     _shutdownTask = ShutdownCoreAsync();
                 }
@@ -829,7 +845,14 @@ namespace Game.ApplicationRouting
 
         private async Task ShutdownCoreAsync()
         {
-            _shutdownSource.Cancel();
+            try
+            {
+                _shutdownSource.Cancel();
+            }
+            catch (Exception exception)
+            {
+                _cleanupFailures.Add(exception);
+            }
             await _operationGate.WaitAsync(CancellationToken.None);
 
             try
@@ -849,6 +872,12 @@ namespace Game.ApplicationRouting
 
                 CurrentRoute = null;
                 _isNavigating = false;
+                if (_cleanupFailures.Count > 0)
+                {
+                    throw new AggregateException(
+                        "Application route cleanup failed.",
+                        _cleanupFailures);
+                }
             }
             finally
             {

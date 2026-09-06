@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Platforms.Unity.Localization;
 using UnityArchitect.Systems.Localization;
 
@@ -12,6 +13,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
     {
         public override void OnInspectorGUI()
         {
+            EditorUiLayout.DrawSectionHeader("Localization Overview");
             EditorGUILayout.HelpBox(
                 "Use Localization Manager to keep locale and key changes " +
                 "synchronized across every language.",
@@ -20,17 +22,29 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             DrawSummary();
             EditorGUILayout.Space(8f);
 
-            if (GUILayout.Button(
+            EditorUiLayout.DrawSectionHeader("Catalog Actions");
+            float actionWidth = 0f;
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Open Localization Manager",
+                EditorUiStyles.PrimaryButton,
+                0f);
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Validate Localization",
+                EditorUiStyles.CompactButton,
+                84f);
+            if (EditorUiLayout.PrimaryButton(
                     "Open Localization Manager",
-                    GUILayout.Height(34f)))
+                    actionWidth))
             {
                 LocalizationManagerWindow.Open(
                     (LocalizationConfig)target);
             }
 
-            if (GUILayout.Button(
+            if (EditorUiLayout.CompactButton(
                     "Validate Localization",
-                    GUILayout.Height(28f)))
+                    actionWidth))
             {
                 ValidateConfig();
             }
@@ -60,7 +74,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 {
                     EditorGUILayout.LabelField(
                         "Configuration",
-                        EditorStyles.boldLabel);
+                        EditorUiStyles.SectionTitle);
                     EditorGUILayout.LabelField(
                         "Default Locale",
                         config.DefaultLocale);

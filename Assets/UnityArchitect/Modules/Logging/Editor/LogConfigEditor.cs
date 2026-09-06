@@ -1,8 +1,9 @@
 using System;
-using UnityArchitect.Platforms.Unity.Logging;
-using UnityArchitect.Systems.Logging;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
+using UnityArchitect.Platforms.Unity.Logging;
+using UnityArchitect.Systems.Logging;
 
 namespace UnityArchitect.Platforms.Unity.Logging.Editor
 {
@@ -59,9 +60,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
                     new GUIContent("Logging Enabled"));
 
                 EditorGUILayout.Space(5f);
-                EditorGUILayout.LabelField(
-                    "Output Format",
-                    EditorStyles.boldLabel);
+                EditorUiLayout.DrawSectionHeader("Output Format");
                 EditorGUILayout.PropertyField(
                     sourceTag,
                     new GUIContent("Source Tag"));
@@ -133,7 +132,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
                 {
                     EditorGUILayout.LabelField(
                         levelName,
-                        EditorStyles.boldLabel);
+                        EditorUiStyles.SectionTitle);
                     EditorGUILayout.PropertyField(
                         enabled,
                         new GUIContent("Enabled"));
@@ -156,13 +155,13 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
             SerializedProperty levels)
         {
             EditorGUILayout.Space(8f);
-            EditorGUILayout.LabelField(
-                "Presets",
-                EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Presets");
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Development"))
+                if (EditorUiLayout.CompactButton(
+                        "Development",
+                        104f))
                 {
                     ApplyPreset(
                         LogPreset.Development,
@@ -170,7 +169,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
                         levels);
                 }
 
-                if (GUILayout.Button("Release"))
+                if (EditorUiLayout.CompactButton("Release", 104f))
                 {
                     ApplyPreset(
                         LogPreset.Release,
@@ -181,7 +180,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Errors Only"))
+                if (EditorUiLayout.CompactButton("Errors Only", 104f))
                 {
                     ApplyPreset(
                         LogPreset.ErrorsOnly,
@@ -189,7 +188,7 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
                         levels);
                 }
 
-                if (GUILayout.Button("Disabled"))
+                if (EditorUiLayout.CompactButton("Disabled", 104f))
                 {
                     ApplyPreset(
                         LogPreset.Disabled,

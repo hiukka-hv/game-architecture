@@ -2,6 +2,7 @@ using System;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Systems.UINavigation;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
@@ -62,6 +63,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         private void DrawRouteOwnership()
         {
+            EditorUiLayout.DrawSectionHeader("Route Ownership");
             UnityUINavigationPopup popup =
                 (UnityUINavigationPopup)target;
             UINavigationCatalogEditorUtility.PopupOption[] owners =
@@ -78,7 +80,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                            EditorApplication.isPlayingOrWillChangePlaymode ||
                            !CanRegister(popup)))
                 {
-                    if (GUILayout.Button("Register In Catalog..."))
+                    if (EditorUiLayout.PrimaryButton(
+                            "Register In Catalog..."))
                     {
                         ShowCatalogMenu(popup);
                     }
@@ -126,9 +129,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                                    EditorApplication
                                        .isPlayingOrWillChangePlaymode))
                         {
-                            if (GUILayout.Button(
+                            if (EditorUiLayout.CompactButton(
                                     "Rename...",
-                                    GUILayout.Width(84f)))
+                                    84f))
                             {
                                 UINavigationRouteRenameWindow.Open(owner);
                             }

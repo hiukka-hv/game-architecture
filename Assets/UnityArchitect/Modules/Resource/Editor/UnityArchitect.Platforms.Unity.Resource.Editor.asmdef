@@ -3,6 +3,7 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Resource.Editor",
   "references": [
     "UnityArchitect.Platforms.Unity.Resource",
+    "UnityArchitect.Platforms.Unity.EditorUi",
     "Unity.Addressables.Editor"
   ],
   "includePlatforms": [

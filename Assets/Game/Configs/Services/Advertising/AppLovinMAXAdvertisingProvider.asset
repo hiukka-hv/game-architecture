@@ -17,6 +17,6 @@ MonoBehaviour:
     androidAdUnitId: 1234
     appleAdUnitId: 123
   privacyPolicyUrl: https://privacy.com
-  termsOfServiceUrl:
+  termsOfServiceUrl: 
   showTermsAndPrivacyPolicyAlertInGdpr: 0
   debugGeography: 0

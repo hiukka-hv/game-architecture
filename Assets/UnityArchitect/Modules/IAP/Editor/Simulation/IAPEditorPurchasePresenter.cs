@@ -89,8 +89,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                     product,
                     () => Complete(
                         IAPEditorPurchaseSimulation.Decision.Cancelled),
-                    () => Complete(
-                        IAPEditorPurchaseSimulation.Decision.Confirmed));
+                    ScheduleConfirmation);
                 _cancellationToken = cancellationToken;
                 EditorApplication.update += HandleEditorUpdate;
             }
@@ -194,6 +193,24 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             completion.TrySetResult(decision);
         }
 
+        private static void ScheduleConfirmation()
+        {
+            EnsureMainThread();
+            EditorApplication.delayCall -= CompleteConfirmation;
+            EditorApplication.delayCall += CompleteConfirmation;
+            EditorApplication.QueuePlayerLoopUpdate();
+        }
+
+        private static void CompleteConfirmation()
+        {
+            EditorApplication.delayCall -= CompleteConfirmation;
+            if (_completion != null)
+            {
+                Complete(
+                    IAPEditorPurchaseSimulation.Decision.Confirmed);
+            }
+        }
+
         private static void HandleEditorUpdate()
         {
             if (_completion == null)
@@ -216,6 +233,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             _cancellationToken = default;
             _completion = null;
             EditorApplication.update -= HandleEditorUpdate;
+            EditorApplication.delayCall -= CompleteConfirmation;
 
             if (view != null)
             {

@@ -1,72 +1,122 @@
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 {
     [CustomPropertyDrawer(typeof(LocalNotificationReference))]
     public sealed class LocalNotificationReferenceDrawer : PropertyDrawer
     {
-        private const float CreateButtonWidth = 70f;
-        private const float Spacing = 4f;
+        private static readonly GUIContent CreateContent = new GUIContent(
+            "Create ▾",
+            "Create a Daily, Delayed, Scheduled, or Runtime notification asset.");
+        private static readonly GUIContent SchemaErrorContent = new GUIContent(
+            "LocalNotificationReference has no template field.");
 
         public override void OnGUI(
             Rect position,
             SerializedProperty property,
             GUIContent label)
         {
-            SerializedProperty template =
-                property.FindPropertyRelative("template");
-
-            if (template == null)
+            EditorGUI.BeginProperty(position, label, property);
+            using (var contentScope =
+                   new EditorUiProperty.ContentScope(position))
             {
-                EditorGUI.HelpBox(
-                    position,
-                    "LocalNotificationReference has no template field.",
-                    MessageType.Error);
-                return;
-            }
+                SerializedProperty template =
+                    property.FindPropertyRelative("template");
 
-            bool canCreate =
-                template.objectReferenceValue == null &&
-                !property.serializedObject.isEditingMultipleObjects &&
-                !EditorApplication.isPlayingOrWillChangePlaymode &&
-                !EditorApplication.isCompiling &&
-                !EditorApplication.isUpdating;
-            Rect fieldRect = position;
-
-            if (template.objectReferenceValue == null)
-            {
-                fieldRect.width -= CreateButtonWidth + Spacing;
-                Rect buttonRect = new Rect(
-                    fieldRect.xMax + Spacing,
-                    position.y,
-                    CreateButtonWidth,
-                    EditorGUIUtility.singleLineHeight);
-
-                using (new EditorGUI.DisabledScope(!canCreate))
+                if (template == null)
                 {
-                    if (GUI.Button(
-                            buttonRect,
-                            new GUIContent(
-                                "Create ▼",
-                                "Create a Daily, Delayed, Scheduled, or " +
-                                "Runtime notification asset.")))
+                    EditorGUI.HelpBox(
+                        contentScope.Position,
+                        SchemaErrorContent.text,
+                        MessageType.Error);
+                    EditorGUI.EndProperty();
+                    return;
+                }
+
+                bool isMixed = template.hasMultipleDifferentValues;
+                bool canCreate =
+                    template.objectReferenceValue == null &&
+                    !isMixed &&
+                    !property.serializedObject.isEditingMultipleObjects &&
+                    !EditorApplication.isPlayingOrWillChangePlaymode &&
+                    !EditorApplication.isCompiling &&
+                    !EditorApplication.isUpdating;
+                bool hasAction =
+                    template.objectReferenceValue == null && !isMixed;
+                float actionWidth = hasAction
+                    ? EditorUiLayout.MeasureButtonWidth(
+                        CreateContent,
+                        EditorStyles.miniButton)
+                    : 0f;
+                EditorUiProperty.Layout layout =
+                    EditorUiProperty.CalculateLayout(
+                        contentScope.Position,
+                        EditorGUIUtility.singleLineHeight,
+                        EditorUiProperty.GetLabelWidth(label),
+                        hasAction,
+                        actionWidth);
+
+                if (layout.Label.width > 0f)
+                {
+                    EditorGUI.LabelField(layout.Label, label);
+                }
+                using (EditorUiProperty.AuthoringBusyScope())
+                {
+                    EditorGUI.PropertyField(
+                        layout.Control,
+                        template,
+                        GUIContent.none);
+                }
+                if (hasAction)
+                {
+                    using (new EditorGUI.DisabledScope(!canCreate))
                     {
-                        LocalNotificationTemplateAssetUtility.CreateAndAssign(
-                            template,
-                            label.text + " Notification");
+                        if (GUI.Button(
+                                layout.Action,
+                                CreateContent,
+                                EditorStyles.miniButton))
+                        {
+                            LocalNotificationTemplateAssetUtility
+                                .CreateAndAssign(
+                                    template,
+                                    label.text + " Notification");
+                        }
                     }
                 }
             }
 
-            EditorGUI.PropertyField(fieldRect, template, label);
+            EditorGUI.EndProperty();
         }
 
         public override float GetPropertyHeight(
             SerializedProperty property,
             GUIContent label)
         {
-            return EditorGUIUtility.singleLineHeight;
+            SerializedProperty template =
+                property.FindPropertyRelative("template");
+            float line = EditorGUIUtility.singleLineHeight;
+            if (template == null)
+            {
+                return EditorUiProperty.GetHelpBoxHeight(
+                    SchemaErrorContent,
+                    EditorUiProperty.GetCurrentContentWidth());
+            }
+
+            bool hasAction = template.objectReferenceValue == null &&
+                             !template.hasMultipleDifferentValues;
+            float actionWidth = hasAction
+                ? EditorUiLayout.MeasureButtonWidth(
+                    CreateContent,
+                    EditorStyles.miniButton)
+                : 0f;
+            return EditorUiProperty.GetHeight(
+                EditorUiProperty.GetCurrentContentWidth(),
+                line,
+                EditorUiProperty.GetLabelWidth(label),
+                hasAction,
+                actionWidth);
         }
     }
 }

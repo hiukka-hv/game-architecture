@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.IAP.Editor
 {
@@ -11,6 +12,48 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         private const string MenuPath =
             "Tools/Unity Architect/IAP/IAP Manager";
         private const double ProjectChangeDebounceSeconds = 0.25d;
+        private const float CompactLayoutThreshold = 520f;
+        private static readonly GUIContent[] ManagerTabs =
+        {
+            new GUIContent("Products", "Author store products."),
+            new GUIContent("Fulfillment", "Configure purchase grants."),
+            new GUIContent("Verification", "Configure server verification."),
+            new GUIContent("Settings", "Configure store timeouts.")
+        };
+        private static readonly GUIContent[] CompactManagerTabs =
+        {
+            new GUIContent("Products", "Author store products."),
+            new GUIContent("Grant", "Configure purchase fulfillment."),
+            new GUIContent("Verify", "Configure server verification."),
+            new GUIContent("Settings", "Configure store timeouts.")
+        };
+        private static readonly GUILayoutOption[] TabOptions =
+        {
+            GUILayout.Height(EditorUiMetrics.ToolbarHeight)
+        };
+        private static readonly GUILayoutOption[] ConfigurationLabelOptions =
+        {
+            GUILayout.Width(116f)
+        };
+        private static readonly GUILayoutOption[] FooterStatusOptions =
+        {
+            GUILayout.Height(EditorUiMetrics.ToolbarHeight)
+        };
+        private static readonly GUILayoutOption[] FooterActionOptions =
+        {
+            GUILayout.Width(EditorUiMetrics.StandardActionWidth),
+            GUILayout.Height(EditorUiMetrics.ToolbarHeight)
+        };
+        private static readonly GUIContent ConfigurationContent =
+            new GUIContent("Configuration");
+        private static readonly GUIContent CatalogContent =
+            new GUIContent("Catalog");
+        private static readonly GUIContent ProcessorFactoryContent =
+            new GUIContent("Processor Factory");
+        private static readonly GUIContent UseVerificationContent =
+            new GUIContent("Use Server Verification");
+        private static readonly GUIContent VerificationFactoryContent =
+            new GUIContent("Verification Factory");
 
         private enum ManagerTab
         {
@@ -36,14 +79,14 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         {
             IAPManagerWindow window =
                 GetWindow<IAPManagerWindow>("IAP Manager");
-            window.minSize = new Vector2(760f, 520f);
+            window.minSize = EditorUiMetrics.DefaultManagerMinSize;
         }
 
         public static void Open(IAPConfiguration configuration)
         {
             IAPManagerWindow window =
                 GetWindow<IAPManagerWindow>("IAP Manager");
-            window.minSize = new Vector2(760f, 520f);
+            window.minSize = EditorUiMetrics.DefaultManagerMinSize;
             window.SelectConfiguration(configuration);
         }
 
@@ -51,7 +94,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         {
             IAPManagerWindow window =
                 GetWindow<IAPManagerWindow>("IAP Manager");
-            window.minSize = new Vector2(760f, 520f);
+            window.minSize = EditorUiMetrics.DefaultManagerMinSize;
             window.RefreshNow();
             window.SelectCatalogConfiguration(catalog);
             window._selectedTab = ManagerTab.Products;
@@ -62,6 +105,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         private void OnEnable()
         {
             EditorApplication.projectChanged += OnProjectChanged;
+            Undo.undoRedoPerformed += OnUndoRedo;
             RefreshNow();
         }
 
@@ -69,11 +113,14 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         {
             EditorApplication.projectChanged -= OnProjectChanged;
             EditorApplication.update -= RefreshWhenDue;
+            Undo.undoRedoPerformed -= OnUndoRedo;
         }
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(6f);
+            EditorUiLayout.DrawPageHeader(
+                "IAP Manager",
+                "Configure products, fulfillment and purchase verification.");
             DrawConfigurationBar();
 
             if (_configuration == null ||
@@ -86,75 +133,106 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 return;
             }
 
-            string[] tabs =
-            {
-                "Products",
-                "Fulfillment",
-                "Verification",
-                "Settings"
-            };
             _selectedTab = (ManagerTab)GUILayout.Toolbar(
                 (int)_selectedTab,
-                tabs,
-                GUILayout.Height(24f));
-            EditorGUILayout.Space(4f);
+                EditorGUIUtility.currentViewWidth < 420f
+                    ? CompactManagerTabs
+                    : ManagerTabs,
+                TabOptions);
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
 
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
-            DrawConfiguration();
+            using (EditorUiProperty.AuthoringBusyScope())
+            {
+                DrawConfiguration();
+            }
             EditorGUILayout.EndScrollView();
             DrawFooter();
         }
 
         private void DrawConfigurationBar()
         {
+            if (EditorGUIUtility.currentViewWidth < CompactLayoutThreshold)
+            {
+                using (new EditorGUILayout.VerticalScope(
+                           EditorStyles.helpBox))
+                {
+                    DrawConfigurationField(true);
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        GUILayout.FlexibleSpace();
+                        DrawConfigurationActions();
+                    }
+                }
+
+                return;
+            }
+
             using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
             {
                 EditorGUILayout.LabelField(
                     "IAP Configuration",
                     EditorStyles.boldLabel,
-                    GUILayout.Width(116f));
-                EditorGUI.BeginChangeCheck();
-                IAPConfiguration selected =
-                    (IAPConfiguration)EditorGUILayout.ObjectField(
-                        _configuration,
-                        typeof(IAPConfiguration),
-                        false);
+                    ConfigurationLabelOptions);
+                DrawConfigurationField(false);
+                DrawConfigurationActions();
+            }
+        }
 
-                if (EditorGUI.EndChangeCheck())
-                {
-                    SelectConfiguration(selected);
-                }
+        private void DrawConfigurationField(bool includeLabel)
+        {
+            EditorGUI.BeginChangeCheck();
+            IAPConfiguration selected = includeLabel
+                ? (IAPConfiguration)EditorGUILayout.ObjectField(
+                    ConfigurationContent,
+                    _configuration,
+                    typeof(IAPConfiguration),
+                    false)
+                : (IAPConfiguration)EditorGUILayout.ObjectField(
+                    _configuration,
+                    typeof(IAPConfiguration),
+                    false);
 
-                if (GUILayout.Button(
+            if (EditorGUI.EndChangeCheck())
+            {
+                SelectConfiguration(selected);
+            }
+        }
+
+        private void DrawConfigurationActions()
+        {
+            using (EditorUiProperty.AuthoringBusyScope())
+            {
+                if (EditorUiLayout.CompactButton(
                         "Create",
-                        GUILayout.Width(60f)))
+                        tooltip: "Create an IAP Configuration asset."))
                 {
                     CreateConfiguration();
                 }
+            }
 
-                using (new EditorGUI.DisabledScope(_configuration == null))
+            using (new EditorGUI.DisabledScope(_configuration == null))
+            {
+                if (EditorUiLayout.CompactButton(
+                        "Ping",
+                        tooltip: "Reveal the selected configuration."))
                 {
-                    if (GUILayout.Button(
-                            "Ping",
-                            GUILayout.Width(48f)))
-                    {
-                        Selection.activeObject = _configuration;
-                        EditorGUIUtility.PingObject(_configuration);
-                    }
+                    Selection.activeObject = _configuration;
+                    EditorGUIUtility.PingObject(_configuration);
                 }
+            }
 
-                if (_configurations.Length > 1 &&
-                    GUILayout.Button(
-                        "Next",
-                        GUILayout.Width(48f)))
-                {
-                    int index = Array.IndexOf(
-                        _configurations,
-                        _configuration);
-                    SelectConfiguration(
-                        _configurations[
-                            (index + 1) % _configurations.Length]);
-                }
+            if (_configurations.Length > 1 &&
+                EditorUiLayout.CompactButton(
+                    "Next",
+                    tooltip: "Select the next IAP Configuration."))
+            {
+                int index = Array.IndexOf(
+                    _configurations,
+                    _configuration);
+                SelectConfiguration(
+                    _configurations[
+                        (index + 1) % _configurations.Length]);
             }
         }
 
@@ -218,27 +296,51 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 !useVerification.boolValue ||
                 verification.objectReferenceValue != null;
 
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+            bool compact =
+                EditorGUIUtility.currentViewWidth < CompactLayoutThreshold;
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                GUILayout.Label(
-                    catalogAsset == null
-                        ? "Catalog: Missing"
-                        : $"Products: {productCount}",
-                    EditorStyles.miniBoldLabel);
-                GUILayout.FlexibleSpace();
-                GUILayout.Label(
-                    processor.objectReferenceValue == null
-                        ? "Fulfillment: Missing"
-                        : "Fulfillment: Ready",
-                    EditorStyles.miniLabel);
-                GUILayout.Space(12f);
-                GUILayout.Label(
-                    useVerification.boolValue
-                        ? verificationReady
-                            ? "Verification: Ready"
-                            : "Verification: Missing"
-                        : "Verification: Off",
-                    EditorStyles.miniLabel);
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    GUILayout.Label(
+                        catalogAsset == null
+                            ? "Catalog: Missing"
+                            : $"Products: {productCount}",
+                        EditorStyles.miniBoldLabel);
+                    if (!compact)
+                    {
+                        GUILayout.FlexibleSpace();
+                        GUILayout.Label(
+                            processor.objectReferenceValue == null
+                                ? "Fulfillment: Missing"
+                                : "Fulfillment: Ready",
+                            EditorStyles.miniLabel);
+                        GUILayout.Space(12f);
+                        GUILayout.Label(
+                            useVerification.boolValue
+                                ? verificationReady
+                                    ? "Verification: Ready"
+                                    : "Verification: Missing"
+                                : "Verification: Off",
+                            EditorStyles.miniLabel);
+                    }
+                }
+
+                if (compact)
+                {
+                    GUILayout.Label(
+                        processor.objectReferenceValue == null
+                            ? "Fulfillment: Missing"
+                            : "Fulfillment: Ready",
+                        EditorStyles.miniLabel);
+                    GUILayout.Label(
+                        useVerification.boolValue
+                            ? verificationReady
+                                ? "Verification: Ready"
+                                : "Verification: Missing"
+                            : "Verification: Off",
+                        EditorStyles.miniLabel);
+                }
             }
         }
 
@@ -246,27 +348,31 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         {
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                EditorGUILayout.LabelField(
+                EditorUiLayout.DrawSectionHeader(
                     "Product Catalog",
-                    EditorStyles.largeLabel);
-                EditorGUILayout.LabelField(
                     "Stable app IDs map to optional store IDs. Blank store " +
-                    "IDs use the Product ID.",
-                    EditorStyles.wordWrappedMiniLabel);
+                    "IDs use the Product ID.");
 
-                using (new EditorGUILayout.HorizontalScope())
+                if (EditorGUIUtility.currentViewWidth >=
+                    CompactLayoutThreshold)
+                {
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        EditorGUILayout.PropertyField(
+                            catalog,
+                            CatalogContent);
+                        DrawSelectCatalogButton(catalog);
+                    }
+                }
+                else
                 {
                     EditorGUILayout.PropertyField(
                         catalog,
-                        new GUIContent("Catalog"));
-
-                    if (catalog.objectReferenceValue != null &&
-                        GUILayout.Button("Select", GUILayout.Width(58f)))
+                        CatalogContent);
+                    using (new EditorGUILayout.HorizontalScope())
                     {
-                        Selection.activeObject =
-                            catalog.objectReferenceValue;
-                        EditorGUIUtility.PingObject(
-                            catalog.objectReferenceValue);
+                        GUILayout.FlexibleSpace();
+                        DrawSelectCatalogButton(catalog);
                     }
                 }
 
@@ -278,9 +384,10 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                     using (new EditorGUILayout.HorizontalScope())
                     {
                         GUILayout.FlexibleSpace();
-                        if (GUILayout.Button(
-                                "Create Catalog...",
-                                GUILayout.Width(112f)))
+                        if (EditorUiLayout.PrimaryButton(
+                                "Create Catalog…",
+                                tooltip:
+                                    "Create and assign an IAP Catalog asset."))
                         {
                             CreateCatalog(catalog);
                         }
@@ -294,20 +401,32 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             }
         }
 
+        private static void DrawSelectCatalogButton(
+            SerializedProperty catalog)
+        {
+            if (catalog.objectReferenceValue == null ||
+                !EditorUiLayout.CompactButton(
+                    "Select",
+                    tooltip: "Reveal the assigned IAP Catalog."))
+            {
+                return;
+            }
+
+            Selection.activeObject = catalog.objectReferenceValue;
+            EditorGUIUtility.PingObject(catalog.objectReferenceValue);
+        }
+
         private void DrawFulfillmentSection(SerializedProperty processor)
         {
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                EditorGUILayout.LabelField(
+                EditorUiLayout.DrawSectionHeader(
                     "Purchase Fulfillment",
-                    EditorStyles.largeLabel);
-                EditorGUILayout.LabelField(
                     "The project processor grants and persists each order " +
-                    "idempotently before returning Fulfilled.",
-                    EditorStyles.wordWrappedMiniLabel);
+                    "idempotently before returning Fulfilled.");
                 EditorGUILayout.PropertyField(
                     processor,
-                    new GUIContent("Processor Factory"));
+                    ProcessorFactoryContent);
 
                 if (processor.objectReferenceValue == null)
                 {
@@ -325,15 +444,18 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 {
                     string buttonLabel =
                         processor.objectReferenceValue == null
-                            ? "Create / Generate Processor Factory..."
-                            : "Replace / Create Processor Factory...";
+                            ? "Set Up Processor…"
+                            : "Change Processor…";
 
                     using (new EditorGUILayout.HorizontalScope())
                     {
                         GUILayout.FlexibleSpace();
-                        if (GUILayout.Button(
+                        if (EditorUiLayout.PrimaryButton(
                                 buttonLabel,
-                                GUILayout.Width(224f)))
+                                tooltip:
+                                    "Select an existing purchase processor " +
+                                    "factory or generate a project-owned " +
+                                    "implementation."))
                         {
                             IAPImplementationAssetCreator.ShowProcessorMenu(
                                 _configuration,
@@ -350,27 +472,27 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         {
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                EditorGUILayout.LabelField(
+                EditorUiLayout.DrawSectionHeader(
                     "Server Verification",
-                    EditorStyles.largeLabel);
+                    "Real store proof must verify before fulfillment.");
                 EditorGUILayout.PropertyField(
                     useVerification,
-                    new GUIContent("Use Server Verification"));
+                    UseVerificationContent);
 
                 if (!useVerification.boolValue)
                 {
                     EditorGUILayout.HelpBox(
                         "Disabled. Enable only after a project backend can " +
-                        "verify real store proof. Editor simulations contain " +
-                        "no real receipt; the verifier must defer them before " +
-                        "calling the backend.",
+                        "verify real store proof. The Editor purchase " +
+                        "simulator is verified locally and never calls the " +
+                        "backend.",
                         MessageType.Info);
                     return;
                 }
 
                 EditorGUILayout.PropertyField(
                     verification,
-                    new GUIContent("Verification Factory"));
+                    VerificationFactoryContent);
 
                 if (verification.objectReferenceValue == null)
                 {
@@ -382,9 +504,12 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 else
                 {
                     EditorGUILayout.HelpBox(
-                        "Flow: store proof -> backend verifier -> project " +
-                        "fulfillment -> store confirmation. Deferred or " +
-                        "Rejected never grants or confirms the order.",
+                        "Player flow: store proof -> backend verifier -> " +
+                        "project fulfillment -> store confirmation. Invalid " +
+                        "credentials or network failures remain Deferred: " +
+                        "the entitlement is not granted and the store order " +
+                        "is not confirmed. Editor simulator orders bypass " +
+                        "only the backend verification step.",
                         MessageType.Info);
                 }
 
@@ -393,15 +518,18 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 {
                     string buttonLabel =
                         verification.objectReferenceValue == null
-                            ? "Create / Generate Verification Factory..."
-                            : "Replace / Create Verification Factory...";
+                            ? "Set Up Verification…"
+                            : "Change Verification…";
 
                     using (new EditorGUILayout.HorizontalScope())
                     {
                         GUILayout.FlexibleSpace();
-                        if (GUILayout.Button(
+                        if (EditorUiLayout.PrimaryButton(
                                 buttonLabel,
-                                GUILayout.Width(234f)))
+                                tooltip:
+                                    "Select an existing server verifier " +
+                                    "factory or generate a project-owned " +
+                                    "implementation."))
                         {
                             IAPImplementationAssetCreator
                                 .ShowVerificationMenu(
@@ -417,9 +545,9 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         {
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                EditorGUILayout.LabelField(
+                EditorUiLayout.DrawSectionHeader(
                     "Store Settings",
-                    EditorStyles.largeLabel);
+                    "Timeouts and the active store surface.");
                 EditorGUILayout.HelpBox(
                     "Editor purchases use the Unity Architect Purchase " +
                     "Simulator. Player builds use the platform store.",
@@ -453,15 +581,20 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
         private void DrawFooter()
         {
-            EditorGUILayout.Space(4f);
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+            string status = _validationMessages.Count == 0
+                ? "IAP configuration is valid."
+                : $"{_validationMessages.Count} validation issue(s).";
+            using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
-                string status = _validationMessages.Count == 0
-                    ? "IAP configuration is valid."
-                    : $"{_validationMessages.Count} validation issue(s).";
-                EditorGUILayout.LabelField(status, EditorStyles.miniLabel);
+                EditorGUILayout.LabelField(
+                    status,
+                    EditorUiStyles.Status,
+                    FooterStatusOptions);
                 GUILayout.FlexibleSpace();
-                if (GUILayout.Button("Validate", GUILayout.Width(72f)))
+                if (GUILayout.Button(
+                        "Validate",
+                        EditorStyles.toolbarButton,
+                        FooterActionOptions))
                 {
                     RefreshValidation();
                 }
@@ -510,6 +643,11 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
         private void CreateConfiguration()
         {
+            if (IsEditorBusy())
+            {
+                return;
+            }
+
             string path = EditorUtility.SaveFilePanelInProject(
                 "Create IAP Configuration",
                 "IAPConfiguration",
@@ -536,6 +674,11 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
         private void CreateCatalog(SerializedProperty catalogProperty)
         {
+            if (IsEditorBusy())
+            {
+                return;
+            }
+
             string path = EditorUtility.SaveFilePanelInProject(
                 "Create IAP Catalog",
                 "IAPCatalog",
@@ -560,13 +703,27 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             Selection.activeObject = catalog;
         }
 
+        private static bool IsEditorBusy()
+        {
+            return EditorApplication.isPlayingOrWillChangePlaymode ||
+                   EditorApplication.isCompiling ||
+                   EditorApplication.isUpdating;
+        }
+
         private void OnProjectChanged()
         {
+            _productList.InvalidateSnapshot();
             _refreshDueTime =
                 EditorApplication.timeSinceStartup +
                 ProjectChangeDebounceSeconds;
             EditorApplication.update -= RefreshWhenDue;
             EditorApplication.update += RefreshWhenDue;
+        }
+
+        private void OnUndoRedo()
+        {
+            _productList.InvalidateSnapshot();
+            RefreshValidation();
         }
 
         private void RefreshWhenDue()
@@ -705,9 +862,9 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             using (new EditorGUILayout.HorizontalScope())
             {
                 GUILayout.FlexibleSpace();
-                if (GUILayout.Button(
+                if (EditorUiLayout.PrimaryButton(
                         "Open IAP Manager",
-                        GUILayout.Width(128f)))
+                        128f))
                 {
                     IAPManagerWindow.Open((IAPConfiguration)target);
                 }

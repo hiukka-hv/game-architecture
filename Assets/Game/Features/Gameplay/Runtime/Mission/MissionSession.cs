@@ -28,6 +28,7 @@ namespace Game.Gameplay
             new List<IScheduledTask>();
         private readonly List<GameObject> _pendingReturns =
             new List<GameObject>();
+        private readonly object _stopLock = new object();
 
         private IGamePauseHandle _focusPause;
         private IGamePauseHandle _lifecyclePause;
@@ -40,6 +41,8 @@ namespace Game.Gameplay
         private bool _completed;
         private bool _successful;
         private bool _runtimeStopped;
+        private Task _stopTask;
+        private List<Exception> _stopFailures;
 
         internal bool IsStopped => _runtimeStopped;
 
@@ -128,9 +131,19 @@ namespace Game.Gameplay
                 _lifecycle.Quitting += OnQuitting;
                 PublishSnapshot(true);
             }
-            catch
+            catch (Exception startupException)
             {
-                await StopAsync();
+                try
+                {
+                    await StopAsync();
+                }
+                catch (Exception cleanupException)
+                {
+                    throw new AggregateException(
+                        "Mission startup and cleanup failed.",
+                        startupException,
+                        cleanupException);
+                }
                 throw;
             }
         }
@@ -152,18 +165,37 @@ namespace Game.Gameplay
             return true;
         }
 
-        internal async Task StopAsync()
+        internal Task StopAsync()
+        {
+            lock (_stopLock)
+            {
+                return _stopTask ??= StopCoreAsync();
+            }
+        }
+
+        private async Task StopCoreAsync()
         {
             StopRuntime();
 
             for (int index = 0; index < _pendingReturns.Count; index++)
             {
-                await _pool.ReturnAsync(
-                    _pendingReturns[index],
-                    CancellationToken.None);
+                try
+                {
+                    await _pool.ReturnAsync(
+                        _pendingReturns[index],
+                        CancellationToken.None);
+                }
+                catch (Exception exception)
+                {
+                    RecordStopFailure(exception);
+                }
             }
 
             _pendingReturns.Clear();
+            if (_stopFailures != null)
+            {
+                throw new AggregateException("Mission cleanup failed.", _stopFailures);
+            }
         }
 
         private void Tick()
@@ -359,18 +391,26 @@ namespace Game.Gameplay
             }
 
             _runtimeStopped = true;
-            _lifecycle.Updated -= Tick;
-            _lifecycle.FocusChanged -= OnFocusChanged;
-            _lifecycle.PauseChanged -= OnPauseChanged;
-            _lifecycle.Quitting -= OnQuitting;
-            CancelRespawns();
-            ReleasePause(ref _focusPause);
-            ReleasePause(ref _lifecyclePause);
-            ReleasePause(ref _manualPause);
+            TryStopAction(() => _lifecycle.Updated -= Tick);
+            TryStopAction(() => _lifecycle.FocusChanged -= OnFocusChanged);
+            TryStopAction(() => _lifecycle.PauseChanged -= OnPauseChanged);
+            TryStopAction(() => _lifecycle.Quitting -= OnQuitting);
+            TryStopAction(() => _input.SetMovementEnabled(false));
+            TryStopAction(CancelRespawns);
+            TryStopAction(() => ReleasePause(ref _focusPause));
+            TryStopAction(() => ReleasePause(ref _lifecyclePause));
+            TryStopAction(() => ReleasePause(ref _manualPause));
 
             for (int index = _activeOrbs.Count - 1; index >= 0; index--)
             {
-                ReturnOrQueue(_activeOrbs[index].Instance);
+                try
+                {
+                    ReturnOrQueue(_activeOrbs[index].Instance);
+                }
+                catch (Exception exception)
+                {
+                    RecordStopFailure(exception);
+                }
             }
 
             _activeOrbs.Clear();
@@ -386,18 +426,50 @@ namespace Game.Gameplay
 
         private void CancelRespawns()
         {
+            List<Exception> failures = null;
             for (int index = 0; index < _respawnTasks.Count; index++)
             {
-                _respawnTasks[index]?.Dispose();
+                try
+                {
+                    _respawnTasks[index]?.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    failures ??= new List<Exception>();
+                    failures.Add(exception);
+                }
             }
 
             _respawnTasks.Clear();
+            if (failures != null)
+            {
+                throw new AggregateException("Cancelling mission respawns failed.", failures);
+            }
         }
 
         private static void ReleasePause(ref IGamePauseHandle pauseHandle)
         {
-            pauseHandle?.Dispose();
+            IGamePauseHandle ownedHandle = pauseHandle;
             pauseHandle = null;
+            ownedHandle?.Dispose();
+        }
+
+        private void TryStopAction(Action action)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                RecordStopFailure(exception);
+            }
+        }
+
+        private void RecordStopFailure(Exception exception)
+        {
+            _stopFailures ??= new List<Exception>();
+            _stopFailures.Add(exception);
         }
 
         private void ThrowIfStopped()

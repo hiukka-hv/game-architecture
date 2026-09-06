@@ -2,7 +2,8 @@
   "name": "UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor",
   "rootNamespace": "UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor",
   "references": [
-    "UnityArchitect.Platforms.Unity.UGUI.Presentation"
+    "UnityArchitect.Platforms.Unity.UGUI.Presentation",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

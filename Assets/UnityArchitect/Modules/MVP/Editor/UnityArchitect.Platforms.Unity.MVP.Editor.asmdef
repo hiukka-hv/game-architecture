@@ -2,7 +2,8 @@
   "name": "UnityArchitect.Platforms.Unity.MVP.Editor",
   "rootNamespace": "UnityArchitect.Platforms.Unity.MVP.Editor",
   "references": [
-    "UnityArchitect.Platforms.Unity.MVP"
+    "UnityArchitect.Platforms.Unity.MVP",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

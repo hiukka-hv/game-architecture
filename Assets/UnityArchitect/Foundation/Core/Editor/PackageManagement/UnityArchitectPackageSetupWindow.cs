@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
@@ -8,6 +9,22 @@ namespace UnityArchitect.Editor.PackageManagement
 {
     public sealed class UnityArchitectPackageSetupWindow : EditorWindow
     {
+        private const float OuterPadding = 8f;
+        private const float SectionSpacing = 6f;
+        private const float ControlHeight = 20f;
+        private const float PrimaryActionHeight = 26f;
+        private const float ButtonHorizontalPadding = 14f;
+
+        private static readonly GUILayoutOption[] EmptyOptions =
+            Array.Empty<GUILayoutOption>();
+        private static readonly GUIContent SharedButtonContent =
+            new GUIContent();
+
+        private static GUIStyle _pageTitleStyle;
+        private static GUIStyle _sectionTitleStyle;
+        private static GUIStyle _compactButtonStyle;
+        private static GUIStyle _primaryButtonStyle;
+
         private Vector2 _scroll;
         [SerializeField]
         private string _focusedModuleId = string.Empty;
@@ -87,24 +104,23 @@ namespace UnityArchitect.Editor.PackageManagement
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(8f);
-            EditorGUILayout.LabelField(
+            EditorGUILayout.Space(OuterPadding);
+            DrawPageHeader(
                 "Unity Architect Package Setup",
-                EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(
                 "Install only the external packages required by the " +
                 "modules this project uses. Each module owns its package " +
                 "requirements; this window discovers, validates, and " +
-                "deduplicates them.",
-                MessageType.Info);
+                "deduplicates them.");
+
+            EditorGUILayout.HelpBox(
+                UnityArchitectPackageInstaller.Status,
+                UnityArchitectPackageInstaller.IsBusy
+                    ? MessageType.Info
+                    : MessageType.None);
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                EditorGUILayout.HelpBox(
-                    UnityArchitectPackageInstaller.Status,
-                    UnityArchitectPackageInstaller.IsBusy
-                        ? MessageType.Info
-                        : MessageType.None);
+                GUILayout.FlexibleSpace();
 
                 using (new EditorGUI.DisabledScope(
                            UnityArchitectPackageInstaller.IsBusy ||
@@ -112,10 +128,10 @@ namespace UnityArchitect.Editor.PackageManagement
                            !AreScopedRegistriesReady(
                                UnityArchitectPackageCatalog.Modules)))
                 {
-                    if (GUILayout.Button(
-                            "Check Updates",
-                            GUILayout.Width(110f),
-                            GUILayout.Height(38f)))
+                    if (CompactButton(
+                            "Updates",
+                            88f,
+                            "Check installed packages for compatible updates."))
                     {
                         UnityArchitectPackageInstaller.CheckForUpdates(
                             UnityArchitectPackageCatalog.Modules);
@@ -125,10 +141,10 @@ namespace UnityArchitect.Editor.PackageManagement
                 using (new EditorGUI.DisabledScope(
                            UnityArchitectPackageInstaller.IsBusy))
                 {
-                    if (GUILayout.Button(
+                    if (CompactButton(
                             "Refresh",
-                            GUILayout.Width(100f),
-                            GUILayout.Height(38f)))
+                            88f,
+                            "Refresh package requirements and installed state."))
                     {
                         UnityArchitectPackageCatalog.Refresh();
                         UnityArchitectPackageInstaller.Refresh();
@@ -136,11 +152,20 @@ namespace UnityArchitect.Editor.PackageManagement
                 }
             }
 
-            EditorGUILayout.Space(6f);
+            EditorGUILayout.Space(SectionSpacing);
             DrawCatalogIssues();
 
             IReadOnlyList<UnityArchitectModulePackages> modules =
                 UnityArchitectPackageCatalog.Modules;
+            float moduleActionWidth = 0f;
+            moduleActionWidth = AccumulateButtonGroupWidth(
+                moduleActionWidth,
+                "Requirements Ready",
+                PrimaryButtonStyle);
+            moduleActionWidth = AccumulateButtonGroupWidth(
+                moduleActionWidth,
+                "Install / Update to Recommended",
+                PrimaryButtonStyle);
             DrawLocalArchiveImport(modules);
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
             if (modules.Count == 0)
@@ -151,7 +176,7 @@ namespace UnityArchitect.Editor.PackageManagement
                     MessageType.Warning);
             }
 
-            DrawFocusedModule(modules);
+            DrawFocusedModule(modules, moduleActionWidth);
             for (int index = 0; index < modules.Count; index++)
             {
                 if (!string.Equals(
@@ -159,7 +184,10 @@ namespace UnityArchitect.Editor.PackageManagement
                         _focusedModuleId,
                         System.StringComparison.Ordinal))
                 {
-                    DrawModule(modules[index], false);
+                    DrawModule(
+                        modules[index],
+                        false,
+                        moduleActionWidth);
                 }
             }
 
@@ -190,9 +218,7 @@ namespace UnityArchitect.Editor.PackageManagement
                            EditorApplication.isCompiling ||
                            EditorApplication.isUpdating))
                 {
-                    if (GUILayout.Button(
-                            "Import SDK Archives…",
-                            GUILayout.Height(28f)) &&
+                    if (PrimaryButton("Import SDK Archives…") &&
                         UnityArchitectLocalArchiveImporter
                             .TryImportMissingArchives(
                                 modules,
@@ -210,7 +236,8 @@ namespace UnityArchitect.Editor.PackageManagement
         }
 
         private void DrawFocusedModule(
-            IReadOnlyList<UnityArchitectModulePackages> modules)
+            IReadOnlyList<UnityArchitectModulePackages> modules,
+            float moduleActionWidth)
         {
             if (string.IsNullOrEmpty(_focusedModuleId))
             {
@@ -224,7 +251,10 @@ namespace UnityArchitect.Editor.PackageManagement
                         _focusedModuleId,
                         System.StringComparison.Ordinal))
                 {
-                    DrawModule(modules[index], true);
+                    DrawModule(
+                        modules[index],
+                        true,
+                        moduleActionWidth);
                     return;
                 }
             }
@@ -232,7 +262,8 @@ namespace UnityArchitect.Editor.PackageManagement
 
         private static void DrawModule(
             UnityArchitectModulePackages module,
-            bool focused)
+            bool focused,
+            float moduleActionWidth)
         {
             bool ready = true;
             bool archiveMissing = false;
@@ -281,12 +312,9 @@ namespace UnityArchitect.Editor.PackageManagement
                 {
                     EditorGUILayout.LabelField(
                         module.Name,
-                        EditorStyles.boldLabel);
+                        SectionTitleStyle);
 
-                    if (GUILayout.Button(
-                            "Manifest",
-                            EditorStyles.miniButton,
-                            GUILayout.Width(72f)))
+                    if (CompactButton("Manifest", 72f))
                     {
                         UnityEngine.Object manifest =
                             AssetDatabase.LoadMainAssetAtPath(
@@ -335,11 +363,11 @@ namespace UnityArchitect.Editor.PackageManagement
                            EditorApplication.isCompiling ||
                            EditorApplication.isUpdating))
                 {
-                    if (GUILayout.Button(
+                    if (PrimaryButton(
                             ready
                                 ? "Requirements Ready"
                                 : "Install / Update to Recommended",
-                            GUILayout.Height(30f)))
+                            moduleActionWidth))
                     {
                         UnityArchitectPackageInstaller.Install(module);
                     }
@@ -417,10 +445,7 @@ namespace UnityArchitect.Editor.PackageManagement
                     EditorStyles.miniLabel);
 
                 if (!string.IsNullOrEmpty(requirement.ReleasePageUrl) &&
-                    GUILayout.Button(
-                        "Releases",
-                        EditorStyles.miniButton,
-                        GUILayout.Width(66f)))
+                    CompactButton("Releases", 66f))
                 {
                     Application.OpenURL(requirement.ReleasePageUrl);
                 }
@@ -518,5 +543,119 @@ namespace UnityArchitect.Editor.PackageManagement
                 EditorGUILayout.HelpBox(issues[index], MessageType.Error);
             }
         }
+
+        private static void DrawPageHeader(
+            string title,
+            string description)
+        {
+            EditorGUILayout.LabelField(title, PageTitleStyle);
+            EditorGUILayout.LabelField(
+                description,
+                EditorStyles.wordWrappedMiniLabel);
+        }
+
+        private static bool CompactButton(
+            string label,
+            float minimumWidth,
+            string tooltip = null)
+        {
+            SetButtonContent(label, tooltip);
+            GUIStyle style = CompactButtonStyle;
+            float width = MeasureButtonWidth(
+                SharedButtonContent,
+                style,
+                minimumWidth);
+            Rect position = GUILayoutUtility.GetRect(
+                width,
+                width,
+                ControlHeight,
+                ControlHeight,
+                style,
+                EmptyOptions);
+            return GUI.Button(position, SharedButtonContent, style);
+        }
+
+        private static bool PrimaryButton(
+            string label,
+            float width = 0f)
+        {
+            SetButtonContent(label, null);
+            GUIStyle style = PrimaryButtonStyle;
+            float resolvedWidth = MeasureButtonWidth(
+                SharedButtonContent,
+                style,
+                width);
+            Rect position = GUILayoutUtility.GetRect(
+                resolvedWidth,
+                resolvedWidth,
+                PrimaryActionHeight,
+                PrimaryActionHeight,
+                style,
+                EmptyOptions);
+            return GUI.Button(position, SharedButtonContent, style);
+        }
+
+        private static float MeasureButtonWidth(
+            GUIContent content,
+            GUIStyle style,
+            float minimumWidth)
+        {
+            return Mathf.Max(
+                Mathf.Max(0f, minimumWidth),
+                style.CalcSize(content).x + ButtonHorizontalPadding);
+        }
+
+        private static float AccumulateButtonGroupWidth(
+            float currentWidth,
+            string label,
+            GUIStyle style,
+            float minimumWidth = 0f)
+        {
+            SetButtonContent(label, null);
+            return Mathf.Max(
+                currentWidth,
+                MeasureButtonWidth(
+                    SharedButtonContent,
+                    style,
+                    minimumWidth));
+        }
+
+        private static void SetButtonContent(
+            string label,
+            string tooltip)
+        {
+            SharedButtonContent.text = label ?? string.Empty;
+            SharedButtonContent.tooltip = tooltip ?? string.Empty;
+            SharedButtonContent.image = null;
+        }
+
+        private static GUIStyle PageTitleStyle =>
+            _pageTitleStyle ??= new GUIStyle(EditorStyles.boldLabel)
+            {
+                fontSize = 14,
+                margin = new RectOffset(0, 0, 0, 1)
+            };
+
+        private static GUIStyle SectionTitleStyle =>
+            _sectionTitleStyle ??= new GUIStyle(EditorStyles.boldLabel)
+            {
+                margin = new RectOffset(0, 0, 1, 2)
+            };
+
+        private static GUIStyle CompactButtonStyle =>
+            _compactButtonStyle ??= new GUIStyle(EditorStyles.miniButton)
+            {
+                fixedHeight = ControlHeight,
+                stretchWidth = false,
+                stretchHeight = false
+            };
+
+        private static GUIStyle PrimaryButtonStyle =>
+            _primaryButtonStyle ??= new GUIStyle(GUI.skin.button)
+            {
+                fixedHeight = PrimaryActionHeight,
+                stretchWidth = false,
+                stretchHeight = false
+            };
     }
 }

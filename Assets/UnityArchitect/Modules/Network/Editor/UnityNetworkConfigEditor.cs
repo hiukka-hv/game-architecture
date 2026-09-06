@@ -1,6 +1,7 @@
 using System;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Network.Editor
 {
@@ -45,6 +46,7 @@ namespace UnityArchitect.Platforms.Unity.Network.Editor
         {
             serializedObject.Update();
 
+            EditorUiLayout.DrawSectionHeader("Network Mode");
             EditorGUILayout.HelpBox(
                 "Choose the network behavior without changing module " +
                 "composition. Disabled performs no polling or requests; " +
@@ -69,9 +71,8 @@ namespace UnityArchitect.Platforms.Unity.Network.Editor
             }
 
             EditorGUILayout.Space(6f);
-            if (GUILayout.Button(
-                    "Validate Network Config",
-                    GUILayout.Height(32f)))
+            EditorUiLayout.DrawSectionHeader("Validation");
+            if (EditorUiLayout.PrimaryButton("Validate Network Config"))
             {
                 ValidateConfig();
             }
@@ -109,9 +110,7 @@ namespace UnityArchitect.Platforms.Unity.Network.Editor
 
         private void DrawInterfaceOptions()
         {
-            EditorGUILayout.LabelField(
-                "Local Interface",
-                EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Local Interface");
             EditorGUILayout.PropertyField(
                 _interfacePollIntervalSeconds,
                 new GUIContent("Poll Interval (Seconds)"));
@@ -119,9 +118,7 @@ namespace UnityArchitect.Platforms.Unity.Network.Editor
 
         private void DrawBackendOptions()
         {
-            EditorGUILayout.LabelField(
-                "Backend Connectivity",
-                EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Backend Connectivity");
             EditorGUILayout.PropertyField(
                 _connectivityEndpoint,
                 new GUIContent("Health Endpoint"));

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Localization.Editor
 {
@@ -38,6 +39,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void OnEnable()
         {
+            minSize = new Vector2(820f, 520f);
             _config = LocalizationConfigEditorUtility.GetActiveConfig();
         }
 
@@ -57,36 +59,19 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private static void DrawHeader()
         {
-            EditorGUILayout.Space(8f);
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                GUILayout.Space(8f);
-                GUILayout.Label(
-                    EditorGUIUtility.IconContent("d_TextAsset Icon"),
-                    GUILayout.Width(34f),
-                    GUILayout.Height(34f));
-                using (new EditorGUILayout.VerticalScope())
-                {
-                    EditorGUILayout.LabelField(
-                        "Existing UI Localization",
-                        EditorStyles.largeLabel);
-                    EditorGUILayout.LabelField(
-                        "Discover literal UI text, review generated keys, " +
-                        "then apply only the entries you approve.",
-                        EditorStyles.wordWrappedMiniLabel);
-                }
-                GUILayout.Space(8f);
-            }
-            EditorGUILayout.Space(4f);
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            EditorUiLayout.DrawPageHeader(
+                "Existing UI Localization",
+                "Discover literal UI text, review generated keys, then " +
+                "apply only the entries you approve.");
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
         }
 
         private void DrawConfiguration()
         {
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                EditorGUILayout.LabelField(
-                    "1. Configuration",
-                    EditorStyles.boldLabel);
+                EditorUiLayout.DrawSectionHeader("1. Configuration");
                 _config = (LocalizationConfig)EditorGUILayout.ObjectField(
                     "Localization Config",
                     _config,
@@ -112,13 +97,10 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         {
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                EditorGUILayout.LabelField(
+                EditorUiLayout.DrawSectionHeader(
                     "2. Scan Scope",
-                    EditorStyles.boldLabel);
-                EditorGUILayout.LabelField(
                     "Choose the complete Assets folder or add only selected " +
-                    "folders, prefabs, and scenes.",
-                    EditorStyles.wordWrappedMiniLabel);
+                    "folders, prefabs, and scenes.");
 
                 if (_scopePaths.Count == 0)
                 {
@@ -143,9 +125,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                                     EditorGUIUtility.singleLineHeight));
                             using (new EditorGUI.DisabledScope(editorBusy))
                             {
-                                if (GUILayout.Button(
-                                        "Remove",
-                                        GUILayout.Width(70f)))
+                                if (EditorUiLayout.CompactButton("Remove"))
                                 {
                                     _scopePaths.RemoveAt(index);
                                     _candidates.Clear();
@@ -159,7 +139,10 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 using (new EditorGUI.DisabledScope(editorBusy))
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (GUILayout.Button("Add Entire Assets"))
+                    if (EditorUiLayout.CompactButton(
+                            "Assets",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Add the entire Assets folder to the scan scope."))
                     {
                         if (!AddScopePath(_scopePaths, "Assets"))
                         {
@@ -169,7 +152,10 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                         }
                     }
 
-                    if (GUILayout.Button("Add Selected Assets"))
+                    if (EditorUiLayout.CompactButton(
+                            "Selection",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Add the selected Assets folders or objects."))
                     {
                         int added = AddSelectionPaths(
                             _scopePaths,
@@ -186,9 +172,10 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     using (new EditorGUI.DisabledScope(
                                _scopePaths.Count == 0))
                     {
-                        if (GUILayout.Button(
+                        if (EditorUiLayout.CompactButton(
                                 "Clear",
-                                GUILayout.Width(64f)))
+                                EditorUiMetrics.StandardActionWidth,
+                                "Clear every migration scan scope."))
                         {
                             _scopePaths.Clear();
                             _candidates.Clear();
@@ -206,9 +193,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 _scopePaths.Count > 0;
             using (new EditorGUI.DisabledScope(!canScan))
             {
-                if (GUILayout.Button(
-                        "Scan and Build Preview",
-                        GUILayout.Height(30f)))
+                if (EditorUiLayout.PrimaryButton(
+                        "Scan and Build Preview"))
                 {
                     RunScan();
                 }
@@ -238,9 +224,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                EditorGUILayout.LabelField(
-                    "3. Review and Apply",
-                    EditorStyles.boldLabel);
+                EditorUiLayout.DrawSectionHeader("3. Review and Apply");
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     DrawSummary("Total", _candidates.Count);
@@ -257,9 +241,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                            editorBusy ||
                            selected == 0))
                 {
-                    if (GUILayout.Button(
-                            $"Apply {selected} Selected Binding(s)",
-                            GUILayout.Height(32f)))
+                    if (EditorUiLayout.PrimaryButton(
+                            $"Apply {selected} Selected Binding(s)"))
                     {
                         ApplySelected();
                     }
@@ -286,18 +269,18 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     EditorStyles.toolbarPopup,
                     GUILayout.Width(90f));
 
-                if (GUILayout.Button(
-                        "Select Ready",
-                        EditorStyles.toolbarButton,
-                        GUILayout.Width(88f)))
+                if (EditorUiLayout.ToolbarButton(
+                        "Select",
+                        EditorUiMetrics.CompactActionWidth,
+                        "Select every migration candidate that is ready."))
                 {
                     SetReadySelection(true);
                 }
 
-                if (GUILayout.Button(
-                        "Clear Selection",
-                        EditorStyles.toolbarButton,
-                        GUILayout.Width(96f)))
+                if (EditorUiLayout.ToolbarButton(
+                        "Clear",
+                        EditorUiMetrics.CompactActionWidth,
+                        "Clear the migration candidate selection."))
                 {
                     SetReadySelection(false);
                 }

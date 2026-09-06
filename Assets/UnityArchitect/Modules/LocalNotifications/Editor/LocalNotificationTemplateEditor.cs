@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 {
@@ -33,6 +34,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 EditorApplication.isCompiling ||
                 EditorApplication.isUpdating;
 
+            EditorUiLayout.DrawSectionHeader("Notification Template");
             EditorGUILayout.HelpBox(
                 "This asset owns reusable content and an optional default " +
                 "schedule. Game code may still supply dynamic content, " +
@@ -44,7 +46,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 LocalNotificationListGUI.DrawContent(serializedObject);
                 LocalNotificationListGUI.DrawSchedule(serializedObject);
                 EditorGUILayout.Space(3f);
-                EditorGUILayout.LabelField("Delivery", EditorStyles.boldLabel);
+                EditorUiLayout.DrawSectionHeader("Delivery");
                 EditorGUILayout.PropertyField(
                     serializedObject.FindProperty("badge"));
                 EditorGUILayout.PropertyField(
@@ -59,7 +61,9 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             }
 
             EditorGUILayout.Space(6f);
-            if (GUILayout.Button("Open Local Notifications Manager"))
+            EditorUiLayout.DrawSectionHeader("Template Actions");
+            if (EditorUiLayout.PrimaryButton(
+                    "Open Local Notifications Manager"))
             {
                 LocalNotificationsManagerWindow.Open(
                     (LocalNotificationTemplate)target);

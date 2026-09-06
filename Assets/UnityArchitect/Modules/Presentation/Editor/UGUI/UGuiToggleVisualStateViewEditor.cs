@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
 {
@@ -35,6 +36,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
 
         private static void DrawValidation(UGuiToggleVisualStateView view)
         {
+            EditorUiLayout.DrawSectionHeader("Validation");
             try
             {
                 view.ValidateConfiguration();
@@ -52,9 +54,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
 
         private void DrawPreview(UGuiToggleVisualStateView view)
         {
-            EditorGUILayout.LabelField(
-                "Editor Preview",
-                EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Editor Preview");
             EditorGUILayout.HelpBox(
                 "Preview applies the same sprite, tint, and active-object " +
                 "path used at runtime. The operation is Undoable.",
@@ -72,18 +72,30 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
                     ApplyPreview(view, _previewState);
                 }
 
-                EditorGUILayout.BeginHorizontal();
-                if (GUILayout.Button("Preview State"))
+                float actionWidth = 0f;
+                actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                    actionWidth,
+                    "Preview State",
+                    EditorUiStyles.PrimaryButton);
+                actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                    actionWidth,
+                    "Use Runtime State",
+                    EditorUiStyles.CompactButton,
+                    124f);
+
+                if (EditorUiLayout.PrimaryButton(
+                        "Preview State",
+                        actionWidth))
                 {
                     ApplyPreview(view, _previewState);
                 }
 
-                if (GUILayout.Button("Use Runtime State"))
+                if (EditorUiLayout.CompactButton(
+                        "Use Runtime State",
+                        actionWidth))
                 {
                     ApplyPreview(view, view.ResolveCurrentState());
                 }
-
-                EditorGUILayout.EndHorizontal();
             }
 
             if (Application.isPlaying)

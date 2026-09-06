@@ -2,7 +2,8 @@
   "name": "UnityArchitect.Platforms.Unity.Network.Editor",
   "rootNamespace": "UnityArchitect.Platforms.Unity.Network.Editor",
   "references": [
-    "UnityArchitect.Platforms.Unity.Network"
+    "UnityArchitect.Platforms.Unity.Network",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

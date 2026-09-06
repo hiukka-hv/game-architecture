@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 using UnityArchitect.Platforms.Unity.Threading;
@@ -152,12 +154,59 @@ namespace UnityArchitect.Platforms.Unity.IAP
             IIAPPurchaseVerifier verifier =
                 _serverVerificationFactory.CreateVerifier(services);
 
-            return verifier
-                ?? throw new InvalidOperationException(
+            if (verifier == null)
+            {
+                throw new InvalidOperationException(
                     $"IAP server verification factory " +
                     $"'{_serverVerificationFactory.name}' returned no " +
                     "verifier.");
+            }
+
+#if UNITY_EDITOR
+            return new EditorSimulationPurchaseVerifier(verifier);
+#else
+            return verifier;
+#endif
         }
+
+#if UNITY_EDITOR
+        private sealed class EditorSimulationPurchaseVerifier :
+            IIAPPurchaseVerifier
+        {
+            private readonly IIAPPurchaseVerifier _inner;
+
+            public EditorSimulationPurchaseVerifier(
+                IIAPPurchaseVerifier inner)
+            {
+                _inner = inner
+                    ?? throw new ArgumentNullException(nameof(inner));
+            }
+
+            public Task<IAPPurchaseVerificationResult> VerifyAsync(
+                IAPPurchaseOrder order,
+                CancellationToken cancellationToken = default)
+            {
+                if (order == null)
+                {
+                    throw new ArgumentNullException(nameof(order));
+                }
+
+                cancellationToken.ThrowIfCancellationRequested();
+
+                if (string.Equals(
+                        order.Platform,
+                        IAPEditorPurchaseSimulation.Platform,
+                        StringComparison.Ordinal))
+                {
+                    return Task.FromResult(
+                        IAPPurchaseVerificationResult.Verified(
+                            "Editor simulator order verified locally."));
+                }
+
+                return _inner.VerifyAsync(order, cancellationToken);
+            }
+        }
+#endif
 
         private sealed class FulfillmentProcessorLifetime : IDisposable
         {

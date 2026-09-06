@@ -1,29 +1,58 @@
 using System;
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditorInternal;
 
 namespace UnityArchitect.Platforms.Unity.IAP.Editor
 {
+    [InitializeOnLoad]
     internal static class IAPCatalogEditorUtility
     {
+        private const double RefreshDebounceSeconds = 0.15d;
         internal readonly struct ProductOption
         {
             public string Id { get; }
             public string Label { get; }
+            public string Detail { get; }
+            public string Tooltip { get; }
+            public int MatchCount { get; }
 
-            public ProductOption(string id, string label)
+            public ProductOption(
+                string id,
+                string label,
+                string detail,
+                string tooltip,
+                int matchCount = 1)
             {
                 Id = id;
                 Label = label;
+                Detail = detail;
+                Tooltip = tooltip;
+                MatchCount = matchCount;
+            }
+
+            public ProductOption WithMatchCount(int matchCount)
+            {
+                return new ProductOption(
+                    Id,
+                    Label,
+                    Detail,
+                    Tooltip,
+                    matchCount);
             }
         }
 
         private static ProductOption[] _cachedOptions;
         private static IAPCatalog[] _cachedCatalogs;
+        private static bool _optionRefreshScheduled;
+        private static double _optionRefreshDueTime;
+
+        internal static int ProductDiscoveryCount { get; private set; }
 
         static IAPCatalogEditorUtility()
         {
             EditorApplication.projectChanged += Invalidate;
+            ScheduleOptionRefresh();
         }
 
         public static ProductOption[] GetProductOptions()
@@ -31,6 +60,36 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             if (_cachedOptions != null)
             {
                 return _cachedOptions;
+            }
+
+            RefreshProductOptions();
+            return _cachedOptions;
+        }
+
+        internal static bool TryGetCachedProductOptions(
+            out ProductOption[] options)
+        {
+            options = _cachedOptions;
+            if (options != null)
+            {
+                return true;
+            }
+
+            if (!_optionRefreshScheduled)
+            {
+                ScheduleOptionRefresh();
+            }
+            options = Array.Empty<ProductOption>();
+            return false;
+        }
+
+        private static void RefreshProductOptions()
+        {
+            if (_optionRefreshScheduled)
+            {
+                EditorApplication.update -=
+                    RefreshProductOptionsWhenIdle;
+                _optionRefreshScheduled = false;
             }
 
             List<ProductOption> options = new List<ProductOption>();
@@ -67,21 +126,59 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                         entry.FallbackTitle)
                             ? entry.Id
                             : entry.FallbackTitle.Trim();
+                    string typeName = ObjectNames.NicifyVariableName(
+                        entry.ProductType.ToString());
+                    string detail =
+                        $"{title} · {typeName} · {catalog.name}";
                     options.Add(
                         new ProductOption(
                             entry.Id,
-                            $"{title} ({entry.Id}) — {catalog.name}"));
+                            $"{entry.Id} — {title} — {catalog.name}",
+                            detail,
+                            $"{entry.Id}\nTitle: {title}\nType: {typeName}\n" +
+                            $"Catalog: {catalog.name}"));
                 }
             }
 
             options.Sort(
                 (left, right) =>
-                    string.Compare(
-                        left.Label,
-                        right.Label,
-                        StringComparison.OrdinalIgnoreCase));
-            _cachedOptions = options.ToArray();
-            return _cachedOptions;
+                {
+                    int byId = string.Compare(
+                        left.Id,
+                        right.Id,
+                        StringComparison.OrdinalIgnoreCase);
+                    return byId != 0
+                        ? byId
+                        : string.Compare(
+                            left.Label,
+                            right.Label,
+                            StringComparison.OrdinalIgnoreCase);
+                });
+            _cachedOptions = CreateSnapshot(options);
+            ProductDiscoveryCount++;
+        }
+
+        private static ProductOption[] CreateSnapshot(
+            List<ProductOption> options)
+        {
+            var matchCounts = new Dictionary<string, int>(
+                StringComparer.Ordinal);
+            for (int index = 0; index < options.Count; index++)
+            {
+                string id = options[index].Id;
+                matchCounts.TryGetValue(id, out int count);
+                matchCounts[id] = count + 1;
+            }
+
+            var snapshot = new ProductOption[options.Count];
+            for (int index = 0; index < options.Count; index++)
+            {
+                ProductOption option = options[index];
+                snapshot[index] = option.WithMatchCount(
+                    matchCounts[option.Id]);
+            }
+
+            return snapshot;
         }
 
         public static List<string> ValidateCatalog(IAPCatalog catalog)
@@ -158,6 +255,40 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         {
             _cachedOptions = null;
             _cachedCatalogs = null;
+            ScheduleOptionRefresh();
+        }
+
+        private static void ScheduleOptionRefresh()
+        {
+            _optionRefreshDueTime =
+                EditorApplication.timeSinceStartup +
+                RefreshDebounceSeconds;
+            EditorApplication.update -= RefreshProductOptionsWhenIdle;
+            _optionRefreshScheduled = true;
+            EditorApplication.update += RefreshProductOptionsWhenIdle;
+        }
+
+        private static void RefreshProductOptionsWhenIdle()
+        {
+            if (EditorApplication.timeSinceStartup <
+                _optionRefreshDueTime)
+            {
+                return;
+            }
+
+            if (EditorApplication.isCompiling ||
+                EditorApplication.isUpdating)
+            {
+                _optionRefreshDueTime =
+                    EditorApplication.timeSinceStartup +
+                    RefreshDebounceSeconds;
+                return;
+            }
+
+            EditorApplication.update -= RefreshProductOptionsWhenIdle;
+            _optionRefreshScheduled = false;
+            RefreshProductOptions();
+            InternalEditorUtility.RepaintAllViews();
         }
 
         public static string FindProductConflict(

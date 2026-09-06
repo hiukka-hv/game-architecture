@@ -3,7 +3,8 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.IAP.Editor",
   "references": [
     "UnityArchitect.Systems.IAP",
-    "UnityArchitect.Platforms.Unity.IAP"
+    "UnityArchitect.Platforms.Unity.IAP",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

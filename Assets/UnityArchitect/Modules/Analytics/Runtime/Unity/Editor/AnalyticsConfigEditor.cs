@@ -1,6 +1,7 @@
 using System;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Analytics.Editor
 {
@@ -50,9 +51,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
                 EditorApplication.isUpdating;
             using (new EditorGUI.DisabledScope(editorBusy))
             {
-                EditorGUILayout.LabelField(
-                    "Collection & Delivery",
-                    EditorStyles.boldLabel);
+                EditorUiLayout.DrawSectionHeader("Collection & Delivery");
                 EditorGUILayout.PropertyField(_collectionEnabled);
                 EditorGUILayout.PropertyField(_logEventsInEditor);
                 EditorGUILayout.PropertyField(_queueCapacity);
@@ -61,9 +60,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
                 EditorGUILayout.PropertyField(_maximumStringLength);
 
                 EditorGUILayout.Space();
-                EditorGUILayout.LabelField(
-                    "Typed Events",
-                    EditorStyles.boldLabel);
+                EditorUiLayout.DrawSectionHeader("Typed Events");
                 EditorGUILayout.PropertyField(
                     _analyticsEventChannel,
                     new GUIContent("Event Request Channel"));
@@ -95,9 +92,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
 
         private void DrawUserProperties()
         {
-            EditorGUILayout.LabelField(
-                "User Properties",
-                EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("User Properties");
             EditorGUILayout.HelpBox(
                 "Each property reads its initial value from a Variable and " +
                 "updates automatically when that Variable changes.",
@@ -121,7 +116,10 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
 
                 using (new EditorGUI.DisabledScope(index == 0))
                 {
-                    if (GUILayout.Button("▲", GUILayout.Width(26f)))
+                    if (EditorUiLayout.CompactButton(
+                            "▲",
+                            26f,
+                            "Move this user property up."))
                     {
                         _userProperties.MoveArrayElement(index, index - 1);
                     }
@@ -130,13 +128,19 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
                 using (new EditorGUI.DisabledScope(
                            index >= _userProperties.arraySize - 1))
                 {
-                    if (GUILayout.Button("▼", GUILayout.Width(26f)))
+                    if (EditorUiLayout.CompactButton(
+                            "▼",
+                            26f,
+                            "Move this user property down."))
                     {
                         _userProperties.MoveArrayElement(index, index + 1);
                     }
                 }
 
-                if (GUILayout.Button("Remove", GUILayout.Width(64f)))
+                if (EditorUiLayout.CompactButton(
+                        "×",
+                        26f,
+                        "Remove this user property."))
                 {
                     Retire(previousName);
                     _userProperties.DeleteArrayElementAtIndex(index);
@@ -170,7 +174,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
                        EditorApplication.isCompiling ||
                        EditorApplication.isUpdating))
             {
-                if (GUILayout.Button("Add User Property"))
+                if (EditorUiLayout.PrimaryButton("Add User Property"))
                 {
                     int index = _userProperties.arraySize;
                     _userProperties.InsertArrayElementAtIndex(index);
@@ -211,7 +215,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Editor
                     EditorGUILayout.TextField(name.stringValue);
                 }
 
-                if (GUILayout.Button("Forget", GUILayout.Width(58f)))
+                if (EditorUiLayout.CompactButton("Forget"))
                 {
                     _retiredNames.DeleteArrayElementAtIndex(index);
                     EditorGUILayout.EndHorizontal();

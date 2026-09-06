@@ -2,7 +2,8 @@
   "name": "UnityArchitect.Platforms.Unity.Quality.Editor",
   "rootNamespace": "UnityArchitect.Platforms.Unity.Quality.Editor",
   "references": [
-    "UnityArchitect.Platforms.Unity.Quality"
+    "UnityArchitect.Platforms.Unity.Quality",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Systems.Advertising;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.Editor
@@ -73,9 +74,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             }
 
             serializedObject.ApplyModifiedProperties();
-            EditorGUILayout.Space(6f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
 
-            if (GUILayout.Button("Validate Placement", GUILayout.Height(28f)))
+            if (EditorUiLayout.PrimaryButton("Validate Placement"))
             {
                 ValidatePlacement();
             }
@@ -154,9 +155,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
             _showConditionList?.DoLayoutList();
 
-            if (GUILayout.Button(
+            if (EditorUiLayout.CompactButton(
                     "Create Condition Asset...",
-                    GUILayout.Height(24f)))
+                    160f))
             {
                 ShowCreateConditionMenu();
             }

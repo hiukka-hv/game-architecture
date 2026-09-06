@@ -56,9 +56,12 @@ client asset must contain no backend or store secret.
 The creation menu only offers public, top-level implementations compiled into
 a runtime assembly. Test, nested, and Editor-only types are rejected because
 Unity cannot serialize them as player-loadable configuration assets. Generated
-scripts must likewise be saved below `Assets` outside `Editor` and `Tests`
-folders. After compilation, the creator resolves the generated `MonoScript`
-directly, creates its asset, and assigns it to the originating Configuration.
+scripts must be saved below an `Assets/.../Runtime` folder owned by an explicit
+asmdef that references the IAP runtime assembly. After compilation, the creator
+resolves the generated `MonoScript`, creates its asset beside the originating
+Configuration, and assigns it automatically. If compilation or assembly
+resolution fails, the Console reports the script, expected type, and recovery
+action instead of leaving a silently unassigned field.
 
 The legacy `UnityIAPPurchaseProcessorAsset` and
 `UnityIAPServerVerificationAsset` extension points remain valid. They adapt to
@@ -130,15 +133,20 @@ fulfillment, and confirmation flow; cancelling completes the request as
 `Cancelled`. Player builds exclude the simulator assets and call the native
 platform store unchanged.
 
-Simulated orders intentionally contain no receipt or Apple JWS. A server
-verifier must return `Deferred` before contacting its backend when proof is
-missing; the legacy verification asset and generated safe template follow this
-rule. Use the simulator to validate presentation and fulfillment only with
-verification disabled; validate a real backend with store sandbox proof on the
-target platform. An invalid API key, unreachable backend, verifier exception,
-or missing proof must return or become `Deferred`: payment may already exist at
-the platform, but the client does not grant the product and keeps the order
-pending for a later verified retry.
+Simulated orders intentionally contain no receipt or Apple JWS. In Editor only,
+orders whose platform is exactly `editor-simulator` are verified locally so the
+simulator can exercise the real project fulfillment path even when server
+verification is enabled. This bypass is compiled out of Player builds and does
+not apply to a real or fabricated platform name. Validate the backend itself
+with store sandbox proof on the target platform.
+
+For real store orders, an invalid API key, unreachable backend, missing proof,
+verifier exception, or caller cancellation must return or become `Deferred`:
+payment may already exist at the platform, but the client does not grant the
+product or confirm the store order and keeps it pending for a later verified
+retry. The generated verifier is an adapter skeleton, not a working backend;
+it checks for proof and deliberately remains `Deferred` until project code
+performs authoritative verification.
 
 Keep **Use Server Verification** disabled until a real project backend factory
 is assigned. The generated verifier is deliberately fail-closed: `Deferred`

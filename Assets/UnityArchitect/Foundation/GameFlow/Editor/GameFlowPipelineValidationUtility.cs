@@ -32,12 +32,16 @@ namespace UnityArchitect.GameFlow.Editor
             IReadOnlyList<GameFlowValidationMessage> messages,
             float totalProgressWeight,
             int phaseCount,
-            int stepCount)
+            int stepCount,
+            IReadOnlyDictionary<
+                GameFlowStep,
+                GameFlowStepValidationSnapshot> stepSnapshots)
         {
             Messages = messages;
             TotalProgressWeight = totalProgressWeight;
             PhaseCount = phaseCount;
             StepCount = stepCount;
+            StepSnapshots = stepSnapshots;
         }
 
         public IReadOnlyList<GameFlowValidationMessage> Messages
@@ -48,6 +52,26 @@ namespace UnityArchitect.GameFlow.Editor
         public float TotalProgressWeight { get; }
         public int PhaseCount { get; }
         public int StepCount { get; }
+
+        public IReadOnlyDictionary<
+            GameFlowStep,
+            GameFlowStepValidationSnapshot> StepSnapshots
+        {
+            get;
+        }
+
+        public bool TryGetStepSnapshot(
+            GameFlowStep step,
+            out GameFlowStepValidationSnapshot snapshot)
+        {
+            if (step == null || StepSnapshots == null)
+            {
+                snapshot = null;
+                return false;
+            }
+
+            return StepSnapshots.TryGetValue(step, out snapshot);
+        }
 
         public bool HasErrors
         {
@@ -67,6 +91,36 @@ namespace UnityArchitect.GameFlow.Editor
                 return false;
             }
         }
+    }
+
+    internal sealed class GameFlowStepValidationSnapshot
+    {
+        public GameFlowStepValidationSnapshot(
+            float progressWeight,
+            string failureLabel,
+            bool isSavedAsset)
+        {
+            ProgressWeight = progressWeight;
+            FailureLabel = failureLabel;
+            IsSavedAsset = isSavedAsset;
+            ProgressLabel = "0%";
+            SummaryLabel = "0% · " + failureLabel;
+            UsageTooltip = string.Empty;
+        }
+
+        public float ProgressWeight { get; }
+
+        public string FailureLabel { get; }
+
+        public bool IsSavedAsset { get; }
+
+        public int UsageCount { get; internal set; }
+
+        public string ProgressLabel { get; internal set; }
+
+        public string SummaryLabel { get; internal set; }
+
+        public string UsageTooltip { get; internal set; }
     }
 
     internal static class GameFlowPipelineValidationUtility
@@ -96,6 +150,11 @@ namespace UnityArchitect.GameFlow.Editor
 
             Dictionary<GameFlowStep, List<string>> usages =
                 new Dictionary<GameFlowStep, List<string>>();
+            Dictionary<GameFlowStep, GameFlowStepValidationSnapshot>
+                stepSnapshots =
+                    new Dictionary<
+                        GameFlowStep,
+                        GameFlowStepValidationSnapshot>();
             HashSet<string> phaseNames =
                 new HashSet<string>(
                     StringComparer.Ordinal);
@@ -116,7 +175,8 @@ namespace UnityArchitect.GameFlow.Editor
                     messages,
                     0f,
                     0,
-                    0);
+                    0,
+                    stepSnapshots);
             }
 
             for (int phaseIndex = 0;
@@ -170,8 +230,15 @@ namespace UnityArchitect.GameFlow.Editor
 
                     stepCount++;
 
-                    float weight =
-                        GetProgressWeight(step);
+                    if (!stepSnapshots.TryGetValue(
+                            step,
+                            out GameFlowStepValidationSnapshot snapshot))
+                    {
+                        snapshot = ReadStepSnapshot(step);
+                        stepSnapshots.Add(step, snapshot);
+                    }
+
+                    float weight = snapshot.ProgressWeight;
                     if (float.IsNaN(weight) ||
                         float.IsInfinity(weight) ||
                         weight < 0f)
@@ -186,7 +253,7 @@ namespace UnityArchitect.GameFlow.Editor
                         totalWeight += weight;
                     }
 
-                    if (!AssetDatabase.Contains(step))
+                    if (!snapshot.IsSavedAsset)
                     {
                         messages.Add(
                             new GameFlowValidationMessage(
@@ -212,6 +279,10 @@ namespace UnityArchitect.GameFlow.Editor
                          GameFlowStep,
                          List<string>> usage in usages)
             {
+                GameFlowStepValidationSnapshot snapshot =
+                    stepSnapshots[usage.Key];
+                snapshot.UsageCount = usage.Value.Count;
+
                 if (usage.Value.Count <= 1)
                 {
                     continue;
@@ -252,11 +323,71 @@ namespace UnityArchitect.GameFlow.Editor
                         "Pipeline structure and step assets are valid."));
             }
 
+            foreach (GameFlowStepValidationSnapshot snapshot
+                     in stepSnapshots.Values)
+            {
+                float percentage = totalWeight > 0f
+                    ? snapshot.ProgressWeight / totalWeight * 100f
+                    : 0f;
+                snapshot.ProgressLabel = $"{percentage:0.#}%";
+                snapshot.SummaryLabel = snapshot.ProgressLabel + " · " +
+                                        snapshot.FailureLabel;
+                snapshot.UsageTooltip = snapshot.UsageCount > 1
+                    ? $"Step asset is reused {snapshot.UsageCount} times."
+                    : string.Empty;
+            }
+
             return new GameFlowPipelineValidationReport(
                 messages,
                 totalWeight,
                 phases.Count,
-                stepCount);
+                stepCount,
+                stepSnapshots);
+        }
+
+        private static GameFlowStepValidationSnapshot ReadStepSnapshot(
+            GameFlowStep step)
+        {
+            SerializedObject stepObject = new SerializedObject(step);
+            SerializedProperty weight =
+                stepObject.FindProperty("progressWeight");
+            SerializedProperty mode =
+                stepObject.FindProperty("failureMode");
+
+            float progressWeight = weight == null
+                ? 0f
+                : weight.floatValue;
+            string failureLabel = mode == null
+                ? "Custom"
+                : GetFailureLabel(
+                    (GameFlowFailureMode)mode.enumValueIndex);
+
+            return new GameFlowStepValidationSnapshot(
+                progressWeight,
+                failureLabel,
+                AssetDatabase.Contains(step));
+        }
+
+        private static string GetFailureLabel(
+            GameFlowFailureMode failureMode)
+        {
+            switch (failureMode)
+            {
+                case GameFlowFailureMode.Abort:
+                    return "Required";
+
+                case GameFlowFailureMode.Continue:
+                    return "Optional";
+
+                case GameFlowFailureMode.RetryThenAbort:
+                    return "Retry → Abort";
+
+                case GameFlowFailureMode.RetryThenContinue:
+                    return "Retry → Continue";
+
+                default:
+                    return "Unknown";
+            }
         }
 
         private static void ValidateSavedAsset(

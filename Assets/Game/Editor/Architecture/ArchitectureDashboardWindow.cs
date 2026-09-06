@@ -4,6 +4,7 @@ using System.Text;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.Audio.Editor;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Platforms.Unity.Scene.Editor;
 using UnityArchitect.Platforms.Unity.Save.Editor;
 
@@ -27,34 +28,30 @@ namespace Game.Editor
                 GetWindow<ArchitectureDashboardWindow>();
 
             window.titleContent = new GUIContent("Architecture");
-            window.minSize = new Vector2(680f, 440f);
+            window.minSize = EditorUiMetrics.DefaultManagerMinSize;
             window.Show();
         }
 
         private void OnEnable()
         {
             titleContent = new GUIContent("Architecture");
-            minSize = new Vector2(680f, 440f);
+            minSize = EditorUiMetrics.DefaultManagerMinSize;
         }
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(8f);
-            EditorGUILayout.LabelField(
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            EditorUiLayout.DrawPageHeader(
                 "Unity Architect Dashboard",
-                EditorStyles.boldLabel);
-
-            EditorGUILayout.HelpBox(
                 "Inspect assembly boundaries, validate project composition, " +
-                "and open architecture assets from one place.",
-                MessageType.Info);
+                "and open architecture assets from one place.");
 
             _tab = GUILayout.Toolbar(
                 _tab,
                 new[] { "Overview", "Modules", "Validation", "Assemblies" },
-                GUILayout.Height(30f));
+                GUILayout.Height(EditorUiMetrics.ToolbarHeight));
 
-            EditorGUILayout.Space(8f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
 
             switch (_tab)
@@ -82,9 +79,9 @@ namespace Game.Editor
             EditorGUILayout.SelectableLabel(
                 "Core  →  Systems  →  Platforms.Unity  →  GameFlow  →  Game",
                 EditorStyles.textField,
-                GUILayout.Height(22f));
+                GUILayout.Height(EditorUiMetrics.ControlHeight));
 
-            EditorGUILayout.Space(8f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             DrawSection("Project");
             DrawMetric("Unity", Application.unityVersion);
             DrawMetric("Platform", EditorUserBuildSettings.activeBuildTarget.ToString());
@@ -98,70 +95,124 @@ namespace Game.Editor
                     .Length
                     .ToString());
 
-            EditorGUILayout.Space(8f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             DrawSection("Quick Actions");
 
-            if (GUILayout.Button("Open Package Setup", GUILayout.Height(30f)))
+            using (new EditorGUILayout.HorizontalScope())
             {
-                EditorApplication.ExecuteMenuItem(
-                    "Tools/Unity Architect/Package Setup");
+                if (EditorUiLayout.CompactButton(
+                        "Packages",
+                        104f,
+                        "Open Unity Architect Package Setup."))
+                {
+                    EditorApplication.ExecuteMenuItem(
+                        "Tools/Unity Architect/Package Setup");
+                }
+
+                if (EditorUiLayout.CompactButton(
+                        "Pipeline",
+                        104f,
+                        "Select the first GameFlow Pipeline asset."))
+                {
+                    SelectFirstAsset("t:GameFlowPipelineConfig");
+                }
             }
 
-            if (GUILayout.Button("Select GameFlow Pipeline", GUILayout.Height(30f)))
+            using (new EditorGUILayout.HorizontalScope())
             {
-                SelectFirstAsset("t:GameFlowPipelineConfig");
+                if (EditorUiLayout.CompactButton(
+                        "Scene Asset",
+                        104f,
+                        "Select the first Scene Catalog asset."))
+                {
+                    SelectFirstAsset("t:SceneCatalog");
+                }
+
+                if (EditorUiLayout.CompactButton(
+                        "Scene Manager",
+                        104f,
+                        "Open Scene Catalog Manager."))
+                {
+                    SceneCatalogWindow.Open();
+                }
             }
 
-            if (GUILayout.Button("Select Scene Catalog", GUILayout.Height(30f)))
+            using (new EditorGUILayout.HorizontalScope())
             {
-                SelectFirstAsset("t:SceneCatalog");
+                if (EditorUiLayout.CompactButton(
+                        "Debug Config",
+                        104f,
+                        "Select the first Runtime Debug configuration."))
+                {
+                    SelectFirstAsset("t:RuntimeDebugConfig");
+                }
+
+                if (EditorUiLayout.CompactButton(
+                        "Log Config",
+                        104f,
+                        "Select the first Log configuration."))
+                {
+                    SelectFirstAsset("t:LogConfig");
+                }
             }
 
-            if (GUILayout.Button("Open Scene Catalog", GUILayout.Height(30f)))
+            using (new EditorGUILayout.HorizontalScope())
             {
-                SceneCatalogWindow.Open();
+                if (EditorUiLayout.CompactButton(
+                        "Save",
+                        104f,
+                        "Open Save Manager."))
+                {
+                    SaveManagerWindow.Open();
+                }
+
+                if (EditorUiLayout.CompactButton(
+                        "Settings",
+                        104f,
+                        "Open Settings Manager."))
+                {
+                    SettingsManagerWindow.Open();
+                }
             }
 
-            if (GUILayout.Button("Select Runtime Debug Config", GUILayout.Height(30f)))
+            using (new EditorGUILayout.HorizontalScope())
             {
-                SelectFirstAsset("t:RuntimeDebugConfig");
+                if (EditorUiLayout.CompactButton(
+                        "Audio",
+                        104f,
+                        "Open Audio Manager."))
+                {
+                    AudioManagerWindow.Open();
+                }
+
+                if (EditorUiLayout.CompactButton(
+                        "Addressables",
+                        104f,
+                        "Open Addressables Groups."))
+                {
+                    EditorApplication.ExecuteMenuItem(
+                        "Window/Asset Management/Addressables/Groups");
+                }
             }
 
-            if (GUILayout.Button("Select Log Config", GUILayout.Height(30f)))
+            using (new EditorGUILayout.HorizontalScope())
             {
-                SelectFirstAsset("t:LogConfig");
-            }
+                if (EditorUiLayout.CompactButton(
+                        "Localization",
+                        104f,
+                        "Select the first Localization configuration."))
+                {
+                    SelectFirstAsset("t:LocalizationConfig");
+                }
 
-            if (GUILayout.Button("Open Save Manager", GUILayout.Height(30f)))
-            {
-                SaveManagerWindow.Open();
-            }
-
-            if (GUILayout.Button("Open Settings Manager", GUILayout.Height(30f)))
-            {
-                SettingsManagerWindow.Open();
-            }
-
-            if (GUILayout.Button("Open Audio Manager", GUILayout.Height(30f)))
-            {
-                AudioManagerWindow.Open();
-            }
-
-            if (GUILayout.Button("Open Addressables Groups", GUILayout.Height(30f)))
-            {
-                EditorApplication.ExecuteMenuItem(
-                    "Window/Asset Management/Addressables/Groups");
-            }
-
-            if (GUILayout.Button("Select Localization Config", GUILayout.Height(30f)))
-            {
-                SelectFirstAsset("t:LocalizationConfig");
-            }
-
-            if (GUILayout.Button("Select Persistent Services Scene", GUILayout.Height(30f)))
-            {
-                Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(
-                    "Assets/Game/Scenes/Application/Persistent.unity");
+                if (EditorUiLayout.CompactButton(
+                        "Persistent",
+                        104f,
+                        "Select the Persistent services scene."))
+                {
+                    Selection.activeObject = AssetDatabase.LoadMainAssetAtPath(
+                        "Assets/Game/Scenes/Application/Persistent.unity");
+                }
             }
         }
 
@@ -210,28 +261,39 @@ namespace Game.Editor
 
         private void DrawValidation()
         {
+            DrawSection("Project Validation");
+
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Validate Project", GUILayout.Height(34f)))
+                if (EditorUiLayout.CompactButton(
+                        "Validate",
+                        72f,
+                        "Validate the project architecture."))
                 {
                     ValidateProject();
                 }
 
-                if (GUILayout.Button(
-                        "Export Manifest",
-                        GUILayout.Width(130f),
-                        GUILayout.Height(34f)))
+                if (EditorUiLayout.CompactButton(
+                        "Export",
+                        72f,
+                        "Export the architecture manifest."))
                 {
                     ExportManifest();
                 }
 
-                if (GUILayout.Button("Clear", GUILayout.Width(100f), GUILayout.Height(34f)))
+                if (EditorUiLayout.CompactButton(
+                        "Clear",
+                        72f,
+                        "Clear validation results."))
                 {
                     _results.Clear();
                 }
 
                 GUI.enabled = _results.Count > 0;
-                if (GUILayout.Button("Copy Report", GUILayout.Width(120f), GUILayout.Height(34f)))
+                if (EditorUiLayout.CompactButton(
+                        "Copy",
+                        72f,
+                        "Copy the validation report."))
                 {
                     CopyValidationReport();
                 }
@@ -270,7 +332,7 @@ namespace Game.Editor
                     EditorGUILayout.LabelField(result.Message, EditorStyles.wordWrappedLabel);
 
                     if (!string.IsNullOrEmpty(result.AssetPath) &&
-                        GUILayout.Button("Select Asset", GUILayout.Width(110f)))
+                        EditorUiLayout.CompactButton("Select Asset", 96f))
                     {
                         Selection.activeObject =
                             AssetDatabase.LoadMainAssetAtPath(result.AssetPath);
@@ -281,6 +343,7 @@ namespace Game.Editor
 
         private void DrawAssemblies()
         {
+            DrawSection("Assembly Boundaries");
             DrawSearchField(ref _assemblySearch, "Filter assembly or reference");
 
             ArchitectureAssemblyInfo[] assemblies =
@@ -379,7 +442,7 @@ namespace Game.Editor
 
         private static void DrawSection(string title)
         {
-            EditorGUILayout.LabelField(title, EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader(title);
         }
 
         private static void DrawMetric(string label, string value)
@@ -387,7 +450,9 @@ namespace Game.Editor
             using (new EditorGUILayout.HorizontalScope())
             {
                 EditorGUILayout.LabelField(label, GUILayout.Width(180f));
-                EditorGUILayout.SelectableLabel(value, GUILayout.Height(18f));
+                EditorGUILayout.SelectableLabel(
+                    value,
+                    GUILayout.Height(EditorUiMetrics.ControlHeight));
             }
         }
 
@@ -401,7 +466,7 @@ namespace Game.Editor
                     GUIContent.none,
                     value ?? string.Empty,
                     EditorStyles.toolbarSearchField,
-                    GUILayout.Height(24f));
+                    GUILayout.Height(EditorUiMetrics.ToolbarHeight));
 
                 if (string.IsNullOrEmpty(value))
                 {
@@ -417,14 +482,14 @@ namespace Game.Editor
                         "Clear",
                         EditorStyles.toolbarButton,
                         GUILayout.Width(52f),
-                        GUILayout.Height(24f)))
+                        GUILayout.Height(EditorUiMetrics.ToolbarHeight)))
                 {
                     value = string.Empty;
                     GUI.FocusControl(null);
                 }
             }
 
-            EditorGUILayout.Space(6f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
         }
 
         private static bool MatchesSearch(

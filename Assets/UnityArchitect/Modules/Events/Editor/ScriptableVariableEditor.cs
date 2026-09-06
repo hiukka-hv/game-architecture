@@ -1,5 +1,6 @@
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Events.Editor
 {
@@ -18,9 +19,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
             var variable = (ScriptableVariableBase)target;
 
             EditorGUILayout.Space();
-            EditorGUILayout.LabelField(
-                "Runtime Value",
-                EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Runtime Value");
 
             if (!Application.isPlaying)
             {
@@ -37,7 +36,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                 "Changed Subscribers",
                 variable.SubscriberCount.ToString());
 
-            if (GUILayout.Button("Reset To Initial Value"))
+            if (EditorUiLayout.PrimaryButton("Reset To Initial Value"))
             {
                 variable.ResetRuntimeValue();
             }

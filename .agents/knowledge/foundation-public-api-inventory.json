@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
-  "generatedAtUtc": "2026-08-27T17:45:03.2706033Z",
-  "projectFingerprint": "6824bc813db2868126a1a29a1e4e643e1ce1e990bda6ad1c7ff557179c7cf833",
+  "generatedAtUtc": "2026-08-29T13:46:17.2568461Z",
+  "projectFingerprint": "a652b6aaf7db5ff7c0aeee46d5eba499517a2c4436674245812cc13bdd58f2e9",
   "scopeFingerprint": "8bf085d62a790524ddbcf950e4f03cc01891f7bc8ddf0138d9002ea152d109ac",
-  "sourceFingerprint": "a385dc766ea0587c583e2cbb7381b067c503ad0dae99c5b6f1421a7bf23db7ea",
-  "apiSurfaceFingerprint": "163df2bd41fa19eb90448ba042e7e4509e817c313c69c2d73085fa0cce047b58",
+  "sourceFingerprint": "b6f666edeb3d4758726e6b11d75c4ea068477409b08ba77bad23602d934396e7",
+  "apiSurfaceFingerprint": "aa5d742f2e07eda565af26db867d19e189c1e068e25e050616a5f515491df372",
   "summary": {
     "primaryModules": 27,
     "assemblies": 94,
-    "compiledAssemblies": 85,
-    "sourceFallbackAssemblies": 9,
-    "types": 747,
-    "apiEntries": 3901
+    "compiledAssemblies": 82,
+    "sourceFallbackAssemblies": 12,
+    "types": 755,
+    "apiEntries": 3927
   },
   "primaryModules": [
     "Advertising",
@@ -63,8 +63,8 @@
       "owner": "ApplicationShell",
       "campaign": 6,
       "assemblies": 3,
-      "types": 129,
-      "apiEntries": 618,
+      "types": 135,
+      "apiEntries": 642,
       "sourceFallbackAssemblies": 0
     },
     {
@@ -88,8 +88,8 @@
       "campaign": 0,
       "assemblies": 3,
       "types": 25,
-      "apiEntries": 103,
-      "sourceFallbackAssemblies": 0
+      "apiEntries": 102,
+      "sourceFallbackAssemblies": 1
     },
     {
       "owner": "Diagnostics",
@@ -207,9 +207,9 @@
       "owner": "Privacy",
       "campaign": 5,
       "assemblies": 4,
-      "types": 28,
-      "apiEntries": 151,
-      "sourceFallbackAssemblies": 0
+      "types": 30,
+      "apiEntries": 154,
+      "sourceFallbackAssemblies": 2
     },
     {
       "owner": "Quality",
@@ -334,9 +334,9 @@
       "campaign": 6,
       "sourceMode": "compiled-metadata",
       "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Game.dll",
-      "sourceFingerprint": "874b01d694ae02c349b8bc69eb2cc294e569f3989b379ff6b18df65245f57f07",
-      "typeCount": 123,
-      "apiEntryCount": 598
+      "sourceFingerprint": "3b6a49f6aa489a2dd5790f013900e4a73ce60a09d1c2e47fae250005f8bb1164",
+      "typeCount": 129,
+      "apiEntryCount": 622
     },
     {
       "name": "UnityArchitect.Game.Editor",
@@ -407,11 +407,11 @@
         "Core"
       ],
       "campaign": 0,
-      "sourceMode": "compiled-metadata",
-      "compiledPath": "Library/ScriptAssemblies/UnityArchitect.PackageManagement.Editor.dll",
-      "sourceFingerprint": "14ee12b7eafa9e51aeee651166e9c088b8e6d74f6c12fb65a213224a1dd5c933",
+      "sourceMode": "source-fallback",
+      "fallbackReason": "compiled-output-older-than-source",
+      "sourceFingerprint": "915dff7f09b9144833e07946c27dc60201203391e81a3a7ca1d434f562a3e1f9",
       "typeCount": 1,
-      "apiEntryCount": 4
+      "apiEntryCount": 3
     },
     {
       "name": "UnityArchitect.Platforms.Unity.Advertising",
@@ -994,11 +994,11 @@
         "Privacy"
       ],
       "campaign": 5,
-      "sourceMode": "compiled-metadata",
-      "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Platforms.Unity.Privacy.dll",
-      "sourceFingerprint": "e3d2dcf6883e471bfed0d64995d82d3b15880ed39b06d078551ca317ed3af8e4",
-      "typeCount": 7,
-      "apiEntryCount": 35
+      "sourceMode": "source-fallback",
+      "fallbackReason": "compiled-output-older-than-source",
+      "sourceFingerprint": "b248942acefbeb4d6a52f3c0035b17eedae676fe84b20d027f46f026cd9ff17e",
+      "typeCount": 8,
+      "apiEntryCount": 37
     },
     {
       "name": "UnityArchitect.Platforms.Unity.Privacy.AppOwned",
@@ -1024,11 +1024,11 @@
         "Privacy"
       ],
       "campaign": 5,
-      "sourceMode": "compiled-metadata",
-      "compiledPath": "Library/ScriptAssemblies/UnityArchitect.Platforms.Unity.Privacy.Editor.dll",
-      "sourceFingerprint": "a7c61fff3f7d71d03e8747262ca98e7476a2f4e06ab1c819a401f0450693ecf7",
-      "typeCount": 5,
-      "apiEntryCount": 31
+      "sourceMode": "source-fallback",
+      "fallbackReason": "compiled-output-older-than-source",
+      "sourceFingerprint": "c45c2172c061f5d97e918f83b31f46b3771bb860609057331b61cfccc32c9636",
+      "typeCount": 6,
+      "apiEntryCount": 32
     },
     {
       "name": "UnityArchitect.Platforms.Unity.Quality",
@@ -4825,6 +4825,54 @@
       "sourcePath": "Assets/Game/Runtime/Flow/Steps/InitializeAnalyticsGameFlowStep.cs"
     },
     {
+      "id": "7f74534cce499faf27c3d70ac32d975162c0f59c047252f8f5888db3f015ba8e",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Flow.InitializePrivacyConsentGameFlowStep",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Flow/Steps/InitializePrivacyConsentGameFlowStep.cs"
+    },
+    {
+      "id": "f1097c339695d21269af2ed5dac9f9fa6cc207812ab82cd9005cdcbd43b3f6e1",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Flow.InitializePrivacyConsentGameFlowStep",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public override Cysharp.Threading.Tasks.UniTask ExecuteAsync(UnityArchitect.GameFlow.GameFlowContext context, System.Threading.CancellationToken cancellationToken = null)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Flow/Steps/InitializePrivacyConsentGameFlowStep.cs"
+    },
+    {
+      "id": "949f1bc763d1e07f0e0e63e8067d0e1437443399f7b6bd72cb84f62d40db3299",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Flow.InitializePrivacyConsentGameFlowStep",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Flow.InitializePrivacyConsentGameFlowStep : UnityArchitect.GameFlow.GameFlowStep",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Flow/Steps/InitializePrivacyConsentGameFlowStep.cs"
+    },
+    {
       "id": "7b1f0a4739560b82c07a739caca5d0bab7c62eb511b14ebd722a99dea1646a86",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
@@ -5175,6 +5223,54 @@
       "signature": "public sealed class Game.Flow.ReleaseInitialSceneGameFlowStep : UnityArchitect.GameFlow.GameFlowStep",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Runtime/Flow/Steps/ReleaseInitialSceneGameFlowStep.cs"
+    },
+    {
+      "id": "364ba7d5bce8c5586050cc2a302c92759495a5f8499bbc4bbbec04fc64728935",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Flow.ResolveAnalyticsConsentGameFlowStep",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Flow/Steps/ResolveAnalyticsConsentGameFlowStep.cs"
+    },
+    {
+      "id": "0bdce81fb8d41c68a4c0656baa328f6278eebca4355b381613aabbd46c7a74c2",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Flow.ResolveAnalyticsConsentGameFlowStep",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public override Cysharp.Threading.Tasks.UniTask ExecuteAsync(UnityArchitect.GameFlow.GameFlowContext context, System.Threading.CancellationToken cancellationToken = null)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Flow/Steps/ResolveAnalyticsConsentGameFlowStep.cs"
+    },
+    {
+      "id": "30aacabff60459178ff398a74013263e944cef8d87cf75196afa3e63b10388f9",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Flow.ResolveAnalyticsConsentGameFlowStep",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Flow.ResolveAnalyticsConsentGameFlowStep : UnityArchitect.GameFlow.GameFlowStep",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Flow/Steps/ResolveAnalyticsConsentGameFlowStep.cs"
     },
     {
       "id": "7271f72aa27b837d5b1881d81d55ec92b1515b98c8d3266e380ca3d6a76924be",
@@ -8073,6 +8169,262 @@
       "sourcePath": "Assets/Game/Runtime/Persistent/Advertising/AdvertisingServiceInstaller.cs"
     },
     {
+      "id": "a5ee46bc41c73bfa8481fcc9ceeea9d949fbd191546d5cdedf98c27170c5a8e5",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.Analytics.Consent.AnalyticsConsentPresentationConfig",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentPresentationConfig.cs"
+    },
+    {
+      "id": "1dbc4eda2395257d904b23f4b3b87933f379d77af344b2e7b9e8d67c725c8b46",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.Analytics.Consent.AnalyticsConsentPresentationConfig",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public System.Void Validate()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentPresentationConfig.cs"
+    },
+    {
+      "id": "d1e0c7e9e012882be8edd7d256c67359edbce5636cd225fd895187a59a1385f8",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.Analytics.Consent.AnalyticsConsentPresentationConfig",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "System.String AllowActionKey { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentPresentationConfig.cs"
+    },
+    {
+      "id": "7335a1cf8d624660a4d0a32e30f248986b0a642ab8c1db6de3c4b744a7ee3158",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.Analytics.Consent.AnalyticsConsentPresentationConfig",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "System.String DeclineActionKey { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentPresentationConfig.cs"
+    },
+    {
+      "id": "6be183c31e859a5f5c803e6b59c95691ecbbe8093689bf56772eb958956adc1e",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.Analytics.Consent.AnalyticsConsentPresentationConfig",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "System.String MessageKey { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentPresentationConfig.cs"
+    },
+    {
+      "id": "e58184ebdc783b0010670ae528ab89e3d4df3654d3a343a588dc8dab4b60cfb7",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.Analytics.Consent.AnalyticsConsentPresentationConfig",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "System.String TitleKey { public get; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentPresentationConfig.cs"
+    },
+    {
+      "id": "3aa6d6bdc72b744b82bc58ef51e6523dcb348b2a16e82e68007b602cfbcbbfcb",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.Analytics.Consent.AnalyticsConsentPresentationConfig",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Persistent.Analytics.Consent.AnalyticsConsentPresentationConfig : UnityEngine.ScriptableObject",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentPresentationConfig.cs"
+    },
+    {
+      "id": "98b8820a17f6d77f702d38f72df5fa0043ce7144c91e984f63818105ad6fda3b",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.Analytics.Consent.AnalyticsConsentPresenterBinder",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentPresenterBinder.cs"
+    },
+    {
+      "id": "f944a40cae207377c0cc725149543ba0e3de60bc42790829921f93f705ecb7f2",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.Analytics.Consent.AnalyticsConsentPresenterBinder",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Persistent.Analytics.Consent.AnalyticsConsentPresenterBinder : UnityArchitect.Platforms.Unity.MVP.PresenterBinder",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentPresenterBinder.cs"
+    },
+    {
+      "id": "ee424612613131d7f9a182582cbe87646e372337c90cba00b24b99937ea899a2",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.Analytics.Consent.AnalyticsConsentView",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentView.cs"
+    },
+    {
+      "id": "a49899efaec47f5e0bcbabeb5d9b3ba0d8c1c719fa4f186f3b56a841024bd575",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.Analytics.Consent.AnalyticsConsentView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": "event System.Action AllowRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentView.cs"
+    },
+    {
+      "id": "fc98f1bcb046088737b6a5e6f1b4dd0473fbc5f693da6792a3ac30eacab9ac82",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.Analytics.Consent.AnalyticsConsentView",
+      "kind": "event",
+      "visibility": "public",
+      "signature": "event System.Action DeclineRequested { public add; public remove; }",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentView.cs"
+    },
+    {
+      "id": "b64af3af6a302ff8ffbcf0f240f202cc77877db5b7eba84abcdc92ae665a6f2a",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.Analytics.Consent.AnalyticsConsentView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public System.Void Configure(Game.Persistent.Analytics.Consent.AnalyticsConsentPresentationConfig config)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentView.cs"
+    },
+    {
+      "id": "123b5ef760e0354534001de151038a54aa2f621aa9022cbabe77561f8041c6fd",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.Analytics.Consent.AnalyticsConsentView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public System.Void SetState(System.Boolean isVisible, System.Boolean isSubmitting)",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentView.cs"
+    },
+    {
+      "id": "59df1f4a277c375c6cce941bcd01ff70a914ff7f5eab6e4dff2f77700ce76f33",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.Analytics.Consent.AnalyticsConsentView",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public System.Void ValidateConfiguration()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentView.cs"
+    },
+    {
+      "id": "c4a74b60d3a228e520204aed4c58cdf529126f1a640ba712431b8e3fedfd9f02",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.Analytics.Consent.AnalyticsConsentView",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Persistent.Analytics.Consent.AnalyticsConsentView : UnityEngine.MonoBehaviour, UnityArchitect.Platforms.Unity.MVP.IPresenterView",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentView.cs"
+    },
+    {
       "id": "2a78bcfdbfe4f0bef2e802536fbba95d302bd69da41fe20dea038cb9980df10b",
       "assembly": "UnityArchitect.Game",
       "ownerKind": "application-shell",
@@ -10046,6 +10398,38 @@
       "signature": "public sealed class Game.Persistent.NetworkServiceInstaller : UnityArchitect.Platforms.Unity.Scene.UnitySceneServiceInstaller",
       "sourceMode": "compiled-metadata",
       "sourcePath": "Assets/Game/Runtime/Persistent/Network/NetworkServiceInstaller.cs"
+    },
+    {
+      "id": "9b19d821fd4337145fff76a31a4c0ccaa5c7be194285746ead427a42d3d31196",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.PrivacyServiceInstaller",
+      "kind": "constructor",
+      "visibility": "public",
+      "signature": "public ctor()",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Privacy/PrivacyServiceInstaller.cs"
+    },
+    {
+      "id": "d9a58038c16ff14214387ce8272ce1245c5e64e027a0674291d068b6575c0c6f",
+      "assembly": "UnityArchitect.Game",
+      "ownerKind": "application-shell",
+      "primaryOwner": "ApplicationShell",
+      "owners": [
+        "ApplicationShell"
+      ],
+      "campaign": 6,
+      "type": "Game.Persistent.PrivacyServiceInstaller",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class Game.Persistent.PrivacyServiceInstaller : UnityArchitect.Platforms.Unity.Scene.UnitySceneServiceInstaller",
+      "sourceMode": "compiled-metadata",
+      "sourcePath": "Assets/Game/Runtime/Persistent/Privacy/PrivacyServiceInstaller.cs"
     },
     {
       "id": "3e55eb8e99b5f7faeb72514d5f32c272cf37bdea0edd8ec178fa09fee08de9da",
@@ -15579,23 +15963,7 @@
       "sourcePath": "Assets/UnityArchitect/Foundation/GameFlow/Editor/GameFlowPipelineConfigEditor.cs"
     },
     {
-      "id": "29ec76965c4311665748ed7045e418a1035c3e083302832f6becdfa7d4dd7ac0",
-      "assembly": "UnityArchitect.PackageManagement.Editor",
-      "ownerKind": "foundation",
-      "primaryOwner": "Core",
-      "owners": [
-        "Core"
-      ],
-      "campaign": 0,
-      "type": "UnityArchitect.Editor.PackageManagement.UnityArchitectPackageSetupWindow",
-      "kind": "constructor",
-      "visibility": "public",
-      "signature": "public ctor()",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Foundation/Core/Editor/PackageManagement/UnityArchitectPackageSetupWindow.cs"
-    },
-    {
-      "id": "225223d6643731d198c4e110859ed62ebcfe2dd723a7767cdd7e58d5f7ff7951",
+      "id": "80dbbe37041cf5cdb3b261b3258b19f9ca996621c74ffdf8343987a9bc4e78b3",
       "assembly": "UnityArchitect.PackageManagement.Editor",
       "ownerKind": "foundation",
       "primaryOwner": "Core",
@@ -15606,12 +15974,12 @@
       "type": "UnityArchitect.Editor.PackageManagement.UnityArchitectPackageSetupWindow",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.Void Open()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static void Open()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Foundation/Core/Editor/PackageManagement/UnityArchitectPackageSetupWindow.cs"
     },
     {
-      "id": "832446758989cf48a25ed967eae1e05b384b1cd07ff8743e7848bbf8410f76f0",
+      "id": "e606857c863f233a590bc4b6f95c0ab05e8a7c6db56ed79d0925c2d4e6e56e67",
       "assembly": "UnityArchitect.PackageManagement.Editor",
       "ownerKind": "foundation",
       "primaryOwner": "Core",
@@ -15622,12 +15990,12 @@
       "type": "UnityArchitect.Editor.PackageManagement.UnityArchitectPackageSetupWindow",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.Void Open(System.String moduleId)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static void Open(string moduleId)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Foundation/Core/Editor/PackageManagement/UnityArchitectPackageSetupWindow.cs"
     },
     {
-      "id": "50acc92407303443ff7ab48a0f6efa94de7bbaee8452e6abc4ab658dd57e9180",
+      "id": "f86c3aa9ca5180d29988402e04d234bd912ed9c92517b1d2d827be21e2449ab8",
       "assembly": "UnityArchitect.PackageManagement.Editor",
       "ownerKind": "foundation",
       "primaryOwner": "Core",
@@ -15638,8 +16006,8 @@
       "type": "UnityArchitect.Editor.PackageManagement.UnityArchitectPackageSetupWindow",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed class UnityArchitect.Editor.PackageManagement.UnityArchitectPackageSetupWindow : UnityEditor.EditorWindow",
-      "sourceMode": "compiled-metadata",
+      "signature": "public sealed class UnityArchitect.Editor.PackageManagement.UnityArchitectPackageSetupWindow : EditorWindow",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Foundation/Core/Editor/PackageManagement/UnityArchitectPackageSetupWindow.cs"
     },
     {
@@ -32634,23 +33002,7 @@
       "sourcePath": "Assets/UnityArchitect/Modules/PresentationMVP/Runtime/Unity/UnityMvpUiScopeParticipant.cs"
     },
     {
-      "id": "9c0165f6f2cb38983efb76cb8f21729b2ec0ed77a89f870e95f489e086d8ce79",
-      "assembly": "UnityArchitect.Platforms.Unity.Privacy",
-      "ownerKind": "module",
-      "primaryOwner": "Privacy",
-      "owners": [
-        "Privacy"
-      ],
-      "campaign": 5,
-      "type": "UnityArchitect.Platforms.Unity.Privacy.CompositePrivacyConsentProviderFactoryAsset",
-      "kind": "constructor",
-      "visibility": "public",
-      "signature": "public ctor()",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/CompositePrivacyConsentProviderFactoryAsset.cs"
-    },
-    {
-      "id": "1e81973fddd3b5481883c5b18fefbedf4770e7274f53516d4ef4e48381746783",
+      "id": "c4fad62e6c77ba245c9eb1cc706c40fdf07eb64054eb69040c518edd51fa2ca8",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32661,12 +33013,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.CompositePrivacyConsentProviderFactoryAsset",
       "kind": "method",
       "visibility": "public",
-      "signature": "public override System.Void Validate(UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentCatalog catalog)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public override IPrivacyConsentProvider CreateProvider(IServiceProvider services, PrivacyConsentCatalog catalog)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/CompositePrivacyConsentProviderFactoryAsset.cs"
     },
     {
-      "id": "1038e07a1a9eee874af597b5efd929b5a1105aa627ab15536ae9149f10a9a75b",
+      "id": "c0710bfa9205ceb1fadef4a97a1fca31d72420f28b6b6df40353e9ae40eeedbd",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32677,12 +33029,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.CompositePrivacyConsentProviderFactoryAsset",
       "kind": "method",
       "visibility": "public",
-      "signature": "public override UnityArchitect.Systems.Privacy.IPrivacyConsentProvider CreateProvider(System.IServiceProvider services, UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentCatalog catalog)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public override void Validate(PrivacyConsentCatalog catalog)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/CompositePrivacyConsentProviderFactoryAsset.cs"
     },
     {
-      "id": "222e418087e253b8f545527011b58a1f784a143fa8bc751c39ada79f42622db0",
+      "id": "e746ac9d5642ef6492717c44962df50d2fdf856b5a46490571db5f988454dc43",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32693,12 +33045,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.CompositePrivacyConsentProviderFactoryAsset",
       "kind": "property",
       "visibility": "public",
-      "signature": " overrideSystem.Collections.Generic.IReadOnlyList\u003CSystem.String\u003E PurposeIds { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public override IReadOnlyList\u003Cstring\u003E PurposeIds { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/CompositePrivacyConsentProviderFactoryAsset.cs"
     },
     {
-      "id": "34e9541d35b444397bedc18699a2aa79f66b409f4b82de80f709000f611bf77b",
+      "id": "1318282f68ef58303fba0c1e59472186fbcbb2f6d397ff6212f9bf185b5cd207",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32709,12 +33061,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.CompositePrivacyConsentProviderFactoryAsset",
       "kind": "property",
       "visibility": "public",
-      "signature": " overrideUnityArchitect.Platforms.Unity.Privacy.PrivacyConsentInteractionMode InteractionMode { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public override PrivacyConsentInteractionMode InteractionMode { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/CompositePrivacyConsentProviderFactoryAsset.cs"
     },
     {
-      "id": "8f53a9dba9887ff3ba7d8a7ccb3879facd8bcd76a8ff84fb666c23950071cdd8",
+      "id": "e4a7aff802a182e6ecac40f529ab6155faaca44c4c69ecab27fed9cdc4c8b3f9",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32725,28 +33077,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.CompositePrivacyConsentProviderFactoryAsset",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed class UnityArchitect.Platforms.Unity.Privacy.CompositePrivacyConsentProviderFactoryAsset : UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyConsentProviderFactoryAsset",
-      "sourceMode": "compiled-metadata",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.Privacy.CompositePrivacyConsentProviderFactoryAsset : UnityPrivacyConsentProviderFactoryAsset",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/CompositePrivacyConsentProviderFactoryAsset.cs"
     },
     {
-      "id": "19da147e09c37ec331a65eacfc39adb45f4a408e68aaaced307b9dca45e624bf",
-      "assembly": "UnityArchitect.Platforms.Unity.Privacy",
-      "ownerKind": "module",
-      "primaryOwner": "Privacy",
-      "owners": [
-        "Privacy"
-      ],
-      "campaign": 5,
-      "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConfiguration",
-      "kind": "constructor",
-      "visibility": "public",
-      "signature": "public ctor()",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyConfiguration.cs"
-    },
-    {
-      "id": "47b8bd4be9867400328f59ab912fd12d0072004ec27e764bc137dbfcb0b98357",
+      "id": "da4e3a806122558d9d768d5baf04bec7167349759d2a4954c809d3b6b17aeb20",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32757,12 +33093,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConfiguration",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Void Validate()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public void Validate()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyConfiguration.cs"
     },
     {
-      "id": "97cba0646e3a4a627f4ff456235670322767f0b2c101a80900fce8f8a56ed601",
+      "id": "4a85d163576f6fcb21c6ea177f9fef8932c339e3d588b5e32c70a1b5a9280668",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32773,12 +33109,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConfiguration",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Boolean ConsentFlowEnabled { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public PrivacyConsentCatalog Catalog { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyConfiguration.cs"
     },
     {
-      "id": "967b042fca788b910db6fb1a6a1c365c1c3f8cd78fd0793ff2a30cfcc8157417",
+      "id": "d65ced848a6de38f6a263391655b81395dfd4ec98b501d857cd2a94d0ccd0d9b",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32789,12 +33125,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConfiguration",
       "kind": "property",
       "visibility": "public",
-      "signature": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentCatalog Catalog { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public UnityPrivacyConsentProviderFactoryAsset ProviderFactory { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyConfiguration.cs"
     },
     {
-      "id": "ed833d4a457329bed597038afdd0f55c6063a57dc8099a84554c1ea517c536d4",
+      "id": "ab84c1edc93f9b9966e80d6928b92f2bb39c79273bf5eb4db3dba9129c7522a4",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32805,12 +33141,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConfiguration",
       "kind": "property",
       "visibility": "public",
-      "signature": "UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyConsentProviderFactoryAsset ProviderFactory { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool ConsentFlowEnabled { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyConfiguration.cs"
     },
     {
-      "id": "b5a0d827e837997f6dfd046804c0f180945c297165ceb254b6354ae4d4d58be7",
+      "id": "6066c711db15d0bdbef5e5eda5bfd63cf958e627e30cf863b5d5bed096e5ce72",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32821,28 +33157,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConfiguration",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed class UnityArchitect.Platforms.Unity.Privacy.PrivacyConfiguration : UnityEngine.ScriptableObject",
-      "sourceMode": "compiled-metadata",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.Privacy.PrivacyConfiguration : ScriptableObject",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyConfiguration.cs"
     },
     {
-      "id": "16e5054f8b6a5970e211ee741c296719deab15b6a31e676134d2d38abaafa2cd",
-      "assembly": "UnityArchitect.Platforms.Unity.Privacy",
-      "ownerKind": "module",
-      "primaryOwner": "Privacy",
-      "owners": [
-        "Privacy"
-      ],
-      "campaign": 5,
-      "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentCatalog",
-      "kind": "constructor",
-      "visibility": "public",
-      "signature": "public ctor()",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyConsentCatalog.cs"
-    },
-    {
-      "id": "5a8fcc0772e13e1836f863559a48537e5fbadb5722ecd4aac3f0bf1915337401",
+      "id": "be5889c4af65e0979a4f90d99f3fe6264435342df97f956d7a18d350648fafcc",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32853,12 +33173,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentCatalog",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Boolean Contains(System.String purposeId)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public IReadOnlyList\u003CPrivacyConsentDefinition\u003E GetPurposes()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyConsentCatalog.cs"
     },
     {
-      "id": "a496ff0192c92b437dea90e27eaae69c4e5c294aaac9228d69f538d25ec29db1",
+      "id": "43c44bf6772b258aa15415b575287b0db8beb7bfcee3f8456fa2ebd52caa4993",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32869,12 +33189,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentCatalog",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Collections.Generic.IReadOnlyList\u003CUnityArchitect.Systems.Privacy.PrivacyConsentDefinition\u003E GetPurposes()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public bool Contains(string purposeId)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyConsentCatalog.cs"
     },
     {
-      "id": "48feeb253af6a3a1c5bb7021ba31a9a02e2c183a98276bacdeb2352629cc72a4",
+      "id": "3b42741f930bf70d785ec33eb42c218a02b57ffaf2ce14d65f93709fff0b7908",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32885,12 +33205,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentCatalog",
       "kind": "method",
       "visibility": "public",
-      "signature": "public System.Void Validate()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public void Validate()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyConsentCatalog.cs"
     },
     {
-      "id": "ce0570384cdaa264e48cf2cadfd56216023ff1ffc307587f06994c0fdb5685ef",
+      "id": "6836b10a73def12603824ad1403a931bda388c66ea337c7492d16f84cdc740d5",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32901,12 +33221,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentCatalog",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Collections.Generic.IReadOnlyList\u003CUnityArchitect.Platforms.Unity.Privacy.PrivacyConsentEntry\u003E Purposes { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public IReadOnlyList\u003CPrivacyConsentEntry\u003E Purposes { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyConsentCatalog.cs"
     },
     {
-      "id": "99bbe122e1bf2924d881c9673edab962d4f320df5106c4234f08bb6728e231ca",
+      "id": "edee22ddc6ccf156d0e70b5be550641a42f5c90f87ae61223617fe63c8fe2e4a",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32917,27 +33237,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentCatalog",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed class UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentCatalog : UnityEngine.ScriptableObject, UnityArchitect.Systems.Privacy.IPrivacyConsentCatalog",
-      "sourceMode": "compiled-metadata",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentCatalog : ScriptableObject, IPrivacyConsentCatalog",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyConsentCatalog.cs"
     },
     {
-      "id": "4639363f9f12ac7e7ebff5a05471c3842821e49483d9adc9a1a8a2e92a566a93",
-      "assembly": "UnityArchitect.Platforms.Unity.Privacy",
-      "ownerKind": "module",
-      "primaryOwner": "Privacy",
-      "owners": [
-        "Privacy"
-      ],
-      "campaign": 5,
-      "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentEntry",
-      "kind": "constructor",
-      "visibility": "public",
-      "signature": "public ctor()",
-      "sourceMode": "compiled-metadata"
-    },
-    {
-      "id": "0f411024c240907f1ac2a844dbf799fe6113b9fdd27d0a5515b0ee58f7dc2050",
+      "id": "ebd4ccaa563edade4169ab304bd82bf6a5a59a2b5d185ec995b2dad7c84accb5",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32948,8 +33253,9 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentEntry",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.String Id { public get; }",
-      "sourceMode": "compiled-metadata"
+      "signature": "public string Id { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyConsentCatalog.cs"
     },
     {
       "id": "2fd54f414040c58dad1512ab38069ab625de92d1ec8ec0d0f7cacdeae6c882fa",
@@ -32964,10 +33270,11 @@
       "kind": "type",
       "visibility": "public",
       "signature": "public sealed class UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentEntry",
-      "sourceMode": "compiled-metadata"
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyConsentCatalog.cs"
     },
     {
-      "id": "b150600c57cc33a86a610ca3eb2f79470514226211ce1d30220d661152326e9a",
+      "id": "f04d3518c336f3d1f8e12eba1a282644dc3bb03d55cbcfe2d96f082e95fff605",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32978,11 +33285,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentInteractionMode",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentInteractionMode Interactive = 1",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Interactive = 1",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/UnityPrivacyConsentProviderFactoryAsset.cs"
     },
     {
-      "id": "81e696a947084b0a304e39e7b055ffb7cb757876eb8c4cb5004840605b59d04b",
+      "id": "97334928c2bab90705b856f5e517086a65e8857b86dfaf8adcc11c7957e83d46",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -32993,11 +33301,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentInteractionMode",
       "kind": "enum-value",
       "visibility": "public",
-      "signature": "public static const UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentInteractionMode Passive = 0",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Passive = 0",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/UnityPrivacyConsentProviderFactoryAsset.cs"
     },
     {
-      "id": "4519c8975b737b155175018077357d871a8d452fa03ae4ac57f2fe58444d7d6d",
+      "id": "6a9374fdab6fcbd91e4c5201b23deaed37a5007c4a1fdf4722e7ee975736fde3",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33008,11 +33317,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentInteractionMode",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed enum UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentInteractionMode",
-      "sourceMode": "compiled-metadata"
+      "signature": "public enum UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentInteractionMode",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/UnityPrivacyConsentProviderFactoryAsset.cs"
     },
     {
-      "id": "f5c7d8f494ba687e45d4810351b4847a5b4d99c09827fc1b61c81bb5f6bdd08f",
+      "id": "3668be0d1d456339628bf4978adb647f8adab5da084c0aa46541c2cce1bd427c",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33020,15 +33330,111 @@
         "Privacy"
       ],
       "campaign": 5,
-      "type": "UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyConsentProviderFactoryAsset",
+      "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyPurposeReference",
       "kind": "constructor",
-      "visibility": "protected",
-      "signature": "protected ctor()",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/UnityPrivacyConsentProviderFactoryAsset.cs"
+      "visibility": "public",
+      "signature": "public ctor(PrivacyConsentCatalog catalog, string purposeId)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyPurposeReference.cs"
     },
     {
-      "id": "73cbcf5578bdf1dd4c259c0426f8893a518d5f319563b6843dd6c676502cb22e",
+      "id": "a05711eb0db989d34f02f3db4e1ae715edea50009e2b04596536017e58d28acd",
+      "assembly": "UnityArchitect.Platforms.Unity.Privacy",
+      "ownerKind": "module",
+      "primaryOwner": "Privacy",
+      "owners": [
+        "Privacy"
+      ],
+      "campaign": 5,
+      "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyPurposeReference",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public override string ToString()",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyPurposeReference.cs"
+    },
+    {
+      "id": "7c8c0e088d39da03b7c1775c995cdaf0e30528538b275db1b8036badc49ad44f",
+      "assembly": "UnityArchitect.Platforms.Unity.Privacy",
+      "ownerKind": "module",
+      "primaryOwner": "Privacy",
+      "owners": [
+        "Privacy"
+      ],
+      "campaign": 5,
+      "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyPurposeReference",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public string RequirePurposeId()",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyPurposeReference.cs"
+    },
+    {
+      "id": "e9e18d96fdb25c29f9ea8c3853a408b6d8a4a1efe5777de1c5dc020e5b1922d3",
+      "assembly": "UnityArchitect.Platforms.Unity.Privacy",
+      "ownerKind": "module",
+      "primaryOwner": "Privacy",
+      "owners": [
+        "Privacy"
+      ],
+      "campaign": 5,
+      "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyPurposeReference",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "public PrivacyConsentCatalog Catalog { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyPurposeReference.cs"
+    },
+    {
+      "id": "1dbceaf3cd9b79f9f7896d09c31144448e34b973ec6a5766c750f46091d57489",
+      "assembly": "UnityArchitect.Platforms.Unity.Privacy",
+      "ownerKind": "module",
+      "primaryOwner": "Privacy",
+      "owners": [
+        "Privacy"
+      ],
+      "campaign": 5,
+      "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyPurposeReference",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "public bool IsEmpty { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyPurposeReference.cs"
+    },
+    {
+      "id": "57c37bd5243c887e93ff5aabaf907867a0923eb7e7559e388937b0090107eebd",
+      "assembly": "UnityArchitect.Platforms.Unity.Privacy",
+      "ownerKind": "module",
+      "primaryOwner": "Privacy",
+      "owners": [
+        "Privacy"
+      ],
+      "campaign": 5,
+      "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyPurposeReference",
+      "kind": "property",
+      "visibility": "public",
+      "signature": "public string PurposeId { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyPurposeReference.cs"
+    },
+    {
+      "id": "0a1b93ad1f8ad533ed8c44aba25af1d9cce6012f3c37d811c84ec8d4dc4f906b",
+      "assembly": "UnityArchitect.Platforms.Unity.Privacy",
+      "ownerKind": "module",
+      "primaryOwner": "Privacy",
+      "owners": [
+        "Privacy"
+      ],
+      "campaign": 5,
+      "type": "UnityArchitect.Platforms.Unity.Privacy.PrivacyPurposeReference",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public struct UnityArchitect.Platforms.Unity.Privacy.PrivacyPurposeReference",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyPurposeReference.cs"
+    },
+    {
+      "id": "55a28bace4972d14eb4ff42682071c59eda867b7c5e3dbb69b629f232b806cc8",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33039,12 +33445,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyConsentProviderFactoryAsset",
       "kind": "method",
       "visibility": "public",
-      "signature": "public abstract UnityArchitect.Systems.Privacy.IPrivacyConsentProvider CreateProvider(System.IServiceProvider services, UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentCatalog catalog)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public abstract IPrivacyConsentProvider CreateProvider(IServiceProvider services, PrivacyConsentCatalog catalog)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/UnityPrivacyConsentProviderFactoryAsset.cs"
     },
     {
-      "id": "8e3b2c5cc667590dcf3f11af7a66f78b65c1bf6a2fbd7faa4d44a03fda27164b",
+      "id": "5c2ac93ba48c3de2fb1e60b0c1e40b2943ed1b7480006437878e6935a4776530",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33055,12 +33461,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyConsentProviderFactoryAsset",
       "kind": "method",
       "visibility": "public",
-      "signature": "public virtual System.Void Validate(UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentCatalog catalog)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public virtual void Validate(PrivacyConsentCatalog catalog)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/UnityPrivacyConsentProviderFactoryAsset.cs"
     },
     {
-      "id": "1fc367f6fd48b8ca2497d2c43b767164a91b8bf469ce4ba8d86e8c6607c4d2da",
+      "id": "a14c15df249efb61195c87e4d8a6472a8031504c4950ffc7d05d1fe11c43341c",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33071,12 +33477,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyConsentProviderFactoryAsset",
       "kind": "property",
       "visibility": "public",
-      "signature": " abstractSystem.Collections.Generic.IReadOnlyList\u003CSystem.String\u003E PurposeIds { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public abstract IReadOnlyList\u003Cstring\u003E PurposeIds { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/UnityPrivacyConsentProviderFactoryAsset.cs"
     },
     {
-      "id": "21335c8a3bba01461c33f9f497cd79437ea45222ceb215ed4b6cfe3bff46bac5",
+      "id": "a0b10ee5b1773806cf4f4d30f16997d87a7e0bea6d5d79cc29414219c65de631",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33087,12 +33493,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyConsentProviderFactoryAsset",
       "kind": "property",
       "visibility": "public",
-      "signature": " virtualUnityArchitect.Platforms.Unity.Privacy.PrivacyConsentInteractionMode InteractionMode { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public virtual PrivacyConsentInteractionMode InteractionMode { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/UnityPrivacyConsentProviderFactoryAsset.cs"
     },
     {
-      "id": "1bf9a911d597c3822ab6d4d7eedbf47bd962372538004e71a12a218c896a6d5c",
+      "id": "93fd5736c955ef5bc41da171f3ff9441e5974895328140eee440279a95f3e256",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33103,12 +33509,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyConsentProviderFactoryAsset",
       "kind": "type",
       "visibility": "public",
-      "signature": "public abstract class UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyConsentProviderFactoryAsset : UnityEngine.ScriptableObject",
-      "sourceMode": "compiled-metadata",
+      "signature": "public abstract class UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyConsentProviderFactoryAsset : ScriptableObject",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/UnityPrivacyConsentProviderFactoryAsset.cs"
     },
     {
-      "id": "5be03e7b7df2705e2895b6c0c8b9b2cdfce9d4f931ea01ffee71432499522ca8",
+      "id": "a455136741b0d9adba1599a771af87c93486c31dc9082defbc27ca917c2c8dbf",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33119,12 +33525,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyModule",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(UnityArchitect.Platforms.Unity.Privacy.PrivacyConfiguration configuration)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public ctor(PrivacyConfiguration configuration)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/UnityPrivacyModule.cs"
     },
     {
-      "id": "7ddad028bd66a4021277fc0be160849cd77a2b3b58781792c16d6e936da2c673",
+      "id": "39c7d2900981024c4035111a22c2c7f6b39f94a1003ff00d83952e2fa5168202",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33135,12 +33541,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyModule",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentCatalog catalog, UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyConsentProviderFactoryAsset providerFactory)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public ctor(PrivacyConsentCatalog catalog, UnityPrivacyConsentProviderFactoryAsset providerFactory)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/UnityPrivacyModule.cs"
     },
     {
-      "id": "737a27284f6c47369c082988ddd5abf9c37627d419acc09854fd93be291e3bca",
+      "id": "888bc216951480471f683f37671cf888659c2391c8626a404e9441ea8547a01a",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33151,12 +33557,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyModule",
       "kind": "method",
       "visibility": "public",
-      "signature": "public sealed override System.Void ConfigureServices(UnityArchitect.Core.DependencyInjection.ServiceCollection services)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public void ConfigureServices(ServiceCollection services)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/UnityPrivacyModule.cs"
     },
     {
-      "id": "88c7d1121cfdee4d3647a49caa5c622771c2564317a89253870c3f920d52bfab",
+      "id": "51ba36e30cdf47c6504a18e866efe30d67e3b31cc5325d962a78aa28cb22cd2c",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33167,12 +33573,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyModule",
       "kind": "property",
       "visibility": "public",
-      "signature": " sealed overrideSystem.Collections.Generic.IReadOnlyList\u003CSystem.Type\u003E Dependencies { public get; }",
-      "sourceMode": "compiled-metadata",
+      "signature": "public IReadOnlyList\u003CType\u003E Dependencies { get; }",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/UnityPrivacyModule.cs"
     },
     {
-      "id": "3b1ce5b2c0e5a3350b190e3767f76bbf92f97c2c9489b9f40f5e43cf362d9105",
+      "id": "628f603082d4643ca1f850ca6b5fe00383d6e9d46745ab11e76a4a4005dd19d2",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33183,8 +33589,8 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyModule",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed class UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyModule : UnityArchitect.Core.Modules.IModule",
-      "sourceMode": "compiled-metadata",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyModule : IModule",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/UnityPrivacyModule.cs"
     },
     {
@@ -33316,7 +33722,7 @@
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Providers/AppOwned/Runtime/AppOwnedPrivacyConsentProviderFactoryAsset.cs"
     },
     {
-      "id": "40dc2b753b4238be7dfa94b3eb07592b04c12f56b7a9a8cbbb811b256c2937a6",
+      "id": "2951dd440104ac23523b795acd07167508371722ef8d190181ed6382259dc830",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33327,12 +33733,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility",
       "kind": "field",
       "visibility": "public",
-      "signature": "public static const System.String DefaultAdsPurposeId = \u0022ads_personalization\u0022",
-      "sourceMode": "compiled-metadata",
+      "signature": "public const string DefaultAdsPurposeId = \u0022ads_personalization\u0022",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "c9002d03e5b04f603221f4fade98fbde353e99f3bdcd5197fdccc2bd22090d8d",
+      "id": "2b5a94a03148eb2f5c1168d9b9e49f73a734ad256b51fd8c883a76656df26434",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33343,12 +33749,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static !!0 FindFirstAsset\u003CT\u003E() where T : UnityEngine.Object",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static PrivacyConfiguration[] GetActiveConfigurations()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "4c684aeeb8f56edbc5fb7f80036581ee63c67c9dfeb1a4d523fee560f55ed7dd",
+      "id": "a2155d093a456795c6813a4138dcb36908b61870f5542a732f8b4247d0980ec4",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33359,12 +33765,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.String CreateProviderDisplayName(System.Type type)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static ProviderOption[] GetProviderOptions(bool includeAdvanced = false)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "a48e60197e82740e12df4df0cd1e4f5b07c7c7a3b043cc0a0c5ca041c3de116c",
+      "id": "31ce3b23c76999e00a51caa4f5dacbc3266aa295f22b404c28e6f6c9c6764271",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33375,12 +33781,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.String[] GetReferencingScenes(UnityEngine.Object asset)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static T FindFirstAsset\u003CT\u003E() where T : UnityEngine.Object",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "5a3ba812719cfd456d64069f49a44b83b9c003a93290278d4e393c06408000db",
+      "id": "56abdc4fb17696046220f34b6892963e9918e1a5abf615eabb31d52fd10e1fc7",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33391,12 +33797,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.String[] ValidateConfiguration(UnityArchitect.Platforms.Unity.Privacy.PrivacyConfiguration configuration)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static UnityPrivacyConsentProviderFactoryAsset FindFirstProviderAsset(Type providerType)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "6dbecb868c22a5ce91609f95bd03b0f5c3b8f020b4541f0c3ffe43f6c0de5cbc",
+      "id": "7afd04428e493287c69b29655d8585a65d8b5041893bed97584d5fbef85c2543",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33407,12 +33813,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.String[] ValidateConfiguration(UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentCatalog catalog, UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyConsentProviderFactoryAsset provider)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static UnityPrivacyConsentProviderFactoryAsset[] GetActiveProviders()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "5ea57211960e517463c9421cc97c03e6e6e93cda6bf77bda55e4e83e53cd69ee",
+      "id": "4ddd792f477ef9d0410f47e64af904c2498a3bcd817ef7da556ab14e06f7fdf7",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33423,12 +33829,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.Void InitializeCatalog(UnityArchitect.Platforms.Unity.Privacy.PrivacyConsentCatalog catalog, System.String purposeId = \u0022ads_personalization\u0022)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static UnityPrivacyConsentProviderFactoryAsset[] GetConfiguredInteractiveProviders(PrivacyConfiguration configuration)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "9d4f3ae124683ac71f39389afa062da34ce3324e6ba7469bd4976d8464e0a489",
+      "id": "1214ec398f060aea9b9f6d2fffe02b8a62d1208c2f1a1d98469376d3fe034111",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33439,12 +33845,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.Void InvalidateProjectStateCache()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static string CreateProviderDisplayName(Type type)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "3dcade7fd13a25bb512322a502cb9fb5d270ad5a75809c2338ac72ad0c286841",
+      "id": "b160f90569bbd48e55877327cda9e123e9edf1c73eab571f1f043c6575d67850",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33455,12 +33861,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility\u002BProviderOption[] GetProviderOptions(System.Boolean includeAdvanced = false)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static string[] GetReferencingScenes(UnityEngine.Object asset)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "78761e0172eac1667ce114e73c768e3fc60a159c6ca95cee4d949effebfd5684",
+      "id": "554a6f9a7e2b20560b9e2144798f5797f579a41dc92b24053252e525cfc3fd8c",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33471,12 +33877,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Platforms.Unity.Privacy.PrivacyConfiguration[] GetActiveConfigurations()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static string[] ValidateConfiguration(PrivacyConfiguration configuration)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "0df11929f5af8a1f73fc25eb59b4e65f5b405306f81093627d37329ab36d3cf9",
+      "id": "a43c91b4ef415f3892519d414a87ada5c6fb9c217a6c9754fc98c8ce6fe2937f",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33487,12 +33893,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyConsentProviderFactoryAsset FindFirstProviderAsset(System.Type providerType)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static string[] ValidateConfiguration(PrivacyConsentCatalog catalog, UnityPrivacyConsentProviderFactoryAsset provider)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "5df3b74bcfa691aaf61f5642febd31489750cad9bb9827076255f92cff1d6f6c",
+      "id": "736ff26b6aca89ddc9ceae3698eb74d1545d71b7b6e6dc4b60b8eb0c3fa3deb5",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33503,12 +33909,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyConsentProviderFactoryAsset[] GetActiveProviders()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static void InitializeCatalog(PrivacyConsentCatalog catalog, string purposeId = DefaultAdsPurposeId)",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "b065768702018b4a8899becc668aa31be74bee902062e513c9b2c2d2635bb32e",
+      "id": "c1596eedc77e19c9e13374b6b4a99f6fbb90e2c20fd528ce4dbff4ba84cc8bd6",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33519,8 +33925,8 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyConsentProviderFactoryAsset[] GetConfiguredInteractiveProviders(UnityArchitect.Platforms.Unity.Privacy.PrivacyConfiguration configuration)",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static void InvalidateProjectStateCache()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
@@ -33536,11 +33942,11 @@
       "kind": "type",
       "visibility": "public",
       "signature": "public static class UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility",
-      "sourceMode": "compiled-metadata",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "4afba43ad2e54c28ef9238b4bfc621b510206e559d0e85167c13fac9b1457e23",
+      "id": "16096cb3249810fb8a6e64ebd31607d7278589f489879a40e27040805aadd077",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33551,11 +33957,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility\u002BProviderOption",
       "kind": "constructor",
       "visibility": "public",
-      "signature": "public ctor(System.Type type, System.String displayName)",
-      "sourceMode": "compiled-metadata"
+      "signature": "public ctor(Type type, string displayName)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "105e11d692838b8bd795b39fce2445b39019445cad4b48edaeb0e20fa2dd9581",
+      "id": "bceb8bb1958b15f024c628b8decc16bdd02453dfcbe39365a859f792aba03aac",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33566,11 +33973,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility\u002BProviderOption",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.String DisplayName { public get; }",
-      "sourceMode": "compiled-metadata"
+      "signature": "public Type Type { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "657dff799180da7da687c142a1c2fd67b5fb23f0951ea5336ab7ea1831412908",
+      "id": "47c405d979ec5b2c9d0582c245ff94ae8a9527be606cc95964ec398aae95beb4",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33581,8 +33989,9 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility\u002BProviderOption",
       "kind": "property",
       "visibility": "public",
-      "signature": "System.Type Type { public get; }",
-      "sourceMode": "compiled-metadata"
+      "signature": "public string DisplayName { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
       "id": "3c227d48b77bb6b025f999f8e1cc25e3c7a350a65fbe75daa4dcde067c3bd4e6",
@@ -33597,26 +34006,11 @@
       "kind": "type",
       "visibility": "public",
       "signature": "public sealed class UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerEditorUtility\u002BProviderOption",
-      "sourceMode": "compiled-metadata"
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "67f7eab4e99ab7a584c26cf15a671d674e8bc97799d3a0f3d52fba5557c66c23",
-      "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
-      "ownerKind": "module",
-      "primaryOwner": "Privacy",
-      "owners": [
-        "Privacy"
-      ],
-      "campaign": 5,
-      "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerWindow",
-      "kind": "constructor",
-      "visibility": "public",
-      "signature": "public ctor()",
-      "sourceMode": "compiled-metadata",
-      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerWindow.cs"
-    },
-    {
-      "id": "8a0128d8edbd5730d6b824e1bca36d9ad395431b45139c205cc55aeb6cd424f7",
+      "id": "289efd56c4c531eefc27710ec8e28bcddcdfdca558f1a18264ab266f8dc49970",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33627,12 +34021,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerWindow",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.Void Open()",
-      "sourceMode": "compiled-metadata",
+      "signature": "public static void Open()",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerWindow.cs"
     },
     {
-      "id": "791da1339121fe66a41dfdbcbf5d9aaa21b914d1723b3bf84655fd6b103682fb",
+      "id": "dcca5215c6b7f347941ae3c833dfb789b1ab9ffc2288570fac809f55d7665eaa",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33643,27 +34037,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerWindow",
       "kind": "type",
       "visibility": "public",
-      "signature": "public sealed class UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerWindow : UnityEditor.EditorWindow",
-      "sourceMode": "compiled-metadata",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyManagerWindow : EditorWindow",
+      "sourceMode": "source-fallback",
       "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerWindow.cs"
     },
     {
-      "id": "7a2451ea3a4a7781afe20979ec5c18464f5f81ff435d5bb280c0c9b11e2a11c9",
-      "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
-      "ownerKind": "module",
-      "primaryOwner": "Privacy",
-      "owners": [
-        "Privacy"
-      ],
-      "campaign": 5,
-      "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPrimaryCmpEditorAdapter",
-      "kind": "constructor",
-      "visibility": "protected",
-      "signature": "protected ctor()",
-      "sourceMode": "compiled-metadata"
-    },
-    {
-      "id": "1cd69bfa56e52965572af3155f2a1a5a7b6d29b6a06606cb95578d0dc4e873d0",
+      "id": "35d397824f055817443d579b213198bd36dddf6841bfcc4e50259c588426d9cc",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33674,11 +34053,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPrimaryCmpEditorAdapter",
       "kind": "method",
       "visibility": "public",
-      "signature": "public abstract System.Boolean TryValidateActiveState(System.Boolean shouldBeActive, out System.String error)",
-      "sourceMode": "compiled-metadata"
+      "signature": "public abstract bool TryValidateActiveState(bool shouldBeActive, out string error)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "7ead65006c6654baa1a4138fb7578d08d72b92927bd619adb7efa8679e05fc6f",
+      "id": "25917a6e64e8e1ecb15dc678ac41cae48f50bd4dcbaa01521301ba5e3fe41b21",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33689,11 +34069,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPrimaryCmpEditorAdapter",
       "kind": "method",
       "visibility": "public",
-      "signature": "public abstract System.Void ApplyActiveState(System.Boolean isActive)",
-      "sourceMode": "compiled-metadata"
+      "signature": "public abstract void ApplyActiveState(bool isActive)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "5124a73a3a49f6d57e1ddb8e5492cd21ababdbd9a1378e87b57538f3be3a5d1d",
+      "id": "d53b97cc87caf3883bb38aabcce75fc7d3723095fc582217e42de8834b86701c",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33704,11 +34085,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPrimaryCmpEditorAdapter",
       "kind": "property",
       "visibility": "public",
-      "signature": " abstractSystem.String DisplayName { public get; }",
-      "sourceMode": "compiled-metadata"
+      "signature": "public abstract Type ProviderType { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "1281183528070be305b54653f38ea8b999e31055d8fe0ac023d3fd2c92eda4fe",
+      "id": "4dea9821d79fe4654473e7f1a02e10bdafd5fbb651d175f2cd019422225ddce0",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33719,8 +34101,9 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPrimaryCmpEditorAdapter",
       "kind": "property",
       "visibility": "public",
-      "signature": " abstractSystem.Type ProviderType { public get; }",
-      "sourceMode": "compiled-metadata"
+      "signature": "public abstract string DisplayName { get; }",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
       "id": "95854aef849f82a3e2c4eba378a56c1729508ed09537b5cf4799619000f8612d",
@@ -33735,10 +34118,11 @@
       "kind": "type",
       "visibility": "public",
       "signature": "public abstract class UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPrimaryCmpEditorAdapter",
-      "sourceMode": "compiled-metadata"
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "381a7b3fa1293117751b0ca0e5fb0c8e693ddbdd3a99eca283a8b86853e615b9",
+      "id": "04e454644ea6a0a6ff0ad6912539975528f294918d5b0d23b327f4ddb9aee81a",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33749,11 +34133,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPrimaryCmpEditorCoordinator",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.String[] Validate()",
-      "sourceMode": "compiled-metadata"
+      "signature": "public static UnityPrivacyConsentProviderFactoryAsset[] GetActiveProviders()",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "8ade60bdfb73aa6f0f8b4cc4ed435561538741e5ee1c5f741618cc2376c9390a",
+      "id": "fe6cf5b1189224cc3debb876ff2a0bc16710ac3ea45311960f4f907befd28d37",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33764,11 +34149,12 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPrimaryCmpEditorCoordinator",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static System.Void Synchronize()",
-      "sourceMode": "compiled-metadata"
+      "signature": "public static string[] Validate()",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
-      "id": "73d940b1f5f38f3f565b7705a36969c0d846323e1dbceb5c15866da3c67c11d7",
+      "id": "be45efc1044c43a31636865408ef0578daff51e68b8d535518e282fa795ac48b",
       "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
       "ownerKind": "module",
       "primaryOwner": "Privacy",
@@ -33779,8 +34165,9 @@
       "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPrimaryCmpEditorCoordinator",
       "kind": "method",
       "visibility": "public",
-      "signature": "public static UnityArchitect.Platforms.Unity.Privacy.UnityPrivacyConsentProviderFactoryAsset[] GetActiveProviders()",
-      "sourceMode": "compiled-metadata"
+      "signature": "public static void Synchronize()",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
     },
     {
       "id": "6683ce4da4eca72fa7f96b12dd6fb36ebf069e07572994a24d4388f3a317c2a8",
@@ -33795,7 +34182,56 @@
       "kind": "type",
       "visibility": "public",
       "signature": "public static class UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPrimaryCmpEditorCoordinator",
-      "sourceMode": "compiled-metadata"
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerEditorUtility.cs"
+    },
+    {
+      "id": "e3efb4eea273ce7926fddffce94de4d801b67a3ee221e51f9cb71076896143e8",
+      "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
+      "ownerKind": "module",
+      "primaryOwner": "Privacy",
+      "owners": [
+        "Privacy"
+      ],
+      "campaign": 5,
+      "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPurposeReferenceDrawer",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public override float GetPropertyHeight(SerializedProperty property, GUIContent label)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyPurposeReferenceDrawer.cs"
+    },
+    {
+      "id": "b92b7515dacf131e9e7288c2541d5eda70ce886ad1b2de8e33600cfd1b79cde4",
+      "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
+      "ownerKind": "module",
+      "primaryOwner": "Privacy",
+      "owners": [
+        "Privacy"
+      ],
+      "campaign": 5,
+      "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPurposeReferenceDrawer",
+      "kind": "method",
+      "visibility": "public",
+      "signature": "public override void OnGUI(Rect position, SerializedProperty property, GUIContent label)",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyPurposeReferenceDrawer.cs"
+    },
+    {
+      "id": "c9e7511113d84bcc33634c96fb9b4d4a7a200ecbf4885225ae50015bbc0bcbe9",
+      "assembly": "UnityArchitect.Platforms.Unity.Privacy.Editor",
+      "ownerKind": "module",
+      "primaryOwner": "Privacy",
+      "owners": [
+        "Privacy"
+      ],
+      "campaign": 5,
+      "type": "UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPurposeReferenceDrawer",
+      "kind": "type",
+      "visibility": "public",
+      "signature": "public sealed class UnityArchitect.Platforms.Unity.Privacy.Editor.PrivacyPurposeReferenceDrawer : PropertyDrawer",
+      "sourceMode": "source-fallback",
+      "sourcePath": "Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyPurposeReferenceDrawer.cs"
     },
     {
       "id": "28f38ce88e8b7bead95c854f4ada9321d34a44a756b6138de5e9e0369410cd99",

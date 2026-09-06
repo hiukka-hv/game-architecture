@@ -1,6 +1,7 @@
 using System;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Bootstrap.Editor
 {
@@ -17,6 +18,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Editor
             serializedObject.ApplyModifiedProperties();
 
             EditorGUILayout.Space(8f);
+            EditorUiLayout.DrawSectionHeader("Composition Validation");
             EditorGUILayout.HelpBox(
                 "Build and dispose a validation application to verify every " +
                 "installer, module dependency, service registration, and " +
@@ -31,7 +33,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Editor
 
             using (new EditorGUI.DisabledScope(unavailable))
             {
-                if (GUILayout.Button("Validate Composition", GUILayout.Height(30f)))
+                if (EditorUiLayout.PrimaryButton("Validate Composition"))
                 {
                     ValidateComposition();
                 }

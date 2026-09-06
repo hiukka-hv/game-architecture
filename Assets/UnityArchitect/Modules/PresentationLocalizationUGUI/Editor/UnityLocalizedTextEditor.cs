@@ -4,6 +4,7 @@ using System.Text;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Localization.Editor
 {
@@ -62,7 +63,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     "Choose the active LocalizationConfig in Localization " +
                     "Manager before selecting or creating keys.",
                     MessageType.Warning);
-                if (GUILayout.Button("Open Localization Manager"))
+                if (EditorUiLayout.PrimaryButton(
+                        "Open Localization Manager"))
                 {
                     LocalizationManagerWindow.Open();
                 }
@@ -84,7 +86,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     fallback,
                     EditorStyles.wordWrappedLabel);
                 DrawFontCoverageStatus(binding, config, key);
-                if (GUILayout.Button("Edit in Localization Manager"))
+                if (EditorUiLayout.PrimaryButton(
+                        "Edit in Localization Manager"))
                 {
                     LocalizationManagerWindow.Open(config, key);
                 }
@@ -115,17 +118,14 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     EditorGUILayout.HelpBox(
                         $"The same fallback text already uses '{existing}'.",
                         MessageType.Info);
-                    if (GUILayout.Button(
-                            "Reuse",
-                            GUILayout.Width(62f),
-                            GUILayout.Height(38f)))
+                    if (EditorUiLayout.CompactButton("Reuse"))
                     {
                         AssignKey(existing);
                     }
                 }
             }
 
-            EditorGUILayout.Space(3f);
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
             _proposedKey = EditorGUILayout.TextField(
                 "New Key",
                 _proposedKey);
@@ -137,7 +137,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                        textTarget == null ||
                        string.IsNullOrWhiteSpace(fallbackValue)))
             {
-                if (GUILayout.Button("Create Key from Current Text"))
+                if (EditorUiLayout.PrimaryButton(
+                        "Create Key from Current Text"))
                 {
                     if (LocalizationManagerWindow.TryCreateKey(
                             config,

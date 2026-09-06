@@ -3,7 +3,8 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Privacy.Editor",
   "references": [
     "UnityArchitect.Systems.Privacy",
-    "UnityArchitect.Platforms.Unity.Privacy"
+    "UnityArchitect.Platforms.Unity.Privacy",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

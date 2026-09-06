@@ -1,6 +1,7 @@
 using System;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Platforms.Unity.Scene;
 
 namespace UnityArchitect.Platforms.Unity.Scene.Editor
@@ -70,15 +71,13 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(8f);
-            EditorGUILayout.LabelField(
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            EditorUiLayout.DrawPageHeader(
                 "Scene Catalog",
-                EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(
                 "Open Addressable scenes from the catalog. Play always starts " +
-                "Bootstrap first so services and GameFlow remain valid.",
-                MessageType.Info);
+                "Bootstrap first so services and GameFlow remain valid.");
 
+            EditorUiLayout.DrawSectionHeader("Catalog");
             using (new EditorGUILayout.HorizontalScope())
             {
                 _catalog = (SceneCatalog)EditorGUILayout.ObjectField(
@@ -98,9 +97,10 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                                EditorApplication
                                    .isPlayingOrWillChangePlaymode))
                     {
-                        if (GUILayout.Button(
-                                "Create...",
-                                GUILayout.Width(82f)))
+                        if (EditorUiLayout.CompactButton(
+                                "Create…",
+                                EditorUiMetrics.StandardActionWidth,
+                                "Create a Scene Catalog asset."))
                         {
                             CreateCatalog();
                         }
@@ -191,13 +191,12 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 _search = EditorGUILayout.TextField(
                     _search ?? string.Empty,
                     EditorStyles.toolbarSearchField,
-                    GUILayout.Height(24f));
+                    GUILayout.Height(EditorUiMetrics.ToolbarHeight));
 
-                if (GUILayout.Button(
+                if (EditorUiLayout.ToolbarButton(
                         "Clear",
-                        EditorStyles.toolbarButton,
-                        GUILayout.Width(54f),
-                        GUILayout.Height(24f)))
+                        EditorUiMetrics.CompactActionWidth,
+                        "Clear the scene search."))
                 {
                     _search = string.Empty;
                     GUI.FocusControl(null);
@@ -215,17 +214,19 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                        EditorApplication
                            .isPlayingOrWillChangePlaymode))
             {
-                if (GUILayout.Button(
-                        "Create Scene",
-                        GUILayout.Height(32f)))
+                if (EditorUiLayout.CompactButton(
+                        "Create",
+                        96f,
+                        "Create and register a new scene."))
                 {
                     SceneAuthoringWizard.OpenCreate(
                         catalog);
                 }
 
-                if (GUILayout.Button(
-                        "Register Existing",
-                        GUILayout.Height(32f)))
+                if (EditorUiLayout.CompactButton(
+                        "Register",
+                        96f,
+                        "Register an existing scene."))
                 {
                     SceneAuthoringWizard.OpenRegister(
                         catalog);
@@ -322,9 +323,11 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                                EditorApplication
                                    .isPlayingOrWillChangePlaymode))
                     {
-                        if (GUILayout.Button(
-                                "Repair Setup...",
-                                GUILayout.Height(28f)))
+                        if (EditorUiLayout.PrimaryButton(
+                                "Repair…",
+                                tooltip:
+                                    "Repair this scene's catalog and " +
+                                    "Addressables setup."))
                         {
                             SceneAuthoringWizard.OpenRepair(
                                 catalog,
@@ -338,23 +341,27 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                     GUI.enabled = resolved &&
                                   !EditorApplication.isPlayingOrWillChangePlaymode;
 
-                    if (GUILayout.Button("Open", GUILayout.Height(28f)))
+                    if (EditorUiLayout.CompactButton(
+                            "Open",
+                            EditorUiMetrics.CompactActionWidth,
+                            "Open this scene."))
                     {
                         SceneCatalogEditorUtility.OpenScene(scene);
                     }
 
-                    if (GUILayout.Button(
-                            "Play via Bootstrap",
-                            GUILayout.Height(28f)))
+                    if (EditorUiLayout.CompactButton(
+                            "Play",
+                            EditorUiMetrics.CompactActionWidth,
+                            "Play this scene through Bootstrap."))
                     {
                         SceneCatalogPlayModeCoordinator.Play(scene);
                     }
 
                     GUI.enabled = resolved;
-                    if (GUILayout.Button(
+                    if (EditorUiLayout.CompactButton(
                             "Ping",
-                            GUILayout.Width(72f),
-                            GUILayout.Height(28f)))
+                            EditorUiMetrics.CompactActionWidth,
+                            "Reveal this Scene asset."))
                     {
                         EditorGUIUtility.PingObject(sceneAsset);
                     }
@@ -395,10 +402,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             DrawDefaultInspector();
             serializedObject.ApplyModifiedProperties();
 
-            EditorGUILayout.Space(8f);
-            if (GUILayout.Button(
-                    "Open Scene Catalog",
-                    GUILayout.Height(32f)))
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            if (EditorUiLayout.PrimaryButton("Open Scene Catalog"))
             {
                 SceneCatalogWindow.Open();
             }

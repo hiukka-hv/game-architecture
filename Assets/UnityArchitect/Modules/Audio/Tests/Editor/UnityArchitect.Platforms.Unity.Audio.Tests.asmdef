@@ -3,7 +3,8 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Audio.Tests",
   "references": [
     "UnityArchitect.Platforms.Unity.Audio",
-    "UnityArchitect.Platforms.Unity.Audio.Editor"
+    "UnityArchitect.Platforms.Unity.Audio.Editor",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

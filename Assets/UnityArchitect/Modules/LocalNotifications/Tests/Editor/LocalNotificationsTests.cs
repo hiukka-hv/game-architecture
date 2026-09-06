@@ -1,12 +1,14 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.LocalNotifications;
+using UnityArchitect.Platforms.Unity.LocalNotifications.Editor;
 using UnityArchitect.Systems.LocalNotifications;
 using UnityArchitect.Systems.Save;
 
@@ -310,6 +312,129 @@ namespace UnityArchitect.LocalNotifications.Tests
                 () => template.CreateRequest(
                     LocalNotificationSchedule.After(
                         TimeSpan.FromMinutes(1))));
+        }
+
+        [Test]
+        public void ScheduleDrawer_InvalidCalendarDateUsesResponsiveErrorHeight()
+        {
+            LocalNotificationTemplate template = CreateTemplate(
+                "event_start",
+                "Event Start",
+                "The event is ready.");
+            var serialized = new SerializedObject(template);
+            SerializedProperty schedule =
+                serialized.FindProperty("defaultSchedule");
+            schedule.FindPropertyRelative("kind").enumValueIndex =
+                (int)LocalNotificationSchedulePresetKind.Scheduled;
+            schedule.FindPropertyRelative("scheduledYear").intValue = 2025;
+            schedule.FindPropertyRelative("scheduledMonth").intValue = 2;
+            schedule.FindPropertyRelative("scheduledDay").intValue = 31;
+            schedule.FindPropertyRelative("scheduledHour").intValue = 10;
+            schedule.FindPropertyRelative("scheduledMinute").intValue = 30;
+
+            float[] widths = { 240f, 280f, 320f, 480f, 680f, 780f };
+            for (int index = 0; index < widths.Length; index++)
+            {
+                float height = GetScheduleDrawerHeight(schedule, widths[index]);
+                Assert.That(float.IsNaN(height), Is.False);
+                Assert.That(float.IsInfinity(height), Is.False);
+                Assert.That(height, Is.GreaterThan(0f));
+            }
+
+            float invalidHeight = GetScheduleDrawerHeight(schedule, 480f);
+            schedule.FindPropertyRelative("scheduledDay").intValue = 28;
+            float validHeight = GetScheduleDrawerHeight(schedule, 480f);
+            Assert.That(invalidHeight, Is.GreaterThan(validHeight));
+        }
+
+        [Test]
+        public void Manager_SynchronizesSelectionFromNotificationList()
+        {
+            LocalNotificationTemplate previous = CreateTemplate(
+                "previous_notification",
+                "Previous",
+                "Previous body");
+            LocalNotificationTemplate selected = CreateTemplate(
+                "selected_notification",
+                "Selected",
+                "Selected body");
+            LocalNotificationsManagerWindow window =
+                ScriptableObject.CreateInstance<
+                    LocalNotificationsManagerWindow>();
+            _unityObjects.Add(window);
+
+            FieldInfo listField = typeof(LocalNotificationsManagerWindow)
+                .GetField(
+                    "_notificationListGUI",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+            FieldInfo selectedField = typeof(LocalNotificationsManagerWindow)
+                .GetField(
+                    "_selectedTemplate",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+            MethodInfo synchronize = typeof(LocalNotificationsManagerWindow)
+                .GetMethod(
+                    "SynchronizeSelectedTemplate",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(listField, Is.Not.Null);
+            Assert.That(selectedField, Is.Not.Null);
+            Assert.That(synchronize, Is.Not.Null);
+
+            object list = listField.GetValue(window);
+            MethodInfo select = list.GetType().GetMethod(
+                "Select",
+                BindingFlags.Instance | BindingFlags.Public);
+            Assert.That(select, Is.Not.Null);
+
+            selectedField.SetValue(window, previous);
+            select.Invoke(list, new object[] { selected, false });
+            synchronize.Invoke(window, null);
+
+            Assert.That(selectedField.GetValue(window), Is.SameAs(selected));
+        }
+
+        [Test]
+        public void NotificationList_ExpandingAnotherRowKeepsOneDetailOwner()
+        {
+            LocalNotificationTemplate first = CreateTemplate(
+                "first_notification",
+                "First",
+                "First body");
+            LocalNotificationTemplate second = CreateTemplate(
+                "second_notification",
+                "Second",
+                "Second body");
+            LocalNotificationsManagerWindow window =
+                ScriptableObject.CreateInstance<
+                    LocalNotificationsManagerWindow>();
+            _unityObjects.Add(window);
+            FieldInfo listField = typeof(LocalNotificationsManagerWindow)
+                .GetField(
+                    "_notificationListGUI",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(listField, Is.Not.Null);
+
+            object list = listField.GetValue(window);
+            Type listType = list.GetType();
+            MethodInfo select = listType.GetMethod(
+                "Select",
+                BindingFlags.Instance | BindingFlags.Public);
+            PropertyInfo selectedTemplate = listType.GetProperty(
+                "SelectedTemplate",
+                BindingFlags.Instance | BindingFlags.Public);
+            FieldInfo expandedField = listType.GetField(
+                "_expandedTemplateId",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(select, Is.Not.Null);
+            Assert.That(selectedTemplate, Is.Not.Null);
+            Assert.That(expandedField, Is.Not.Null);
+
+            select.Invoke(list, new object[] { first, true });
+            select.Invoke(list, new object[] { second, true });
+
+            Assert.That(
+                expandedField.GetValue(list),
+                Is.EqualTo(second.GetInstanceID()));
+            Assert.That(selectedTemplate.GetValue(list), Is.SameAs(second));
         }
 
         [Test]
@@ -811,6 +936,20 @@ namespace UnityArchitect.LocalNotifications.Tests
             serialized.FindProperty("defaultBody").stringValue = body;
             serialized.ApplyModifiedPropertiesWithoutUndo();
             return template;
+        }
+
+        private static float GetScheduleDrawerHeight(
+            SerializedProperty property,
+            float width)
+        {
+            MethodInfo method = typeof(LocalNotificationSchedulePresetDrawer)
+                .GetMethod(
+                    "GetHeightForWidth",
+                    BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.That(method, Is.Not.Null);
+            return (float)method.Invoke(
+                null,
+                new object[] { property, width });
         }
 
         private static void SetSchedule(

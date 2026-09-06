@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Transition.Editor
 {
@@ -78,30 +79,46 @@ namespace UnityArchitect.Platforms.Unity.Transition.Editor
             }
 
             EditorGUILayout.Space(8f);
+            EditorUiLayout.DrawSectionHeader("Setup Actions");
+
+            float actionWidth = 0f;
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Create Missing Setup...",
+                EditorUiStyles.PrimaryButton);
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Repair Presentation",
+                EditorUiStyles.CompactButton,
+                140f);
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Validate Setup",
+                EditorUiStyles.PrimaryButton);
 
             using (new EditorGUI.DisabledScope(
                        EditorApplication.isPlayingOrWillChangePlaymode))
             {
                 if (!setupComplete &&
-                    GUILayout.Button(
+                    EditorUiLayout.PrimaryButton(
                         "Create Missing Setup...",
-                        GUILayout.Height(32f)))
+                        actionWidth))
                 {
                     CreateMissingSetup(setup);
                 }
 
                 using (new EditorGUI.DisabledScope(!setupComplete))
                 {
-                    if (GUILayout.Button(
+                    if (EditorUiLayout.CompactButton(
                             "Repair Presentation",
-                            GUILayout.Height(30f)))
+                            actionWidth))
                     {
                         RepairPresentation(setup);
                     }
 
-                    if (GUILayout.Button(
+                    if (EditorUiLayout.PrimaryButton(
                             "Validate Setup",
-                            GUILayout.Height(30f)))
+                            actionWidth))
                     {
                         ValidateSetup(setup);
                     }

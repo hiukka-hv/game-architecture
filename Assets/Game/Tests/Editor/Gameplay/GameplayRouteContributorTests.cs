@@ -26,10 +26,17 @@ namespace Game.Tests.Gameplay
             "Assets/Game/Features/Gameplay/Configs/GameplayConfig.asset";
 
         private GameObject _contentRoot;
+        private readonly List<RecordingGameObjectPoolService> _pools =
+            new List<RecordingGameObjectPoolService>();
 
         [TearDown]
-        public void TearDown()
+        public async Task TearDown()
         {
+            foreach (RecordingGameObjectPoolService pool in _pools)
+            {
+                await pool.ReleaseAllAsync();
+            }
+            _pools.Clear();
             if (_contentRoot != null)
             {
                 UnityEngine.Object.DestroyImmediate(_contentRoot);
@@ -123,6 +130,74 @@ namespace Game.Tests.Gameplay
             Assert.That(resources.LoadedKey, Is.Null);
         }
 
+        [Test]
+        public async Task ReleaseAsync_WhenMissionStopFails_ReleasesContentAndRemembersFailure()
+        {
+            GameplayConfig config = LoadConfig();
+            RecordingGameObjectPoolService pool = new RecordingGameObjectPoolService();
+            RecordingUnityResourceService resources = new RecordingUnityResourceService();
+            GameplayRouteContributor contributor = CreateContributor(
+                config, new RecordingResourceService(), resources, pool);
+            Attach(contributor);
+            IApplicationRouteLease lease = await contributor.PrepareAsync(config.Route);
+            pool.ReturnException = new InvalidOperationException("mission pool return failed");
+
+            Assert.ThrowsAsync<AggregateException>(async () => await lease.ReleaseAsync());
+            Assert.That(resources.ActiveInstanceCount, Is.Zero);
+            Assert.That(resources.ReleaseCount, Is.EqualTo(2));
+            Assert.That(pool.ReturnAttempts, Is.EqualTo(config.MissionConfig.ActiveOrbCount));
+            Assert.ThrowsAsync<AggregateException>(async () => await lease.ReleaseAsync());
+            Assert.That(resources.ReleaseCount, Is.EqualTo(2));
+            Assert.That(pool.ReturnAttempts, Is.EqualTo(config.MissionConfig.ActiveOrbCount));
+        }
+
+        [Test]
+        public async Task ReleaseAsync_WhenPlayerReleaseFails_StillReleasesLevelExactlyOnce()
+        {
+            GameplayConfig config = LoadConfig();
+            RecordingUnityResourceService resources = new RecordingUnityResourceService
+            {
+                ReleaseFailureKey = config.PlayerAddress
+            };
+            GameplayRouteContributor contributor = CreateContributor(
+                config, new RecordingResourceService(), resources);
+            Attach(contributor);
+            IApplicationRouteLease lease = await contributor.PrepareAsync(config.Route);
+
+            Assert.ThrowsAsync<AggregateException>(async () => await lease.ReleaseAsync());
+            Assert.That(resources.ActiveInstanceCount, Is.Zero);
+            Assert.That(resources.ReleaseCount, Is.EqualTo(2));
+            Assert.ThrowsAsync<AggregateException>(async () => await lease.ReleaseAsync());
+            Assert.That(resources.ReleaseAttempts[config.PlayerAddress], Is.EqualTo(1));
+            Assert.That(resources.ReleaseAttempts[config.LevelAddress], Is.EqualTo(1));
+        }
+
+        [Test]
+        public void PrepareAsync_WhenPreloadAndContentReleaseFail_PreservesBothFailures()
+        {
+            GameplayConfig config = LoadConfig();
+            InvalidOperationException preloadFailure = new InvalidOperationException("preload release failed");
+            RecordingResourceService preload = new RecordingResourceService
+            {
+                ReleaseException = preloadFailure
+            };
+            RecordingUnityResourceService resources = new RecordingUnityResourceService
+            {
+                ReleaseFailureKey = config.PlayerAddress
+            };
+            GameplayRouteContributor contributor = CreateContributor(config, preload, resources);
+            Attach(contributor);
+
+            AggregateException failure = Assert.ThrowsAsync<AggregateException>(
+                async () => await contributor.PrepareAsync(config.Route));
+            Assert.That(failure.Flatten().InnerExceptions, Does.Contain(preloadFailure));
+            Assert.That(failure.Flatten().InnerExceptions, Has.Count.EqualTo(2));
+            Assert.That(preload.ReleaseCount, Is.EqualTo(1));
+            Assert.That(resources.ActiveInstanceCount, Is.Zero);
+            Assert.That(resources.ReleaseAttempts[config.PlayerAddress], Is.EqualTo(1));
+            Assert.That(resources.ReleaseAttempts[config.LevelAddress], Is.EqualTo(1));
+        }
+
         private static GameplayConfig LoadConfig()
         {
             GameplayConfig config =
@@ -133,18 +208,21 @@ namespace Game.Tests.Gameplay
             return config;
         }
 
-        private static GameplayRouteContributor CreateContributor(
+        private GameplayRouteContributor CreateContributor(
             GameplayConfig config,
             IResourceService resources,
-            IUnityResourceService unityResources)
+            IUnityResourceService unityResources,
+            RecordingGameObjectPoolService pool = null)
         {
+            pool ??= new RecordingGameObjectPoolService();
+            _pools.Add(pool);
             RecordingLifecycle lifecycle = new RecordingLifecycle();
             RecordingGameClock gameClock = new RecordingGameClock();
             MissionSessionFactory missionSessions =
                 new MissionSessionFactory(
                     config.MissionConfig,
                     config.MissionSnapshotChannel,
-                    new RecordingGameObjectPoolService(),
+                    pool,
                     lifecycle,
                     new RecordingScheduler(),
                     gameClock,
@@ -252,6 +330,7 @@ namespace Game.Tests.Gameplay
         {
             public string LoadedKey { get; private set; }
             public int ReleaseCount { get; private set; }
+            public Exception ReleaseException { get; set; }
 
             public Task<IResourceHandle<TResource>> LoadAsync<TResource>(
                 string key,
@@ -262,7 +341,14 @@ namespace Game.Tests.Gameplay
                 return Task.FromResult<IResourceHandle<TResource>>(
                     new RecordingResourceHandle<TResource>(
                         key,
-                        () => ReleaseCount++));
+                        () =>
+                        {
+                            ReleaseCount++;
+                            if (ReleaseException != null)
+                            {
+                                throw ReleaseException;
+                            }
+                        }));
             }
         }
 
@@ -303,6 +389,8 @@ namespace Game.Tests.Gameplay
             IUnityResourceService
         {
             public Exception InstantiateException { get; set; }
+            public string ReleaseFailureKey { get; set; }
+            public Dictionary<string, int> ReleaseAttempts { get; } = new Dictionary<string, int>();
             public int ActiveInstanceCount { get; private set; }
             public int ReleaseCount { get; private set; }
             public Dictionary<string, Transform> ParentByKey { get; } =
@@ -388,6 +476,8 @@ namespace Game.Tests.Gameplay
 
                 public void Release()
                 {
+                    _owner.ReleaseAttempts.TryGetValue(Key, out int attempts);
+                    _owner.ReleaseAttempts[Key] = attempts + 1;
                     if (IsReleased)
                     {
                         return;
@@ -402,6 +492,10 @@ namespace Game.Tests.Gameplay
 
                     _owner.ActiveInstanceCount--;
                     _owner.ReleaseCount++;
+                    if (Key == _owner.ReleaseFailureKey)
+                    {
+                        throw new InvalidOperationException("instance release failed after ownership ended");
+                    }
                 }
 
                 public void Dispose() => Release();
@@ -667,6 +761,8 @@ namespace Game.Tests.Gameplay
         private sealed class RecordingGameObjectPoolService :
             IUnityGameObjectPoolService
         {
+            public Exception ReturnException { get; set; }
+            public int ReturnAttempts { get; private set; }
             private readonly Queue<GameObject> _inactive =
                 new Queue<GameObject>();
             private readonly HashSet<GameObject> _instances =
@@ -732,6 +828,7 @@ namespace Game.Tests.Gameplay
 
             public bool TryReturn(GameObject instance)
             {
+                ReturnAttempts++;
                 if (instance == null ||
                     !_instances.Contains(instance) ||
                     _inactive.Contains(instance))
@@ -742,6 +839,10 @@ namespace Game.Tests.Gameplay
                 instance.SetActive(false);
                 instance.transform.SetParent(null, false);
                 _inactive.Enqueue(instance);
+                if (ReturnException != null)
+                {
+                    throw ReturnException;
+                }
                 return true;
             }
 

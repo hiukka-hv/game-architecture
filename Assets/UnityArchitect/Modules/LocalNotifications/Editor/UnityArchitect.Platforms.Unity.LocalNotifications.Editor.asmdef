@@ -3,7 +3,8 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.LocalNotifications.Editor",
   "references": [
     "UnityArchitect.Platforms.Unity.LocalNotifications",
-    "Unity.Notifications"
+    "Unity.Notifications",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

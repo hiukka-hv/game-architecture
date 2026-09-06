@@ -4,7 +4,8 @@
   "references": [
     "UnityArchitect.Systems.RemoteConfig",
     "UnityArchitect.Platforms.Unity.RemoteConfig",
-    "UnityArchitect.Platforms.Unity.Events"
+    "UnityArchitect.Platforms.Unity.Events",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

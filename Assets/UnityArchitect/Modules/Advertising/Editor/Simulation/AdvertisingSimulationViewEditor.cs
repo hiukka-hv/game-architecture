@@ -4,6 +4,7 @@ using UnityEditor;
 using UnityEditor.UIElements;
 using UnityEngine;
 using UnityEngine.UIElements;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Systems.Advertising;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.Editor
@@ -89,11 +90,24 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
             bool changed = serializedObject.ApplyModifiedProperties();
 
+            float actionWidth = 0f;
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Open Layout in UI Builder",
+                EditorUiStyles.CompactButton,
+                176f);
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Open Live Ad Preview",
+                EditorUiStyles.PrimaryButton);
+
             using (new EditorGUI.DisabledScope(
                        _viewTemplate.objectReferenceValue == null ||
                        targets.Length != 1))
             {
-                if (GUILayout.Button("Open Layout in UI Builder"))
+                if (EditorUiLayout.CompactButton(
+                        "Open Layout in UI Builder",
+                        actionWidth))
                 {
                     AssetDatabase.OpenAsset(
                         _viewTemplate.objectReferenceValue);
@@ -105,7 +119,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                        _viewTemplate.objectReferenceValue == null ||
                        targets.Length != 1))
             {
-                if (GUILayout.Button("Open Live Ad Preview", GUILayout.Height(32f)))
+                if (EditorUiLayout.PrimaryButton(
+                        "Open Live Ad Preview",
+                        actionWidth))
                 {
                     AdvertisingSimulationPreviewWindow.Open(view, formatKey);
                 }

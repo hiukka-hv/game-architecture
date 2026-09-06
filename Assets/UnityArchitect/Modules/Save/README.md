@@ -26,12 +26,13 @@ supports the normal `JsonUtility` serialization rules, so payload types must be
 compatible with those rules.
 
 Use `[SaveKey]` on a serialized string to get the shared Save key field in the
-Inspector. It remains a normal editable string. While the value is empty, the
-drawer offers **Generate** and creates a lowercase hyphen key from the owning
-asset name through the common `SaveKeyGenerator`; `RemoteConfig`, for example,
-becomes `remote-config`. Once a value exists the action is hidden. The drawer
-reports invalid characters inline and never replaces a non-empty key. A
-generated key remains stable when its asset is later renamed.
+Inspector. The persisted value is read-only during normal inspection. While it
+is empty, **Generate** creates a lowercase hyphen key from the owning asset name
+through the common `SaveKeyGenerator`; `RemoteConfig`, for example, becomes
+`remote-config`. Once a value exists, **Rename** opens a draft without changing
+the serialized value. Only **Save** validates and commits that draft; **Cancel**
+or leaving the draft uncommitted preserves the original key. This makes the
+storage migration risk of a key rename explicit while retaining Undo support.
 
 ## Versioning and migration
 
@@ -96,6 +97,12 @@ envelope v1, and envelope v2 files; validates v2 checksums; and rejects corrupt
 imports. Mutating operations are disabled during Play Mode. Runtime Debug does
 not expose raw save probes; Settings Debug owns the recurring settings
 persistence workflow and Service Health owns availability checks.
+
+On Unity 6.3 or newer, the main toolbar exposes one compact **Data** dropdown.
+It opens Save Manager, reveals the configured save folder, or clears saves,
+PlayerPrefs, or both. Destructive actions are disabled while the Editor is busy
+and always require confirmation. Save cleanup is scoped to the configured save
+directory and includes owned `.save`, backup, and temporary artifacts.
 
 File I/O runs away from the Unity main thread, but serialization happens before
 storage and can allocate according to payload size. Versioned JSON saves also

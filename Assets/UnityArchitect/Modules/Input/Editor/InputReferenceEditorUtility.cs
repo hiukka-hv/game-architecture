@@ -3,17 +3,26 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Input.Editor
 {
     [InitializeOnLoad]
     internal static class InputReferenceEditorUtility
     {
+        private static readonly Dictionary<
+            Option[],
+            Dictionary<string, MatchInfo>> MatchCache =
+                new Dictionary<Option[], Dictionary<string, MatchInfo>>();
+
         private static Snapshot _snapshot;
+        private static bool _refreshScheduled;
 
         static InputReferenceEditorUtility()
         {
             EditorApplication.projectChanged += InvalidateCache;
+            Undo.undoRedoPerformed += InvalidateCache;
+            ScheduleCacheRefresh();
         }
 
         internal static bool TryGetCachedMapOptions(out Option[] options)
@@ -32,30 +41,49 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
                 return false;
             }
 
-            options = FilterActions(_snapshot.Actions, mapId);
+            options = _snapshot.GetActionOptions(mapId);
             return true;
         }
 
         internal static Option[] GetMapOptions() => GetSnapshot().Maps;
 
         internal static Option[] GetActionOptions(string mapId) =>
-            FilterActions(GetSnapshot().Actions, mapId);
+            GetSnapshot().GetActionOptions(mapId);
 
         internal static int CountMatches(Option[] options, string value)
         {
-            int count = 0;
-            for (int index = 0; index < options.Length; index++)
+            if (options != null &&
+                MatchCache.TryGetValue(
+                    options,
+                    out Dictionary<string, MatchInfo> matches) &&
+                !string.IsNullOrEmpty(value) &&
+                matches.TryGetValue(value, out MatchInfo match))
             {
-                if (string.Equals(
-                        options[index].Value,
-                        value,
-                        StringComparison.Ordinal))
-                {
-                    count++;
-                }
+                return match.Count;
             }
 
-            return count;
+            return 0;
+        }
+
+        internal static bool TryGetUniqueOption(
+            Option[] options,
+            string value,
+            out Option option)
+        {
+            if (options != null &&
+                MatchCache.TryGetValue(
+                    options,
+                    out Dictionary<string, MatchInfo> matches) &&
+                !string.IsNullOrEmpty(value) &&
+                matches.TryGetValue(value, out MatchInfo match) &&
+                match.Count == 1)
+            {
+                option = match.Option;
+                return true;
+            }
+
+            option = default;
+            return false;
         }
 
         internal static bool MatchesSearch(
@@ -80,12 +108,20 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
             SerializedProperty property,
             string siblingName)
         {
-            string path = property.propertyPath;
+            string siblingPath = GetSiblingPath(
+                property.propertyPath,
+                siblingName);
+            return property.serializedObject.FindProperty(siblingPath);
+        }
+
+        internal static string GetSiblingPath(
+            string path,
+            string siblingName)
+        {
             int separator = path.LastIndexOf('.');
-            string siblingPath = separator < 0
+            return separator < 0
                 ? siblingName
                 : path.Substring(0, separator + 1) + siblingName;
-            return property.serializedObject.FindProperty(siblingPath);
         }
 
         internal static void ApplySelection(
@@ -93,42 +129,56 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
             string propertyPath,
             string value)
         {
-            Undo.RecordObjects(targets, "Select Input Reference");
-            for (int index = 0; index < targets.Length; index++)
-            {
-                UnityEngine.Object target = targets[index];
-                if (target == null)
-                {
-                    continue;
-                }
-
-                SerializedObject serialized = new SerializedObject(target);
-                serialized.Update();
-                SerializedProperty property =
-                    serialized.FindProperty(propertyPath);
-                if (property == null ||
-                    property.propertyType != SerializedPropertyType.String)
-                {
-                    continue;
-                }
-
-                property.stringValue = value ?? string.Empty;
-                serialized.ApplyModifiedProperties();
-                EditorUtility.SetDirty(target);
-            }
+            EditorUiProperty.ApplyStringToTargets(
+                targets,
+                propertyPath,
+                value,
+                "Select Input Reference");
         }
 
         internal static void InvalidateCache()
         {
             _snapshot = null;
+            MatchCache.Clear();
+            ScheduleCacheRefresh();
         }
 
-        private static Snapshot GetSnapshot() => _snapshot ??= BuildSnapshot();
+        private static Snapshot GetSnapshot()
+        {
+            if (_snapshot != null)
+            {
+                return _snapshot;
+            }
+
+            EditorApplication.delayCall -= RefreshCache;
+            _refreshScheduled = false;
+            _snapshot = BuildSnapshot();
+            return _snapshot;
+        }
+
+        private static void ScheduleCacheRefresh()
+        {
+            if (_refreshScheduled)
+            {
+                return;
+            }
+
+            _refreshScheduled = true;
+            EditorApplication.delayCall += RefreshCache;
+        }
+
+        private static void RefreshCache()
+        {
+            EditorApplication.delayCall -= RefreshCache;
+            _refreshScheduled = false;
+            _snapshot = BuildSnapshot();
+        }
 
         private static Snapshot BuildSnapshot()
         {
             List<Option> maps = new List<Option>();
-            List<ActionOption> actions = new List<ActionOption>();
+            Dictionary<string, List<Option>> actionsByMap =
+                new Dictionary<string, List<Option>>(StringComparer.Ordinal);
             string[] guids = AssetDatabase.FindAssets("t:InputActionAsset");
             Array.Sort(guids, StringComparer.Ordinal);
 
@@ -153,53 +203,63 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
 
                     foreach (InputAction action in map.actions)
                     {
-                        actions.Add(new ActionOption(
-                            map.name,
-                            new Option(
-                                action.name,
-                                action.name,
-                                $"{asset.name}  ·  {map.name}  ·  " +
-                                action.type)));
+                        if (!actionsByMap.TryGetValue(
+                                map.name,
+                                out List<Option> actionOptions))
+                        {
+                            actionOptions = new List<Option>();
+                            actionsByMap.Add(map.name, actionOptions);
+                        }
+
+                        actionOptions.Add(new Option(
+                            action.name,
+                            action.name,
+                            $"{asset.name}  ·  {map.name}  ·  " +
+                            action.type));
                     }
                 }
             }
 
             maps.Sort(CompareOptions);
-            actions.Sort((left, right) =>
+            Dictionary<string, Option[]> actionOptionsByMap =
+                new Dictionary<string, Option[]>(
+                    actionsByMap.Count,
+                    StringComparer.Ordinal);
+            foreach (KeyValuePair<string, List<Option>> entry in actionsByMap)
             {
-                int mapComparison = string.Compare(
-                    left.MapId,
-                    right.MapId,
-                    StringComparison.OrdinalIgnoreCase);
-                return mapComparison != 0
-                    ? mapComparison
-                    : CompareOptions(left.Option, right.Option);
-            });
-            return new Snapshot(maps.ToArray(), actions.ToArray());
-        }
-
-        private static Option[] FilterActions(
-            ActionOption[] actions,
-            string mapId)
-        {
-            if (string.IsNullOrWhiteSpace(mapId))
-            {
-                return Array.Empty<Option>();
+                entry.Value.Sort(CompareOptions);
+                Option[] actionOptions = entry.Value.ToArray();
+                actionOptionsByMap.Add(entry.Key, actionOptions);
+                CacheMatches(actionOptions);
             }
 
-            List<Option> options = new List<Option>();
-            for (int index = 0; index < actions.Length; index++)
+            Option[] mapOptions = maps.ToArray();
+            CacheMatches(mapOptions);
+            return new Snapshot(mapOptions, actionOptionsByMap);
+        }
+
+        private static void CacheMatches(Option[] options)
+        {
+            Dictionary<string, MatchInfo> matches =
+                new Dictionary<string, MatchInfo>(StringComparer.Ordinal);
+            for (int index = 0; index < options.Length; index++)
             {
-                if (string.Equals(
-                        actions[index].MapId,
-                        mapId,
-                        StringComparison.Ordinal))
+                Option option = options[index];
+                if (matches.TryGetValue(
+                        option.Value,
+                        out MatchInfo existing))
                 {
-                    options.Add(actions[index].Option);
+                    matches[option.Value] = new MatchInfo(
+                        existing.Option,
+                        existing.Count + 1);
+                }
+                else
+                {
+                    matches.Add(option.Value, new MatchInfo(option, 1));
                 }
             }
 
-            return options.ToArray();
+            MatchCache[options] = matches;
         }
 
         private static int CompareOptions(Option left, Option right) =>
@@ -226,27 +286,43 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
             }
         }
 
-        private readonly struct ActionOption
+        private readonly struct MatchInfo
         {
-            public string MapId { get; }
             public Option Option { get; }
+            public int Count { get; }
 
-            public ActionOption(string mapId, Option option)
+            public MatchInfo(Option option, int count)
             {
-                MapId = mapId;
                 Option = option;
+                Count = count;
             }
         }
 
         private sealed class Snapshot
         {
-            public Option[] Maps { get; }
-            public ActionOption[] Actions { get; }
+            private readonly Dictionary<string, Option[]> _actionsByMap;
 
-            public Snapshot(Option[] maps, ActionOption[] actions)
+            public Option[] Maps { get; }
+
+            public Snapshot(
+                Option[] maps,
+                Dictionary<string, Option[]> actionsByMap)
             {
                 Maps = maps;
-                Actions = actions;
+                _actionsByMap = actionsByMap;
+            }
+
+            public Option[] GetActionOptions(string mapId)
+            {
+                if (string.IsNullOrWhiteSpace(mapId) ||
+                    !_actionsByMap.TryGetValue(
+                        mapId,
+                        out Option[] options))
+                {
+                    return Array.Empty<Option>();
+                }
+
+                return options;
             }
         }
     }

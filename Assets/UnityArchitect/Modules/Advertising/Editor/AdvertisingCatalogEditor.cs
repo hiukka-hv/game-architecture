@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Systems.Advertising;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.Editor
@@ -45,6 +46,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             EditorGUILayout.HelpBox(
                 "Catalog routes are managed as a unit. Add an existing provider below or use Advertising Manager to create providers and placements.",
                 MessageType.None);
+            EditorUiLayout.DrawSectionHeader("Catalog Actions");
 
             using (new EditorGUILayout.HorizontalScope(
                        EditorStyles.helpBox))
@@ -63,20 +65,40 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                            EditorApplication.isPlayingOrWillChangePlaymode ||
                            _providerToAdd == null))
                 {
-                    if (GUILayout.Button("Add", GUILayout.Width(54f)))
+                    if (EditorUiLayout.CompactButton("Add", 54f))
                     {
                         AddExistingProvider();
                     }
                 }
             }
 
-            EditorGUILayout.Space(8f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
 
             var catalog = (AdvertisingCatalog)target;
 
-            if (GUILayout.Button(
+            float actionWidth = 0f;
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Open Advertising Manager",
+                EditorUiStyles.PrimaryButton);
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Repair Invalid Bindings",
+                EditorUiStyles.PrimaryButton);
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Create Placement...",
+                EditorUiStyles.CompactButton,
+                128f);
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Validate Catalog",
+                EditorUiStyles.CompactButton,
+                112f);
+
+            if (EditorUiLayout.PrimaryButton(
                     "Open Advertising Manager",
-                    GUILayout.Height(30f)))
+                    actionWidth))
             {
                 AdvertisingManagerWindow.Open(catalog);
             }
@@ -95,7 +117,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 using (new EditorGUI.DisabledScope(
                            EditorApplication.isPlayingOrWillChangePlaymode))
                 {
-                    if (GUILayout.Button("Repair Invalid Bindings"))
+                    if (EditorUiLayout.PrimaryButton(
+                            "Repair Invalid Bindings",
+                            actionWidth))
                     {
                         int removed =
                             AdvertisingCatalogEditorUtility.RepairInvalidBindings(
@@ -115,12 +139,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                        catalog.Providers.Count == 0 ||
                        creationErrors.Count > 0))
             {
-                if (GUILayout.Button(
+                if (EditorUiLayout.CompactButton(
                         "Create Placement...",
-                        GUILayout.Height(30f)))
+                        actionWidth,
+                        "Create an Advertising placement."))
                 {
-                    PopupWindow.Show(
-                        GUILayoutUtility.GetLastRect(),
+                    EditorUiLayout.ShowCenteredPopup(
                         new AdvertisingPlacementCreatePopup(
                             catalog));
                 }
@@ -134,7 +158,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                     MessageType.Warning);
             }
 
-            if (GUILayout.Button("Validate Catalog", GUILayout.Height(30f)))
+            if (EditorUiLayout.CompactButton(
+                    "Validate Catalog",
+                    actionWidth))
             {
                 ValidateCatalog();
             }
@@ -245,10 +271,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
         public override void OnGUI(Rect rect)
         {
-            EditorGUILayout.Space(6f);
-            EditorGUILayout.LabelField(
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawPageHeader(
                 "Create Advertising Placement",
-                EditorStyles.boldLabel);
+                "Create one provider-owned placement and its platform " +
+                "binding.");
 
             List<string> creationErrors =
                 AdvertisingCatalogEditorUtility.GetCreationBlockingErrors(
@@ -447,7 +474,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Cancel", GUILayout.Height(28f)))
+                if (EditorUiLayout.CompactButton(
+                        "Cancel",
+                        EditorUiMetrics.StandardActionWidth))
                 {
                     editorWindow.Close();
                 }
@@ -456,7 +485,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                            string.IsNullOrWhiteSpace(_placementName) ||
                            string.IsNullOrWhiteSpace(_placementKey)))
                 {
-                    if (GUILayout.Button("Create", GUILayout.Height(28f)))
+                    if (EditorUiLayout.CompactButton(
+                            "Create",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Create the configured Advertising placement."))
                     {
                         TryCreate(provider, selectedAdType.Type);
                     }

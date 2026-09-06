@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.MVP.Editor
 {
@@ -20,6 +21,7 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
         {
             serializedObject.Update();
 
+            EditorUiLayout.DrawSectionHeader("Presenter Binders");
             EditorGUILayout.HelpBox(
                 "The ViewRoot owns these presenters in authoring order. " +
                 "Initialization follows this list; deactivation and disposal " +
@@ -39,21 +41,33 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
             DrawValidation(messages);
 
             EditorGUILayout.Space(6f);
+            EditorUiLayout.DrawSectionHeader("View Root Actions");
+
+            float actionWidth = 0f;
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Collect Binders From Hierarchy",
+                EditorUiStyles.PrimaryButton);
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Validate View Root",
+                EditorUiStyles.CompactButton,
+                124f);
 
             using (new EditorGUI.DisabledScope(
                        EditorApplication.isPlayingOrWillChangePlaymode))
             {
-                if (GUILayout.Button(
+                if (EditorUiLayout.PrimaryButton(
                         "Collect Binders From Hierarchy",
-                        GUILayout.Height(30f)))
+                        actionWidth))
                 {
                     CollectBinders(viewRoot);
                 }
             }
 
-            if (GUILayout.Button(
+            if (EditorUiLayout.CompactButton(
                     "Validate View Root",
-                    GUILayout.Height(28f)))
+                    actionWidth))
             {
                 ShowValidationDialog(viewRoot, messages);
             }

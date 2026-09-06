@@ -1,6 +1,7 @@
 using System;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 {
@@ -57,6 +58,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         private void DrawRouteIdentity()
         {
+            EditorUiLayout.DrawSectionHeader("Route Identity");
             string route = _route.stringValue;
             string[] choices = string.IsNullOrWhiteSpace(route)
                 ? new[] { "<None>" }
@@ -74,18 +76,18 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 {
                     if (!string.IsNullOrWhiteSpace(route))
                     {
-                        if (GUILayout.Button(
+                        if (EditorUiLayout.CompactButton(
                                 "Rename...",
-                                GUILayout.Width(84f)))
+                                84f))
                         {
                             serializedObject.ApplyModifiedProperties();
                             UINavigationRouteRenameWindow.Open(
                                 (UnityUINavigationScreen)target);
                         }
                     }
-                    else if (GUILayout.Button(
+                    else if (EditorUiLayout.CompactButton(
                                  "Generate",
-                                 GUILayout.Width(84f)))
+                                 84f))
                     {
                         GenerateRoute();
                     }

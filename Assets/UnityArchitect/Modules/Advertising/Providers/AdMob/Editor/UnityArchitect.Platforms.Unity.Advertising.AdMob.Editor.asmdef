@@ -4,7 +4,8 @@
   "references": [
     "UnityArchitect.Platforms.Unity.Advertising.AdMob",
     "UnityArchitect.Platforms.Unity.Advertising",
-    "UnityArchitect.Platforms.Unity.Advertising.Editor"
+    "UnityArchitect.Platforms.Unity.Advertising.Editor",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

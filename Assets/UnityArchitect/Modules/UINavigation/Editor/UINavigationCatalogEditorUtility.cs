@@ -15,12 +15,59 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
     {
         private static readonly Dictionary<Type, PopupOption[]>
             PopupOptionCache = new Dictionary<Type, PopupOption[]>();
+        private static readonly Dictionary<int, PopupOption[]>
+            PopupOwnerCache = new Dictionary<int, PopupOption[]>();
+        private static readonly HashSet<Type> KnownPopupFilterTypes =
+            new HashSet<Type>
+            {
+                typeof(UnityUINavigationPopup)
+            };
+
+        private static PopupOption[] _popupSnapshot;
+        private static bool _refreshScheduled;
+        private static bool _filterRefreshScheduled;
+        private static int _popupSnapshotGeneration;
 
         static UINavigationCatalogEditorUtility()
         {
             EditorApplication.projectChanged += InvalidateCache;
             AddressableAssetSettings.OnModificationGlobal +=
                 HandleAddressablesModification;
+            Undo.undoRedoPerformed += InvalidateCache;
+            Undo.postprocessModifications += HandlePostprocessModifications;
+            ScheduleCacheRefresh();
+        }
+
+        public static bool TryGetCachedPopupOptions(
+            Type requiredTargetType,
+            out PopupOption[] options)
+        {
+            Type cacheKey = requiredTargetType
+                ?? typeof(UnityUINavigationPopup);
+
+            if (!typeof(UnityUINavigationPopup).IsAssignableFrom(cacheKey))
+            {
+                options = Array.Empty<PopupOption>();
+                return true;
+            }
+
+            if (_popupSnapshot == null)
+            {
+                options = Array.Empty<PopupOption>();
+                KnownPopupFilterTypes.Add(cacheKey);
+                ScheduleCacheRefresh();
+                return false;
+            }
+
+            if (PopupOptionCache.TryGetValue(cacheKey, out options))
+            {
+                return true;
+            }
+
+            KnownPopupFilterTypes.Add(cacheKey);
+            options = Array.Empty<PopupOption>();
+            ScheduleFilterRefresh();
+            return false;
         }
 
         public static PopupOption[] GetPopupOptions(
@@ -29,20 +76,18 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             Type cacheKey = requiredTargetType
                 ?? typeof(UnityUINavigationPopup);
 
-            if (PopupOptionCache.TryGetValue(
-                    cacheKey,
-                    out PopupOption[] cached))
-            {
-                return cached;
-            }
-
             if (!typeof(UnityUINavigationPopup).IsAssignableFrom(cacheKey))
             {
-                cached = Array.Empty<PopupOption>();
-                PopupOptionCache.Add(cacheKey, cached);
-                return cached;
+                return Array.Empty<PopupOption>();
             }
 
+            EnsurePopupSnapshot();
+            KnownPopupFilterTypes.Add(cacheKey);
+            return GetOrCreateFilteredOptions(cacheKey);
+        }
+
+        private static PopupOption[] BuildPopupSnapshot()
+        {
             List<PopupOption> options = new List<PopupOption>();
             string[] catalogGuids =
                 AssetDatabase.FindAssets("t:UINavigationCatalog");
@@ -81,15 +126,12 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                         continue;
                     }
 
-                    if (!cacheKey.IsAssignableFrom(target.GetType()))
-                    {
-                        continue;
-                    }
-
                     options.Add(
                         new PopupOption(
                             entry.Route,
                             entry.Route,
+                            $"{catalog.name}  ·  " +
+                            AssetDatabase.GetAssetPath(prefab),
                             prefab,
                             target,
                             catalog,
@@ -103,9 +145,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     left.Label,
                     right.Label,
                     StringComparison.OrdinalIgnoreCase));
-            cached = options.ToArray();
-            PopupOptionCache.Add(cacheKey, cached);
-            return cached;
+            return options.ToArray();
         }
 
         public static PopupOption[] GetPopupOwners(
@@ -114,6 +154,14 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             if (target == null)
             {
                 return Array.Empty<PopupOption>();
+            }
+
+            int targetId = target.GetInstanceID();
+            if (PopupOwnerCache.TryGetValue(
+                    targetId,
+                    out PopupOption[] cachedOwners))
+            {
+                return cachedOwners;
             }
 
             GameObject prefab = GetPrefabAssetRoot(target);
@@ -131,7 +179,13 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 return Array.Empty<PopupOption>();
             }
 
-            PopupOption[] options = GetPopupOptions(assetTarget.GetType());
+            if (!TryGetCachedPopupOptions(
+                    assetTarget.GetType(),
+                    out PopupOption[] options))
+            {
+                return Array.Empty<PopupOption>();
+            }
+
             List<PopupOption> owners = new List<PopupOption>();
 
             for (int index = 0; index < options.Length; index++)
@@ -143,7 +197,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 }
             }
 
-            return owners.ToArray();
+            cachedOwners = owners.ToArray();
+            PopupOwnerCache[targetId] = cachedOwners;
+            return cachedOwners;
         }
 
         public static GameObject GetPrefabAssetRoot(
@@ -512,7 +568,12 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         public static void InvalidateCache()
         {
+            _popupSnapshot = null;
             PopupOptionCache.Clear();
+            PopupOwnerCache.Clear();
+            EditorApplication.delayCall -= RefreshFilteredOptions;
+            _filterRefreshScheduled = false;
+            ScheduleCacheRefresh();
         }
 
         public static GameObject LoadPrefab(string resourceKey)
@@ -768,10 +829,127 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
         }
 
+        private static PopupOption[] GetOrCreateFilteredOptions(Type cacheKey)
+        {
+            if (PopupOptionCache.TryGetValue(
+                    cacheKey,
+                    out PopupOption[] cached))
+            {
+                return cached;
+            }
+
+            if (cacheKey == typeof(UnityUINavigationPopup))
+            {
+                cached = _popupSnapshot;
+            }
+            else
+            {
+                List<PopupOption> options = new List<PopupOption>();
+                for (int index = 0; index < _popupSnapshot.Length; index++)
+                {
+                    PopupOption option = _popupSnapshot[index];
+                    if (cacheKey.IsAssignableFrom(option.Target.GetType()))
+                    {
+                        options.Add(option);
+                    }
+                }
+
+                cached = options.ToArray();
+            }
+
+            PopupOptionCache.Add(cacheKey, cached);
+            return cached;
+        }
+
+        private static void EnsurePopupSnapshot()
+        {
+            if (_popupSnapshot != null)
+            {
+                return;
+            }
+
+            EditorApplication.delayCall -= RefreshCache;
+            _refreshScheduled = false;
+            _popupSnapshot = BuildPopupSnapshot();
+            _popupSnapshotGeneration++;
+            PopupOptionCache.Clear();
+            PopupOwnerCache.Clear();
+            RefreshKnownFilters();
+        }
+
+        private static void ScheduleCacheRefresh()
+        {
+            if (_refreshScheduled)
+            {
+                return;
+            }
+
+            _refreshScheduled = true;
+            EditorApplication.delayCall += RefreshCache;
+        }
+
+        private static void ScheduleFilterRefresh()
+        {
+            if (_filterRefreshScheduled)
+            {
+                return;
+            }
+
+            _filterRefreshScheduled = true;
+            EditorApplication.delayCall += RefreshFilteredOptions;
+        }
+
+        private static void RefreshCache()
+        {
+            EditorApplication.delayCall -= RefreshCache;
+            EditorApplication.delayCall -= RefreshFilteredOptions;
+            _refreshScheduled = false;
+            _filterRefreshScheduled = false;
+            _popupSnapshot = BuildPopupSnapshot();
+            _popupSnapshotGeneration++;
+            PopupOptionCache.Clear();
+            PopupOwnerCache.Clear();
+            RefreshKnownFilters();
+        }
+
+        private static void RefreshFilteredOptions()
+        {
+            EditorApplication.delayCall -= RefreshFilteredOptions;
+            _filterRefreshScheduled = false;
+            if (_popupSnapshot == null)
+            {
+                ScheduleCacheRefresh();
+                return;
+            }
+
+            RefreshKnownFilters();
+        }
+
+        private static void RefreshKnownFilters()
+        {
+            foreach (Type filterType in KnownPopupFilterTypes)
+            {
+                GetOrCreateFilteredOptions(filterType);
+            }
+        }
+
+        internal static object GetPopupSnapshotForTests()
+        {
+            EnsurePopupSnapshot();
+            return _popupSnapshot;
+        }
+
+        internal static int GetPopupSnapshotGenerationForTests()
+        {
+            EnsurePopupSnapshot();
+            return _popupSnapshotGeneration;
+        }
+
         internal readonly struct PopupOption
         {
             public string Route { get; }
             public string Label { get; }
+            public string Detail { get; }
             public GameObject Prefab { get; }
             public UnityUINavigationPopup Target { get; }
             public UINavigationCatalog Catalog { get; }
@@ -781,6 +959,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             public PopupOption(
                 string route,
                 string label,
+                string detail,
                 GameObject prefab,
                 UnityUINavigationPopup target,
                 UINavigationCatalog catalog,
@@ -789,6 +968,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             {
                 Route = route;
                 Label = label;
+                Detail = detail;
                 Prefab = prefab;
                 Target = target;
                 Catalog = catalog;
@@ -801,6 +981,25 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             AddressableAssetSettings settings,
             AddressableAssetSettings.ModificationEvent modificationEvent,
             object eventData) => InvalidateCache();
+
+        private static UndoPropertyModification[]
+            HandlePostprocessModifications(
+                UndoPropertyModification[] modifications)
+        {
+            for (int index = 0; index < modifications.Length; index++)
+            {
+                UnityEngine.Object target =
+                    modifications[index].currentValue.target;
+                if (target is UINavigationCatalog ||
+                    target is UnityUINavigationPopup)
+                {
+                    InvalidateCache();
+                    break;
+                }
+            }
+
+            return modifications;
+        }
 
     }
 }

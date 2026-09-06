@@ -4,19 +4,36 @@ using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Resource.Editor
 {
     [InitializeOnLoad]
     internal static class ResourceAddressEditorUtility
     {
+        private static readonly Dictionary<FilterKey, ResourceOption[]>
+            FilteredOptionCache =
+                new Dictionary<FilterKey, ResourceOption[]>();
+        private static readonly HashSet<FilterKey> KnownFilters =
+            new HashSet<FilterKey>();
+        private static readonly Dictionary<
+            ResourceOption[],
+            Dictionary<string, MatchInfo>> MatchCache =
+                new Dictionary<
+                    ResourceOption[],
+                    Dictionary<string, MatchInfo>>();
+
         private static ResourceOption[] _snapshot;
+        private static bool _refreshScheduled;
+        private static bool _filterRefreshScheduled;
 
         static ResourceAddressEditorUtility()
         {
             EditorApplication.projectChanged += InvalidateCache;
             AddressableAssetSettings.OnModificationGlobal +=
                 HandleAddressablesModification;
+            Undo.undoRedoPerformed += InvalidateCache;
+            ScheduleCacheRefresh();
         }
 
         internal static bool TryGetCachedOptions(
@@ -24,41 +41,83 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             string addressPrefix,
             out ResourceOption[] options)
         {
+            FilterKey key = new FilterKey(assetType, addressPrefix);
+            KnownFilters.Add(key);
             if (_snapshot == null)
             {
                 options = Array.Empty<ResourceOption>();
+                ScheduleCacheRefresh();
                 return false;
             }
 
-            options = Filter(_snapshot, assetType, addressPrefix);
-            return true;
+            if (FilteredOptionCache.TryGetValue(key, out options))
+            {
+                return true;
+            }
+
+            options = Array.Empty<ResourceOption>();
+            ScheduleFilterRefresh();
+            return false;
         }
 
         internal static ResourceOption[] GetOptions(
             Type assetType,
             string addressPrefix)
         {
-            _snapshot ??= BuildSnapshot();
-            return Filter(_snapshot, assetType, addressPrefix);
+            EnsureSnapshot();
+            FilterKey key = new FilterKey(assetType, addressPrefix);
+            KnownFilters.Add(key);
+            if (!FilteredOptionCache.TryGetValue(
+                    key,
+                    out ResourceOption[] options))
+            {
+                options = Filter(
+                    _snapshot,
+                    key.AssetType,
+                    key.AddressPrefix);
+                FilteredOptionCache.Add(key, options);
+                CacheMatches(options);
+            }
+
+            return options;
         }
 
         internal static int CountMatches(
             ResourceOption[] options,
             string address)
         {
-            int count = 0;
-            for (int index = 0; index < options.Length; index++)
+            if (options != null &&
+                MatchCache.TryGetValue(
+                    options,
+                    out Dictionary<string, MatchInfo> matches) &&
+                !string.IsNullOrEmpty(address) &&
+                matches.TryGetValue(address, out MatchInfo match))
             {
-                if (string.Equals(
-                        options[index].Address,
-                        address,
-                        StringComparison.Ordinal))
-                {
-                    count++;
-                }
+                return match.Count;
             }
 
-            return count;
+            return 0;
+        }
+
+        internal static bool TryGetUniqueOption(
+            ResourceOption[] options,
+            string address,
+            out ResourceOption option)
+        {
+            if (options != null &&
+                MatchCache.TryGetValue(
+                    options,
+                    out Dictionary<string, MatchInfo> matches) &&
+                !string.IsNullOrEmpty(address) &&
+                matches.TryGetValue(address, out MatchInfo match) &&
+                match.Count == 1)
+            {
+                option = match.Option;
+                return true;
+            }
+
+            option = default;
+            return false;
         }
 
         internal static bool MatchesSearch(
@@ -79,13 +138,18 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
 
         internal static object GetSnapshotForTests()
         {
-            _snapshot ??= BuildSnapshot();
+            EnsureSnapshot();
             return _snapshot;
         }
 
         internal static void InvalidateCache()
         {
             _snapshot = null;
+            FilteredOptionCache.Clear();
+            MatchCache.Clear();
+            EditorApplication.delayCall -= RefreshFilteredOptions;
+            _filterRefreshScheduled = false;
+            ScheduleCacheRefresh();
         }
 
         internal static void ApplySelection(
@@ -93,29 +157,11 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             string propertyPath,
             string value)
         {
-            Undo.RecordObjects(targets, "Select Resource Address");
-            for (int index = 0; index < targets.Length; index++)
-            {
-                UnityEngine.Object target = targets[index];
-                if (target == null)
-                {
-                    continue;
-                }
-
-                SerializedObject serialized = new SerializedObject(target);
-                serialized.Update();
-                SerializedProperty property =
-                    serialized.FindProperty(propertyPath);
-                if (property == null ||
-                    property.propertyType != SerializedPropertyType.String)
-                {
-                    continue;
-                }
-
-                property.stringValue = value ?? string.Empty;
-                serialized.ApplyModifiedProperties();
-                EditorUtility.SetDirty(target);
-            }
+            EditorUiProperty.ApplyStringToTargets(
+                targets,
+                propertyPath,
+                value,
+                "Select Resource Address");
         }
 
         private static ResourceOption[] BuildSnapshot()
@@ -202,6 +248,152 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             AddressableAssetSettings settings,
             AddressableAssetSettings.ModificationEvent modificationEvent,
             object eventData) => InvalidateCache();
+
+        private static void EnsureSnapshot()
+        {
+            if (_snapshot != null)
+            {
+                return;
+            }
+
+            EditorApplication.delayCall -= RefreshCache;
+            _refreshScheduled = false;
+            RefreshCache();
+        }
+
+        private static void ScheduleCacheRefresh()
+        {
+            if (_refreshScheduled)
+            {
+                return;
+            }
+
+            _refreshScheduled = true;
+            EditorApplication.delayCall += RefreshCache;
+        }
+
+        private static void ScheduleFilterRefresh()
+        {
+            if (_filterRefreshScheduled)
+            {
+                return;
+            }
+
+            _filterRefreshScheduled = true;
+            EditorApplication.delayCall += RefreshFilteredOptions;
+        }
+
+        private static void RefreshCache()
+        {
+            EditorApplication.delayCall -= RefreshCache;
+            EditorApplication.delayCall -= RefreshFilteredOptions;
+            _refreshScheduled = false;
+            _filterRefreshScheduled = false;
+            _snapshot = BuildSnapshot();
+            FilteredOptionCache.Clear();
+            MatchCache.Clear();
+            RefreshKnownFilters();
+        }
+
+        private static void RefreshFilteredOptions()
+        {
+            EditorApplication.delayCall -= RefreshFilteredOptions;
+            _filterRefreshScheduled = false;
+            if (_snapshot == null)
+            {
+                ScheduleCacheRefresh();
+                return;
+            }
+
+            RefreshKnownFilters();
+        }
+
+        private static void RefreshKnownFilters()
+        {
+            foreach (FilterKey key in KnownFilters)
+            {
+                if (FilteredOptionCache.ContainsKey(key))
+                {
+                    continue;
+                }
+
+                ResourceOption[] options = Filter(
+                    _snapshot,
+                    key.AssetType,
+                    key.AddressPrefix);
+                FilteredOptionCache.Add(key, options);
+                CacheMatches(options);
+            }
+        }
+
+        private static void CacheMatches(ResourceOption[] options)
+        {
+            Dictionary<string, MatchInfo> matches =
+                new Dictionary<string, MatchInfo>(StringComparer.Ordinal);
+            for (int index = 0; index < options.Length; index++)
+            {
+                ResourceOption option = options[index];
+                if (matches.TryGetValue(
+                        option.Address,
+                        out MatchInfo existing))
+                {
+                    matches[option.Address] = new MatchInfo(
+                        existing.Option,
+                        existing.Count + 1);
+                }
+                else
+                {
+                    matches.Add(
+                        option.Address,
+                        new MatchInfo(option, 1));
+                }
+            }
+
+            MatchCache[options] = matches;
+        }
+
+        private readonly struct FilterKey : IEquatable<FilterKey>
+        {
+            public Type AssetType { get; }
+            public string AddressPrefix { get; }
+
+            public FilterKey(Type assetType, string addressPrefix)
+            {
+                AssetType = assetType ?? typeof(UnityEngine.Object);
+                AddressPrefix = addressPrefix ?? string.Empty;
+            }
+
+            public bool Equals(FilterKey other) =>
+                AssetType == other.AssetType &&
+                string.Equals(
+                    AddressPrefix,
+                    other.AddressPrefix,
+                    StringComparison.Ordinal);
+
+            public override bool Equals(object obj) =>
+                obj is FilterKey other && Equals(other);
+
+            public override int GetHashCode()
+            {
+                unchecked
+                {
+                    return (AssetType.GetHashCode() * 397) ^
+                           StringComparer.Ordinal.GetHashCode(AddressPrefix);
+                }
+            }
+        }
+
+        private readonly struct MatchInfo
+        {
+            public ResourceOption Option { get; }
+            public int Count { get; }
+
+            public MatchInfo(ResourceOption option, int count)
+            {
+                Option = option;
+                Count = count;
+            }
+        }
 
         internal readonly struct ResourceOption
         {

@@ -205,6 +205,73 @@ namespace Game.Tests.Gameplay
             Assert.That(pool.ActiveCount, Is.Zero);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task StopAsync_WhenReturnFails_AttemptsEveryOrbAndRetainsFailure(bool queueReturns)
+        {
+            CreateConfig(targetEnergy: 3, durationSeconds: 10f);
+            SetField(_config, "activeOrbCount", 2);
+            RecordingLifecycle lifecycle = new RecordingLifecycle();
+            RecordingGameClock clock = new RecordingGameClock();
+            RecordingPool pool = new RecordingPool(_ownedObjects);
+            GameplaySceneContext context = CreateSceneContext();
+            GameplayPlayerMotor player = CreatePlayer(lifecycle, clock, context);
+            _channel = ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
+            _session = new MissionSession(
+                _config, _channel, pool, lifecycle, new RecordingScheduler(), clock,
+                context, player, _input,
+                new[] { new Vector2(500f, 500f), new Vector2(-500f, -500f) });
+            await _session.StartAsync();
+            lifecycle.RaiseFocusChanged(false);
+            lifecycle.RaisePauseChanged(true);
+            _session.SetPaused(true);
+            Assert.That(clock.ActivePauseCount, Is.EqualTo(3));
+            pool.QueueReturns = queueReturns;
+            pool.FailReturnAttempt = 1;
+
+            Task stop = _session.StopAsync();
+            Assert.ThrowsAsync<AggregateException>(async () => await stop);
+            Assert.That(_session.StopAsync(), Is.SameAs(stop));
+            Assert.ThrowsAsync<AggregateException>(async () => await _session.StopAsync());
+            Assert.That(pool.ReturnAttempts, Is.EqualTo(2));
+            Assert.That(pool.ActiveCount, Is.Zero);
+            Assert.That(clock.ActivePauseCount, Is.Zero);
+            Assert.That(_session.IsStopped, Is.True);
+            lifecycle.RaiseFocusChanged(false);
+            lifecycle.RaisePauseChanged(true);
+            Assert.That(clock.ActivePauseCount, Is.Zero);
+            _session = null;
+        }
+
+        [Test]
+        public async Task StopAsync_WhenReturnIsPending_SharesCompletionWithoutDuplicateReturns()
+        {
+            CreateConfig(targetEnergy: 3, durationSeconds: 10f);
+            RecordingLifecycle lifecycle = new RecordingLifecycle();
+            RecordingGameClock clock = new RecordingGameClock();
+            RecordingPool pool = new RecordingPool(_ownedObjects)
+            {
+                QueueReturns = true,
+                ReturnGate = new TaskCompletionSource<bool>()
+            };
+            GameplaySceneContext context = CreateSceneContext();
+            GameplayPlayerMotor player = CreatePlayer(lifecycle, clock, context);
+            _channel = ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
+            _session = new MissionSession(
+                _config, _channel, pool, lifecycle, new RecordingScheduler(), clock,
+                context, player, _input, new[] { new Vector2(500f, 500f) });
+            await _session.StartAsync();
+
+            Task first = _session.StopAsync();
+            Task second = _session.StopAsync();
+            Assert.That(first, Is.SameAs(second));
+            Assert.That(first.IsCompleted, Is.False);
+            pool.ReturnGate.SetResult(true);
+            await Task.WhenAll(first, second);
+            Assert.That(pool.ReturnAttempts, Is.EqualTo(1));
+            Assert.That(pool.ActiveCount, Is.Zero);
+        }
+
         private void CreateConfig(int targetEnergy, float durationSeconds)
         {
             _config = ScriptableObject.CreateInstance<MissionConfig>();
@@ -481,6 +548,10 @@ namespace Game.Tests.Gameplay
             public int InstanceCount => _inactive.Count + _active.Count;
             public int ActiveCount => _active.Count;
             public int ClearInactiveCount { get; private set; }
+            public bool QueueReturns { get; set; }
+            public int FailReturnAttempt { get; set; }
+            public int ReturnAttempts { get; private set; }
+            public TaskCompletionSource<bool> ReturnGate { get; set; }
 
             public GameObject ActiveInstance
             {
@@ -561,6 +632,12 @@ namespace Game.Tests.Gameplay
 
             public bool TryReturn(GameObject instance)
             {
+                return !QueueReturns && ReturnOwned(instance);
+            }
+
+            private bool ReturnOwned(GameObject instance)
+            {
+                ReturnAttempts++;
                 if (!_active.Remove(instance))
                 {
                     return false;
@@ -574,20 +651,26 @@ namespace Game.Tests.Gameplay
                 instance.SetActive(false);
                 instance.transform.SetParent(null, false);
                 _inactive.Enqueue(instance);
+                if (ReturnAttempts == FailReturnAttempt)
+                {
+                    throw new InvalidOperationException("return failed after committing ownership");
+                }
                 return true;
             }
 
-            public Task ReturnAsync(
+            public async Task ReturnAsync(
                 GameObject instance,
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
-                if (!TryReturn(instance))
+                if (ReturnGate != null)
+                {
+                    await ReturnGate.Task;
+                }
+                if (!ReturnOwned(instance))
                 {
                     throw new InvalidOperationException();
                 }
-
-                return Task.CompletedTask;
             }
 
             public Task ClearInactiveAsync(

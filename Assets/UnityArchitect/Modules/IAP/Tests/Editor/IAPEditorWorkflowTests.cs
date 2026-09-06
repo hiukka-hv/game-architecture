@@ -5,6 +5,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Platforms.Unity.IAP;
 using UnityArchitect.Platforms.Unity.IAP.Editor;
 using UnityArchitect.Systems.IAP;
@@ -69,6 +70,7 @@ namespace UnityArchitect.IAP.Tests
         }
 
         [TestCase("Assets/Game/Runtime/IAP/GameVerifier.cs", true)]
+        [TestCase("Assets/Game/IAP/GameVerifier.cs", false)]
         [TestCase("Assets/Game/Editor/GameVerifier.cs", false)]
         [TestCase("Assets/Game/Tests/GameVerifier.cs", false)]
         [TestCase("Packages/com.game/GameVerifier.cs", false)]
@@ -199,8 +201,78 @@ namespace UnityArchitect.IAP.Tests
             Assert.That(content.Q<VisualElement>("surface"), Is.Not.Null);
             Assert.That(content.Q<Label>("product-title"), Is.Not.Null);
             Assert.That(content.Q<Label>("product-price"), Is.Not.Null);
+            Assert.That(
+                content.Q<ScrollView>("purchase-scroll"),
+                Is.Not.Null);
             Assert.That(content.Q<Button>("cancel-button"), Is.Not.Null);
             Assert.That(content.Q<Button>("buy-button"), Is.Not.Null);
+            Assert.That(
+                content.Q<Label>("cancel-button-label"),
+                Is.Not.Null);
+            Assert.That(
+                content.Q<Label>("buy-button-label"),
+                Is.Not.Null);
+        }
+
+        [Test]
+        public void ProductOptions_WhenReadRepeatedly_ReuseCachedSnapshot()
+        {
+            IAPCatalogEditorUtility.Invalidate();
+            int initialDiscoveryCount =
+                IAPCatalogEditorUtility.ProductDiscoveryCount;
+            Assert.That(
+                IAPCatalogEditorUtility.TryGetCachedProductOptions(out _),
+                Is.False);
+            Assert.That(
+                IAPCatalogEditorUtility.ProductDiscoveryCount,
+                Is.EqualTo(initialDiscoveryCount));
+
+            IAPCatalogEditorUtility.ProductOption[] first =
+                IAPCatalogEditorUtility.GetProductOptions();
+            Assert.That(
+                IAPCatalogEditorUtility.ProductDiscoveryCount,
+                Is.EqualTo(initialDiscoveryCount + 1));
+
+            for (int index = 0; index < 20; index++)
+            {
+                Assert.That(
+                    IAPCatalogEditorUtility.GetProductOptions(),
+                    Is.SameAs(first));
+            }
+
+            Assert.That(
+                IAPCatalogEditorUtility.ProductDiscoveryCount,
+                Is.EqualTo(initialDiscoveryCount + 1));
+            Assert.That(
+                IAPCatalogEditorUtility.TryGetCachedProductOptions(
+                    out IAPCatalogEditorUtility.ProductOption[] cached),
+                Is.True);
+            Assert.That(cached, Is.SameAs(first));
+        }
+
+        [Test]
+        public void ProductIdState_WhenLoadingOrDuplicated_UsesDistinctState()
+        {
+            Assert.That(
+                IAPProductIdPropertyDrawer.ResolveState(
+                    false,
+                    false,
+                    "premium_access",
+                    0),
+                Is.EqualTo(EditorUiProperty.SelectorState.Loading));
+            Assert.That(
+                IAPProductIdPropertyDrawer.ResolveState(
+                    false,
+                    true,
+                    "premium_access",
+                    2),
+                Is.EqualTo(EditorUiProperty.SelectorState.Ambiguous));
+            Assert.That(
+                IAPProductIdPropertyDrawer.IsOptionSelectable(1),
+                Is.True);
+            Assert.That(
+                IAPProductIdPropertyDrawer.IsOptionSelectable(2),
+                Is.False);
         }
 
         private static IAPProductSnapshot CreateProduct()

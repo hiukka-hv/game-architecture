@@ -11,24 +11,51 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
     {
         private static ScreenOption[] _registeredScreenOptions;
         private static UnityUINavigationScreen[] _loadedScreens;
+        private static bool _refreshScheduled;
 
         static UINavigationRouteEditorUtility()
         {
             EditorApplication.hierarchyChanged += InvalidateSceneCache;
             EditorApplication.projectChanged += InvalidateSceneCache;
-            EditorApplication.playModeStateChanged += _ =>
-                InvalidateSceneCache();
+            EditorApplication.playModeStateChanged +=
+                HandlePlayModeStateChanged;
             Undo.undoRedoPerformed += InvalidateSceneCache;
             Undo.postprocessModifications += HandlePostprocessModifications;
+            ScheduleSceneCacheRefresh();
         }
 
         public static ScreenOption[] GetRegisteredScreenOptions()
         {
-            if (_registeredScreenOptions != null)
+            if (_registeredScreenOptions == null)
             {
-                return _registeredScreenOptions;
+                ScheduleSceneCacheRefresh();
+                return Array.Empty<ScreenOption>();
             }
 
+            return _registeredScreenOptions;
+        }
+
+        internal static bool TryGetCachedRegisteredScreenOptions(
+            out ScreenOption[] options)
+        {
+            options = _registeredScreenOptions ?? Array.Empty<ScreenOption>();
+            if (_registeredScreenOptions != null)
+            {
+                return true;
+            }
+
+            ScheduleSceneCacheRefresh();
+            return false;
+        }
+
+        internal static ScreenOption[] RefreshRegisteredScreenOptions()
+        {
+            RefreshSceneCache();
+            return _registeredScreenOptions;
+        }
+
+        private static ScreenOption[] BuildRegisteredScreenOptions()
+        {
             UnityUINavigationInstaller[] installers =
                 Resources.FindObjectsOfTypeAll<UnityUINavigationInstaller>();
             List<ScreenOption> options = new List<ScreenOption>();
@@ -52,8 +79,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 AddInstallerScreenOptions(options, targets, installer);
             }
 
-            _registeredScreenOptions = Sort(options);
-            return _registeredScreenOptions;
+            return Sort(options);
         }
 
         public static ScreenOption[] GetAssignedScreenOptions(
@@ -128,24 +154,59 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
         {
             _registeredScreenOptions = null;
             _loadedScreens = null;
+            ScheduleSceneCacheRefresh();
         }
 
         private static UnityUINavigationScreen[] GetLoadedScreens()
         {
             if (_loadedScreens == null)
             {
-                _loadedScreens =
-                    Resources.FindObjectsOfTypeAll<UnityUINavigationScreen>();
+                ScheduleSceneCacheRefresh();
+                return Array.Empty<UnityUINavigationScreen>();
             }
 
             return _loadedScreens;
         }
 
+        private static void ScheduleSceneCacheRefresh()
+        {
+            if (_refreshScheduled)
+            {
+                return;
+            }
+
+            _refreshScheduled = true;
+            EditorApplication.delayCall += RefreshSceneCache;
+        }
+
+        private static void RefreshSceneCache()
+        {
+            EditorApplication.delayCall -= RefreshSceneCache;
+            _refreshScheduled = false;
+            _loadedScreens =
+                Resources.FindObjectsOfTypeAll<UnityUINavigationScreen>();
+            _registeredScreenOptions = BuildRegisteredScreenOptions();
+        }
+
+        private static void HandlePlayModeStateChanged(
+            PlayModeStateChange state) => InvalidateSceneCache();
+
         private static UndoPropertyModification[]
             HandlePostprocessModifications(
                 UndoPropertyModification[] modifications)
         {
-            InvalidateSceneCache();
+            for (int index = 0; index < modifications.Length; index++)
+            {
+                UnityEngine.Object target =
+                    modifications[index].currentValue.target;
+                if (target is UnityUINavigationScreen ||
+                    target is UnityUINavigationInstaller)
+                {
+                    InvalidateSceneCache();
+                    break;
+                }
+            }
+
             return modifications;
         }
 
@@ -206,6 +267,25 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
 
             return -1;
+        }
+
+        public static int CountRouteMatches(
+            ScreenOption[] options,
+            string route)
+        {
+            int matches = 0;
+            for (int index = 0; index < options.Length; index++)
+            {
+                if (string.Equals(
+                        options[index].Route,
+                        route,
+                        StringComparison.Ordinal))
+                {
+                    matches++;
+                }
+            }
+
+            return matches;
         }
 
         public static GUIContent[] BuildLabels(
@@ -282,6 +362,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     new ScreenOption(
                         target.Route,
                         target.Route,
+                        $"{target.gameObject.scene.name}  ·  " +
+                        installer.name,
                         target,
                         installer));
             }
@@ -315,6 +397,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     new ScreenOption(
                         target.Route,
                         target.Route,
+                        $"{target.gameObject.scene.name}  ·  " +
+                        (installer == null ? "Unassigned" : installer.name),
                         target,
                         installer));
             }
@@ -334,17 +418,20 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
         {
             public string Route { get; }
             public string Label { get; }
+            public string Detail { get; }
             public UnityUINavigationScreen Target { get; }
             public UnityUINavigationInstaller Installer { get; }
 
             public ScreenOption(
                 string route,
                 string label,
+                string detail,
                 UnityUINavigationScreen target,
                 UnityUINavigationInstaller installer)
             {
                 Route = route;
                 Label = label;
+                Detail = detail;
                 Target = target;
                 Installer = installer;
             }

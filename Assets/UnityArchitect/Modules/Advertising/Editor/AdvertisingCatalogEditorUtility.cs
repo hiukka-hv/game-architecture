@@ -1,13 +1,16 @@
 using System;
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
 using UnityArchitect.Systems.Advertising;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 {
+    [InitializeOnLoad]
     internal static class AdvertisingCatalogEditorUtility
     {
+        private const double RefreshDebounceSeconds = 0.15d;
         internal readonly struct ProviderTypeOption
         {
             public Type Type { get; }
@@ -64,32 +67,63 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         {
             public string Id { get; }
             public string Label { get; }
+            public string Detail { get; }
+            public string Tooltip { get; }
             public string FormatKey { get; }
             public AdvertisingBehavior Behavior { get; }
             public string ProviderName { get; }
+            public int MatchCount { get; }
 
             public PlacementOption(
                 string id,
                 string label,
+                string detail,
+                string tooltip,
                 string formatKey,
                 AdvertisingBehavior behavior,
-                string providerName)
+                string providerName,
+                int matchCount = 1)
             {
                 Id = id;
                 Label = label;
+                Detail = detail;
+                Tooltip = tooltip;
                 FormatKey = formatKey;
                 Behavior = behavior;
                 ProviderName = providerName;
+                MatchCount = matchCount;
+            }
+
+            public PlacementOption WithMatchCount(int matchCount)
+            {
+                return new PlacementOption(
+                    Id,
+                    Label,
+                    Detail,
+                    Tooltip,
+                    FormatKey,
+                    Behavior,
+                    ProviderName,
+                    matchCount);
             }
         }
 
         private static PlacementOption[] _cachedOptions;
+        private static AdvertisingCatalog[] _cachedCatalogs;
+        private static readonly Dictionary<PlacementFilter, PlacementOption[]>
+            FilteredOptions =
+                new Dictionary<PlacementFilter, PlacementOption[]>();
+        private static readonly HashSet<PlacementFilter> PendingFilters =
+            new HashSet<PlacementFilter>();
         private static ProviderTypeOption[] _cachedProviderTypes;
         private static Type[] _cachedAdAssetTypes;
+        private static bool _placementRefreshScheduled;
+        private static double _placementRefreshDueTime;
 
         static AdvertisingCatalogEditorUtility()
         {
             EditorApplication.projectChanged += Invalidate;
+            SchedulePlacementRefresh();
         }
 
         public static PlacementOption[] GetPlacementOptions()
@@ -97,6 +131,36 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             if (_cachedOptions != null)
             {
                 return _cachedOptions;
+            }
+
+            RefreshPlacementOptions();
+            return _cachedOptions;
+        }
+
+        internal static bool TryGetCachedPlacementOptions(
+            out PlacementOption[] options)
+        {
+            options = _cachedOptions;
+            if (options != null)
+            {
+                return true;
+            }
+
+            if (!_placementRefreshScheduled)
+            {
+                SchedulePlacementRefresh();
+            }
+            options = Array.Empty<PlacementOption>();
+            return false;
+        }
+
+        private static void RefreshPlacementOptions()
+        {
+            if (_placementRefreshScheduled)
+            {
+                EditorApplication.update -=
+                    RefreshPlacementOptionsWhenIdle;
+                _placementRefreshScheduled = false;
             }
 
             var options = new List<PlacementOption>();
@@ -127,10 +191,20 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                             placement.GetType());
                     string formatName = format?.DisplayName ??
                                         placement.FormatKey;
+                    string behaviorName = ObjectNames.NicifyVariableName(
+                        placement.Behavior.ToString());
+                    string detail =
+                        $"{formatName} · {behaviorName} · {provider} · " +
+                        catalog.name;
                     options.Add(
                         new PlacementOption(
                             placement.PlacementKey,
-                            $"{placement.PlacementKey} — {formatName} — {provider}",
+                            $"{placement.PlacementKey} — {formatName} — " +
+                            provider,
+                            detail,
+                            $"{placement.PlacementKey}\nFormat: " +
+                            $"{formatName}\nBehavior: {behaviorName}\n" +
+                            $"Provider: {provider}\nCatalog: {catalog.name}",
                             placement.FormatKey,
                             placement.Behavior,
                             provider));
@@ -142,8 +216,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                     left.Label,
                     right.Label,
                     StringComparison.OrdinalIgnoreCase));
-            _cachedOptions = options.ToArray();
-            return _cachedOptions;
+            _cachedOptions = CreateSnapshot(options);
+            RebuildPendingFilters();
         }
 
         public static PlacementOption[] GetPlacementOptions(
@@ -156,26 +230,84 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             AdvertisingBehavior behavior,
             string formatKey)
         {
-            PlacementOption[] all = GetPlacementOptions();
+            var filter = new PlacementFilter(behavior, formatKey);
+            if (FilteredOptions.TryGetValue(
+                    filter,
+                    out PlacementOption[] cached))
+            {
+                return cached;
+            }
+
+            cached = BuildFilteredOptions(
+                GetPlacementOptions(),
+                filter);
+            FilteredOptions[filter] = cached;
+            return cached;
+        }
+
+        internal static bool TryGetCachedPlacementOptions(
+            AdvertisingBehavior behavior,
+            string formatKey,
+            out PlacementOption[] options)
+        {
+            var filter = new PlacementFilter(behavior, formatKey);
+            if (FilteredOptions.TryGetValue(filter, out options))
+            {
+                return true;
+            }
+
+            PendingFilters.Add(filter);
+            if (!_placementRefreshScheduled)
+            {
+                SchedulePlacementRefresh();
+            }
+            options = Array.Empty<PlacementOption>();
+            return false;
+        }
+
+        private static PlacementOption[] BuildFilteredOptions(
+            PlacementOption[] all,
+            PlacementFilter filter)
+        {
             var filtered = new List<PlacementOption>(all.Length);
-            string normalizedFormat = string.IsNullOrWhiteSpace(formatKey)
-                ? null
-                : AdvertisingFormatDescriptor.RequireKey(formatKey);
 
             for (int index = 0; index < all.Length; index++)
             {
-                if (all[index].Behavior == behavior &&
-                    (normalizedFormat == null ||
+                if (all[index].Behavior == filter.Behavior &&
+                    (filter.FormatKey == null ||
                      string.Equals(
                          all[index].FormatKey,
-                         normalizedFormat,
+                         filter.FormatKey,
                          StringComparison.Ordinal)))
                 {
                     filtered.Add(all[index]);
                 }
             }
 
-            return filtered.ToArray();
+            return CreateSnapshot(filtered);
+        }
+
+        private static PlacementOption[] CreateSnapshot(
+            List<PlacementOption> options)
+        {
+            var matchCounts = new Dictionary<string, int>(
+                StringComparer.Ordinal);
+            for (int index = 0; index < options.Count; index++)
+            {
+                string id = options[index].Id;
+                matchCounts.TryGetValue(id, out int count);
+                matchCounts[id] = count + 1;
+            }
+
+            var snapshot = new PlacementOption[options.Count];
+            for (int index = 0; index < options.Count; index++)
+            {
+                PlacementOption option = options[index];
+                snapshot[index] = option.WithMatchCount(
+                    matchCounts[option.Id]);
+            }
+
+            return snapshot;
         }
 
         public static ProviderTypeOption[] GetProviderTypeOptions()
@@ -895,8 +1027,69 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         public static void Invalidate()
         {
             _cachedOptions = null;
-            _cachedProviderTypes = null;
-            _cachedAdAssetTypes = null;
+            _cachedCatalogs = null;
+            FilteredOptions.Clear();
+            SchedulePlacementRefresh();
+        }
+
+        private static void SchedulePlacementRefresh()
+        {
+            _placementRefreshDueTime =
+                EditorApplication.timeSinceStartup +
+                RefreshDebounceSeconds;
+            EditorApplication.update -= RefreshPlacementOptionsWhenIdle;
+            _placementRefreshScheduled = true;
+            EditorApplication.update += RefreshPlacementOptionsWhenIdle;
+        }
+
+        private static void RefreshPlacementOptionsWhenIdle()
+        {
+            if (EditorApplication.timeSinceStartup <
+                _placementRefreshDueTime)
+            {
+                return;
+            }
+
+            if (EditorApplication.isCompiling ||
+                EditorApplication.isUpdating)
+            {
+                _placementRefreshDueTime =
+                    EditorApplication.timeSinceStartup +
+                    RefreshDebounceSeconds;
+                return;
+            }
+
+            EditorApplication.update -= RefreshPlacementOptionsWhenIdle;
+            _placementRefreshScheduled = false;
+            if (_cachedOptions == null)
+            {
+                RefreshPlacementOptions();
+            }
+            else
+            {
+                RebuildPendingFilters();
+            }
+
+            GetProviderTypeOptions();
+            GetAdAssetTypes();
+            InternalEditorUtility.RepaintAllViews();
+        }
+
+        private static void RebuildPendingFilters()
+        {
+            if (PendingFilters.Count == 0)
+            {
+                return;
+            }
+
+            foreach (PlacementFilter filter in PendingFilters)
+            {
+                FilteredOptions[filter] = BuildFilteredOptions(
+                    _cachedOptions,
+                    filter);
+            }
+
+            PendingFilters.Clear();
         }
 
         private static string FindProviderName(
@@ -993,6 +1186,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
         private static AdvertisingCatalog[] LoadCatalogs()
         {
+            if (_cachedCatalogs != null)
+            {
+                return _cachedCatalogs;
+            }
+
             string[] guids = AssetDatabase.FindAssets("t:AdvertisingCatalog");
             var catalogs = new List<AdvertisingCatalog>(guids.Length);
 
@@ -1008,7 +1206,51 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 }
             }
 
-            return catalogs.ToArray();
+            _cachedCatalogs = catalogs.ToArray();
+            return _cachedCatalogs;
+        }
+
+        private readonly struct PlacementFilter :
+            IEquatable<PlacementFilter>
+        {
+            public AdvertisingBehavior Behavior { get; }
+            public string FormatKey { get; }
+
+            public PlacementFilter(
+                AdvertisingBehavior behavior,
+                string formatKey)
+            {
+                Behavior = behavior;
+                FormatKey = string.IsNullOrEmpty(formatKey)
+                    ? null
+                    : formatKey;
+            }
+
+            public bool Equals(PlacementFilter other)
+            {
+                return Behavior == other.Behavior &&
+                       string.Equals(
+                           FormatKey,
+                           other.FormatKey,
+                           StringComparison.Ordinal);
+            }
+
+            public override bool Equals(object obj)
+            {
+                return obj is PlacementFilter other && Equals(other);
+            }
+
+            public override int GetHashCode()
+            {
+                unchecked
+                {
+                    return ((int)Behavior * 397) ^
+                           (FormatKey == null
+                               ? 0
+                               : StringComparer.Ordinal.GetHashCode(
+                                   FormatKey));
+                }
+            }
         }
     }
 }

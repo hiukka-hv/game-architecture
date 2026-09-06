@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 {
@@ -29,32 +30,49 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             DrawEntries();
             serializedObject.ApplyModifiedProperties();
 
-            EditorGUILayout.Space(8f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawSectionHeader("Catalog Actions");
+
+            float actionWidth = 0f;
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Create Popup...",
+                EditorUiStyles.PrimaryButton);
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Add Selected Popups",
+                EditorUiStyles.CompactButton,
+                136f);
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Validate Catalog",
+                EditorUiStyles.CompactButton,
+                112f);
 
             using (new EditorGUI.DisabledScope(
                        EditorApplication.isPlayingOrWillChangePlaymode))
             {
                 DrawPopupDropField();
 
-                if (GUILayout.Button(
+                if (EditorUiLayout.PrimaryButton(
                         "Create Popup...",
-                        GUILayout.Height(32f)))
+                        actionWidth))
                 {
                     UINavigationPopupAuthoringWindow.Open(
                         (UINavigationCatalog)target);
                 }
 
-                if (GUILayout.Button(
+                if (EditorUiLayout.CompactButton(
                         "Add Selected Popups",
-                        GUILayout.Height(30f)))
+                        actionWidth))
                 {
                     AddSelectedPopups();
                 }
             }
 
-            if (GUILayout.Button(
+            if (EditorUiLayout.CompactButton(
                     "Validate Catalog",
-                    GUILayout.Height(30f)))
+                    actionWidth))
             {
                 ValidateCatalog();
             }
@@ -103,9 +121,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
                         using (new EditorGUI.DisabledScope(!canMutate))
                         {
-                            if (GUILayout.Button(
-                                    "×",
-                                    GUILayout.Width(28f)))
+                            if (EditorUiLayout.CompactButton("×", 28f))
                             {
                                 _entries.DeleteArrayElementAtIndex(index);
                                 break;
@@ -144,9 +160,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
                             using (new EditorGUI.DisabledScope(!canMutate))
                             {
-                                if (GUILayout.Button(
+                                if (EditorUiLayout.CompactButton(
                                         "Rename...",
-                                        GUILayout.Width(84f)))
+                                        84f))
                                 {
                                     serializedObject
                                         .ApplyModifiedProperties();
@@ -180,9 +196,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         private void DrawPopupDropField()
         {
-            EditorGUILayout.LabelField(
-                "Add Existing Popup",
-                EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Add Existing Popup");
             EditorGUILayout.HelpBox(
                 "Drag a prefab containing exactly one component derived " +
                 "from UnityUINavigationPopup. A non-Addressable prefab is " +

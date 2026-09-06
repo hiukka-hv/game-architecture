@@ -68,6 +68,12 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor.Tests
                     ResolveReferenceVariableType(typeof(IntReference));
 
             Assert.That(type, Is.EqualTo(typeof(IntVariable)));
+            Assert.That(
+                ResolveReference(typeof(CreationFieldHost), "referenceArray"),
+                Is.EqualTo(typeof(IntVariable)));
+            Assert.That(
+                ResolveReference(typeof(CreationFieldHost), "referenceList"),
+                Is.EqualTo(typeof(IntVariable)));
         }
 
         [Test]
@@ -102,6 +108,34 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor.Tests
                 Is.EqualTo("Int Variable"));
         }
 
+        [Test]
+        public void CreatableTypeDiscovery_ReusesCachedSnapshot()
+        {
+            Type[] first =
+                ScriptableAssetCreationUtility.GetCreatableTypes(
+                    typeof(ScriptableVariableBase));
+            int discoveryCount =
+                ScriptableAssetCreationUtility.TypeDiscoveryCount;
+
+            for (int index = 0; index < 20; index++)
+            {
+                Assert.That(
+                    ScriptableAssetCreationUtility.GetCreatableTypes(
+                        typeof(ScriptableVariableBase)),
+                    Is.SameAs(first));
+            }
+
+            Assert.That(
+                ScriptableAssetCreationUtility.TypeDiscoveryCount,
+                Is.EqualTo(discoveryCount));
+            Assert.That(
+                ScriptableAssetCreationUtility.TryHasCreatableType(
+                    typeof(ScriptableVariableBase),
+                    out bool hasCreatableType),
+                Is.True);
+            Assert.That(hasCreatableType, Is.True);
+        }
+
         private static Type Resolve(Type host, string fieldName)
         {
             FieldInfo field = host.GetField(
@@ -111,12 +145,25 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor.Tests
                 field);
         }
 
+        private static Type ResolveReference(Type host, string fieldName)
+        {
+            FieldInfo field = host.GetField(
+                fieldName,
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Type referenceType =
+                ScriptableAssetCreationUtility.ResolveFieldAssetType(field);
+            return ScriptableAssetCreationUtility.ResolveReferenceVariableType(
+                referenceType);
+        }
+
         private sealed class CreationFieldHost
         {
 #pragma warning disable 0169
             private IntVariable direct;
             private List<FloatVariable> list;
             private StringEventChannel[] array;
+            private IntReference[] referenceArray;
+            private List<IntReference> referenceList;
 #pragma warning restore 0169
         }
     }

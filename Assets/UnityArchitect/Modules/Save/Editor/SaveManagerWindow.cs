@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Text;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Platforms.Unity.Save;
 using UnityArchitect.Systems.Save;
 
@@ -12,17 +13,56 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
 {
     public sealed class SaveManagerWindow : EditorWindow
     {
+        private const float WideLayoutThreshold = 620f;
         private static readonly UTF8Encoding StrictUtf8 =
             new UTF8Encoding(false, true);
+        private static readonly GUILayoutOption[] SearchFieldOptions =
+        {
+            GUILayout.Height(EditorUiMetrics.ToolbarHeight)
+        };
+        private static readonly GUILayoutOption[] FixedEntryListOptions =
+        {
+            GUILayout.Width(270f),
+            GUILayout.MinHeight(180f)
+        };
+        private static readonly GUILayoutOption[] FlexibleEntryListOptions =
+        {
+            GUILayout.MinHeight(180f),
+            GUILayout.ExpandWidth(true)
+        };
+        private static readonly GUILayoutOption[] ControlHeightOptions =
+        {
+            GUILayout.Height(EditorUiMetrics.ControlHeight)
+        };
+        private static readonly GUILayoutOption[] PayloadOptions =
+        {
+            GUILayout.ExpandHeight(true)
+        };
+        private static readonly GUILayoutOption[] MetricLabelOptions =
+        {
+            GUILayout.Width(110f)
+        };
+        private static readonly GUILayoutOption[] MetricValueOptions =
+        {
+            GUILayout.Height(18f)
+        };
 
         private readonly List<SaveFileEntry> _entries =
             new List<SaveFileEntry>();
+        private readonly EditorUiList.SearchFilter<SaveFileEntry>
+            _entryFilter =
+                new EditorUiList.SearchFilter<SaveFileEntry>(
+                    MatchesEntrySearch);
+        private readonly GUIContent _slotCountContent =
+            new GUIContent("Slots (0)");
+        private int _entryVersion;
 
         private SaveConfig _config;
         private Vector2 _listScroll;
         private Vector2 _previewScroll;
         private string _search = string.Empty;
         private string _selectedPath;
+        private string _resolvedDirectory = string.Empty;
         private string _status = "Ready";
 
         [MenuItem("Tools/Unity Architect/Save/Save Manager")]
@@ -31,7 +71,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             SaveManagerWindow window =
                 GetWindow<SaveManagerWindow>();
             window.titleContent = new GUIContent("Save Manager");
-            window.minSize = new Vector2(720f, 460f);
+            window.minSize = EditorUiMetrics.DefaultManagerMinSize;
             window.Show();
         }
 
@@ -40,7 +80,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             SaveManagerWindow window =
                 GetWindow<SaveManagerWindow>();
             window.titleContent = new GUIContent("Save Manager");
-            window.minSize = new Vector2(720f, 460f);
+            window.minSize = EditorUiMetrics.DefaultManagerMinSize;
             window._config = config;
             window._selectedPath = null;
             window.RefreshEntries();
@@ -50,24 +90,18 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
         private void OnEnable()
         {
             titleContent = new GUIContent("Save Manager");
-            minSize = new Vector2(720f, 460f);
+            minSize = EditorUiMetrics.DefaultManagerMinSize;
             _config = _config != null
                 ? _config
-                : FindDefaultConfig();
+                : SaveEditorDataUtility.FindDefaultConfig();
             RefreshEntries();
         }
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(8f);
-            EditorGUILayout.LabelField(
+            EditorUiLayout.DrawPageHeader(
                 "Local Save Manager",
-                EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(
-                "This window manages saves under this project's Editor " +
-                "persistentDataPath. Mutating actions are disabled during " +
-                "Play Mode.",
-                MessageType.Info);
+                "Inspect and manage Editor saves under persistentDataPath.");
 
             SaveConfig nextConfig =
                 (SaveConfig)EditorGUILayout.ObjectField(
@@ -95,9 +129,8 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
 
                 using (new EditorGUI.DisabledScope(editorBusy))
                 {
-                    if (GUILayout.Button(
-                            "Create Save Config…",
-                            GUILayout.Height(30f)))
+                    if (EditorUiLayout.PrimaryButton(
+                            "Create Save Config..."))
                     {
                         try
                         {
@@ -120,56 +153,105 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             DrawDirectoryToolbar();
             DrawSearch();
 
-            using (new EditorGUILayout.HorizontalScope())
+            if (EditorGUIUtility.currentViewWidth < WideLayoutThreshold)
             {
-                DrawEntryList();
+                DrawEntryList(false);
+                EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
                 DrawSelectedEntry();
             }
+            else
+            {
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    DrawEntryList(true);
+                    DrawSelectedEntry();
+                }
+            }
 
-            EditorGUILayout.Space(4f);
-            EditorGUILayout.LabelField(
-                _status,
-                EditorStyles.miniLabel);
+            EditorUiLayout.DrawStatus(_status);
         }
 
         private void DrawDirectoryToolbar()
         {
-            string directory = _config.ResolveDirectoryPath();
-            EditorGUILayout.SelectableLabel(
-                directory,
-                EditorStyles.textField,
-                GUILayout.Height(20f));
+            EditorUiLayout.DrawReadOnlyField(
+                "Save Folder",
+                _resolvedDirectory);
+
+            if (EditorGUIUtility.currentViewWidth < 420f)
+            {
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    DrawRefreshAction();
+                    DrawRevealAction();
+                }
+
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    DrawImportAction();
+                    DrawDeleteAllAction();
+                }
+                return;
+            }
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Refresh", GUILayout.Height(28f)))
-                {
-                    RefreshEntries();
-                }
+                DrawRefreshAction();
+                DrawRevealAction();
+                DrawImportAction();
+                DrawDeleteAllAction();
+            }
+        }
 
-                if (GUILayout.Button("Reveal Folder", GUILayout.Height(28f)))
-                {
-                    Directory.CreateDirectory(directory);
-                    EditorUtility.RevealInFinder(directory);
-                }
+        private void DrawRefreshAction()
+        {
+            if (EditorUiLayout.CompactButton(
+                    "Refresh",
+                    EditorUiMetrics.StandardActionWidth,
+                    "Refresh Editor save slots."))
+            {
+                RefreshEntries();
+            }
+        }
 
-                GUI.enabled = !EditorApplication.isPlayingOrWillChangePlaymode;
-                if (GUILayout.Button("Import Save…", GUILayout.Height(28f)))
+        private void DrawRevealAction()
+        {
+            if (EditorUiLayout.CompactButton(
+                    "Reveal",
+                    EditorUiMetrics.StandardActionWidth,
+                    "Reveal the Editor save folder."))
+            {
+                SaveEditorDataUtility.RevealSaveDirectory(_config);
+            }
+        }
+
+        private void DrawImportAction()
+        {
+            using (new EditorGUI.DisabledScope(
+                       SaveEditorDataUtility.IsEditorBusy()))
+            {
+                if (EditorUiLayout.CompactButton(
+                        "Import",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Import a save file into this folder."))
                 {
                     ImportSave();
                 }
+            }
+        }
 
-                GUI.enabled = _entries.Count > 0 &&
-                              !EditorApplication.isPlayingOrWillChangePlaymode;
-                if (GUILayout.Button(
-                        "Delete All…",
-                        GUILayout.Width(105f),
-                        GUILayout.Height(28f)))
+        private void DrawDeleteAllAction()
+        {
+            using (new EditorGUI.DisabledScope(
+                       SaveEditorDataUtility.IsEditorBusy() ||
+                       _entries.Count == 0))
+            {
+                if (EditorUiLayout.CompactButton(
+                        "Delete All",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Delete every Editor save after confirmation."))
                 {
                     DeleteAll();
                 }
-
-                GUI.enabled = true;
             }
         }
 
@@ -184,7 +266,8 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                     "before creating a SaveConfig asset.");
             }
 
-            SaveConfig existing = FindDefaultConfig();
+            SaveConfig existing =
+                SaveEditorDataUtility.FindDefaultConfig();
             if (existing != null)
             {
                 _config = existing;
@@ -252,13 +335,12 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 _search = EditorGUILayout.TextField(
                     _search ?? string.Empty,
                     EditorStyles.toolbarSearchField,
-                    GUILayout.Height(23f));
+                    SearchFieldOptions);
 
-                if (GUILayout.Button(
+                if (EditorUiLayout.ToolbarButton(
                         "Clear",
-                        EditorStyles.toolbarButton,
-                        GUILayout.Width(52f),
-                        GUILayout.Height(23f)))
+                        EditorUiMetrics.CompactActionWidth,
+                        "Clear the save-slot search."))
                 {
                     _search = string.Empty;
                     GUI.FocusControl(null);
@@ -268,52 +350,51 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             EditorGUILayout.Space(5f);
         }
 
-        private void DrawEntryList()
+        private void DrawEntryList(bool fixedWidth)
         {
             using (new EditorGUILayout.VerticalScope(
-                       GUILayout.Width(270f)))
+                       fixedWidth
+                           ? FixedEntryListOptions
+                           : FlexibleEntryListOptions))
             {
                 EditorGUILayout.LabelField(
-                    $"Slots ({_entries.Count})",
+                    _slotCountContent,
                     EditorStyles.boldLabel);
                 _listScroll = EditorGUILayout.BeginScrollView(_listScroll);
 
-                int visible = 0;
-                for (int index = 0; index < _entries.Count; index++)
+                IReadOnlyList<int> visibleIndices =
+                    _entryFilter.GetVisibleIndices(
+                        _entries,
+                        _search,
+                        _entryVersion);
+                for (int visibleIndex = 0;
+                     visibleIndex < visibleIndices.Count;
+                     visibleIndex++)
                 {
-                    SaveFileEntry entry = _entries[index];
-                    if (!MatchesSearch(entry))
-                    {
-                        continue;
-                    }
+                    SaveFileEntry entry =
+                        _entries[visibleIndices[visibleIndex]];
 
                     bool selected = string.Equals(
                         _selectedPath,
                         entry.Path,
                         StringComparison.OrdinalIgnoreCase);
-                    GUIStyle style = selected
-                        ? EditorStyles.miniButtonMid
-                        : EditorStyles.miniButton;
-                    string label = entry.IsValid
-                        ? $"{entry.Key}  ·  {FormatBytes(entry.Size)}"
-                        : $"⚠ {entry.Key}";
-
-                    if (GUILayout.Button(
-                            label,
-                            style,
-                            GUILayout.Height(30f)))
+                    if (EditorUiList.SelectableRow(
+                            entry.PrimaryContent,
+                            entry.SecondaryContent,
+                            entry.BadgeContent,
+                            selected))
                     {
                         _selectedPath = entry.Path;
                         _previewScroll = Vector2.zero;
                     }
-
-                    visible++;
                 }
 
-                if (visible == 0)
+                if (visibleIndices.Count == 0)
                 {
                     EditorGUILayout.HelpBox(
-                        "No save slots found.",
+                        _entries.Count == 0
+                            ? "No save slots found."
+                            : "No save slot matches this search.",
                         MessageType.None);
                 }
 
@@ -337,48 +418,112 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 EditorGUILayout.LabelField(entry.Key, EditorStyles.boldLabel);
                 DrawMetric("Format", entry.Format);
                 DrawMetric("Schema", entry.Schema);
-                DrawMetric("Size", FormatBytes(entry.Size));
-                DrawMetric("Modified UTC", entry.ModifiedUtc.ToString("O"));
+                DrawMetric("Size", entry.SizeText);
+                DrawMetric("Modified UTC", entry.ModifiedText);
                 DrawMetric("Integrity", entry.Integrity);
 
-                using (new EditorGUILayout.HorizontalScope())
+                if (EditorGUIUtility.currentViewWidth < 420f)
                 {
-                    if (GUILayout.Button("Export…", GUILayout.Height(28f)))
+                    DrawEntryActionsStacked(entry);
+                }
+                else
+                {
+                    using (new EditorGUILayout.HorizontalScope())
                     {
-                        Export(entry);
+                        DrawExportAction(entry);
+                        DrawCopyAction(entry);
+                        DrawDeleteAction(entry);
                     }
-
-                    GUI.enabled = entry.IsValid;
-                    if (GUILayout.Button("Copy JSON", GUILayout.Height(28f)))
-                    {
-                        EditorGUIUtility.systemCopyBuffer = entry.Preview;
-                        _status = $"Copied JSON for '{entry.Key}'.";
-                    }
-
-                    GUI.enabled = !EditorApplication.isPlayingOrWillChangePlaymode;
-                    if (GUILayout.Button(
-                            "Delete…",
-                            GUILayout.Width(86f),
-                            GUILayout.Height(28f)))
-                    {
-                        Delete(entry);
-                    }
-
-                    GUI.enabled = true;
                 }
 
                 EditorGUILayout.LabelField("Payload Preview", EditorStyles.boldLabel);
                 _previewScroll = EditorGUILayout.BeginScrollView(_previewScroll);
-                EditorGUILayout.TextArea(
+                EditorGUILayout.SelectableLabel(
                     entry.Preview ?? string.Empty,
-                    GUILayout.ExpandHeight(true));
+                    EditorStyles.textArea,
+                    PayloadOptions);
                 EditorGUILayout.EndScrollView();
             }
+        }
+
+        private void DrawEntryActionsStacked(SaveFileEntry entry)
+        {
+            if (GUILayout.Button("Export", ControlHeightOptions))
+            {
+                Export(entry);
+            }
+
+            using (new EditorGUI.DisabledScope(!entry.IsValid))
+            {
+                if (GUILayout.Button("Copy JSON", ControlHeightOptions))
+                {
+                    CopyJson(entry);
+                }
+            }
+
+            using (new EditorGUI.DisabledScope(
+                       SaveEditorDataUtility.IsEditorBusy()))
+            {
+                if (GUILayout.Button("Delete", ControlHeightOptions))
+                {
+                    Delete(entry);
+                }
+            }
+        }
+
+        private void DrawExportAction(SaveFileEntry entry)
+        {
+            if (!EditorUiLayout.CompactButton(
+                    "Export",
+                    EditorUiMetrics.StandardActionWidth,
+                    "Export this save slot."))
+            {
+                return;
+            }
+
+            Export(entry);
+        }
+
+        private void DrawCopyAction(SaveFileEntry entry)
+        {
+            using (new EditorGUI.DisabledScope(!entry.IsValid))
+            {
+                if (EditorUiLayout.CompactButton(
+                        "Copy JSON",
+                        EditorUiMetrics.StandardActionWidth))
+                {
+                    CopyJson(entry);
+                }
+            }
+        }
+
+        private void DrawDeleteAction(SaveFileEntry entry)
+        {
+            using (new EditorGUI.DisabledScope(
+                       SaveEditorDataUtility.IsEditorBusy()))
+            {
+                if (EditorUiLayout.CompactButton(
+                        "Delete",
+                        EditorUiMetrics.StandardActionWidth))
+                {
+                    Delete(entry);
+                }
+            }
+        }
+
+        private void CopyJson(SaveFileEntry entry)
+        {
+            EditorGUIUtility.systemCopyBuffer = entry.Preview;
+            _status = $"Copied JSON for '{entry.Key}'.";
         }
 
         private void RefreshEntries()
         {
             _entries.Clear();
+            _slotCountContent.text = "Slots (0)";
+            _resolvedDirectory = string.Empty;
+            _entryVersion++;
+            _entryFilter.Invalidate();
 
             if (_config == null)
             {
@@ -390,6 +535,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             {
                 _config.Validate();
                 string directory = _config.ResolveDirectoryPath();
+                _resolvedDirectory = directory;
                 if (!Directory.Exists(directory))
                 {
                     _status = "Save directory does not exist yet.";
@@ -406,6 +552,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 {
                     _entries.Add(InspectFile(paths[index]));
                 }
+                _slotCountContent.text = $"Slots ({_entries.Count})";
 
                 if (GetSelectedEntry() == null)
                 {
@@ -497,6 +644,8 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 result.Integrity = "Failed: " + exception.Message;
                 result.Preview = "Unable to decode save file:\n" + exception;
             }
+
+            result.RefreshDisplay();
 
             return result;
         }
@@ -691,9 +840,12 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
 
         private void DeleteAll()
         {
+            int fileCount =
+                SaveEditorDataUtility.FindSaveFiles(_config).Length;
             if (!EditorUtility.DisplayDialog(
                     "Delete All Saves",
-                    $"Delete all {_entries.Count} Editor save slots? " +
+                    $"Delete all {fileCount} Editor save file(s), including " +
+                    "temporary and backup files? " +
                     "This cannot be undone.",
                     "Delete All",
                     "Cancel"))
@@ -701,22 +853,24 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 return;
             }
 
-            for (int index = 0; index < _entries.Count; index++)
-            {
-                File.Delete(_entries[index].Path);
-            }
+            int deleted =
+                SaveEditorDataUtility.DeleteSaveFiles(_config);
 
             _selectedPath = null;
             RefreshEntries();
-            _status = "Deleted all Editor save slots.";
+            _status = $"Deleted {deleted} Editor save file(s).";
         }
 
-        private bool MatchesSearch(SaveFileEntry entry)
+        private static bool MatchesEntrySearch(
+            SaveFileEntry entry,
+            string search)
         {
-            return string.IsNullOrWhiteSpace(_search) ||
-                   entry.Key.IndexOf(
-                       _search.Trim(),
-                       StringComparison.OrdinalIgnoreCase) >= 0;
+            return entry.Key.IndexOf(
+                       search,
+                       StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   (entry.Format?.IndexOf(
+                        search,
+                        StringComparison.OrdinalIgnoreCase) ?? -1) >= 0;
         }
 
         private SaveFileEntry GetSelectedEntry()
@@ -740,27 +894,14 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             return null;
         }
 
-        private static SaveConfig FindDefaultConfig()
-        {
-            string[] guids = AssetDatabase.FindAssets("t:SaveConfig");
-            if (guids.Length == 0)
-            {
-                return null;
-            }
-
-            Array.Sort(guids, StringComparer.Ordinal);
-            return AssetDatabase.LoadAssetAtPath<SaveConfig>(
-                AssetDatabase.GUIDToAssetPath(guids[0]));
-        }
-
         private static void DrawMetric(string label, string value)
         {
             using (new EditorGUILayout.HorizontalScope())
             {
-                EditorGUILayout.LabelField(label, GUILayout.Width(110f));
+                EditorGUILayout.LabelField(label, MetricLabelOptions);
                 EditorGUILayout.SelectableLabel(
                     value ?? "—",
-                    GUILayout.Height(18f));
+                    MetricValueOptions);
             }
         }
 
@@ -808,6 +949,24 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             public string Preview;
             public string Error;
             public string Integrity;
+            public GUIContent PrimaryContent;
+            public GUIContent SecondaryContent;
+            public GUIContent BadgeContent;
+            public string SizeText;
+            public string ModifiedText;
+
+            public void RefreshDisplay()
+            {
+                SizeText = FormatBytes(Size);
+                ModifiedText = ModifiedUtc.ToString("O");
+                PrimaryContent = new GUIContent(Key, Path);
+                SecondaryContent = new GUIContent(
+                    $"{Format} · {SizeText}",
+                    $"{Format} · {Integrity}");
+                BadgeContent = new GUIContent(
+                    IsValid ? string.Empty : "Error",
+                    Error);
+            }
         }
     }
 
@@ -829,15 +988,23 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 string directory = config.ResolveDirectoryPath();
                 EditorGUILayout.HelpBox(directory, MessageType.Info);
 
-                if (GUILayout.Button("Open Save Manager", GUILayout.Height(30f)))
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    SaveManagerWindow.Open(config);
-                }
+                    if (EditorUiLayout.CompactButton(
+                            "Manager",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Open Save Manager."))
+                    {
+                        SaveManagerWindow.Open(config);
+                    }
 
-                if (GUILayout.Button("Reveal Save Folder", GUILayout.Height(30f)))
-                {
-                    Directory.CreateDirectory(directory);
-                    EditorUtility.RevealInFinder(directory);
+                    if (EditorUiLayout.CompactButton(
+                            "Reveal",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Reveal the save folder."))
+                    {
+                        SaveEditorDataUtility.RevealSaveDirectory(config);
+                    }
                 }
             }
             catch (Exception exception)

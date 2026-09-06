@@ -6,6 +6,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Platforms.Unity.Transition;
 
 namespace Game.Editor
@@ -22,6 +23,7 @@ namespace Game.Editor
         private SerializedObject _serializedLoading;
         private SerializedObject _serializedTransition;
         private Color _startupBackgroundColor;
+        private Vector2 _scrollPosition;
         private string _status = "Assign startup configs, then validate.";
         private MessageType _statusType = MessageType.Info;
 
@@ -31,14 +33,14 @@ namespace Game.Editor
             StartupSettingsWindow window =
                 GetWindow<StartupSettingsWindow>();
             window.titleContent = new GUIContent("Startup Settings");
-            window.minSize = new Vector2(560f, 640f);
+            window.minSize = EditorUiMetrics.DefaultManagerMinSize;
             window.Show();
         }
 
         private void OnEnable()
         {
             titleContent = new GUIContent("Startup Settings");
-            minSize = new Vector2(560f, 640f);
+            minSize = EditorUiMetrics.DefaultManagerMinSize;
             _startupBackgroundColor =
                 PlayerSettings.SplashScreen.backgroundColor;
             DiscoverMissingConfigs();
@@ -47,15 +49,15 @@ namespace Game.Editor
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(8f);
-            EditorGUILayout.LabelField(
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            EditorUiLayout.DrawPageHeader(
                 "Startup Presentation",
-                EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(
                 "Edit the splash and loading visible durations together. " +
-                "Runtime startup order remains owned by GameFlow.",
-                MessageType.Info);
+                "Runtime startup order remains owned by GameFlow.");
 
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            _scrollPosition =
+                EditorGUILayout.BeginScrollView(_scrollPosition);
             DrawConfigSelectors();
 
             bool playing =
@@ -78,11 +80,22 @@ namespace Game.Editor
 
             DrawCombinedSummary();
             DrawActions();
-            EditorGUILayout.HelpBox(_status, _statusType);
+            EditorGUILayout.EndScrollView();
+
+            if (_statusType == MessageType.Error)
+            {
+                EditorGUILayout.HelpBox(_status, _statusType);
+            }
+            else
+            {
+                EditorUiLayout.DrawStatus(_status);
+            }
         }
 
         private void DrawConfigSelectors()
         {
+            EditorUiLayout.DrawSectionHeader("Configuration");
+
             SplashConfig nextSplash =
                 (SplashConfig)EditorGUILayout.ObjectField(
                     "Splash Config",
@@ -116,8 +129,8 @@ namespace Game.Editor
 
         private void DrawSplashSettings()
         {
-            EditorGUILayout.Space(8f);
-            EditorGUILayout.LabelField("Splash", EditorStyles.boldLabel);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawSectionHeader("Splash");
             if (_serializedSplash == null)
             {
                 EditorGUILayout.HelpBox(
@@ -150,8 +163,8 @@ namespace Game.Editor
 
         private void DrawLoadingSettings()
         {
-            EditorGUILayout.Space(8f);
-            EditorGUILayout.LabelField("Loading", EditorStyles.boldLabel);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawSectionHeader("Loading");
             if (_serializedLoading == null)
             {
                 EditorGUILayout.HelpBox(
@@ -179,10 +192,8 @@ namespace Game.Editor
 
         private void DrawTransitionSettings()
         {
-            EditorGUILayout.Space(8f);
-            EditorGUILayout.LabelField(
-                "Transition",
-                EditorStyles.boldLabel);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawSectionHeader("Transition");
 
             if (_serializedTransition == null)
             {
@@ -222,10 +233,8 @@ namespace Game.Editor
 
         private void DrawVisualHandoffSettings()
         {
-            EditorGUILayout.Space(10f);
-            EditorGUILayout.LabelField(
-                "Seamless Visual Handoff",
-                EditorStyles.boldLabel);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawSectionHeader("Seamless Visual Handoff");
             EditorGUILayout.HelpBox(
                 "Use one opaque background color for the Unity Splash and " +
                 "the persistent transition overlay. This prevents a color " +
@@ -237,9 +246,8 @@ namespace Game.Editor
                     "Startup Background",
                     _startupBackgroundColor);
 
-            if (GUILayout.Button(
-                    "Apply To Unity Splash + Bootstrap Overlay",
-                    GUILayout.Height(32f)))
+            if (EditorUiLayout.PrimaryButton(
+                    "Apply To Unity Splash + Bootstrap Overlay"))
             {
                 ApplyVisualHandoff();
             }
@@ -247,10 +255,8 @@ namespace Game.Editor
 
         private void DrawCombinedSummary()
         {
-            EditorGUILayout.Space(10f);
-            EditorGUILayout.LabelField(
-                "Combined Timing",
-                EditorStyles.boldLabel);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawSectionHeader("Combined Timing");
 
             if (_splashConfig == null ||
                 _loadingConfig == null ||
@@ -280,19 +286,25 @@ namespace Game.Editor
 
         private void DrawActions()
         {
-            EditorGUILayout.Space(8f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawSectionHeader("Actions");
+
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Find Configs", GUILayout.Height(30f)))
+                if (EditorUiLayout.CompactButton(
+                        "Find",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Find missing startup configuration assets."))
                 {
                     DiscoverMissingConfigs();
                     RecreateSerializedObjects();
                     SetPendingStatus();
                 }
 
-                if (GUILayout.Button(
-                        "Validate Startup",
-                        GUILayout.Height(30f)))
+                if (EditorUiLayout.CompactButton(
+                        "Validate",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Validate the complete startup configuration."))
                 {
                     ValidateStartup();
                 }

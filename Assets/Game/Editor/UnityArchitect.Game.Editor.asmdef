@@ -8,6 +8,7 @@
     "UnityArchitect.GameFlow",
     "UnityArchitect.Platforms.Unity.Scene.Editor",
     "UnityArchitect.Platforms.Unity.Bootstrap",
+    "UnityArchitect.Platforms.Unity.EditorUi",
     "UnityArchitect.Platforms.Unity.Localization",
     "UnityArchitect.Platforms.Unity.MVP",
     "UnityArchitect.Platforms.Unity.Presentation",

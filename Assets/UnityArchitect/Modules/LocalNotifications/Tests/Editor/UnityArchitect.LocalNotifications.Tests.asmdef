@@ -4,7 +4,8 @@
   "references": [
     "UnityArchitect.Systems.LocalNotifications",
     "UnityArchitect.Systems.Save",
-    "UnityArchitect.Platforms.Unity.LocalNotifications"
+    "UnityArchitect.Platforms.Unity.LocalNotifications",
+    "UnityArchitect.Platforms.Unity.LocalNotifications.Editor"
   ],
   "includePlatforms": [
     "Editor"

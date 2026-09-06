@@ -64,6 +64,12 @@ play catalog scenes. Catalog play starts through Bootstrap so application
 services and GameFlow remain valid even when authoring a Splash, Loading, Menu,
 or gameplay scene directly.
 
+On Unity 6.3 or newer, the main toolbar also exposes one compact **Scenes**
+dropdown. It dynamically lists the default SceneCatalog, marks the active
+scene, and opens the selected entry through the same modified-scene safety
+check. Unity's normal Play button remains unchanged; the existing Catalog
+play-through-Bootstrap coordinator still owns Play Mode startup.
+
 When no `SceneCatalog` asset exists, use the window's **Create...** button to
 choose its project folder and filename. The operation is Undo-aware, selects
 the created asset, and the button remains hidden once a catalog exists.

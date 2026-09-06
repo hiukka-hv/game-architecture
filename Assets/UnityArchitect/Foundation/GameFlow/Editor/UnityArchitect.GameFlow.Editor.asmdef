@@ -2,7 +2,8 @@
   "name": "UnityArchitect.GameFlow.Editor",
   "rootNamespace": "UnityArchitect.GameFlow.Editor",
   "references": [
-    "UnityArchitect.GameFlow"
+    "UnityArchitect.GameFlow",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

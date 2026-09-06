@@ -1,5 +1,6 @@
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Scene.Editor
 {
@@ -21,9 +22,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
         {
             serializedObject.Update();
 
-            EditorGUILayout.LabelField(
-                "Scene Identity",
-                EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Scene Identity");
             EditorGUILayout.PropertyField(_id);
             DrawRegistration();
             EditorGUILayout.PropertyField(_persistent);
@@ -79,17 +78,26 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
             SceneCatalog catalog =
                 SceneCatalogEditorUtility.FindDefaultCatalog();
+
+            EditorUiLayout.DrawSectionHeader("Scene Actions");
+            using (new EditorGUI.DisabledScope(!resolved ||
+                       EditorApplication.isPlayingOrWillChangePlaymode))
+            {
+                if (EditorUiLayout.PrimaryButton("Open Scene"))
+                {
+                    SceneCatalogEditorUtility.OpenScene(scene);
+                }
+            }
+
             using (new EditorGUILayout.HorizontalScope())
             {
                 using (new EditorGUI.DisabledScope(!resolved ||
                            EditorApplication.isPlayingOrWillChangePlaymode))
                 {
-                    if (GUILayout.Button("Open Scene"))
-                    {
-                        SceneCatalogEditorUtility.OpenScene(scene);
-                    }
-
-                    if (GUILayout.Button("Play via Bootstrap"))
+                    if (EditorUiLayout.CompactButton(
+                            "Play",
+                            EditorUiMetrics.CompactActionWidth,
+                            "Play this scene through Bootstrap."))
                     {
                         SceneCatalogPlayModeCoordinator.Play(scene);
                     }
@@ -97,7 +105,10 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
                 using (new EditorGUI.DisabledScope(!resolved))
                 {
-                    if (GUILayout.Button("Ping", GUILayout.Width(52f)))
+                    if (EditorUiLayout.CompactButton(
+                            "Ping",
+                            EditorUiMetrics.CompactActionWidth,
+                            "Reveal this Scene asset."))
                     {
                         EditorGUIUtility.PingObject(sceneAsset);
                     }
@@ -107,10 +118,11 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             using (new EditorGUI.DisabledScope(
                        EditorApplication.isPlayingOrWillChangePlaymode))
             {
+                EditorUiLayout.DrawSectionHeader("Catalog Registration");
                 string label = catalog == null
                     ? "Open Scene Catalog"
                     : "Repair Scene Registration...";
-                if (!GUILayout.Button(label))
+                if (!EditorUiLayout.PrimaryButton(label))
                 {
                     return;
                 }

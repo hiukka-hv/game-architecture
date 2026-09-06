@@ -13,6 +13,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
     public static class AudioAddressableEditorUtility
     {
         private static AudioEntryInfo[] _cachedEntries;
+        private static Dictionary<string, int> _cachedEntryMatchCounts;
         private static bool _entryRefreshScheduled;
 
         internal static int EntryDiscoveryCount { get; private set; }
@@ -465,13 +466,30 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         internal static bool TryGetCachedEntries(
             out AudioEntryInfo[] entries)
         {
-            entries = _cachedEntries;
-            return entries != null;
+            bool isReady = _cachedEntries != null;
+            entries = _cachedEntries ?? Array.Empty<AudioEntryInfo>();
+            return isReady;
+        }
+
+        internal static int GetCachedEntryMatchCount(string address)
+        {
+            if (string.IsNullOrEmpty(address) ||
+                _cachedEntryMatchCounts == null)
+            {
+                return 0;
+            }
+
+            return _cachedEntryMatchCounts.TryGetValue(
+                address,
+                out int count)
+                    ? count
+                    : 0;
         }
 
         internal static void InvalidateEntryCache()
         {
             _cachedEntries = null;
+            _cachedEntryMatchCounts = null;
             ScheduleEntryCacheRefresh();
         }
 
@@ -503,8 +521,23 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             var issues = new List<string>();
             CollectEntries(entries, issues);
             _cachedEntries = entries.ToArray();
+            _cachedEntryMatchCounts = BuildMatchCounts(_cachedEntries);
             EntryDiscoveryCount++;
             InternalEditorUtility.RepaintAllViews();
+        }
+
+        private static Dictionary<string, int> BuildMatchCounts(
+            AudioEntryInfo[] entries)
+        {
+            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (int index = 0; index < entries.Length; index++)
+            {
+                string address = entries[index].Address;
+                counts.TryGetValue(address, out int count);
+                counts[address] = count + 1;
+            }
+
+            return counts;
         }
 
         private static void HandleAddressablesModification(

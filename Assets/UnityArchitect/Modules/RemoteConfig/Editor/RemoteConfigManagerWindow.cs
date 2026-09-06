@@ -4,6 +4,7 @@ using System.IO;
 using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Systems.RemoteConfig;
 
 namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
@@ -12,10 +13,107 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
     {
         private const string MenuPath =
             "Tools/Unity Architect/Remote Config/Remote Config Manager";
+        private const float WideValuesThreshold = 660f;
+        private static readonly GUILayoutOption[] AssetLabelOptions =
+        {
+            GUILayout.Width(38f)
+        };
+        private static readonly GUILayoutOption[] SetupLabelOptions =
+        {
+            GUILayout.Width(44f)
+        };
+        private static readonly GUILayoutOption[] ProviderSummaryOptions =
+        {
+            GUILayout.MaxWidth(210f)
+        };
+        private static readonly GUILayoutOption[] FixedValueListOptions =
+        {
+            GUILayout.Width(270f),
+            GUILayout.MinHeight(290f),
+            GUILayout.ExpandHeight(true)
+        };
+        private static readonly GUILayoutOption[] FlexibleValueListOptions =
+        {
+            GUILayout.MinHeight(220f),
+            GUILayout.ExpandWidth(true)
+        };
+        private static readonly GUILayoutOption[] ClearButtonOptions =
+        {
+            GUILayout.Width(46f)
+        };
+        private static readonly GUILayoutOption[] SelectedDetailOptions =
+        {
+            GUILayout.ExpandWidth(true),
+            GUILayout.MinHeight(290f),
+            GUILayout.ExpandHeight(true)
+        };
+        private static readonly GUILayoutOption[] RemoveButtonOptions =
+        {
+            GUILayout.Width(70f)
+        };
+        private static readonly GUILayoutOption[] DescriptionOptions =
+        {
+            GUILayout.Height(54f)
+        };
+        private static readonly GUILayoutOption[] JsonOptions =
+        {
+            GUILayout.Height(82f)
+        };
+        private static readonly GUIContent LogicalKeyContent =
+            new GUIContent(
+                "Logical Key",
+                "Stable key used by Game code, pickers, snapshots, and cache.");
+        private static readonly GUIContent DraftLogicalKeyContent =
+            new GUIContent(
+                "Logical Key",
+                "Stable key used by Game code, snapshots, and cache.");
+        private static readonly GUIContent ValueTypeContent =
+            new GUIContent("Value Type");
+        private static readonly GUIContent AndroidProviderKeyContent =
+            new GUIContent("Android Provider Key");
+        private static readonly GUIContent IosProviderKeyContent =
+            new GUIContent("iOS Provider Key");
+        private static readonly GUIContent WriteToVariableContent =
+            new GUIContent(
+                "Write To Variable",
+                "Writes the active fallback, cache, or remote value to a " +
+                "standard Scriptable Variable.");
+        private static readonly GUIContent OutputVariableContent =
+            new GUIContent(
+                "Output Variable",
+                "Use the field's Create action when no compatible standard " +
+                "Variable asset exists yet.");
+        private static readonly GUIContent SaveLastValuesContent =
+            new GUIContent(
+                "Save Last Valid Values",
+                "Persist the last valid logical snapshot through the Save " +
+                "module.");
+        private static readonly GUIContent CacheKeyContent =
+            new GUIContent(
+                "Cache Key",
+                "Save key for the last valid logical snapshot.");
+        private static readonly GUIContent ProviderContent =
+            new GUIContent("Provider (Optional)");
+        private static readonly GUIContent DefaultValueContent =
+            new GUIContent("Default Value");
+        private static readonly GUIContent IntegerDefaultValueContent =
+            new GUIContent(
+                "Default Value",
+                "Stored as an integer locally and mapped to Firebase Number.");
 
         private readonly List<RemoteConfigConfig> _configs =
             new List<RemoteConfigConfig>();
         private readonly List<Type> _providerTypes = new List<Type>();
+        private readonly List<EntryListSnapshot> _entrySnapshots =
+            new List<EntryListSnapshot>();
+        private readonly EditorUiList.SearchFilter<EntryListSnapshot>
+            _entrySearchFilter =
+                new EditorUiList.SearchFilter<EntryListSnapshot>(
+                    MatchesEntrySearch);
+        private readonly GUIContent _setupSummaryContent = new GUIContent();
+        private readonly GUIContent _providerSummaryContent = new GUIContent();
+        private readonly GUIContent _remoteValuesTitleContent =
+            new GUIContent("Remote Values (0)");
         private string[] _providerLabels = Array.Empty<string>();
 
         private RemoteConfigConfig _selected;
@@ -32,6 +130,12 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
         private bool _showProviderAndCache;
         private bool _showPlatformKeys;
         private bool _refreshScheduled;
+        private int _entrySnapshotVersion;
+        private int _draftVersion;
+        private int _validatedDraftVersion = -1;
+        private int _validatedDraftEntriesVersion = -1;
+        private bool _draftIsValid;
+        private string _draftValidationReason = string.Empty;
 
         [MenuItem(MenuPath)]
         public static void Open()
@@ -121,6 +225,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
 
             _selectedDirtyCount = dirtyCount;
             _serializedConfig.Update();
+            RebuildEntrySnapshots();
             ValidateSelected();
             Repaint();
         }
@@ -148,7 +253,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
             {
                 SerializedProperty entries =
                     _serializedConfig.FindProperty("entries");
-                DrawSetupSummary(entries);
+                DrawSetupSummary();
                 DrawRemoteValues(entries);
                 DrawProviderAndCache();
             }
@@ -158,6 +263,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
             {
                 EditorUtility.SetDirty(_selected);
                 CaptureSelectedDirtyCount();
+                RebuildEntrySnapshots();
                 ValidateSelected();
                 RemoteConfigKeyCache.Invalidate();
             }
@@ -174,139 +280,166 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
 
         private static void DrawHeader()
         {
-            EditorGUILayout.Space(8f);
-            EditorGUILayout.LabelField(
-                "Unity Architect Remote Config",
-                EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            EditorUiLayout.DrawPageHeader(
+                "Remote Config Manager",
                 "Values resolve in this order: typed local fallback, an " +
                 "optional valid last-known cache, then a valid provider " +
                 "payload. Game code " +
                 "and cache always use the logical key; Android and iOS " +
-                "overrides affect only the provider boundary.",
-                MessageType.Info);
+                "overrides affect only the provider boundary.");
         }
 
         private void DrawConfigurationSelection()
         {
+            if (EditorGUIUtility.currentViewWidth < 420f)
+            {
+                using (new EditorGUILayout.HorizontalScope(
+                           EditorStyles.toolbar))
+                {
+                    GUILayout.Label("Asset");
+                    GUILayout.FlexibleSpace();
+                    DrawCreateAssetButton();
+                    DrawRefreshButton();
+                }
+
+                using (new EditorGUILayout.HorizontalScope(
+                           EditorStyles.toolbar))
+                {
+                    DrawConfigurationSelector();
+                    DrawPingButton();
+                }
+                return;
+            }
+
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
-                GUILayout.Label("Asset", GUILayout.Width(38f));
-                EditorGUI.BeginChangeCheck();
-                RemoteConfigConfig selected =
-                    (RemoteConfigConfig)EditorGUILayout.ObjectField(
-                        _selected,
-                        typeof(RemoteConfigConfig),
-                        false);
-                if (EditorGUI.EndChangeCheck())
-                {
-                    Select(selected);
-                }
+                GUILayout.Label("Asset", AssetLabelOptions);
+                DrawConfigurationSelector();
+                DrawCreateAssetButton();
+                DrawPingButton();
+                DrawRefreshButton();
+            }
+        }
 
-                using (new EditorGUI.DisabledScope(IsEditorBusy()))
-                {
-                    if (GUILayout.Button(
-                            "Create Asset",
-                            EditorStyles.toolbarButton,
-                            GUILayout.Width(76f)))
-                    {
-                        CreateConfig();
-                    }
-                }
+        private void DrawConfigurationSelector()
+        {
+            EditorGUI.BeginChangeCheck();
+            RemoteConfigConfig selected =
+                (RemoteConfigConfig)EditorGUILayout.ObjectField(
+                    _selected,
+                    typeof(RemoteConfigConfig),
+                    false);
+            if (EditorGUI.EndChangeCheck())
+            {
+                Select(selected);
+            }
+        }
 
-                using (new EditorGUI.DisabledScope(_selected == null))
+        private void DrawCreateAssetButton()
+        {
+            using (new EditorGUI.DisabledScope(IsEditorBusy()))
+            {
+                if (EditorUiLayout.ToolbarButton(
+                        "Create",
+                        EditorUiMetrics.CompactActionWidth,
+                        "Create a Remote Config asset."))
                 {
-                    if (GUILayout.Button(
-                            "Ping",
-                            EditorStyles.toolbarButton,
-                            GUILayout.Width(44f)))
-                    {
-                        Selection.activeObject = _selected;
-                        EditorGUIUtility.PingObject(_selected);
-                    }
-                }
-
-                if (GUILayout.Button(
-                        "Refresh",
-                        EditorStyles.toolbarButton,
-                        GUILayout.Width(58f)))
-                {
-                    RefreshConfigs();
+                    CreateConfig();
                 }
             }
         }
 
-        private void DrawSetupSummary(SerializedProperty entries)
+        private void DrawPingButton()
         {
-            int platformOverrideCount = 0;
-            int outputCount = 0;
-            for (int index = 0; index < entries.arraySize; index++)
+            using (new EditorGUI.DisabledScope(_selected == null))
             {
-                SerializedProperty entry =
-                    entries.GetArrayElementAtIndex(index);
-                if (!string.IsNullOrWhiteSpace(
-                        entry.FindPropertyRelative("androidKeyOverride")
-                            .stringValue) ||
-                    !string.IsNullOrWhiteSpace(
-                        entry.FindPropertyRelative("iosKeyOverride")
-                            .stringValue))
+                if (EditorUiLayout.ToolbarButton(
+                        "Ping",
+                        EditorUiMetrics.CompactActionWidth,
+                        "Reveal the selected Remote Config asset."))
                 {
-                    platformOverrideCount++;
-                }
-                if (entry.FindPropertyRelative("writeToVariable").boolValue)
-                {
-                    outputCount++;
+                    Selection.activeObject = _selected;
+                    EditorGUIUtility.PingObject(_selected);
                 }
             }
+        }
 
-            SerializedProperty source =
-                _serializedConfig.FindProperty("source");
-            string providerName = source.objectReferenceValue == null
-                ? _serializedConfig.FindProperty("isCacheDisabled").boolValue
-                    ? "Local fallback"
-                    : "Local fallback + cache"
-                : source.objectReferenceValue.name;
+        private void DrawRefreshButton()
+        {
+            if (EditorUiLayout.ToolbarButton(
+                    "Refresh",
+                    EditorUiMetrics.CompactActionWidth,
+                    "Refresh Remote Config assets."))
+            {
+                RefreshConfigs();
+            }
+        }
+
+        private void DrawSetupSummary()
+        {
+            if (EditorGUIUtility.currentViewWidth < 420f)
+            {
+                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                {
+                    EditorGUILayout.LabelField(
+                        _setupSummaryContent,
+                        EditorStyles.miniLabel);
+                    EditorGUILayout.LabelField(
+                        _providerSummaryContent,
+                        EditorStyles.miniLabel);
+                }
+                return;
+            }
+
             using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
             {
                 EditorGUILayout.LabelField(
                     "Setup",
                     EditorStyles.boldLabel,
-                    GUILayout.Width(44f));
+                    SetupLabelOptions);
                 EditorGUILayout.LabelField(
-                    $"{entries.arraySize} value(s)  ·  " +
-                    $"{outputCount} Variable output(s)  ·  " +
-                    $"{platformOverrideCount} platform override(s)",
+                    _setupSummaryContent,
                     EditorStyles.miniLabel);
                 GUILayout.FlexibleSpace();
                 EditorGUILayout.LabelField(
-                    providerName,
+                    _providerSummaryContent,
                     EditorStyles.miniLabel,
-                    GUILayout.MaxWidth(210f));
+                    ProviderSummaryOptions);
             }
         }
 
         private void DrawRemoteValues(SerializedProperty entries)
         {
             EditorGUILayout.Space(6f);
+            if (EditorGUIUtility.currentViewWidth < WideValuesThreshold)
+            {
+                DrawRemoteValueList(entries, false);
+                GUILayout.Space(6f);
+                DrawSelectedEntry(entries);
+                return;
+            }
+
             using (new EditorGUILayout.HorizontalScope())
             {
-                DrawRemoteValueList(entries);
+                DrawRemoteValueList(entries, true);
                 GUILayout.Space(6f);
                 DrawSelectedEntry(entries);
             }
         }
 
-        private void DrawRemoteValueList(SerializedProperty entries)
+        private void DrawRemoteValueList(
+            SerializedProperty entries,
+            bool fixedWidth)
         {
             using (new EditorGUILayout.VerticalScope(
                        EditorStyles.helpBox,
-                       GUILayout.Width(270f),
-                       GUILayout.MinHeight(290f),
-                       GUILayout.ExpandHeight(true)))
+                       fixedWidth
+                           ? FixedValueListOptions
+                           : FlexibleValueListOptions))
             {
-                EditorGUILayout.LabelField(
-                    $"Remote Values ({entries.arraySize})",
-                    EditorStyles.boldLabel);
+                EditorUiLayout.DrawSectionHeader(
+                    _remoteValuesTitleContent.text);
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     _filter = EditorGUILayout.TextField(
@@ -319,7 +452,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                         if (GUILayout.Button(
                                 "Clear",
                                 EditorStyles.toolbarButton,
-                                GUILayout.Width(46f)))
+                                ClearButtonOptions))
                         {
                             _filter = string.Empty;
                             GUI.FocusControl(null);
@@ -339,21 +472,17 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                         DrawDraftRow();
                         anyVisible = true;
                     }
-                    for (int index = 0; index < entries.arraySize; index++)
+                    IReadOnlyList<int> visibleIndices =
+                        _entrySearchFilter.GetVisibleIndices(
+                            _entrySnapshots,
+                            _filter,
+                            _entrySnapshotVersion);
+                    for (int visibleIndex = 0;
+                         visibleIndex < visibleIndices.Count;
+                         visibleIndex++)
                     {
-                        SerializedProperty entry =
-                            entries.GetArrayElementAtIndex(index);
-                        string key = entry.FindPropertyRelative("key")
-                            .stringValue;
-                        string description = entry
-                            .FindPropertyRelative("description").stringValue;
-                        if (!MatchesFilter(key, description))
-                        {
-                            continue;
-                        }
-
                         anyVisible = true;
-                        DrawEntryRow(entry, index);
+                        DrawEntryRow(visibleIndices[visibleIndex]);
                     }
                 }
                 else if (_entryList != null)
@@ -381,9 +510,8 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
 
                 using (new EditorGUI.DisabledScope(_entryDraft != null))
                 {
-                    if (GUILayout.Button(
-                            "+ Add Remote Value",
-                            GUILayout.Height(28f)))
+                    if (EditorUiLayout.PrimaryButton(
+                            "Add Value"))
                     {
                         BeginEntryCreation();
                     }
@@ -393,139 +521,37 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
 
         private static void DrawDraftRow()
         {
-            const float rowHeight = 44f;
-            Rect row = GUILayoutUtility.GetRect(
-                0f,
-                rowHeight,
-                GUILayout.ExpandWidth(true));
-            row.width = Mathf.Max(0f, row.width - 2f);
-            if (Event.current.type != EventType.Repaint)
+            EditorUiList.SelectableRow(
+                EditorGUIUtility.TrTextContent("New Remote Value"),
+                EditorGUIUtility.TrTextContent("Draft · Not saved"),
+                null,
+                true,
+                false);
+        }
+
+        private void DrawEntryRow(
+            int index)
+        {
+            if (index < 0 || index >= _entrySnapshots.Count)
             {
                 return;
             }
 
-            GUI.Box(row, GUIContent.none, EditorStyles.helpBox);
-            Color selection = EditorGUIUtility.isProSkin
-                ? new Color(0.20f, 0.48f, 0.78f, 0.45f)
-                : new Color(0.18f, 0.45f, 0.82f, 0.28f);
-            EditorGUI.DrawRect(
-                new Rect(
-                    row.x + 1f,
-                    row.y + 1f,
-                    row.width - 2f,
-                    row.height - 2f),
-                selection);
-            EditorGUI.DrawRect(
-                new Rect(
-                    row.x + 1f,
-                    row.y + 1f,
-                    3f,
-                    row.height - 2f),
-                new Color(0.20f, 0.58f, 0.95f, 1f));
-            Rect keyRect = new Rect(
-                row.x + 10f,
-                row.y + 4f,
-                row.width - 18f,
-                EditorGUIUtility.singleLineHeight);
-            GUI.Label(keyRect, "New Remote Value", EditorStyles.boldLabel);
-            Rect summaryRect = new Rect(
-                keyRect.x,
-                row.y + 22f,
-                keyRect.width,
-                EditorGUIUtility.singleLineHeight);
-            GUI.Label(
-                summaryRect,
-                "Draft  ·  Not saved",
-                EditorStyles.miniLabel);
-        }
-
-        private void DrawEntryRow(
-            SerializedProperty entry,
-            int index)
-        {
-            string key = entry.FindPropertyRelative("key").stringValue;
-            RemoteConfigValueType type = (RemoteConfigValueType)entry
-                .FindPropertyRelative("type").enumValueIndex;
-            bool hasPlatformOverride =
-                !string.IsNullOrWhiteSpace(
-                    entry.FindPropertyRelative("androidKeyOverride")
-                        .stringValue) ||
-                !string.IsNullOrWhiteSpace(
-                    entry.FindPropertyRelative("iosKeyOverride")
-                        .stringValue);
-            bool writesToVariable = entry
-                .FindPropertyRelative("writeToVariable").boolValue;
-            string label = string.IsNullOrWhiteSpace(key)
-                ? $"Untitled Value {index + 1}"
-                : key.Trim();
-            string summary = writesToVariable
-                ? $"{type}  ·  Variable output"
-                : $"{type}  ·  Direct access";
-            if (hasPlatformOverride)
-            {
-                summary += "  ·  Platform keys";
-            }
-
-            const float rowHeight = 44f;
-            Rect row = GUILayoutUtility.GetRect(
-                0f,
-                rowHeight,
-                GUILayout.ExpandWidth(true));
-            row.width = Mathf.Max(0f, row.width - 2f);
+            EntryListSnapshot snapshot = _entrySnapshots[index];
             bool selected = index == _selectedEntryIndex;
-            if (Event.current.type == EventType.Repaint)
+            if (EditorUiList.SelectableRow(
+                    snapshot.Primary,
+                    snapshot.Secondary,
+                    null,
+                    selected,
+                    _entryDraft == null))
             {
-                GUI.Box(row, GUIContent.none, EditorStyles.helpBox);
-                if (selected)
+                _selectedEntryIndex = index;
+                if (_entryList != null)
                 {
-                    Color selection = EditorGUIUtility.isProSkin
-                        ? new Color(0.20f, 0.48f, 0.78f, 0.45f)
-                        : new Color(0.18f, 0.45f, 0.82f, 0.28f);
-                    EditorGUI.DrawRect(
-                        new Rect(
-                            row.x + 1f,
-                            row.y + 1f,
-                            row.width - 2f,
-                            row.height - 2f),
-                        selection);
-                    EditorGUI.DrawRect(
-                        new Rect(
-                            row.x + 1f,
-                            row.y + 1f,
-                            3f,
-                            row.height - 2f),
-                        new Color(0.20f, 0.58f, 0.95f, 1f));
+                    _entryList.index = index;
                 }
-
-                Rect keyRect = new Rect(
-                    row.x + 10f,
-                    row.y + 4f,
-                    row.width - 18f,
-                    EditorGUIUtility.singleLineHeight);
-                GUI.Label(keyRect, label, EditorStyles.boldLabel);
-                Rect summaryRect = new Rect(
-                    keyRect.x,
-                    row.y + 22f,
-                    keyRect.width,
-                    EditorGUIUtility.singleLineHeight);
-                GUI.Label(
-                    summaryRect,
-                    new GUIContent(summary, summary),
-                    EditorStyles.miniLabel);
-            }
-
-            if (_entryDraft == null)
-            {
-                EditorGUIUtility.AddCursorRect(row, MouseCursor.Link);
-                if (GUI.Button(row, GUIContent.none, GUIStyle.none))
-                {
-                    _selectedEntryIndex = index;
-                    if (_entryList != null)
-                    {
-                        _entryList.index = index;
-                    }
-                    GUI.FocusControl(null);
-                }
+                GUI.FocusControl(null);
             }
         }
 
@@ -542,55 +568,32 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                 return;
             }
 
-            SerializedProperty entry = _entryList.serializedProperty
-                .GetArrayElementAtIndex(index);
-            string key = entry.FindPropertyRelative("key").stringValue;
-            RemoteConfigValueType type = (RemoteConfigValueType)entry
-                .FindPropertyRelative("type").enumValueIndex;
-            bool writesToVariable = entry
-                .FindPropertyRelative("writeToVariable").boolValue;
-            bool hasPlatformOverride =
-                !string.IsNullOrWhiteSpace(
-                    entry.FindPropertyRelative("androidKeyOverride")
-                        .stringValue) ||
-                !string.IsNullOrWhiteSpace(
-                    entry.FindPropertyRelative("iosKeyOverride")
-                        .stringValue);
-            string label = string.IsNullOrWhiteSpace(key)
-                ? $"Untitled Value {index + 1}"
-                : key.Trim();
-            string summary = writesToVariable
-                ? $"{type}  ·  Variable output"
-                : $"{type}  ·  Direct access";
-            if (hasPlatformOverride)
+            if (index >= _entrySnapshots.Count)
             {
-                summary += "  ·  Platform keys";
+                return;
             }
 
-            Rect keyRect = new Rect(
-                row.x + 4f,
-                row.y + 2f,
-                row.width - 6f,
-                EditorGUIUtility.singleLineHeight);
-            EditorGUI.LabelField(keyRect, label, EditorStyles.boldLabel);
-            Rect summaryRect = new Rect(
-                keyRect.x,
-                row.y + 20f,
-                keyRect.width,
-                EditorGUIUtility.singleLineHeight);
+            EntryListSnapshot snapshot = _entrySnapshots[index];
+            EditorUiList.RowLayout layout =
+                EditorUiList.CalculateRowLayout(
+                    row,
+                    EditorGUIUtility.singleLineHeight,
+                    true);
             EditorGUI.LabelField(
-                summaryRect,
-                new GUIContent(summary, summary),
-                EditorStyles.miniLabel);
+                layout.Primary,
+                snapshot.Primary,
+                EditorUiStyles.ListPrimary);
+            EditorGUI.LabelField(
+                layout.Secondary,
+                snapshot.Secondary,
+                EditorUiStyles.ListSecondary);
         }
 
         private void DrawSelectedEntry(SerializedProperty entries)
         {
             using (new EditorGUILayout.VerticalScope(
                        EditorStyles.helpBox,
-                       GUILayout.ExpandWidth(true),
-                       GUILayout.MinHeight(290f),
-                       GUILayout.ExpandHeight(true)))
+                       SelectedDetailOptions))
             {
                 if (_entryDraft != null)
                 {
@@ -619,7 +622,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                         EditorStyles.boldLabel);
                     if (GUILayout.Button(
                             "Remove",
-                            GUILayout.Width(70f)))
+                            RemoveButtonOptions))
                     {
                         string displayKey = string.IsNullOrWhiteSpace(key)
                             ? $"Untitled Value {_selectedEntryIndex + 1}"
@@ -649,15 +652,12 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                 DrawDetailHeading("Value");
                 EditorGUILayout.PropertyField(
                     entry.FindPropertyRelative("key"),
-                    new GUIContent(
-                        "Logical Key",
-                        "Stable key used by Game code, pickers, snapshots, " +
-                        "and cache."));
+                    LogicalKeyContent);
                 SerializedProperty type =
                     entry.FindPropertyRelative("type");
                 EditorGUILayout.PropertyField(
                     type,
-                    new GUIContent("Value Type"));
+                    ValueTypeContent);
                 DrawTypedValue(
                     entry,
                     type.enumValueIndex);
@@ -676,21 +676,18 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                     entry.FindPropertyRelative("description");
                 description.stringValue = EditorGUILayout.TextArea(
                     description.stringValue,
-                    GUILayout.Height(54f));
+                    DescriptionOptions);
             }
         }
 
         private void DrawEntryDraft(SerializedProperty entries)
         {
-            EditorGUILayout.LabelField(
-                "Create Remote Value",
-                EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Create Remote Value");
 
+            EditorGUI.BeginChangeCheck();
             DrawDetailHeading("Required Definition");
             _entryDraft.Key = EditorGUILayout.TextField(
-                new GUIContent(
-                    "Logical Key",
-                    "Stable key used by Game code, snapshots, and cache."),
+                DraftLogicalKeyContent,
                 _entryDraft.Key);
             _entryDraft.Type = (RemoteConfigValueType)EditorGUILayout.EnumPopup(
                 "Value Type",
@@ -705,7 +702,12 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
             EditorGUILayout.LabelField("Description");
             _entryDraft.Description = EditorGUILayout.TextArea(
                 _entryDraft.Description,
-                GUILayout.Height(54f));
+                DescriptionOptions);
+            if (EditorGUI.EndChangeCheck())
+            {
+                _draftVersion++;
+                _validatedDraftVersion = -1;
+            }
 
             bool isValid = TryValidateDraft(entries, out string reason);
             EditorGUILayout.Space(6f);
@@ -718,7 +720,9 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Cancel", GUILayout.Height(30f)))
+                if (EditorUiLayout.CompactButton(
+                        "Cancel",
+                        96f))
                 {
                     CancelEntryCreation();
                     return;
@@ -726,9 +730,10 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
 
                 using (new EditorGUI.DisabledScope(!isValid))
                 {
-                    if (GUILayout.Button(
-                            "Confirm Create",
-                            GUILayout.Height(30f)))
+                    if (EditorUiLayout.CompactButton(
+                            "Create",
+                            96f,
+                            "Create this Remote Config value."))
                     {
                         CommitEntryDraft(entries);
                     }
@@ -753,10 +758,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                     break;
                 case RemoteConfigValueType.Integer:
                     draft.IntegerValue = EditorGUILayout.LongField(
-                        new GUIContent(
-                            "Default Value",
-                            "Stored as an integer locally and mapped to " +
-                            "Firebase Number."),
+                        IntegerDefaultValueContent,
                         draft.IntegerValue);
                     break;
                 case RemoteConfigValueType.Number:
@@ -768,15 +770,21 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                     EditorGUILayout.LabelField("Default JSON");
                     draft.JsonValue = EditorGUILayout.TextArea(
                         draft.JsonValue,
-                        GUILayout.Height(82f));
+                        JsonOptions);
                     using (new EditorGUILayout.HorizontalScope())
                     {
-                        if (GUILayout.Button("Validate JSON"))
+                        if (EditorUiLayout.CompactButton(
+                                "Validate",
+                                EditorUiMetrics.StandardActionWidth,
+                                "Validate this JSON value."))
                         {
                             ShowJsonValidation(draft.JsonValue);
                         }
 
-                        if (GUILayout.Button("Format JSON"))
+                        if (EditorUiLayout.CompactButton(
+                                "Format",
+                                EditorUiMetrics.StandardActionWidth,
+                                "Format this JSON value."))
                         {
                             try
                             {
@@ -822,6 +830,24 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
         }
 
         private bool TryValidateDraft(
+            SerializedProperty entries,
+            out string reason)
+        {
+            if (_validatedDraftVersion == _draftVersion &&
+                _validatedDraftEntriesVersion == _entrySnapshotVersion)
+            {
+                reason = _draftValidationReason;
+                return _draftIsValid;
+            }
+
+            _draftIsValid = ValidateDraft(entries, out _draftValidationReason);
+            _validatedDraftVersion = _draftVersion;
+            _validatedDraftEntriesVersion = _entrySnapshotVersion;
+            reason = _draftValidationReason;
+            return _draftIsValid;
+        }
+
+        private bool ValidateDraft(
             SerializedProperty entries,
             out string reason)
         {
@@ -952,10 +978,10 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                 MessageType.None);
             EditorGUILayout.PropertyField(
                 entry.FindPropertyRelative("androidKeyOverride"),
-                new GUIContent("Android Provider Key"));
+                AndroidProviderKeyContent);
             EditorGUILayout.PropertyField(
                 entry.FindPropertyRelative("iosKeyOverride"),
-                new GUIContent("iOS Provider Key"));
+                IosProviderKeyContent);
             DrawProviderKeyPreview(
                 entry.FindPropertyRelative("key").stringValue,
                 entry.FindPropertyRelative("androidKeyOverride")
@@ -1038,19 +1064,13 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                 entry.FindPropertyRelative("outputVariable");
             EditorGUILayout.PropertyField(
                 enabled,
-                new GUIContent(
-                    "Write To Variable",
-                    "Writes the active fallback, cache, or remote value to " +
-                    "a standard Scriptable Variable."));
+                WriteToVariableContent);
 
             using (new EditorGUI.DisabledScope(!enabled.boolValue))
             {
                 EditorGUILayout.PropertyField(
                     output,
-                    new GUIContent(
-                        "Output Variable",
-                        "Use the field's Create action when no compatible " +
-                        "standard Variable asset exists yet."));
+                    OutputVariableContent);
             }
 
             if (!enabled.boolValue && output.objectReferenceValue != null)
@@ -1081,10 +1101,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                     _serializedConfig.FindProperty("isCacheDisabled");
                 bool isCacheEnabled = !isCacheDisabled.boolValue;
                 bool nextCacheEnabled = EditorGUILayout.Toggle(
-                    new GUIContent(
-                        "Save Last Valid Values",
-                        "Persist the last valid logical snapshot through " +
-                        "the Save module."),
+                    SaveLastValuesContent,
                     isCacheEnabled);
                 if (nextCacheEnabled != isCacheEnabled)
                 {
@@ -1096,9 +1113,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                 {
                     EditorGUILayout.PropertyField(
                         _serializedConfig.FindProperty("cacheKey"),
-                        new GUIContent(
-                            "Cache Key",
-                            "Save key for the last valid logical snapshot."));
+                        CacheKeyContent);
                 }
                 else
                 {
@@ -1112,39 +1127,57 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
 
         private void DrawProvider(SerializedProperty source)
         {
+            if (EditorGUIUtility.currentViewWidth < 420f)
+            {
+                using (new EditorGUILayout.VerticalScope())
+                {
+                    EditorGUILayout.PropertyField(
+                        source,
+                        ProviderContent);
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        GUILayout.FlexibleSpace();
+                        DrawProviderAction(source);
+                    }
+                }
+                return;
+            }
+
             using (new EditorGUILayout.HorizontalScope())
             {
-                EditorGUILayout.PropertyField(
-                    source,
-                    new GUIContent("Provider (Optional)"));
+                EditorGUILayout.PropertyField(source, ProviderContent);
+                DrawProviderAction(source);
+            }
+        }
 
-                if (source.objectReferenceValue != null)
+        private void DrawProviderAction(SerializedProperty source)
+        {
+            if (source.objectReferenceValue != null)
+            {
+                if (EditorUiLayout.CompactButton("Ping", 58f))
                 {
-                    if (GUILayout.Button("Ping", GUILayout.Width(58f)))
-                    {
-                        Selection.activeObject = source.objectReferenceValue;
-                        EditorGUIUtility.PingObject(
-                            source.objectReferenceValue);
-                    }
-                    return;
+                    Selection.activeObject = source.objectReferenceValue;
+                    EditorGUIUtility.PingObject(
+                        source.objectReferenceValue);
                 }
+                return;
+            }
 
-                if (_providerTypes.Count == 0)
+            if (_providerTypes.Count == 0)
+            {
+                if (EditorUiLayout.CompactButton(
+                        "Package Setup",
+                        96f))
                 {
-                    if (GUILayout.Button(
-                            "Package Setup",
-                            GUILayout.Width(96f)))
-                    {
-                        EditorApplication.ExecuteMenuItem(
-                            "Tools/Unity Architect/Package Setup");
-                    }
-                    return;
+                    EditorApplication.ExecuteMenuItem(
+                        "Tools/Unity Architect/Package Setup");
                 }
+                return;
+            }
 
-                if (GUILayout.Button("Create", GUILayout.Width(58f)))
-                {
-                    ShowCreateProviderMenu();
-                }
+            if (EditorUiLayout.CompactButton("Create", 58f))
+            {
+                ShowCreateProviderMenu();
             }
         }
 
@@ -1159,25 +1192,22 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                 case RemoteConfigValueType.String:
                     EditorGUILayout.PropertyField(
                         entry.FindPropertyRelative("stringValue"),
-                        new GUIContent("Default Value"));
+                        DefaultValueContent);
                     break;
                 case RemoteConfigValueType.Boolean:
                     EditorGUILayout.PropertyField(
                         entry.FindPropertyRelative("booleanValue"),
-                        new GUIContent("Default Value"));
+                        DefaultValueContent);
                     break;
                 case RemoteConfigValueType.Integer:
                     EditorGUILayout.PropertyField(
                         entry.FindPropertyRelative("integerValue"),
-                        new GUIContent(
-                            "Default Value",
-                            "Stored as an integer locally and mapped to " +
-                            "Firebase Number."));
+                        IntegerDefaultValueContent);
                     break;
                 case RemoteConfigValueType.Number:
                     EditorGUILayout.PropertyField(
                         entry.FindPropertyRelative("numberValue"),
-                        new GUIContent("Default Value"));
+                        DefaultValueContent);
                     break;
                 case RemoteConfigValueType.Json:
                     DrawJsonValue(
@@ -1196,15 +1226,21 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
             EditorGUILayout.LabelField("Default JSON");
             json.stringValue = EditorGUILayout.TextArea(
                 json.stringValue,
-                GUILayout.Height(82f));
+                JsonOptions);
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Validate JSON"))
+                if (EditorUiLayout.CompactButton(
+                        "Validate",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Validate this JSON value."))
                 {
                     ShowJsonValidation(json.stringValue);
                 }
 
-                if (GUILayout.Button("Format JSON"))
+                if (EditorUiLayout.CompactButton(
+                        "Format",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Format this JSON value."))
                 {
                     try
                     {
@@ -1248,12 +1284,15 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
         private void BeginEntryCreation()
         {
             _entryDraft = new RemoteValueDraft();
+            _draftVersion++;
+            _validatedDraftVersion = -1;
             GUI.FocusControl(null);
         }
 
         private void CancelEntryCreation()
         {
             _entryDraft = null;
+            _validatedDraftVersion = -1;
             GUI.FocusControl(null);
         }
 
@@ -1492,6 +1531,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                         _selectedEntryIndex,
                         config.Entries.Count - 1);
             }
+            RebuildEntrySnapshots();
             ConfigureEntryList();
             ValidateSelected();
             Repaint();
@@ -1515,7 +1555,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                 false,
                 false)
             {
-                elementHeight = 44f,
+                elementHeight = EditorUiList.GetRowHeight(true),
                 index = _selectedEntryIndex,
                 drawElementCallback = DrawReorderableEntryRow
             };
@@ -1527,8 +1567,91 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
             _entryList.onReorderCallback = list =>
             {
                 _selectedEntryIndex = list.index;
+                RebuildEntrySnapshots();
                 ValidateSelected();
             };
+        }
+
+        private void RebuildEntrySnapshots()
+        {
+            _entrySnapshots.Clear();
+            int platformOverrideCount = 0;
+            int outputCount = 0;
+            if (_serializedConfig != null)
+            {
+                SerializedProperty entries =
+                    _serializedConfig.FindProperty("entries");
+                for (int index = 0; index < entries.arraySize; index++)
+                {
+                    SerializedProperty entry =
+                        entries.GetArrayElementAtIndex(index);
+                    string key = entry.FindPropertyRelative("key").stringValue;
+                    RemoteConfigValueType type = (RemoteConfigValueType)entry
+                        .FindPropertyRelative("type").enumValueIndex;
+                    bool hasPlatformOverride =
+                        !string.IsNullOrWhiteSpace(
+                            entry.FindPropertyRelative("androidKeyOverride")
+                                .stringValue) ||
+                        !string.IsNullOrWhiteSpace(
+                            entry.FindPropertyRelative("iosKeyOverride")
+                                .stringValue);
+                    bool writesToVariable = entry
+                        .FindPropertyRelative("writeToVariable").boolValue;
+                    if (hasPlatformOverride)
+                    {
+                        platformOverrideCount++;
+                    }
+                    if (writesToVariable)
+                    {
+                        outputCount++;
+                    }
+                    string display = string.IsNullOrWhiteSpace(key)
+                        ? $"Untitled Value {index + 1}"
+                        : key.Trim();
+                    string summary = writesToVariable
+                        ? $"{type} · Variable output"
+                        : $"{type} · Direct access";
+                    if (hasPlatformOverride)
+                    {
+                        summary += " · Platform keys";
+                    }
+
+                    string description = entry
+                        .FindPropertyRelative("description").stringValue ??
+                        string.Empty;
+                    _entrySnapshots.Add(
+                        new EntryListSnapshot(
+                            display,
+                            summary,
+                            description));
+                }
+
+                SerializedProperty source =
+                    _serializedConfig.FindProperty("source");
+                string providerName = source.objectReferenceValue == null
+                    ? _serializedConfig.FindProperty("isCacheDisabled").boolValue
+                        ? "Local fallback"
+                        : "Local fallback + cache"
+                    : source.objectReferenceValue.name;
+                _providerSummaryContent.text = providerName;
+                _providerSummaryContent.tooltip = providerName;
+            }
+            else
+            {
+                _providerSummaryContent.text = "No asset selected";
+                _providerSummaryContent.tooltip = string.Empty;
+            }
+
+            _setupSummaryContent.text =
+                $"{_entrySnapshots.Count} values · {outputCount} outputs · " +
+                $"{platformOverrideCount} platform keys";
+            _setupSummaryContent.tooltip = _setupSummaryContent.text;
+            _remoteValuesTitleContent.text =
+                $"Remote Values ({_entrySnapshots.Count})";
+
+            _entrySnapshotVersion++;
+            _entrySearchFilter.Invalidate();
+            _validatedDraftEntriesVersion = -1;
         }
 
         private void ValidateSelected()
@@ -1556,12 +1679,18 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
 
         private void DrawValidation()
         {
-            if (!string.IsNullOrEmpty(_validationMessage))
+            if (string.IsNullOrEmpty(_validationMessage))
             {
-                EditorGUILayout.HelpBox(
-                    _validationMessage,
-                    _validationType);
+                return;
             }
+
+            if (_validationType == MessageType.Error)
+            {
+                EditorGUILayout.HelpBox(_validationMessage, MessageType.Error);
+                return;
+            }
+
+            EditorUiLayout.DrawStatus(_validationMessage);
         }
 
         private void CaptureSelectedDirtyCount()
@@ -1571,15 +1700,13 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                 : EditorUtility.GetDirtyCount(_selected);
         }
 
-        private bool MatchesFilter(string key, string description)
+        private static bool MatchesEntrySearch(
+            EntryListSnapshot entry,
+            string filter)
         {
-            if (string.IsNullOrWhiteSpace(_filter))
-            {
-                return true;
-            }
-
-            return Contains(key, _filter) ||
-                   Contains(description, _filter);
+            return Contains(entry.Primary.text, filter) ||
+                   Contains(entry.Secondary.text, filter) ||
+                   Contains(entry.Description, filter);
         }
 
         private static bool Contains(string value, string filter)
@@ -1629,6 +1756,23 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
             public double NumberValue;
             public string JsonValue = "{}";
             public string Description = string.Empty;
+        }
+
+        private sealed class EntryListSnapshot
+        {
+            public EntryListSnapshot(
+                string key,
+                string summary,
+                string description)
+            {
+                Primary = new GUIContent(key, key);
+                Secondary = new GUIContent(summary, summary);
+                Description = description ?? string.Empty;
+            }
+
+            public GUIContent Primary { get; }
+            public GUIContent Secondary { get; }
+            public string Description { get; }
         }
     }
 }

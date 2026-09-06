@@ -139,6 +139,56 @@ namespace UnityArchitect.IAP.Tests
         }
 
         [Test]
+        public async Task Module_EditorSimulation_SkipsOnlyBackendVerification()
+        {
+            ProcessorFactory processorFactory =
+                ScriptableObject.CreateInstance<ProcessorFactory>();
+            VerificationFactory verificationFactory =
+                ScriptableObject.CreateInstance<VerificationFactory>();
+
+            try
+            {
+                Configure(
+                    processorFactory,
+                    verificationFactory,
+                    true);
+                var builder = new ApplicationBuilder();
+                builder.Services.AddSingleton(new TestDependency());
+                new UnityIAPModule(_configuration)
+                    .ConfigureServices(builder.Services);
+
+                using (IApplication application = builder.Build())
+                {
+                    IIAPPurchaseProcessor processor = application.Services
+                        .GetRequiredService<IIAPPurchaseProcessor>();
+                    IAPStoreOrder editorOrder =
+                        IAPEditorPurchaseSimulation.CreateOrder(
+                            "coins_small");
+                    IAPPurchaseProcessingResult result =
+                        await processor.ProcessAsync(editorOrder.Order);
+
+                    Assert.That(
+                        result.Decision,
+                        Is.EqualTo(
+                            IAPPurchaseProcessingDecision.Fulfilled));
+                    Assert.That(
+                        verificationFactory.Verifier.VerifyCount,
+                        Is.Zero,
+                        "Editor simulation must not call a real backend.");
+                    Assert.That(
+                        processorFactory.Processor.ProcessCount,
+                        Is.EqualTo(1),
+                        "Editor simulation still exercises fulfillment.");
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(verificationFactory);
+                UnityEngine.Object.DestroyImmediate(processorFactory);
+            }
+        }
+
+        [Test]
         public void Module_WhenFactoryReturnsNull_FailsOnFirstResolution()
         {
             NullProcessorFactory factory = ScriptableObject.CreateInstance<

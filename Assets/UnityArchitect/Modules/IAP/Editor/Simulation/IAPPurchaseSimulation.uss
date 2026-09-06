@@ -6,16 +6,18 @@
     bottom: 0;
     align-items: center;
     justify-content: center;
-    padding-top: 28px;
-    padding-right: 28px;
-    padding-bottom: 28px;
-    padding-left: 28px;
+    padding-top: 16px;
+    padding-right: 16px;
+    padding-bottom: 16px;
+    padding-left: 16px;
     background-color: rgba(3, 7, 14, 0.82);
 }
 
 .purchase-dialog {
-    width: 460px;
-    min-height: 478px;
+    width: 92%;
+    max-width: 460px;
+    max-height: 94%;
+    min-height: 320px;
     flex-shrink: 0;
     background-color: rgb(20, 25, 35);
     border-top-width: 1px;
@@ -110,11 +112,15 @@
 }
 
 .purchase-content {
-    flex-grow: 1;
     padding-top: 22px;
     padding-right: 24px;
     padding-bottom: 18px;
     padding-left: 24px;
+}
+
+.purchase-scroll {
+    flex-grow: 1;
+    min-height: 0;
 }
 
 .simulation-chip {
@@ -291,6 +297,21 @@
     border-top-right-radius: 9px;
     border-bottom-left-radius: 9px;
     border-bottom-right-radius: 9px;
+}
+
+.button-label {
+    flex-grow: 1;
+    align-self: stretch;
+    color: white;
+    font-size: 12px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+
+.close-button-label {
+    color: rgb(220, 228, 241);
+    font-size: 22px;
+    -unity-font-style: normal;
 }
 
 .purchase-button:hover {

@@ -14,11 +14,22 @@ using Object = UnityEngine.Object;
 
 namespace UnityArchitect.Platforms.Unity.Events.Editor
 {
+    [InitializeOnLoad]
     internal static class ScriptableAssetCreationUtility
     {
         private static readonly Dictionary<Type, Type[]> TypeCacheByBase =
             new Dictionary<Type, Type[]>();
+        private static readonly HashSet<Type> PendingTypeDiscovery =
+            new HashSet<Type>();
         private static HashSet<string> _playerAssemblyNames;
+        private static bool _typeRefreshScheduled;
+
+        internal static int TypeDiscoveryCount { get; private set; }
+
+        static ScriptableAssetCreationUtility()
+        {
+            ScheduleTypeRefresh();
+        }
 
         public static Type ResolveFieldAssetType(FieldInfo field)
         {
@@ -78,6 +89,31 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
         public static bool HasCreatableType(Type fieldType)
         {
             return GetCreatableTypes(fieldType).Length > 0;
+        }
+
+        public static bool TryHasCreatableType(
+            Type fieldType,
+            out bool hasCreatableType)
+        {
+            if (fieldType == null ||
+                !typeof(ScriptableObject).IsAssignableFrom(fieldType))
+            {
+                hasCreatableType = false;
+                return true;
+            }
+
+            if (TypeCacheByBase.TryGetValue(
+                    fieldType,
+                    out Type[] cached))
+            {
+                hasCreatableType = cached.Length > 0;
+                return true;
+            }
+
+            PendingTypeDiscovery.Add(fieldType);
+            ScheduleTypeRefresh();
+            hasCreatableType = false;
+            return false;
         }
 
         public static void ShowCreateWorkflow(
@@ -187,16 +223,24 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                 return Array.Empty<Type>();
             }
 
-            if (IsCreatable(fieldType))
-            {
-                return new[] { fieldType };
-            }
-
             if (TypeCacheByBase.TryGetValue(
                     fieldType,
                     out Type[] cached))
             {
                 return cached;
+            }
+
+            cached = DiscoverCreatableTypes(fieldType);
+            TypeCacheByBase[fieldType] = cached;
+            TypeDiscoveryCount++;
+            return cached;
+        }
+
+        private static Type[] DiscoverCreatableTypes(Type fieldType)
+        {
+            if (IsCreatable(fieldType))
+            {
+                return new[] { fieldType };
             }
 
             var types = new List<Type>();
@@ -214,9 +258,53 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                     GetTypeDisplayName(left),
                     GetTypeDisplayName(right),
                     StringComparison.Ordinal));
-            cached = types.ToArray();
-            TypeCacheByBase[fieldType] = cached;
-            return cached;
+            return types.ToArray();
+        }
+
+        private static void ScheduleTypeRefresh()
+        {
+            if (_typeRefreshScheduled)
+            {
+                return;
+            }
+
+            _typeRefreshScheduled = true;
+            EditorApplication.delayCall += RefreshPendingTypes;
+        }
+
+        private static void RefreshPendingTypes()
+        {
+            EditorApplication.delayCall -= RefreshPendingTypes;
+            _typeRefreshScheduled = false;
+
+            if (EditorApplication.isCompiling ||
+                EditorApplication.isUpdating)
+            {
+                ScheduleTypeRefresh();
+                return;
+            }
+
+            GetPlayerAssemblyNames();
+            if (PendingTypeDiscovery.Count == 0)
+            {
+                return;
+            }
+
+            foreach (Type fieldType in PendingTypeDiscovery)
+            {
+                if (fieldType == null ||
+                    TypeCacheByBase.ContainsKey(fieldType))
+                {
+                    continue;
+                }
+
+                TypeCacheByBase[fieldType] =
+                    DiscoverCreatableTypes(fieldType);
+                TypeDiscoveryCount++;
+            }
+
+            PendingTypeDiscovery.Clear();
+            UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
         }
 
         private static bool IsCreatable(Type type)

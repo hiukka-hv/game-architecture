@@ -1,6 +1,7 @@
 using System;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Privacy.Editor
 {
@@ -26,12 +27,14 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
         {
             PrivacyManagerWindow window =
                 GetWindow<PrivacyManagerWindow>("Privacy Manager");
+            window.minSize = EditorUiMetrics.DefaultManagerMinSize;
             window.Show();
             window.Focus();
         }
 
         private void OnEnable()
         {
+            minSize = EditorUiMetrics.DefaultManagerMinSize;
             EditorApplication.projectChanged += HandleProjectChanged;
             PrivacyConfiguration[] active =
                 PrivacyManagerEditorUtility.GetActiveConfigurations();
@@ -57,16 +60,13 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(6f);
-            EditorGUILayout.LabelField(
-                "Unity Architect Privacy",
-                EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            EditorUiLayout.DrawPageHeader(
+                "Privacy Manager",
                 "Privacy owns consent purposes and the one primary CMP. " +
                 "Advertising, Analytics, and other systems consume the " +
                 "result after Privacy initializes; they do not duplicate " +
-                "this configuration.",
-                MessageType.Info);
+                "this configuration.");
 
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
             DrawConfiguration();
@@ -78,20 +78,18 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
             }
 
             DrawCatalog();
-            EditorGUILayout.Space(8f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             DrawProvider();
-            EditorGUILayout.Space(8f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             DrawCompositionStatus();
-            EditorGUILayout.Space(8f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             DrawValidation();
             EditorGUILayout.EndScrollView();
         }
 
         private void DrawConfiguration()
         {
-            EditorGUILayout.LabelField(
-                "Configuration",
-                EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Configuration");
 
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -112,7 +110,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
                 using (new EditorGUI.DisabledScope(
                            _configuration == null))
                 {
-                    if (GUILayout.Button("Select", GUILayout.Width(58f)))
+                    if (EditorUiLayout.CompactButton("Select"))
                     {
                         Selection.activeObject = _configuration;
                         EditorGUIUtility.PingObject(_configuration);
@@ -124,7 +122,8 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
                        EditorApplication.isPlayingOrWillChangePlaymode ||
                        _configuration != null))
             {
-                if (GUILayout.Button("Create Privacy Configuration"))
+                if (EditorUiLayout.PrimaryButton(
+                        "Create Privacy Configuration"))
                 {
                     CreateConfiguration();
                 }
@@ -175,9 +174,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
 
         private void DrawCatalog()
         {
-            EditorGUILayout.LabelField(
-                "Consent Catalog",
-                EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Consent Catalog");
 
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -199,7 +196,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
 
                 using (new EditorGUI.DisabledScope(_catalog == null))
                 {
-                    if (GUILayout.Button("Select", GUILayout.Width(58f)))
+                    if (EditorUiLayout.CompactButton("Select"))
                     {
                         Selection.activeObject = _catalog;
                         EditorGUIUtility.PingObject(_catalog);
@@ -211,7 +208,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
                        EditorApplication.isPlayingOrWillChangePlaymode ||
                        _catalog != null))
             {
-                if (GUILayout.Button("Create Consent Catalog"))
+                if (EditorUiLayout.PrimaryButton("Create Consent Catalog"))
                 {
                     CreateCatalog();
                 }
@@ -255,9 +252,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
 
         private void DrawProvider()
         {
-            EditorGUILayout.LabelField(
-                "Primary CMP",
-                EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Primary CMP");
 
             UnityPrivacyConsentProviderFactoryAsset[] activeProviders =
                 PrivacyPrimaryCmpEditorCoordinator.GetActiveProviders();
@@ -307,7 +302,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
 
                 using (new EditorGUI.DisabledScope(_provider == null))
                 {
-                    if (GUILayout.Button("Select", GUILayout.Width(58f)))
+                    if (EditorUiLayout.CompactButton("Select"))
                     {
                         Selection.activeObject = _provider;
                         EditorGUIUtility.PingObject(_provider);
@@ -322,7 +317,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
                     "provider package and its required SDK first.",
                     MessageType.Error);
 
-                if (GUILayout.Button("Open Package Setup"))
+                if (EditorUiLayout.PrimaryButton("Open Package Setup"))
                 {
                     EditorApplication.ExecuteMenuItem(
                         "Tools/Unity Architect/Package Setup");
@@ -353,7 +348,10 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
 
                 if (_existingProviderForSelectedType != null)
                 {
-                    if (GUILayout.Button("Use Existing", GUILayout.Width(92f)))
+                    if (EditorUiLayout.CompactButton(
+                            "Use",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Use the existing provider of this type."))
                     {
                         _provider = _existingProviderForSelectedType;
                         AssignConfigurationReference(
@@ -365,7 +363,10 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
                             _existingProviderForSelectedType;
                     }
                 }
-                else if (GUILayout.Button("Create", GUILayout.Width(64f)))
+                else if (EditorUiLayout.CompactButton(
+                             "Create",
+                             EditorUiMetrics.StandardActionWidth,
+                             "Create a provider of the selected type."))
                 {
                     CreateProvider(_providerOptions[_providerTypeIndex]);
                 }
@@ -382,11 +383,10 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
             }
 
             EditorGUILayout.Space(4f);
-            EditorGUILayout.LabelField(
+            EditorUiLayout.DrawSectionHeader(
                 _settingsProvider == null
                     ? "Provider Settings"
-                    : $"Primary CMP Settings — {_settingsProvider.name}",
-                EditorStyles.boldLabel);
+                    : $"Primary CMP Settings — {_settingsProvider.name}");
             UnityEditor.Editor.CreateCachedEditor(
                 _settingsProvider ?? _provider,
                 null,
@@ -396,9 +396,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
 
         private void DrawCompositionStatus()
         {
-            EditorGUILayout.LabelField(
-                "Project Composition",
-                EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Project Composition");
 
             string[] configurationScenes =
                 PrivacyManagerEditorUtility.GetReferencingScenes(
@@ -418,7 +416,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
 
         private void DrawValidation()
         {
-            EditorGUILayout.LabelField("Validation", EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Validation");
             string[] errors =
                 PrivacyManagerEditorUtility.ValidateConfiguration(
                     _configuration);
@@ -455,7 +453,10 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Refresh"))
+                if (EditorUiLayout.CompactButton(
+                        "Refresh",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Refresh Privacy provider and project state."))
                 {
                     PrivacyManagerEditorUtility
                         .InvalidateProjectStateCache();
@@ -465,7 +466,10 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
                     Repaint();
                 }
 
-                if (GUILayout.Button("Open Package Setup"))
+                if (EditorUiLayout.CompactButton(
+                        "Packages",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Open Unity Architect Package Setup."))
                 {
                     EditorApplication.ExecuteMenuItem(
                         "Tools/Unity Architect/Package Setup");

@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.Audio.Editor;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Audio.Tests
 {
@@ -101,6 +102,48 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
                     true,
                     entries),
                 Is.EqualTo("—"));
+        }
+
+        [Test]
+        public void SelectorState_WhenLoadingOrDuplicated_PreservesDistinctState()
+        {
+            Assert.That(
+                AudioAddressPropertyDrawer.ResolveState(
+                    false,
+                    false,
+                    "audio/ui/confirm",
+                    0),
+                Is.EqualTo(EditorUiProperty.SelectorState.Loading));
+            Assert.That(
+                AudioAddressPropertyDrawer.ResolveState(
+                    false,
+                    true,
+                    "audio/ui/confirm",
+                    2),
+                Is.EqualTo(EditorUiProperty.SelectorState.Ambiguous));
+
+            AudioEntryInfo[] duplicates =
+            {
+                new AudioEntryInfo(
+                    "audio/ui/confirm",
+                    "Interface Effects",
+                    "Assets/Game/Audio/UI/ButtonConfirm.wav",
+                    null),
+                new AudioEntryInfo(
+                    "audio/ui/confirm",
+                    "Duplicate Effects",
+                    "Assets/Game/Audio/UI/ButtonConfirmDuplicate.wav",
+                    null)
+            };
+            Assert.That(
+                AudioAddressPropertyDrawer.BuildDisplayText(
+                    "audio/ui/confirm",
+                    false,
+                    true,
+                    duplicates),
+                Is.EqualTo("Ambiguous: audio/ui/confirm"));
+            Assert.That(AudioAddressPicker.IsOptionSelectable(1), Is.True);
+            Assert.That(AudioAddressPicker.IsOptionSelectable(2), Is.False);
         }
 
         [Test]

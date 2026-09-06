@@ -354,6 +354,40 @@ namespace Game.Tests.ApplicationRouting
             Assert.That(_navigator.CurrentRoute, Is.Null);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Shutdown_WhenLeaseReleaseFails_ContinuesAndRetainsFailure(bool exitFirst)
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            ApplicationRoute gameplay = FindRoute(config, "gameplay");
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            RecordingContributor first = new RecordingContributor(gameplay);
+            RecordingContributor second = new RecordingContributor(gameplay);
+            _navigator = CreateNavigator(config, scenes, first, second);
+            await EnterInitialRouteAsync(_navigator);
+            await _navigator.NavigateAsync(gameplay);
+            InvalidOperationException failure = new InvalidOperationException("lease cleanup failed");
+            second.LastLease.ReleaseException = failure;
+
+            if (exitFirst)
+            {
+                await _navigator.NavigateAsync(config.InitialRoute);
+            }
+
+            Task shutdown = _navigator.ShutdownAsync();
+            AggregateException result = Assert.ThrowsAsync<AggregateException>(async () => await shutdown);
+            Assert.That(result.Flatten().InnerExceptions, Does.Contain(failure));
+            Assert.That(first.LastLease.ReleaseCount, Is.EqualTo(1));
+            Assert.That(second.LastLease.ReleaseCount, Is.EqualTo(1));
+            Assert.That(_navigator.CurrentRoute, Is.Null);
+            Assert.That(_navigator.IsNavigating, Is.False);
+            Assert.ThrowsAsync<AggregateException>(async () => await _navigator.ShutdownAsync());
+            Assert.That(first.LastLease.ReleaseCount, Is.EqualTo(1));
+            Assert.That(second.LastLease.ReleaseCount, Is.EqualTo(1));
+            _navigator.Dispose();
+            _navigator = null;
+        }
+
         private static async Task EnterInitialRouteAsync(
             ApplicationRouteNavigator navigator)
         {
@@ -522,13 +556,16 @@ namespace Game.Tests.ApplicationRouting
         private sealed class RecordingLease : IApplicationRouteLease
         {
             public int ReleaseCount { get; private set; }
+            public Exception ReleaseException { get; set; }
 
             public UniTask ReleaseAsync(
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 ReleaseCount++;
-                return UniTask.CompletedTask;
+                return ReleaseException == null
+                    ? UniTask.CompletedTask
+                    : UniTask.FromException(ReleaseException);
             }
         }
 

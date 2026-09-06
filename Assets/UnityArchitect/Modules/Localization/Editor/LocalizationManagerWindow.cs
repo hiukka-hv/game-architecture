@@ -7,6 +7,7 @@ using TMPro;
 using UnityEditor;
 using UnityEditorInternal;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Localization.Editor
 {
@@ -20,6 +21,129 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             "https://docs.cloud.google.com/translate/docs/setup";
         private const string StatePrefix =
             "UnityArchitect.Localization.Manager.";
+        private const string SelectedKeyRenameControlName =
+            "UnityArchitect.Localization.SelectedKeyRename";
+        private const string LocaleValueControlPrefix =
+            "UnityArchitect.Localization.LocaleValue.";
+        private const string LoadedStatusPrefix = "Loaded ";
+        private const double DocumentRefreshDebounceSeconds = 0.15d;
+        private const float TranslationWideThreshold = 640f;
+        private static readonly string[] TabLabels =
+        {
+            "Languages",
+            "Keys",
+            "Tools",
+            "Fonts"
+        };
+        private static readonly GUILayoutOption[] ToolbarOptions =
+        {
+            GUILayout.Height(EditorUiMetrics.ToolbarHeight)
+        };
+        private static readonly GUILayoutOption[] ConfigLabelOptions =
+        {
+            GUILayout.Width(128f)
+        };
+        private static readonly GUILayoutOption[] FixedKeyListOptions =
+        {
+            GUILayout.Width(260f),
+            GUILayout.ExpandHeight(true)
+        };
+        private static readonly GUILayoutOption[] FlexibleKeyListOptions =
+        {
+            GUILayout.MinHeight(180f),
+            GUILayout.ExpandWidth(true)
+        };
+        private static readonly GUILayoutOption[] SelectedKeyOptions =
+        {
+            GUILayout.ExpandWidth(true),
+            GUILayout.ExpandHeight(true)
+        };
+        private static readonly GUILayoutOption[] LocaleLabelOptions =
+        {
+            GUILayout.Width(52f)
+        };
+        private static readonly GUILayoutOption[] TranslationEstimateOptions =
+        {
+            GUILayout.Width(168f)
+        };
+        private static readonly GUILayoutOption[] FullWidthActionOptions =
+        {
+            GUILayout.Height(EditorUiMetrics.ControlHeight),
+            GUILayout.ExpandWidth(true)
+        };
+        private static readonly GUILayoutOption[] ReportDetailOptions =
+        {
+            GUILayout.MinHeight(36f)
+        };
+        private static readonly GUIContent RemoveLocaleContent =
+            new GUIContent(
+                "Remove",
+                "Remove this locale and all of its localized values.");
+        private static readonly GUIContent RemoveLocaleCompactContent =
+            new GUIContent(
+                "Del",
+                "Remove this locale and all of its localized values.");
+        private static readonly GUIContent ExcludeCsvChangeContent =
+            new GUIContent(
+                "Skip",
+                "Exclude this change from the CSV import preview.");
+        private static readonly GUIContent PrimaryFontContent =
+            new GUIContent(
+                "Primary TMP Font",
+                "The font assigned to localized TMP labels.");
+        private static readonly GUIContent FallbackFontsContent =
+            new GUIContent(
+                "Fallback TMP Fonts",
+                "A short, ordered project-owned fallback chain.");
+        private static readonly GUIContent DynamicSourceFontContent =
+            new GUIContent(
+                "Dynamic Source Font",
+                "Optional .ttf/.otf source used to create a Dynamic TMP " +
+                "Font Asset for development testing.");
+        private static readonly GUIContent ExtraRuntimeCharactersContent =
+            new GUIContent(
+                "Extra Runtime Characters",
+                "Characters created at runtime and therefore absent from " +
+                "the localization tables, such as player-name alphabets.");
+        private static readonly GUIContent ValidateOnBuildContent =
+            new GUIContent(
+                "Block Build When Invalid",
+                "Opt-in build validation. Disabled by default.");
+        private static readonly GUIContent UseTmpDefaultActionContent =
+            new GUIContent(
+                "Use Default",
+                "Use the current TMP default as the primary font.");
+        private static readonly GUIContent ApplyFallbacksActionContent =
+            new GUIContent(
+                "Fallbacks",
+                "Apply the configured TMP fallback chain.");
+        private static readonly GUIContent ExportCharacterSetActionContent =
+            new GUIContent(
+                "Export Set…",
+                "Export the complete localization character set.");
+        private static readonly GUIContent CreateDynamicFontActionContent =
+            new GUIContent(
+                "Create Font…",
+                "Create a Dynamic TMP Font Asset from the source font.");
+        private static readonly GUIContent SelectAllCsvActionContent =
+            new GUIContent(
+                "Select All",
+                "Include every valid CSV preview change.");
+        private static readonly GUIContent ApplyCsvActionContent =
+            new GUIContent(
+                "Apply",
+                "Apply every selected CSV preview change.");
+        private static readonly GUIContent DiscardCsvActionContent =
+            new GUIContent(
+                "Discard",
+                "Discard the CSV import preview.");
+        private static readonly GUIContent EnvironmentApiKeyLabelContent =
+            new GUIContent(
+                "Environment API Key",
+                "Optional environment variable: " +
+                ApiKeyEnvironmentVariable);
+        private static readonly GUIContent SelectedKeyLabelContent =
+            new GUIContent("Key");
 
         private enum ManagerTab
         {
@@ -36,7 +160,55 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         private LocalizationTranslationPreview _translationPreview;
         private LocalizationFontCoverageProfile _fontProfile;
         private LocalizationFontCoverageReport _fontReport;
+        private SerializedObject _fontProfileObject;
+        private LocalizationFontCoverageReport _cachedFontReport;
+        private LocalizationTranslationPreview _cachedTranslationPreview;
         private ReorderableList _localeList;
+        private readonly List<KeyListSnapshot> _keyRows =
+            new List<KeyListSnapshot>();
+        private readonly List<LocaleValueSnapshot> _localeValueRows =
+            new List<LocaleValueSnapshot>();
+        private readonly List<FontCoverageRowSnapshot> _fontCoverageRows =
+            new List<FontCoverageRowSnapshot>();
+        private readonly List<CsvChangeRowSnapshot> _csvChangeRows =
+            new List<CsvChangeRowSnapshot>();
+        private readonly List<TranslationRowSnapshot> _translationRows =
+            new List<TranslationRowSnapshot>();
+        private readonly EditorUiList.SearchFilter<KeyListSnapshot>
+            _keySearchFilter =
+                new EditorUiList.SearchFilter<KeyListSnapshot>(
+                    MatchesKeySearch);
+        private readonly GUIContent _translationEstimateContent =
+            new GUIContent("0 strings · 0 chars");
+        private readonly GUIContent _csvSelectionSummaryContent =
+            new GUIContent();
+        private readonly GUIContent _environmentApiKeyStatusContent =
+            new GUIContent(
+                "Not detected",
+                "The environment key is read-only here and is never stored " +
+                "in the project.");
+        private readonly GUIContent _translationPreviewSummaryContent =
+            new GUIContent();
+        private readonly GUIContent _statusContent = new GUIContent();
+        private string _statusContentSource;
+        private bool _statusContentWasDirty;
+        private LocalizationCsvPreview _cachedCsvPreview;
+        private LocalizationEditorDocument _cachedCsvSourceDocument;
+        private LocalizationEditorDocument _cachedCsvSelectedDocument;
+        private List<string> _cachedCsvSelectionIssues = new List<string>();
+        private int _cachedCsvDocumentRevision = -1;
+        private int _csvSelectionGeneration;
+        private int _cachedCsvSelectionGeneration = -1;
+        private int _cachedCsvAddedValues;
+        private int _cachedCsvUpdatedValues;
+        private int _cachedCsvIncludedCount;
+        private int _cachedCsvExcludedCount;
+        private bool _cachedCsvSelectionValid;
+        private int _selectedFontCoverageIndex = -1;
+        private LocalizationCsvChange _selectedCsvChange;
+        private int _selectedTranslationIndex = -1;
+        private string[] _localeNames = Array.Empty<string>();
+        private int _keyRowsVersion;
         private LocalizationCsvImportPolicy _csvPolicy =
             LocalizationCsvImportPolicy.MergeMissing;
         private ManagerTab _selectedTab;
@@ -44,6 +216,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         private string _newKey = string.Empty;
         private string _selectedKey = string.Empty;
         private string _renamedKey = string.Empty;
+        private bool _isRenamingSelectedKey;
+        private bool _focusRenamedKeyField;
         private string _filter = string.Empty;
         private string _translationSource = string.Empty;
         private string _translationPreviewKey = string.Empty;
@@ -54,6 +228,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         private bool _showGoogleCredentials;
         private bool _isTranslating;
         private int _translationGeneration;
+        private bool _documentRefreshScheduled;
+        private double _documentRefreshDueTime;
         private string _status = "Select or create a LocalizationConfig.";
         private Vector2 _languageScroll;
         private Vector2 _keyListScroll;
@@ -191,6 +367,10 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 SessionState.GetString(ApiKeySessionKey, string.Empty);
             _environmentApiKey = Environment.GetEnvironmentVariable(
                 ApiKeyEnvironmentVariable) ?? string.Empty;
+            _environmentApiKeyStatusContent.text =
+                string.IsNullOrEmpty(_environmentApiKey)
+                    ? "Not detected"
+                    : "Detected";
 
             if (_config == null)
             {
@@ -202,6 +382,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void OnDisable()
         {
+            CancelDocumentRefresh();
             _translationGeneration++;
             SessionState.SetString(
                 ApiKeySessionKey,
@@ -231,7 +412,18 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(6f);
+            if (_focusRenamedKeyField &&
+                Event.current.rawType == EventType.MouseDown)
+            {
+                _focusRenamedKeyField = false;
+            }
+
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            EditorUiLayout.DrawPageHeader(
+                "Localization Manager",
+                "Manage languages, translation keys, CSV workflows, and " +
+                "font coverage from one authoring surface.");
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             DrawConfigBar();
 
             if (_document == null)
@@ -240,20 +432,12 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 return;
             }
 
-            string[] tabs =
-            {
-                "Languages",
-                "Text & Keys",
-                "Tools",
-                "Fonts"
-            };
             _selectedTab = (ManagerTab)GUILayout.Toolbar(
                 (int)_selectedTab,
-                tabs,
-                GUILayout.Height(28f));
+                TabLabels,
+                ToolbarOptions);
             EditorGUILayout.Space(5f);
 
-            EditorGUI.BeginChangeCheck();
             using (new EditorGUI.DisabledScope(IsEditorBusy()))
             {
                 switch (_selectedTab)
@@ -273,53 +457,77 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 }
             }
 
-            if (EditorGUI.EndChangeCheck())
-            {
-                RefreshDirtyState();
-            }
-
             DrawFooter();
         }
 
         private void DrawConfigBar()
         {
+            bool stacked = EditorGUIUtility.currentViewWidth < 420f;
+            if (stacked)
+            {
+                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                {
+                    EditorGUILayout.LabelField(
+                        "Localization Config",
+                        EditorUiStyles.SectionTitle);
+                    DrawConfigSelector();
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        GUILayout.FlexibleSpace();
+                        DrawConfigActions();
+                    }
+                }
+                return;
+            }
+
             using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
             {
                 EditorGUILayout.LabelField(
                     "Localization Config",
-                    EditorStyles.boldLabel,
-                    GUILayout.Width(128f));
-                LocalizationConfig selected =
-                    (LocalizationConfig)EditorGUILayout.ObjectField(
-                        _config,
-                        typeof(LocalizationConfig),
-                        false);
-                if (selected != _config)
+                    EditorUiStyles.SectionTitle,
+                    ConfigLabelOptions);
+                DrawConfigSelector();
+                DrawConfigActions();
+            }
+        }
+
+        private void DrawConfigSelector()
+        {
+            LocalizationConfig selected =
+                (LocalizationConfig)EditorGUILayout.ObjectField(
+                    _config,
+                    typeof(LocalizationConfig),
+                    false);
+            if (selected == _config)
+            {
+                return;
+            }
+
+            if (CanLeaveCurrentDocument())
+            {
+                SelectConfig(selected);
+            }
+            else
+            {
+                GUIUtility.ExitGUI();
+            }
+        }
+
+        private void DrawConfigActions()
+        {
+            using (new EditorGUI.DisabledScope(IsEditorBusy()))
+            {
+                if (EditorUiLayout.CompactButton("Create", 68f))
                 {
-                    if (CanLeaveCurrentDocument())
-                    {
-                        SelectConfig(selected);
-                    }
-                    else
-                    {
-                        GUIUtility.ExitGUI();
-                    }
+                    CreateConfig();
                 }
 
-                using (new EditorGUI.DisabledScope(IsEditorBusy()))
+                using (new EditorGUI.DisabledScope(_config == null))
                 {
-                    if (GUILayout.Button("Create", GUILayout.Width(68f)))
+                    if (EditorUiLayout.CompactButton("Reload", 68f) &&
+                        CanLeaveCurrentDocument())
                     {
-                        CreateConfig();
-                    }
-
-                    using (new EditorGUI.DisabledScope(_config == null))
-                    {
-                        if (GUILayout.Button("Reload", GUILayout.Width(68f)) &&
-                            CanLeaveCurrentDocument())
-                        {
-                            SelectConfig(_config);
-                        }
+                        SelectConfig(_config);
                     }
                 }
             }
@@ -334,9 +542,10 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button(
-                        "Add Language...",
-                        GUILayout.Height(28f)))
+                if (EditorUiLayout.CompactButton(
+                        "Add",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Add a language from the locale picker."))
                 {
                     PopupWindow.Show(
                         GUILayoutUtility.GetLastRect(),
@@ -351,12 +560,12 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                             }));
                 }
 
-                if (GUILayout.Button(
+                    if (EditorUiLayout.CompactButton(
                         _showCustomLocale
-                            ? "Hide Custom"
-                            : "Custom Locale...",
-                        GUILayout.Width(120f),
-                        GUILayout.Height(28f)))
+                            ? "Hide"
+                            : "Custom",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Show or hide custom locale entry."))
                 {
                     _showCustomLocale = !_showCustomLocale;
                 }
@@ -374,9 +583,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                         using (new EditorGUI.DisabledScope(
                                    string.IsNullOrWhiteSpace(_customLocale)))
                         {
-                            if (GUILayout.Button(
-                                    "Add",
-                                    GUILayout.Width(56f)))
+                            if (EditorUiLayout.CompactButton("Add", 56f))
                             {
                                 AddLocale(_customLocale);
                             }
@@ -407,9 +614,11 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             if (_document == null)
             {
                 _localeList = null;
+                _localeNames = Array.Empty<string>();
                 return;
             }
 
+            _localeNames = _document.GetLocaleNames();
             _localeList = new ReorderableList(
                 _document.Locales,
                 typeof(LocalizationEditorLocale),
@@ -424,6 +633,9 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 onReorderCallback = _ =>
                 {
                     _status = "Language order changed in memory.";
+                    _document.Touch();
+                    _localeNames = _document.GetLocaleNames();
+                    RebuildKeyRows();
                     RefreshDirtyState();
                 }
             };
@@ -439,9 +651,16 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 out Rect fallbackRect,
                 out Rect removeRect);
             EditorGUI.LabelField(localeRect, "Locale");
-            EditorGUI.LabelField(languageRect, "Language");
-            EditorGUI.LabelField(defaultRect, "Default");
-            EditorGUI.LabelField(fallbackRect, "Fallback");
+            if (languageRect.width > 0f)
+            {
+                EditorGUI.LabelField(languageRect, "Language");
+            }
+            EditorGUI.LabelField(
+                defaultRect,
+                defaultRect.width >= 48f ? "Default" : "Def");
+            EditorGUI.LabelField(
+                fallbackRect,
+                fallbackRect.width >= 52f ? "Fallback" : "Back");
         }
 
         private void DrawLocaleRow(
@@ -467,9 +686,12 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             LocalizationEditorLocale locale = _document.Locales[index];
             EditorGUI.LabelField(localeRect, locale.Locale);
-            EditorGUI.LabelField(
-                languageRect,
-                GetLocaleDisplayName(locale.Locale));
+            if (languageRect.width > 0f)
+            {
+                EditorGUI.LabelField(
+                    languageRect,
+                    GetLocaleDisplayName(locale.Locale));
+            }
 
             bool isDefault = string.Equals(
                 locale.Locale,
@@ -478,6 +700,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             if (EditorGUI.Toggle(defaultRect, isDefault) && !isDefault)
             {
                 _document.DefaultLocale = locale.Locale;
+                MarkDocumentChanged();
             }
 
             bool isFallback = string.Equals(
@@ -487,9 +710,13 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             if (EditorGUI.Toggle(fallbackRect, isFallback) && !isFallback)
             {
                 _document.FallbackLocale = locale.Locale;
+                MarkDocumentChanged();
             }
 
-            if (GUI.Button(removeRect, "Remove"))
+            GUIContent removeContent = removeRect.width >= 60f
+                ? RemoveLocaleContent
+                : RemoveLocaleCompactContent;
+            if (GUI.Button(removeRect, removeContent))
             {
                 RemoveLocale(locale);
                 GUIUtility.ExitGUI();
@@ -505,20 +732,32 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             out Rect removeRect)
         {
             const float gap = 5f;
-            const float localeWidth = 72f;
-            const float defaultWidth = 48f;
-            const float fallbackWidth = 52f;
-            const float removeWidth = 64f;
-            float languageWidth = Mathf.Max(
-                80f,
-                rect.width - localeWidth - defaultWidth - fallbackWidth -
-                removeWidth - gap * 4f);
+            bool showLanguage = rect.width >= 380f;
+            float defaultWidth = rect.width >= 300f ? 48f : 38f;
+            float fallbackWidth = rect.width >= 300f ? 52f : 42f;
+            float removeWidth = rect.width >= 340f ? 64f : 42f;
+            int gapCount = showLanguage ? 4 : 3;
+            float availableForText = Mathf.Max(
+                0f,
+                rect.width - defaultWidth - fallbackWidth - removeWidth -
+                gap * gapCount);
+            float localeWidth = showLanguage
+                ? Mathf.Min(72f, availableForText)
+                : availableForText;
+            float languageWidth = showLanguage
+                ? Mathf.Max(0f, availableForText - localeWidth)
+                : 0f;
             float x = rect.x;
 
             localeRect = new Rect(x, rect.y, localeWidth, rect.height);
             x += localeWidth + gap;
-            languageRect = new Rect(x, rect.y, languageWidth, rect.height);
-            x += languageWidth + gap;
+            languageRect = showLanguage
+                ? new Rect(x, rect.y, languageWidth, rect.height)
+                : new Rect(x, rect.y, 0f, rect.height);
+            if (showLanguage)
+            {
+                x += languageWidth + gap;
+            }
             defaultRect = new Rect(x, rect.y, defaultWidth, rect.height);
             x += defaultWidth + gap;
             fallbackRect = new Rect(x, rect.y, fallbackWidth, rect.height);
@@ -528,22 +767,31 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void DrawTranslationsTab()
         {
+            if (EditorGUIUtility.currentViewWidth < TranslationWideThreshold)
+            {
+                DrawKeyList(false);
+                GUILayout.Space(6f);
+                DrawSelectedKey();
+                return;
+            }
+
             using (new EditorGUILayout.HorizontalScope())
             {
-                DrawKeyList();
+                DrawKeyList(true);
                 GUILayout.Space(6f);
                 DrawSelectedKey();
             }
         }
 
-        private void DrawKeyList()
+        private void DrawKeyList(bool fixedWidth)
         {
             using (new EditorGUILayout.VerticalScope(
                        EditorStyles.helpBox,
-                       GUILayout.Width(260f),
-                       GUILayout.ExpandHeight(true)))
+                       fixedWidth
+                           ? FixedKeyListOptions
+                           : FlexibleKeyListOptions))
             {
-                EditorGUILayout.LabelField("Keys", EditorStyles.boldLabel);
+                EditorUiLayout.DrawSectionHeader("Keys");
                 _filter = EditorGUILayout.TextField(
                     GUIContent.none,
                     _filter,
@@ -552,7 +800,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     _newKey = EditorGUILayout.TextField(_newKey);
-                    if (GUILayout.Button("Add", GUILayout.Width(48f)))
+                    if (EditorUiLayout.CompactButton("Add", 48f))
                     {
                         AddKey();
                     }
@@ -560,110 +808,50 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
                 _keyListScroll = EditorGUILayout.BeginScrollView(
                     _keyListScroll);
-                List<string> keys = _document.GetAllKeys();
-                LocalizationEditorLocale fallbackLocale =
-                    _document.FindLocale(_document.FallbackLocale);
-                for (int index = 0; index < keys.Count; index++)
+                IReadOnlyList<int> visible =
+                    _keySearchFilter.GetVisibleIndices(
+                        _keyRows,
+                        _filter,
+                        _keyRowsVersion);
+                for (int visibleIndex = 0;
+                     visibleIndex < visible.Count;
+                     visibleIndex++)
                 {
-                    string key = keys[index];
-                    if (!MatchesFilter(key))
-                    {
-                        continue;
-                    }
-
+                    KeyListSnapshot row = _keyRows[visible[visibleIndex]];
                     bool selected = string.Equals(
-                        key,
+                        row.Key,
                         _selectedKey,
                         StringComparison.Ordinal);
-                    string fallback =
-                        fallbackLocale?.FindEntry(key)?.Value ?? string.Empty;
-                    if (DrawKeyRow(key, fallback, selected))
+                    if (EditorUiList.SelectableRow(
+                            row.Primary,
+                            row.Secondary,
+                            null,
+                            selected))
                     {
-                        SelectKey(key);
+                        SelectKey(row.Key);
                     }
+                }
+
+                if (visible.Count == 0)
+                {
+                    EditorGUILayout.HelpBox(
+                        _keyRows.Count == 0
+                            ? "Add a localization key to begin."
+                            : "No localization key matches this search.",
+                        MessageType.Info);
                 }
                 EditorGUILayout.EndScrollView();
             }
-        }
-
-        private static bool DrawKeyRow(
-            string key,
-            string fallback,
-            bool selected)
-        {
-            const float rowHeight = 42f;
-            Rect row = GUILayoutUtility.GetRect(
-                0f,
-                rowHeight,
-                GUILayout.ExpandWidth(true));
-            row.width = Mathf.Max(0f, row.width - 2f);
-
-            if (Event.current.type == EventType.Repaint)
-            {
-                GUI.Box(row, GUIContent.none, EditorStyles.helpBox);
-                if (selected)
-                {
-                    Color selection = EditorGUIUtility.isProSkin
-                        ? new Color(0.20f, 0.48f, 0.78f, 0.45f)
-                        : new Color(0.18f, 0.45f, 0.82f, 0.28f);
-                    EditorGUI.DrawRect(
-                        new Rect(
-                            row.x + 1f,
-                            row.y + 1f,
-                            row.width - 2f,
-                            row.height - 2f),
-                        selection);
-                    EditorGUI.DrawRect(
-                        new Rect(
-                            row.x + 1f,
-                            row.y + 1f,
-                            3f,
-                            row.height - 2f),
-                        new Color(0.20f, 0.58f, 0.95f, 1f));
-                }
-
-                Rect marker = new Rect(
-                    row.x + 8f,
-                    row.y + 5f,
-                    18f,
-                    EditorGUIUtility.singleLineHeight);
-                GUI.Label(marker, selected ? "✓" : string.Empty);
-
-                Rect keyRect = new Rect(
-                    row.x + 28f,
-                    row.y + 3f,
-                    row.width - 34f,
-                    EditorGUIUtility.singleLineHeight);
-                GUI.Label(keyRect, key, EditorStyles.label);
-
-                Rect previewRect = new Rect(
-                    keyRect.x,
-                    row.y + 20f,
-                    keyRect.width,
-                    EditorGUIUtility.singleLineHeight);
-                GUI.Label(
-                    previewRect,
-                    new GUIContent(
-                        string.IsNullOrEmpty(fallback)
-                            ? "No fallback text"
-                            : fallback,
-                        fallback),
-                    EditorStyles.miniLabel);
-            }
-
-            EditorGUIUtility.AddCursorRect(row, MouseCursor.Link);
-            return GUI.Button(row, GUIContent.none, GUIStyle.none);
         }
 
         private void DrawSelectedKey()
         {
             using (new EditorGUILayout.VerticalScope(
                        EditorStyles.helpBox,
-                       GUILayout.ExpandWidth(true),
-                       GUILayout.ExpandHeight(true)))
+                       SelectedKeyOptions))
             {
                 if (string.IsNullOrEmpty(_selectedKey) ||
-                    !_document.GetAllKeys().Contains(_selectedKey))
+                    !_document.ContainsKey(_selectedKey))
                 {
                     EditorGUILayout.HelpBox(
                         "Select a key or add a new one.",
@@ -671,36 +859,31 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     return;
                 }
 
-                using (new EditorGUILayout.HorizontalScope())
+                EditorUiLayout.DrawSectionHeader("Selected Key");
+                bool stacked = EditorGUIUtility.currentViewWidth < 420f;
+                if (stacked)
                 {
-                    _renamedKey = EditorGUILayout.TextField(
-                        _renamedKey,
-                        EditorStyles.boldLabel);
-                    using (new EditorGUI.DisabledScope(
-                               string.Equals(
-                                   _renamedKey?.Trim(),
-                                   _selectedKey,
-                                   StringComparison.Ordinal)))
-                    {
-                        if (GUILayout.Button("Rename", GUILayout.Width(68f)))
-                        {
-                            RenameSelectedKey();
-                        }
-                    }
+                    DrawSelectedKeyField();
 
-                    if (GUILayout.Button("Remove", GUILayout.Width(68f)))
+                    using (new EditorGUILayout.HorizontalScope())
                     {
-                        RemoveSelectedKey();
-                        GUIUtility.ExitGUI();
+                        DrawSelectedKeyActions(true);
+                    }
+                }
+                else
+                {
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        DrawSelectedKeyField();
+                        DrawSelectedKeyActions(false);
                     }
                 }
 
                 _keyDetailScroll = EditorGUILayout.BeginScrollView(
                     _keyDetailScroll);
-                for (int index = 0; index < _document.Locales.Count; index++)
+                for (int index = 0; index < _localeValueRows.Count; index++)
                 {
-                    LocalizationEditorLocale locale = _document.Locales[index];
-                    DrawLocaleValue(locale);
+                    DrawLocaleValue(_localeValueRows[index]);
                 }
 
                 EditorGUILayout.Space(6f);
@@ -709,61 +892,149 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
         }
 
-        private void DrawLocaleValue(LocalizationEditorLocale locale)
+        private void DrawSelectedKeyField()
         {
-            LocalizationEditorEntry entry = locale.FindEntry(_selectedKey);
-            bool isFallback = string.Equals(
-                locale.Locale,
-                _document.FallbackLocale,
-                StringComparison.OrdinalIgnoreCase);
-            string fallbackValue = _document
-                .FindLocale(_document.FallbackLocale)
-                ?.FindEntry(_selectedKey)
-                ?.Value ?? string.Empty;
+            if (!_isRenamingSelectedKey)
+            {
+                Rect position = EditorGUILayout.GetControlRect();
+                Rect valuePosition = EditorGUI.PrefixLabel(
+                    position,
+                    SelectedKeyLabelContent);
+                EditorGUI.SelectableLabel(
+                    valuePosition,
+                    _selectedKey,
+                    EditorStyles.textField);
+                return;
+            }
+
+            _renamedKey = EditorUiLayout.DrawFocusedTextField(
+                SelectedKeyLabelContent,
+                _renamedKey,
+                SelectedKeyRenameControlName);
+            if (_focusRenamedKeyField &&
+                Event.current.type == EventType.Repaint)
+            {
+                EditorGUI.FocusTextInControl(SelectedKeyRenameControlName);
+                _focusRenamedKeyField = false;
+                Repaint();
+            }
+        }
+
+        private void DrawSelectedKeyActions(bool expand)
+        {
+            if (_isRenamingSelectedKey)
+            {
+                if (DrawSelectedKeyAction("Save", expand))
+                {
+                    RenameSelectedKey();
+                }
+
+                if (DrawSelectedKeyAction("Cancel", expand))
+                {
+                    CancelSelectedKeyRename();
+                }
+                return;
+            }
+
+            if (DrawSelectedKeyAction("Rename", expand))
+            {
+                BeginSelectedKeyRename();
+            }
+
+            if (DrawSelectedKeyAction("Remove", expand))
+            {
+                RemoveSelectedKey();
+                GUIUtility.ExitGUI();
+            }
+        }
+
+        private static bool DrawSelectedKeyAction(
+            string label,
+            bool expand)
+        {
+            return expand
+                ? GUILayout.Button(
+                    label,
+                    FullWidthActionOptions)
+                : EditorUiLayout.CompactButton(label, 68f);
+        }
+
+        private void BeginSelectedKeyRename()
+        {
+            _isRenamingSelectedKey = true;
+            _renamedKey = _selectedKey;
+            FocusSelectedKeyRename();
+        }
+
+        private void CancelSelectedKeyRename()
+        {
+            ResetSelectedKeyRename();
+            GUI.FocusControl(null);
+            Repaint();
+        }
+
+        private void ResetSelectedKeyRename()
+        {
+            _isRenamingSelectedKey = false;
+            _focusRenamedKeyField = false;
+            _renamedKey = _selectedKey;
+        }
+
+        private void FocusSelectedKeyRename()
+        {
+            _focusRenamedKeyField = true;
+            Repaint();
+        }
+
+        private void DrawLocaleValue(LocaleValueSnapshot row)
+        {
+            LocalizationEditorLocale locale = row.Locale;
+            LocalizationEditorEntry entry = row.Entry;
 
             using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
             {
-                GUIContent label = new GUIContent(
-                    locale.Locale,
-                    BuildLocaleValueTooltip(
-                        locale.Locale,
-                        entry == null,
-                        fallbackValue));
                 EditorGUILayout.LabelField(
-                    label,
+                    row.Label,
                     EditorStyles.boldLabel,
-                    GUILayout.Width(46f));
+                    LocaleLabelOptions);
 
                 string currentValue = entry?.Value ?? string.Empty;
                 float fieldHeight = currentValue.IndexOf('\n') >= 0
                     ? 36f
                     : EditorGUIUtility.singleLineHeight + 2f;
                 EditorGUI.BeginChangeCheck();
-                string nextValue = EditorGUILayout.TextArea(
+                string nextValue = EditorUiLayout.DrawFocusedTextArea(
+                    GUIContent.none,
                     currentValue,
-                    GUILayout.Height(fieldHeight));
+                    row.ControlName,
+                    fieldHeight);
                 if (EditorGUI.EndChangeCheck())
                 {
                     if (entry == null)
                     {
                         if (!string.IsNullOrEmpty(nextValue))
                         {
-                            locale.Entries.Add(
-                                new LocalizationEditorEntry
-                                {
-                                    Key = _selectedKey,
-                                    Value = nextValue
-                                });
+                            entry = new LocalizationEditorEntry
+                            {
+                                Key = _selectedKey,
+                                Value = nextValue
+                            };
+                            locale.Entries.Add(entry);
+                            row.Entry = entry;
                         }
                     }
-                    else if (!isFallback && string.IsNullOrEmpty(nextValue))
+                    else if (!row.IsFallback &&
+                             string.IsNullOrEmpty(nextValue))
                     {
                         locale.Entries.Remove(entry);
+                        row.Entry = null;
                     }
                     else
                     {
                         entry.Value = nextValue;
                     }
+
+                    ScheduleDocumentRefresh();
                 }
 
             }
@@ -825,11 +1096,10 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             using (new EditorGUI.DisabledScope(
                        unavailable || _isTranslating))
             {
-                if (GUILayout.Button(
+                if (EditorUiLayout.PrimaryButton(
                         _isTranslating
                             ? "Translating..."
-                            : "Translate All Languages",
-                        GUILayout.Height(30f)))
+                            : "Translate All Languages"))
                 {
                     TranslateSelectedKeyAsync();
                 }
@@ -870,13 +1140,13 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 {
                     EditorGUILayout.LabelField(
                         "Google Cloud Translation",
-                        EditorStyles.boldLabel);
+                        EditorUiStyles.SectionTitle);
                     GUILayout.FlexibleSpace();
                     EditorGUILayout.LabelField(
                         GetCredentialStatus(),
                         EditorStyles.miniLabel,
                         GUILayout.Width(138f));
-                    if (GUILayout.Button("Setup", GUILayout.Width(52f)))
+                    if (EditorUiLayout.CompactButton("Setup", 52f))
                     {
                         Application.OpenURL(GoogleCloudTranslationSetupUrl);
                     }
@@ -887,8 +1157,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     "remain a preview until applied.",
                     EditorStyles.wordWrappedMiniLabel);
 
-                string[] localeNames = _document.GetLocaleNames();
-                if (localeNames.Length == 0)
+                if (_localeNames.Length == 0)
                 {
                     EditorGUILayout.HelpBox(
                         "Add at least one language before configuring " +
@@ -901,20 +1170,24 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 sourceIndex = Mathf.Max(0, sourceIndex);
                 using (new EditorGUILayout.HorizontalScope())
                 {
+                    EditorGUI.BeginChangeCheck();
                     sourceIndex = EditorGUILayout.Popup(
                         "Source Language",
                         sourceIndex,
-                        localeNames);
-                    _translationSource = localeNames[sourceIndex];
+                        _localeNames);
+                    if (EditorGUI.EndChangeCheck())
+                    {
+                        CancelActiveTranslation(
+                            "Source language changed.");
+                        _translationSource = _localeNames[sourceIndex];
+                        RebuildLocaleValueRows();
+                        RefreshTranslationEstimate();
+                    }
 
-                    GetTranslationEstimate(
-                        null,
-                        out int stringCount,
-                        out int characterCount);
                     EditorGUILayout.LabelField(
-                        $"{stringCount} strings · {characterCount} chars",
+                        _translationEstimateContent,
                         EditorStyles.miniLabel,
-                        GUILayout.Width(168f));
+                        TranslationEstimateOptions);
                 }
 
                 _showGoogleCredentials = EditorGUILayout.Foldout(
@@ -936,6 +1209,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                                     _sessionApiKey,
                                     StringComparison.Ordinal))
                             {
+                                CancelActiveTranslation(
+                                    "Translation credentials changed.");
                                 _sessionApiKey = nextKey;
                                 SessionState.SetString(
                                     ApiKeySessionKey,
@@ -946,10 +1221,12 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                                        string.IsNullOrEmpty(
                                            _sessionApiKey)))
                             {
-                                if (GUILayout.Button(
+                                if (EditorUiLayout.CompactButton(
                                         "Clear",
-                                        GUILayout.Width(52f)))
+                                        52f))
                                 {
+                                    CancelActiveTranslation(
+                                        "Translation credentials changed.");
                                     _sessionApiKey = string.Empty;
                                     SessionState.EraseString(
                                         ApiKeySessionKey);
@@ -958,16 +1235,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                         }
 
                         EditorGUILayout.LabelField(
-                            new GUIContent(
-                                "Environment API Key",
-                                "Optional environment variable: " +
-                                ApiKeyEnvironmentVariable),
-                            new GUIContent(
-                                string.IsNullOrEmpty(_environmentApiKey)
-                                    ? "Not detected"
-                                    : "Detected",
-                                "The environment key is read-only here and " +
-                                "is never stored in the project."),
+                            EnvironmentApiKeyLabelContent,
+                            _environmentApiKeyStatusContent,
                             EditorStyles.miniLabel);
                     }
                 }
@@ -975,7 +1244,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                EditorGUILayout.LabelField("CSV", EditorStyles.boldLabel);
+                EditorUiLayout.DrawSectionHeader("CSV");
                 _csvPolicy =
                     (LocalizationCsvImportPolicy)EditorGUILayout.EnumPopup(
                         "Import Policy",
@@ -983,11 +1252,17 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
                 using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (GUILayout.Button("Export CSV"))
+                    if (EditorUiLayout.CompactButton(
+                            "Export",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Export localization data as CSV."))
                     {
                         ExportCsv();
                     }
-                    if (GUILayout.Button("Preview CSV Import"))
+                    if (EditorUiLayout.CompactButton(
+                            "Preview",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Preview a CSV import before applying it."))
                     {
                         PreviewCsvImport();
                     }
@@ -1008,24 +1283,21 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 "a font.",
                 MessageType.Info);
 
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
+            EditorUiLayout.DrawSectionHeader("Coverage Profile");
+            if (EditorGUIUtility.currentViewWidth < 420f)
             {
-                LocalizationFontCoverageProfile selected =
-                    (LocalizationFontCoverageProfile)EditorGUILayout.ObjectField(
-                        "Coverage Profile",
-                        _fontProfile,
-                        typeof(LocalizationFontCoverageProfile),
-                        false);
-                if (selected != _fontProfile)
+                using (new EditorGUILayout.VerticalScope(
+                           EditorStyles.helpBox))
                 {
-                    _fontProfile = selected;
-                    _fontReport = null;
-                    _fontPopulationStatus = string.Empty;
+                    DrawCoverageProfileSelection(true);
                 }
-
-                if (GUILayout.Button("Create", GUILayout.Width(68f)))
+            }
+            else
+            {
+                using (new EditorGUILayout.HorizontalScope(
+                           EditorStyles.helpBox))
                 {
-                    CreateFontProfile();
+                    DrawCoverageProfileSelection(false);
                 }
             }
 
@@ -1047,37 +1319,25 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
 
             SerializedObject profileObject =
-                new SerializedObject(_fontProfile);
+                GetFontProfileObject();
             profileObject.Update();
             EditorGUI.BeginChangeCheck();
             EditorGUILayout.PropertyField(
                 profileObject.FindProperty("primaryFont"),
-                new GUIContent(
-                    "Primary TMP Font",
-                    "The font assigned to localized TMP labels."));
+                PrimaryFontContent);
             EditorGUILayout.PropertyField(
                 profileObject.FindProperty("fallbackFonts"),
-                new GUIContent(
-                    "Fallback TMP Fonts",
-                    "A short, ordered project-owned fallback chain."),
+                FallbackFontsContent,
                 true);
             EditorGUILayout.PropertyField(
                 profileObject.FindProperty("dynamicSourceFont"),
-                new GUIContent(
-                    "Dynamic Source Font",
-                    "Optional .ttf/.otf source used to create a Dynamic TMP " +
-                    "Font Asset for development testing."));
+                DynamicSourceFontContent);
             EditorGUILayout.PropertyField(
                 profileObject.FindProperty("extraRuntimeCharacters"),
-                new GUIContent(
-                    "Extra Runtime Characters",
-                    "Characters created at runtime and therefore absent from " +
-                    "the localization tables, such as player-name alphabets."));
+                ExtraRuntimeCharactersContent);
             EditorGUILayout.PropertyField(
                 profileObject.FindProperty("validateOnBuild"),
-                new GUIContent(
-                    "Block Build When Invalid",
-                    "Opt-in build validation. Disabled by default."));
+                ValidateOnBuildContent);
             if (EditorGUI.EndChangeCheck() &&
                 profileObject.ApplyModifiedProperties())
             {
@@ -1087,79 +1347,54 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             DrawFontChainSummary();
 
-            using (new EditorGUILayout.HorizontalScope())
+            if (EditorGUIUtility.currentViewWidth < 420f)
             {
-                using (new EditorGUI.DisabledScope(
-                           TMP_Settings.instance == null ||
-                           TMP_Settings.defaultFontAsset == null))
+                DrawUseTmpDefaultAction(true);
+                DrawApplyFallbacksAction(true);
+            }
+            else
+            {
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (GUILayout.Button("Use TMP Default"))
-                    {
-                        profileObject.Update();
-                        profileObject.FindProperty("primaryFont")
-                            .objectReferenceValue =
-                            TMP_Settings.defaultFontAsset;
-                        profileObject.ApplyModifiedProperties();
-                        _fontReport = null;
-                    }
-                }
-
-                using (new EditorGUI.DisabledScope(
-                           _fontProfile.PrimaryFont == null))
-                {
-                    if (GUILayout.Button("Apply Fallbacks"))
-                    {
-                        ExecuteFontAction(
-                            () =>
-                            {
-                                LocalizationFontCoverageUtility
-                                    .ApplyFallbacks(_fontProfile);
-                                _fontReport =
-                                    LocalizationFontCoverageUtility.Analyze(
-                                        _fontProfile);
-                                _status = "TMP fallback chain applied.";
-                            });
-                    }
-
-                    if (GUILayout.Button("Check All Languages"))
-                    {
-                        ExecuteFontAction(
-                            () =>
-                            {
-                                LocalizationFontPopulationResult population =
-                                    LocalizationFontCoverageUtility
-                                        .PopulateDynamicFonts(_fontProfile);
-                                _fontReport =
-                                    LocalizationFontCoverageUtility.Analyze(
-                                        _fontProfile);
-                                _fontPopulationStatus =
-                                    BuildFontPopulationStatus(population);
-                                _status = _fontReport.IsReady
-                                    ? "Font coverage is ready."
-                                    : "Font coverage needs attention.";
-                            });
-                    }
+                    DrawUseTmpDefaultAction(false);
+                    DrawApplyFallbacksAction(false);
                 }
             }
 
-            using (new EditorGUILayout.HorizontalScope())
+            using (new EditorGUI.DisabledScope(
+                       _fontProfile.PrimaryFont == null))
             {
-                using (new EditorGUI.DisabledScope(
-                           _fontProfile.LocalizationConfig == null))
+                if (EditorUiLayout.PrimaryButton("Check All Languages"))
                 {
-                    if (GUILayout.Button("Export Character Set..."))
-                    {
-                        ExportFontCharacterSet();
-                    }
+                    ExecuteFontAction(
+                        () =>
+                        {
+                            LocalizationFontPopulationResult population =
+                                LocalizationFontCoverageUtility
+                                    .PopulateDynamicFonts(_fontProfile);
+                            _fontReport =
+                                LocalizationFontCoverageUtility.Analyze(
+                                    _fontProfile);
+                            _fontPopulationStatus =
+                                BuildFontPopulationStatus(population);
+                            _status = _fontReport.IsReady
+                                ? "Font coverage is ready."
+                                : "Font coverage needs attention.";
+                        });
                 }
+            }
 
-                using (new EditorGUI.DisabledScope(
-                           _fontProfile.DynamicSourceFont == null))
+            if (EditorGUIUtility.currentViewWidth < 480f)
+            {
+                DrawExportCharacterSetAction(true);
+                DrawCreateDynamicFontAction(true);
+            }
+            else
+            {
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (GUILayout.Button("Create Dynamic TMP Font..."))
-                    {
-                        CreateDynamicFontAsset();
-                    }
+                    DrawExportCharacterSetAction(false);
+                    DrawCreateDynamicFontAction(false);
                 }
             }
 
@@ -1172,6 +1407,144 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             DrawFontCoverageReport();
             EditorGUILayout.EndScrollView();
+        }
+
+        private void DrawCoverageProfileSelection(bool expand)
+        {
+            LocalizationFontCoverageProfile selected =
+                (LocalizationFontCoverageProfile)EditorGUILayout.ObjectField(
+                    "Coverage Profile",
+                    _fontProfile,
+                    typeof(LocalizationFontCoverageProfile),
+                    false);
+            if (selected != _fontProfile)
+            {
+                _fontProfile = selected;
+                _fontProfileObject = selected == null
+                    ? null
+                    : new SerializedObject(selected);
+                _fontReport = null;
+                _fontPopulationStatus = string.Empty;
+            }
+
+            bool clicked = expand
+                ? GUILayout.Button(
+                    "Create Profile",
+                    FullWidthActionOptions)
+                : EditorUiLayout.CompactButton("Create", 68f);
+            if (clicked)
+            {
+                CreateFontProfile();
+            }
+        }
+
+        private SerializedObject GetFontProfileObject()
+        {
+            if (_fontProfile == null)
+            {
+                _fontProfileObject = null;
+                return null;
+            }
+
+            if (_fontProfileObject == null ||
+                _fontProfileObject.targetObject != _fontProfile)
+            {
+                _fontProfileObject = new SerializedObject(_fontProfile);
+            }
+
+            return _fontProfileObject;
+        }
+
+        private void DrawUseTmpDefaultAction(bool expand)
+        {
+            using (new EditorGUI.DisabledScope(
+                       TMP_Settings.instance == null ||
+                       TMP_Settings.defaultFontAsset == null))
+            {
+                bool clicked = expand
+                    ? GUILayout.Button(
+                        UseTmpDefaultActionContent,
+                        FullWidthActionOptions)
+                    : EditorUiLayout.CompactButton(
+                        UseTmpDefaultActionContent,
+                        96f);
+                if (clicked)
+                {
+                    SerializedObject profileObject =
+                        new SerializedObject(_fontProfile);
+                    profileObject.Update();
+                    profileObject.FindProperty("primaryFont")
+                        .objectReferenceValue = TMP_Settings.defaultFontAsset;
+                    profileObject.ApplyModifiedProperties();
+                    _fontReport = null;
+                }
+            }
+        }
+
+        private void DrawApplyFallbacksAction(bool expand)
+        {
+            using (new EditorGUI.DisabledScope(
+                       _fontProfile.PrimaryFont == null))
+            {
+                bool clicked = expand
+                    ? GUILayout.Button(
+                        ApplyFallbacksActionContent,
+                        FullWidthActionOptions)
+                    : EditorUiLayout.CompactButton(
+                        ApplyFallbacksActionContent,
+                        96f);
+                if (clicked)
+                {
+                    ExecuteFontAction(
+                        () =>
+                        {
+                            LocalizationFontCoverageUtility.ApplyFallbacks(
+                                _fontProfile);
+                            _fontReport =
+                                LocalizationFontCoverageUtility.Analyze(
+                                    _fontProfile);
+                            _status = "TMP fallback chain applied.";
+                        });
+                }
+            }
+        }
+
+        private void DrawExportCharacterSetAction(bool expand)
+        {
+            using (new EditorGUI.DisabledScope(
+                       _fontProfile.LocalizationConfig == null))
+            {
+                bool clicked = expand
+                    ? GUILayout.Button(
+                        ExportCharacterSetActionContent,
+                        FullWidthActionOptions)
+                    : EditorUiLayout.CompactButton(
+                        ExportCharacterSetActionContent,
+                        96f);
+                if (clicked)
+                {
+                    ExportFontCharacterSet();
+                }
+            }
+        }
+
+        private void DrawCreateDynamicFontAction(bool expand)
+        {
+            using (new EditorGUI.DisabledScope(
+                       _fontProfile.DynamicSourceFont == null))
+            {
+                bool clicked = expand
+                    ? GUILayout.Button(
+                        CreateDynamicFontActionContent,
+                        FullWidthActionOptions)
+                    : EditorUiLayout.CompactButton(
+                        CreateDynamicFontActionContent,
+                        96f);
+                if (clicked)
+                {
+                    CreateDynamicFontAsset();
+                }
+            }
         }
 
         private void CreateFontProfile()
@@ -1205,6 +1578,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     profileObject.ApplyModifiedPropertiesWithoutUndo();
                     AssetDatabase.SaveAssets();
                     _fontProfile = profile;
+                    _fontProfileObject = new SerializedObject(profile);
                     _fontReport = null;
                     _fontPopulationStatus = string.Empty;
                     Selection.activeObject = profile;
@@ -1290,6 +1664,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void DrawFontCoverageReport()
         {
+            EnsureFontCoverageRows();
             if (_fontReport == null)
             {
                 return;
@@ -1305,48 +1680,84 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     MessageType.Warning);
             }
 
-            for (int index = 0; index < _fontReport.Locales.Count; index++)
+            EditorUiLayout.DrawSectionHeader("Language Coverage");
+            for (int index = 0; index < _fontCoverageRows.Count; index++)
+            {
+                FontCoverageRowSnapshot row = _fontCoverageRows[index];
+                if (EditorUiList.SelectableRow(
+                        row.Primary,
+                        row.Secondary,
+                        row.Badge,
+                        index == _selectedFontCoverageIndex))
+                {
+                    _selectedFontCoverageIndex = index;
+                }
+            }
+
+            if (_selectedFontCoverageIndex < 0 ||
+                _selectedFontCoverageIndex >= _fontCoverageRows.Count)
+            {
+                return;
+            }
+
+            FontCoverageRowSnapshot selected =
+                _fontCoverageRows[_selectedFontCoverageIndex];
+            if (selected.IsReady)
+            {
+                return;
+            }
+
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                EditorUiLayout.DrawSectionHeader("Missing Glyph Details");
+                EditorGUILayout.SelectableLabel(
+                    selected.MissingCodePoints.text,
+                    EditorStyles.wordWrappedMiniLabel,
+                    ReportDetailOptions);
+                if (!string.IsNullOrEmpty(selected.AffectedKeys.text))
+                {
+                    EditorGUILayout.LabelField(
+                        selected.AffectedKeys,
+                        EditorStyles.wordWrappedMiniLabel);
+                }
+                EditorGUILayout.LabelField(
+                    selected.Guidance,
+                    EditorStyles.wordWrappedMiniLabel);
+            }
+        }
+
+        private void EnsureFontCoverageRows()
+        {
+            if (ReferenceEquals(_cachedFontReport, _fontReport))
+            {
+                return;
+            }
+
+            _cachedFontReport = _fontReport;
+            _fontCoverageRows.Clear();
+            _selectedFontCoverageIndex = -1;
+            if (_fontReport == null)
+            {
+                return;
+            }
+
+            bool hasDynamicFonts =
+                LocalizationFontCoverageUtility.HasDynamicFonts(_fontProfile);
+            for (int index = 0;
+                 index < _fontReport.Locales.Count;
+                 index++)
             {
                 LocalizationFontCoverageLocaleResult locale =
                     _fontReport.Locales[index];
-                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
-                {
-                    EditorGUILayout.LabelField(
-                        locale.IsReady
-                            ? $"{locale.Locale} · Ready · " +
-                              $"{locale.CharacterCount} characters"
-                            : $"{locale.Locale} · " +
-                              $"{locale.MissingCodePoints.Count} missing · " +
-                              $"{locale.CharacterCount} characters",
-                        EditorStyles.boldLabel);
-                    if (!locale.IsReady)
-                    {
-                        EditorGUILayout.SelectableLabel(
-                            LocalizationFontCoverageUtility.FormatCodePoints(
-                                locale.MissingCodePoints,
-                                20),
-                            EditorStyles.wordWrappedMiniLabel,
-                            GUILayout.MinHeight(
-                                EditorGUIUtility.singleLineHeight * 2f));
-                        if (locale.AffectedKeys.Count > 0)
-                        {
-                            EditorGUILayout.LabelField(
-                                "Affected keys: " +
-                                string.Join(", ", locale.AffectedKeys),
-                                EditorStyles.wordWrappedMiniLabel);
-                        }
-                        EditorGUILayout.LabelField(
-                            LocalizationFontCoverageUtility.HasDynamicFonts(
-                                _fontProfile)
-                                ? "Dynamic fonts could not source the " +
-                                  "remaining glyphs. Verify the source font " +
-                                  "supports these Unicode values."
-                                : "The configured chain is Static. Regenerate " +
-                                  "a static atlas from the exported character " +
-                                  "set, or add a Dynamic font.",
-                            EditorStyles.wordWrappedMiniLabel);
-                    }
-                }
+                _fontCoverageRows.Add(
+                    new FontCoverageRowSnapshot(
+                        locale,
+                        hasDynamicFonts));
+            }
+
+            if (_fontCoverageRows.Count > 0)
+            {
+                _selectedFontCoverageIndex = 0;
             }
         }
 
@@ -1442,211 +1853,485 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                         "CSV matches current localization data.",
                         MessageType.Info);
                 }
-                if (GUILayout.Button("Discard Preview"))
+                if (EditorUiLayout.CompactButton(
+                        "Discard Preview",
+                        112f))
                 {
                     _csvPreview = null;
+                    ResetCsvSelectionCache();
                 }
                 return;
             }
 
-            bool validSelection = _csvPreview.TryBuildSelectedDocument(
-                _document,
-                out LocalizationEditorDocument selectedDocument,
-                out List<string> selectionIssues);
-            int addedValues = _csvPreview.GetCount(
-                LocalizationCsvChangeKind.Add);
-            int updatedValues = _csvPreview.GetCount(
-                LocalizationCsvChangeKind.Update);
+            EnsureCsvSelectionCache();
             EditorGUILayout.HelpBox(
-                $"Selected: {_csvPreview.GetAddedLocaleCount()} locales, " +
-                $"{_csvPreview.GetAddedKeyCount()} keys, " +
-                $"{addedValues} values added, " +
-                $"{updatedValues} values updated. " +
-                $"Excluded: {_csvPreview.ExcludedCount}.",
-                validSelection
+                _csvSelectionSummaryContent.text,
+                _cachedCsvSelectionValid
                     ? MessageType.Info
                     : MessageType.Error);
-            DrawIssues(selectionIssues);
+            DrawIssues(_cachedCsvSelectionIssues);
 
-            DrawCsvChanges(
-                "Updates",
-                LocalizationCsvChangeKind.Update);
-            DrawCsvChanges(
-                "New",
-                LocalizationCsvChangeKind.Add);
+            DrawCsvChanges();
 
-            using (new EditorGUILayout.HorizontalScope())
+            if (EditorGUIUtility.currentViewWidth < 480f)
             {
-                using (new EditorGUI.DisabledScope(
-                           _csvPreview.ExcludedCount == 0))
+                DrawSelectAllCsvAction(true);
+                DrawApplyCsvAction(true);
+                DrawDiscardCsvAction(true);
+            }
+            else
+            {
+                using (new EditorGUILayout.HorizontalScope())
                 {
-                    if (GUILayout.Button("Select All"))
-                    {
-                        _csvPreview.ResetExclusions();
-                    }
-                }
-
-                using (new EditorGUI.DisabledScope(
-                           !validSelection ||
-                           _csvPreview.IncludedCount == 0))
-                {
-                    if (GUILayout.Button("Apply All Selected"))
-                    {
-                        _document = selectedDocument;
-                        _csvPreview = null;
-                        ReconcileEditorState();
-                        _status =
-                            "All selected CSV changes applied in memory.";
-                    }
-                }
-                if (GUILayout.Button("Discard Preview"))
-                {
-                    _csvPreview = null;
+                    DrawSelectAllCsvAction(false);
+                    DrawApplyCsvAction(false);
+                    DrawDiscardCsvAction(false);
                 }
             }
         }
 
-        private void DrawCsvChanges(
-            string title,
-            LocalizationCsvChangeKind kind)
+        private void DrawSelectAllCsvAction(bool expand)
         {
-            int count = _csvPreview.GetCount(kind);
-            if (count == 0)
+            using (new EditorGUI.DisabledScope(
+                       _cachedCsvExcludedCount == 0))
+            {
+                bool clicked = expand
+                    ? GUILayout.Button(
+                        SelectAllCsvActionContent,
+                        FullWidthActionOptions)
+                    : EditorUiLayout.CompactButton(
+                        SelectAllCsvActionContent,
+                        EditorUiMetrics.StandardActionWidth);
+                if (clicked)
+                {
+                    _csvPreview.ResetExclusions();
+                    InvalidateCsvSelectionCache();
+                }
+            }
+        }
+
+        private void DrawApplyCsvAction(bool expand)
+        {
+            using (new EditorGUI.DisabledScope(
+                       !_cachedCsvSelectionValid ||
+                       _cachedCsvIncludedCount == 0))
+            {
+                bool clicked = expand
+                    ? GUILayout.Button(
+                        ApplyCsvActionContent,
+                        FullWidthActionOptions)
+                    : EditorUiLayout.CompactButton(
+                        ApplyCsvActionContent,
+                        EditorUiMetrics.StandardActionWidth);
+                if (clicked)
+                {
+                    _document = _cachedCsvSelectedDocument;
+                    _csvPreview = null;
+                    ResetCsvSelectionCache();
+                    MarkDocumentChanged(true);
+                    _status =
+                        "All selected CSV changes applied in memory.";
+                }
+            }
+        }
+
+        private void DrawDiscardCsvAction(bool expand)
+        {
+            bool clicked = expand
+                ? GUILayout.Button(
+                    DiscardCsvActionContent,
+                    FullWidthActionOptions)
+                : EditorUiLayout.CompactButton(
+                    DiscardCsvActionContent,
+                    EditorUiMetrics.StandardActionWidth);
+            if (clicked)
+            {
+                _csvPreview = null;
+                ResetCsvSelectionCache();
+            }
+        }
+
+        private void EnsureCsvSelectionCache()
+        {
+            if (_csvPreview == null || _document == null)
+            {
+                ResetCsvSelectionCache();
+                return;
+            }
+
+            if (_cachedCsvPreview == _csvPreview &&
+                _cachedCsvSourceDocument == _document &&
+                _cachedCsvDocumentRevision == _document.Revision &&
+                _cachedCsvSelectionGeneration == _csvSelectionGeneration)
+            {
+                return;
+            }
+
+            _cachedCsvSelectionValid =
+                _csvPreview.TryBuildSelectedDocument(
+                    _document,
+                    out _cachedCsvSelectedDocument,
+                    out _cachedCsvSelectionIssues);
+            _cachedCsvAddedValues = _csvPreview.GetCount(
+                LocalizationCsvChangeKind.Add);
+            _cachedCsvUpdatedValues = _csvPreview.GetCount(
+                LocalizationCsvChangeKind.Update);
+            _cachedCsvIncludedCount = _csvPreview.IncludedCount;
+            _cachedCsvExcludedCount = _csvPreview.ExcludedCount;
+            int addedLocaleCount = _csvPreview.GetAddedLocaleCount();
+            int addedKeyCount = _csvPreview.GetAddedKeyCount();
+            _csvSelectionSummaryContent.text =
+                $"Selected: {addedLocaleCount} locales, " +
+                $"{addedKeyCount} keys, " +
+                $"{_cachedCsvAddedValues} values added, " +
+                $"{_cachedCsvUpdatedValues} values updated. " +
+                $"Excluded: {_cachedCsvExcludedCount}.";
+            _cachedCsvPreview = _csvPreview;
+            _cachedCsvSourceDocument = _document;
+            _cachedCsvDocumentRevision = _document.Revision;
+            _cachedCsvSelectionGeneration = _csvSelectionGeneration;
+            RebuildCsvChangeRows();
+        }
+
+        private void InvalidateCsvSelectionCache()
+        {
+            _csvSelectionGeneration++;
+            _cachedCsvSelectionGeneration = -1;
+        }
+
+        private void ResetCsvSelectionCache()
+        {
+            _cachedCsvPreview = null;
+            _cachedCsvSourceDocument = null;
+            _cachedCsvSelectedDocument = null;
+            _cachedCsvSelectionIssues.Clear();
+            _cachedCsvDocumentRevision = -1;
+            _cachedCsvSelectionGeneration = -1;
+            _cachedCsvAddedValues = 0;
+            _cachedCsvUpdatedValues = 0;
+            _cachedCsvIncludedCount = 0;
+            _cachedCsvExcludedCount = 0;
+            _cachedCsvSelectionValid = false;
+            _csvSelectionSummaryContent.text = string.Empty;
+            _csvChangeRows.Clear();
+            _selectedCsvChange = null;
+        }
+
+        private void DrawCsvChanges()
+        {
+            if (_csvChangeRows.Count == 0)
             {
                 return;
             }
 
             EditorGUILayout.Space(5f);
-            EditorGUILayout.LabelField(
-                $"{title} ({count})",
-                EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Selected Changes");
 
-            for (int index = 0;
-                 index < _csvPreview.Changes.Count;
-                 index++)
+            for (int index = 0; index < _csvChangeRows.Count; index++)
             {
-                LocalizationCsvChange change =
-                    _csvPreview.Changes[index];
-                if (!change.Included || change.Kind != kind)
+                CsvChangeRowSnapshot row = _csvChangeRows[index];
+                if (EditorUiList.SelectableRow(
+                        row.Primary,
+                        row.Secondary,
+                        row.Badge,
+                        row.Change == _selectedCsvChange))
                 {
-                    continue;
+                    _selectedCsvChange = row.Change;
                 }
+            }
 
-                using (new EditorGUILayout.HorizontalScope(
-                           EditorStyles.helpBox))
+            CsvChangeRowSnapshot selected = FindSelectedCsvChangeRow();
+            if (selected == null)
+            {
+                return;
+            }
+
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                EditorUiLayout.DrawSectionHeader("Change Details");
+                if (!string.IsNullOrEmpty(selected.Before.text))
                 {
-                    using (new EditorGUILayout.VerticalScope())
+                    EditorGUILayout.LabelField(
+                        selected.Before,
+                        EditorStyles.wordWrappedMiniLabel);
+                }
+                EditorGUILayout.LabelField(
+                    selected.After,
+                    EditorStyles.wordWrappedMiniLabel);
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    GUILayout.FlexibleSpace();
+                    if (EditorUiLayout.CompactButton(
+                            ExcludeCsvChangeContent,
+                            44f))
                     {
-                        EditorGUILayout.LabelField(
-                            $"{change.Key} · {change.Locale}",
-                            EditorStyles.boldLabel);
-                        if (kind == LocalizationCsvChangeKind.Update)
-                        {
-                            EditorGUILayout.LabelField(
-                                $"Before: {change.PreviousValue}",
-                                EditorStyles.wordWrappedMiniLabel);
-                            EditorGUILayout.LabelField(
-                                $"After: {change.Value}",
-                                EditorStyles.wordWrappedMiniLabel);
-                        }
-                        else
-                        {
-                            EditorGUILayout.LabelField(
-                                change.Value,
-                                EditorStyles.wordWrappedMiniLabel);
-                        }
-                    }
-
-                    if (GUILayout.Button(
-                            "×",
-                            GUILayout.Width(26f),
-                            GUILayout.Height(24f)))
-                    {
-                        change.Included = false;
+                        selected.Change.Included = false;
+                        InvalidateCsvSelectionCache();
                         _status =
-                            $"Excluded CSV change '{change.Locale}:{change.Key}'.";
+                            $"Excluded CSV change " +
+                            $"'{selected.Change.Locale}:" +
+                            $"{selected.Change.Key}'.";
                     }
                 }
             }
         }
 
+        private void RebuildCsvChangeRows()
+        {
+            LocalizationCsvChange previousSelection = _selectedCsvChange;
+            _csvChangeRows.Clear();
+            for (int index = 0;
+                 index < _csvPreview.Changes.Count;
+                 index++)
+            {
+                LocalizationCsvChange change = _csvPreview.Changes[index];
+                if (change.Included)
+                {
+                    _csvChangeRows.Add(new CsvChangeRowSnapshot(change));
+                }
+            }
+
+            _selectedCsvChange = previousSelection != null &&
+                                 previousSelection.Included
+                ? previousSelection
+                : _csvChangeRows.Count > 0
+                    ? _csvChangeRows[0].Change
+                    : null;
+        }
+
+        private CsvChangeRowSnapshot FindSelectedCsvChangeRow()
+        {
+            for (int index = 0; index < _csvChangeRows.Count; index++)
+            {
+                if (_csvChangeRows[index].Change == _selectedCsvChange)
+                {
+                    return _csvChangeRows[index];
+                }
+            }
+
+            return null;
+        }
+
         private void DrawTranslationPreview()
         {
+            EnsureTranslationRows();
             EditorGUILayout.HelpBox(
-                $"Translation preview: " +
-                $"{_translationPreview.Changes.Count} changes from " +
-                $"{_translationPreview.SourceCharacters} source characters.",
+                _translationPreviewSummaryContent.text,
                 _translationPreview.Issues.Count == 0
                     ? MessageType.Info
                     : MessageType.Warning);
             DrawIssues(_translationPreview.Issues);
 
-            for (int index = 0;
-                 index < _translationPreview.Changes.Count;
-                 index++)
+            for (int index = 0; index < _translationRows.Count; index++)
             {
-                LocalizationTranslationChange change =
-                    _translationPreview.Changes[index];
-                EditorGUILayout.LabelField(
-                    change.TargetLocale,
-                    change.TranslatedValue);
+                TranslationRowSnapshot row = _translationRows[index];
+                if (EditorUiList.SelectableRow(
+                        row.Primary,
+                        row.Secondary,
+                        null,
+                        index == _selectedTranslationIndex))
+                {
+                    _selectedTranslationIndex = index;
+                }
+            }
+
+            if (_selectedTranslationIndex >= 0 &&
+                _selectedTranslationIndex < _translationRows.Count)
+            {
+                using (new EditorGUILayout.VerticalScope(
+                           EditorStyles.helpBox))
+                {
+                    EditorUiLayout.DrawSectionHeader("Translation Details");
+                    EditorGUILayout.LabelField(
+                        _translationRows[_selectedTranslationIndex].Value,
+                        EditorStyles.wordWrappedLabel);
+                }
+            }
+
+            if (EditorGUIUtility.currentViewWidth < 320f)
+            {
+                using (new EditorGUI.DisabledScope(
+                           _translationRows.Count == 0))
+                {
+                    if (EditorUiLayout.CompactButton(
+                            "Apply",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Apply the translation preview."))
+                    {
+                        ApplyTranslationPreview();
+                    }
+                }
+                    if (EditorUiLayout.CompactButton(
+                            "Discard",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Discard the translation preview."))
+                {
+                    ClearTranslationPreview();
+                }
+                return;
             }
 
             using (new EditorGUILayout.HorizontalScope())
             {
                 using (new EditorGUI.DisabledScope(
-                           _translationPreview.Changes.Count == 0))
+                           _translationRows.Count == 0))
                 {
-                    if (GUILayout.Button("Apply Preview"))
+                    if (EditorUiLayout.CompactButton(
+                            "Apply",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Apply the translation preview."))
                     {
                         ApplyTranslationPreview();
                     }
                 }
-                if (GUILayout.Button("Discard Preview"))
+                if (EditorUiLayout.CompactButton(
+                        "Discard",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Discard the translation preview."))
                 {
                     ClearTranslationPreview();
                 }
             }
         }
 
+        private void EnsureTranslationRows()
+        {
+            if (ReferenceEquals(
+                    _cachedTranslationPreview,
+                    _translationPreview))
+            {
+                return;
+            }
+
+            _cachedTranslationPreview = _translationPreview;
+            _translationRows.Clear();
+            _selectedTranslationIndex = -1;
+            if (_translationPreview == null)
+            {
+                _translationPreviewSummaryContent.text = string.Empty;
+                return;
+            }
+
+            _translationPreviewSummaryContent.text =
+                $"Translation preview: " +
+                $"{_translationPreview.Changes.Count} changes from " +
+                $"{_translationPreview.SourceCharacters} source characters.";
+            for (int index = 0;
+                 index < _translationPreview.Changes.Count;
+                 index++)
+            {
+                _translationRows.Add(
+                    new TranslationRowSnapshot(
+                        _translationPreview.Changes[index]));
+            }
+
+            if (_translationRows.Count > 0)
+            {
+                _selectedTranslationIndex = 0;
+            }
+        }
+
         private void DrawFooter()
         {
             EditorGUILayout.Space(4f);
+            UpdateStatusContent();
+            if (EditorGUIUtility.currentViewWidth < 480f)
+            {
+                using (new EditorGUILayout.VerticalScope(
+                           EditorStyles.helpBox))
+                {
+                    EditorGUILayout.LabelField(
+                        _statusContent,
+                        EditorUiStyles.Status);
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        GUILayout.FlexibleSpace();
+                        DrawFooterActions();
+                    }
+                }
+                return;
+            }
+
             using (new EditorGUILayout.HorizontalScope(EditorStyles.helpBox))
             {
                 EditorGUILayout.LabelField(
-                    hasUnsavedChanges ? "* " + _status : _status,
-                    EditorStyles.miniLabel);
+                    _statusContent,
+                    EditorUiStyles.Status);
                 GUILayout.FlexibleSpace();
-                using (new EditorGUI.DisabledScope(
-                           _document == null || IsEditorBusy()))
-                {
-                    if (GUILayout.Button("Validate", GUILayout.Width(78f)))
-                    {
-                        Execute(
-                            () =>
-                            {
-                                LocalizationConfigEditorUtility
-                                    .ValidateDocument(_document);
-                                _status = "Localization document is valid.";
-                            });
-                    }
+                DrawFooterActions();
+            }
+        }
 
-                    using (new EditorGUI.DisabledScope(!hasUnsavedChanges))
-                    {
-                        if (GUILayout.Button(
-                                "Save Changes",
-                                GUILayout.Width(108f)))
+        private void DrawFooterActions()
+        {
+            using (new EditorGUI.DisabledScope(
+                       _document == null || IsEditorBusy()))
+            {
+                if (EditorUiLayout.CompactButton(
+                        "Validate",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Validate the localization document."))
+                {
+                    Execute(
+                        () =>
                         {
-                            TrySaveDocument();
-                        }
+                            LocalizationConfigEditorUtility
+                                .ValidateDocument(_document);
+                            _status = "Localization document is valid.";
+                        },
+                        false);
+                }
+
+                using (new EditorGUI.DisabledScope(!hasUnsavedChanges))
+                {
+                    if (EditorUiLayout.CompactButton(
+                            "Save",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Save localization changes."))
+                    {
+                        TrySaveDocument();
                     }
                 }
             }
         }
 
+        private void UpdateStatusContent()
+        {
+            if (string.Equals(
+                    _statusContentSource,
+                    _status,
+                    StringComparison.Ordinal) &&
+                _statusContentWasDirty == hasUnsavedChanges)
+            {
+                return;
+            }
+
+            _statusContentSource = _status;
+            _statusContentWasDirty = hasUnsavedChanges;
+            string visibleStatus = _status;
+            if (!string.IsNullOrEmpty(_status) &&
+                _status.StartsWith(
+                    LoadedStatusPrefix,
+                    StringComparison.Ordinal))
+            {
+                string path = _status.Substring(LoadedStatusPrefix.Length);
+                string assetName = Path.GetFileNameWithoutExtension(path);
+                if (!string.IsNullOrEmpty(assetName))
+                {
+                    visibleStatus = LoadedStatusPrefix + assetName;
+                }
+            }
+
+            _statusContent.text = hasUnsavedChanges
+                ? "* " + visibleStatus
+                : visibleStatus;
+            _statusContent.tooltip = _status;
+        }
+
         private void SelectConfig(LocalizationConfig config)
         {
+            CancelDocumentRefresh();
+            ResetSelectedKeyRename();
             SaveEditorState();
             _translationGeneration++;
             _isTranslating = false;
@@ -1657,8 +2342,12 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 : LocalizationConfigEditorUtility.ReadDocument(config);
             _savedDocument = _document?.Clone();
             _csvPreview = null;
+            ResetCsvSelectionCache();
             ClearTranslationPreview();
             _fontProfile = LocalizationFontCoverageUtility.FindProfile(config);
+            _fontProfileObject = _fontProfile == null
+                ? null
+                : new SerializedObject(_fontProfile);
             _fontReport = null;
             hasUnsavedChanges = false;
             _status = config == null
@@ -1670,6 +2359,12 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 _translationSource = _document.FallbackLocale;
                 LoadEditorState();
                 ReconcileEditorState();
+            }
+            else
+            {
+                RebuildLocaleList();
+                RebuildLocaleValueRows();
+                RefreshTranslationEstimate();
             }
             Repaint();
         }
@@ -1693,7 +2388,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             Execute(
                 () => SelectConfig(
-                    LocalizationConfigEditorUtility.CreateConfig(path)));
+                    LocalizationConfigEditorUtility.CreateConfig(path)),
+                false);
         }
 
         private void AddLocale(string requestedLocale)
@@ -1719,32 +2415,33 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void RemoveLocale(LocalizationEditorLocale locale)
         {
+            if (_document.Locales.Count <= 1)
+            {
+                _status = "At least one locale is required.";
+                return;
+            }
+            if (string.Equals(
+                    locale.Locale,
+                    _document.FallbackLocale,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                _status =
+                    "Choose another fallback locale before removing the " +
+                    "current fallback.";
+                return;
+            }
+            if (!EditorUtility.DisplayDialog(
+                    "Remove Locale",
+                    $"Remove '{locale.Locale}' and all of its values?",
+                    "Remove",
+                    "Cancel"))
+            {
+                return;
+            }
+
             Execute(
                 () =>
                 {
-                    if (_document.Locales.Count <= 1)
-                    {
-                        throw new InvalidOperationException(
-                            "At least one locale is required.");
-                    }
-                    if (string.Equals(
-                            locale.Locale,
-                            _document.FallbackLocale,
-                            StringComparison.OrdinalIgnoreCase))
-                    {
-                        throw new InvalidOperationException(
-                            "Choose another fallback locale before removing " +
-                            "the current fallback.");
-                    }
-                    if (!EditorUtility.DisplayDialog(
-                            "Remove Locale",
-                            $"Remove '{locale.Locale}' and all of its values?",
-                            "Remove",
-                            "Cancel"))
-                    {
-                        return;
-                    }
-
                     string removed = locale.Locale;
                     _document.Locales.Remove(locale);
                     if (string.Equals(
@@ -1776,7 +2473,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                         throw new InvalidOperationException(
                             "Localization key cannot be empty.");
                     }
-                    if (_document.GetAllKeys().Contains(key))
+                    if (_document.ContainsKey(key))
                     {
                         throw new InvalidOperationException(
                             $"Key '{key}' already exists.");
@@ -1798,9 +2495,25 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void SelectKey(string key)
         {
-            _selectedKey = key ?? string.Empty;
-            _renamedKey = _selectedKey;
+            string nextKey = key ?? string.Empty;
+            bool selectionChanged = !string.Equals(
+                _selectedKey,
+                nextKey,
+                StringComparison.Ordinal);
+            if (selectionChanged)
+            {
+                ResetSelectedKeyRename();
+                CancelActiveTranslation(
+                    "Selected localization key changed.");
+            }
+
+            _selectedKey = nextKey;
+            if (!_isRenamingSelectedKey)
+            {
+                _renamedKey = _selectedKey;
+            }
             _keyDetailScroll = Vector2.zero;
+            RebuildLocaleValueRows();
             if (!string.Equals(
                     _translationPreviewKey,
                     _selectedKey,
@@ -1816,15 +2529,28 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             if (string.IsNullOrEmpty(requested))
             {
                 _status = "Localization key cannot be empty.";
-                _renamedKey = _selectedKey;
+                FocusSelectedKeyRename();
                 return;
             }
 
-            if (!string.Equals(
+            if (string.Equals(
                     requested,
                     _selectedKey,
-                    StringComparison.Ordinal) &&
-                !EditorUtility.DisplayDialog(
+                    StringComparison.Ordinal))
+            {
+                CancelSelectedKeyRename();
+                _status = "Localization key was not changed.";
+                return;
+            }
+
+            if (_document.ContainsKey(requested))
+            {
+                _status = $"Key '{requested}' already exists.";
+                FocusSelectedKeyRename();
+                return;
+            }
+
+            if (!EditorUtility.DisplayDialog(
                     "Rename Localization Key",
                     "Serialized Inspector fields store the selected key " +
                     "value and are not rewritten automatically. Rename " +
@@ -1833,20 +2559,20 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     "Rename",
                     "Cancel"))
             {
-                _renamedKey = _selectedKey;
+                FocusSelectedKeyRename();
                 return;
             }
 
             Execute(
                 () =>
                 {
-                    string next = _renamedKey?.Trim();
+                    string next = requested;
                     if (string.IsNullOrEmpty(next))
                     {
                         throw new InvalidOperationException(
                             "Localization key cannot be empty.");
                     }
-                    if (_document.GetAllKeys().Contains(next) &&
+                    if (_document.ContainsKey(next) &&
                         !string.Equals(
                             next,
                             _selectedKey,
@@ -1902,6 +2628,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
             SelectKey(string.Empty);
             _status = $"Key '{removed}' removed from every language.";
+            MarkDocumentChanged();
         }
 
         private void ExportCsv()
@@ -1921,7 +2648,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 {
                     LocalizationCsvUtility.Export(path, _document);
                     _status = $"CSV exported to {path}";
-                });
+                },
+                false);
         }
 
         private void PreviewCsvImport()
@@ -1942,15 +2670,24 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                         path,
                         _document,
                         _csvPolicy);
+                    InvalidateCsvSelectionCache();
                     _status = "CSV import preview is ready.";
-                });
+                },
+                false);
         }
 
         private async void TranslateSelectedKeyAsync()
         {
             int generation = ++_translationGeneration;
             LocalizationConfig requestConfig = _config;
+            LocalizationEditorDocument requestDocument = _document;
+            int requestRevision = requestDocument.Revision;
             string requestKey = _selectedKey;
+            string requestSource = _translationSource;
+            string requestApiKey = EffectiveApiKey;
+            string requestSourceValue =
+                requestDocument.FindLocale(requestSource)
+                    ?.FindEntry(requestKey)?.Value ?? string.Empty;
             _isTranslating = true;
             ClearTranslationPreview();
             _status = $"Translating '{requestKey}'...";
@@ -1959,12 +2696,14 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             try
             {
                 List<string> targets = new List<string>();
-                for (int index = 0; index < _document.Locales.Count; index++)
+                for (int index = 0;
+                     index < requestDocument.Locales.Count;
+                     index++)
                 {
-                    string locale = _document.Locales[index].Locale;
+                    string locale = requestDocument.Locales[index].Locale;
                     if (!string.Equals(
                             locale,
-                            _translationSource,
+                            requestSource,
                             StringComparison.OrdinalIgnoreCase))
                     {
                         targets.Add(locale);
@@ -1973,20 +2712,44 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
                 LocalizationTranslationPreview preview =
                     await GoogleCloudTranslationClient.TranslateAsync(
-                        _document.Clone(),
-                        _translationSource,
+                        requestDocument.Clone(),
+                        requestSource,
                         targets,
-                        EffectiveApiKey,
+                        requestApiKey,
                         true,
                         requestKey);
+                string currentSourceValue =
+                    _document?.FindLocale(requestSource)
+                        ?.FindEntry(requestKey)?.Value ?? string.Empty;
                 if (this == null ||
                     generation != _translationGeneration ||
                     requestConfig != _config ||
+                    requestDocument != _document ||
+                    requestRevision != requestDocument.Revision ||
                     !string.Equals(
                         requestKey,
                         _selectedKey,
+                        StringComparison.Ordinal) ||
+                    !string.Equals(
+                        requestSource,
+                        _translationSource,
+                        StringComparison.OrdinalIgnoreCase) ||
+                    !string.Equals(
+                        requestSourceValue,
+                        currentSourceValue,
+                        StringComparison.Ordinal) ||
+                    !string.Equals(
+                        requestApiKey,
+                        EffectiveApiKey,
                         StringComparison.Ordinal))
                 {
+                    if (this != null &&
+                        generation == _translationGeneration)
+                    {
+                        _status =
+                            "Translation result ignored because the source " +
+                            "or credentials changed.";
+                    }
                     return;
                 }
 
@@ -2060,12 +2823,17 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 ? $"Applied {appliedCount} translated values in memory."
                 : $"Applied {appliedCount} translated values; skipped " +
                   $"{skippedCount} values that are no longer empty.";
+            MarkDocumentChanged();
         }
 
         private void ClearTranslationPreview()
         {
             _translationPreview = null;
             _translationPreviewKey = string.Empty;
+            _cachedTranslationPreview = null;
+            _translationRows.Clear();
+            _selectedTranslationIndex = -1;
+            _translationPreviewSummaryContent.text = string.Empty;
         }
 
         private void GetTranslationEstimate(
@@ -2187,8 +2955,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         private void ReconcileEditorState()
         {
             RebuildLocaleList();
-            string[] locales = _document.GetLocaleNames();
-            if (locales.Length == 0)
+            RebuildKeyRows();
+            if (_localeNames.Length == 0)
             {
                 return;
             }
@@ -2209,8 +2977,14 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
             else
             {
-                _renamedKey = _selectedKey;
+                if (!_isRenamingSelectedKey)
+                {
+                    _renamedKey = _selectedKey;
+                }
             }
+
+            RebuildLocaleValueRows();
+            RefreshTranslationEstimate();
         }
 
         private void LoadEditorState()
@@ -2258,32 +3032,6 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             string path = AssetDatabase.GetAssetPath(_config);
             string guid = AssetDatabase.AssetPathToGUID(path);
             return StatePrefix + guid + ".";
-        }
-
-        private bool MatchesFilter(string key)
-        {
-            if (string.IsNullOrWhiteSpace(_filter))
-            {
-                return true;
-            }
-            if (key.IndexOf(
-                    _filter,
-                    StringComparison.OrdinalIgnoreCase) >= 0)
-            {
-                return true;
-            }
-            for (int index = 0; index < _document.Locales.Count; index++)
-            {
-                LocalizationEditorEntry entry =
-                    _document.Locales[index].FindEntry(key);
-                if ((entry?.Value?.IndexOf(
-                         _filter,
-                         StringComparison.OrdinalIgnoreCase) ?? -1) >= 0)
-                {
-                    return true;
-                }
-            }
-            return false;
         }
 
         private int FindLocaleIndex(string locale)
@@ -2334,19 +3082,361 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
         }
 
-        private void Execute(Action action)
+        private void Execute(
+            Action action,
+            bool markDocumentChanged = true)
         {
             try
             {
                 action();
-                RefreshDirtyState();
-                Repaint();
+                if (markDocumentChanged)
+                {
+                    MarkDocumentChanged();
+                }
+                else
+                {
+                    Repaint();
+                }
             }
             catch (Exception exception)
             {
                 _status = exception.Message;
                 Debug.LogException(exception);
             }
+        }
+
+        private void MarkDocumentChanged(bool reconcileEditorState = false)
+        {
+            CancelDocumentRefresh();
+            CancelActiveTranslation(
+                "Localization data changed during translation.");
+            if (_document != null)
+            {
+                _document.Touch();
+                _localeNames = _document.GetLocaleNames();
+                if (reconcileEditorState)
+                {
+                    ReconcileEditorState();
+                }
+                else
+                {
+                    RebuildKeyRows();
+                }
+            }
+
+            RefreshDirtyState();
+            Repaint();
+        }
+
+        private void ScheduleDocumentRefresh()
+        {
+            if (_document == null)
+            {
+                return;
+            }
+
+            CancelActiveTranslation(
+                "Localization data changed during translation.");
+            _document.Touch();
+            hasUnsavedChanges = true;
+            _documentRefreshDueTime =
+                EditorApplication.timeSinceStartup +
+                DocumentRefreshDebounceSeconds;
+            if (_documentRefreshScheduled)
+            {
+                return;
+            }
+
+            _documentRefreshScheduled = true;
+            EditorApplication.update += RefreshDocumentWhenDue;
+        }
+
+        private void CancelActiveTranslation(string reason)
+        {
+            if (!_isTranslating)
+            {
+                return;
+            }
+
+            _translationGeneration++;
+            _isTranslating = false;
+            _status = reason;
+        }
+
+        private void RefreshDocumentWhenDue()
+        {
+            if (EditorApplication.timeSinceStartup <
+                _documentRefreshDueTime)
+            {
+                return;
+            }
+
+            CancelDocumentRefresh();
+            RebuildKeyRows();
+            RefreshDirtyState();
+            Repaint();
+        }
+
+        private void CancelDocumentRefresh()
+        {
+            if (!_documentRefreshScheduled)
+            {
+                return;
+            }
+
+            _documentRefreshScheduled = false;
+            EditorApplication.update -= RefreshDocumentWhenDue;
+        }
+
+        private void RebuildKeyRows()
+        {
+            _keyRows.Clear();
+            if (_document != null)
+            {
+                List<string> keys = _document.GetAllKeys();
+                LocalizationEditorLocale fallback =
+                    _document.FindLocale(_document.FallbackLocale);
+                for (int index = 0; index < keys.Count; index++)
+                {
+                    string key = keys[index];
+                    string fallbackValue =
+                        fallback?.FindEntry(key)?.Value ?? string.Empty;
+                    string searchText = key;
+                    for (int localeIndex = 0;
+                         localeIndex < _document.Locales.Count;
+                         localeIndex++)
+                    {
+                        string value = _document.Locales[localeIndex]
+                            .FindEntry(key)?.Value;
+                        if (!string.IsNullOrEmpty(value))
+                        {
+                            searchText += "\n" + value;
+                        }
+                    }
+
+                    _keyRows.Add(
+                        new KeyListSnapshot(
+                            key,
+                            fallbackValue,
+                            searchText));
+                }
+            }
+
+            _keyRowsVersion++;
+            _keySearchFilter.Invalidate();
+            RebuildLocaleValueRows();
+            RefreshTranslationEstimate();
+        }
+
+        private void RebuildLocaleValueRows()
+        {
+            _localeValueRows.Clear();
+            if (_document == null || string.IsNullOrEmpty(_selectedKey))
+            {
+                return;
+            }
+
+            LocalizationEditorLocale fallback =
+                _document.FindLocale(_document.FallbackLocale);
+            string fallbackValue =
+                fallback?.FindEntry(_selectedKey)?.Value ?? string.Empty;
+            for (int index = 0; index < _document.Locales.Count; index++)
+            {
+                LocalizationEditorLocale locale = _document.Locales[index];
+                LocalizationEditorEntry entry = locale.FindEntry(_selectedKey);
+                bool isFallback = string.Equals(
+                    locale.Locale,
+                    _document.FallbackLocale,
+                    StringComparison.OrdinalIgnoreCase);
+                string controlName =
+                    LocaleValueControlPrefix +
+                    index.ToString(CultureInfo.InvariantCulture) + "." +
+                    _selectedKey + "." + locale.Locale;
+                _localeValueRows.Add(
+                    new LocaleValueSnapshot(
+                        locale,
+                        entry,
+                        isFallback,
+                        new GUIContent(
+                            locale.Locale,
+                            BuildLocaleValueTooltip(
+                                locale.Locale,
+                                entry == null,
+                                fallbackValue)),
+                        controlName));
+            }
+        }
+
+        private void RefreshTranslationEstimate()
+        {
+            if (_document == null || _localeNames.Length == 0)
+            {
+                _translationEstimateContent.text = "0 strings · 0 chars";
+                return;
+            }
+
+            GetTranslationEstimate(
+                null,
+                out int stringCount,
+                out int characterCount);
+            _translationEstimateContent.text =
+                $"{stringCount} strings · {characterCount} chars";
+        }
+
+        private static bool MatchesKeySearch(
+            KeyListSnapshot row,
+            string query)
+        {
+            return row.SearchText.IndexOf(
+                       query,
+                       StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private sealed class KeyListSnapshot
+        {
+            public KeyListSnapshot(
+                string key,
+                string fallback,
+                string searchText)
+            {
+                Key = key;
+                SearchText = searchText ?? string.Empty;
+                Primary = new GUIContent(key, fallback);
+                Secondary = new GUIContent(
+                    string.IsNullOrEmpty(fallback)
+                        ? "No fallback text"
+                        : fallback,
+                    fallback);
+            }
+
+            public string Key { get; }
+            public string SearchText { get; }
+            public GUIContent Primary { get; }
+            public GUIContent Secondary { get; }
+        }
+
+        private sealed class LocaleValueSnapshot
+        {
+            public LocaleValueSnapshot(
+                LocalizationEditorLocale locale,
+                LocalizationEditorEntry entry,
+                bool isFallback,
+                GUIContent label,
+                string controlName)
+            {
+                Locale = locale;
+                Entry = entry;
+                IsFallback = isFallback;
+                Label = label;
+                ControlName = controlName;
+            }
+
+            public LocalizationEditorLocale Locale { get; }
+            public LocalizationEditorEntry Entry { get; set; }
+            public bool IsFallback { get; }
+            public GUIContent Label { get; }
+            public string ControlName { get; }
+        }
+
+        private sealed class FontCoverageRowSnapshot
+        {
+            public FontCoverageRowSnapshot(
+                LocalizationFontCoverageLocaleResult locale,
+                bool hasDynamicFonts)
+            {
+                IsReady = locale.IsReady;
+                string missingSummary = IsReady
+                    ? "All required glyphs are available."
+                    : $"{locale.MissingCodePoints.Count} glyphs are missing.";
+                Primary = new GUIContent(locale.Locale, missingSummary);
+                Secondary = new GUIContent(
+                    $"{locale.CharacterCount} characters",
+                    missingSummary);
+                Badge = new GUIContent(
+                    IsReady ? "Ready" : "Missing",
+                    missingSummary);
+                MissingCodePoints = new GUIContent(
+                    IsReady
+                        ? string.Empty
+                        : LocalizationFontCoverageUtility.FormatCodePoints(
+                            locale.MissingCodePoints,
+                            20));
+                AffectedKeys = new GUIContent(
+                    locale.AffectedKeys.Count == 0
+                        ? string.Empty
+                        : "Affected keys: " +
+                          string.Join(", ", locale.AffectedKeys));
+                Guidance = new GUIContent(
+                    hasDynamicFonts
+                        ? "Dynamic fonts could not source the remaining " +
+                          "glyphs. Verify that the source font supports " +
+                          "these Unicode values."
+                        : "The configured chain is Static. Regenerate a " +
+                          "static atlas from the exported character set, " +
+                          "or add a Dynamic font.");
+            }
+
+            public bool IsReady { get; }
+            public GUIContent Primary { get; }
+            public GUIContent Secondary { get; }
+            public GUIContent Badge { get; }
+            public GUIContent MissingCodePoints { get; }
+            public GUIContent AffectedKeys { get; }
+            public GUIContent Guidance { get; }
+        }
+
+        private sealed class CsvChangeRowSnapshot
+        {
+            public CsvChangeRowSnapshot(LocalizationCsvChange change)
+            {
+                Change = change;
+                string tooltip =
+                    $"{change.Locale}:{change.Key}";
+                Primary = new GUIContent(change.Key, tooltip);
+                Secondary = new GUIContent(
+                    change.Locale,
+                    tooltip);
+                Badge = new GUIContent(
+                    change.Kind == LocalizationCsvChangeKind.Update
+                        ? "Update"
+                        : "New",
+                    tooltip);
+                Before = new GUIContent(
+                    change.Kind == LocalizationCsvChangeKind.Update
+                        ? "Before: " + (change.PreviousValue ?? string.Empty)
+                        : string.Empty);
+                After = new GUIContent(
+                    (change.Kind == LocalizationCsvChangeKind.Update
+                        ? "After: "
+                        : "Value: ") +
+                    (change.Value ?? string.Empty));
+            }
+
+            public LocalizationCsvChange Change { get; }
+            public GUIContent Primary { get; }
+            public GUIContent Secondary { get; }
+            public GUIContent Badge { get; }
+            public GUIContent Before { get; }
+            public GUIContent After { get; }
+        }
+
+        private sealed class TranslationRowSnapshot
+        {
+            public TranslationRowSnapshot(
+                LocalizationTranslationChange change)
+            {
+                Primary = new GUIContent(
+                    change.TargetLocale,
+                    change.TranslatedValue);
+                Secondary = new GUIContent(
+                    change.TranslatedValue,
+                    change.TranslatedValue);
+                Value = new GUIContent(change.TranslatedValue);
+            }
+
+            public GUIContent Primary { get; }
+            public GUIContent Secondary { get; }
+            public GUIContent Value { get; }
         }
 
         private static bool IsEditorBusy()

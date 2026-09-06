@@ -1,6 +1,7 @@
 using System;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 {
@@ -30,17 +31,24 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 "settings, Android icons and explicit permission validation.",
                 MessageType.Info);
 
-            if (GUILayout.Button(
-                    "Open Local Notifications Manager",
-                    GUILayout.Height(32f)))
+            using (new EditorGUILayout.HorizontalScope())
             {
-                LocalNotificationsManagerWindow.Open(
-                    (LocalNotificationsConfig)target);
-            }
+                if (EditorUiLayout.CompactButton(
+                        "Manager",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Open Local Notifications Manager."))
+                {
+                    LocalNotificationsManagerWindow.Open(
+                        (LocalNotificationsConfig)target);
+                }
 
-            if (GUILayout.Button("Validate"))
-            {
-                ValidateConfiguration();
+                if (EditorUiLayout.CompactButton(
+                        "Validate",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Validate this Local Notifications configuration."))
+                {
+                    ValidateConfiguration();
+                }
             }
 
             if (!string.IsNullOrEmpty(_validationMessage))

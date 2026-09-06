@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Systems.UINavigation;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
@@ -74,13 +75,14 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
         private string[] _transitionTypeNames = Array.Empty<string>();
         private int _transitionTypeIndex;
         private bool _mvpAvailable;
+        private Vector2 _scrollPosition;
 
         public static void Open(UINavigationCatalog targetCatalog)
         {
             UINavigationPopupAuthoringWindow window =
                 GetWindow<UINavigationPopupAuthoringWindow>(true);
             window.titleContent = new GUIContent("Create UI Popup");
-            window.minSize = new Vector2(460f, 520f);
+            window.minSize = EditorUiMetrics.DefaultManagerMinSize;
             window.catalog = targetCatalog;
             window.RefreshOptions();
             window.Show();
@@ -88,14 +90,21 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         private void OnEnable()
         {
+            minSize = EditorUiMetrics.DefaultManagerMinSize;
             RefreshOptions();
         }
 
         private void OnGUI()
         {
-            EditorGUILayout.HelpBox(
-                GetArchitectureHelp(),
-                MessageType.Info);
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            EditorUiLayout.DrawPageHeader(
+                "Create UI Popup",
+                GetArchitectureHelp());
+
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            _scrollPosition =
+                EditorGUILayout.BeginScrollView(_scrollPosition);
+            EditorUiLayout.DrawSectionHeader("Popup Definition");
 
             using (new EditorGUI.DisabledScope(true))
             {
@@ -121,6 +130,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
             if (architecture == UINavigationPopupAuthoringMode.Mvp)
             {
+                EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+                EditorUiLayout.DrawSectionHeader("Generated MVP Code");
+
                 if (!_mvpAvailable)
                 {
                     EditorGUILayout.HelpBox(
@@ -141,6 +153,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             else if (architecture ==
                      UINavigationPopupAuthoringMode.CustomTarget)
             {
+                EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+                EditorUiLayout.DrawSectionHeader("Generated Target Code");
+
                 scriptClassName = EditorGUILayout.TextField(
                     "Target Class Name",
                     scriptClassName);
@@ -150,6 +165,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 DrawScriptPath();
             }
 
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawSectionHeader("Prefab and Navigation");
             DrawPrefabPath();
             address = EditorGUILayout.TextField("Address", address);
             DrawGroup();
@@ -161,7 +178,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 "Preload Mode",
                 preloadMode);
 
-            EditorGUILayout.Space(10f);
+            EditorGUILayout.EndScrollView();
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
 
             using (new EditorGUI.DisabledScope(
                        EditorApplication.isPlayingOrWillChangePlaymode ||
@@ -172,7 +190,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                        _groups.Length == 0 ||
                        _transitionTypes.Length == 0))
             {
-                if (GUILayout.Button("Create Popup", GUILayout.Height(34f)))
+                if (EditorUiLayout.PrimaryButton("Create Popup"))
                 {
                     CreatePopup();
                 }
@@ -276,7 +294,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     EditorGUILayout.TextField("Script Path", scriptPath);
                 }
 
-                if (GUILayout.Button("Select...", GUILayout.Width(76f)))
+                if (EditorUiLayout.CompactButton("Select...", 76f))
                 {
                     string selectedPath = EditorUtility.SaveFilePanelInProject(
                         "Select New Popup Script",
@@ -308,7 +326,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                         scriptsFolder);
                 }
 
-                if (GUILayout.Button("Select...", GUILayout.Width(76f)))
+                if (EditorUiLayout.CompactButton("Select...", 76f))
                 {
                     string initialFolder = ToAbsoluteProjectPath(
                         string.IsNullOrWhiteSpace(scriptsFolder)
@@ -341,7 +359,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     EditorGUILayout.TextField("Prefab Path", prefabPath);
                 }
 
-                if (GUILayout.Button("Select...", GUILayout.Width(76f)))
+                if (EditorUiLayout.CompactButton("Select...", 76f))
                 {
                     string selectedPath = EditorUtility.SaveFilePanelInProject(
                         "Select Popup Prefab",

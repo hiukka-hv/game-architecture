@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Editor.PackageManagement;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 {
@@ -26,6 +27,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         {
             AdvertisingManagerWindow window =
                 GetWindow<AdvertisingManagerWindow>("Advertising Manager");
+            window.minSize = EditorUiMetrics.DefaultManagerMinSize;
 
             if (catalog != null)
             {
@@ -40,6 +42,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
         private void OnEnable()
         {
+            minSize = EditorUiMetrics.DefaultManagerMinSize;
             EditorApplication.projectChanged += HandleProjectChanged;
             if (_configuration == null)
             {
@@ -69,14 +72,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(6f);
-            EditorGUILayout.LabelField(
-                "Unity Architect Advertising",
-                EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            EditorUiLayout.DrawPageHeader(
+                "Advertising Manager",
                 "Choose a provider, then create only the concrete ad types " +
-                "implemented by that provider package.",
-                MessageType.Info);
+                "implemented by that provider package.");
             EditorGUILayout.HelpBox(
                 "Editor Play Mode automatically presents every configured " +
                 "production placement through the visual Simulator. Device " +
@@ -85,6 +85,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 "provider to a production catalog.",
                 MessageType.Info);
 
+            EditorUiLayout.DrawSectionHeader("Configuration");
             EditorGUI.BeginChangeCheck();
             _configuration =
                 (AdvertisingConfiguration)EditorGUILayout.ObjectField(
@@ -267,32 +268,39 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             using (new EditorGUILayout.HorizontalScope())
             {
                 if (_configuration == null &&
-                    GUILayout.Button("Create Configuration"))
+                    EditorUiLayout.CompactButton(
+                        "Config",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Create an Advertising Configuration asset."))
                 {
                     CreateConfiguration();
                 }
 
-                if (_catalog == null && GUILayout.Button("Create Catalog"))
+                if (_catalog == null && EditorUiLayout.CompactButton(
+                        "Catalog",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Create an Advertising Catalog asset."))
                 {
                     CreateCatalog();
                 }
 
                 using (new EditorGUI.DisabledScope(_catalog == null))
                 {
-                    Rect addRect = GUILayoutUtility.GetRect(
-                        new GUIContent("Create Provider"),
-                        GUI.skin.button,
-                        GUILayout.Width(110f));
-
-                    if (GUI.Button(addRect, "Create Provider"))
+                    if (EditorUiLayout.CompactButton(
+                            "Provider",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Create an Advertising provider asset."))
                     {
-                        ShowAddProviderMenu(addRect);
+                        ShowAddProviderMenu(GUILayoutUtility.GetLastRect());
                     }
                 }
 
                 GUILayout.FlexibleSpace();
 
-                if (GUILayout.Button("SDK Setup", GUILayout.Width(90f)))
+                if (EditorUiLayout.CompactButton(
+                        "SDK Setup",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Open package and provider SDK setup."))
                 {
                     UnityArchitectPackageSetupWindow.Open();
                 }
@@ -320,7 +328,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                            EditorApplication.isPlayingOrWillChangePlaymode ||
                            _providerToAdd == null))
                 {
-                    if (GUILayout.Button("Add", GUILayout.Width(54f)))
+                    if (EditorUiLayout.CompactButton("Add"))
                     {
                         AddExistingProvider();
                     }
@@ -397,7 +405,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
                 using (new EditorGUI.DisabledScope(provider == null))
                 {
-                    if (GUILayout.Button("Select", GUILayout.Width(58f)))
+                    if (EditorUiLayout.CompactButton("Select"))
                     {
                         Selection.activeObject = provider;
                     }
@@ -411,7 +419,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             UnityAdvertisingProviderFactoryAsset provider,
             bool canCreate)
         {
-            EditorGUILayout.LabelField("Ad Types", EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Ad Types");
             AdvertisingCatalogEditorUtility.AdTypeOption[] options =
                 AdvertisingCatalogEditorUtility.GetAdTypeOptions(provider);
 
@@ -451,19 +459,17 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                                EditorApplication.isPlayingOrWillChangePlaymode ||
                                !canCreate))
                     {
-                        Rect createRect = GUILayoutUtility.GetRect(
-                            new GUIContent("Create"),
-                            GUI.skin.button,
-                            GUILayout.Width(62f));
-
-                        if (GUI.Button(createRect, "Create"))
+                        if (EditorUiLayout.CompactButton(
+                                "Create",
+                                EditorUiMetrics.CompactActionWidth,
+                                "Create a placement of this ad type."))
                         {
-                            PopupWindow.Show(
-                                createRect,
+                            EditorUiLayout.ShowCenteredPopup(
                                 new AdvertisingPlacementCreatePopup(
                                     _catalog,
                                     provider,
-                                    option.Type));
+                                    option.Type),
+                                position.size);
                         }
                     }
                 }
@@ -487,7 +493,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             using (new EditorGUI.DisabledScope(
                        EditorApplication.isPlayingOrWillChangePlaymode))
             {
-                if (GUILayout.Button("Repair Invalid Bindings"))
+                if (EditorUiLayout.PrimaryButton(
+                        "Repair Invalid Bindings"))
                 {
                     int removed =
                         AdvertisingCatalogEditorUtility.RepairInvalidBindings(
@@ -528,9 +535,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         private static bool DrawBindings(
             UnityAdvertisingProviderFactoryAsset provider)
         {
-            EditorGUILayout.LabelField(
-                "Provider Bindings",
-                EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Provider Bindings");
             var serialized = new SerializedObject(provider);
             serialized.Update();
 
@@ -549,12 +554,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         private static void DrawShowConditions(
             UnityAdvertisingProviderFactoryAsset provider)
         {
-            EditorGUILayout.LabelField(
+            EditorUiLayout.DrawSectionHeader(
                 "Placement Show Conditions",
-                EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(
-                "Conditions are reusable assets evaluated only when presenting an ad. Select a placement to assign, create, remove, or reorder its condition assets.",
-                MessageType.None);
+                "Conditions are reusable assets evaluated only when " +
+                "presenting an ad. Select a placement to assign, create, " +
+                "remove, or reorder its condition assets.");
 
             if (provider.Bindings.Count == 0)
             {
@@ -589,7 +593,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                         EditorStyles.miniLabel,
                         GUILayout.Width(82f));
 
-                    if (GUILayout.Button("Edit", GUILayout.Width(54f)))
+                    if (EditorUiLayout.CompactButton("Edit"))
                     {
                         Selection.activeObject = placement;
                         EditorGUIUtility.PingObject(placement);
@@ -600,9 +604,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
         private void DrawValidation()
         {
-            if (!GUILayout.Button(
-                    "Validate Catalog",
-                    GUILayout.Height(28f)))
+            EditorUiLayout.DrawSectionHeader("Validation");
+            if (!EditorUiLayout.PrimaryButton("Validate Catalog"))
             {
                 return;
             }

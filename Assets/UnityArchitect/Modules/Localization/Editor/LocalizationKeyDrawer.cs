@@ -1,13 +1,21 @@
 using System;
 using System.Collections.Generic;
 using UnityEditor;
+using UnityEditorInternal;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Localization.Editor
 {
     [CustomPropertyDrawer(typeof(LocalizationKeyAttribute))]
     internal sealed class LocalizationKeyDrawer : PropertyDrawer
     {
+        private static readonly GUIContent SchemaErrorContent = new GUIContent(
+            "LocalizationKey requires a string field.");
+        private readonly GUIContent _selectorContent = new GUIContent();
+        private string _cachedMissingValue;
+        private string _cachedMissingTooltip;
+
         public override void OnGUI(
             Rect position,
             SerializedProperty property,
@@ -15,131 +23,191 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         {
             if (property.propertyType != SerializedPropertyType.String)
             {
+                EditorGUI.BeginProperty(position, label, property);
                 EditorGUI.HelpBox(
-                    position,
-                    "LocalizationKey requires a string field.",
+                    EditorGUI.IndentedRect(position),
+                    SchemaErrorContent.text,
                     MessageType.Error);
-                return;
-            }
-
-            EditorGUI.BeginProperty(position, label, property);
-            Rect valueRect = EditorGUI.PrefixLabel(position, label);
-            LocalizationConfig config =
-                LocalizationConfigEditorUtility.GetActiveConfig();
-            if (config == null)
-            {
-                if (GUI.Button(
-                        valueRect,
-                        "Choose Localization Config...",
-                        EditorStyles.popup))
-                {
-                    LocalizationManagerWindow.Open();
-                }
-
                 EditorGUI.EndProperty();
                 return;
             }
 
-            string current = property.hasMultipleDifferentValues
-                ? "—"
-                : property.stringValue;
-            LocalizationKeyCatalogSnapshot snapshot =
-                LocalizationKeyCatalogCache.Get(config);
-            bool valid = string.IsNullOrEmpty(current) ||
-                         snapshot.FallbackValues.ContainsKey(current);
-            string display = property.hasMultipleDifferentValues
-                ? current
-                : string.IsNullOrEmpty(current)
-                    ? "None"
-                    : valid
-                        ? current
-                        : $"Missing: {current}";
-            string tooltip = valid && !string.IsNullOrEmpty(current)
-                ? snapshot.FallbackValues[current]
-                : AssetDatabase.GetAssetPath(config);
-
-            Color previousColor = GUI.color;
-            if (!valid)
+            EditorGUI.BeginProperty(position, label, property);
+            using (var contentScope =
+                   new EditorUiProperty.ContentScope(position))
             {
-                GUI.color = new Color(1f, 0.65f, 0.65f, 1f);
+            bool configReady =
+                LocalizationConfigEditorUtility.TryGetActiveConfig(
+                    out LocalizationConfig config);
+            LocalizationKeyCatalogSnapshot snapshot = null;
+            bool catalogReady = configReady && config != null &&
+                LocalizationKeyCatalogCache.TryGet(config, out snapshot);
+            bool catalogError = catalogReady &&
+                                !string.IsNullOrEmpty(snapshot.Error);
+            bool mixed = property.hasMultipleDifferentValues;
+            string current = mixed
+                ? string.Empty
+                : property.stringValue ?? string.Empty;
+            bool missing = catalogReady && !catalogError && current.Length > 0 &&
+                           !snapshot.FallbackValues.ContainsKey(current);
+            EditorUiProperty.SelectorState state = mixed
+                ? EditorUiProperty.SelectorState.Mixed
+                : catalogError
+                    ? EditorUiProperty.SelectorState.Error
+                : !configReady || config != null && !catalogReady
+                    ? EditorUiProperty.SelectorState.Loading
+                    : config == null && current.Length > 0
+                        ? EditorUiProperty.SelectorState.Error
+                    : current.Length == 0
+                        ? EditorUiProperty.SelectorState.Empty
+                        : missing
+                            ? EditorUiProperty.SelectorState.Missing
+                            : EditorUiProperty.SelectorState.Normal;
+            string tooltip = catalogError
+                ? snapshot.Error
+                : missing
+                ? GetMissingTooltip(current)
+                : catalogReady && current.Length > 0
+                    ? snapshot.FallbackValues[current]
+                    : config == null
+                        ? "Open Localization Manager and choose an active config."
+                        : catalogReady
+                            ? snapshot.SourcePath
+                            : "Localization catalog is loading.";
+            EditorUiProperty.UpdateSelectorContent(
+                _selectorContent,
+                current,
+                catalogError
+                    ? "Catalog error"
+                    : configReady && config == null
+                        ? "Choose config…"
+                        : "None",
+                state,
+                tooltip);
+            EditorUiProperty.Layout layout =
+                EditorUiProperty.CalculateLayout(
+                    contentScope.Position,
+                    EditorGUIUtility.singleLineHeight,
+                    EditorUiProperty.GetLabelWidth(label),
+                    false,
+                    0f);
+            if (layout.Label.width > 0f)
+            {
+                EditorGUI.LabelField(layout.Label, label);
             }
 
-            if (GUI.Button(
-                    valueRect,
-                    new GUIContent(display, tooltip),
-                    EditorStyles.popup))
+            bool busy = EditorApplication.isCompiling ||
+                        EditorApplication.isUpdating;
+            using (EditorUiProperty.AuthoringBusyScope(busy))
             {
-                UnityEngine.Object[] targets =
-                    property.serializedObject.targetObjects;
-                string propertyPath = property.propertyPath;
-                PopupWindow.Show(
-                    valueRect,
-                    new LocalizationKeyPicker(
-                        config,
-                        current,
-                        selected => ApplySelection(
-                            targets,
-                            propertyPath,
-                            selected)));
+                bool enabled = configReady &&
+                               (config == null || catalogReady && !catalogError);
+                if (EditorUiProperty.DrawSelector(
+                        layout.Control,
+                        _selectorContent,
+                        state,
+                        enabled))
+                {
+                    if (config == null)
+                    {
+                        LocalizationManagerWindow.Open();
+                    }
+                    else
+                    {
+                        UnityEngine.Object[] targets =
+                            property.serializedObject.targetObjects;
+                        string propertyPath = property.propertyPath;
+                        PopupWindow.Show(
+                            layout.Control,
+                            new LocalizationKeyPicker(
+                                config,
+                                snapshot,
+                                current,
+                                selected =>
+                                    EditorUiProperty.ApplyStringToTargets(
+                                        targets,
+                                        propertyPath,
+                                        selected,
+                                        "Select Localization Key")));
+                    }
+                }
+            }
             }
 
-            GUI.color = previousColor;
             EditorGUI.EndProperty();
         }
 
-        private static void ApplySelection(
-            UnityEngine.Object[] targets,
-            string propertyPath,
-            string selected)
+        public override float GetPropertyHeight(
+            SerializedProperty property,
+            GUIContent label)
         {
-            Undo.RecordObjects(targets, "Select Localization Key");
-            for (int index = 0; index < targets.Length; index++)
+            if (property.propertyType != SerializedPropertyType.String)
             {
-                UnityEngine.Object target = targets[index];
-                if (target == null)
-                {
-                    continue;
-                }
-
-                SerializedObject serialized = new SerializedObject(target);
-                SerializedProperty property =
-                    serialized.FindProperty(propertyPath);
-                if (property == null ||
-                    property.propertyType != SerializedPropertyType.String)
-                {
-                    continue;
-                }
-
-                property.stringValue = selected ?? string.Empty;
-                serialized.ApplyModifiedProperties();
-                EditorUtility.SetDirty(target);
+                return EditorUiProperty.GetHelpBoxHeight(
+                    SchemaErrorContent,
+                    EditorUiProperty.GetCurrentContentWidth());
             }
+
+            return EditorUiProperty.GetHeight(
+                EditorUiProperty.GetCurrentContentWidth(),
+                EditorGUIUtility.singleLineHeight,
+                EditorUiProperty.GetLabelWidth(label),
+                false,
+                0f);
+        }
+
+        private string GetMissingTooltip(string value)
+        {
+            if (string.Equals(
+                    _cachedMissingValue,
+                    value,
+                    StringComparison.Ordinal))
+            {
+                return _cachedMissingTooltip;
+            }
+
+            _cachedMissingValue = value;
+            _cachedMissingTooltip =
+                $"Localization key '{value}' is not in the active config.";
+            return _cachedMissingTooltip;
         }
     }
 
     internal sealed class LocalizationKeyPicker : PopupWindowContent
     {
-        private readonly LocalizationConfig _config;
         private readonly string _current;
         private readonly Action<string> _onSelected;
-        private readonly List<string> _keys;
-        private readonly Dictionary<string, string> _fallbackValues;
+        private readonly IReadOnlyList<string> _keys;
+        private readonly IReadOnlyDictionary<string, string> _fallbackValues;
+        private readonly string _sourcePath;
+        private readonly EditorUiList.SearchFilter<string> _filter;
+        private readonly GUIContent _primaryContent = new GUIContent();
+        private readonly GUIContent _secondaryContent = new GUIContent();
         private string _search = string.Empty;
         private Vector2 _scroll;
 
         public LocalizationKeyPicker(
             LocalizationConfig config,
+            LocalizationKeyCatalogSnapshot snapshot,
             string current,
             Action<string> onSelected)
         {
-            _config = config ?? throw new ArgumentNullException(nameof(config));
+            if (config == null)
+            {
+                throw new ArgumentNullException(nameof(config));
+            }
+            if (snapshot == null)
+            {
+                throw new ArgumentNullException(nameof(snapshot));
+            }
+
             _current = current ?? string.Empty;
             _onSelected = onSelected ??
                           throw new ArgumentNullException(nameof(onSelected));
-            LocalizationKeyCatalogSnapshot snapshot =
-                LocalizationKeyCatalogCache.Get(config);
             _keys = snapshot.Keys;
             _fallbackValues = snapshot.FallbackValues;
+            _sourcePath = snapshot.SourcePath;
+            _filter = new EditorUiList.SearchFilter<string>(Matches);
         }
 
         public override Vector2 GetWindowSize()
@@ -158,158 +226,100 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 return;
             }
 
-            EditorGUILayout.Space(5f);
-            EditorGUILayout.LabelField(
+            EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
+            EditorUiLayout.DrawSectionHeader(
                 "Localization Key",
-                EditorStyles.boldLabel);
-            EditorGUILayout.LabelField(
-                AssetDatabase.GetAssetPath(_config),
-                EditorStyles.miniLabel);
-
-            GUI.SetNextControlName("LocalizationKeySearch");
-            _search = EditorGUILayout.TextField(
-                _search,
-                EditorStyles.toolbarSearchField);
-            if (currentEvent.type == EventType.Repaint &&
-                string.IsNullOrEmpty(_search))
+                _sourcePath);
+            using (EditorUiProperty.AuthoringBusyScope())
             {
-                EditorGUI.FocusTextInControl("LocalizationKeySearch");
-            }
+                _search = EditorGUILayout.TextField(
+                    _search,
+                    EditorStyles.toolbarSearchField);
 
-            _scroll = EditorGUILayout.BeginScrollView(_scroll);
-            DrawOption(string.Empty, "None", string.Empty);
-
-            int visibleCount = 0;
-            for (int index = 0; index < _keys.Count; index++)
-            {
-                string key = _keys[index];
-                string fallback = _fallbackValues[key];
-                if (!Matches(key, fallback, _search))
+                _scroll = EditorGUILayout.BeginScrollView(_scroll);
+                if (EditorUiList.SelectableRow(
+                        EditorGUIUtility.TrTextContent("None"),
+                        null,
+                        null,
+                        _current.Length == 0))
                 {
-                    continue;
+                    Select(string.Empty);
                 }
 
-                visibleCount++;
-                DrawOption(key, key, fallback);
-            }
-
-            if (visibleCount == 0 && !string.IsNullOrWhiteSpace(_search))
-            {
-                EditorGUILayout.HelpBox(
-                    "No localization key matches this search.",
-                    MessageType.Info);
-            }
-            EditorGUILayout.EndScrollView();
-        }
-
-        private void DrawOption(
-            string value,
-            string display,
-            string fallback)
-        {
-            bool selected = string.Equals(
-                value,
-                _current,
-                StringComparison.Ordinal);
-            float height = string.IsNullOrEmpty(value) ? 30f : 44f;
-            Rect row = GUILayoutUtility.GetRect(
-                0f,
-                height,
-                GUILayout.ExpandWidth(true));
-            row.width = Mathf.Max(0f, row.width - 2f);
-
-            if (Event.current.type == EventType.Repaint)
-            {
-                GUI.Box(row, GUIContent.none, EditorStyles.helpBox);
-                if (selected)
+                IReadOnlyList<int> visible =
+                    _filter.GetVisibleIndices(_keys, _search);
+                for (int index = 0; index < visible.Count; index++)
                 {
-                    Color selection = EditorGUIUtility.isProSkin
-                        ? new Color(0.20f, 0.48f, 0.78f, 0.45f)
-                        : new Color(0.18f, 0.45f, 0.82f, 0.28f);
-                    EditorGUI.DrawRect(
-                        new Rect(
-                            row.x + 1f,
-                            row.y + 1f,
-                            row.width - 2f,
-                            row.height - 2f),
-                        selection);
-                    EditorGUI.DrawRect(
-                        new Rect(
-                            row.x + 1f,
-                            row.y + 1f,
-                            3f,
-                            row.height - 2f),
-                        new Color(0.20f, 0.58f, 0.95f, 1f));
+                    string key = _keys[visible[index]];
+                    string fallback = _fallbackValues[key];
+                    EditorUiProperty.UpdateContent(
+                        _primaryContent,
+                        key,
+                        fallback);
+                    EditorUiProperty.UpdateContent(
+                        _secondaryContent,
+                        string.IsNullOrEmpty(fallback)
+                            ? "No fallback text"
+                            : fallback,
+                        fallback);
+                    if (EditorUiList.SelectableRow(
+                            _primaryContent,
+                            _secondaryContent,
+                            null,
+                            string.Equals(
+                                key,
+                                _current,
+                                StringComparison.Ordinal)))
+                    {
+                        Select(key);
+                    }
                 }
 
-                Rect marker = new Rect(
-                    row.x + 8f,
-                    row.y + 5f,
-                    18f,
-                    EditorGUIUtility.singleLineHeight);
-                GUI.Label(marker, selected ? "✓" : string.Empty);
-
-                Rect keyRect = new Rect(
-                    row.x + 28f,
-                    row.y + (string.IsNullOrEmpty(value) ? 5f : 3f),
-                    row.width - 34f,
-                    EditorGUIUtility.singleLineHeight);
-                GUI.Label(
-                    keyRect,
-                    new GUIContent(display, fallback),
-                    EditorStyles.label);
-
-                if (!string.IsNullOrEmpty(value))
+                if (visible.Count == 0 && !string.IsNullOrWhiteSpace(_search))
                 {
-                    Rect previewRect = new Rect(
-                        keyRect.x,
-                        row.y + 21f,
-                        keyRect.width,
-                        EditorGUIUtility.singleLineHeight);
-                    GUI.Label(
-                        previewRect,
-                        new GUIContent(
-                            string.IsNullOrEmpty(fallback)
-                                ? "No fallback text"
-                                : fallback,
-                            fallback),
-                        EditorStyles.miniLabel);
+                    EditorGUILayout.HelpBox(
+                        "No localization key matches this search.",
+                        MessageType.Info);
                 }
-            }
-
-            EditorGUIUtility.AddCursorRect(row, MouseCursor.Link);
-            if (GUI.Button(row, GUIContent.none, GUIStyle.none))
-            {
-                editorWindow.Close();
-                _onSelected(value);
-                GUIUtility.ExitGUI();
+                EditorGUILayout.EndScrollView();
             }
         }
 
-        private static bool Matches(
-            string key,
-            string fallback,
-            string search)
+        private bool Matches(string key, string query)
         {
-            string normalized = search?.Trim();
-            if (string.IsNullOrEmpty(normalized))
-            {
-                return true;
-            }
-
             return key.IndexOf(
-                       normalized,
+                       query,
                        StringComparison.OrdinalIgnoreCase) >= 0 ||
-                   (fallback?.IndexOf(
-                        normalized,
-                        StringComparison.OrdinalIgnoreCase) ?? -1) >= 0;
+                   (_fallbackValues.TryGetValue(key, out string fallback) &&
+                    fallback.IndexOf(
+                        query,
+                        StringComparison.OrdinalIgnoreCase) >= 0);
         }
+
+        private void Select(string selected)
+        {
+            if (IsAuthoringBusy())
+            {
+                return;
+            }
+
+            _onSelected(selected);
+            editorWindow.Close();
+            GUIUtility.ExitGUI();
+        }
+
+        private static bool IsAuthoringBusy() =>
+            EditorApplication.isPlayingOrWillChangePlaymode ||
+            EditorApplication.isCompiling ||
+            EditorApplication.isUpdating;
     }
 
     internal sealed class LocalizationKeyCatalogSnapshot
     {
-        public List<string> Keys;
-        public Dictionary<string, string> FallbackValues;
+        public IReadOnlyList<string> Keys;
+        public IReadOnlyDictionary<string, string> FallbackValues;
+        public string Error;
+        public string SourcePath;
     }
 
     internal static class LocalizationKeyCatalogCache
@@ -317,58 +327,154 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         private static readonly Dictionary<int, LocalizationKeyCatalogSnapshot>
             Snapshots =
                 new Dictionary<int, LocalizationKeyCatalogSnapshot>();
+        private static readonly Dictionary<int, int> PendingGenerations =
+            new Dictionary<int, int>();
+        private static int _generation;
 
         static LocalizationKeyCatalogCache()
         {
             EditorApplication.projectChanged += InvalidateAll;
+            Undo.undoRedoPerformed += InvalidateAll;
+            Undo.postprocessModifications += OnPostprocessModifications;
         }
 
-        public static LocalizationKeyCatalogSnapshot Get(
-            LocalizationConfig config)
+        public static bool TryGet(
+            LocalizationConfig config,
+            out LocalizationKeyCatalogSnapshot snapshot)
         {
+            if (config == null)
+            {
+                snapshot = null;
+                return false;
+            }
+
             int instanceId = config.GetInstanceID();
-            if (Snapshots.TryGetValue(
-                    instanceId,
-                    out LocalizationKeyCatalogSnapshot cached))
+            if (Snapshots.TryGetValue(instanceId, out snapshot))
             {
-                return cached;
+                return true;
             }
 
-            LocalizationEditorDocument document =
-                LocalizationConfigEditorUtility.ReadDocument(config);
-            LocalizationEditorLocale fallback =
-                document.FindLocale(document.FallbackLocale);
-            List<string> keys = document.GetAllKeys();
-            Dictionary<string, string> fallbackValues =
-                new Dictionary<string, string>(StringComparer.Ordinal);
-            for (int index = 0; index < keys.Count; index++)
-            {
-                string key = keys[index];
-                fallbackValues[key] =
-                    fallback?.FindEntry(key)?.Value ?? string.Empty;
-            }
-
-            LocalizationKeyCatalogSnapshot snapshot =
-                new LocalizationKeyCatalogSnapshot
-                {
-                    Keys = keys,
-                    FallbackValues = fallbackValues
-                };
-            Snapshots[instanceId] = snapshot;
-            return snapshot;
+            ScheduleBuild(config, instanceId, _generation);
+            return false;
         }
 
         public static void Invalidate(LocalizationConfig config)
         {
-            if (config != null)
+            if (config == null)
             {
-                Snapshots.Remove(config.GetInstanceID());
+                return;
             }
+
+            _generation++;
+            int instanceId = config.GetInstanceID();
+            Snapshots.Remove(instanceId);
+            PendingGenerations.Remove(instanceId);
+            InternalEditorUtility.RepaintAllViews();
+        }
+
+        private static void ScheduleBuild(
+            LocalizationConfig config,
+            int instanceId,
+            int generation)
+        {
+            if (PendingGenerations.TryGetValue(
+                    instanceId,
+                    out int pendingGeneration) &&
+                pendingGeneration == generation)
+            {
+                return;
+            }
+
+            PendingGenerations[instanceId] = generation;
+
+            EditorApplication.delayCall += () =>
+            {
+                if (!PendingGenerations.TryGetValue(
+                        instanceId,
+                        out int currentGeneration) ||
+                    currentGeneration != generation)
+                {
+                    return;
+                }
+
+                PendingGenerations.Remove(instanceId);
+                if (config == null || generation != _generation)
+                {
+                    return;
+                }
+
+                Snapshots[instanceId] = BuildSnapshot(config);
+                InternalEditorUtility.RepaintAllViews();
+            };
+        }
+
+        private static LocalizationKeyCatalogSnapshot BuildSnapshot(
+            LocalizationConfig config)
+        {
+            try
+            {
+                LocalizationEditorDocument document =
+                    LocalizationConfigEditorUtility.ReadDocument(config);
+                LocalizationEditorLocale fallback =
+                    document.FindLocale(document.FallbackLocale);
+                List<string> keys = document.GetAllKeys();
+                var fallbackValues = new Dictionary<string, string>(
+                    keys.Count,
+                    StringComparer.Ordinal);
+                for (int index = 0; index < keys.Count; index++)
+                {
+                    string key = keys[index];
+                    fallbackValues[key] =
+                        fallback?.FindEntry(key)?.Value ?? string.Empty;
+                }
+
+                return new LocalizationKeyCatalogSnapshot
+                {
+                    Keys = keys.AsReadOnly(),
+                    FallbackValues = fallbackValues,
+                    Error = string.Empty,
+                    SourcePath = AssetDatabase.GetAssetPath(config)
+                };
+            }
+            catch (Exception exception)
+            {
+                return new LocalizationKeyCatalogSnapshot
+                {
+                    Keys = Array.Empty<string>(),
+                    FallbackValues =
+                        new Dictionary<string, string>(StringComparer.Ordinal),
+                    Error = exception.Message,
+                    SourcePath = AssetDatabase.GetAssetPath(config)
+                };
+            }
+        }
+
+        private static UndoPropertyModification[] OnPostprocessModifications(
+            UndoPropertyModification[] modifications)
+        {
+            if (modifications == null)
+            {
+                return modifications;
+            }
+
+            for (int index = 0; index < modifications.Length; index++)
+            {
+                if (modifications[index].currentValue?.target is
+                    LocalizationConfig config)
+                {
+                    Invalidate(config);
+                }
+            }
+
+            return modifications;
         }
 
         private static void InvalidateAll()
         {
+            _generation++;
             Snapshots.Clear();
+            PendingGenerations.Clear();
+            InternalEditorUtility.RepaintAllViews();
         }
     }
 }

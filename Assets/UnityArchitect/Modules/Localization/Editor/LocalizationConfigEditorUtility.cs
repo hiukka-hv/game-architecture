@@ -12,6 +12,10 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         public string FallbackLocale = "en";
         public readonly List<LocalizationEditorLocale> Locales =
             new List<LocalizationEditorLocale>();
+        private List<string> _cachedKeys;
+        private HashSet<string> _cachedKeySet;
+
+        public int Revision { get; private set; }
 
         public LocalizationEditorDocument Clone()
         {
@@ -116,6 +120,11 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         public List<string> GetAllKeys()
         {
+            if (_cachedKeys != null)
+            {
+                return _cachedKeys;
+            }
+
             HashSet<string> keys =
                 new HashSet<string>(StringComparer.Ordinal);
 
@@ -134,7 +143,26 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             List<string> result = new List<string>(keys);
             result.Sort(StringComparer.Ordinal);
-            return result;
+            _cachedKeys = result;
+            _cachedKeySet = keys;
+            return _cachedKeys;
+        }
+
+        public bool ContainsKey(string key)
+        {
+            if (_cachedKeySet == null)
+            {
+                GetAllKeys();
+            }
+
+            return _cachedKeySet.Contains(key ?? string.Empty);
+        }
+
+        public void Touch()
+        {
+            Revision++;
+            _cachedKeys = null;
+            _cachedKeySet = null;
         }
     }
 
@@ -195,6 +223,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             "UnityArchitect.Localization.ActiveConfig.";
         private static bool _firstConfigResolved;
         private static bool _activeConfigResolved;
+        private static bool _activeConfigResolveScheduled;
         private static LocalizationConfig _firstConfig;
         private static LocalizationConfig _activeConfig;
 
@@ -224,6 +253,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         public static LocalizationConfig GetActiveConfig()
         {
+            CancelScheduledActiveConfigResolution();
             if (_activeConfigResolved)
             {
                 return _activeConfig;
@@ -269,8 +299,35 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             return single;
         }
 
+        public static bool TryGetActiveConfig(out LocalizationConfig config)
+        {
+            if (_activeConfigResolved)
+            {
+                config = _activeConfig;
+                return true;
+            }
+
+            config = null;
+            if (!_activeConfigResolveScheduled)
+            {
+                _activeConfigResolveScheduled = true;
+                EditorApplication.delayCall += ResolveActiveConfig;
+            }
+
+            return false;
+        }
+
+        private static void ResolveActiveConfig()
+        {
+            EditorApplication.delayCall -= ResolveActiveConfig;
+            _activeConfigResolveScheduled = false;
+            GetActiveConfig();
+            UnityEditorInternal.InternalEditorUtility.RepaintAllViews();
+        }
+
         public static void SetActiveConfig(LocalizationConfig config)
         {
+            CancelScheduledActiveConfigResolution();
             string key = GetActiveConfigPreferenceKey();
             if (config == null)
             {
@@ -298,8 +355,20 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         {
             _firstConfigResolved = false;
             _activeConfigResolved = false;
+            CancelScheduledActiveConfigResolution();
             _firstConfig = null;
             _activeConfig = null;
+        }
+
+        private static void CancelScheduledActiveConfigResolution()
+        {
+            if (!_activeConfigResolveScheduled)
+            {
+                return;
+            }
+
+            _activeConfigResolveScheduled = false;
+            EditorApplication.delayCall -= ResolveActiveConfig;
         }
 
         public static List<string> GetKeys(LocalizationConfig config)
@@ -376,7 +445,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
 
             LocalizationEditorDocument document = ReadDocument(config);
-            if (document.GetAllKeys().Contains(normalizedKey))
+            if (document.ContainsKey(normalizedKey))
             {
                 throw new InvalidOperationException(
                     $"Key '{normalizedKey}' already exists.");

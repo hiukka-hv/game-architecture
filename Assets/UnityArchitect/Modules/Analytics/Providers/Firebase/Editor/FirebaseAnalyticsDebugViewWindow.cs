@@ -4,6 +4,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
 {
@@ -39,7 +40,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
             FirebaseAnalyticsDebugViewWindow window =
                 GetWindow<FirebaseAnalyticsDebugViewWindow>();
             window.titleContent = new GUIContent("Firebase DebugView");
-            window.minSize = new Vector2(520f, 460f);
+            window.minSize = EditorUiMetrics.DefaultManagerMinSize;
             window.Show();
             window.Focus();
         }
@@ -47,7 +48,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
         private void OnEnable()
         {
             titleContent = new GUIContent("Firebase DebugView");
-            minSize = new Vector2(520f, 460f);
+            minSize = EditorUiMetrics.DefaultManagerMinSize;
             _useUnityDefaults = EditorPrefs.GetBool(
                 PreferencePrefix + "UseUnityDefaults",
                 true);
@@ -98,15 +99,12 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
         private void OnGUI()
         {
             _scroll = EditorGUILayout.BeginScrollView(_scroll);
-            EditorGUILayout.Space(6f);
-            EditorGUILayout.LabelField(
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            EditorUiLayout.DrawPageHeader(
                 "Unity Architect Analytics",
-                EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(
                 "Android device helper for Firebase Analytics DebugView. " +
                 "Commands run only when a button is pressed and settings " +
-                "are stored per machine, not in project assets.",
-                MessageType.Info);
+                "are stored per machine, not in project assets.");
 
             bool editorBusy = _busy ||
                               EditorApplication.isCompiling ||
@@ -120,9 +118,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
                 DrawActions();
             }
 
-            DrawResult();
-
-            EditorGUILayout.Space();
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             EditorGUILayout.HelpBox(
                 "For iOS, launch the app with -FIRDebugEnabled to enable " +
                 "DebugView and -FIRDebugDisabled to disable it. This " +
@@ -130,10 +126,14 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
                 "connected iOS device.",
                 MessageType.None);
             EditorGUILayout.EndScrollView();
+            DrawResult();
         }
 
         private void DrawConnectionSettings()
         {
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawSectionHeader("Connection");
+
             EditorGUI.BeginChangeCheck();
             _useUnityDefaults = EditorGUILayout.ToggleLeft(
                 "Use Unity / environment ADB defaults",
@@ -187,10 +187,8 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
 
         private void DrawDeviceSelector()
         {
-            EditorGUILayout.Space();
-            EditorGUILayout.LabelField(
-                "Target Device",
-                EditorStyles.boldLabel);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawSectionHeader("Target Device");
 
             var labels = new string[_devices.Count + 1];
             labels[0] = "Any connected device";
@@ -233,7 +231,7 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
 
         private void DrawAdvancedSettings()
         {
-            EditorGUILayout.Space();
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             _showAdvanced = EditorGUILayout.Foldout(
                 _showAdvanced,
                 "Command Templates — Advanced",
@@ -266,7 +264,10 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
                 SaveSettings();
             }
 
-            if (GUILayout.Button("Reset Command Templates"))
+            if (EditorUiLayout.CompactButton(
+                    "Reset Templates",
+                    112f,
+                    "Reset every ADB command template to its default."))
             {
                 _enableArguments = FirebaseAnalyticsDebugModeController
                     .DefaultEnableArguments;
@@ -282,8 +283,8 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
 
         private void DrawActions()
         {
-            EditorGUILayout.Space();
-            EditorGUILayout.LabelField("Actions", EditorStyles.boldLabel);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawSectionHeader("Actions");
 
             string packageId = ActivePackageId;
             string workingDirectory = _useUnityDefaults
@@ -298,12 +299,18 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
             using (new EditorGUI.DisabledScope(!executableAvailable))
             {
                 EditorGUILayout.BeginHorizontal();
-                if (GUILayout.Button("Refresh Devices"))
+                if (EditorUiLayout.CompactButton(
+                        "Refresh",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Refresh the connected Android device list."))
                 {
                     RunDevicesCommand();
                 }
 
-                if (GUILayout.Button("Check Status"))
+                if (EditorUiLayout.CompactButton(
+                        "Status",
+                        EditorUiMetrics.StandardActionWidth,
+                        "Check Firebase DebugView status."))
                 {
                     RunStatusCommand();
                 }
@@ -314,7 +321,10 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
                            string.IsNullOrWhiteSpace(packageId)))
                 {
                     EditorGUILayout.BeginHorizontal();
-                    if (GUILayout.Button("Enable DebugView"))
+                    if (EditorUiLayout.CompactButton(
+                            "Enable",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Enable Firebase Analytics DebugView."))
                     {
                         RunCommand(
                             "Enable DebugView",
@@ -322,7 +332,10 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
                             packageId);
                     }
 
-                    if (GUILayout.Button("Disable DebugView"))
+                    if (EditorUiLayout.CompactButton(
+                            "Disable",
+                            EditorUiMetrics.StandardActionWidth,
+                            "Disable Firebase Analytics DebugView."))
                     {
                         RunCommand(
                             "Disable DebugView",
@@ -361,20 +374,20 @@ namespace UnityArchitect.Platforms.Unity.Analytics.Firebase.Editor
         {
             if (_busy)
             {
-                EditorGUILayout.HelpBox(
-                    "Running ADB command...",
-                    MessageType.Info);
+                EditorUiLayout.DrawStatus("Running ADB command...");
                 return;
             }
 
-            if (!string.IsNullOrWhiteSpace(_resultMessage))
+            if (!string.IsNullOrWhiteSpace(_resultMessage) &&
+                !_lastSucceeded)
             {
                 EditorGUILayout.HelpBox(
                     _resultMessage,
-                    _lastSucceeded
-                        ? MessageType.Info
-                        : MessageType.Error);
+                    MessageType.Error);
+                return;
             }
+
+            EditorUiLayout.DrawStatus(_resultMessage);
         }
 
         private async void RunDevicesCommand()

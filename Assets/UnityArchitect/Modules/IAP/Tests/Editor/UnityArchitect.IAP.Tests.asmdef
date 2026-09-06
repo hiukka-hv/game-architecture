@@ -5,7 +5,8 @@
     "UnityArchitect.Core",
     "UnityArchitect.Systems.IAP",
     "UnityArchitect.Platforms.Unity.IAP",
-    "UnityArchitect.Platforms.Unity.IAP.Editor"
+    "UnityArchitect.Platforms.Unity.IAP.Editor",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

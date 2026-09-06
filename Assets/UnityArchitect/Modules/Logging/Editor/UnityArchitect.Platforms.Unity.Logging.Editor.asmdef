@@ -3,7 +3,8 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Logging.Editor",
   "references": [
     "UnityArchitect.Platforms.Unity.Logging",
-    "UnityArchitect.Systems.Logging"
+    "UnityArchitect.Systems.Logging",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

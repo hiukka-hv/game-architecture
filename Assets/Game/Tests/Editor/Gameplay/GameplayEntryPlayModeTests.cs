@@ -17,10 +17,12 @@ using UnityEngine.UI;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Localization;
+using UnityArchitect.Platforms.Unity.Pooling;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Localization;
+using UnityArchitect.Systems.Time;
 
 namespace Game.Tests.Gameplay
 {
@@ -278,6 +280,91 @@ namespace Game.Tests.Gameplay
             yield return WaitForTask(shutdownTask, "application shutdown");
             shutdownTask.GetAwaiter().GetResult();
             Assert.That(bootstrap.Application, Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator Shutdown_WhenGameplayIsActive_ReleasesOwnedContent()
+        {
+            return ShutdownGameplay(false, false);
+        }
+
+        [UnityTest]
+        public IEnumerator Shutdown_WhenGameplayIsPaused_ReleasesOwnedContent()
+        {
+            return ShutdownGameplay(true, false);
+        }
+
+        [UnityTest]
+        public IEnumerator Shutdown_WhenLeavingGameplay_CleansInFlightNavigation()
+        {
+            return ShutdownGameplay(false, true);
+        }
+
+        private static IEnumerator ShutdownGameplay(bool pause, bool duringNavigation)
+        {
+            yield return new EnterPlayMode();
+            UnityApplicationBootstrap bootstrap = FindLoadedBootstrap();
+            if (bootstrap == null)
+            {
+                AsyncOperation load = SceneManager.LoadSceneAsync(BootstrapSceneName, LoadSceneMode.Single);
+                Assert.That(load, Is.Not.Null);
+                yield return load;
+                bootstrap = FindRequiredLoadedBootstrap();
+            }
+
+            Task startup = bootstrap.WaitForStartupAsync().AsTask();
+            yield return WaitForTask(startup, "shutdown fixture startup");
+            startup.GetAwaiter().GetResult();
+            IServiceProvider services = bootstrap.Application.Services;
+            IApplicationRouteNavigator navigator = services.GetRequiredService<IApplicationRouteNavigator>();
+            GameplayConfig config = services.GetRequiredService<GameplayConfig>();
+            IUnityGameObjectPoolService pool = services.GetRequiredService<IUnityGameObjectPoolService>();
+            IUnityResourceDiagnostics resources = services.GetRequiredService<IUnityResourceDiagnostics>();
+            MissionSessionFactory sessions = services.GetRequiredService<MissionSessionFactory>();
+            Task enter = navigator.NavigateAsync(config.Route).AsTask();
+            yield return WaitForTask(enter, "enter Gameplay before shutdown");
+            enter.GetAwaiter().GetResult();
+            Assert.That(navigator.CurrentRoute, Is.SameAs(config.Route));
+            Assert.That(resources.ActiveInstanceCount, Is.GreaterThanOrEqualTo(2));
+            Assert.That(pool.InstanceCount, Is.GreaterThan(0));
+
+            if (pause)
+            {
+                GameplayView view = FindSingleLoaded<GameplayView>(true);
+                Button button = RequireButton(view.transform, "VisualRoot/PauseButton");
+                ClickThroughEventSystem(FindSingleLoaded<EventSystem>(false), button);
+                yield return WaitForLoadedCount<PausePopupView>(1, true, "pause before shutdown");
+                Assert.That(services.GetRequiredService<IGameClock>().IsPaused, Is.True);
+            }
+
+            Task navigation = null;
+            if (duringNavigation)
+            {
+                navigation = navigator.NavigateAsync(config.ReturnRoute).AsTask();
+                Assert.That(navigator.IsNavigating, Is.True, "The test must interrupt a live navigation.");
+            }
+
+            Task shutdown = bootstrap.ShutdownAsync().AsTask();
+            yield return WaitForTask(shutdown, "shutdown with owned Gameplay content");
+            shutdown.GetAwaiter().GetResult();
+            if (navigation != null)
+            {
+                yield return WaitForTask(navigation, "navigation interrupted by shutdown");
+                if (!navigation.IsCanceled)
+                {
+                    navigation.GetAwaiter().GetResult();
+                }
+            }
+
+            Assert.That(bootstrap.Application, Is.Null);
+            Assert.That(sessions.TryGetSnapshot(out _), Is.False);
+            Assert.That(pool.InstanceCount, Is.Zero);
+            Assert.That(resources.ActiveAssetHandleCount, Is.Zero);
+            Assert.That(resources.ActiveInstanceCount, Is.Zero);
+            Assert.That(FindLoaded<GameplayView>(false), Is.Empty);
+            Assert.That(FindLoaded<PausePopupView>(false), Is.Empty);
+            Assert.That(SceneManager.GetSceneByName("Gameplay").isLoaded, Is.False);
+            Assert.That(SceneManager.GetSceneByName("NavigationLoading").isLoaded, Is.False);
         }
 
         private static Button RequireButton(

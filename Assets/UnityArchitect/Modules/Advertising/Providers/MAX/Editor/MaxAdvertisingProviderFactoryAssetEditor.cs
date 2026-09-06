@@ -1,5 +1,6 @@
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
 {
@@ -56,9 +57,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
                     "debugGeography");
 
                 EditorGUILayout.Space();
-                EditorGUILayout.LabelField(
-                    "Advertising Consent",
-                    EditorStyles.boldLabel);
+                EditorUiLayout.DrawSectionHeader("Advertising Consent");
                 EditorGUILayout.HelpBox(
                     "This provider asset is the source of truth. Unity " +
                     "Architect mirrors these values to MAX ProjectSettings " +
@@ -94,8 +93,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
 
             DrawStatus();
             EditorGUILayout.Space();
+            EditorUiLayout.DrawSectionHeader("Provider Resources");
 
-            if (GUILayout.Button("Open MAX Consent Setup Guide"))
+            if (EditorUiLayout.CompactButton(
+                    "Open MAX Consent Setup Guide",
+                    184f))
             {
                 Application.OpenURL(SetupGuideUrl);
             }
@@ -117,7 +119,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.MAX.Editor
                 using (new EditorGUI.DisabledScope(
                            EditorApplication.isPlayingOrWillChangePlaymode))
                 {
-                    if (GUILayout.Button("Repair SDK Consent Settings"))
+                    if (EditorUiLayout.PrimaryButton(
+                            "Repair SDK Consent Settings"))
                     {
                         RepairSynchronization();
                     }

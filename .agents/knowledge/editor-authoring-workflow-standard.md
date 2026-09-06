@@ -1,3 +1,15 @@
+---
+knowledgeType: standard
+topics: unity editor, authoring workflow, editor ui, property drawers, lists, quick actions, simulation
+scope: unity architect module-owned editor surfaces
+claimState: approved
+confidence: high
+verifiedAt: 2026-09-05
+evidence: approved Editor policy, dated shared-control tests below, and the 2026-09-05 user report that production IAP and Localization input remains broken; no production-host fix is verified
+freshness: policy-bound
+invalidatedBy: an approved policy change, changed Unity or shared-control behavior, current source evidence, or a contrary user observation; historical test claims remain host-specific
+---
+
 # Editor Authoring Workflow Standard
 
 ## Problem and context
@@ -24,6 +36,11 @@ unclear, unsafe, or unnecessarily manual.
 - Preserve an explicit extension point. Editor convenience must not couple a
   reusable package to a specific Game class, scene hierarchy, provider, or
   content folder.
+- Use one shared visual grammar for Manager windows, inspectors, drawers, and
+  popups: compact native-height controls, one page title, concise section
+  headers, a clear primary action, and status at the bottom. Do not create a
+  module-specific interpretation of the same key field, action hierarchy, or
+  validation state when a shared pattern already exists.
 
 ## Design procedure
 
@@ -77,11 +94,133 @@ unclear, unsafe, or unnecessarily manual.
     state, serialized drawing, and bounded local checks. Refresh discovery on
     enable, an explicit action, or the narrowest authoritative event; debounce
     broad event bursts and unsubscribe window-owned callbacks symmetrically.
+    While a text control is active, update its owned draft or document value
+    directly and debounce derived list/snapshot rebuilding until input settles.
+    Do not replace the active row collection from inside that row's draw call
+    on every keystroke.
 12. Validate the complete workflow in proportion to risk: compile every
     affected Editor and test assembly, test non-obvious creation and safety
     invariants, inspect the current console, and perform a manual visual and
     interaction pass. Compilation alone does not prove that layout, wording,
     focus, scrolling, or responsiveness is acceptable.
+
+## Shared visual and quick-action grammar
+
+- Start Manager windows with a page title and one sentence describing the
+  owned workflow. Keep configuration selection near the top, selected-item
+  detail in the main area, and one clipped status row at the bottom.
+- Default to Unity's native control height. Use a slightly taller button only
+  for the one primary action in a section; avoid rows of equally dominant,
+  oversized buttons.
+- Never paint placeholder text over an editable field. Show inherited,
+  resolved, or fallback values on a separate mini-label so pointer input and
+  focus remain owned by the real control.
+- Lists use compact summary rows and a separate selected-item detail surface.
+  Foldout arrows, drag handles, labels, and row actions must each own distinct
+  layout and hit-test space; clicking the summary selects, while a dedicated
+  foldout/action rectangle expands, edits, or removes. One click target must
+  never perform two of those meanings. Remove reordering when order has no
+  behavior.
+- Classify each collection before drawing it. A selectable summary uses one
+  shared selection treatment and either one line or a primary/secondary pair;
+  an editable or reorderable row reserves separate drag, foldout, content, and
+  action rectangles; a foldout keeps only identity and status collapsed; a
+  read-only diagnostic may use a card but must not look clickable. Do not
+  invent a different row grammar because the owning module has different data.
+- Keep stable identity in the primary list line. Put type, size, provider,
+  price, or other supporting state in a secondary line or a compact badge.
+  Preserve the full value in a tooltip when a visible summary is shortened.
+- Treat `240`, `280`, `320`, `480`, `680`, and `780` pixels as the shared
+  Editor-width acceptance matrix. At every width, owned rectangles remain
+  non-negative and non-overlapping, the selected detail remains reachable,
+  and essential actions either fit, shorten with a tooltip, or move to a
+  vertical/overflow layout. A horizontal scrollbar is not a repair for an
+  ordinary selectable list.
+- Give each section at most one primary action. Secondary controls use native
+  height and concise verb labels; icon-only controls require a tooltip.
+  Button width is content-measured rather than fixed below its label width.
+- Treat each horizontal or vertical action group as one geometry contract.
+  Measure every member with its rendered style, then give the group the width
+  of the longest complete label. Never abbreviate, ellipsize, or clip a button
+  label merely to equalize the group; a longer label expands every button in
+  that visual group. Keep semantic primary and secondary styling, but do not
+  mix a tall primary button with a native-height secondary button on the same
+  row. Do not let spare GUILayout space stretch a button unless that row is an
+  explicit stacked or single-call-to-action layout.
+- Preserve a usable field before preserving a horizontal action row. At a
+  narrow width, move the action group to another line, stack it, or place it in
+  an intentional overflow surface; never shorten button labels or squeeze the
+  editable control until its value or keyboard focus is unclear. Editable
+  fields must expose native caret/focus or a shared focus accent, while
+  read-only values remain visually distinct.
+- Keep small selectors and picker popups anchored to their owning control.
+  Center multi-field creation popups in the owning Editor surface and let Unity
+  clamp them to the available display so they do not appear to drift below a
+  toolbar or list item.
+- Put recurring global actions in a small main-toolbar dropdown only when the
+  public toolbar API is available. The toolbar shows the domain noun, such as
+  **Scenes** or **Data**; the dropdown contains the action list. Do not require
+  opening an intermediate utility window merely to select one action.
+- A device/provider interaction that normally owns a phone surface—store
+  purchase, ads, consent, notification permission—should use an Editor-only
+  Game-view simulation when repeated presentation testing is valuable. Match
+  the real interaction hierarchy, respect safe areas and small Game views,
+  keep callbacks one-shot, and clearly identify simulated behavior. It does
+  not replace provider sandbox or target-device evidence.
+
+## Property drawer contract
+
+- Keep shared property behavior in stateless Editor UI primitives, not a base
+  `PropertyDrawer`. Module drawers continue to own their domain validation,
+  picker content, and state transitions while sharing geometry, selector
+  states, tooltip handling, authoring disable rules, and multi-object apply.
+- Pair every `EditorGUI.BeginProperty` with `EndProperty`, preserve the incoming
+  `GUIContent` label and tooltip, and restore temporary GUI state such as
+  `showMixedValue`, colors, and enabled state before returning.
+- Put a stable control name on the concrete editable control, not on a generic
+  `PropertyField` wrapper whose decorator or custom drawer may consume it.
+  Prefer Unity's native labelled text and numeric controls so one native control
+  owns label association, pointer hit testing, keyboard focus, caret, selection,
+  double-click, and drag selection. After an intentional state transition such
+  as opening a creation popup or starting Rename, keep a one-shot focus request
+  pending until the named concrete field has been drawn during `Repaint`; then
+  clear the request, call `FocusTextInControl`, and request exactly one follow-up
+  repaint. Cancel the pending request on a real `MouseDown` before drawing so it
+  can never steal focus from the user's click. Do not apply text focus during
+  `Layout`, poll focus every frame, synthesize `hotControl`, or place an input
+  overlay above the native field. Any additional focus accent must remain a
+  `Repaint`-only visual and must not replace native interaction feedback.
+- Draw mixed values as mixed. Do not reinterpret them as empty or missing, and
+  do not silently normalize, repair, or overwrite an invalid serialized value
+  merely because the Inspector repainted.
+- Use the same selector-state taxonomy everywhere: **Normal** is a resolved
+  value, **Empty** means the serialized value is truly empty, **Loading**
+  preserves and displays an assigned value while its snapshot is pending,
+  **Missing** means the assigned identity is absent from a ready snapshot,
+  **Ambiguous** means more than one entry owns it, **Error** means the owner or
+  schema cannot validate it, and **Mixed** remains a native multi-object mixed
+  state. Duplicate or invalid picker rows may stay visible for diagnosis but
+  must not be selectable.
+- Validate the declared serialized property type before drawing. The error
+  surface and `GetPropertyHeight` must use the same state and height; normal,
+  warning, rename/edit, and mixed states must not disagree between Layout and
+  Repaint events.
+- Use responsive property geometry with distinct label, control, action, and
+  message rectangles. At narrow widths place the label or action on another
+  line instead of shrinking the value control below a usable width.
+- Apply a picker selection to all selected targets with one meaningful Undo
+  record. Validate every target and property path before changing any target;
+  no target may be left partially updated because a later target was invalid.
+- Disable authoring mutations while the Editor is entering or running Play
+  Mode, or while an owning operation is busy. Read-only state and actionable
+  validation remain visible.
+- Keep discovery, catalog refresh, type lookup, and deep validation out of both
+  `OnGUI` and `GetPropertyHeight`. Those methods consume the same invalidated
+  snapshot. Opening a picker or pressing Refresh may explicitly rebuild it.
+- A guarded identifier such as a save key remains read-only after creation.
+  Empty state may expose **Generate**; an assigned value enters an explicit
+  **Rename** draft and commits only through **Save**. Cancel preserves the
+  serialized value.
 
 ## Review questions
 
@@ -95,6 +234,8 @@ unclear, unsafe, or unnecessarily manual.
   where the user can act on them?
 - Does repaint perform only bounded work, and can every cache be invalidated by
   the state that owns it?
+- Do drawers preserve mixed values, Undo, serialized state, label tooltips, and
+  equal draw/height state across the complete width matrix?
 - Are unrelated project content and provider credentials left untouched?
 
 ## Failure modes and boundaries
@@ -125,6 +266,38 @@ Privacy, Audio, Scene, Settings, UI Navigation, Localization, Package Setup,
 and Advertising. Those findings remain the source of truth for discovery and
 cache performance rules.
 
+The shared Editor UI grammar, cross-surface button groups, and IAP/Localization
+field changes were imported by Unity at source hash
+`de2d4d8e5f9ed902d9dab4584c71d31afe8f523cd34a825f04c0ca863932ac89`
+on 2026-09-04 with zero compiler errors and zero warnings. The focused run
+passed 37/37 Editor UI contract cases and 17/17 IAP workflow cases. It covers
+full-label group-width accumulation, longest-label expansion, and zero managed
+allocation across a warmed 1,000-iteration accumulator loop. Direct visual
+inspection remains pending; toolbar interaction, narrow-window appearance,
+Game-view presentation, and target-device performance still require their
+respective visual or device evidence and are not inferred from compilation.
+
+The earlier follow-up that consumed text focus during `Layout` was invalidated
+by a repeated manual failure on 2026-09-05. Compilation and geometry tests had
+passed, but they did not exercise `MouseDown`, `MouseUp`, keyboard input, or
+native text-editor ownership. Do not reuse that `Layout` focus pattern.
+
+The follow-up shared-control implementation was imported by Unity at source hash
+`4bd0c790921c0f14b24c395a8881756f16e9afce33dd2be412c8ef88e38ec8e6`
+on 2026-09-05 with zero compiler errors and zero warnings. The focused run
+passed 112/112 EditMode cases: 38 Editor UI, 62 IAP, and 12 Save. Its Editor UI
+fixture opens a real utility `EditorWindow`, sends value-rectangle `MouseDown`
+and `MouseUp` events followed by printable keyboard events, and verifies that
+the named TextField, TextArea, and DoubleField acquire focus and change value.
+IAP creation, Localization Rename, SaveKey Rename, and picker searches use the
+same one-shot rule: a real pointer press cancels pending programmatic focus;
+otherwise focus is applied after the field is drawn during `Repaint`, followed
+by one repaint. SaveKey draft state also survives unrelated project-change
+notifications while remaining invalidated by Selection, Undo/Redo, Play Mode,
+assembly reload, or a changed serialized source value. This evidence verifies
+the shared native-control interaction path; host-specific visual quality and a
+manual smoke pass of each production window remain separate boundaries.
+
 On 2026-09-05, after that run, the user again reported that the production IAP
 and Localization fields still could not be clicked normally and explicitly
 deferred the repair. The production-host completion claim is invalidated; the
@@ -132,6 +305,16 @@ deferred the repair. The production-host completion claim is invalidated; the
 that the one-shot focus rule fixes those hosts, or claim a new cause from this
 report. Reproduce the exact production-window interaction before resuming the
 repair and retain it as an unresolved, user-deferred defect until then.
+
+The shared property and list contract adds pure responsive geometry, reusable
+selector/list rendering, explicit searchable-snapshot invalidation, and
+multi-target string application. Focused contract fixtures cover bounded and
+non-overlapping rectangles at the width matrix, content-measured and grouped
+button widths, centered popup geometry, filter reuse/invalidation, and warmed
+pure-geometry allocation. The current-source Unity run passed all 38 Editor UI
+tests with no skipped or inconclusive result, including the native pointer and
+keyboard interaction fixture. This contract evidence does not by itself prove
+host-specific visual quality or interaction latency.
 
 ## Project-specific assumptions
 

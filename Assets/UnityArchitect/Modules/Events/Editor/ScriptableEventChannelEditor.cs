@@ -1,5 +1,6 @@
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Events.Editor
 {
@@ -28,9 +29,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
         {
             var channel = (ScriptableEventChannelBase)target;
 
-            EditorGUILayout.LabelField(
-                "Runtime Diagnostics",
-                EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Runtime Diagnostics");
 
             if (!Application.isPlaying)
             {
@@ -54,7 +53,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                     $"Active Subscribers ({_subscribers.Length})",
                     true);
 
-                if (GUILayout.Button("Refresh", GUILayout.Width(70f)))
+                if (EditorUiLayout.CompactButton("Refresh", 70f))
                 {
                     Refresh(channel, channel.SubscriptionVersion);
                 }
@@ -68,7 +67,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
             if (channel is VoidEventChannel voidChannel)
             {
                 EditorGUILayout.Space();
-                if (GUILayout.Button("Raise Event"))
+                if (EditorUiLayout.PrimaryButton("Raise Event"))
                 {
                     voidChannel.Raise();
                 }
@@ -99,7 +98,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                             : subscriber.Description;
                     EditorGUILayout.LabelField(
                         title,
-                        EditorStyles.boldLabel);
+                        EditorUiStyles.SectionTitle);
                     EditorGUILayout.LabelField(
                         "Handler",
                         $"{subscriber.TargetType}.{subscriber.MethodName}");
@@ -120,9 +119,7 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                                     true);
                             }
 
-                            if (GUILayout.Button(
-                                    "Ping",
-                                    GUILayout.Width(48f)))
+                            if (EditorUiLayout.CompactButton("Ping", 48f))
                             {
                                 EditorGUIUtility.PingObject(
                                     subscriber.Owner);

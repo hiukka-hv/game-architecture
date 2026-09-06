@@ -5,6 +5,7 @@ using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Platforms.Unity.Scene;
 
 namespace UnityArchitect.Platforms.Unity.Scene.Editor
@@ -167,13 +168,10 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 EditorGUILayout.BeginScrollView(
                     _scroll);
 
-            EditorGUILayout.Space(10f);
-            EditorGUILayout.LabelField(
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            EditorUiLayout.DrawPageHeader(
                 GetTitle(),
-                EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(
-                GetDescription(),
-                MessageType.Info);
+                GetDescription());
 
             if (EditorApplication
                     .isPlayingOrWillChangePlaymode)
@@ -199,10 +197,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 DrawCreateNameField();
             }
 
-            EditorGUILayout.Space(8f);
-            EditorGUILayout.LabelField(
-                "Runtime Identity",
-                EditorStyles.boldLabel);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawSectionHeader("Runtime Identity");
 
             using (new EditorGUI.DisabledScope(
                        _mode == AuthoringMode.Repair))
@@ -225,10 +221,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
 
             DrawGroupPopup();
 
-            EditorGUILayout.Space(8f);
-            EditorGUILayout.LabelField(
-                "Asset Paths",
-                EditorStyles.boldLabel);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawSectionHeader("Asset Paths");
 
             using (new EditorGUI.DisabledScope(
                        _mode != AuthoringMode.Create))
@@ -283,9 +277,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                        EditorApplication
                            .isPlayingOrWillChangePlaymode))
             {
-                if (GUILayout.Button(
-                        GetActionLabel(),
-                        GUILayout.Height(38f)))
+                if (EditorUiLayout.PrimaryButton(GetActionLabel()))
                 {
                     Execute(request);
                 }
@@ -311,12 +303,16 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                     newName);
             }
 
-            if (GUILayout.Button(
-                    "Apply Naming Defaults",
-                    GUILayout.Height(26f)))
+            using (new EditorGUILayout.HorizontalScope())
             {
-                ApplyNamingDefaults(_sceneName);
-                GUI.FocusControl(null);
+                GUILayout.FlexibleSpace();
+                if (EditorUiLayout.CompactButton(
+                        "Apply Naming Defaults",
+                        142f))
+                {
+                    ApplyNamingDefaults(_sceneName);
+                    GUI.FocusControl(null);
+                }
             }
         }
 
@@ -369,9 +365,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                            EditorApplication.isCompiling ||
                            EditorApplication.isUpdating))
                 {
-                    if (GUILayout.Button(
-                            "Create Addressables Settings",
-                            GUILayout.Height(28f)))
+                    if (EditorUiLayout.PrimaryButton(
+                            "Create Addressables Settings"))
                     {
                         CreateAddressableSettings();
                     }
@@ -438,9 +433,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                     EditorGUILayout.TextField(
                         label,
                         currentPath);
-                if (!GUILayout.Button(
-                        "...",
-                        GUILayout.Width(30f)))
+                if (!EditorUiLayout.CompactButton("...", 30f))
                 {
                     return editedPath;
                 }
@@ -496,9 +489,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             using (new EditorGUILayout.VerticalScope(
                        EditorStyles.helpBox))
             {
-                EditorGUILayout.LabelField(
-                    "Setup Preview",
-                    EditorStyles.boldLabel);
+                EditorUiLayout.DrawSectionHeader("Setup Preview");
                 EditorGUILayout.LabelField(
                     "Persistent",
                     (_template ==

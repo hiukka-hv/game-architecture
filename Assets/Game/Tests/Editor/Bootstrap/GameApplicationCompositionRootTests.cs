@@ -1,12 +1,17 @@
 using System;
 using System.Collections.Generic;
+using System.Threading.Tasks;
+using Game.ApplicationRouting;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityArchitect.Core.Application;
+using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.GameFlow;
 using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Platforms.Unity.Pooling;
+using UnityArchitect.Systems.Scene;
 using UnityScene = UnityEngine.SceneManagement.Scene;
 
 namespace Game.Bootstrap.Tests
@@ -210,6 +215,62 @@ namespace Game.Bootstrap.Tests
 
             StringAssert.Contains("more than one", exception.Message);
             Assert.That(RecordingFeatureInstaller.Calls, Is.Empty);
+        }
+
+        [Test]
+        public async Task BootstrapComposition_WhenBuilt_StopsRoutesBeforeSceneAndPool()
+        {
+            UnityScene scene = EditorSceneManager.OpenPreviewScene(BootstrapScenePath);
+            try
+            {
+                GameObject sceneRoot = scene.GetRootGameObjects()[0];
+                GameApplicationCompositionRoot root =
+                    sceneRoot.GetComponentInChildren<GameApplicationCompositionRoot>(true);
+                UnityApplicationContext context =
+                    new UnityApplicationContext(sceneRoot, sceneRoot.transform, true);
+                ApplicationBuilder builder = new ApplicationBuilder();
+                builder.Services.AddSingleton(context);
+                root.Install(builder, context);
+
+                using (IApplication application = builder.Build())
+                {
+                    IReadOnlyList<IApplicationShutdownHandler> handlers =
+                        application.Services.GetServices<IApplicationShutdownHandler>();
+                    List<IApplicationShutdownHandler> shutdownOrder =
+                        new List<IApplicationShutdownHandler>();
+                    for (int index = handlers.Count - 1; index >= 0; index--)
+                    {
+                        shutdownOrder.Add(handlers[index]);
+                    }
+
+                    IApplicationShutdownHandler routing =
+                        application.Services.GetRequiredService<IApplicationRouteNavigator>()
+                            as IApplicationShutdownHandler;
+                    IApplicationShutdownHandler scenes =
+                        application.Services.GetRequiredService<ISceneService>()
+                            as IApplicationShutdownHandler;
+                    IApplicationShutdownHandler pool =
+                        application.Services.GetRequiredService<IUnityGameObjectPoolService>()
+                            as IApplicationShutdownHandler;
+                    Assert.That(routing, Is.Not.Null);
+                    Assert.That(scenes, Is.Not.Null);
+                    Assert.That(pool, Is.Not.Null);
+                    int routeIndex = shutdownOrder.IndexOf(routing);
+                    int sceneIndex = shutdownOrder.IndexOf(scenes);
+                    int poolIndex = shutdownOrder.IndexOf(pool);
+                    Assert.That(routeIndex, Is.GreaterThanOrEqualTo(0));
+                    Assert.That(sceneIndex, Is.GreaterThan(routeIndex));
+                    Assert.That(poolIndex, Is.GreaterThan(routeIndex));
+                    Assert.That(
+                        shutdownOrder.FindAll(handler => ReferenceEquals(handler, routing)),
+                        Has.Count.EqualTo(1));
+                    await application.ShutdownAsync();
+                }
+            }
+            finally
+            {
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
         }
 
         private GameApplicationCompositionRoot CreateRoot()

@@ -3,7 +3,8 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Transition.Editor",
   "references": [
     "UnityArchitect.Platforms.Unity.Transition",
-    "UnityEngine.UI"
+    "UnityEngine.UI",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

@@ -2,7 +2,8 @@
   "name": "UnityArchitect.Platforms.Unity.Analytics.Editor",
   "rootNamespace": "UnityArchitect.Platforms.Unity.Analytics.Editor",
   "references": [
-    "UnityArchitect.Platforms.Unity.Analytics"
+    "UnityArchitect.Platforms.Unity.Analytics",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

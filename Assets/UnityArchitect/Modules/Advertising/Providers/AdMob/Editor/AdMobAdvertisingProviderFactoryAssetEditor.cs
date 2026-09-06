@@ -1,6 +1,7 @@
 using System;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.AdMob.Editor
 {
@@ -42,9 +43,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob.Editor
                     "testDeviceHashedIds");
 
                 EditorGUILayout.Space();
-                EditorGUILayout.LabelField(
-                    "Google UMP Advertising Consent",
-                    EditorStyles.boldLabel);
+                EditorUiLayout.DrawSectionHeader(
+                    "Google UMP Advertising Consent");
                 EditorGUILayout.HelpBox(
                     "UMP updates consent information on startup and shows a " +
                     "published form only when required. Dashboard messages " +
@@ -90,13 +90,29 @@ namespace UnityArchitect.Platforms.Unity.Advertising.AdMob.Editor
             }
 
             EditorGUILayout.Space();
+            EditorUiLayout.DrawSectionHeader("Provider Actions");
 
-            if (GUILayout.Button("Open Google Mobile Ads Settings"))
+            float actionWidth = 0f;
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Open Google Mobile Ads Settings",
+                EditorUiStyles.PrimaryButton);
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Open Google UMP Setup Guide",
+                EditorUiStyles.CompactButton,
+                184f);
+
+            if (EditorUiLayout.PrimaryButton(
+                    "Open Google Mobile Ads Settings",
+                    actionWidth))
             {
                 EditorApplication.ExecuteMenuItem(SettingsMenu);
             }
 
-            if (GUILayout.Button("Open Google UMP Setup Guide"))
+            if (EditorUiLayout.CompactButton(
+                    "Open Google UMP Setup Guide",
+                    actionWidth))
             {
                 Application.OpenURL(SetupGuideUrl);
             }

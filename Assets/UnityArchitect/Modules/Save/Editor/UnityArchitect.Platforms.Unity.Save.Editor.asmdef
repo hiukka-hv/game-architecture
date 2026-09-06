@@ -3,7 +3,8 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Save.Editor",
   "references": [
     "UnityArchitect.Platforms.Unity.Save",
-    "UnityArchitect.Systems.Save"
+    "UnityArchitect.Systems.Save",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

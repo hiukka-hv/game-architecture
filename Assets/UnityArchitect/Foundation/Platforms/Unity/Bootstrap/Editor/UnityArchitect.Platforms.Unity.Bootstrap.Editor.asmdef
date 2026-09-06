@@ -2,7 +2,8 @@
   "name": "UnityArchitect.Platforms.Unity.Bootstrap.Editor",
   "rootNamespace": "UnityArchitect.Platforms.Unity.Bootstrap.Editor",
   "references": [
-    "UnityArchitect.Platforms.Unity.Bootstrap"
+    "UnityArchitect.Platforms.Unity.Bootstrap",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

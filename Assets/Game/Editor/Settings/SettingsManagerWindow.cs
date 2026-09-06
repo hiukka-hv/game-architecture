@@ -1,258 +1,22 @@
 using System;
-using System.Collections.Generic;
 using System.IO;
 using Game.Settings;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Platforms.Unity.Localization;
 using UnityArchitect.Platforms.Unity.Quality;
 using UnityArchitect.Platforms.Unity.Save.Editor;
-using UnityArchitect.Systems.Localization;
 
 namespace Game.Editor
 {
-    internal static class SettingsEditorUtility
-    {
-        private static bool _defaultsResolved;
-        private static bool _localizationResolved;
-        private static bool _qualityResolved;
-        private static GameSettingsDefaults _defaults;
-        private static LocalizationConfig _localization;
-        private static QualityConfig _quality;
-
-        static SettingsEditorUtility()
-        {
-            EditorApplication.projectChanged += InvalidateAssetCache;
-        }
-
-        public static GameSettingsDefaults FindDefaults()
-        {
-            if (!_defaultsResolved)
-            {
-                _defaults = FindFirstAsset<GameSettingsDefaults>(
-                    "t:GameSettingsDefaults");
-                _defaultsResolved = true;
-            }
-
-            return _defaults;
-        }
-
-        public static LocalizationConfig FindLocalization()
-        {
-            if (!_localizationResolved)
-            {
-                _localization = FindFirstAsset<LocalizationConfig>(
-                    "t:LocalizationConfig");
-                _localizationResolved = true;
-            }
-
-            return _localization;
-        }
-
-        public static QualityConfig FindQuality()
-        {
-            if (!_qualityResolved)
-            {
-                _quality = FindFirstAsset<QualityConfig>("t:QualityConfig");
-                _qualityResolved = true;
-            }
-
-            return _quality;
-        }
-
-        private static void InvalidateAssetCache()
-        {
-            _defaultsResolved = false;
-            _localizationResolved = false;
-            _qualityResolved = false;
-            _defaults = null;
-            _localization = null;
-            _quality = null;
-        }
-
-        public static void Validate(
-            GameSettingsDefaults defaults,
-            LocalizationConfig localization,
-            QualityConfig quality)
-        {
-            if (defaults == null)
-            {
-                throw new InvalidOperationException(
-                    "GameSettingsDefaults is not assigned.");
-            }
-
-            defaults.Validate();
-            ValidateLanguage(
-                defaults.LanguageCode,
-                localization);
-            ValidateQuality(
-                defaults.QualityPresetId,
-                quality);
-        }
-
-        public static void ValidateLanguage(
-            string languageCode,
-            LocalizationConfig localization)
-        {
-            if (localization == null)
-            {
-                throw new InvalidOperationException(
-                    "LocalizationConfig is not assigned.");
-            }
-
-            IReadOnlyList<LocalizationTable> tables =
-                localization.CreateTables();
-            for (int index = 0; index < tables.Count; index++)
-            {
-                if (string.Equals(
-                        tables[index].Locale,
-                        languageCode,
-                        StringComparison.OrdinalIgnoreCase))
-                {
-                    return;
-                }
-            }
-
-            throw new InvalidOperationException(
-                $"Default settings language '{languageCode}' " +
-                "is not registered in LocalizationConfig.");
-        }
-
-        public static string[] GetLocales(LocalizationConfig localization)
-        {
-            if (localization == null)
-            {
-                return Array.Empty<string>();
-            }
-
-            IReadOnlyList<LocalizationTable> tables =
-                localization.CreateTables();
-            string[] result = new string[tables.Count];
-            for (int index = 0; index < tables.Count; index++)
-            {
-                result[index] = tables[index].Locale;
-            }
-
-            return result;
-        }
-
-        public static void ValidateQuality(
-            string presetId,
-            QualityConfig quality)
-        {
-            if (quality == null)
-            {
-                throw new InvalidOperationException(
-                    "QualityConfig is not assigned.");
-            }
-
-            quality.Validate();
-            string normalized =
-                GameSettingsValueValidator.NormalizeQualityPresetId(
-                    presetId);
-
-            for (int index = 0; index < quality.Presets.Count; index++)
-            {
-                string available =
-                    GameSettingsValueValidator.NormalizeQualityPresetId(
-                        quality.Presets[index].Id);
-
-                if (string.Equals(
-                        available,
-                        normalized,
-                        StringComparison.OrdinalIgnoreCase))
-                {
-                    return;
-                }
-            }
-
-            throw new InvalidOperationException(
-                $"Default quality preset '{normalized}' is not registered " +
-                "in QualityConfig.");
-        }
-
-        public static string[] GetQualityPresetIds(QualityConfig quality)
-        {
-            if (quality == null)
-            {
-                return Array.Empty<string>();
-            }
-
-            quality.Validate();
-            string[] result = new string[quality.Presets.Count];
-
-            for (int index = 0; index < quality.Presets.Count; index++)
-            {
-                result[index] =
-                    GameSettingsValueValidator.NormalizeQualityPresetId(
-                        quality.Presets[index].Id);
-            }
-
-            return result;
-        }
-
-        public static void ApplyData(
-            GameSettingsDefaults defaults,
-            GameSettingsData data,
-            string undoName)
-        {
-            if (defaults == null)
-            {
-                throw new ArgumentNullException(nameof(defaults));
-            }
-
-            if (data == null)
-            {
-                throw new ArgumentNullException(nameof(data));
-            }
-
-            float master =
-                GameSettingsValueValidator.NormalizeVolume(data.MasterVolume);
-            float music =
-                GameSettingsValueValidator.NormalizeVolume(data.MusicVolume);
-            float sound =
-                GameSettingsValueValidator.NormalizeVolume(data.SoundVolume);
-            string language =
-                GameSettingsValueValidator.NormalizeLanguageCode(
-                    data.LanguageCode);
-            string quality =
-                GameSettingsValueValidator.NormalizeQualityPresetId(
-                    data.QualityPresetId);
-
-            Undo.RecordObject(defaults, undoName);
-            SerializedObject serialized = new SerializedObject(defaults);
-            serialized.FindProperty("masterVolume").floatValue = master;
-            serialized.FindProperty("musicVolume").floatValue = music;
-            serialized.FindProperty("soundVolume").floatValue = sound;
-            serialized.FindProperty("vibrationEnabled").boolValue =
-                data.VibrationEnabled;
-            serialized.FindProperty("languageCode").stringValue = language;
-            serialized.FindProperty("qualityPresetId").stringValue = quality;
-            serialized.ApplyModifiedProperties();
-            EditorUtility.SetDirty(defaults);
-        }
-
-        private static TAsset FindFirstAsset<TAsset>(string filter)
-            where TAsset : UnityEngine.Object
-        {
-            string[] guids = AssetDatabase.FindAssets(filter);
-            if (guids.Length == 0)
-            {
-                return null;
-            }
-
-            Array.Sort(guids, StringComparer.Ordinal);
-            return AssetDatabase.LoadAssetAtPath<TAsset>(
-                AssetDatabase.GUIDToAssetPath(guids[0]));
-        }
-    }
-
     public sealed class SettingsManagerWindow : EditorWindow
     {
         private GameSettingsDefaults _defaults;
         private LocalizationConfig _localization;
         private QualityConfig _quality;
         private SerializedObject _serializedDefaults;
+        private Vector2 _scrollPosition;
         private string _status = "Ready";
 
         [MenuItem("Tools/Unity Architect/Settings/Settings Manager")]
@@ -266,7 +30,7 @@ namespace Game.Editor
             SettingsManagerWindow window =
                 GetWindow<SettingsManagerWindow>();
             window.titleContent = new GUIContent("Settings Manager");
-            window.minSize = new Vector2(600f, 430f);
+            window.minSize = EditorUiMetrics.DefaultManagerMinSize;
             window._defaults = defaults != null
                 ? defaults
                 : SettingsEditorUtility.FindDefaults();
@@ -280,7 +44,7 @@ namespace Game.Editor
         private void OnEnable()
         {
             titleContent = new GUIContent("Settings Manager");
-            minSize = new Vector2(600f, 430f);
+            minSize = EditorUiMetrics.DefaultManagerMinSize;
             _defaults = _defaults != null
                 ? _defaults
                 : SettingsEditorUtility.FindDefaults();
@@ -295,14 +59,17 @@ namespace Game.Editor
 
         private void OnGUI()
         {
-            EditorGUILayout.Space(8f);
-            EditorGUILayout.LabelField(
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
+            EditorUiLayout.DrawPageHeader(
                 "Game Settings Defaults",
-                EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox(
                 "This tool edits the default asset and portable presets. " +
-                "Runtime values and saved values remain separate.",
-                MessageType.Info);
+                "Runtime values and saved values remain separate.");
+
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            _scrollPosition =
+                EditorGUILayout.BeginScrollView(_scrollPosition);
+
+            EditorUiLayout.DrawSectionHeader("Configuration");
 
             GameSettingsDefaults nextDefaults =
                 (GameSettingsDefaults)EditorGUILayout.ObjectField(
@@ -335,6 +102,8 @@ namespace Game.Editor
                 EditorGUILayout.HelpBox(
                     "Assign a GameSettingsDefaults asset.",
                     MessageType.Warning);
+                EditorGUILayout.EndScrollView();
+                EditorUiLayout.DrawStatus(_status);
                 return;
             }
 
@@ -342,15 +111,15 @@ namespace Game.Editor
             DrawEffectiveAudio();
             DrawActions();
 
-            EditorGUILayout.Space(6f);
-            EditorGUILayout.LabelField(_status, EditorStyles.miniLabel);
+            EditorGUILayout.EndScrollView();
+            EditorUiLayout.DrawStatus(_status);
         }
 
         private void DrawSettingsFields()
         {
             _serializedDefaults.Update();
 
-            EditorGUILayout.LabelField("Audio", EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Audio");
             EditorGUILayout.Slider(
                 _serializedDefaults.FindProperty("masterVolume"),
                 0f,
@@ -367,10 +136,8 @@ namespace Game.Editor
                 1f,
                 new GUIContent("Sound Volume"));
 
-            EditorGUILayout.Space(6f);
-            EditorGUILayout.LabelField(
-                "Device, Locale, and Quality",
-                EditorStyles.boldLabel);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawSectionHeader("Device, Locale, and Quality");
             EditorGUILayout.PropertyField(
                 _serializedDefaults.FindProperty("vibrationEnabled"));
             DrawLanguageField(
@@ -482,7 +249,8 @@ namespace Game.Editor
 
         private void DrawEffectiveAudio()
         {
-            EditorGUILayout.Space(8f);
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawSectionHeader("Effective Audio");
             try
             {
                 GameSettingsData data = _defaults.CreateData();
@@ -501,20 +269,59 @@ namespace Game.Editor
 
         private void DrawActions()
         {
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            EditorUiLayout.DrawSectionHeader("Actions");
+
+            float actionWidth = 0f;
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Validate",
+                EditorUiStyles.CompactButton,
+                EditorUiMetrics.StandardActionWidth);
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Export…",
+                EditorUiStyles.CompactButton,
+                EditorUiMetrics.StandardActionWidth);
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Import…",
+                EditorUiStyles.CompactButton,
+                EditorUiMetrics.StandardActionWidth);
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Reset…",
+                EditorUiStyles.CompactButton,
+                104f);
+            actionWidth = EditorUiLayout.AccumulateButtonGroupWidth(
+                actionWidth,
+                "Save Manager",
+                EditorUiStyles.CompactButton,
+                104f);
+
             using (new EditorGUILayout.HorizontalScope())
             {
-                if (GUILayout.Button("Validate", GUILayout.Height(30f)))
+                if (EditorUiLayout.CompactButton(
+                        "Validate",
+                        actionWidth,
+                        "Validate the settings composition."))
                 {
                     ValidateComposition();
                 }
 
-                if (GUILayout.Button("Export Preset…", GUILayout.Height(30f)))
+                if (EditorUiLayout.CompactButton(
+                        "Export…",
+                        actionWidth,
+                        "Export the current settings preset."))
                 {
                     ExportPreset();
                 }
 
                 GUI.enabled = !EditorApplication.isPlayingOrWillChangePlaymode;
-                if (GUILayout.Button("Import Preset…", GUILayout.Height(30f)))
+                if (EditorUiLayout.CompactButton(
+                        "Import…",
+                        actionWidth,
+                        "Import a settings preset."))
                 {
                     ImportPreset();
                 }
@@ -525,15 +332,19 @@ namespace Game.Editor
             using (new EditorGUILayout.HorizontalScope())
             {
                 GUI.enabled = !EditorApplication.isPlayingOrWillChangePlaymode;
-                if (GUILayout.Button(
-                        "Reset Recommended…",
-                        GUILayout.Height(30f)))
+                if (EditorUiLayout.CompactButton(
+                        "Reset…",
+                        actionWidth,
+                        "Reset settings to the recommended values."))
                 {
                     ResetRecommended();
                 }
 
                 GUI.enabled = true;
-                if (GUILayout.Button("Open Save Manager", GUILayout.Height(30f)))
+                if (EditorUiLayout.CompactButton(
+                        "Save Manager",
+                        actionWidth,
+                        "Open Save Manager."))
                 {
                     SaveManagerWindow.Open();
                 }
@@ -676,44 +487,6 @@ namespace Game.Editor
         {
             public int FormatVersion;
             public GameSettingsData Settings;
-        }
-    }
-
-    [CustomEditor(typeof(GameSettingsDefaults))]
-    internal sealed class GameSettingsDefaultsInspector :
-        UnityEditor.Editor
-    {
-        public override void OnInspectorGUI()
-        {
-            serializedObject.Update();
-            DrawDefaultInspector();
-            serializedObject.ApplyModifiedProperties();
-
-            GameSettingsDefaults defaults =
-                (GameSettingsDefaults)target;
-            EditorGUILayout.Space(8f);
-
-            try
-            {
-                SettingsEditorUtility.Validate(
-                    defaults,
-                    SettingsEditorUtility.FindLocalization(),
-                    SettingsEditorUtility.FindQuality());
-                EditorGUILayout.HelpBox(
-                    "Defaults, localization, and quality are valid.",
-                    MessageType.Info);
-            }
-            catch (Exception exception)
-            {
-                EditorGUILayout.HelpBox(
-                    exception.Message,
-                    MessageType.Error);
-            }
-
-            if (GUILayout.Button("Open Settings Manager", GUILayout.Height(32f)))
-            {
-                SettingsManagerWindow.Open(defaults);
-            }
         }
     }
 }

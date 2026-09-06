@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Scene.Editor
 {
@@ -9,6 +11,11 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
         private readonly SceneCatalogEditorUtility.SceneOption[] _options;
         private readonly string _current;
         private readonly Action<string> _selected;
+        private readonly EditorUiList.SearchFilter<
+            SceneCatalogEditorUtility.SceneOption> _searchFilter;
+        private readonly GUIContent _primaryContent = new GUIContent();
+        private readonly GUIContent _secondaryContent = new GUIContent();
+        private readonly GUIContent _badgeContent = new GUIContent();
         private string _search = string.Empty;
         private Vector2 _scroll;
 
@@ -22,6 +29,9 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             _current = current ?? string.Empty;
             _selected = selected ??
                         throw new ArgumentNullException(nameof(selected));
+            _searchFilter =
+                new EditorUiList.SearchFilter<
+                    SceneCatalogEditorUtility.SceneOption>(MatchesOption);
         }
 
         public override Vector2 GetWindowSize() => new Vector2(470f, 440f);
@@ -32,44 +42,40 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 Event.current.keyCode == KeyCode.Escape)
             {
                 editorWindow.Close();
+                Event.current.Use();
+                return;
             }
 
-            EditorGUILayout.Space(8f);
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
             EditorGUILayout.LabelField(
                 "Select Addressable Scene",
                 EditorStyles.boldLabel);
             EditorGUILayout.LabelField(
                 "Search by scene, address, group, or asset path.",
                 EditorStyles.miniLabel);
-            _search = EditorGUILayout.TextField(
-                _search,
-                EditorStyles.toolbarSearchField);
-            _scroll = EditorGUILayout.BeginScrollView(_scroll);
-
-            int visibleCount = 0;
-            foreach (SceneCatalogEditorUtility.SceneOption option in _options)
+            using (EditorUiProperty.AuthoringBusyScope())
             {
-                if (!MatchesSearch(
-                        option.Address,
-                        option.Asset.name,
-                        $"{option.GroupName} {option.Path}",
-                        _search))
+                _search = EditorGUILayout.TextField(
+                    _search,
+                    EditorStyles.toolbarSearchField);
+                _scroll = EditorGUILayout.BeginScrollView(_scroll);
+
+                IReadOnlyList<int> visibleIndices =
+                    _searchFilter.GetVisibleIndices(_options, _search);
+                for (int index = 0; index < visibleIndices.Count; index++)
                 {
-                    continue;
+                    DrawOption(_options[visibleIndices[index]]);
                 }
 
-                visibleCount++;
-                DrawOption(option);
-            }
+                if (visibleIndices.Count == 0)
+                {
+                    EditorGUILayout.HelpBox(
+                        "No Addressable scene matches this search.",
+                        MessageType.Info);
+                }
 
-            if (visibleCount == 0)
-            {
-                EditorGUILayout.HelpBox(
-                    "No Addressable scene matches this search.",
-                    MessageType.Info);
+                EditorGUILayout.EndScrollView();
             }
-
-            EditorGUILayout.EndScrollView();
         }
 
         internal static bool MatchesSearch(
@@ -99,29 +105,51 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 option.Address,
                 _current,
                 StringComparison.Ordinal);
-            GUIStyle style = new GUIStyle(EditorStyles.helpBox)
+            EditorUiProperty.UpdateContent(
+                _primaryContent,
+                option.Address,
+                option.Path);
+            EditorUiProperty.UpdateContent(
+                _secondaryContent,
+                option.Asset.name,
+                option.Path);
+            EditorUiProperty.UpdateContent(
+                _badgeContent,
+                option.GroupName,
+                option.Path);
+            if (EditorUiList.SelectableRow(
+                    _primaryContent,
+                    _secondaryContent,
+                    _badgeContent,
+                    selected))
             {
-                alignment = TextAnchor.MiddleLeft,
-                fixedHeight = 48f
-            };
-            Color previous = GUI.backgroundColor;
-            if (selected)
-            {
-                GUI.backgroundColor = new Color(0.35f, 0.65f, 1f);
+                Select(option.Address);
             }
-
-            if (GUILayout.Button(
-                    new GUIContent(
-                        $"{(selected ? "✓  " : string.Empty)}{option.Asset.name}\n" +
-                        $"{option.Address}  ·  {option.GroupName}",
-                        option.Path),
-                    style))
-            {
-                _selected(option.Address);
-                editorWindow.Close();
-            }
-
-            GUI.backgroundColor = previous;
         }
+
+        private void Select(string value)
+        {
+            if (IsAuthoringBusy())
+            {
+                return;
+            }
+
+            _selected(value);
+            editorWindow.Close();
+            GUIUtility.ExitGUI();
+        }
+
+        private static bool MatchesOption(
+            SceneCatalogEditorUtility.SceneOption option,
+            string search) =>
+            Contains(option.Address, search) ||
+            Contains(option.Asset.name, search) ||
+            Contains(option.GroupName, search) ||
+            Contains(option.Path, search);
+
+        private static bool IsAuthoringBusy() =>
+            EditorApplication.isPlayingOrWillChangePlaymode ||
+            EditorApplication.isCompiling ||
+            EditorApplication.isUpdating;
     }
 }

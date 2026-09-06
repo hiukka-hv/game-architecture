@@ -1,3 +1,15 @@
+---
+knowledgeType: project-fact
+topics: public api, module verification, evidence coverage, device boundaries
+scope: unity architect foundation, reusable modules, and game application shell
+claimState: verified
+confidence: high
+verifiedAt: 2026-09-04
+evidence: dated current-source records and explicit pending boundaries in this ledger
+freshness: source-bound
+invalidatedBy: changed public source, newer verification evidence, or an approved coverage policy change
+---
+
 # Module Public API Coverage Ledger
 
 ## Purpose
@@ -333,6 +345,25 @@ not-applicable APIs. No module status changes from this baseline alone.
     target-device shutdown timing remain outside Edit Mode and local Play Mode
     evidence.
 
+- **Platforms.Unity.EditorUi — Inventory Pending**
+  - Evidence candidate: the Editor-only assembly exposes shared metrics,
+    cached styles, content-measured action controls, page/section headers,
+    status and read-only fields, pure responsive property/list geometry,
+    selector states, reusable one/two-line rows, guarded multi-target string
+    application, and explicitly invalidated searchable-index snapshots. Module
+    drawers retain domain validation and do not inherit a shared drawer base;
+    no runtime assembly depends on this Editor-only boundary.
+  - Current-source validation candidate: the EditorUi assembly builds with zero
+    warnings and errors. Focused fixtures exercise non-negative,
+    non-overlapping property and row rectangles at 240/280/320/480/680/780
+    pixels, search snapshot reuse and one-time invalidation, and warmed
+    allocation-free pure geometry. Unity import and the exact NUnit result are
+    still pending for the complete approved batch, so these fixture claims are
+    not yet promoted to verified evidence.
+  - Gap: member-level public API reconciliation, Unity import/test execution,
+    visual behavior across light/dark themes and narrow windows, and profiled
+    large-list interaction remain pending.
+
 ### Reusable Modules
 
 - **Advertising — Inventory Pending**
@@ -605,6 +636,12 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Gap: complete member-level public API reconciliation, store sandbox
     callbacks, backend receipt verification, native interruption,
     provider-side Restore delivery, and target-device behavior remain pending.
+  - Current-source evidence candidate: only exact `editor-simulator` orders
+    bypass backend verification under `UNITY_EDITOR`; they still run project
+    fulfillment. Real verifier errors remain deferred and unconfirmed. The
+    purchase overlay uses one-shot controls, responsive scrolling, safe-area
+    padding, and nested centered button labels. Focused compile/import and
+    interaction evidence is pending explicit Unity observation.
 - **Input — Evidence Mapping**
   - Verified (C2A consumer slice): the Game-owned Input Action asset contains
     Menu/Start and Gameplay/ReturnToMenu actions. Menu and Gameplay presenters
@@ -1642,11 +1679,12 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Evidence candidate: settings persistence uses versioned save.
   - Verified (shared key authoring slice): `[SaveKey]` marks a serialized
     string without module-specific arguments. The Save-owned PropertyDrawer
-    keeps Unity's native text editing, validates non-empty values with
-    `SaveKeyValidator`, and exposes the common asset-name Generate action only
-    while a single selected value is empty, so it never overwrites an assigned
-    key. Generation normalizes the owning asset name to lowercase hyphen form;
-    the resulting key remains stable across later asset renames.
+    keeps assigned keys read-only, exposes the common asset-name Generate
+    action only while a single selected value is empty, and moves an existing
+    key into an explicit Rename draft. Only Save validates and commits through
+    `SaveKeyValidator`; Cancel preserves the original. Generation normalizes
+    the owning asset name to lowercase hyphen form; the resulting key remains
+    stable across later asset renames.
     Systems Save, Platforms Unity Save, and Save Editor compile with zero
     warnings/errors at the current Remote Config slice hash
     `454aaf00ccb77d30661fd170697361c23e40931a07903bff41a6b2dba27139bc`.
@@ -1812,6 +1850,41 @@ not-applicable APIs. No module status changes from this baseline alone.
     releases active route leases. Live Result popup preparation and visual
     handoff therefore remain explicitly pending, and shutdown ordering requires
     its own approved architecture slice rather than a Mission-level catch.
+  - Implementation checkpoint (2026-09-06, shutdown and failure cleanup):
+    the internal Game-owned `ApplicationRoutingModule` registers the route
+    shutdown handler through the existing module dependency graph after Scene
+    and the global GameObject pool. Core shutdown contracts and serialized Game
+    configuration are unchanged. Gameplay preparation and lease release attempt
+    every owned cleanup step and aggregate failures. Mission stop and route
+    shutdown retain failed completion instead of reporting success on a later
+    call or repeating an uncertain resource release. Route cleanup failures,
+    including failed rollback, remain visible at application shutdown.
+    Regression cases have been added to `GameApplicationCompositionRootTests`,
+    `ApplicationRouteNavigatorTests`, `GameplayRouteContributorTests`, and
+    `MissionRuntimeIntegrationTests`. `GameplayEntryPlayModeTests` adds shutdown
+    from active Gameplay, paused Gameplay, and in-flight return navigation.
+    Current-source Unity import and compilation passed on 2026-09-06 at source
+    hash `cd2cb1ba38f097ed5ac101e76ad226fe6ceddd267f6b32f866f3e27a06e25c9e`
+    (request `a7eb257fb6bf41be974eab943f86503b`): both required Game assemblies
+    were present among 257 discovered assemblies with zero compiler errors or
+    warnings. The final generated `UnityArchitect.Game` and
+    `UnityArchitect.Game.Tests` projects also compiled sequentially with zero
+    errors and warnings. Exact-path authoring and diff hygiene passed, and the
+    new module has a paired unique meta GUID.
+
+    A diagnostic direct-NUnit run at preceding source hash
+    `117d81c3e2387bfb65a73c179936260ea50c6950f0953f60ad931f180a97aed2`
+    (request `0a69511a317e469592c475b86f38a7a6`) discovered 29 tests, passing
+    22 and failing seven. That backend detaches Unity's
+    synchronization context; the failures include Unity object access after
+    incomplete asynchronous awaits and an already-loaded Editor scene, so the
+    result is not valid lifecycle evidence and does not establish product
+    regressions or passes. The Unity Test Runner path required by these tests
+    remains blocked before `RunStarted` by the installed Performance Testing
+    3.2.1 global prebuild boundary, and the three Play Mode shutdown workflows
+    therefore remain unverified. The shutdown gap remains Evidence Mapping
+    until those exact host workflows pass; existing dated results above do not
+    verify this change.
   - Verified (application-routing public surface):
     `ApplicationRoute.Id`, `Scene`, `LoadingMessageKey`, `Retention`, and
     `Validate` expose validated immutable route authoring data. Route ids are

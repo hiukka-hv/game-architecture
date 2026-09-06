@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
+using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
 using UnityEngine;
@@ -138,6 +140,10 @@ namespace Game.Gameplay
                 await missionSession.StartAsync(cancellationToken);
                 _missionSessions.SetActive(missionSession);
 
+                IResourceHandle<GameObject> completedPreload = preloadHandle;
+                preloadHandle = null;
+                completedPreload.Release();
+
                 GameplayRouteLease lease =
                     new GameplayRouteLease(
                         levelHandle,
@@ -153,23 +159,67 @@ namespace Game.Gameplay
                 missionSession = null;
                 return lease;
             }
-            catch
+            catch (Exception preparationException)
             {
-                if (missionSession != null)
+                List<Exception> failures = await ReleaseOwnedContentAsync(
+                    _missionSessions,
+                    missionSession,
+                    playerMotor,
+                    inputReader,
+                    playerHandle,
+                    levelHandle,
+                    preloadHandle);
+                if (failures.Count > 0)
                 {
-                    _missionSessions.ClearActive(missionSession);
-                    await missionSession.StopAsync();
+                    failures.Insert(0, preparationException);
+                    throw new AggregateException(
+                        "Gameplay preparation and cleanup failed.",
+                        failures);
                 }
-
-                playerMotor?.Dispose();
-                inputReader?.Dispose();
-                playerHandle?.Release();
-                levelHandle?.Release();
                 throw;
             }
-            finally
+        }
+
+        private static async UniTask<List<Exception>> ReleaseOwnedContentAsync(
+            MissionSessionFactory missionSessions,
+            MissionSession missionSession,
+            GameplayPlayerMotor playerMotor,
+            GameplayInputReader inputReader,
+            IUnityResourceInstanceHandle playerHandle,
+            IUnityResourceInstanceHandle levelHandle,
+            IResourceHandle<GameObject> preloadHandle)
+        {
+            List<Exception> failures = new List<Exception>();
+            if (missionSession != null)
             {
-                preloadHandle?.Release();
+                TryRelease(() => missionSessions.ClearActive(missionSession), failures);
+                try
+                {
+                    await missionSession.StopAsync();
+                }
+                catch (Exception exception)
+                {
+                    failures.Add(exception);
+                }
+            }
+
+            TryRelease(() => playerMotor?.Dispose(), failures);
+            TryRelease(() => inputReader?.Dispose(), failures);
+            TryRelease(() => playerHandle?.Release(), failures);
+            TryRelease(() => levelHandle?.Release(), failures);
+            TryRelease(() => preloadHandle?.Release(), failures);
+            return failures;
+        }
+
+        private static void TryRelease(Action action, List<Exception> failures)
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
             }
         }
 
@@ -279,6 +329,8 @@ namespace Game.Gameplay
             private GameplayPlayerMotor _playerMotor;
             private MissionSession _missionSession;
             private MissionSessionFactory _missionSessions;
+            private readonly object _releaseLock = new object();
+            private Task _releaseTask;
 
             public GameplayRouteLease(
                 IUnityResourceInstanceHandle level,
@@ -302,26 +354,44 @@ namespace Game.Gameplay
                     ?? throw new ArgumentNullException(nameof(missionSessions));
             }
 
-            public async UniTask ReleaseAsync(
+            public UniTask ReleaseAsync(
                 CancellationToken cancellationToken = default)
             {
-                if (_missionSession != null)
+                // Cleanup owns completion; a caller cannot cancel resource release.
+                lock (_releaseLock)
                 {
-                    _missionSessions.ClearActive(_missionSession);
-                    await _missionSession.StopAsync();
-                    _missionSession = null;
+                    _releaseTask ??= ReleaseCoreAsync();
+                    return _releaseTask.AsUniTask();
                 }
+            }
 
+            private async Task ReleaseCoreAsync()
+            {
+                MissionSessionFactory missionSessions = _missionSessions;
+                MissionSession missionSession = _missionSession;
+                GameplayPlayerMotor playerMotor = _playerMotor;
+                GameplayInputReader inputReader = _inputReader;
+                IUnityResourceInstanceHandle player = _player;
+                IUnityResourceInstanceHandle level = _level;
                 _missionSessions = null;
-
-                _playerMotor?.Dispose();
+                _missionSession = null;
                 _playerMotor = null;
-                _inputReader?.Dispose();
                 _inputReader = null;
-                _player?.Release();
                 _player = null;
-                _level?.Release();
                 _level = null;
+
+                List<Exception> failures = await ReleaseOwnedContentAsync(
+                    missionSessions,
+                    missionSession,
+                    playerMotor,
+                    inputReader,
+                    player,
+                    level,
+                    null);
+                if (failures.Count > 0)
+                {
+                    throw new AggregateException("Gameplay content cleanup failed.", failures);
+                }
             }
         }
     }

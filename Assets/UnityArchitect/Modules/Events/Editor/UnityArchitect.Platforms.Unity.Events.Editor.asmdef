@@ -2,7 +2,8 @@
   "name": "UnityArchitect.Platforms.Unity.Events.Editor",
   "rootNamespace": "UnityArchitect.Platforms.Unity.Events.Editor",
   "references": [
-    "UnityArchitect.Platforms.Unity.Events"
+    "UnityArchitect.Platforms.Unity.Events",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

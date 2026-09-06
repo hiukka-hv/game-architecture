@@ -1,6 +1,7 @@
 using System;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Quality.Editor
 {
@@ -23,6 +24,7 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
         {
             serializedObject.Update();
 
+            EditorUiLayout.DrawSectionHeader("Quality Configuration");
             EditorGUILayout.HelpBox(
                 "Preset IDs are stable save-data values. Unity Quality " +
                 "Levels come from Project Settings > Quality; target builds " +
@@ -47,9 +49,8 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
             }
 
             EditorGUILayout.Space(6f);
-            if (GUILayout.Button(
-                    "Validate Quality Config",
-                    GUILayout.Height(32f)))
+            EditorUiLayout.DrawSectionHeader("Validation");
+            if (EditorUiLayout.PrimaryButton("Validate Quality Config"))
             {
                 ValidateConfig();
             }
@@ -130,7 +131,7 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
         {
             string[] qualityNames = QualitySettings.names;
 
-            EditorGUILayout.LabelField("Presets", EditorStyles.boldLabel);
+            EditorUiLayout.DrawSectionHeader("Presets");
             for (int index = 0; index < _presets.arraySize; index++)
             {
                 SerializedProperty preset =
@@ -151,7 +152,7 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
                         id.stringValue = EditorGUILayout.TextField(
                             "Preset ID",
                             id.stringValue);
-                        if (GUILayout.Button("×", GUILayout.Width(28f)))
+                        if (EditorUiLayout.CompactButton("×", 28f))
                         {
                             _presets.DeleteArrayElementAtIndex(index);
                             break;
@@ -171,7 +172,7 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
                 }
             }
 
-            if (GUILayout.Button("Add Preset", GUILayout.Height(28f)))
+            if (EditorUiLayout.CompactButton("Add Preset", 96f))
             {
                 int index = _presets.arraySize;
                 _presets.InsertArrayElementAtIndex(index);

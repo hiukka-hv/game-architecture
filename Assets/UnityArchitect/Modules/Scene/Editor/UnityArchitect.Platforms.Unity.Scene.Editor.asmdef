@@ -3,7 +3,8 @@
   "rootNamespace": "UnityArchitect.Platforms.Unity.Scene.Editor",
   "references": [
     "UnityArchitect.Platforms.Unity.Scene",
-    "Unity.Addressables.Editor"
+    "Unity.Addressables.Editor",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

@@ -1,22 +1,33 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 {
     internal sealed class UINavigationRoutePicker : PopupWindowContent
     {
+        private static readonly Option NoneOption =
+            new Option(string.Empty, "None", string.Empty, 1);
+
         internal readonly struct Option
         {
             public string Value { get; }
             public string Display { get; }
             public string Detail { get; }
+            public int MatchCount { get; }
 
-            public Option(string value, string display, string detail)
+            public Option(
+                string value,
+                string display,
+                string detail,
+                int matchCount)
             {
                 Value = value ?? string.Empty;
                 Display = display ?? Value;
                 Detail = detail ?? string.Empty;
+                MatchCount = matchCount;
             }
         }
 
@@ -25,6 +36,14 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
         private readonly string _current;
         private readonly UnityEngine.Object[] _targets;
         private readonly string _propertyPath;
+        private readonly EditorUiList.SearchFilter<Option> _searchFilter;
+        private readonly GUIContent _primaryContent = new GUIContent();
+        private readonly GUIContent _secondaryContent = new GUIContent();
+        private readonly GUIContent _selectedContent =
+            new GUIContent("Selected");
+        private readonly GUIContent _duplicateContent = new GUIContent(
+            "Duplicate",
+            "More than one navigation target owns this route.");
         private string _search = string.Empty;
         private Vector2 _scroll;
 
@@ -40,6 +59,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             _current = current ?? string.Empty;
             _targets = targets;
             _propertyPath = propertyPath;
+            _searchFilter =
+                new EditorUiList.SearchFilter<Option>(MatchesOption);
         }
 
         public override Vector2 GetWindowSize() => new Vector2(470f, 440f);
@@ -50,43 +71,40 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                 Event.current.keyCode == KeyCode.Escape)
             {
                 editorWindow.Close();
+                Event.current.Use();
+                return;
             }
 
-            EditorGUILayout.Space(8f);
+            EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
             EditorGUILayout.LabelField(_title, EditorStyles.boldLabel);
             EditorGUILayout.LabelField(
                 "Search by route, target, catalog, or asset path.",
                 EditorStyles.miniLabel);
-            _search = EditorGUILayout.TextField(
-                _search,
-                EditorStyles.toolbarSearchField);
-            _scroll = EditorGUILayout.BeginScrollView(_scroll);
-            DrawOption(new Option(string.Empty, "None", string.Empty));
-
-            int visibleCount = 0;
-            foreach (Option option in _options)
+            using (EditorUiProperty.AuthoringBusyScope())
             {
-                if (!MatchesSearch(
-                        option.Value,
-                        option.Display,
-                        option.Detail,
-                        _search))
+                _search = EditorGUILayout.TextField(
+                    _search,
+                    EditorStyles.toolbarSearchField);
+                _scroll = EditorGUILayout.BeginScrollView(_scroll);
+                DrawOption(NoneOption);
+
+                IReadOnlyList<int> visibleIndices =
+                    _searchFilter.GetVisibleIndices(_options, _search);
+                for (int index = 0; index < visibleIndices.Count; index++)
                 {
-                    continue;
+                    DrawOption(_options[visibleIndices[index]]);
                 }
 
-                visibleCount++;
-                DrawOption(option);
-            }
+                if (visibleIndices.Count == 0 &&
+                    !string.IsNullOrWhiteSpace(_search))
+                {
+                    EditorGUILayout.HelpBox(
+                        "No route matches this search.",
+                        MessageType.Info);
+                }
 
-            if (visibleCount == 0 && !string.IsNullOrWhiteSpace(_search))
-            {
-                EditorGUILayout.HelpBox(
-                    "No route matches this search.",
-                    MessageType.Info);
+                EditorGUILayout.EndScrollView();
             }
-
-            EditorGUILayout.EndScrollView();
         }
 
         internal static bool MatchesSearch(
@@ -109,59 +127,64 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             !string.IsNullOrEmpty(value) &&
             value.IndexOf(search, StringComparison.OrdinalIgnoreCase) >= 0;
 
+        internal static bool IsOptionSelectable(int matchCount) =>
+            matchCount == 1;
+
         private void DrawOption(Option option)
         {
             bool selected = string.Equals(
                 option.Value,
                 _current,
                 StringComparison.Ordinal);
-            GUIStyle style = new GUIStyle(EditorStyles.helpBox)
+            EditorUiProperty.UpdateContent(
+                _primaryContent,
+                option.Display,
+                option.Detail);
+            EditorUiProperty.UpdateContent(
+                _secondaryContent,
+                option.Detail,
+                option.Detail);
+            if (EditorUiList.SelectableRow(
+                    _primaryContent,
+                    _secondaryContent,
+                    option.MatchCount > 1
+                        ? _duplicateContent
+                        : selected
+                            ? _selectedContent
+                            : null,
+                    selected,
+                    IsOptionSelectable(option.MatchCount)))
             {
-                alignment = TextAnchor.MiddleLeft,
-                fixedHeight = 48f
-            };
-            Color previous = GUI.backgroundColor;
-            if (selected)
-            {
-                GUI.backgroundColor = new Color(0.35f, 0.65f, 1f);
+                Select(option.Value);
             }
-
-            if (GUILayout.Button(
-                    new GUIContent(
-                        $"{(selected ? "✓  " : string.Empty)}{option.Display}\n" +
-                        option.Detail),
-                    style))
-            {
-                ApplySelection(option.Value);
-                editorWindow.Close();
-            }
-
-            GUI.backgroundColor = previous;
         }
 
-        private void ApplySelection(string value)
+        private void Select(string value)
         {
-            Undo.RecordObjects(_targets, "Select UI Navigation Route");
-            foreach (UnityEngine.Object target in _targets)
+            if (IsAuthoringBusy())
             {
-                if (target == null)
-                {
-                    continue;
-                }
-
-                SerializedObject serialized = new SerializedObject(target);
-                SerializedProperty property =
-                    serialized.FindProperty(_propertyPath);
-                if (property == null ||
-                    property.propertyType != SerializedPropertyType.String)
-                {
-                    continue;
-                }
-
-                property.stringValue = value;
-                serialized.ApplyModifiedProperties();
-                EditorUtility.SetDirty(target);
+                return;
             }
+
+            EditorUiProperty.ApplyStringToTargets(
+                _targets,
+                _propertyPath,
+                value,
+                "Select UI Navigation Route");
+            editorWindow.Close();
+            GUIUtility.ExitGUI();
         }
+
+        private static bool MatchesOption(Option option, string search) =>
+            MatchesSearch(
+                option.Value,
+                option.Display,
+                option.Detail,
+                search);
+
+        private static bool IsAuthoringBusy() =>
+            EditorApplication.isPlayingOrWillChangePlaymode ||
+            EditorApplication.isCompiling ||
+            EditorApplication.isUpdating;
     }
 }

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 {
@@ -83,7 +84,10 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             using (new EditorGUI.DisabledScope(
                        EditorApplication.isPlayingOrWillChangePlaymode))
             {
-                if (!GUILayout.Button(status.RepairLabel))
+                if (!EditorUiLayout.CompactButton(
+                        "Repair",
+                        EditorUiMetrics.StandardActionWidth,
+                        status.RepairLabel))
                 {
                     return;
                 }
