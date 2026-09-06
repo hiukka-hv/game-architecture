@@ -326,6 +326,108 @@ class WorkOrderRoutingTests(unittest.TestCase):
                 self.config,
             )
 
+    def test_unrequested_actions_never_report_authorization(self):
+        for approvals in ({}, {"unityObservation": True, "externalAdvisory": True}):
+            with self.subTest(approvals=approvals):
+                result = route_work_order(work_order(approvals=approvals), self.config)
+                self.assertFalse(result["approval"]["unityObservationAuthorized"])
+                self.assertFalse(result["approval"]["externalAdvisoryAuthorized"])
+                self.assertFalse(result["approval"]["mutationAuthorized"])
+                self.assertEqual(["observe-local"], result["approval"]["allowedPermissions"])
+                self.assertEqual({}, result["approval"]["actionAuthorization"])
+                self.assertEqual([], result["approval"]["requiredApprovals"])
+
+    def test_conflicting_project_evidence_escalates_without_external_capabilities(self):
+        result = route_work_order(
+            work_order(
+                taskKind="review",
+                knowledge={"state": "conflicting", "scope": "project"},
+                requestedRoute="fast",
+            ),
+            self.config,
+        )
+        self.assertEqual("deep", result["route"]["id"])
+        self.assertEqual(
+            ["project-knowledge", "focused-source"],
+            [item["id"] for item in result["capabilities"]],
+        )
+        self.assertEqual(["observe-local"], result["approval"]["allowedPermissions"])
+        self.assertFalse(result["approval"]["mutationAuthorized"])
+
+    def test_current_external_fact_uses_deep_research_without_live_or_write_permission(self):
+        result = route_work_order(
+            work_order(requires={"currentExternalFacts": True}), self.config
+        )
+        self.assertEqual("deep", result["route"]["id"])
+        self.assertEqual(
+            ["project-knowledge", "official-web"],
+            [item["id"] for item in result["capabilities"]],
+        )
+        self.assertEqual(
+            ["observe-local", "observe-external"], result["approval"]["allowedPermissions"]
+        )
+        self.assertFalse(result["approval"]["externalAdvisoryAuthorized"])
+
+    def test_stale_project_review_keeps_static_fallback_available(self):
+        result = route_work_order(
+            work_order(
+                taskKind="review",
+                requires={"architecture": True},
+                knowledge={"state": "stale", "scope": "project"},
+            ),
+            self.config,
+        )
+        self.assertEqual("standard", result["route"]["id"])
+        self.assertEqual([], result["approval"]["requiredApprovals"])
+        self.assertFalse(result["approval"]["unityObservationAuthorized"])
+        self.assertNotIn("unity-mcp", [item["id"] for item in result["capabilities"]])
+        implementation = next(item for item in result["stages"] if item["stage"] == "implement")
+        self.assertEqual("not-requested", implementation["status"])
+
+    def test_continuation_preserves_exact_approval_without_widening_permissions(self):
+        order = work_order(
+            taskKind="documentation",
+            requestedActions={"localMutation": True},
+            exactChanges=[{"target": "localMutation", "action": "edit", "resource": "AGENTS.md"}],
+        )
+        draft = route_work_order(order, self.config)
+        fingerprint = draft["workOrder"]["exactChangeFingerprint"]
+        order["approvals"] = {
+            "localMutation": True,
+            "exactChangeListFingerprint": fingerprint,
+        }
+        order["request"] = "Continue the approved correction after a focused check failed"
+        order["knowledge"] = {"state": "conflicting", "scope": "project"}
+        result = route_work_order(order, self.config)
+        self.assertEqual(fingerprint, result["workOrder"]["exactChangeFingerprint"])
+        self.assertTrue(result["approval"]["mutationAuthorized"])
+        self.assertEqual([], result["approval"]["requiredApprovals"])
+        self.assertEqual(
+            ["observe-local", "mutate-local"], result["approval"]["allowedPermissions"]
+        )
+
+    def test_conflicting_lesson_cannot_be_promoted_by_a_passing_evidence_flag(self):
+        result = route_work_order(
+            work_order(
+                knowledge={"state": "conflicting", "scope": "project"},
+                knowledgeCandidate=True,
+                validationEvidence=True,
+            ),
+            self.config,
+        )
+        learning = next(item for item in result["stages"] if item["stage"] == "learn")
+        self.assertEqual("blocked-reconciliation", learning["status"])
+        self.assertFalse(result["approval"]["mutationAuthorized"])
+
+    def test_validated_lesson_is_eligible_for_review_not_permission_to_write(self):
+        result = route_work_order(
+            work_order(knowledgeCandidate=True, validationEvidence=True), self.config
+        )
+        learning = next(item for item in result["stages"] if item["stage"] == "learn")
+        self.assertEqual("ready", learning["status"])
+        self.assertEqual(["observe-local"], result["approval"]["allowedPermissions"])
+        self.assertFalse(result["approval"]["mutationAuthorized"])
+
 
 if __name__ == "__main__":
     unittest.main()

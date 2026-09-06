@@ -62,6 +62,11 @@ Also record, in prose when useful:
 - exact paths proposed for inspection and later mutation;
 - unresolved decisions, validation obligations, and manual boundaries.
 
+For a behavioral fix, record the affected host, failing action sequence,
+observable expected result, and the evidence required to close it. Attach checks
+to those outcomes, not merely to the helper or assembly being edited. The same
+compact acceptance contract is reused during implementation and handoff.
+
 Codex performs semantic classification. Do not use keyword matching as the
 decision authority. Use `route_work_order.py` only after Codex has normalized
 the fields; the helper makes routing and approval consequences deterministic.
@@ -92,7 +97,8 @@ focused validation.
 
 ### Deep
 
-Use when risk is high, evidence conflicts, live Unity state is required, an
+Use when risk is high, evidence conflicts, current external facts are needed,
+live Unity state is required, an
 external account or provider is involved, device behavior matters, or Codex
 has justified an external planning opinion. Deep means adding required
 capabilities, not multiplying agents or rescanning the repository.
@@ -142,6 +148,13 @@ It should normally contain:
 Cache evidence only for the current project state. Invalidate an item when its
 source hash, manifest freshness, package version, external timestamp, or live
 Editor state no longer supports it.
+
+Reuse already-read instructions and inspected evidence within a task when their
+identity is unchanged and the active instructions permit it. A continuation
+checks the bounded changed inputs, not the entire repository. Track the question
+each call answers; stop gathering when the acceptance decision has sufficient
+evidence. Truncated output is incomplete: retrieve the missing part or issue a
+narrower query. Do not repeatedly print the same full output with the same limit.
 
 ## Architecture Evidence
 
@@ -221,6 +234,13 @@ than silently widening scope.
 `requires.liveUnity` automatically requests `unityObservation`. This approval
 does not use an exact change list and never authorizes `unityMutation`.
 
+An approved continuation, retry, or focused source fix within the same actions,
+paths, purpose, and permission classes keeps its approval. Recheck changed
+evidence without requesting that identical approval again. A matching path hash
+does not authorize a materially different purpose or side effect. Authorization
+summary flags are true only for requested and approved actions; a false flag on
+an unrequested action is not a blocker for the requested task.
+
 Provider automation remains optional. Before using `prepare-run`, `run-agent`,
 or `apply-agent-response`, read [agent-runner.md](agent-runner.md). A provider
 response hash or approval code proves response identity, not user approval.
@@ -245,12 +265,25 @@ Always check scope and diff hygiene. Add only relevant checks:
 Compilation proves compatibility, not performance or complete lifecycle
 behavior. Report verified, inferred, and deferred outcomes separately.
 
+For each acceptance outcome, distinguish `implemented`, `automated-checks-pass`,
+`workflow-verified`, and `unresolved/deferred`; they are report labels, not new
+module-ledger statuses. Verify the production host and action sequence for input
+or UI defects. A helper fixture cannot establish its consumers' interaction.
+When the owning capability is unavailable or not authorized, retain that exact
+checkpoint instead of substituting weaker evidence and reporting success.
+
+A later user report or current-source failure invalidates the affected success
+claim. Preserve valid lower-level tests and their narrower boundary; reconcile
+the contradiction before closing the workflow or promoting its proposed fix.
+
 ## Learning and Resume
 
-Do not search the web again when verified knowledge is still fresh and adequate.
-Search when knowledge is missing, stale, conflicting, time-sensitive, or the
-task needs an authority not present locally. After validation, update the
-existing canonical record rather than creating a duplicate.
+Use [knowledge-capability.md](knowledge-capability.md) for learning, invalidation,
+and reuse. A `ready` learn stage means eligible for review, not permission to
+write or proof of a useful lesson. `validationEvidence` must refer to the exact
+claim and context; an unrelated passing test cannot satisfy it. Conflicting
+evidence blocks promotion until reconciled. Recording an observed failure or
+invalidating an older claim is distinct from promoting a new cause or solution.
 
 For continuation across tasks, finish with a compact Resume Packet:
 
@@ -261,10 +294,17 @@ Evidence paths/hashes and freshness boundary
 Completed and pending stages
 Validation completed and still required
 Open decisions, risks, and next safe action
+Deferred user-reported defects and invalidated completion claims
+Applicable lesson used or a bounded improvement candidate, only when useful
 ```
 
 The next Codex task should begin from this packet, verify changed evidence, and
 resume at the first incomplete stage instead of repeating intake and discovery.
+
+When the user changes priorities, retain deferred work without pursuing it.
+Learning does not authorize background tasks, new file scope, or global skill
+changes. Put an out-of-scope improvement in the handoff rather than silently
+editing its owner.
 
 ## Evidence Boundaries
 

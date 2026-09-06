@@ -55,8 +55,12 @@ exact `unityMutation` list and approval.
 4. Read the console after script/import operations and run only focused tests.
 5. Keep live results in the Evidence Pack with instance and freshness context.
 
-Do not control visible Unity UI. A read connection or `unityObservation`
-approval does not authorize mutation.
+A read connection or `unityObservation` approval does not authorize visible UI
+control. A production-window interaction test needs separately approved exact
+Unity actions and an available supported UI capability, or a user-performed
+manual checkpoint. The non-UI bridge cannot replace that evidence. If neither
+is available, leave the workflow unverified rather than testing a different host
+and calling the production defect fixed.
 
 When `Tools/UnityArchitect.Automation/unity_automation.py` is installed, use
 its filesystem request/result protocol before MCP for non-UI source import,
@@ -135,6 +139,8 @@ work. A specialist label does not require a separate agent or task.
 - Retry a transient read once when the same call is safe and likely to succeed.
 - Change capability or report a boundary after repeated equivalent failure;
   do not loop across providers.
+- Retry only to obtain a named missing fact. An unchanged input and unchanged
+  failure without a new hypothesis is not a reason for another expensive call.
 - Stop before any new permission class, expanded path set, external data
   disclosure, Unity mutation, or external write.
 - Stop research when enough evidence exists to decide and validate.

@@ -426,11 +426,15 @@ def select_route(
     )
     if (
         _at_least(order["risk"], deep["riskAtLeast"], risk_order)
+        or order["knowledge"]["state"] in deep.get("knowledgeStates", [])
         or any(order["requires"][key] for key in deep.get("requiresAny", []))
         or deep_action
     ):
         route = "deep"
-        reasons = ["High-risk, live, external, device, or advisory triggers require the deep route."]
+        reasons = [
+            "High-risk, conflicting, time-sensitive, live, external, device, "
+            "or advisory triggers require the deep route."
+        ]
 
     requested = order.get("requestedRoute")
     if requested and route_order.index(requested) > route_order.index(route):
@@ -622,14 +626,8 @@ def approval_state(
     mutation_authorized = bool(requested_mutations) and all(
         authorization[action] for action in requested_mutations
     )
-    advisory_authorized = (
-        not actions["externalAdvisory"]
-        or authorization.get("externalAdvisory", False)
-    )
-    unity_observation_authorized = (
-        not actions["unityObservation"]
-        or authorization.get("unityObservation", False)
-    )
+    advisory_authorized = authorization.get("externalAdvisory", False)
+    unity_observation_authorized = authorization.get("unityObservation", False)
 
     return {
         "requiredApprovals": list(dict.fromkeys(required)),
@@ -690,6 +688,8 @@ def stage_state(
 
     if not order["knowledgeCandidate"]:
         learning_status = "not-requested"
+    elif order["knowledge"]["state"] == "conflicting":
+        learning_status = "blocked-reconciliation"
     elif order["validationEvidence"]:
         learning_status = "ready"
     else:

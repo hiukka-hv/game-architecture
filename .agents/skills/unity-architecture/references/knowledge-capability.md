@@ -90,11 +90,63 @@ Before using stored knowledge to plan mutation or declare a current fact:
    source, manifest, package version, external date, Editor session, or device.
 3. Keep conflicting evidence visible and prefer the more authoritative current
    source.
-4. Mark an invalidated record stale, superseded, or archived instead of silently
-   rewriting history.
+4. Mark the affected claim unresolved or superseded in the existing record,
+   retaining dated evidence that remains valid. Use a supported `claimState`
+   such as `mixed` or `superseded` when the whole record changes authority; do
+   not invent a `stale` enum. Keep approved policy separate from implementation
+   success, and include contradictory user observations in invalidation checks.
 5. Update evidence, confidence, verification date, and invalidation conditions
    only after the new validation succeeds.
 
 Metadata validation proves record shape, not the truth of its claims. Source
 hashes, compilation, tests, live observation, official documentation, and
 device evidence remain owned by their normal validation boundaries.
+
+## Continuous Improvement Loop
+
+Learning here means maintained project knowledge and better task procedures,
+not model-weight training or a guarantee of improvement after every task.
+Use this loop after a non-obvious failure, reusable success, repeated waste, or
+explicit user correction; routine unchanged work needs no new record.
+
+1. **Observe:** compare the requested outcome with the actual result. Separate
+   a reported symptom, a reproduced fact, a proposed cause, and a validated fix.
+   A user report can invalidate completion without proving the technical cause.
+2. **Extract:** identify the smallest decision that should change next time,
+   its applicable host/version/owner, exclusions, and evidence. Generalize only
+   the demonstrated boundary, not an unexplained workaround.
+3. **Check:** search the existing owner. Reconcile duplicate or conflicting
+   lessons before adding text. Test a proposed procedure on the failure case
+   and a different relevant case to catch overfitting; retain uncertainty when
+   that second case or the real host cannot be tested.
+4. **Retain:** update the canonical record within approved scope. Use project
+   knowledge for facts and bounded findings, a skill reference for a proven
+   repeated procedure, and a tested script only for deterministic repeated work.
+   Do not add a new skill or universal AGENTS rule for every incident.
+5. **Reuse:** retrieve the lesson by the next task's actual ownership and
+   symptoms, check freshness, and state the decision it changes when material.
+   Stored knowledge that is never selected has not improved that workflow.
+6. **Compare:** assess whether reuse avoided the known error or unnecessary
+   work without introducing a regression. Improve, narrow, merge, or retire
+   the lesson when contrary evidence appears. Preserve useful context and
+   update links when retiring a record under approved scope.
+
+For a retained lesson, the body should make the following discoverable without
+an additional schema: trigger/context, observation, changed decision, evidence,
+non-applicable cases, invalidation condition, and reuse outcome when available.
+Do not fabricate a reuse success before a later matching task provides it.
+
+## Measuring Usefulness
+
+Use [agent-workflow-evaluation.md](agent-workflow-evaluation.md) when modifying
+agent behavior. Compare equivalent task cases for correctness, unnecessary
+calls, repeated reads/approvals, and instruction volume. A byte/character count
+is only a context-footprint proxy, not measured token use or latency. Record
+only available measurements and distinguish deterministic router tests from
+actual agent decisions. Smaller instructions are useful only if safety and
+acceptance behavior do not regress.
+
+More records, higher confidence labels, and more passing tests are not proof
+of a better agent. Summarize a material learning result in the owning record or
+handoff; do not create a perpetual journal, self-improvement automation, or
+unapproved external evaluation service. Learning never expands permissions.

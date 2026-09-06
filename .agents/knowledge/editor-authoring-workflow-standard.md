@@ -125,6 +125,14 @@ Privacy, Audio, Scene, Settings, UI Navigation, Localization, Package Setup,
 and Advertising. Those findings remain the source of truth for discovery and
 cache performance rules.
 
+On 2026-09-05, after that run, the user again reported that the production IAP
+and Localization fields still could not be clicked normally and explicitly
+deferred the repair. The production-host completion claim is invalidated; the
+112 passing tests remain only their recorded fixture evidence. Do not infer
+that the one-shot focus rule fixes those hosts, or claim a new cause from this
+report. Reproduce the exact production-window interaction before resuming the
+repair and retain it as an unresolved, user-deferred defect until then.
+
 ## Project-specific assumptions
 
 This repository uses the `Tools > Unity Architect` menu root and keeps reusable

@@ -48,12 +48,19 @@ Choose one route rather than running the full process for every task:
 
 ## Execution Efficiency
 
+- Reuse the current Work Order, exact-scope approval, and evidence while their
+  inputs remain valid. A continuation or a failed check within the same scope
+  is not a reason to restart discovery or request the same approval again.
+- Query metadata before bodies, keep output bounded, and batch independent
+  reads. A result that is truncated, stale, or from the wrong host is incomplete
+  evidence; request only its missing part rather than repeating the full scan.
 - Unity MCP is not part of the default workflow. Prefer filesystem automation.
   Set `unityObservation` only after the user explicitly authorizes live Unity;
   Unity mutations additionally require their own exact approved list.
 - Batch an approved slice's file edits instead of creating or patching files
-  one at a time. Because Codex protects `.agents` in workspace-write mode,
-  combine approved `.agents` updates into one narrowly scoped elevated patch.
+  one at a time. When the active sandbox protects `.agents`, use its supported
+  approval mechanism for one narrowly scoped batch; never assume escalation
+  is available or needed in every environment.
 - Compile affected generated projects before requesting a Unity refresh so
   ordinary C# failures are caught without paying for an import cycle.
 - Request one Unity refresh after the complete source and asset batch, then
@@ -122,6 +129,13 @@ required runtime or device evidence exist.
 5. Update nearby documentation only when behavior or operational workflow
    changed.
 6. Capture reusable knowledge using the learning process below.
+
+Before a behavioral fix, define the failing user workflow and its acceptance
+observation. Match evidence to that exact host and outcome. Helper tests,
+compilation, and geometry checks cannot close an untested production workflow.
+Report implementation, automated checks, workflow verification, and remaining
+failures separately. A repeated user failure reopens the affected conclusion;
+it does not disappear because an earlier test passed.
 
 Do not report a task as complete while the current source has compiler errors,
 missing Unity `.meta` files, duplicate GUIDs, broken registrations, or known
@@ -308,6 +322,15 @@ After use, compare expected and actual behavior, improve the smallest responsibl
 instruction/script/reference, and rerun validation. Do not generalize one
 unexplained failure. Prefer a small set of composable skills and remove stale
 guidance.
+
+Continuous improvement means better decisions from reusable evidence, not more
+stored text. Use the learning loop in the skill's `knowledge-capability.md`:
+capture a useful lesson, validate its limits, retrieve it on a matching task,
+and compare the outcome. Retain beneficial lessons, reconcile contradictions,
+and replace or retire obsolete ones within approved scope. An unresolved bug
+can teach an evidence boundary without establishing its technical cause or fix.
+Do not self-authorize edits, background work, or cross-project promotion in the
+name of learning; unchanged tasks need no new knowledge record.
 
 ## Change Review Checklist
 

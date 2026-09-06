@@ -1,12 +1,29 @@
+---
+knowledgeType: decision
+topics: genre templates, ownership, composition, consumer proof
+scope: reusable genre architecture; campaign progress belongs to the Foundation checkpoint
+claimState: approved
+confidence: high
+verifiedAt: 2026-09-05
+evidence: approved ownership rules, bounded source audit, and reconciliation with the Foundation verification checkpoint; dated runtime evidence below is historical
+freshness: policy-bound
+invalidatedBy: changed genre contracts, approved ownership or reuse gates, new consumer evidence, or a newer Foundation checkpoint
+---
+
 # Genre Template Extension Architecture
 
 ## Status and evidence boundary
 
 This is the user-approved target architecture for reusable game genres as of
-2026-08-22. The repository currently verifies the Foundation Core,
-Dependency Injection, Module Catalog, GameFlow, Unity Bootstrap, reusable
-modules, and project-owned Game layer. It does not yet contain a `Genres`
-package or a genre consumer proof.
+2026-08-22. The 2026-09-05 source audit still found no `Genres` package or genre
+consumer proof. Read the [Foundation checkpoint](foundation-module-verification-checkpoint.md)
+for progress: it records local gates through Campaign 5D2 and Campaign 6 as the
+first incomplete slice. This reconciliation does not advance a campaign or
+rerun Unity. The architecture manifest remains stale, and provider, visual,
+input, performance, and device boundaries remain deferred where recorded.
+
+The following paragraphs preserve the dated 2026-08-22 host evidence. They are
+not a claim that all current modules or application workflows are verified.
 
 Phase 1 now has one verified Game-owned application composition root. The
 Foundation `UnityApplicationBootstrap` remains the lifecycle host and invokes
@@ -31,8 +48,9 @@ readiness audit: a module must have coherent ownership, dependencies, naming,
 lifecycle boundaries, minimum setup, and compilation before entering a real
 consumer slice. Exhaustive public-API verification is progressive evidence
 rather than a prerequisite for starting Phase 1B, but a module cannot be
-marked `Runtime Verified` until the verification standard is satisfied. Master
-Phase 1B module integration has not started.
+marked `Runtime Verified` until the verification standard is satisfied. The
+earlier statement that module integration had not started is superseded by the
+Foundation checkpoint; do not use this historical paragraph to select work.
 
 The proof is an Edit Mode test that enters Play Mode. Unity Test Framework
 persisted the current one-test passing result, but the filesystem automation
@@ -251,23 +269,17 @@ The detailed module ownership, real-task campaigns, API coverage gates, and
 upgrade/new-module change control are defined in the
 [Foundation module verification campaign plan](foundation-module-verification-campaign-plan.md).
 
-1. **Active** — finish the master Phase 1A readiness audit. Check each remaining
-   module for responsibility and API naming, ownership, dependency direction,
-   lifecycle blockers, adoption workflow, and compilation. Fix only blockers
-   that would make a real consumer unsafe or impractical.
-2. **Pending** — master Phase 1B integrates modules through Game-owned vertical
-   slices. Begin with a real Settings feature, then cover gameplay entry,
-   gameplay runtime, live operations, monetization, and diagnostics. Reuse
-   existing evidence and add tests only for concrete contract, lifecycle,
-   cancellation, ownership, regression, or integration risks discovered by
-   those slices.
-3. **Pending** — master Phase 1C builds the complete Foundation Reference
-   Application and runs the required Play Mode, visual, performance, external,
-   and target-device checkpoints.
-4. Define the explicit Configure, Replace, Add, and Decorate composition APIs.
-5. Implement the Puzzle genre contracts and session coordinator.
-6. Produce the Puzzle starter with a complete Menu, Gameplay, Win/Lose,
+Foundation integration is already in progress. Its checkpoint, not a copied
+sequence here, owns the first incomplete slice and remaining reference-app,
+provider, and device gates. User-directed agent improvements currently take
+priority; this document does not authorize resuming campaign work.
+
+After those prerequisites and explicit genre-scope approval:
+
+1. Define the explicit Configure, Replace, Add, and Decorate composition APIs.
+2. Implement the Puzzle genre contracts and session coordinator.
+3. Produce the Puzzle starter with a complete Menu, Gameplay, Win/Lose,
    Retry, Next, and Menu loop.
-7. Validate a consumer with limited lives, different level mechanics, and
+4. Validate a consumer with limited lives, different level mechanics, and
    different presentation without package-source changes.
-8. Promote only consumer-proven patterns into additional genre templates.
+5. Promote only consumer-proven patterns into additional genre templates.

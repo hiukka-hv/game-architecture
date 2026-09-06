@@ -61,18 +61,19 @@
         "package-rollout",
         "external-integration"
       ],
-      "knowledgeStates": ["missing", "stale", "conflicting"],
+      "knowledgeStates": ["missing", "stale"],
       "requiresAny": [
         "architecture",
         "authoringRules",
-        "code",
-        "currentExternalFacts"
+        "code"
       ]
     },
     "deep": {
       "description": "High-risk or externally/live-state dependent work requiring additional evidence or assurance.",
       "riskAtLeast": "high",
+      "knowledgeStates": ["conflicting"],
       "requiresAny": [
+        "currentExternalFacts",
         "liveUnity",
         "externalService",
         "externalPlanningOpinion",
