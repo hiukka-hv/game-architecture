@@ -12,6 +12,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
     {
         private readonly IServiceProvider _serviceProvider;
         private bool _initialized;
+        private UINavigationService _service;
 
         public UnityUINavigationSceneLifetime(
             IServiceProvider serviceProvider)
@@ -32,18 +33,24 @@ namespace UnityArchitect.Platforms.Unity.UINavigation
             UINavigationService service =
                 _serviceProvider.GetRequiredService<
                     UINavigationService>();
+            _service = service;
             service.Initialize();
             cancellationToken.ThrowIfCancellationRequested();
             _initialized = true;
             return UniTask.CompletedTask;
         }
 
-        public UniTask ShutdownAsync(
+        public async UniTask ShutdownAsync(
             CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
             _initialized = false;
-            return UniTask.CompletedTask;
+            if (_service != null)
+            {
+                // Keep the scene and provider alive until canceled UI transitions
+                // finish their rollback and release their target leases.
+                await _service.ShutdownAsync().AsUniTask();
+            }
         }
     }
 }

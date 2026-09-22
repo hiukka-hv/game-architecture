@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
@@ -389,6 +389,11 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 }
 
                 await UniTask.SwitchToMainThread();
+
+                if (!_isContentActivated)
+                {
+                    await ActivateUnityContentAsync(CancellationToken.None);
+                }
 
                 AsyncOperationHandle<SceneInstance> unloadHandle =
                     Addressables.UnloadSceneAsync(

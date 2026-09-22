@@ -4,7 +4,7 @@ topics: public api, module verification, evidence coverage, device boundaries
 scope: unity architect foundation, reusable modules, and game application shell
 claimState: verified
 confidence: high
-verifiedAt: 2026-09-04
+verifiedAt: 2026-09-22
 evidence: dated current-source records and explicit pending boundaries in this ledger
 freshness: source-bound
 invalidatedBy: changed public source, newer verification evidence, or an approved coverage policy change
@@ -1792,6 +1792,13 @@ not-applicable APIs. No module status changes from this baseline alone.
     pending.
 - **UINavigation — Inventory Pending**
   - Evidence candidate: scope lifecycle tests exist.
+  - Verified shutdown drain (2026-09-22): `UINavigationService.ShutdownAsync`
+    cancels pending navigation and shares a terminal task that completes only
+    after operation cleanup and owned-entry release. The Unity scene lifetime
+    awaits this drain before its provider and targets are destroyed. The six
+    scene-lifetime cases, including delayed acquisition/cancellation cleanup,
+    passed in the 10/10 Gameplay and navigation run recorded below. This is a
+    bounded lifecycle proof, not complete navigation API coverage.
   - Verified lifecycle slice: the navigation scope bridge applies the same
     failure-atomic boundary to legacy Core participants before entering its
     already failure-atomic `UnityUIScope`. The owning focused fixture is
@@ -1880,11 +1887,39 @@ not-applicable APIs. No module status changes from this baseline alone.
     incomplete asynchronous awaits and an already-loaded Editor scene, so the
     result is not valid lifecycle evidence and does not establish product
     regressions or passes. The Unity Test Runner path required by these tests
-    remains blocked before `RunStarted` by the installed Performance Testing
-    3.2.1 global prebuild boundary, and the three Play Mode shutdown workflows
-    therefore remain unverified. The shutdown gap remains Evidence Mapping
-    until those exact host workflows pass; existing dated results above do not
-    verify this change.
+    was historically observed to time out before `RunStarted`; the nearby
+    Performance Testing log did not establish a prebuild root cause. The
+    September 22 callback recovery and lifecycle evidence below supersede that
+    execution blocker. A 2026-09-06 A/B removed the unused direct `3.2.1`
+    declaration and resolved transitive `3.2.0`; compile request
+    `fd4fef5ae5e2481cbacfb5f41c6a8557` passed with zero diagnostics, but exact
+    fixture request `ccfd736ea74e472dbe334802c6a1a899` timed out after 300
+    seconds with zero tests and no XML at the same source hash
+    `01301788f3b2c94fb3131fc9ade604cc3213b035aaaafe8378ef8992c24977fb`.
+    The Editor log again stopped in
+    `Unity.PerformanceTesting.Editor.TestRunBuilder`, so the original `3.2.1`
+    graph was restored. Final restored-graph compile request
+    `220b4b99ff3c40149f042a47776989bc` passed both Game assemblies with zero
+    diagnostics at source hash
+    `2ae5f7e5f1d305293cec5721ad31d9f9b84eec6cdbf334d8ed7180f40dfbbde2`.
+    The historical shutdown gap required those exact host workflows to pass;
+    existing dated results above did not verify this change.
+  - Verified Gameplay shutdown follow-up (2026-09-22): Unity Test Runner request
+    `2a48a682946e42059c50821ec3dde4eb` passed 10/10 tests at source hash
+    `7e7943f22c7d743ca7dcd610ff7fcf18da5dbced8f2d04219cb3ab8b2bf6b045`,
+    with zero compiler errors/warnings, skipped, or inconclusive tests. Four
+    real Play Mode workflows cover the pointer-driven Menu -> Gameplay ->
+    Pause/Resume -> Result -> Menu round trip, shutdown during active Gameplay,
+    shutdown during pause, and shutdown during return navigation. Six cases
+    cover the navigation scene lifetime. Standby Addressable scenes are
+    activated before their cancellation unload so they do not block Unity's
+    scene queue. Assertions follow ownership: KeepAlive popups hide on dismiss;
+    notification services resolve through shared scene services; cancellation
+    is accepted only for the navigation intentionally interrupted by shutdown;
+    returned orbs remain inactive in the application pool on Menu and all
+    tracked assets, instances, and pooled objects reach zero at shutdown.
+    These results do not establish target-device performance or the unresolved
+    IAP/Localization production Editor input behavior.
   - Verified (application-routing public surface):
     `ApplicationRoute.Id`, `Scene`, `LoadingMessageKey`, `Retention`, and
     `Validate` expose validated immutable route authoring data. Route ids are

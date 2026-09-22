@@ -167,9 +167,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
 
                 Assert.That(
                     targetProvider.LeaseDisposeCount,
-                    Is.EqualTo(0),
-                    "The scene resolver, not the eager lifetime, owns the " +
-                    "navigation service.");
+                    Is.EqualTo(1),
+                    "Scene shutdown must drain navigation before resolver disposal.");
             }
             finally
             {
@@ -230,6 +229,47 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                     await lifetime.InitializeAsync(
                         cancellationSource.Token));
             Assert.That(serviceProvider.RequestCount, Is.EqualTo(0));
+        }
+
+        [Test]
+        public async Task ShutdownAsync_WhenAcquisitionIsPending_WaitsForCancellationCleanup()
+        {
+            StubTargetProvider provider = new StubTargetProvider("screens/home");
+            UINavigationService service = new UINavigationService(provider, "screens/home");
+            TaskCompletionSource<bool> release = new TaskCompletionSource<bool>();
+            CancellationToken observedToken = default;
+            provider.AcquireOverride = async token =>
+            {
+                observedToken = token;
+                await release.Task;
+                token.ThrowIfCancellationRequested();
+                throw new InvalidOperationException("Expected shutdown cancellation.");
+            };
+
+            Task operation = service.PushAsync(new UINavigationRequest("screens/next"));
+            Task shutdown = service.ShutdownAsync();
+            try
+            {
+                Assert.That(observedToken.IsCancellationRequested, Is.True);
+                Assert.That(shutdown.IsCompleted, Is.False);
+                Assert.That(provider.LeaseDisposeCount, Is.Zero);
+                Assert.That(service.ShutdownAsync(), Is.SameAs(shutdown));
+            }
+            finally
+            {
+                release.TrySetResult(true);
+                try
+                {
+                    await operation;
+                    Assert.Fail("The operation must observe shutdown cancellation.");
+                }
+                catch (OperationCanceledException)
+                {
+                }
+                await shutdown;
+                service.Dispose();
+            }
+            Assert.That(provider.LeaseDisposeCount, Is.EqualTo(1));
         }
 
         private static SceneFixture CreateSceneFixture(
@@ -444,6 +484,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
             IUINavigationTargetProvider
         {
             private readonly StubTarget _target;
+            public Func<CancellationToken, Task<IUINavigationTargetLease>> AcquireOverride { get; set; }
 
             public int AcquireCount { get; private set; }
             public int LeaseDisposeCount { get; private set; }
@@ -472,6 +513,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
                 UINavigationLayer layer,
                 CancellationToken cancellationToken = default)
             {
+                if (AcquireOverride != null)
+                {
+                    return AcquireOverride(cancellationToken);
+                }
                 return Task.FromResult<IUINavigationTargetLease>(
                     new StubLease(this, _target));
             }

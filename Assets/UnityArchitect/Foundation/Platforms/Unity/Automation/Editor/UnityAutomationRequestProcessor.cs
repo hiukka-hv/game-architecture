@@ -40,6 +40,34 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 OnCompilationFinished;
             EditorApplication.update -= Poll;
             EditorApplication.update += Poll;
+            AssemblyReloadEvents.beforeAssemblyReload += OnBeforeAssemblyReload;
+            RestoreTestCallback();
+        }
+
+        private static void OnBeforeAssemblyReload()
+        {
+            _testCallback?.Dispose();
+            _testCallback = null;
+        }
+
+        private static void RestoreTestCallback()
+        {
+            if (_testCallback != null ||
+                !Store.TryReadActive(out UnityAutomationProtocol.ActiveState active, out _) ||
+                active.Request == null ||
+                active.Stage != UnityAutomationProtocol.TestingStage ||
+                active.Request.TestRunner != UnityAutomationProtocol.UnityTestRunner ||
+                string.IsNullOrEmpty(active.TestRunId))
+            {
+                return;
+            }
+
+            TestRunnerApi api = ScriptableObject.CreateInstance<TestRunnerApi>();
+            _testCallback = new UnityAutomationTestRunCallback(
+                api, Store, active.Request.Token, GetDiscoveredAssemblies(), OnTestRunCompleted);
+            _testCallback.AttachRunId(active.TestRunId);
+            api.RegisterCallbacks(_testCallback);
+            Debug.Log($"Unity automation restored callback for {active.Request.Token}.");
         }
 
         private static void Poll()
@@ -200,6 +228,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                     break;
 
                 case UnityAutomationProtocol.TestingStage:
+                    RestoreTestCallback();
                     break;
 
                 default:
@@ -435,7 +464,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                     out UnityAutomationProtocol.ActiveState active,
                     out _) ||
                 active.Request == null ||
-                !active.CompilationStarted)
+                active.Stage != UnityAutomationProtocol.CompilingStage)
             {
                 return;
             }
@@ -461,7 +490,7 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                     out UnityAutomationProtocol.ActiveState active,
                     out _) ||
                 active.Request == null ||
-                !active.CompilationStarted)
+                active.Stage != UnityAutomationProtocol.CompilingStage)
             {
                 return;
             }

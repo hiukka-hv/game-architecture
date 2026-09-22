@@ -163,14 +163,22 @@ namespace Game.Tests.Gameplay
                     "gameplay pause resume button");
                 Assert.That(resumeButton.IsInteractable(), Is.True);
                 ClickThroughEventSystem(eventSystem, resumeButton);
-                yield return WaitForLoadedCount<PausePopupView>(
-                    0,
-                    false,
-                    "dismissed gameplay pause popup");
+                float dismissDeadline = Time.realtimeSinceStartup + OperationTimeoutSeconds;
+                Transform pauseVisual = pauseView.transform.Find("VisualRoot");
+                Assert.That(pauseVisual, Is.Not.Null);
+                while (pauseVisual.gameObject.activeInHierarchy && Time.realtimeSinceStartup < dismissDeadline)
+                {
+                    yield return null;
+                }
+
+                Assert.That(pauseVisual.gameObject.activeInHierarchy, Is.False,
+                    "Dismiss must hide the KeepAlive popup while retaining its cached instance.");
+                Assert.That(services.GetRequiredService<IGameClock>().IsPaused, Is.False);
             }
 
             IInAppNotificationService notifications =
-                services.GetRequiredService<IInAppNotificationService>();
+                services.GetRequiredService<ISharedServiceProvider>()
+                    .GetRequiredService<IInAppNotificationService>();
             InAppNotificationId[] bannerIds =
             {
                 new InAppNotificationId("test.banner.warning"),
@@ -271,7 +279,12 @@ namespace Game.Tests.Gameplay
             Assert.That(input.GetMap("Menu").IsEnabled, Is.True);
             Assert.That(input.GetMap("Gameplay").IsEnabled, Is.False);
             Assert.That(resources.ActiveAssetHandleCount, Is.Zero);
-            Assert.That(resources.ActiveInstanceCount, Is.Zero);
+            IUnityGameObjectPoolService pool =
+                services.GetRequiredService<IUnityGameObjectPoolService>();
+            Assert.That(FindLoaded<EnergyOrbView>(true), Is.Empty);
+            Assert.That(pool.InstanceCount, Is.EqualTo(gameplayConfig.MissionConfig.ActiveOrbCount));
+            Assert.That(resources.ActiveInstanceCount, Is.EqualTo(pool.InstanceCount),
+                "Only inactive application-owned pooled orbs may remain after leaving Gameplay.");
             Assert.That(
                 SceneManager.GetSceneByName("NavigationLoading").isLoaded,
                 Is.False);
@@ -280,6 +293,9 @@ namespace Game.Tests.Gameplay
             yield return WaitForTask(shutdownTask, "application shutdown");
             shutdownTask.GetAwaiter().GetResult();
             Assert.That(bootstrap.Application, Is.Null);
+            Assert.That(pool.InstanceCount, Is.Zero);
+            Assert.That(resources.ActiveAssetHandleCount, Is.Zero);
+            Assert.That(resources.ActiveInstanceCount, Is.Zero);
         }
 
         [UnityTest]
@@ -350,9 +366,14 @@ namespace Game.Tests.Gameplay
             if (navigation != null)
             {
                 yield return WaitForTask(navigation, "navigation interrupted by shutdown");
-                if (!navigation.IsCanceled)
+                try
                 {
                     navigation.GetAwaiter().GetResult();
+                }
+                catch (OperationCanceledException)
+                {
+                    // UniTask.AsTask can surface cancellation as a faulted Task.
+                    // Shutdown intentionally cancels this in-flight navigation.
                 }
             }
 

@@ -49,6 +49,37 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
         }
 
         [Test]
+        public void WriteActive_WhenTestReloads_PreservesDiscoveryAndRunIdentity()
+        {
+            UnityAutomationProtocol.ActiveState active =
+                CreateActive("0123456789abcdef0123456789abcdef");
+            active.MarkTesting("run-before-reload");
+            active.SetTestDiscovery(4, new[] { "Missing.Tests" });
+            _store.WriteActive(active);
+
+            UnityAutomationFileStore restoredStore = new UnityAutomationFileStore(_temporaryDirectory);
+            Assert.That(restoredStore.TryReadActive(out UnityAutomationProtocol.ActiveState restored, out _), Is.True);
+            Assert.That(restored.Stage, Is.EqualTo(UnityAutomationProtocol.TestingStage));
+            Assert.That(restored.TestRunId, Is.EqualTo("run-before-reload"));
+            Assert.That(restored.HasTestDiscovery, Is.True);
+            Assert.That(restored.DiscoveredTestCount, Is.EqualTo(4));
+            Assert.That(restored.MissingTestAssemblies, Is.EqualTo(new[] { "Missing.Tests" }));
+        }
+
+        [Test]
+        public void WriteActive_WhenDiscoveryHasNotRun_DoesNotInventDiscovery()
+        {
+            UnityAutomationProtocol.ActiveState active =
+                CreateActive("0123456789abcdef0123456789abcdef");
+            active.MarkTesting("pending-run");
+            _store.WriteActive(active);
+
+            Assert.That(_store.TryReadActive(out UnityAutomationProtocol.ActiveState restored, out _), Is.True);
+            Assert.That(restored.HasTestDiscovery, Is.False);
+            Assert.That(restored.DiscoveredTestCount, Is.Zero);
+        }
+
+        [Test]
         public void DeleteActiveIfToken_WhenTokenDoesNotMatch_PreservesFile()
         {
             _store.WriteActive(

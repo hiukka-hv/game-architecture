@@ -18,7 +18,6 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
         private readonly Action _completed;
 
         private string _runId;
-        private string[] _missingTestAssemblies = Array.Empty<string>();
         private bool _isDisposed;
 
         public UnityAutomationTestRunCallback(
@@ -54,15 +53,17 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                     .Select(test => NormalizeAssemblyName(test.Name))
                     .Distinct(StringComparer.Ordinal)
                     .ToArray();
-            _missingTestAssemblies =
+            string[] missingTestAssemblies =
                 active.Request.RequiredAssemblies
                     .Except(
                         discoveredTestAssemblies,
                         StringComparer.Ordinal)
                     .ToArray();
-            active.SetDiscoveredTestCount(
-                testsToRun?.TestCaseCount ?? 0);
+            active.SetTestDiscovery(
+                testsToRun?.TestCaseCount ?? 0,
+                missingTestAssemblies);
             _store.WriteActive(active);
+            Debug.Log($"Unity automation RunStarted {_token}: {active.DiscoveredTestCount} tests.");
         }
 
         public void RunFinished(ITestResultAdaptor result)
@@ -77,6 +78,9 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             string xmlPath = _store.GetTestResultPath(_token);
             string xmlProjectPath = NormalizeProjectPath(xmlPath);
             string xmlFailure = null;
+            bool isSourceCurrent = UnityAutomationSourceSnapshot.TryVerifyCurrent(
+                active.Request,
+                out string sourceReason);
             try
             {
                 Directory.CreateDirectory(
@@ -100,7 +104,9 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 result.InconclusiveCount;
             bool passed =
                 string.IsNullOrEmpty(xmlFailure) &&
-                _missingTestAssemblies.Length == 0 &&
+                isSourceCurrent &&
+                active.HasTestDiscovery &&
+                active.MissingTestAssemblies.Length == 0 &&
                 active.DiscoveredTestCount > 0 &&
                 total > 0 &&
                 result.PassCount > 0 &&
@@ -108,16 +114,24 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 result.InconclusiveCount == 0;
 
             string reason;
-            if (!string.IsNullOrEmpty(xmlFailure))
+            if (!isSourceCurrent)
+            {
+                reason = sourceReason;
+            }
+            else if (!active.HasTestDiscovery)
+            {
+                reason = "Test Runner discovery was not observed for this request.";
+            }
+            else if (!string.IsNullOrEmpty(xmlFailure))
             {
                 reason = xmlFailure;
             }
-            else if (_missingTestAssemblies.Length > 0)
+            else if (active.MissingTestAssemblies.Length > 0)
             {
                 reason =
                     "Requested test assemblies were absent from Test Runner " +
                     "discovery: " +
-                    string.Join(", ", _missingTestAssemblies);
+                    string.Join(", ", active.MissingTestAssemblies);
             }
             else if (active.DiscoveredTestCount <= 0 || total <= 0)
             {

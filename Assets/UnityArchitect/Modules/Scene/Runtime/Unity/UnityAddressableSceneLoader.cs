@@ -147,6 +147,14 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 {
                     try
                     {
+                        // A scene held before activation blocks Unity's scene queue.
+                        // Drain and activate it before enqueueing its unload.
+                        await loadHandle.ToUniTask(cancellationToken: CancellationToken.None);
+                        if (loadHandle.Status == AsyncOperationStatus.Succeeded)
+                        {
+                            await loadHandle.Result.ActivateAsync().ToUniTask(
+                                cancellationToken: CancellationToken.None);
+                        }
                         await Addressables
                             .UnloadSceneAsync(loadHandle, true)
                             .ToUniTask(

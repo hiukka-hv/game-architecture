@@ -427,6 +427,10 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             [SerializeField]
             private int discoveredTestCount;
             [SerializeField]
+            private bool hasTestDiscovery;
+            [SerializeField]
+            private string[] missingTestAssemblies;
+            [SerializeField]
             private TestFailure[] testFailures;
 
             public ActiveState(Request request, string startedUtc)
@@ -451,6 +455,9 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                 compilerDiagnostics ?? Array.Empty<CompilerDiagnostic>();
             public string TestRunId => testRunId;
             public int DiscoveredTestCount => discoveredTestCount;
+            public bool HasTestDiscovery => hasTestDiscovery;
+            public string[] MissingTestAssemblies =>
+                missingTestAssemblies ?? Array.Empty<string>();
             public TestFailure[] TestFailures =>
                 testFailures ?? Array.Empty<TestFailure>();
 
@@ -489,6 +496,13 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             public void SetDiscoveredTestCount(int count)
             {
                 discoveredTestCount = count;
+            }
+
+            public void SetTestDiscovery(int count, string[] missingAssemblies)
+            {
+                discoveredTestCount = count;
+                missingTestAssemblies = missingAssemblies ?? Array.Empty<string>();
+                hasTestDiscovery = true;
             }
 
             public void AddTestFailure(TestFailure failure)

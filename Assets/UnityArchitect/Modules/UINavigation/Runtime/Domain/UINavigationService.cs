@@ -22,6 +22,8 @@ namespace UnityArchitect.Systems.UINavigation
             new SemaphoreSlim(1, 1);
         private readonly CancellationTokenSource _shutdownSource =
             new CancellationTokenSource();
+        private readonly TaskCompletionSource<bool> _shutdownCompletion =
+            new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         private Action[] _changedHandlers = Array.Empty<Action>();
         private int _activeOperation;

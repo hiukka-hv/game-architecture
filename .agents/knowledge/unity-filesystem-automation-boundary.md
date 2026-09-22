@@ -4,7 +4,7 @@ topics: unity automation, source import, compilation, edit mode tests
 scope: project filesystem automation bridge
 claimState: verified
 confidence: high
-verifiedAt: 2026-09-03
+verifiedAt: 2026-09-22
 evidence: bridge protocol tests and dated current-source import, reload, and runner-boundary evidence in the linked incident history
 freshness: version-bound
 invalidatedBy: changed bridge protocol, Unity version, Test Framework version, or package graph
@@ -138,12 +138,15 @@ Both the C# bridge and Python client lock this format with the same test vector.
   `RunStarted` by setup owned by an unrelated package. Treat a log that stops
   at `Executing IPrebuildSetup` with zero executed tests as runner-boundary
   evidence, not as a module test failure or pass.
-- With the current Performance Testing `3.2.1` package graph, both the normal
-  API run and Unity's documented synchronous Edit Mode run stopped inside
-  `Unity.PerformanceTesting.Editor.TestRunBuilder` and left the Editor
-  unresponsive with no NUnit XML. Do not repeat either run unchanged. Use a
-  bounded external-process timeout for runner experiments and terminate only
-  the exact validation process that Codex started.
+- Historical API runs with Performance Testing direct `3.2.1` and transitive
+  `3.2.0` timed out without the requested NUnit evidence. The isolated September
+  22 probe completed every Setup step and the actual `Setup()` on `3.2.1`;
+  the earlier claim that these calls inherently block is not established.
+  A final prebuild log line or missing callback is insufficient to locate the
+  stalled stage. Observe the actual runner stages and domain-reload callback
+  lifecycle before attributing cause. The package downgrade and synchronous
+  runner experiments did not establish workarounds; do not repeat them
+  unchanged. Bound experiments and stop only the owned validation process.
 - The explicit `nunit-contract` backend bypasses Unity Test Runner's global
   prebuild pipeline while retaining NUnit fixture construction, setup,
   teardown, filtering, result aggregation, and XML. It executes selected work
@@ -163,11 +166,17 @@ Both the C# bridge and Python client lock this format with the same test vector.
   actions remain the sole owners of List, Search, Resolve, and Add requests.
   This prevents an automatic package request from overlapping compilation or
   Test Runner setup, but it does not bypass setup owned by installed packages.
-- An Edit Mode test that enters Play Mode can complete and persist NUnit XML
-  after its bridge callback instance is lost during domain reload. The bridge
-  then expires the outer request even though the exact test passed. Require the
-  current exact XML evidence described above and keep the bridge timeout
-  visible as a separate tool result.
+- The bridge reattaches the callback for a persisted `testing` request during
+  Editor initialization after domain reload, without calling Execute again.
+  Discovery presence, count, and missing assemblies persist with the request;
+  callback-local state must not determine success after a reload. Compilation
+  callbacks only advance an active compilation stage, so later reloads cannot
+  overwrite a running test. Terminal results recheck the bound source identity.
+  The September 22 Gameplay fixture returned all four results through this
+  path, including three failures, and cleaned its request markers. This verifies
+  result delivery for that lifecycle, not success of the Gameplay tests.
+  For older bridge versions or future callback-loss regressions, retain the
+  fresh exact XML recovery procedure above and disclose any outer timeout.
 - `EnterPlayMode` can restore the Editor's already-open startup scene. A test
   must reuse its loaded bootstrap owner and load the startup scene only when no
   valid loaded owner exists; unconditional loading can create duplicate
@@ -204,6 +213,7 @@ to run again. A consumer that extracts this bridge must declare those package
 dependencies and retain the Editor-only boundary. The project currently keeps
 architecture manifest export in `Game.Editor`; filesystem compile/test
 evidence and architecture manifest evidence therefore remain two coordinated
-protocols. The default Unity Test Runner path remains blocked by the recorded
-Performance prebuild boundary; exact compatible fixtures can use the explicit
-direct backend instead.
+protocols. Historical Unity Test Runner timeouts remain unresolved; the isolated
+prebuild probe does not validate the full runner. Exact compatible fixtures can
+use the explicit direct backend, but Unity lifecycle tests cannot use it as a
+substitute for the missing runtime evidence.

@@ -408,6 +408,12 @@ namespace UnityArchitect.Systems.UINavigation
             }
         }
 
+        public Task ShutdownAsync()
+        {
+            Dispose();
+            return _shutdownCompletion.Task;
+        }
+
         public void Dispose()
         {
             lock (_stateGate)
@@ -464,11 +470,19 @@ namespace UnityArchitect.Systems.UINavigation
                 _popups.Clear();
             }
 
-            DisposeEntries(popups);
-            DisposeEntries(screens);
-
-            _shutdownSource.Dispose();
-            _operationGate.Dispose();
+            try
+            {
+                DisposeEntries(popups);
+                DisposeEntries(screens);
+                _shutdownSource.Dispose();
+                _operationGate.Dispose();
+                _shutdownCompletion.TrySetResult(true);
+            }
+            catch (Exception exception)
+            {
+                _shutdownCompletion.TrySetException(exception);
+                throw;
+            }
         }
 
     }

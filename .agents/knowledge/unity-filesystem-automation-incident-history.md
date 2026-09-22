@@ -4,7 +4,7 @@ topics: unity automation, domain reload, test runner, advertising
 scope: project filesystem automation incidents
 claimState: mixed
 confidence: medium
-verifiedAt: 2026-08-29
+verifiedAt: 2026-09-22
 evidence: dated request ids, source hashes, compiler results, and exact NUnit outcomes in this record
 freshness: source-bound
 invalidatedBy: changed source hash, Unity version, package graph, bridge protocol, or Editor state
@@ -155,6 +155,67 @@ reload handoff. Synchronous execution is not a workaround. Campaign 5B1 remains
 behaviorally unverified because both routes stop in the package-owned global
 prebuild step before any selected fixture produces a result.
 
+## Transitive Performance Testing 3.2.0 A/B — 2026-09-06
+
+After the asynchronous reload repair was in place, a second bounded A/B test
+removed the unused direct Performance Testing `3.2.1` declaration. Unity
+Package Manager resolved `3.2.0` at depth 2 through the existing package graph.
+Compile request `fd4fef5ae5e2481cbacfb5f41c6a8557` at source hash
+`01301788f3b2c94fb3131fc9ade604cc3213b035aaaafe8378ef8992c24977fb`
+verified both Game assemblies among 257 discovered assemblies with zero
+compiler errors or warnings.
+
+The exact `Game.Tests.Gameplay.GameplayEntryPlayModeTests` request
+`ccfd736ea74e472dbe334802c6a1a899` used the same source hash and timed out
+after 300 seconds with zero executed tests and no NUnit XML. The Editor log
+again stopped at `Executing IPrebuildSetup for:
+Unity.PerformanceTesting.Editor.TestRunBuilder`. The original direct `3.2.1`
+manifest and lock graph were then restored to their exact pre-test hashes.
+Final compile request `220b4b99ff3c40149f042a47776989bc` at restored-graph
+source hash `2ae5f7e5f1d305293cec5721ad31d9f9b84eec6cdbf334d8ed7180f40dfbbde2`
+verified both Game assemblies with zero compiler errors or warnings.
+
+Both version experiments failed to yield the requested behavioral evidence;
+the downgrade did not establish a workaround. The earlier attribution to a
+blocking call inside `TestRunBuilder.Setup` is not established. The later
+isolated probe below supersedes that causal inference, not the recorded
+timeouts. A missing callback or XML does not prove that no test executed.
+
+## Isolated Performance prebuild probe — 2026-09-22
+
+A temporary project-owned batch-mode probe invoked the installed package's
+actual methods by reflection, without changing package source or assembly
+references. Unity `6000.3.12f1` compiled the probe successfully on the restored
+direct Performance Testing `3.2.1` graph. Probe source SHA-256 was
+`df2ba3c18d95f2257fa501b0dc72da613fab7eaea32d9df774184fbfbc70e785`.
+The scoped evidence is the `PREBUILD_PROBE` checkpoints in
+`Library/UnityArchitect/Automation/prebuild-probe-20260922.log`.
+
+Every before/after checkpoint completed: EditorPrefs, editor metadata,
+registered packages, build settings, complete run metadata, run serialization
+and PlayerPrefs, RunSettings construction, and settings persistence. Each
+measured step took 0–2 ms. The final call to the actual `Setup()` completed in
+2 ms. The probe restored the previous existence and values of its one
+EditorPrefs key and two PlayerPrefs keys, emitted `PREFS_RESTORED` and
+`COMPLETE exit=0`, and exited normally. The temporary source and paired meta
+were removed afterward.
+
+Post-removal compile request `b68128d0ac104a5fa75ea06c786f46c8` bound the
+absent probe and unchanged manifest/lock to source hash
+`04012aadf52e75dde2c41e89c24eb54ab499e2c3ccfef1c7214c98f72983b275`.
+The bridge verified the Automation Editor assembly among 257 assemblies with
+zero compiler errors or warnings. The separate cleanup batch could not open
+the project after another Editor acquired it; validation used that Editor's
+bridge without closing the user's process. Both temporary paths were absent.
+
+This disproves an unconditional failure of those calls on this graph and host.
+It does not reproduce Test Runner's execution context, establish a successful
+Gameplay test, or rule out a context-dependent failure. Do not repeat package
+downgrades or identify the last prebuild log line as the cause without observing
+the next runner stages and callback lifecycle. The next investigation belongs
+at that boundary; callback loss across domain reload remains a candidate,
+not the proven cause of the September 6 timeout.
+
 ## Explicit NUnit contract backend — 2026-09-03
 
 The project added an opt-in `nunit-contract` backend while preserving
@@ -220,13 +281,77 @@ exact NUnit XML. The Python client suite passed 12/12, bounded authoring
 validation reported zero issues, and affected generated projects built
 sequentially with zero errors and warnings.
 
+## Callback recovery and Gameplay results — 2026-09-22
+
+The request processor persisted `testing` across reload but retained its
+callback only in a static field. Its resume branch did not re-register that
+callback. Unity's installed Test Framework restores its own jobs and event
+delegation after reload; the project-owned subscriber must restore itself too.
+The repair reattaches to the saved run, persists discovery state, and prevents
+compilation notifications from overwriting the testing stage. It also checks
+current source before accepting terminal success.
+
+Automation request `834328b2f4954338a4d71d6b5a9b81ba` passed 14/14 FileStore
+and Protocol tests at source hash
+`87434ed89aaa4098ef17785431c7dd2d5d1850ade0e97a63c8412559bcd61301`.
+This includes persistence of run/discovery identity and absence of invented
+discovery. Both affected Automation assemblies compiled with zero diagnostics.
+
+Unity Test Runner request `b1fe75fdb9eb433291afdbd025ff62de` bound the repair
+and Gameplay fixture to source hash
+`a0ca4aa3abeb2b2e3e0f2d93fc619ab00f4d1bd3b75d120cd76c876a6dee5a71`.
+It passed prebuild, observed RunStarted, restored the callback across multiple
+domain reloads, and produced a terminal result and exact NUnit XML at
+`Library/UnityArchitect/Automation/TestResults/b1fe75fdb9eb433291afdbd025ff62de.xml`.
+The discovery tree exposed 971 candidates; the actual selected result contained
+exactly four tests. There were zero compiler errors or warnings, one passed
+test, three failed tests, and no skipped or inconclusive tests:
+
+- `Shutdown_WhenGameplayIsActive_ReleasesOwnedContent` passed.
+- `PointerRoundTrip_WhenApplicationRuns_PreservesOwnership` timed out waiting
+  for the dismissed pause popup count to become zero; one remained.
+- `Shutdown_WhenGameplayIsPaused_ReleasesOwnedContent` failed on a logged
+  navigation cancellation/rollback error accessing a disposed
+  `UnityUINavigationTarget` while opening the pause popup.
+- `Shutdown_WhenLeavingGameplay_CleansInFlightNavigation` timed out waiting
+  for shutdown with owned Gameplay content.
+
+Both request and active markers were absent after completion. These outcomes
+verify callback recovery and failure reporting for this run. They leave the
+three Gameplay failures open. User clarification said the Editor was not
+paused; Pause is not an established explanation for these failures. The
+historical version-comparison timeouts remain separately scoped evidence.
+
+## Gameplay lifecycle follow-up — 2026-09-22
+
+Request `2a48a682946e42059c50821ec3dde4eb` completed with 10/10 passing
+tests, zero compiler errors/warnings, and no skipped or inconclusive tests at
+source hash `7e7943f22c7d743ca7dcd610ff7fcf18da5dbced8f2d04219cb3ab8b2bf6b045`.
+The result includes four Gameplay Play Mode workflows and six navigation
+scene-lifetime cases. Exact XML is stored under the request token in the
+standard Automation TestResults directory; request and active markers were
+cleaned after completion.
+
+The repairs await navigation cancellation cleanup before disposing scene
+targets, and activate standby scenes before unloading them. The fixture now
+tests the actual ownership contracts instead of equating invisibility with
+destruction: KeepAlive popups stay cached after dismissal, and three configured
+orbs remain inactive in the application pool after returning to Menu. All
+tracked resources and the pool reach zero at application shutdown. Notification
+lookup uses shared scene services rather than the application root; the
+intentionally interrupted navigation may surface OperationCanceledException
+through a faulted Task. Intermediate runs exposed those separate fixture
+assumptions and were not reported as passing. This closes the three Gameplay
+failures listed above for this source and host, not device performance or
+production Editor text input.
+
 ## Hypotheses
 
 - The nearby Editor log message about disposing an already disposed
   `CancellationTokenSource` may be related, but it is not a proven cause. It
   requires a reproducible run with evidence that binds the message to the
   failed reload handoff.
-- The exact call inside `TestRunBuilder.Setup` that blocks the Unity main thread
-  is not yet isolated. The callback boundary is verified; attributing it to
-  package enumeration, player settings, persistence, or another individual
-  call remains a hypothesis until a bounded probe identifies that call.
+- A context-dependent prebuild failure or later runner/callback failure could
+  explain the historical timeout. The isolated September 22 Setup probe passed;
+  promotion of either explanation requires correlated checkpoints during the
+  actual failing test run, including domain reload and callback registration.
