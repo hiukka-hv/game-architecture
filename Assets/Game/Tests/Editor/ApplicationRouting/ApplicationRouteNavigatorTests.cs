@@ -286,6 +286,60 @@ namespace Game.Tests.ApplicationRouting
         }
 
         [Test]
+        public async Task Navigate_WhenSourceRecoveryFails_KeepsProtectiveOwner()
+        {
+            ApplicationRoutingConfig projectConfig = LoadConfig();
+            ApplicationRoute gameplayRoute =
+                FindRoute(projectConfig, "gameplay");
+            GameScene navigationLoadingScene =
+                AssetDatabase.LoadAssetAtPath<GameScene>(
+                    NavigationLoadingScenePath);
+            ApplicationRoutingConfig config = CreateConfig(
+                projectConfig.StartupLoadingScene,
+                navigationLoadingScene,
+                projectConfig.InitialRoute,
+                projectConfig.InitialRoute,
+                gameplayRoute);
+            RecordingSceneService scenes =
+                new RecordingSceneService(config.StartupLoadingScene.Id);
+            InvalidOperationException preparationFailure =
+                new InvalidOperationException("preparation failed");
+            RecordingContributor contributor =
+                new RecordingContributor(gameplayRoute)
+                {
+                    PrepareException = preparationFailure
+                };
+            _navigator = CreateNavigator(config, scenes, contributor);
+            await EnterInitialRouteAsync(_navigator);
+            scenes.SetActiveFailureSceneId =
+                config.InitialRoute.Scene.Id;
+
+            AggregateException caught = null;
+            try
+            {
+                await _navigator.NavigateAsync(gameplayRoute);
+            }
+            catch (AggregateException exception)
+            {
+                caught = exception;
+            }
+
+            Assert.That(caught, Is.Not.Null);
+            Assert.That(
+                caught.Flatten().InnerExceptions,
+                Does.Contain(preparationFailure));
+            Assert.That(_navigator.CurrentRoute, Is.Null);
+            Assert.That(
+                scenes.IsLoaded(navigationLoadingScene.Id),
+                Is.True);
+            Assert.That(
+                scenes.ActiveSceneId,
+                Is.EqualTo(navigationLoadingScene.Id));
+            Assert.That(_transitionService.IsCovered, Is.True);
+            Assert.That(scenes.IsLoaded(gameplayRoute.Scene.Id), Is.False);
+        }
+
+        [Test]
         public async Task Navigate_RetainedSource_KeepsSceneUntilShutdown()
         {
             ApplicationRoutingConfig projectConfig = LoadConfig();
@@ -581,6 +635,7 @@ namespace Game.Tests.ApplicationRouting
                 new Dictionary<string, bool>(StringComparer.Ordinal);
 
             public string ActiveSceneId { get; private set; }
+            public string SetActiveFailureSceneId { get; set; }
             public RecordingTransitionService TransitionService { get; set; }
 
             public RecordingSceneService(string initialSceneId)
@@ -653,6 +708,15 @@ namespace Game.Tests.ApplicationRouting
                 {
                     throw new InvalidOperationException(
                         $"Scene '{sceneId}' is not initialized.");
+                }
+
+                if (string.Equals(
+                        SetActiveFailureSceneId,
+                        sceneId,
+                        StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException(
+                        $"Scene '{sceneId}' could not become active.");
                 }
 
                 ActiveSceneId = sceneId;

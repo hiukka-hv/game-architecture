@@ -272,6 +272,48 @@ namespace Game.Tests.Gameplay
             Assert.That(pool.ActiveCount, Is.Zero);
         }
 
+        [TestCase(false, false)]
+        [TestCase(false, true)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public async Task StartAsync_WhenRentedOrbIsInvalid_ReturnsOwnership(
+            bool missingView,
+            bool queueReturns)
+        {
+            CreateConfig(targetEnergy: 2, durationSeconds: 10f);
+            RecordingLifecycle lifecycle = new RecordingLifecycle();
+            RecordingGameClock clock = new RecordingGameClock();
+            RecordingPool pool = new RecordingPool(_ownedObjects)
+            {
+                QueueReturns = queueReturns,
+                OmitOrbView = missingView,
+                OmitOrbBody = !missingView
+            };
+            GameplaySceneContext context = CreateSceneContext();
+            GameplayPlayerMotor player = CreatePlayer(lifecycle, clock, context);
+            _channel = ScriptableObject.CreateInstance<MissionSnapshotEventChannel>();
+            _session = new MissionSession(
+                _config, _channel, pool, lifecycle, new RecordingScheduler(), clock,
+                context, player, _input,
+                new[] { new Vector2(500f, 500f) });
+
+            Exception failure = null;
+            try
+            {
+                await _session.StartAsync();
+            }
+            catch (InvalidOperationException exception)
+            {
+                failure = exception;
+            }
+
+            Assert.That(failure, Is.Not.Null);
+            Assert.That(pool.ActiveCount, Is.Zero);
+            Assert.That(pool.ReturnAttempts, Is.EqualTo(1));
+            await _session.StopAsync();
+            Assert.That(pool.ReturnAttempts, Is.EqualTo(1));
+        }
+
         private void CreateConfig(int targetEnergy, float durationSeconds)
         {
             _config = ScriptableObject.CreateInstance<MissionConfig>();
@@ -549,6 +591,8 @@ namespace Game.Tests.Gameplay
             public int ActiveCount => _active.Count;
             public int ClearInactiveCount { get; private set; }
             public bool QueueReturns { get; set; }
+            public bool OmitOrbView { get; set; }
+            public bool OmitOrbBody { get; set; }
             public int FailReturnAttempt { get; set; }
             public int ReturnAttempts { get; private set; }
             public TaskCompletionSource<bool> ReturnGate { get; set; }
@@ -584,10 +628,17 @@ namespace Game.Tests.Gameplay
                         "EnergyOrb",
                         typeof(RectTransform),
                         typeof(EnergyOrbView));
-                    SetField(
-                        orb.GetComponent<EnergyOrbView>(),
-                        "body",
-                        orb.transform);
+                    if (OmitOrbView)
+                    {
+                        UnityEngine.Object.DestroyImmediate(orb.GetComponent<EnergyOrbView>());
+                    }
+                    else if (!OmitOrbBody)
+                    {
+                        SetField(
+                            orb.GetComponent<EnergyOrbView>(),
+                            "body",
+                            orb.transform);
+                    }
                     orb.SetActive(false);
                     _owners.Add(orb);
                     _inactive.Enqueue(orb);

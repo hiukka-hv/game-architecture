@@ -6,7 +6,10 @@
     "UnityArchitect.Systems.Scene",
     "UnityArchitect.Platforms.Unity.Scene",
     "UnityArchitect.Platforms.Unity.Scene.Editor",
-    "UniTask"
+    "UniTask",
+    "UniTask.Addressables",
+    "Unity.Addressables",
+    "Unity.ResourceManager"
   ],
   "includePlatforms": [
     "Editor"

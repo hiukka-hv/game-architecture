@@ -293,7 +293,7 @@ namespace Game.ApplicationRouting
                 await RevealOrRestoreImmediateAsync();
                 transitionCovered = false;
             }
-            catch
+            catch (Exception navigationException)
             {
                 if (_shutdownSource.IsCancellationRequested)
                 {
@@ -316,10 +316,22 @@ namespace Game.ApplicationRouting
                             true);
                     }
 
-                    await RestoreRouteOwnerAsync(
-                        sourceRoute,
-                        navigationLoadingScene,
-                        navigationOwnerEntered || transitionCovered);
+                    try
+                    {
+                        await RestoreRouteOwnerAsync(
+                            sourceRoute,
+                            navigationLoadingScene,
+                            navigationOwnerEntered || transitionCovered);
+                    }
+                    catch (Exception recoveryException)
+                    {
+                        throw new AggregateException(
+                            $"Navigation to route '{targetRoute.Id}' failed " +
+                            $"and source route '{sourceRoute.Id}' could not " +
+                            "be restored.",
+                            navigationException,
+                            recoveryException);
+                    }
                 }
 
                 throw;
@@ -526,19 +538,28 @@ namespace Game.ApplicationRouting
 
             try
             {
-                if (_scenes.IsLoaded(route.Scene.Id) &&
-                    _scenes.IsInitialized(route.Scene.Id))
+                if (!_scenes.IsLoaded(route.Scene.Id) ||
+                    !_scenes.IsInitialized(route.Scene.Id))
                 {
-                    await _scenes.SetAsActiveSceneAsync(
-                        route.Scene.Id,
-                        CancellationToken.None);
-                    CurrentRoute = route;
+                    throw new InvalidOperationException(
+                        $"Source route scene '{route.Scene.Id}' is not ready " +
+                        "for recovery.");
                 }
+
+                await _scenes.SetAsActiveSceneAsync(
+                    route.Scene.Id,
+                    CancellationToken.None);
+                CurrentRoute = route;
             }
             catch (Exception exception)
             {
+                CurrentRoute = null;
                 _logging.Error(
                     $"Restoring application route '{route.Id}' failed.",
+                    exception);
+                throw new InvalidOperationException(
+                    $"Application route '{route.Id}' could not be restored. " +
+                    "The protective visual owner remains active.",
                     exception);
             }
 

@@ -1720,10 +1720,19 @@ not-applicable APIs. No module status changes from this baseline alone.
     retry, registry sealing, in-memory GameScene/SceneCatalog authoring, and
     configured Bootstrap/catalog discovery have focused evidence. Existing root
     and scope fixtures remain the owning evidence for interface lifecycle calls.
+  - Verified (2026-09-23 failure containment): an uncommitted failed
+    Addressables scene handle calls release exactly once; a previous scene whose
+    exit fails is re-entered before the active identity can change; and a route
+    recovery failure clears the claimed current route while retaining Navigation
+    Loading and the protective transition cover. The SceneService and route
+    cases passed in request `ca8d9c9dc2a34338a1874c31679eddd8`; the superseding
+    failed-handle ownership case passed in request
+    `d21074ed6ac64de7a4b087b951a8eee7`. Visual handoff and actual Addressables
+    provider behavior remain outside these focused Edit Mode results.
   - Validation (C2B): the expanded Scene test assembly builds with zero
     warnings/errors and is part of the 35/35 current-source Edit Mode result.
     Its candidate split is 74 fresh, 6 passive, and 30 missing.
-  - Gap: concurrent service calls, exceptional unload/rollback aggregation,
+  - Gap: concurrent service calls, exceptional unload aggregation,
     mutating Editor create/open/Addressables setup, and target-device scene
     timing remain pending.
 - **Scheduling — Inventory Pending**

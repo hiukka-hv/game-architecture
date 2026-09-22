@@ -299,22 +299,45 @@ namespace Game.Gameplay
                 return false;
             }
 
-            EnergyOrbView orb = instance.GetComponent<EnergyOrbView>();
-            if (orb == null)
+            bool ownershipTracked = false;
+            try
             {
-                _pool.TryReturn(instance);
-                throw new InvalidOperationException(
-                    $"Mission orb '{_config.EnergyOrbAddress}' requires " +
-                    $"{nameof(EnergyOrbView)}.");
-            }
+                EnergyOrbView orb = instance.GetComponent<EnergyOrbView>();
+                if (orb == null)
+                {
+                    throw new InvalidOperationException(
+                        $"Mission orb '{_config.EnergyOrbAddress}' requires " +
+                        $"{nameof(EnergyOrbView)}.");
+                }
 
-            orb.ValidateConfiguration();
-            orb.PlaceAt(
-                _spawnPositions[_nextSpawnIndex % _spawnPositions.Length]);
-            _nextSpawnIndex++;
-            _activeOrbs.Add(new ActiveOrb(instance, orb));
-            instance.SetActive(true);
-            return true;
+                orb.ValidateConfiguration();
+                orb.PlaceAt(
+                    _spawnPositions[_nextSpawnIndex % _spawnPositions.Length]);
+                _activeOrbs.Add(new ActiveOrb(instance, orb));
+                ownershipTracked = true;
+                _nextSpawnIndex++;
+                instance.SetActive(true);
+                return true;
+            }
+            catch (Exception spawnException)
+            {
+                if (!ownershipTracked)
+                {
+                    try
+                    {
+                        ReturnOrQueue(instance);
+                    }
+                    catch (Exception cleanupException)
+                    {
+                        throw new AggregateException(
+                            "Mission orb setup and pool return failed.",
+                            spawnException,
+                            cleanupException);
+                    }
+                }
+
+                throw;
+            }
         }
 
         private void Complete(bool isSuccessful)

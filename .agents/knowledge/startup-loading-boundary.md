@@ -1,3 +1,15 @@
+---
+knowledgeType: standard
+topics: bootstrap, startup loading, application routing, scene ownership, failure recovery
+scope: bootstrap through scene initialization and application route handoff
+claimState: approved
+confidence: high
+verifiedAt: 2026-09-23
+evidence: current source review plus the dated focused route, startup, and scene evidence recorded below
+freshness: source-bound
+invalidatedBy: changed bootstrap, GameFlow, scene, transition, loading, or application-routing ownership
+---
+
 # Startup loading and scene ownership boundary
 
 ## Context
@@ -59,6 +71,25 @@ cover.
   dedicated shared presentation scene only when real presentation-scoped
   services need an independent lifetime.
 
+## Failure containment rule
+
+- An Addressables load handle remains owned by the scene loader until it is
+  transferred into a scene operation. A failed uncommitted handle is released;
+  a successful inactive scene is activated and unloaded so it cannot block
+  Unity's scene queue.
+- Switching the active scene is one transaction: exit the previous scene,
+  activate and enter the target, then commit the active-scene identity. Any
+  failure after exit begins must attempt to re-enter the previous scene and
+  preserve both the primary and rollback failures when recovery also fails.
+- A route handoff may unload Navigation Loading or reveal the transition only
+  after either the target route commits or the source route is confirmed active
+  again. If neither route can own presentation, keep the protective owner or
+  cover active, clear the claimed current route, and return an actionable
+  aggregate failure.
+- Cancellation and shutdown do not turn cleanup into cancelable work. Cleanup
+  uses its own non-cancelable token and remains idempotent so ownership is
+  released exactly once.
+
 ## Folder rule
 
 Do not move Unity assets for cosmetic consistency alone. Preserve an established
@@ -73,6 +104,18 @@ still visible; Unity can detect both owners and replace the copied GUID. After
 the move, confirm the expected GUIDs from disk and from a fresh manifest.
 
 ## Validation evidence
+
+The current source adds failure containment for failed uncommitted Addressables
+handles, source-scene exit rollback, and unrecoverable route restoration. Unity
+Test Runner request `ca8d9c9dc2a34338a1874c31679eddd8` passed the source-exit
+rollback and protective-route-owner cases; its only failure was the superseded
+failed-handle assertion. After replacing that assertion with an exact release
+ownership seam, request `d21074ed6ac64de7a4b087b951a8eee7` passed the current
+failed-handle case at source hash
+`c1450a6c26333effc10501e40fbe2b8ff37a673b76164888532fb88984fbd51b`.
+Both requests compiled their required assemblies with zero errors or warnings.
+These are focused Edit Mode lifecycle results, not visual, Play Mode, or device
+performance evidence.
 
 The pipeline resolves every referenced step and scope and records five ordered
 Loading Work steps with explicit progress weights. The current imported source

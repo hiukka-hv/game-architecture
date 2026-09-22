@@ -1,11 +1,11 @@
 ---
 knowledgeType: checkpoint
-topics: foundation verification, campaign 5d, local notifications, resume
+topics: foundation verification, campaign 5d, local notifications, startup routing, resume
 scope: foundation phase 1a module verification
 claimState: verified
 confidence: high
-verifiedAt: 2026-09-04
-evidence: current position reconciled through current-source Campaign 5D2 LocalNotifications and Game Settings evidence
+verifiedAt: 2026-09-23
+evidence: current position reconciled through Campaign 5D2 evidence and the user-approved temporary Bootstrap-to-scene-init review boundary
 freshness: source-bound
 invalidatedBy: changed source, newer Unity evidence, campaign advancement, or an approved scope change
 ---
@@ -51,6 +51,10 @@ and execution-readiness record, not behavioral proof.
 - **Next campaign boundary:** Campaign 6 owns Diagnostics and complete
   application integration while store/provider, notification, physical-input,
   visual, performance, and target-device checkpoints remain deferred.
+- **Temporary priority:** before Campaign 6 continues, harden only the
+  Bootstrap -> startup -> route -> scene-initialization path. Gameplay is
+  intentionally excluded because its implementation will be replaced. This
+  priority does not advance the campaign or reopen completed gameplay evidence.
 
 Application UI remains the visual host for Analytics consent. Analytics owns
 its optional decision requirement and presentation. Advertising CMP, tracking
@@ -85,19 +89,22 @@ not silently promote those boundaries.
 
 ## Next safe action
 
-1. Include the generated architecture manifest in a separately approved
+1. Continue the bounded Bootstrap-to-scene-init review from the locally verified
+   failure-containment changes recorded in `startup-loading-boundary.md`; keep
+   gameplay excluded and retain visual, Play Mode, provider, and device gates.
+2. Include the generated architecture manifest in a separately approved
    Campaign 6 planning slice and refresh it before relying on architecture
    queries; the current Doctor result is stale only on manifest freshness.
-2. Preserve the validated asynchronous import/reload repair and explicit
+3. Preserve the validated asynchronous import/reload repair and explicit
    contract runner. For Enter/Exit Play Mode, accept only a fresh exact NUnit
    result correlated to the current source when the callback terminal is lost.
-3. Define Campaign 6 around bounded Diagnostics and full-application
+4. Define Campaign 6 around bounded Diagnostics and full-application
    integration, reusing the verified consumers without reopening their module
    ownership.
-4. Keep store/provider, notification platform, physical-input, visual,
+5. Keep store/provider, notification platform, physical-input, visual,
    performance, and target-device behavior explicitly deferred until their
    separately authorized checkpoints.
-5. Keep IAP fulfillment exclusively in the processor; Shop callbacks remain
+6. Keep IAP fulfillment exclusively in the processor; Shop callbacks remain
    presentation-only.
 
 The detailed request identities, package A/B test, prebuild probe, correlated

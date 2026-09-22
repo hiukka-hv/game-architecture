@@ -143,6 +143,50 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         }
 
         [Test]
+        public async Task Service_WhenActiveSceneExitFails_RestoresPreviousScene()
+        {
+            SceneRegistry registry = new SceneRegistry()
+                .Add(new SceneDefinition("Menu", "scenes/menu"))
+                .Add(new SceneDefinition("Gameplay", "scenes/gameplay"));
+            InvalidOperationException exitFailure =
+                new InvalidOperationException("exit failed");
+            RecordingSceneOperation menu =
+                new RecordingSceneOperation("Menu");
+            RecordingSceneOperation gameplay =
+                new RecordingSceneOperation("Gameplay");
+            RecordingSceneLoader loader =
+                new RecordingSceneLoader(menu, gameplay);
+            ISceneService service = CreateService(registry, loader);
+
+            await service.LoadAsync(
+                new SceneRequest("Menu", true, true));
+            menu.ExitException = exitFailure;
+
+            Exception caught = null;
+            try
+            {
+                await service.LoadAsync(
+                    new SceneRequest("Gameplay", true, true));
+            }
+            catch (InvalidOperationException exception)
+            {
+                caught = exception;
+            }
+
+            Assert.That(caught, Is.SameAs(exitFailure));
+            Assert.That(menu.ExitCount, Is.EqualTo(1));
+            Assert.That(menu.EnterCount, Is.EqualTo(2));
+            Assert.That(menu.IsEntered, Is.True);
+            Assert.That(gameplay.SetActiveCount, Is.Zero);
+            Assert.That(gameplay.EnterCount, Is.Zero);
+            Assert.That(gameplay.UnloadCount, Is.EqualTo(1));
+            Assert.That(service.IsEntered("Menu"), Is.True);
+            Assert.That(service.IsLoaded("Gameplay"), Is.False);
+
+            await _application.ShutdownAsync();
+        }
+
+        [Test]
         public void Module_WhenRegistryBecomesOwned_SealsConfiguration()
         {
             SceneRegistry registry = new SceneRegistry()
@@ -240,6 +284,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
 
             public Exception EnterException { get; set; }
 
+            public Exception ExitException { get; set; }
+
             public Task ActivateContentAsync(
                 CancellationToken cancellationToken = default)
             {
@@ -274,6 +320,10 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
                 ExitCount++;
                 IsEntered = false;
                 IsInitialized = false;
+                if (ExitException != null)
+                {
+                    throw ExitException;
+                }
                 return Task.CompletedTask;
             }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
@@ -8,6 +9,9 @@ using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
 using UnityArchitect.Systems.Scene;
+
+[assembly: InternalsVisibleTo(
+    "UnityArchitect.Platforms.Unity.Scene.Tests")]
 
 namespace UnityArchitect.Platforms.Unity.Scene
 {
@@ -147,19 +151,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 {
                     try
                     {
-                        // A scene held before activation blocks Unity's scene queue.
-                        // Drain and activate it before enqueueing its unload.
-                        await loadHandle.ToUniTask(cancellationToken: CancellationToken.None);
-                        if (loadHandle.Status == AsyncOperationStatus.Succeeded)
-                        {
-                            await loadHandle.Result.ActivateAsync().ToUniTask(
-                                cancellationToken: CancellationToken.None);
-                        }
-                        await Addressables
-                            .UnloadSceneAsync(loadHandle, true)
-                            .ToUniTask(
-                                cancellationToken:
-                                CancellationToken.None);
+                        await CleanupUncommittedLoadAsync(loadHandle);
                     }
                     catch (Exception exception)
                     {
@@ -190,6 +182,74 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
                 throw;
             }
+        }
+
+        internal static async UniTask CleanupUncommittedLoadAsync(
+            AsyncOperationHandle<SceneInstance> loadHandle)
+        {
+            await CleanupUncommittedLoadAsync(
+                loadHandle,
+                Addressables.Release);
+        }
+
+        internal static async UniTask CleanupUncommittedLoadAsync(
+            AsyncOperationHandle<SceneInstance> loadHandle,
+            Action<AsyncOperationHandle<SceneInstance>> releaseHandle)
+        {
+            if (releaseHandle == null)
+            {
+                throw new ArgumentNullException(nameof(releaseHandle));
+            }
+
+            if (!loadHandle.IsValid())
+            {
+                return;
+            }
+
+            Exception completionException = null;
+
+            if (!loadHandle.IsDone)
+            {
+                try
+                {
+                    await loadHandle.ToUniTask(
+                        cancellationToken: CancellationToken.None);
+                }
+                catch (Exception exception)
+                {
+                    completionException = exception;
+                }
+            }
+
+            if (!loadHandle.IsValid())
+            {
+                if (completionException != null)
+                {
+                    throw completionException;
+                }
+
+                return;
+            }
+
+            if (loadHandle.Status != AsyncOperationStatus.Succeeded)
+            {
+                releaseHandle(loadHandle);
+                return;
+            }
+
+            if (completionException != null)
+            {
+                throw completionException;
+            }
+
+            // A scene held before activation blocks Unity's scene queue. Drain
+            // and activate it before enqueueing its unload.
+            await loadHandle.Result.ActivateAsync().ToUniTask(
+                cancellationToken: CancellationToken.None);
+            await Addressables
+                .UnloadSceneAsync(loadHandle, true)
+                .ToUniTask(
+                    cancellationToken: CancellationToken.None);
         }
 
         private static void ReportProgress(

@@ -445,14 +445,14 @@ namespace UnityArchitect.Systems.Scene
                 }
             }
 
-            if (previousOperation != null)
-            {
-                await previousOperation.ExitAsync(
-                    cancellationToken);
-            }
-
             try
             {
+                if (previousOperation != null)
+                {
+                    await previousOperation.ExitAsync(
+                        cancellationToken);
+                }
+
                 await operation.SetAsActiveSceneAsync(
                     cancellationToken);
 
