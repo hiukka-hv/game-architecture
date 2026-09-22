@@ -175,12 +175,15 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                 hasSecondary,
                 badgeWidth);
 
+            // GUI.Box allocates a control ID even when it does not paint.
+            // Keep that allocation identical for input and repaint events so
+            // text fields drawn after the list retain their caret/selection.
+            GUI.Box(
+                layout.Bounds,
+                GUIContent.none,
+                EditorStyles.helpBox);
             if (Event.current.type == EventType.Repaint)
             {
-                GUI.Box(
-                    layout.Bounds,
-                    GUIContent.none,
-                    EditorStyles.helpBox);
                 if (isSelected)
                 {
                     Rect fill = new Rect(

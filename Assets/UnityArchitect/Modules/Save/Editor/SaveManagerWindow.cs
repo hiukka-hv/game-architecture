@@ -23,7 +23,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
         private static readonly GUILayoutOption[] FixedEntryListOptions =
         {
             GUILayout.Width(270f),
-            GUILayout.MinHeight(180f)
+            GUILayout.ExpandHeight(true)
         };
         private static readonly GUILayoutOption[] FlexibleEntryListOptions =
         {
@@ -151,7 +151,6 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             }
 
             DrawDirectoryToolbar();
-            DrawSearch();
 
             if (EditorGUIUtility.currentViewWidth < WideLayoutThreshold)
             {
@@ -330,29 +329,17 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
 
         private void DrawSearch()
         {
-            using (new EditorGUILayout.HorizontalScope())
-            {
-                _search = EditorGUILayout.TextField(
-                    _search ?? string.Empty,
-                    EditorStyles.toolbarSearchField,
-                    SearchFieldOptions);
-
-                if (EditorUiLayout.ToolbarButton(
-                        "Clear",
-                        EditorUiMetrics.CompactActionWidth,
-                        "Clear the save-slot search."))
-                {
-                    _search = string.Empty;
-                    GUI.FocusControl(null);
-                }
-            }
-
-            EditorGUILayout.Space(5f);
+            _search = EditorGUILayout.TextField(
+                GUIContent.none,
+                _search ?? string.Empty,
+                EditorStyles.toolbarSearchField,
+                SearchFieldOptions);
         }
 
         private void DrawEntryList(bool fixedWidth)
         {
             using (new EditorGUILayout.VerticalScope(
+                       EditorStyles.helpBox,
                        fixedWidth
                            ? FixedEntryListOptions
                            : FlexibleEntryListOptions))
@@ -360,6 +347,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 EditorGUILayout.LabelField(
                     _slotCountContent,
                     EditorStyles.boldLabel);
+                DrawSearch();
                 _listScroll = EditorGUILayout.BeginScrollView(_listScroll);
 
                 IReadOnlyList<int> visibleIndices =

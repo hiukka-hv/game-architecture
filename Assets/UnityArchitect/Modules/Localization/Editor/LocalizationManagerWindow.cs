@@ -438,7 +438,15 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 ToolbarOptions);
             EditorGUILayout.Space(5f);
 
-            using (new EditorGUI.DisabledScope(IsEditorBusy()))
+            bool editorBusy = IsEditorBusy();
+            if (editorBusy)
+            {
+                EditorGUILayout.HelpBox(
+                    GetEditingLockMessage(),
+                    MessageType.Info);
+            }
+
+            using (new EditorGUI.DisabledScope(editorBusy))
             {
                 switch (_selectedTab)
                 {
@@ -3444,6 +3452,23 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             return EditorApplication.isPlayingOrWillChangePlaymode ||
                    EditorApplication.isCompiling ||
                    EditorApplication.isUpdating;
+        }
+
+        private static string GetEditingLockMessage()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                return "Editing is locked while Play Mode is active or " +
+                       "changing. Stop Play Mode to edit localization.";
+            }
+
+            if (EditorApplication.isCompiling)
+            {
+                return "Editing is locked while scripts are compiling.";
+            }
+
+            return "Editing is temporarily locked while Unity refreshes " +
+                   "project assets.";
         }
     }
 }

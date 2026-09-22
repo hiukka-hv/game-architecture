@@ -9,7 +9,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
     internal sealed class IAPProductListGUI
     {
         private const float ProductListWidth = 250f;
-        private const float WideLayoutThreshold = 720f;
+        internal const float WideLayoutThreshold = 720f;
         private const float FallbackDescriptionHeight = 54f;
         private const string ProductIdControl = "IAP.Product.Id";
         private const string ProductTypeControl = "IAP.Product.Type";
@@ -24,15 +24,11 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         private static readonly GUILayoutOption[] FixedListOptions =
         {
             GUILayout.Width(ProductListWidth),
-            GUILayout.MinHeight(120f)
+            GUILayout.ExpandHeight(true)
         };
         private static readonly GUILayoutOption[] FlexibleListOptions =
         {
             GUILayout.MinHeight(100f)
-        };
-        private static readonly GUILayoutOption[] ScrollOptions =
-        {
-            GUILayout.MinHeight(84f)
         };
         private static readonly GUILayoutOption[] DetailOptions =
         {
@@ -42,29 +38,6 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         {
             GUILayout.Height(EditorUiMetrics.ListSingleLineHeight)
         };
-        private static readonly GUILayoutOption[] ToolbarLabelOptions =
-        {
-            GUILayout.Width(100f)
-        };
-        private static readonly GUILayoutOption[] ToolbarSearchOptions =
-        {
-            GUILayout.MinWidth(100f),
-            GUILayout.MaxWidth(220f),
-            GUILayout.Height(EditorUiMetrics.ToolbarHeight)
-        };
-        private static readonly GUILayoutOption[] ToolbarSearchCompactOptions =
-        {
-            GUILayout.ExpandWidth(true),
-            GUILayout.Height(EditorUiMetrics.ToolbarHeight)
-        };
-        private static readonly GUILayoutOption[] ToolbarAddOptions =
-        {
-            GUILayout.Width(42f),
-            GUILayout.Height(EditorUiMetrics.ToolbarHeight)
-        };
-        private static readonly GUIContent AddContent = new GUIContent(
-            "Add",
-            "Add a product to this IAP Catalog.");
         private static readonly GUIContent ProductIdContent =
             new GUIContent("Product ID");
         private static readonly GUIContent ProductTypeContent =
@@ -90,7 +63,9 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         private SerializedObject _serializedCatalog;
         private SerializedProperty _entries;
         private Vector2 _listScroll;
+        private Vector2 _detailScroll;
         private string _search = string.Empty;
+        private string _newProductId = string.Empty;
         private int _selectedIndex;
         private ProductRowSnapshot[] _rowSnapshots =
             Array.Empty<ProductRowSnapshot>();
@@ -126,22 +101,16 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             }
 
             ClampSelection();
-            DrawToolbar();
-
-            if (_entries.arraySize == 0)
-            {
-                EditorGUILayout.HelpBox(
-                    "The Catalog has no products. Add a stable Product ID " +
-                    "to continue.",
-                    MessageType.Warning);
-            }
-            else if (EditorGUIUtility.currentViewWidth >=
+            if (EditorGUIUtility.currentViewWidth >=
                      WideLayoutThreshold)
             {
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     DrawProductList(ProductListWidth);
+                    _detailScroll = EditorGUILayout.BeginScrollView(
+                        _detailScroll);
                     DrawSelectedProduct();
+                    EditorGUILayout.EndScrollView();
                 }
             }
             else
@@ -178,6 +147,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             _entries = _serializedCatalog?.FindProperty("entries");
             _selectedIndex = 0;
             _listScroll = Vector2.zero;
+            _detailScroll = Vector2.zero;
             _snapshotDirty = true;
             _filter.Invalidate();
         }
@@ -190,42 +160,14 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
         private void DrawToolbar()
         {
-            if (EditorGUIUtility.currentViewWidth < 380f)
+            GUILayout.Label(_productCountContent, EditorStyles.boldLabel);
+            _search = EditorGUILayout.TextField(
+                GUIContent.none,
+                _search,
+                EditorStyles.toolbarSearchField);
+            using (new EditorGUILayout.HorizontalScope())
             {
-                using (new EditorGUILayout.HorizontalScope(
-                           EditorStyles.toolbar))
-                {
-                    GUILayout.Label(
-                        _productCountContent,
-                        EditorStyles.boldLabel);
-                    GUILayout.FlexibleSpace();
-                    DrawAddButton();
-                }
-
-                using (new EditorGUILayout.HorizontalScope(
-                           EditorStyles.toolbar))
-                {
-                    _search = GUILayout.TextField(
-                        _search ?? string.Empty,
-                        EditorStyles.toolbarSearchField,
-                        ToolbarSearchCompactOptions);
-                }
-
-                return;
-            }
-
-            using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
-            {
-                GUILayout.Label(
-                    _productCountContent,
-                    EditorStyles.boldLabel,
-                    ToolbarLabelOptions);
-                GUILayout.FlexibleSpace();
-                _search = GUILayout.TextField(
-                    _search ?? string.Empty,
-                    EditorStyles.toolbarSearchField,
-                    ToolbarSearchOptions);
-
+                _newProductId = EditorGUILayout.TextField(_newProductId);
                 DrawAddButton();
             }
         }
@@ -234,13 +176,10 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         {
             using (new EditorGUI.DisabledScope(IsEditorBusy()))
             {
-                if (GUILayout.Button(
-                        AddContent,
-                        EditorStyles.toolbarButton,
-                        ToolbarAddOptions))
+                if (EditorUiLayout.CompactButton("Add", 48f))
                 {
                     EditorUiLayout.ShowCenteredPopup(
-                        new IAPProductCreatePopup(_catalog));
+                        new IAPProductCreatePopup(_catalog, _newProductId));
                 }
             }
         }
@@ -255,9 +194,9 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                        EditorStyles.helpBox,
                        options))
             {
+                DrawToolbar();
                 _listScroll = EditorGUILayout.BeginScrollView(
-                    _listScroll,
-                    ScrollOptions);
+                    _listScroll);
 
                 IReadOnlyList<int> visibleIndices =
                     _filter.GetVisibleIndices(

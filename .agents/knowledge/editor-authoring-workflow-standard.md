@@ -4,8 +4,8 @@ topics: unity editor, authoring workflow, editor ui, property drawers, lists, qu
 scope: unity architect module-owned editor surfaces
 claimState: approved
 confidence: high
-verifiedAt: 2026-09-05
-evidence: approved Editor policy, dated shared-control tests below, and the 2026-09-05 user report that production IAP and Localization input remains broken; no production-host fix is verified
+verifiedAt: 2026-09-23
+evidence: approved Editor policy, Unity GUI.Box reference source, compiled shared-list fix, and user confirmation on 2026-09-23 that the reported field interaction now works
 freshness: policy-bound
 invalidatedBy: an approved policy change, changed Unity or shared-control behavior, current source evidence, or a contrary user observation; historical test claims remain host-specific
 ---
@@ -116,6 +116,10 @@ unclear, unsafe, or unnecessarily manual.
   resolved, or fallback values on a separate mini-label so pointer input and
   focus remain owned by the real control.
 - Lists use compact summary rows and a separate selected-item detail surface.
+  In a side-by-side Manager layout, expand the list viewport to the remaining
+  window height, as in Localization Manager. Give the detail pane independent
+  scrolling; avoid an enclosing page scroll that lets the list collapse to its
+  minimum height. Retain reachable stacked content at narrow window widths.
   Foldout arrows, drag handles, labels, and row actions must each own distinct
   layout and hit-test space; clicking the summary selects, while a dedicated
   foldout/action rectangle expands, edits, or removes. One click target must
@@ -170,6 +174,19 @@ unclear, unsafe, or unnecessarily manual.
 
 ## Property drawer contract
 
+- Keep control-ID allocation in the same order across Layout, input, and
+  Repaint. `GUI.Box` allocates a passive control ID before its own Repaint
+  guard; calling it only during Repaint shifts the IDs of subsequent fields.
+  Call it on every event, or use a purely visual drawing API inside a Repaint
+  guard. Never treat control-allocating GUI calls as paint-only operations.
+- When a creation popup works but selected-item fields lose caret or drag
+  selection, compare the controls drawn before the fields, especially shared
+  lists and event-dependent calls. Inspect control identity before changing
+  native field styles or adding focus management. Acceptance includes caret
+  placement, drag selection, and copying a substring, not just changed text.
+  For these visual Editor corrections, follow the user's preference for a
+  small source fix, affected compilation, and user-performed interaction
+  verification; do not create temporary UI test assemblies by default.
 - Keep shared property behavior in stateless Editor UI primitives, not a base
   `PropertyDrawer`. Module drawers continue to own their domain validation,
   picker content, and state transitions while sharing geometry, selector
@@ -306,17 +323,65 @@ that the one-shot focus rule fixes those hosts, or claim a new cause from this
 report. Reproduce the exact production-window interaction before resuming the
 repair and retain it as an unresolved, user-deferred defect until then.
 
+The 2026-09-22 follow-up attempted to add a shared focus accent to the named
+TextField, TextArea, and DoubleField helpers. The user rejected that visual
+workaround; it was removed and must not be reused as a caret repair.
+Because the user then repeated the production-window failure, the
+assurance boundary was raised from a shared-control fixture to the real IAP
+and Localization manager windows. The production tests select an IAP product,
+edit its Product ID, enter Localization key rename mode, edit the pending key,
+and edit a locale value through real EditorWindow mouse and keyboard events.
+Unity request `894cefafe2314374a2c768dfc166dedb` passed 102/102 Editor UI,
+IAP, and Localization tests at source hash
+`f1e7bfdbc72c4914f9dd4b0b2518a54fb5faaa86166c774de7d915be01467504`
+with zero compiler diagnostics, skipped, or inconclusive tests. Manager
+surfaces now also explain when Play Mode, compilation, or asset refresh has
+intentionally locked editing instead of presenting silently inert fields.
+
+Do not force `GUI.FocusControl` or `EditorGUI.FocusTextInControl` immediately
+after drawing a TextField on its MouseDown event. That attempted repair cleared
+keyboard control in the nested manager layouts and failed all three interaction
+fixtures; native IMGUI focus handling passed after it was removed. Those tests
+established only the recorded input assertions, not complete caret or selection
+behavior. The later shared-list correction and user confirmation below supersede
+the unresolved status of this specific defect.
+
+The user then clarified that both production surfaces accept pointer input but
+must expose the native text-editing state, especially the blinking caret and
+character selection. A painted focus border is not an acceptable substitute:
+it can look active while Unity's text editor is not. The shared text and number
+helpers therefore use Unity's native labelled controls and styles without
+synthetic pointer tracking or a replacement focus accent. TextArea keeps its
+native editor and caret after a separately owned prefix label. The temporary
+production interaction fixtures were removed at the user's request. The user
+subsequently confirmed the shared-list correction below on 2026-09-23.
+
 The shared property and list contract adds pure responsive geometry, reusable
 selector/list rendering, explicit searchable-snapshot invalidation, and
 multi-target string application. Focused contract fixtures cover bounded and
 non-overlapping rectangles at the width matrix, content-measured and grouped
 button widths, centered popup geometry, filter reuse/invalidation, and warmed
-pure-geometry allocation. The current-source Unity run passed all 38 Editor UI
+pure-geometry allocation. The historical Unity run passed all 38 Editor UI
 tests with no skipped or inconclusive result, including the native pointer and
 keyboard interaction fixture. This contract evidence does not by itself prove
 host-specific visual quality or interaction latency.
 
 ## Project-specific assumptions
+
+The follow-up comparison on 2026-09-22 isolated a source defect in
+`EditorUiList.DrawSelectableRow`: its `GUI.Box` was inside a Repaint-only guard.
+Both IAP product editing and Localization key editing draw this list before
+their detail fields; the working IAP Create popup does not. Unity's reference
+implementation of `GUI.Box` allocates a passive control ID on every call before
+checking Repaint. The list now calls it on every event to preserve control-ID
+ordering. On 2026-09-23 the user confirmed that the reported interaction now
+works after this correction. Classification: verified project fix with user
+manual acceptance, supported by source inspection and clean compilation.
+The earlier keyboard-value tests did not establish caret/selection behavior.
+Recheck this lesson if list drawing, control order, or Unity IMGUI changes, or
+if the user reports a recurrence. It does not establish a repository-wide UI
+audit or correctness of every other list consumer.
+Reference: https://github.com/Unity-Technologies/UnityCsReference/blob/master/Modules/IMGUI/GUI.cs
 
 This repository uses the `Tools > Unity Architect` menu root and keeps reusable
 module authoring under module-owned Editor assemblies. Other projects may use a

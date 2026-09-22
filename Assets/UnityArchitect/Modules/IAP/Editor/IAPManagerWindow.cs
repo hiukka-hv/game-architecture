@@ -141,12 +141,29 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 TabOptions);
             EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
 
-            _scroll = EditorGUILayout.BeginScrollView(_scroll);
-            using (EditorUiProperty.AuthoringBusyScope())
+            bool editorBusy = IsEditorBusy();
+            if (editorBusy)
+            {
+                EditorGUILayout.HelpBox(
+                    GetEditingLockMessage(),
+                    MessageType.Info);
+            }
+
+            bool usePageScroll = _selectedTab != ManagerTab.Products ||
+                                 EditorGUIUtility.currentViewWidth <
+                                 IAPProductListGUI.WideLayoutThreshold;
+            if (usePageScroll)
+            {
+                _scroll = EditorGUILayout.BeginScrollView(_scroll);
+            }
+            using (new EditorGUI.DisabledScope(editorBusy))
             {
                 DrawConfiguration();
             }
-            EditorGUILayout.EndScrollView();
+            if (usePageScroll)
+            {
+                EditorGUILayout.EndScrollView();
+            }
             DrawFooter();
         }
 
@@ -708,6 +725,23 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             return EditorApplication.isPlayingOrWillChangePlaymode ||
                    EditorApplication.isCompiling ||
                    EditorApplication.isUpdating;
+        }
+
+        private static string GetEditingLockMessage()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode)
+            {
+                return "Editing is locked while Play Mode is active or " +
+                       "changing. Stop Play Mode to edit IAP settings.";
+            }
+
+            if (EditorApplication.isCompiling)
+            {
+                return "Editing is locked while scripts are compiling.";
+            }
+
+            return "Editing is temporarily locked while Unity refreshes " +
+                   "project assets.";
         }
 
         private void OnProjectChanged()

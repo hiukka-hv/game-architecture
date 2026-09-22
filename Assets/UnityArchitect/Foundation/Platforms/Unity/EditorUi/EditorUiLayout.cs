@@ -393,7 +393,8 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             return EditorGUI.TextField(
                 position,
                 label ?? GUIContent.none,
-                value ?? string.Empty);
+                value ?? string.Empty,
+                EditorStyles.textField);
         }
 
         private static string DrawFocusedTextArea(
@@ -403,15 +404,12 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
             string controlName)
         {
             ValidateControlName(controlName);
-            Rect valuePosition = label == null ||
-                                 (string.IsNullOrEmpty(label.text) &&
-                                  label.image == null)
-                ? EditorGUI.IndentedRect(position)
-                : EditorGUI.PrefixLabel(position, label);
+            Rect valuePosition = GetEditableValuePosition(position, label);
             GUI.SetNextControlName(controlName);
             return EditorGUI.TextArea(
                 valuePosition,
-                value ?? string.Empty);
+                value ?? string.Empty,
+                EditorStyles.textArea);
         }
 
         private static double DrawFocusedDoubleField(
@@ -426,6 +424,16 @@ namespace UnityArchitect.Platforms.Unity.EditorUi
                 position,
                 label ?? GUIContent.none,
                 value);
+        }
+
+        private static Rect GetEditableValuePosition(
+            Rect position,
+            GUIContent label)
+        {
+            return label == null ||
+                   (string.IsNullOrEmpty(label.text) && label.image == null)
+                ? EditorGUI.IndentedRect(position)
+                : EditorGUI.PrefixLabel(position, label);
         }
 
         private static void DrawFocusOutline(

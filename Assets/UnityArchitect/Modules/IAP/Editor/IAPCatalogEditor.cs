@@ -375,11 +375,14 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         private string _error = string.Empty;
         private bool _isProductIdFocusPending = true;
 
-        public IAPProductCreatePopup(IAPCatalog catalog)
+        public IAPProductCreatePopup(
+            IAPCatalog catalog,
+            string initialProductId = "")
         {
             _catalog = catalog
                 ? catalog
                 : throw new ArgumentNullException(nameof(catalog));
+            _productId = initialProductId ?? string.Empty;
         }
 
         public override Vector2 GetWindowSize()
