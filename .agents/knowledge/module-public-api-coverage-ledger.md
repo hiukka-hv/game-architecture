@@ -1732,7 +1732,32 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Validation (C2B): the expanded Scene test assembly builds with zero
     warnings/errors and is part of the 35/35 current-source Edit Mode result.
     Its candidate split is 74 fresh, 6 passive, and 30 missing.
-  - Gap: concurrent service calls, exceptional unload aggregation,
+  - Verified (2026-09-23 cancellation and compound failure): SceneService rejects
+    a loader result delivered after caller cancellation or shutdown and unloads
+    it exactly once with a non-cancelable token. Entry, source rollback, and
+    failed unload errors survive aggregation; the failed target remains owned
+    until an explicit unload retry succeeds. The SceneDomain fixture plus three
+    route regressions passed 19/19 in request
+    `30d5b53119bd4778b25991ffc9e44ffa`, source hash
+    `473d97036f565b1bdb70227d22c26eeaf2edc5882f882a4ca45803e73de34721`.
+    The expanded cases verify overlapping same-scene loads reuse one operation,
+    queued-load cancellation, reverse-order shutdown despite multiple unload
+    failures, disposal rejection while ownership remains, and retry of only
+    failed scenes without repeating successful unloads.
+    Five cross-scene cases verify load, activate, prepare, set-active, and unload
+    wait behind an in-progress preparation and preserve the subsequent target
+    entry. This is representative async serialization, not exhaustive stress.
+    Controlled operations establish service decisions, not real provider or
+    scene teardown behavior.
+  - Verified (2026-09-23 startup integration): the existing Enter/Exit Play Mode
+    test passed 1/1 in request `895fd4c238c84a9597ef25d01b3de9db`, source hash
+    `5c8bd59d27d41e5995a1172b4d6a5369439603b31c6fd204a67fba459868bfa0`.
+    Real Editor scenes reached the Menu route with Menu/Persistent initialized,
+    Startup Loading/Splash/Bootstrap released and the transition revealed;
+    shutdown cleared the application and unloaded Menu/Persistent. This verifies
+    the normal path under Editor Addressables configuration, not injected
+    provider failure, visual continuity, or mobile builds.
+  - Gap: real-provider failure/cancellation and packaged mobile scene behavior,
     mutating Editor create/open/Addressables setup, and target-device scene
     timing remain pending.
 - **Scheduling — Inventory Pending**

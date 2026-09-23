@@ -79,6 +79,46 @@ namespace Game.Tests.ApplicationRouting
         }
 
         [Test]
+        public async Task Startup_WhenInitialRouteEntryFails_KeepsCoverAndAllowsRetry()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes =
+                new RecordingSceneService(config.StartupLoadingScene.Id);
+            _navigator = CreateNavigator(config, scenes);
+
+            await _navigator.LoadInitialRouteAsync(null);
+            await _navigator.PrepareInitialRouteAsync();
+            scenes.SetActiveFailureSceneId = config.InitialRoute.Scene.Id;
+
+            InvalidOperationException failure = null;
+            try
+            {
+                await _navigator.EnterInitialRouteAsync();
+            }
+            catch (InvalidOperationException exception)
+            {
+                failure = exception;
+            }
+
+            Assert.That(failure, Is.Not.Null);
+            Assert.That(_navigator.CurrentRoute, Is.Null);
+            Assert.That(_transitionService.IsCovered, Is.True);
+            Assert.That(_transitionService.SetRevealedImmediateCount, Is.Zero);
+            Assert.That(
+                scenes.IsLoaded(config.StartupLoadingScene.Id),
+                Is.True);
+
+            scenes.SetActiveFailureSceneId = null;
+            await _navigator.EnterInitialRouteAsync();
+
+            Assert.That(_navigator.CurrentRoute, Is.SameAs(config.InitialRoute));
+            Assert.That(_transitionService.IsCovered, Is.False);
+            Assert.That(
+                scenes.IsLoaded(config.StartupLoadingScene.Id),
+                Is.False);
+        }
+
+        [Test]
         public async Task Navigate_ReleaseOnExit_ReleasesLeaseAndScene()
         {
             ApplicationRoutingConfig config = LoadConfig();

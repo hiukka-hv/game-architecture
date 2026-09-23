@@ -189,6 +189,10 @@ namespace UnityArchitect.Systems.Scene
 
                     ownsOperationForCleanup = true;
 
+                    // A loader can finish after cancellation; retain ownership
+                    // before throwing so the late result is cleaned up.
+                    operationToken.ThrowIfCancellationRequested();
+
                     if (!request.ActivateOnLoad)
                     {
                         return;

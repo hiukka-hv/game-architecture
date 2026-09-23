@@ -89,6 +89,16 @@ cover.
 - Cancellation and shutdown do not turn cleanup into cancelable work. Cleanup
   uses its own non-cancelable token and remains idempotent so ownership is
   released exactly once.
+- SceneService checks cancellation again after taking ownership of a loader
+  result, before returning a successful inactive load or starting preparation.
+  A loader may complete after cancellation or shutdown; take ownership before
+  rejecting that result so cleanup can unload it, or retain it for a retry if
+  unloading fails. Do not assume every provider cancels cooperatively.
+- Initial-route entry follows the same containment rule: until entry commits,
+  a failure keeps the transition covered and retains Startup Loading. Do not
+  reveal merely because scene entry threw; its source-scene rollback can also
+  have failed. A later successful entry may unload Startup Loading and reveal;
+  terminal boot failure presentation remains owned by the boot failure handler.
 
 ## Folder rule
 
@@ -104,6 +114,48 @@ still visible; Unity can detect both owners and replace the copied GUID. After
 the move, confirm the expected GUIDs from disk and from a fresh manifest.
 
 ## Validation evidence
+
+The existing startup integration test entered Play Mode, reached Menu, and shut
+down successfully in request `895fd4c238c84a9597ef25d01b3de9db` (1/1 passed),
+source hash `5c8bd59d27d41e5995a1172b4d6a5369439603b31c6fd204a67fba459868bfa0`.
+The terminal result and fresh exact NUnit case agree. It verifies the active
+Menu route, initialized Menu/Persistent, released Bootstrap/Loading/Splash,
+finished reveal, no concurrent duplicate Splash, and Menu/Persistent unloading
+with the application cleared after shutdown. Compiler errors and warnings were
+zero, and request/active markers were removed. This is the normal startup and
+shutdown path using the project's Editor scene/Addressables configuration, not
+injected real-provider failure/cancellation, visual continuity, packaged mobile
+Addressables, or device performance evidence.
+
+The SceneDomain fixture and three focused route regressions passed 19/19 in
+Unity Test Runner request `30d5b53119bd4778b25991ffc9e44ffa`, at source hash
+`473d97036f565b1bdb70227d22c26eeaf2edc5882f882a4ca45803e73de34721`.
+New cases verify caller cancellation and shutdown while a loader is pending,
+non-cancelable exact-once cleanup of its late result, and preservation of entry,
+rollback, and unload failures with retained ownership until unload retry.
+Overlapping loads of the same scene share one operation; queued requests cancel
+without starting another loader. Shutdown attempts every scene in reverse load
+order, aggregates multiple unload failures, rejects disposal while scenes remain
+owned, and retries only failed scenes. Repeating successful shutdown does not
+unload them again. These additional cases passed without changing runtime code.
+Five cross-scene cases hold target preparation pending while a load, content
+activation, preparation, active-scene assignment, or unload request waits.
+They verify that no queued operation mutates the other scene prematurely and
+that the target can subsequently enter, with no exit of an already-unloaded
+source. This establishes representative asynchronous serialization, not an
+exhaustive multithreaded stress proof.
+Scene domain and Scene tests compiled cleanly; the Unity run reported zero
+compiler errors and warnings. These are service-level tests with controlled
+operations, not proof of provider cancellation, a hung provider's termination,
+or real scene teardown under shutdown.
+
+The initial-route failure-and-retry regression and the existing initial-entry
+and unrecoverable-navigation regressions passed 3/3 in Unity Test Runner request
+`627dcbb78d754bb3851cbdde24155ec2`, at source hash
+`dab5f951356a8ca99c5d81fd3c8d11d8afdb758d7e18240da9a13cf6f4fa077d`.
+Game and Game.Tests compiled with zero errors and warnings. These tests verify
+navigator decisions using recording scene and transition services; they do not
+prove real scene rollback, visible frame continuity, or device performance.
 
 The current source adds failure containment for failed uncommitted Addressables
 handles, source-scene exit rollback, and unrecoverable route restoration. Unity
@@ -132,7 +184,8 @@ pointer-driven Menu -> Gameplay -> Menu route round trip 1/1. The imported
 Persistent scene owns one Application UI composition and the shared EventSystem. SceneCatalog
 addresses exactly match the Addressables scene group, Bootstrap is the only
 build scene, and all project source/editor assemblies compile with zero errors.
-Play Mode and device timing validation remain deferred.
+Current startup Play Mode evidence is recorded above; device timing remains
+deferred.
 
 Moving the Scene authoring scripts through an intermediate copy produced a
 verified duplicate-GUID import and Unity reassigned all four copied GUIDs.

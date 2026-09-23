@@ -204,7 +204,8 @@ namespace Game.ApplicationRouting
 
                 if (!committed)
                 {
-                    await RevealOrRestoreImmediateAsync();
+                    // Scene rollback can fail too; no visual owner is confirmed.
+                    CoverImmediateSafely();
                 }
 
                 throw;
