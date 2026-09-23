@@ -272,6 +272,28 @@ the move, confirm the expected GUIDs from disk and from a fresh manifest.
 
 ## Validation evidence
 
+### P0 Addressables failure ownership (2026-09-23)
+
+The current Game startup integration now exercises the real
+`UnityAddressableSceneLoader` and configured NavigationLoading scene across
+three failure boundaries: cancellation immediately after load begins,
+cancellation when load progress reaches completion, and an invalid Addressables
+key. Each case observes the expected cancellation/provider failure, leaves no
+NavigationLoading scene loaded and preserves the prior active Menu scene.
+
+Every case then performs a real follow-up NavigationLoading load, content
+activation and unload. The successful retry and restored scene count establish
+that the inactive-scene queue and Addressables ownership were released for
+these paths. Focused Unity Test Runner request
+`b3723869436f4c3f8c548bdd912f57c5` passed 3/3 Play Mode workflows at source
+hash `049404003027d7d5a308a56f97e14f56f66542f24da855a5a3982747fee27fb9`.
+It verified the requested Game test assembly, produced request-named NUnit XML,
+and reported zero compiler errors/warnings, skipped or inconclusive tests.
+
+This is current Editor/Addressables integration evidence, not Android/iPhone
+provider behavior, OS termination behavior or a frame-time measurement. It
+does not prove that every third-party provider can honor cancellation.
+
 ### P1 optional providers after initial route (2026-09-23)
 
 The current Game pipeline now completes the initial route before launching

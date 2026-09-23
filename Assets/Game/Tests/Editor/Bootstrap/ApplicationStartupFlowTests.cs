@@ -1,4 +1,7 @@
+using System;
 using System.Collections;
+using System.Text.RegularExpressions;
+using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
@@ -25,8 +28,11 @@ namespace Game.Bootstrap.Tests
         private const string PersistentSceneName = "Persistent";
         private const string SplashSceneId = "splash";
         private const string SplashSceneName = "Splash";
+        private const string NavigationLoadingSceneName = "NavigationLoading";
         private const float OperationTimeoutSeconds = 90f;
         private int _maximumLoadedSplashSceneCount;
+        private Task<ISceneOperation> _pendingTestLoad;
+        private ISceneOperation _ownedTestOperation;
 
         [UnityTearDown]
         public IEnumerator TearDown()
@@ -34,6 +40,25 @@ namespace Game.Bootstrap.Tests
             if (!Application.isPlaying)
             {
                 yield break;
+            }
+
+            if (_pendingTestLoad != null)
+            {
+                yield return WaitForTask(_pendingTestLoad, "test scene load cleanup");
+                if (_pendingTestLoad.Status == TaskStatus.RanToCompletion)
+                {
+                    _ownedTestOperation = _pendingTestLoad.GetAwaiter().GetResult();
+                }
+
+                _pendingTestLoad = null;
+            }
+
+            if (_ownedTestOperation != null)
+            {
+                Task unloadTask = _ownedTestOperation.UnloadAsync(CancellationToken.None);
+                yield return WaitForTask(unloadTask, "test scene unload cleanup");
+                unloadTask.GetAwaiter().GetResult();
+                _ownedTestOperation = null;
             }
 
             UnityApplicationBootstrap bootstrap =
@@ -174,6 +199,154 @@ namespace Game.Bootstrap.Tests
 
             AssertSceneIsNotLoaded(MenuSceneName);
             AssertSceneIsNotLoaded(PersistentSceneName);
+        }
+
+        [UnityTest]
+        public IEnumerator Addressables_WhenCancelledAfterLoadStarts_UnloadsAndAllowsRetry()
+        {
+            return RunAddressablesFailureScenario(AddressablesFailureScenario.CancelAtStart);
+        }
+
+        [UnityTest]
+        public IEnumerator Addressables_WhenCancelledAtLoadCompletion_UnloadsAndAllowsRetry()
+        {
+            return RunAddressablesFailureScenario(AddressablesFailureScenario.CancelAtCompletion);
+        }
+
+        [UnityTest]
+        public IEnumerator Addressables_WhenAddressIsMissing_FailsAndAllowsNextLoad()
+        {
+            return RunAddressablesFailureScenario(AddressablesFailureScenario.MissingAddress);
+        }
+
+        private IEnumerator RunAddressablesFailureScenario(AddressablesFailureScenario scenario)
+        {
+            yield return new EnterPlayMode();
+            Assert.That(Application.isPlaying, Is.True);
+            UnityApplicationBootstrap bootstrap = FindLoadedBootstrap();
+            if (bootstrap == null)
+            {
+                AsyncOperation bootstrapLoad = SceneManager.LoadSceneAsync(
+                    BootstrapSceneName,
+                    LoadSceneMode.Single);
+                Assert.That(bootstrapLoad, Is.Not.Null);
+                yield return bootstrapLoad;
+                bootstrap = FindRequiredLoadedBootstrap();
+            }
+
+            Task startupTask = bootstrap.WaitForStartupAsync().AsTask();
+            yield return WaitForTask(startupTask, "startup before Addressables failure");
+            startupTask.GetAwaiter().GetResult();
+
+            ISceneLoader loader = bootstrap.Application.Services.GetRequiredService<ISceneLoader>();
+            IProgressSceneLoader progressLoader = loader as IProgressSceneLoader;
+            Assert.That(progressLoader, Is.Not.Null);
+            ApplicationRoutingConfig config = bootstrap.Application.Services
+                .GetRequiredService<ApplicationRoutingConfig>();
+            Assert.That(config.NavigationLoadingScene, Is.Not.Null);
+            SceneDefinition definition = config.NavigationLoadingScene.CreateDefinition();
+            AssertSceneIsNotLoaded(NavigationLoadingSceneName);
+            int sceneCountBefore = SceneManager.sceneCount;
+
+            using (CancellationTokenSource cancellation = new CancellationTokenSource())
+            {
+                CancelSceneLoadProgress progress = new CancelSceneLoadProgress(
+                    cancellation,
+                    scenario == AddressablesFailureScenario.CancelAtCompletion ? 1f : 0f);
+                string missingAddress = "tests/missing-scene-" + Guid.NewGuid().ToString("N");
+                if (scenario == AddressablesFailureScenario.MissingAddress)
+                {
+                    // Expect only this deliberately invalid key; other errors still fail the test.
+                    LogAssert.Expect(LogType.Error, new Regex(
+                        "InvalidKeyException.*" + Regex.Escape(missingAddress),
+                        RegexOptions.Singleline));
+                    _pendingTestLoad = loader.LoadAsync(
+                        new SceneDefinition("test-missing", missingAddress));
+                }
+                else
+                {
+                    _pendingTestLoad = progressLoader.LoadAsync(
+                        definition,
+                        progress,
+                        cancellation.Token);
+                }
+
+                yield return WaitForTask(_pendingTestLoad, "Addressables failure and cleanup");
+                Exception failure = null;
+                try
+                {
+                    _ownedTestOperation = _pendingTestLoad.GetAwaiter().GetResult();
+                }
+                catch (Exception exception)
+                {
+                    failure = exception;
+                }
+
+                _pendingTestLoad = null;
+                Assert.That(failure, Is.Not.Null);
+                if (scenario == AddressablesFailureScenario.MissingAddress)
+                {
+                    Assert.That(failure.GetType().Name, Is.EqualTo("InvalidKeyException"));
+                    Assert.That(failure.Message, Does.Contain(missingAddress));
+                }
+                else
+                {
+                    Assert.That(progress.DidCancel, Is.True);
+                    Assert.That(failure, Is.InstanceOf<OperationCanceledException>());
+                }
+
+                AssertSceneIsNotLoaded(NavigationLoadingSceneName);
+                Assert.That(SceneManager.sceneCount, Is.EqualTo(sceneCountBefore));
+            }
+
+            // A real follow-up load/activation proves the inactive scene queue was drained.
+            _pendingTestLoad = loader.LoadAsync(definition);
+            yield return WaitForTask(_pendingTestLoad, "Addressables retry load");
+            _ownedTestOperation = _pendingTestLoad.GetAwaiter().GetResult();
+            _pendingTestLoad = null;
+            Task activation = _ownedTestOperation.ActivateContentAsync();
+            yield return WaitForTask(activation, "Addressables retry activation");
+            activation.GetAwaiter().GetResult();
+            Assert.That(_ownedTestOperation.IsInitialized, Is.True);
+            Assert.That(CountLoadedScenes(NavigationLoadingSceneName), Is.EqualTo(1));
+
+            Task unload = _ownedTestOperation.UnloadAsync();
+            yield return WaitForTask(unload, "Addressables retry unload");
+            unload.GetAwaiter().GetResult();
+            _ownedTestOperation = null;
+            AssertSceneIsNotLoaded(NavigationLoadingSceneName);
+            Assert.That(SceneManager.sceneCount, Is.EqualTo(sceneCountBefore));
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(MenuSceneName));
+        }
+
+        private enum AddressablesFailureScenario
+        {
+            CancelAtStart,
+            CancelAtCompletion,
+            MissingAddress
+        }
+
+        private sealed class CancelSceneLoadProgress : IProgress<float>
+        {
+            private readonly CancellationTokenSource _cancellation;
+            private readonly float _threshold;
+
+            public CancelSceneLoadProgress(CancellationTokenSource cancellation, float threshold)
+            {
+                _cancellation = cancellation;
+                _threshold = threshold;
+            }
+
+            public bool DidCancel { get; private set; }
+
+            public void Report(float value)
+            {
+                if (!DidCancel && value >= _threshold)
+                {
+                    DidCancel = true;
+                    _cancellation.Cancel();
+                }
+            }
         }
 
         private IEnumerator WaitForTask(

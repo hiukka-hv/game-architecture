@@ -1775,8 +1775,16 @@ not-applicable APIs. No module status changes from this baseline alone.
     passed the four Scene fixtures 33/33 with zero compiler warnings/errors,
     skipped or inconclusive tests, verified discovery and request-named XML.
     This closes the bounded B2 lifecycle gate.
-    Actual Addressables retry and device/visual behavior remain unverified;
-    module status is unchanged. See startup-loading-boundary.md, B2.
+    The subsequent real-loader Play Mode request
+    `b3723869436f4c3f8c548bdd912f57c5`, source hash
+    `049404003027d7d5a308a56f97e14f56f66542f24da855a5a3982747fee27fb9`,
+    passed 3/3 cancellation-at-start, cancellation-at-completion and missing-key
+    workflows. Each left no loading scene owned and successfully completed a
+    real follow-up load/activate/unload. Unity reported zero compiler
+    errors/warnings and produced the request-named XML. This closes the bounded
+    Editor Addressables failure/retry checkpoint; device, OS-termination,
+    visual continuity and performance behavior remain unverified. Module status
+    is unchanged. See startup-loading-boundary.md, B2 and P0 Addressables.
   - P0.1B local evidence (2026-09-23): SceneService implements the Core opt-in
     cleanup-state contract. The Application-to-Scene failure/retry case proves
     retained ownership and no duplicate successful unload locally. The direct
