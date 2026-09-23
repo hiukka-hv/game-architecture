@@ -193,6 +193,12 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
 
         public void TestStarted(ITestAdaptor test)
         {
+            if (test == null || test.HasChildren || !TryReadActive(out _))
+            {
+                return;
+            }
+
+            Debug.Log($"Unity automation TestStarted {_token}: {test.FullName}");
         }
 
         public void TestFinished(ITestResultAdaptor result)
@@ -200,9 +206,16 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             if (result == null ||
                 result.Test == null ||
                 result.Test.HasChildren ||
-                result.TestStatus != TestStatus.Failed ||
                 !TryReadActive(
                     out UnityAutomationProtocol.ActiveState active))
+            {
+                return;
+            }
+
+            Debug.Log(
+                $"Unity automation TestFinished {_token}: {result.FullName} [{result.ResultState}]");
+
+            if (result.TestStatus != TestStatus.Failed)
             {
                 return;
             }
