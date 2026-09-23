@@ -13,6 +13,13 @@ Create pages with `DebugPageBuilder`, register each provider as an
 `DebugFeatureInstaller` owns that composition and attaches the host to the
 application object only when runtime diagnostics are enabled.
 
+Provider identities are validated and sorted during host initialization, but
+pages are created only when selected or copied. A page is then cached for the
+host lifetime. Provider creation failures are contained in a cached error page
+so a faulty module cannot repeatedly throw from the render loop. Provider IDs
+must be unique without regard to case, and the created page ID must match its
+provider ID.
+
 Keep each provider focused and keep the page count small. Asset authoring
 belongs in Editor tools; focused tests and logging are better homes for
 one-off probes and internal counters.

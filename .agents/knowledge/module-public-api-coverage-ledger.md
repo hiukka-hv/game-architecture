@@ -642,9 +642,27 @@ not-applicable APIs. No module status changes from this baseline alone.
     large-catalog responsiveness are intentionally manual-pending because
     visible Unity UI control was outside this slice.
   - Gap: services, handles, settings, and Unity adapter behavior.
-- **Diagnostics — Inventory Pending**
-  - Evidence candidate: Runtime Debug is exercised by startup.
-  - Gap: page, registry, host, and runtime lifecycle APIs.
+- **Diagnostics — Evidence Mapping**
+  - Verified foundation: explicit provider metadata is validated before page
+    creation; case-insensitive duplicate IDs fail deterministically; ordering
+    is stable; selected pages are created once; provider exceptions, null
+    pages, and mismatched page IDs become cached error pages instead of
+    recurring render-loop failures. Repeated host initialization is lazy and
+    host destruction cancels its owned lifetime idempotently.
+  - Evidence: Unity Test Runner request
+    `6be2f74a166b47289ea9bd807abb6ead` passed 7/7 focused registry and host
+    lifecycle cases at source hash
+    `7876c1744834fee1dc31c2c633ed97078e80d6ae3c252d355e856cfab0382f3f`;
+    Unity and the sequential Diagnostics/Game test generated-project builds
+    reported zero compiler errors and zero warnings. The refreshed manifest
+    hash is
+    `c0f187d486b1f7868f0981e1d4f6e162c662f52a3e3c207cbca398c267e59bc5`,
+    with Architecture Doctor 9/9 and evaluation 6/6.
+  - Gap: reconcile every public page/control/config/host member against the
+    inventory; verify control semantics, Development/Release gating, service
+    scope, async actions, complete host rendering behavior, operational
+    logging, mobile touch/keyboard usability, allocation/frame-time cost, and
+    Android/iPhone device behavior.
 - **Events — Inventory Pending**
   - Verified (Campaign 3 consumer): the Game-owned typed mission channel uses
     the reusable Scriptable signal contract for prioritized subscription,

@@ -949,6 +949,30 @@ application from Bootstrap through gameplay and deterministic shutdown.
   service health, operational logging, and bounded mobile usability;
 - no god page and no permanent UI for one-off correctness probes.
 
+### Campaign 6A1 — Diagnostics provider registry foundation — Complete
+
+Runtime Debug now validates explicit provider identities before any page is
+created, rejects case-insensitive duplicates, orders providers deterministically,
+and creates only the selected page. Successful pages and contained provider
+error pages are cached for the host lifetime, preventing inactive modules and
+repeated provider failures from adding render-loop work. The host preserves its
+existing public provider/page contracts and cancels its owned lifetime on
+destruction; repeated initialization and destruction cleanup are idempotent.
+
+Unity Test Runner request `6be2f74a166b47289ea9bd807abb6ead`
+passed 7/7 focused registry and host lifecycle cases at source hash
+`7876c1744834fee1dc31c2c633ed97078e80d6ae3c252d355e856cfab0382f3f`
+with zero compiler errors or warnings. The generated Diagnostics and Game test
+projects also built sequentially with zero errors and warnings. The refreshed
+architecture manifest hash is
+`c0f187d486b1f7868f0981e1d4f6e162c662f52a3e3c207cbca398c267e59bc5`;
+Architecture Doctor passed 9/9 checks and evaluation passed 6/6 scenarios.
+
+This slice does not complete Diagnostics. Explicit Game service-scope
+ownership, scalable phone navigation, touch/keyboard behavior, visible device
+QA, allocation/frame-time measurement, release access policy, and the complete
+public API reconciliation remain pending.
+
 ### Required full flow
 
 `Bootstrap -> Splash -> Loading -> Persistent Services -> Load Settings -> Apply

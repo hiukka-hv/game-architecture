@@ -26,6 +26,7 @@
     "UnityArchitect.Systems.UINavigation",
     "UnityArchitect.Platforms.Unity.Bootstrap",
     "UnityArchitect.Platforms.Unity.Advertising",
+    "UnityArchitect.Platforms.Unity.Diagnostics",
     "UnityArchitect.Platforms.Unity.Events",
     "UnityArchitect.Platforms.Unity.IAP",
     "UnityArchitect.Platforms.Unity.Input",

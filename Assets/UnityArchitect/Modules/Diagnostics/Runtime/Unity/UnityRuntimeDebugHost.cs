@@ -24,7 +24,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private const float CompactWidth = 640f;
 
         private RuntimeDebugConfig _config;
-        private DebugPage[] _pages = Array.Empty<DebugPage>();
+        private RuntimeDebugPageRegistry _pageRegistry;
         private readonly Dictionary<DebugValue, string> _valueCache =
             new Dictionary<DebugValue, string>();
         private CancellationTokenSource _shutdownSource;
@@ -95,87 +95,14 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             IReadOnlyList<IDebugPageProvider> providers =
                 serviceProvider.GetServices<IDebugPageProvider>();
 
-            List<IDebugPageProvider> sortedProviders =
-                new List<IDebugPageProvider>(providers);
-
-            sortedProviders.Sort(
-                (left, right) =>
-                {
-                    int orderComparison =
-                        left.Order.CompareTo(right.Order);
-
-                    return orderComparison != 0
-                        ? orderComparison
-                        : string.Compare(
-                            left.DisplayName,
-                            right.DisplayName,
-                            StringComparison.Ordinal);
-                });
-
-            _pages = new DebugPage[sortedProviders.Count];
-            HashSet<string> pageIds = new HashSet<string>(
-                StringComparer.OrdinalIgnoreCase);
-
-            for (int index = 0;
-                 index < sortedProviders.Count;
-                 index++)
-            {
-                IDebugPageProvider provider = sortedProviders[index];
-                DebugPage page = CreatePageSafely(provider, index);
-
-                if (!pageIds.Add(page.Id))
-                {
-                    page = CreateErrorPage(
-                        $"provider-error-{index}",
-                        provider.DisplayName,
-                        $"Duplicate debug page id '{page.Id}'.");
-                    pageIds.Add(page.Id);
-                }
-
-                _pages[index] = page;
-            }
+            _pageRegistry = new RuntimeDebugPageRegistry(
+                providers,
+                Debug.LogException);
 
             _shutdownSource = new CancellationTokenSource();
             _open = _config.StartOpen;
             enabled = true;
             _initialized = true;
-        }
-
-        private static DebugPage CreatePageSafely(
-            IDebugPageProvider provider,
-            int index)
-        {
-            try
-            {
-                return provider.CreatePage()
-                       ?? throw new InvalidOperationException(
-                           $"Debug provider '{provider.Id}' returned null.");
-            }
-            catch (Exception exception)
-            {
-                Debug.LogException(exception);
-                return CreateErrorPage(
-                    $"provider-error-{index}",
-                    string.IsNullOrWhiteSpace(provider.DisplayName)
-                        ? $"Provider {index + 1}"
-                        : provider.DisplayName,
-                    exception.ToString());
-            }
-        }
-
-        private static DebugPage CreateErrorPage(
-            string id,
-            string displayName,
-            string error)
-        {
-            string capturedError = string.IsNullOrWhiteSpace(error)
-                ? "Unknown provider error."
-                : error;
-
-            return new DebugPageBuilder(id, displayName)
-                .Header("Debug Provider Error")
-                .Value("Error", () => capturedError)
-                .Build();
         }
 
         private void Awake()
@@ -404,20 +331,20 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         {
             float width = Math.Max(
                 rect.width,
-                _pages.Length * 150f);
+                _pageRegistry.Count * 150f);
 
             Rect viewRect = new Rect(0f, 0f, width, 54f);
             _tabScroll = GUI.BeginScrollView(rect, _tabScroll, viewRect);
 
             for (int index = 0;
-                 index < _pages.Length;
+                 index < _pageRegistry.Count;
                  index++)
             {
                 Rect tabRect = new Rect(index * 150f, 0f, 142f, 50f);
 
                 if (GUI.Button(
                         tabRect,
-                        _pages[index].DisplayName,
+                        _pageRegistry.GetDisplayName(index),
                         index == _selectedPage
                             ? _selectedTabStyle
                             : _tabStyle))
@@ -434,14 +361,14 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         private void DrawContent(Rect rect)
         {
-            if (_pages.Length == 0)
+            if (_pageRegistry.Count == 0)
             {
                 GUI.Label(rect, "No debug providers registered.", _labelStyle);
                 return;
             }
 
-            DebugPage page =
-                _pages[Mathf.Clamp(_selectedPage, 0, _pages.Length - 1)];
+            DebugPage page = _pageRegistry.GetOrCreatePage(
+                Mathf.Clamp(_selectedPage, 0, _pageRegistry.Count - 1));
 
             bool compact = rect.width < CompactWidth;
             float contentHeight = CalculateContentHeight(page, compact);
@@ -724,14 +651,14 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         private void CopySelectedPageSnapshot()
         {
-            if (_pages.Length == 0)
+            if (_pageRegistry.Count == 0)
             {
                 _status = "No debug page to copy";
                 return;
             }
 
-            DebugPage page =
-                _pages[Mathf.Clamp(_selectedPage, 0, _pages.Length - 1)];
+            DebugPage page = _pageRegistry.GetOrCreatePage(
+                Mathf.Clamp(_selectedPage, 0, _pageRegistry.Count - 1));
             StringBuilder builder = new StringBuilder(1024);
             builder.AppendLine($"[{page.DisplayName}]");
 
