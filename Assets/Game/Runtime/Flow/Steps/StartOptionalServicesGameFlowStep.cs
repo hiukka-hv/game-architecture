@@ -3,9 +3,6 @@ using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityArchitect.GameFlow;
-using UnityArchitect.Systems.Advertising;
-using UnityArchitect.Systems.Analytics;
-using UnityArchitect.Systems.IAP;
 
 namespace Game.Flow
 {
@@ -25,19 +22,10 @@ namespace Game.Flow
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            IAnalyticsService analytics =
-                context.GetRequiredService<IAnalyticsService>();
-            IAdvertisingService advertising =
-                context.GetRequiredService<IAdvertisingService>();
-            IIAPService iap = context.GetRequiredService<IIAPService>();
             OptionalServicesStartup startup =
                 context.GetRequiredService<OptionalServicesStartup>();
 
-            startup.Start(
-                analytics,
-                advertising,
-                iap,
-                cancellationToken);
+            startup.Start(cancellationToken);
 
             return UniTask.CompletedTask;
         }

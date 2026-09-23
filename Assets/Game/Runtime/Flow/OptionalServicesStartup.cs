@@ -13,6 +13,9 @@ namespace Game.Flow
     internal sealed class OptionalServicesStartup : IApplicationShutdownHandler
     {
         private readonly ILogService _logging;
+        private readonly IAnalyticsService _analytics;
+        private readonly IAdvertisingService _advertising;
+        private readonly IIAPService _iap;
         private readonly Func<CancellationToken, UniTask> _waitForFirstFrame;
         private readonly CancellationTokenSource _lifetimeSource =
             new CancellationTokenSource();
@@ -22,42 +25,48 @@ namespace Game.Flow
         private Task _shutdownTask;
 
         public OptionalServicesStartup(ILogService logging)
-            : this(logging, token => UniTask.NextFrame(token))
+            : this(
+                logging,
+                null,
+                null,
+                null,
+                token => UniTask.NextFrame(token))
         {
         }
 
         internal OptionalServicesStartup(
             ILogService logging,
+            IAnalyticsService analytics,
+            IAdvertisingService advertising,
+            IIAPService iap)
+            : this(
+                logging,
+                analytics,
+                advertising,
+                iap,
+                token => UniTask.NextFrame(token))
+        {
+        }
+
+        internal OptionalServicesStartup(
+            ILogService logging,
+            IAnalyticsService analytics,
+            IAdvertisingService advertising,
+            IIAPService iap,
             Func<CancellationToken, UniTask> waitForFirstFrame)
         {
             _logging = (logging ?? throw new ArgumentNullException(nameof(logging)))
                 .For<OptionalServicesStartup>();
+            _analytics = analytics;
+            _advertising = advertising;
+            _iap = iap;
             _waitForFirstFrame = waitForFirstFrame ??
                 throw new ArgumentNullException(nameof(waitForFirstFrame));
         }
 
-        public void Start(
-            IAnalyticsService analytics,
-            IAdvertisingService advertising,
-            IIAPService iap,
-            CancellationToken cancellationToken = default)
+        public void Start(CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
-
-            if (analytics == null)
-            {
-                throw new ArgumentNullException(nameof(analytics));
-            }
-
-            if (advertising == null)
-            {
-                throw new ArgumentNullException(nameof(advertising));
-            }
-
-            if (iap == null)
-            {
-                throw new ArgumentNullException(nameof(iap));
-            }
 
             lock (_lifecycleGate)
             {
@@ -73,11 +82,7 @@ namespace Game.Flow
 
                 // The route has committed, but its first frame must render before
                 // provider initialization can do synchronous main-thread work.
-                _startupTask = RunAsync(
-                    analytics,
-                    advertising,
-                    iap,
-                    _lifetimeSource.Token);
+                _startupTask = RunAsync(_lifetimeSource.Token);
             }
         }
 
@@ -107,11 +112,7 @@ namespace Game.Flow
             return shutdownTask;
         }
 
-        private async Task RunAsync(
-            IAnalyticsService analytics,
-            IAdvertisingService advertising,
-            IIAPService iap,
-            CancellationToken cancellationToken)
+        private async Task RunAsync(CancellationToken cancellationToken)
         {
             try
             {
@@ -123,15 +124,15 @@ namespace Game.Flow
                 return;
             }
 
-            Task analyticsTask = InitializeAnalyticsAsync(
-                analytics,
-                cancellationToken);
-            Task advertisingTask = InitializeAdvertisingAsync(
-                advertising,
-                cancellationToken);
-            Task iapTask = InitializeIapAsync(
-                iap,
-                cancellationToken);
+            Task analyticsTask = _analytics == null
+                ? Task.CompletedTask
+                : InitializeAnalyticsAsync(_analytics, cancellationToken);
+            Task advertisingTask = _advertising == null
+                ? Task.CompletedTask
+                : InitializeAdvertisingAsync(_advertising, cancellationToken);
+            Task iapTask = _iap == null
+                ? Task.CompletedTask
+                : InitializeIapAsync(_iap, cancellationToken);
 
             await Task.WhenAll(
                 analyticsTask,

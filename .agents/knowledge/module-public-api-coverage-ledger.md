@@ -1961,6 +1961,18 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Current source reaches the configured initial route after saved settings
     and quality are applied. Menu is the current configuration, not a hard-coded
     Bootstrap or GameFlow destination.
+  - Verified (P1 optional-provider composition, 2026-09-23): the Game-owned
+    optional-service coordinator is required, while Analytics, Advertising,
+    and IAP registrations remain independently optional. The post-route
+    GameFlow step resolves only that coordinator; absent providers are skipped,
+    and present providers retain independent failure handling with pending IAP
+    recovery ordered after initialization. Current-source Unity Test Runner
+    request `5c1d9b8ef5d543b398cff4da6cda8ca2` passed the six coordinator/module
+    cases plus the exact Bootstrap-to-Menu workflow, 7/7, with zero compiler
+    diagnostics at source hash
+    `8f29ed363a36e3d61ebeb0145cabd29e03e000b60542956feacf9b5812788363`.
+    This does not verify external SDK success, store recovery, mobile behavior,
+    or target-device performance.
   - Verified (C1C authoring): Persistent composition registers the Game-owned
     presentation feedback adapter after Audio; Haptics remains optional. Base
     localized text and action-button prefabs provide reusable project-owned UI
@@ -2141,8 +2153,8 @@ Phase C0 protects the application-shell ordering invariant:
     -> Load saved settings
     -> Apply saved quality
     -> Refresh remote configuration and preload the configured initial route
-    -> Initialize Analytics and Advertising
     -> Prepare and enter the configured initial route
+    -> Launch optional Analytics, Advertising, and IAP work after route commit
 
 The focused contract test must load the authored pipeline asset, validate it,
 and assert the phase execution modes and step types. The existing Play Mode
@@ -2171,3 +2183,8 @@ Verified on 2026-08-22 against the current imported source:
   fresh manifest.
 - Firebase still reports the previously known missing Database URL warning.
   Provider configuration remains explicitly deferred to the provider phase.
+- Reconciled on 2026-09-23: the current pipeline launches optional providers
+  only after the initial route commits. Request
+  `5c1d9b8ef5d543b398cff4da6cda8ca2` passed 7/7 coordinator and exact startup
+  cases with zero compiler diagnostics at source hash
+  `8f29ed363a36e3d61ebeb0145cabd29e03e000b60542956feacf9b5812788363`.

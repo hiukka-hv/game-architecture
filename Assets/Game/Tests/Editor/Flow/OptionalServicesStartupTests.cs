@@ -5,6 +5,8 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.Flow;
 using NUnit.Framework;
+using UnityArchitect.Core.Application;
+using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Systems.Advertising;
 using UnityArchitect.Systems.Analytics;
 using UnityArchitect.Systems.IAP;
@@ -36,10 +38,13 @@ namespace Game.Flow.Tests
             };
             OptionalServicesStartup startup = new OptionalServicesStartup(
                 logging,
+                analytics,
+                advertising,
+                iap,
                 token => firstFrame.Task.AsUniTask()
                     .AttachExternalCancellation(token));
 
-            startup.Start(analytics, advertising, iap);
+            startup.Start();
 
             Assert.That(analytics.InitializeCount, Is.Zero);
             Assert.That(advertising.InitializeCount, Is.Zero);
@@ -79,10 +84,13 @@ namespace Game.Flow.Tests
             RecordingIapService iap = new RecordingIapService();
             OptionalServicesStartup startup = new OptionalServicesStartup(
                 logging,
+                analytics,
+                advertising,
+                iap,
                 token => firstFrame.Task.AsUniTask()
                     .AttachExternalCancellation(token));
 
-            startup.Start(analytics, advertising, iap);
+            startup.Start();
             firstFrame.SetResult(true);
             await Task.WhenAll(
                 analytics.Started,
@@ -97,8 +105,92 @@ namespace Game.Flow.Tests
             Assert.That(advertising.InitializeCount, Is.EqualTo(1));
             Assert.That(iap.InitializeCount, Is.EqualTo(1));
             Assert.That(iap.RetryCount, Is.EqualTo(1));
-            Assert.That(logging.Failures, Has.Count.EqualTo(1));
+            Assert.That(logging.Failures.Count, Is.EqualTo(1));
             Assert.That(logging.Failures[0].Message, Is.EqualTo("analytics"));
+        }
+
+        [Test]
+        public async Task Start_WhenProvidersAreMissing_CompletesWithoutFailures()
+        {
+            RecordingLogService logging = new RecordingLogService();
+            OptionalServicesStartup startup = new OptionalServicesStartup(
+                logging,
+                null,
+                null,
+                null,
+                _ => UniTask.CompletedTask);
+
+            startup.Start();
+            await startup.ShutdownAsync();
+
+            Assert.That(logging.Failures, Is.Empty);
+        }
+
+        [Test]
+        public async Task Module_WhenProvidersAreMissing_ValidatesComposition()
+        {
+            ApplicationBuilder builder = new ApplicationBuilder();
+            builder.Services.AddSingleton<ILogService>(
+                new RecordingLogService());
+            new OptionalServicesStartupModule().ConfigureServices(
+                builder.Services);
+            IApplication application = builder.Build();
+
+            try
+            {
+                IReadOnlyList<IApplicationCompositionValidator> validators =
+                    application.Services.GetServices<
+                        IApplicationCompositionValidator>();
+
+                Assert.That(validators.Count, Is.EqualTo(1));
+                Assert.DoesNotThrow(validators[0].Validate);
+                Assert.That(
+                    application.Services.GetRequiredService<
+                        OptionalServicesStartup>(),
+                    Is.Not.Null);
+            }
+            finally
+            {
+                await application.ShutdownAsync();
+                application.Dispose();
+            }
+        }
+
+        [Test]
+        public async Task Module_WhenAllProvidersExist_ValidatesWithoutStartingThem()
+        {
+            RecordingAnalyticsService analytics =
+                new RecordingAnalyticsService();
+            RecordingAdvertisingService advertising =
+                new RecordingAdvertisingService();
+            RecordingIapService iap = new RecordingIapService();
+            ApplicationBuilder builder = new ApplicationBuilder();
+            builder.Services.AddSingleton<ILogService>(
+                new RecordingLogService());
+            builder.Services.AddSingleton<IAnalyticsService>(analytics);
+            builder.Services.AddSingleton<IAdvertisingService>(advertising);
+            builder.Services.AddSingleton<IIAPService>(iap);
+            new OptionalServicesStartupModule().ConfigureServices(
+                builder.Services);
+            IApplication application = builder.Build();
+
+            try
+            {
+                IReadOnlyList<IApplicationCompositionValidator> validators =
+                    application.Services.GetServices<
+                        IApplicationCompositionValidator>();
+
+                Assert.That(validators.Count, Is.EqualTo(1));
+                Assert.DoesNotThrow(validators[0].Validate);
+                Assert.That(analytics.InitializeCount, Is.Zero);
+                Assert.That(advertising.InitializeCount, Is.Zero);
+                Assert.That(iap.InitializeCount, Is.Zero);
+            }
+            finally
+            {
+                await application.ShutdownAsync();
+                application.Dispose();
+            }
         }
 
         [Test]
@@ -108,10 +200,7 @@ namespace Game.Flow.Tests
                 new RecordingLogService());
             await startup.ShutdownAsync();
 
-            Assert.Throws<ObjectDisposedException>(() => startup.Start(
-                new RecordingAnalyticsService(),
-                new RecordingAdvertisingService(),
-                new RecordingIapService()));
+            Assert.Throws<ObjectDisposedException>(() => startup.Start());
         }
 
         private static Task WaitUntilCancelledAsync(

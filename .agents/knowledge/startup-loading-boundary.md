@@ -5,7 +5,7 @@ scope: bootstrap through scene initialization and application route handoff
 claimState: approved
 confidence: high
 verifiedAt: 2026-09-23
-evidence: current source review plus dated route, startup, scene, P0.1, P0.2, P0.3A and P1 connectivity Unity evidence below
+evidence: current source review plus dated route, startup, scene, P0.1, P0.2, P0.3A, P1 optional-provider and connectivity Unity evidence below
 freshness: source-bound
 invalidatedBy: changed bootstrap, GameFlow, scene, transition, loading, connectivity policy, or application-routing ownership
 ---
@@ -304,6 +304,14 @@ IAP pending-purchase recovery remains ordered after its initialization. The
 old individual blocking step assets remain available but are no longer in the
 configured startup pipeline.
 
+The coordinator is a required Game composition dependency, but Analytics,
+Advertising, and IAP registrations are independently optional. The module
+captures whichever provider contracts are registered without manufacturing
+fallback services. The GameFlow step resolves only the coordinator, and the
+coordinator skips absent providers while retaining failure isolation for each
+present provider. Its composition validator resolves the coordinator before
+startup side effects without converting any provider into a prerequisite.
+
 The `UnityArchitect.Game` and `UnityArchitect.Game.Tests` generated projects
 compiled sequentially with zero warnings/errors. The focused Unity Edit Mode
 request `9beee930d8234edc96c4869c4d4db5c0` passed 8/8 pipeline,
@@ -326,6 +334,26 @@ Editor scene and Addressables startup/shutdown path after the optional-service
 change; it does not prove that a deliberately stalled real provider cannot
 delay a frame, external SDK success, store recovery, mobile behavior, or a
 60 FPS budget. Those provider and target-device checkpoints remain open.
+
+A first prerequisite attempt incorrectly required all three provider contracts
+from the composition validator. Current-source request
+`65c45fafbf204d0b9c407142fd2a7087` therefore passed 4/6 and failed the real
+startup composition when `IAnalyticsService` was absent; a second failure was
+an NUnit 3.5-incompatible collection-count assertion. That attempt was reverted
+and is diagnostic evidence only, not an accepted implementation.
+
+The corrected optional-provider composition was verified by Unity Test Runner
+request `5c1d9b8ef5d543b398cff4da6cda8ca2` at source hash
+`8f29ed363a36e3d61ebeb0145cabd29e03e000b60542956feacf9b5812788363`.
+All 7/7 requested tests passed: six coordinator/module cases cover missing and
+fully registered providers, deferred launch, isolated provider failure,
+cancellation, IAP recovery ordering, and post-shutdown rejection; the exact
+Bootstrap-to-Menu workflow also passed with clean application shutdown. Unity
+reported zero compiler errors/warnings, no skipped or inconclusive tests, and
+discovered the required Game test assembly. The generated Game test project
+and its runtime dependencies also compiled with zero warnings/errors. This is
+current Editor lifecycle evidence; external provider success, real purchase
+recovery, mobile behavior, and the 60 FPS device budget remain unverified.
 
 ### P1 connectivity prerequisite before evaluation (2026-09-23)
 
