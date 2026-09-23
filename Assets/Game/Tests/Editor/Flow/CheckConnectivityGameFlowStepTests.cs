@@ -30,7 +30,7 @@ namespace Game.Flow.Tests
             {
                 Assert.DoesNotThrow(step.Validate);
                 await step.ExecuteAsync(
-                        new GameFlowContext(application.Services))
+                        CreateContext(application))
                     .AsTask();
             }
         }
@@ -45,7 +45,7 @@ namespace Game.Flow.Tests
                        requirement))
             {
                 await step.ExecuteAsync(
-                        new GameFlowContext(application.Services))
+                        CreateContext(application))
                     .AsTask();
                 Assert.That(requirement.WaitCount, Is.EqualTo(1));
             }
@@ -67,7 +67,7 @@ namespace Game.Flow.Tests
                     InvalidOperationException failure = Assert.ThrowsAsync<
                         InvalidOperationException>(async () =>
                             await step.ExecuteAsync(
-                                    new GameFlowContext(application.Services))
+                                    CreateContext(application))
                                 .AsTask());
 
                     Assert.That(failure.Message,
@@ -98,7 +98,7 @@ namespace Game.Flow.Tests
                 using (IApplication application = BuildApplicationWithoutRequirement(gate))
                 {
                     await step.ExecuteAsync(
-                            new GameFlowContext(application.Services))
+                            CreateContext(application))
                         .AsTask();
 
                     Assert.That(gate.EvaluationCount, Is.EqualTo(1));
@@ -117,6 +117,15 @@ namespace Game.Flow.Tests
                 .LoadAssetAtPath<CheckConnectivityGameFlowStep>(StepPath);
             Assert.That(step, Is.Not.Null);
             return step;
+        }
+
+        private static GameFlowContext CreateContext(
+            IApplication application)
+        {
+            return new GameFlowContext(
+                application.Services,
+                application.Services.GetRequiredService<
+                    ISharedServiceProvider>());
         }
 
         private static CheckConnectivityGameFlowStep CreateStepForPolicy(

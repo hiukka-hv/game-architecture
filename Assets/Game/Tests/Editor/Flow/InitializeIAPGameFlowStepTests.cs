@@ -32,7 +32,10 @@ namespace Game.Flow.Tests
             using (IApplication application = builder.Build())
             {
                 await step.ExecuteAsync(
-                        new GameFlowContext(application.Services))
+                        new GameFlowContext(
+                            application.Services,
+                            application.Services.GetRequiredService<
+                                ISharedServiceProvider>()))
                     .AsTask();
             }
 
@@ -57,7 +60,10 @@ namespace Game.Flow.Tests
                 cancellation.Cancel();
                 Assert.CatchAsync<OperationCanceledException>(
                     async () => await step.ExecuteAsync(
-                            new GameFlowContext(application.Services),
+                            new GameFlowContext(
+                                application.Services,
+                                application.Services.GetRequiredService<
+                                    ISharedServiceProvider>()),
                             cancellation.Token)
                         .AsTask());
             }

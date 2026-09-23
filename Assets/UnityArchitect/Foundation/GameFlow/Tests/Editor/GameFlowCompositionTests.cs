@@ -78,7 +78,9 @@ namespace UnityArchitect.GameFlow.Tests
                     sharedProvider,
                     localService);
             GameFlowContext context =
-                new GameFlowContext(provider);
+                new GameFlowContext(
+                    provider,
+                    sharedProvider);
 
             Assert.That(
                 context.GetRequiredSharedService<TestService>(),
@@ -91,11 +93,14 @@ namespace UnityArchitect.GameFlow.Tests
         }
 
         [Test]
-        public void GetRequiredSharedService_WhenScopeIsMissing_RejectsResolution()
+        public void GetRequiredSharedService_WhenScopeIsNotSupplied_RejectsResolution()
         {
+            TestSharedServiceProvider sharedProvider =
+                new TestSharedServiceProvider(
+                    new TestService("shared"));
             TestServiceProvider provider =
                 new TestServiceProvider(
-                    null,
+                    sharedProvider,
                     new TestService("local"));
             GameFlowContext context =
                 new GameFlowContext(provider);

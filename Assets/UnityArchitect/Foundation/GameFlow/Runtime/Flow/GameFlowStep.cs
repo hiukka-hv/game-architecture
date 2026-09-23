@@ -22,21 +22,26 @@ namespace UnityArchitect.GameFlow
 
         public GameFlowContext(
             IServiceProvider serviceProvider)
-            : this(serviceProvider, null)
+            : this(serviceProvider, null, null)
+        {
+        }
+
+        public GameFlowContext(
+            IServiceProvider serviceProvider,
+            ISharedServiceProvider sharedServices)
+            : this(serviceProvider, sharedServices, null)
         {
         }
 
         private GameFlowContext(
             IServiceProvider serviceProvider,
+            ISharedServiceProvider sharedServices,
             Action<float, string> reportProgress)
         {
             _serviceProvider = serviceProvider
                 ?? throw new ArgumentNullException(
                     nameof(serviceProvider));
-
-            _sharedServices =
-                serviceProvider.GetService<
-                    ISharedServiceProvider>();
+            _sharedServices = sharedServices;
             _reportProgress = reportProgress;
         }
 
@@ -62,6 +67,7 @@ namespace UnityArchitect.GameFlow
         {
             return new GameFlowContext(
                 _serviceProvider,
+                _sharedServices,
                 reportProgress);
         }
 

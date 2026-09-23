@@ -317,6 +317,27 @@ not-applicable APIs. No module status changes from this baseline alone.
     The deterministic public-API inventory was not regenerated in this slice;
     it remains a separate refresh obligation and does not override current
     source and contract evidence.
+  - P2B explicit composition reconciliation (2026-09-23): the existing public
+    `GameFlowContext(IServiceProvider)` constructor is now application-only and
+    does not discover `ISharedServiceProvider` through the supplied provider.
+    The new public
+    `GameFlowContext(IServiceProvider, ISharedServiceProvider)` overload makes
+    shared-scope capability explicit, and `GameFlowModule` performs the one
+    optional shared-provider lookup at the application composition boundary.
+    This preserves application-only composition without allowing shared scope
+    to become a hidden dependency. Unity Test Runner requests
+    `96d3322cee4a4f5f9e405efcaeab0c6b` and
+    `2d158a07aecc456a9a7c63df92c423e2` passed the affected composition and Game
+    startup-step contracts 6/6 and 10/10 at source hashes
+    `62c734a011d1992d97ef3ca3d3a55201889ca48affa9245e83b48fb17260fa8c` and
+    `60aa3462ae8fdc72edee425baa54683be0806947d660f7686858cc1ea4bc6cce`.
+    Request `de59597722364dc0bacf5d5dbaa7ab19` passed the exact
+    Bootstrap-to-Menu workflow 1/1 at source hash
+    `45a049c61eb616baa5cef628c987875735bafe81040a38e79566753252e44985`.
+    All accepted requests and the sequential generated GameFlow/Game test
+    builds reported zero compiler errors or warnings. The overload is
+    reconciled here; the generated public-API inventory remains intentionally
+    pending a separate approved refresh.
   - Verified Editor-authoring slice: the public
     `GameFlowPipelineConfigEditor.OnInspectorGUI` callback owns one disposable
     authoring view, while its internal workflow validates step input, creates
@@ -1995,6 +2016,14 @@ not-applicable APIs. No module status changes from this baseline alone.
     step, and exact Bootstrap-to-Menu group, 17/17, with zero compiler
     diagnostics at source hash
     `c7c8fe86e1932da0056efe495f66fd6dff4efefeb5df480832217a4a068ab166`.
+    The P2B follow-up makes the shared-provider dependency explicit at context
+    construction and leaves the one-argument context application-only. The
+    affected composition contracts passed 6/6, startup-step contracts passed
+    10/10, and the exact Bootstrap-to-Menu workflow passed 1/1 in requests
+    `96d3322cee4a4f5f9e405efcaeab0c6b`,
+    `2d158a07aecc456a9a7c63df92c423e2`, and
+    `de59597722364dc0bacf5d5dbaa7ab19`, respectively, with zero compiler
+    diagnostics.
   - Verified (C1C authoring): Persistent composition registers the Game-owned
     presentation feedback adapter after Audio; Haptics remains optional. Base
     localized text and action-button prefabs provide reusable project-owned UI

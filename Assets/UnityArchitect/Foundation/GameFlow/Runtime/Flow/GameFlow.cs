@@ -31,6 +31,7 @@ namespace UnityArchitect.GameFlow
         public GameFlow(
             GameFlowPipelineConfig pipelineConfig,
             IServiceProvider serviceProvider,
+            ISharedServiceProvider sharedServices,
             GameFlowDiagnostics diagnostics,
             GameFlowProgress progress)
         {
@@ -42,7 +43,8 @@ namespace UnityArchitect.GameFlow
 
             _context =
                 new GameFlowContext(
-                    serviceProvider);
+                    serviceProvider,
+                    sharedServices);
             _diagnostics = diagnostics
                 ?? throw new ArgumentNullException(nameof(diagnostics));
             _progress = progress

@@ -5,7 +5,7 @@ scope: bootstrap through scene initialization and application route handoff
 claimState: approved
 confidence: high
 verifiedAt: 2026-09-23
-evidence: current source review plus dated route, startup, scene, P0.1, P0.2, P0.3A, P1 optional-provider, P2 explicit-scope, and connectivity Unity evidence below
+evidence: current source review plus dated route, startup, scene, P0.1, P0.2, P0.3A, P1 optional-provider, P2 explicit-scope and composition-injection, and connectivity Unity evidence below
 freshness: source-bound
 invalidatedBy: changed bootstrap, GameFlow, scene, transition, loading, connectivity policy, or application-routing ownership
 ---
@@ -395,6 +395,39 @@ files was outside this approved scope. No new file, serialized asset, asmdef, or
 GUID was introduced. The generated public-API inventory also remains pending a
 separate approved refresh; current source, compilation, focused contracts, and
 the coverage ledger are the evidence for this slice.
+
+The P2B composition follow-up removes the remaining hidden scope discovery.
+`GameFlowContext(IServiceProvider)` is application-only even when that provider
+can return an `ISharedServiceProvider`; it never discovers the shared registry.
+The new public
+`GameFlowContext(IServiceProvider, ISharedServiceProvider)` overload is the
+only context entry point that enables shared resolution. `GameFlowModule` owns
+the optional lookup at the application composition boundary and passes the
+result explicitly to `GameFlow`, so an application-only consumer remains valid
+while shared-scene consumers fail clearly if no shared registry was composed.
+
+Current-source Unity Test Runner request
+`96d3322cee4a4f5f9e405efcaeab0c6b` passed 6/6 GameFlow composition contracts at
+source hash
+`62c734a011d1992d97ef3ca3d3a55201889ca48affa9245e83b48fb17260fa8c`.
+Request `2d158a07aecc456a9a7c63df92c423e2` passed 10/10 affected Game startup-step
+contracts at source hash
+`60aa3462ae8fdc72edee425baa54683be0806947d660f7686858cc1ea4bc6cce`.
+Request `de59597722364dc0bacf5d5dbaa7ab19` then passed the exact
+Bootstrap-to-Menu workflow 1/1 at source hash
+`45a049c61eb616baa5cef628c987875735bafe81040a38e79566753252e44985`.
+Every accepted request reported zero compiler errors/warnings and no skipped or
+inconclusive tests. The generated GameFlow and Game test projects also built
+sequentially with zero warnings/errors.
+
+Two earlier requests remain diagnostic evidence only. Request
+`80a2904477f545f3aa541f2cb4870212` passed 15/16 and exposed an incorrectly
+constructed new composition test; the test was corrected before the accepted
+6/6 run. Request `b96e12cd374d4a49baf2e3b95f125715` expired before a terminal
+NUnit result after the first Splash load took 32.78 seconds and triggered the
+existing step retry; the retry continued through Menu and cleanup. The later
+exact 1/1 request is the accepted workflow verdict. This slice does not claim
+mobile, provider, visual, or frame-budget evidence.
 
 ### P1 connectivity prerequisite before evaluation (2026-09-23)
 

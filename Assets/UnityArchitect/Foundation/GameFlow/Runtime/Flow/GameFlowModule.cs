@@ -35,9 +35,13 @@ namespace UnityArchitect.GameFlow
                 provider => provider.GetRequiredService<
                     GameFlowProgress>());
 
-            services.AddSingleton<
-                IGameFlow,
-                GameFlow>();
+            services.AddSingleton<IGameFlow>(
+                provider => new GameFlow(
+                    provider.GetRequiredService<GameFlowPipelineConfig>(),
+                    provider,
+                    provider.GetService<ISharedServiceProvider>(),
+                    provider.GetRequiredService<GameFlowDiagnostics>(),
+                    provider.GetRequiredService<GameFlowProgress>()));
 
             services.AddSingletonToCollection<
                 IGameFlowFailureHandler,

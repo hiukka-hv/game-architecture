@@ -34,7 +34,10 @@ namespace Game.Flow.Tests
             using (IApplication application = builder.Build())
             {
                 await step.ExecuteAsync(
-                        new GameFlowContext(application.Services))
+                        new GameFlowContext(
+                            application.Services,
+                            application.Services.GetRequiredService<
+                                ISharedServiceProvider>()))
                     .AsTask();
             }
 
