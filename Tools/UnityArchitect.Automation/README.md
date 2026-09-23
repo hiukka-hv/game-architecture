@@ -43,7 +43,23 @@ python Tools/UnityArchitect.Automation/unity_automation.py test `
 ```
 
 `nunit-contract` is fail-closed and never an automatic fallback. It requires
-one or more exact fixture names, rejects wildcards, Unity test attributes,
+one or more exact fixture names and exactly one declaration directly on each
+fixture (not inherited, assembly-wide, or method-only):
+
+```csharp
+[Property("UnityArchitect.NUnitContract", "ContextFree")]
+public sealed class ExampleContractTests
+{
+    // Reviewed tests, setup, teardown and called code do not require
+    // Unity SynchronizationContext, PlayerLoop or Test Runner lifecycle.
+}
+```
+
+This is a reviewed compatibility promise, not automatic call-graph analysis.
+Do not bulk-annotate fixtures merely because they use `[Test]` or return `Task`.
+Unknown compatibility uses `unity-test-runner`; existing unannotated fixtures
+remain runnable there. A declaration cannot override the existing exclusions.
+The direct backend rejects wildcards, Unity test attributes,
 Unity test lifecycle interfaces, coroutine tests, missing assemblies, partial
 or zero discovery, skipped or inconclusive tests, stale source, timeout, and
 missing NUnit XML. Use the default backend for `[UnityTest]`, Play Mode,
@@ -56,6 +72,9 @@ continuations cannot deadlock the Editor. It also rejects apartment,
 parallelizable, and dedicated-thread semantics. A test may use Unity objects
 only in its synchronous main-thread portions; Unity object access after an
 asynchronously incomplete await requires the default Unity Test Runner path.
+Code using context-dependent Task-to-UniTask conversion also requires that
+path, even when its test method has only `[Test]`. A backend rejection is not
+a product assertion failure and must not trigger changes to runtime threading.
 
 Before Test Runner execution, the Editor waits until compilation is complete
 and both Unity artifact versions remain unchanged for the bounded asset

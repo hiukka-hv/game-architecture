@@ -398,8 +398,10 @@ def build_parser() -> argparse.ArgumentParser:
         default=DEFAULT_TEST_RUNNER,
         help=(
             "Test execution backend. nunit-contract accepts only exact "
-            "plain NUnit fixture names and bypasses Unity Test Runner "
-            "prebuild lifecycle."
+            "NUnit fixture names with a direct "
+            '[Property("UnityArchitect.NUnitContract", "ContextFree")] '
+            "declaration and bypasses Unity Test Runner prebuild lifecycle. "
+            "Use unity-test-runner for unknown compatibility or Unity context/PlayerLoop."
         ),
     )
     parser.add_argument(

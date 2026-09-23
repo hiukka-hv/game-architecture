@@ -22,6 +22,9 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
             "UnityEngine.TestTools";
         private const string UnityEditorTestToolsNamespace =
             "UnityEditor.TestTools";
+        private const string ContextContractProperty =
+            "UnityArchitect.NUnitContract";
+        private const string ContextFreeContract = "ContextFree";
 
         public static RunResult Execute(
             UnityAutomationProtocol.Request request,
@@ -115,6 +118,28 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor
                         return false;
                     }
                 }
+            }
+
+            // A plain NUnit signature cannot reveal context requirements in
+            // called code. Require a reviewed declaration on this exact fixture,
+            // not an inherited or assembly-wide opt-in.
+            CustomAttributeData[] declarations = fixtureType
+                .GetCustomAttributesData()
+                .Where(attribute =>
+                    attribute.AttributeType == typeof(NUnit.Framework.PropertyAttribute) &&
+                    attribute.ConstructorArguments.Count == 2 &&
+                    Equals(attribute.ConstructorArguments[0].Value, ContextContractProperty))
+                .ToArray();
+            if (declarations.Length != 1 ||
+                !Equals(declarations[0].ConstructorArguments[1].Value, ContextFreeContract))
+            {
+                reason =
+                    $"Fixture '{fixtureType.FullName}' requires exactly one direct " +
+                    $"[Property(\"{ContextContractProperty}\", \"{ContextFreeContract}\")] " +
+                    "declaration after reviewing all tests, setup, teardown and called code. " +
+                    "Use --runner unity-test-runner when context compatibility is unknown " +
+                    "or Unity SynchronizationContext/PlayerLoop is required.";
+                return false;
             }
 
             reason = null;

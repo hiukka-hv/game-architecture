@@ -4,8 +4,8 @@ topics: unity automation, source import, compilation, edit mode tests
 scope: project filesystem automation bridge
 claimState: verified
 confidence: high
-verifiedAt: 2026-09-22
-evidence: bridge protocol tests and dated current-source import, reload, and runner-boundary evidence in the linked incident history
+verifiedAt: 2026-09-23
+evidence: historical bridge tests and incident history; September 23 fixture opt-in gate passed 10 focused cases with current-source Unity evidence below
 freshness: version-bound
 invalidatedBy: changed bridge protocol, Unity version, Test Framework version, or package graph
 ---
@@ -84,7 +84,13 @@ performance evidence.
    `--test-name` only after verifying that the fixture does not use
    `[UnityTest]`, `IEnumerator`, Unity setup or teardown, prebuild or post-build
    setup, Play Mode requirements, apartment requirements, or parallel/thread
-   semantics. The direct backend rejects those contracts before execution.
+  semantics. The direct backend rejects those contracts before execution.
+   Each exact fixture must also declare exactly one direct
+   `[Property("UnityArchitect.NUnitContract", "ContextFree")]` after reviewing
+   its tests, setup, teardown and called code. Inherited, assembly-wide and
+   method-only declarations do not opt a fixture in. Existing Unity exclusions
+   still apply. Unknown compatibility uses `unity-test-runner`; do not annotate
+   fixtures in bulk or change runtime threading to make the alternate host pass.
 
 4. Accept only a terminal JSON result with matching schema, operation, token,
    and source hash. Require compiler error count zero, every requested assembly
@@ -153,7 +159,9 @@ Both the C# bridge and Python client lock this format with the same test vector.
   on the Unity main thread with the synchronization context temporarily
   detached so pending `Task` continuations cannot deadlock the Editor. Unity
   object access after an asynchronously incomplete await is outside this
-  contract and requires Unity Test Runner lifecycle instead.
+  contract and requires Unity Test Runner lifecycle instead. Context-dependent
+  Task-to-UniTask conversion can fail before any tested cleanup runs, even for
+  a plain `[Test]`. A backend incompatibility is not a product assertion failure.
 - Direct contract execution can expose real assertion failures that the blocked
   Unity Test Runner never reached. Treat a nonzero result as module evidence,
   not as proof that the alternate backend changed product behavior. Under the
@@ -193,6 +201,24 @@ Both the C# bridge and Python client lock this format with the same test vector.
 - Compact client output reduces protocol and review overhead, not Unity import,
   compilation, domain reload, or Test Runner time. C# and assembly-definition
   changes still incur those Editor-owned costs.
+
+## Fixture opt-in validation (2026-09-23)
+
+The approved fixture opt-in gate rejects missing, wrong, duplicate, inherited
+and method-only declarations. Declared fixtures using UnityTest or coroutine
+methods remain rejected. The declaration records reviewer intent; it cannot
+prove compatibility of transitive calls or prevent a false declaration.
+
+One Unity batch session executed the exact fixture
+`UnityArchitect.Platforms.Unity.Automation.Editor.Tests.UnityAutomationNUnitContractRunnerTests`
+through `nunit-contract`: 10/10 passed, none skipped or inconclusive, and zero
+compiler errors or warnings. Both required Automation assemblies were verified.
+Request `baaef724f956450185918e3dcc3d40f4` bound source hash
+`80af77ce63848ccd14f660f5f40d2cd9919e852f4d5a4c5bc38db8598532ec14`.
+The client also passed its 12 existing Python tests; affected C# assemblies
+compiled locally. This establishes the eligibility fixture on the owning host,
+not Scene cleanup behavior, compatibility of other fixtures, or recovery of
+Unity Test Runner's separate prebuild pipeline.
 
 ## Historical evidence
 
