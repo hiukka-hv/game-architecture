@@ -23,7 +23,7 @@ namespace Game.Flow
             }
 
             IAdvertisingService service =
-                context.GetRequiredService<IAdvertisingService>();
+                context.GetRequiredSharedService<IAdvertisingService>();
 
             context.ReportProgress(0f, "Preparing Advertising");
             await service.InitializeAsync(cancellationToken).AsUniTask();

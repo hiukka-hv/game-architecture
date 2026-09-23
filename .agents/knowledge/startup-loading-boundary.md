@@ -5,7 +5,7 @@ scope: bootstrap through scene initialization and application route handoff
 claimState: approved
 confidence: high
 verifiedAt: 2026-09-23
-evidence: current source review plus dated route, startup, scene, P0.1, P0.2, P0.3A, P1 optional-provider and connectivity Unity evidence below
+evidence: current source review plus dated route, startup, scene, P0.1, P0.2, P0.3A, P1 optional-provider, P2 explicit-scope, and connectivity Unity evidence below
 freshness: source-bound
 invalidatedBy: changed bootstrap, GameFlow, scene, transition, loading, connectivity policy, or application-routing ownership
 ---
@@ -354,6 +354,47 @@ discovered the required Game test assembly. The generated Game test project
 and its runtime dependencies also compiled with zero warnings/errors. This is
 current Editor lifecycle evidence; external provider success, real purchase
 recovery, mobile behavior, and the 60 FPS device budget remain unverified.
+
+### P2 explicit GameFlow service scope (2026-09-23)
+
+`GameFlowContext.GetRequiredService<TService>` now resolves only the application
+provider passed to the flow. It no longer prefers `ISharedServiceProvider` and
+then silently falls back to the application. A separate
+`GetRequiredSharedService<TService>` API requires the shared scene-service
+registry and fails when either that registry or the requested shared service is
+missing. Contract tests protect both directions: application resolution cannot
+be shadowed by a shared registration, and shared resolution cannot fall back to
+an application registration.
+
+First-party startup consumers now select scope by registration ownership.
+Persistent-owned settings, quality, connectivity, privacy, Analytics,
+Advertising, IAP, Remote Config, and Analytics-consent services use the explicit
+shared scope. Scene mechanics, transitions, initial-route services, the optional
+provider coordinator, `SplashConfig`, `ISplashFlow`, and `ILoadingFlow` remain
+application-owned. The latter flow objects are rendered by scene presentation,
+but their modules are installed into the application composition; scene naming
+alone is not evidence of service-scope ownership.
+
+The first Unity request `94174016d90e4598a8a56e493960aaa0` passed 16/17 at
+source hash `80bb5b7f37db9d3680f709904b8b0911a4782d95796b65cde12468b6e795cb4d`.
+Its exact startup failure showed that `SplashConfig` had been incorrectly
+classified as shared. That result is diagnostic evidence only. After restoring
+Splash and Loading application ownership, request
+`4aff3f6f10234b5094a332be2e954f2e` passed all 17/17 requested GameFlow
+composition, Game step, and exact Bootstrap-to-Menu tests at source hash
+`c7c8fe86e1932da0056efe495f66fd6dff4efefeb5df480832217a4a068ab166`.
+Both required test assemblies were discovered with zero compiler diagnostics,
+skips, or inconclusive tests. The generated GameFlow and Game test projects also
+built sequentially with zero warnings/errors.
+
+The bounded authoring validator still reports the pre-existing organization of
+`GameFlowStep.cs`: `GameFlowFailureMode`, `GameFlowContext`, and `GameFlowStep`
+share one legacy file, so its filename/primary-type and one-type-per-file checks
+cannot pass. P2 did not create that structure, and splitting public Unity source
+files was outside this approved scope. No new file, serialized asset, asmdef, or
+GUID was introduced. The generated public-API inventory also remains pending a
+separate approved refresh; current source, compilation, focused contracts, and
+the coverage ledger are the evidence for this slice.
 
 ### P1 connectivity prerequisite before evaluation (2026-09-23)
 

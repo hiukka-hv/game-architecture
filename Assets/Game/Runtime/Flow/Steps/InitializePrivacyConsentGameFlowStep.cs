@@ -23,7 +23,7 @@ namespace Game.Flow
             }
 
             IPrivacyConsentService service =
-                context.GetRequiredService<IPrivacyConsentService>();
+                context.GetRequiredSharedService<IPrivacyConsentService>();
 
             context.ReportProgress(0f, "Initializing Privacy");
             await service.InitializeAsync(cancellationToken).AsUniTask();

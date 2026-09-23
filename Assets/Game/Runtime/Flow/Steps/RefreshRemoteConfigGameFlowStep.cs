@@ -25,7 +25,7 @@ namespace Game.Flow
             }
 
             IRemoteConfigService remoteConfig =
-                context.GetRequiredService<
+                context.GetRequiredSharedService<
                     IRemoteConfigService>();
             context.ReportProgress(
                 0f,

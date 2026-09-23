@@ -26,7 +26,7 @@ namespace Game.Flow
             context.ReportProgress(0f, "Applying quality settings");
 
             QualityApplyResult result = context
-                .GetRequiredService<QualitySettingsSynchronizer>()
+                .GetRequiredSharedService<QualitySettingsSynchronizer>()
                 .Activate(cancellationToken);
 
             context.ReportProgress(

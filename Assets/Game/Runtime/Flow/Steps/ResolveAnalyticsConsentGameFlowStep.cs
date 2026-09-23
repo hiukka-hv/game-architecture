@@ -23,7 +23,7 @@ namespace Game.Flow
             }
 
             IAnalyticsConsentRequirement requirement =
-                context.GetRequiredService<
+                context.GetRequiredSharedService<
                     IAnalyticsConsentRequirement>();
 
             if (!requirement.IsEnabled)

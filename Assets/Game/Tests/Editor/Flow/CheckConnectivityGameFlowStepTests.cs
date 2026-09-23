@@ -142,7 +142,8 @@ namespace Game.Flow.Tests
             FixedGate gate)
         {
             ApplicationBuilder builder = new ApplicationBuilder();
-            builder.Services.AddSingleton<IConnectivityGate>(gate);
+            builder.Services.AddSingleton<ISharedServiceProvider>(
+                new TestSharedServiceProvider(gate, null));
             return builder.Build();
         }
 
@@ -151,11 +152,39 @@ namespace Game.Flow.Tests
             IApplicationConnectivityRequirement requirement = null)
         {
             ApplicationBuilder builder = new ApplicationBuilder();
-            builder.Services.AddSingleton<IConnectivityGate>(
-                new FixedGate(decision));
-            builder.Services.AddSingleton<IApplicationConnectivityRequirement>(
-                requirement ?? new RecordingRequirement());
+            builder.Services.AddSingleton<ISharedServiceProvider>(
+                new TestSharedServiceProvider(
+                    new FixedGate(decision),
+                    requirement ?? new RecordingRequirement()));
             return builder.Build();
+        }
+
+        private sealed class TestSharedServiceProvider :
+            ISharedServiceProvider
+        {
+            private readonly IConnectivityGate _gate;
+            private readonly IApplicationConnectivityRequirement _requirement;
+
+            public TestSharedServiceProvider(
+                IConnectivityGate gate,
+                IApplicationConnectivityRequirement requirement)
+            {
+                _gate = gate;
+                _requirement = requirement;
+            }
+
+            public object GetService(Type serviceType)
+            {
+                if (serviceType == typeof(IConnectivityGate))
+                {
+                    return _gate;
+                }
+
+                return serviceType ==
+                       typeof(IApplicationConnectivityRequirement)
+                    ? _requirement
+                    : null;
+            }
         }
 
         private sealed class RecordingRequirement :

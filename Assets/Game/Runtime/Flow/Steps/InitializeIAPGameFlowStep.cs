@@ -22,7 +22,7 @@ namespace Game.Flow
             }
 
             IIAPService service =
-                context.GetRequiredService<IIAPService>();
+                context.GetRequiredSharedService<IIAPService>();
 
             context.ReportProgress(0f, "Initializing purchases");
             await service.InitializeAsync(cancellationToken).AsUniTask();

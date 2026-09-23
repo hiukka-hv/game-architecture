@@ -23,7 +23,7 @@ namespace Game.Flow
             }
 
             IAnalyticsService service =
-                context.GetRequiredService<IAnalyticsService>();
+                context.GetRequiredSharedService<IAnalyticsService>();
 
             context.ReportProgress(0f, "Initializing Analytics");
             await service.InitializeAsync(cancellationToken).AsUniTask();

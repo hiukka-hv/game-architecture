@@ -34,10 +34,11 @@ namespace Game.Flow
             context.ReportProgress(0f, "Checking connectivity");
 
             IConnectivityGate gate =
-                context.GetRequiredService<IConnectivityGate>();
+                context.GetRequiredSharedService<IConnectivityGate>();
             IApplicationConnectivityRequirement blockingRequirement =
                 accessPolicy.Access == ConnectivityAccessPolicy.AccessMode.OnlineRequired
-                    ? context.GetRequiredService<IApplicationConnectivityRequirement>()
+                    ? context.GetRequiredSharedService<
+                        IApplicationConnectivityRequirement>()
                     : null;
 
             IConnectivityGate.AccessResult result = await gate
@@ -48,7 +49,8 @@ namespace Game.Flow
                 IConnectivityGate.AccessDecision.Blocked)
             {
                 await (blockingRequirement ??
-                       context.GetRequiredService<IApplicationConnectivityRequirement>())
+                       context.GetRequiredSharedService<
+                           IApplicationConnectivityRequirement>())
                     .WaitUntilAllowedAsync(
                         accessPolicy,
                         cancellationToken);

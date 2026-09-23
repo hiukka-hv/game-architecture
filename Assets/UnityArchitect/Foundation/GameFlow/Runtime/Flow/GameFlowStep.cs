@@ -68,13 +68,19 @@ namespace UnityArchitect.GameFlow
         public TService GetRequiredService<TService>()
             where TService : class
         {
-            TService sharedService =
-                _sharedServices?.GetService(
-                    typeof(TService)) as TService;
+            return _serviceProvider.GetRequiredService<TService>();
+        }
 
-            return sharedService ??
-                   _serviceProvider
-                       .GetRequiredService<TService>();
+        public TService GetRequiredSharedService<TService>()
+            where TService : class
+        {
+            if (_sharedServices == null)
+            {
+                throw new InvalidOperationException(
+                    "The shared service scope is not available.");
+            }
+
+            return _sharedServices.GetRequiredService<TService>();
         }
     }
 

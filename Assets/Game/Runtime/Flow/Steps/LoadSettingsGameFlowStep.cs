@@ -42,7 +42,7 @@ namespace Game.Flow
             }
 
             await context
-                .GetRequiredService<IGameSettingsPersistence>()
+                .GetRequiredSharedService<IGameSettingsPersistence>()
                 .LoadAsync(
                     saveKey,
                     cancellationToken)

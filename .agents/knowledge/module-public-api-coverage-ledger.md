@@ -284,8 +284,10 @@ not-applicable APIs. No module status changes from this baseline alone.
     snapshots agree on current operation, message, and weighted progress; local
     performance aggregation clamps invalid negative samples, tracks frame and
     GC maxima and thresholds, and saturates accumulated bytes. `GameFlowContext`
-    rejects a missing provider, prefers the shared provider, and falls back to
-    its local provider. `GameFlowModule` declares and registers stable singleton
+    rejects a missing provider, resolves application services only through
+    `GetRequiredService`, and requires explicit shared-scene resolution through
+    `GetRequiredSharedService`; neither scope falls back to the other.
+    `GameFlowModule` declares and registers stable singleton
     contracts, while `UnityGameFlowInstaller` validates before mutation,
     registers the minimum working composition, and relies on its required
     `GameFlowRunner` component.
@@ -304,6 +306,17 @@ not-applicable APIs. No module status changes from this baseline alone.
     built sequentially with 0 errors and 0 warnings. Contract, lifecycle, Unity
     integration, and owning-contract evidence now map the locally verifiable
     runtime public surface.
+  - P2 explicit-scope reconciliation (2026-09-23): current-source Unity Test
+    Runner request `4aff3f6f10234b5094a332be2e954f2e` passed 17/17 focused
+    GameFlow composition, Game startup-step, and exact Bootstrap-to-Menu tests
+    with zero compiler diagnostics at source hash
+    `c7c8fe86e1932da0056efe495f66fd6dff4efefeb5df480832217a4a068ab166`.
+    Semantic cases prove application registrations cannot be shadowed by shared
+    registrations and shared resolution cannot fall back to application state.
+    GameFlow and Game test projects built sequentially with zero warnings/errors.
+    The deterministic public-API inventory was not regenerated in this slice;
+    it remains a separate refresh obligation and does not override current
+    source and contract evidence.
   - Verified Editor-authoring slice: the public
     `GameFlowPipelineConfigEditor.OnInspectorGUI` callback owns one disposable
     authoring view, while its internal workflow validates step input, creates
@@ -1973,6 +1986,15 @@ not-applicable APIs. No module status changes from this baseline alone.
     `8f29ed363a36e3d61ebeb0145cabd29e03e000b60542956feacf9b5812788363`.
     This does not verify external SDK success, store recovery, mobile behavior,
     or target-device performance.
+  - Verified (P2 explicit startup scope, 2026-09-23): GameFlow startup consumers
+    select application or shared scene services according to their registration
+    owner. Persistent-owned capabilities use explicit shared resolution;
+    application modules retain Splash/Loading flow objects, scene mechanics,
+    transitions, routing, and the optional-provider coordinator. Request
+    `4aff3f6f10234b5094a332be2e954f2e` passed the focused composition, startup
+    step, and exact Bootstrap-to-Menu group, 17/17, with zero compiler
+    diagnostics at source hash
+    `c7c8fe86e1932da0056efe495f66fd6dff4efefeb5df480832217a4a068ab166`.
   - Verified (C1C authoring): Persistent composition registers the Game-owned
     presentation feedback adapter after Audio; Haptics remains optional. Base
     localized text and action-button prefabs provide reusable project-owned UI

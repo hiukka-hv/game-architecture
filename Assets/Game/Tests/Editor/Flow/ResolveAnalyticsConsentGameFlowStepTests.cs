@@ -28,8 +28,8 @@ namespace Game.Flow.Tests
             Assert.That(step, Is.Not.Null);
             var requirement = new RecordingRequirement(isEnabled);
             var builder = new ApplicationBuilder();
-            builder.Services.AddSingleton<IAnalyticsConsentRequirement>(
-                requirement);
+            builder.Services.AddSingleton<ISharedServiceProvider>(
+                new TestSharedServiceProvider(requirement));
 
             using (IApplication application = builder.Build())
             {
@@ -41,6 +41,25 @@ namespace Game.Flow.Tests
             Assert.That(
                 requirement.EnsureCount,
                 Is.EqualTo(isEnabled ? 1 : 0));
+        }
+
+        private sealed class TestSharedServiceProvider :
+            ISharedServiceProvider
+        {
+            private readonly IAnalyticsConsentRequirement _requirement;
+
+            public TestSharedServiceProvider(
+                IAnalyticsConsentRequirement requirement)
+            {
+                _requirement = requirement;
+            }
+
+            public object GetService(Type serviceType)
+            {
+                return serviceType == typeof(IAnalyticsConsentRequirement)
+                    ? _requirement
+                    : null;
+            }
         }
 
         private sealed class RecordingRequirement :

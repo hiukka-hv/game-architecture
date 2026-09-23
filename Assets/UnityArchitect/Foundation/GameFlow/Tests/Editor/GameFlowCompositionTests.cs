@@ -39,7 +39,7 @@ namespace UnityArchitect.GameFlow.Tests
         }
 
         [Test]
-        public void GetRequiredService_WhenResolving_PrefersSharedThenFallsBackLocal()
+        public void GetRequiredService_WhenResolving_UsesApplicationScopeOnly()
         {
             TestService sharedService =
                 new TestService("shared");
@@ -56,18 +56,55 @@ namespace UnityArchitect.GameFlow.Tests
 
             Assert.That(
                 context.GetRequiredService<TestService>(),
-                Is.SameAs(sharedService));
-
-            sharedProvider.Service = null;
-
-            Assert.That(
-                context.GetRequiredService<TestService>(),
                 Is.SameAs(localService));
 
             provider.LocalService = null;
 
             Assert.Throws<InvalidOperationException>(
                 () => context.GetRequiredService<TestService>());
+        }
+
+        [Test]
+        public void GetRequiredSharedService_WhenResolving_UsesSharedScopeOnly()
+        {
+            TestService sharedService =
+                new TestService("shared");
+            TestService localService =
+                new TestService("local");
+            TestSharedServiceProvider sharedProvider =
+                new TestSharedServiceProvider(sharedService);
+            TestServiceProvider provider =
+                new TestServiceProvider(
+                    sharedProvider,
+                    localService);
+            GameFlowContext context =
+                new GameFlowContext(provider);
+
+            Assert.That(
+                context.GetRequiredSharedService<TestService>(),
+                Is.SameAs(sharedService));
+
+            sharedProvider.Service = null;
+
+            Assert.Throws<InvalidOperationException>(
+                () => context.GetRequiredSharedService<TestService>());
+        }
+
+        [Test]
+        public void GetRequiredSharedService_WhenScopeIsMissing_RejectsResolution()
+        {
+            TestServiceProvider provider =
+                new TestServiceProvider(
+                    null,
+                    new TestService("local"));
+            GameFlowContext context =
+                new GameFlowContext(provider);
+
+            InvalidOperationException failure =
+                Assert.Throws<InvalidOperationException>(
+                    () => context.GetRequiredSharedService<TestService>());
+
+            Assert.That(failure.Message, Does.Contain("shared service scope"));
         }
 
         [Test]

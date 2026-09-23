@@ -26,7 +26,8 @@ namespace Game.Flow.Tests
             Assert.That(step, Is.Not.Null);
             RecordingIAPService service = new RecordingIAPService();
             ApplicationBuilder builder = new ApplicationBuilder();
-            builder.Services.AddSingleton<IIAPService>(service);
+            builder.Services.AddSingleton<ISharedServiceProvider>(
+                new TestSharedServiceProvider(service));
 
             using (IApplication application = builder.Build())
             {
@@ -47,7 +48,8 @@ namespace Game.Flow.Tests
                 .LoadAssetAtPath<InitializeIAPGameFlowStep>(StepPath);
             RecordingIAPService service = new RecordingIAPService();
             ApplicationBuilder builder = new ApplicationBuilder();
-            builder.Services.AddSingleton<IIAPService>(service);
+            builder.Services.AddSingleton<ISharedServiceProvider>(
+                new TestSharedServiceProvider(service));
             using (IApplication application = builder.Build())
             using (CancellationTokenSource cancellation =
                    new CancellationTokenSource())
@@ -61,6 +63,24 @@ namespace Game.Flow.Tests
             }
 
             Assert.That(service.Operations, Is.Empty);
+        }
+
+        private sealed class TestSharedServiceProvider :
+            ISharedServiceProvider
+        {
+            private readonly IIAPService _service;
+
+            public TestSharedServiceProvider(IIAPService service)
+            {
+                _service = service;
+            }
+
+            public object GetService(Type serviceType)
+            {
+                return serviceType == typeof(IIAPService)
+                    ? _service
+                    : null;
+            }
         }
 
         private sealed class RecordingIAPService : IIAPService
