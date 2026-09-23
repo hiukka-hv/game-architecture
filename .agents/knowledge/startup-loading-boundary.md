@@ -5,7 +5,7 @@ scope: bootstrap through scene initialization and application route handoff
 claimState: approved
 confidence: high
 verifiedAt: 2026-09-23
-evidence: current source review plus dated route, startup, scene and P0.1A/P0.1B CLI contract evidence below
+evidence: current source review plus dated route, startup, scene, P0.1 and P0.2 Unity evidence below
 freshness: source-bound
 invalidatedBy: changed bootstrap, GameFlow, scene, transition, loading, or application-routing ownership
 ---
@@ -132,6 +132,35 @@ the move, confirm the expected GUIDs from disk and from a fresh manifest.
 
 ## Validation evidence
 
+### P0.2 pre-start consumer-failure rollback (2026-09-23)
+
+When a loaded-scene consumer throws during `UnityApplicationBootstrap.Awake`,
+the application may already own initialized services even though startup has
+not begun. Bootstrap now starts its normal asynchronous shutdown on that path,
+keeps the application reference until shutdown completes, and rethrows the
+original consumer failure without blocking Unity's main thread. A handler that
+reports pending cleanup remains owned for an explicit retry; `OnDestroy` and
+other callers share the same in-flight shutdown attempt.
+
+The focused lifecycle fixture covers a completed pre-start shutdown, a blocking
+handler that must not delay the original `Awake` failure, and a pending handler
+that succeeds on retry. The affected Bootstrap test project compiled with zero
+errors and warnings after local NuGet restore. `dotnet test` on this
+Unity-generated project performed a build but discovered no runnable tests; it
+was not counted as test evidence.
+
+Unity Test Runner request `94f33a0fb01b485caaa2008a54a7f117` then passed the
+complete Bootstrap lifecycle fixture 11/11 at aggregate source hash
+`192f175d802e1f75ae7fc70b467b5d5c47a2db8e143d6a00e5615d03219aea8f`.
+The required test assembly was verified, compiler errors and warnings were zero,
+and request/active markers were cleaned. Individual source SHA-256 values were
+`7dcb398dbf3977f51d9448145e51fe4da4667429ae37ba31d1308b936fe5f4d6`
+for `UnityApplicationBootstrap.cs` and
+`b5f58bb21144977003e0ab8975ac318a776e46972215d8e5b77b760cd9084858`
+for `UnityApplicationBootstrapLifecycleTests.cs`. This verifies controlled
+Unity-host consumer-failure cleanup; it does not induce a real production
+consumer failure or prove Android/iOS shutdown behavior.
+
 ### P0.1B local ownership validation (2026-09-23)
 
 Added the opt-in `UnityArchitect.Core.Application.IShutdownCleanupState` contract
@@ -227,8 +256,11 @@ Source identities (SHA-256):
 
 Remaining gates: generated public API inventory reconciliation, actual
 Addressables cleanup failures and device interruption. Route
-lease outcomes, SceneRoot terminal failures, pre-start construction rollback and
-host destruction with persistent cleanup failure are not closed by this slice.
+lease outcomes, SceneRoot terminal failures, and host destruction with
+persistent cleanup failure are not closed by this slice. Pre-start
+consumer-initialization rollback is covered by the controlled Unity-host
+fixture above, not a production fault run; earlier composition/build failures
+remain a separate boundary.
 Earlier evidence below remains historical and must not override these limits.
 
 ### P0.1A local contract validation (2026-09-23)

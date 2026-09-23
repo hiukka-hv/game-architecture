@@ -73,41 +73,21 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                 ObserveStartupAsync(_startupTask)
                     .Forget(Debug.LogException);
             }
-            catch (Exception bootstrapException)
+            catch (Exception)
             {
                 SceneManager.sceneLoaded -= OnSceneLoaded;
 
-                Exception cleanupException = null;
-
-                try
+                if (Application != null)
                 {
-                    Application?.Dispose();
-                }
-                catch (Exception exception)
-                {
-                    cleanupException = exception;
-                }
-                finally
-                {
-                    Application = null;
-                    _startupCancellationSource?.Cancel();
-                    _startupCancellationSource?.Dispose();
-                    _startupCancellationSource = null;
-                    _startupTask = null;
+                    // A consumer may have acquired services before startup begins.
+                    // Keep the application owned until async shutdown completes.
+                    ShutdownAsync()
+                        .Forget(Debug.LogException);
                 }
 
                 if (_instance == this)
                 {
                     _instance = null;
-                }
-
-                if (cleanupException != null)
-                {
-                    throw new AggregateException(
-                        "Unity application bootstrap failed during startup " +
-                        "and cleanup.",
-                        bootstrapException,
-                        cleanupException);
                 }
 
                 throw;
@@ -161,14 +141,6 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                      Application is IShutdownCleanupState cleanup &&
                      cleanup.HasPendingCleanup))
                 {
-                    if (_startupTask == null &&
-                        Application != null)
-                    {
-                        throw new InvalidOperationException(
-                            "Application shutdown cannot begin before " +
-                            "startup ownership has been established.");
-                    }
-
                     if (_startupTask == null &&
                         Application == null)
                     {

@@ -80,12 +80,14 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
         }
 
         [Test]
-        public void Awake_WhenConsumerInitializationFails_RollsBackApplication()
+        public async Task Awake_WhenConsumerInitializationFails_RunsOwnedShutdown()
         {
+            TestShutdownHandler shutdownHandler =
+                new TestShutdownHandler();
             UnityApplicationBootstrap bootstrap =
                 CreateBootstrap(
                     1,
-                    null,
+                    shutdownHandler,
                     true);
 
             InvalidOperationException exception =
@@ -95,9 +97,67 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             StringAssert.Contains(
                 "failed to initialize",
                 exception.Message);
+
+            await bootstrap.ShutdownAsync().AsTask();
+
+            Assert.That(shutdownHandler.ShutdownCount, Is.EqualTo(1));
             Assert.That(
                 bootstrap.Application,
                 Is.Null);
+        }
+
+        [Test]
+        public async Task Awake_WhenPreStartCleanupBlocks_PreservesOriginalFailureAndOwnership()
+        {
+            TestShutdownHandler shutdownHandler =
+                new TestShutdownHandler(isBlocking: true);
+            UnityApplicationBootstrap bootstrap =
+                CreateBootstrap(1, shutdownHandler, true);
+
+            InvalidOperationException exception =
+                Assert.Throws<InvalidOperationException>(
+                    () => InvokeAwake(bootstrap));
+
+            StringAssert.Contains("failed to initialize", exception.Message);
+            await shutdownHandler.Entered;
+            Assert.That(bootstrap.Application, Is.Not.Null);
+            Assert.That(shutdownHandler.ShutdownCount, Is.EqualTo(1));
+
+            shutdownHandler.Complete();
+            await bootstrap.ShutdownAsync().AsTask();
+
+            Assert.That(shutdownHandler.ShutdownCount, Is.EqualTo(1));
+            Assert.That(bootstrap.Application, Is.Null);
+        }
+
+        [Test]
+        public async Task Awake_WhenPreStartCleanupIsPending_RetainsApplicationForRetry()
+        {
+            TestShutdownHandler shutdownHandler =
+                new TestShutdownHandler(
+                    exception: new InvalidOperationException("pending cleanup"),
+                    retryable: true);
+            UnityApplicationBootstrap bootstrap =
+                CreateBootstrap(1, shutdownHandler, true);
+
+            LogAssert.Expect(
+                LogType.Exception,
+                new Regex("pending cleanup", RegexOptions.Singleline));
+
+            InvalidOperationException exception =
+                Assert.Throws<InvalidOperationException>(
+                    () => InvokeAwake(bootstrap));
+
+            StringAssert.Contains("failed to initialize", exception.Message);
+            await shutdownHandler.Entered;
+            Assert.That(bootstrap.Application, Is.Not.Null);
+            Assert.That(shutdownHandler.ShutdownCount, Is.EqualTo(1));
+
+            shutdownHandler.AllowCleanupRetry();
+            await bootstrap.ShutdownAsync().AsTask();
+
+            Assert.That(shutdownHandler.ShutdownCount, Is.EqualTo(2));
+            Assert.That(bootstrap.Application, Is.Null);
         }
 
         [Test]
