@@ -178,6 +178,18 @@ This ordering prevents an optional Splash from turning into a long blank cover:
 when Splash is disabled, only Loading preparation happens behind the initial
 cover.
 
+Analytics, Advertising, and IAP are optional for the current initial Menu
+route. Complete their consent prerequisites during Loading, then launch their
+initialization only after the route has committed and revealed. Do not await
+those providers as a condition for leaving Loading. Their application-owned
+startup task must observe individual failures and cancel before route and scene
+services shut down. A screen that needs one of these services must use that
+service's readiness state to disable its action until it can proceed; moving
+initialization after Menu does not make purchases or ads ready immediately.
+This is a project composition choice, not a general rule that all content or
+authentication work can be deferred. A future initial route that requires an
+entitlement or another provider result must declare that dependency explicitly.
+
 ## Scene ownership rule
 
 - Bootstrap contains only services required before the first flow scene:
@@ -259,6 +271,39 @@ still visible; Unity can detect both owners and replace the copied GUID. After
 the move, confirm the expected GUIDs from disk and from a fresh manifest.
 
 ## Validation evidence
+
+### P1 optional providers after initial route (2026-09-23)
+
+The current Game pipeline now completes the initial route before launching
+Analytics, Advertising, and IAP initialization. The application-owned startup
+task waits until the following frame, observes each provider failure
+independently, and cancels before application routing and scene shutdown.
+IAP pending-purchase recovery remains ordered after its initialization. The
+old individual blocking step assets remain available but are no longer in the
+configured startup pipeline.
+
+The `UnityArchitect.Game` and `UnityArchitect.Game.Tests` generated projects
+compiled sequentially with zero warnings/errors. The focused Unity Edit Mode
+request `9beee930d8234edc96c4869c4d4db5c0` passed 8/8 pipeline,
+coordinator, IAP step, and Analytics consent tests at source hash
+`f70a6b79800e3d51f55e144f164114549c069e2d726be0880070054f651e0420`.
+Unity reported zero compiler errors/warnings and discovered the required test
+assembly. These tests establish configuration and cancellation/failure contracts,
+not a visible Menu frame, provider SDK result, purchase recovery on device, or
+60 FPS. Those remain Play Mode/provider/device checkpoints.
+
+The focused startup fixture was re-run after the B2 Scene ownership changes and
+entered Play Mode on the current source. Request
+`f8319b6db63946d998d79d12ab00b078` passed 1/1 at source hash
+`de575b8578909f1650f5383b4e5b63ea8ff177a6717fef5f32ed67ebafb9c96e`.
+It observed Menu as the active route, initialized Menu and Persistent scenes,
+released Loading/Splash/Bootstrap, an uncovered completed transition, and
+clean application shutdown. The terminal result reported zero compiler
+errors/warnings and the requested test assembly. This validates the current
+Editor scene and Addressables startup/shutdown path after the optional-service
+change; it does not prove that a deliberately stalled real provider cannot
+delay a frame, external SDK success, store recovery, mobile behavior, or a
+60 FPS budget. Those provider and target-device checkpoints remain open.
 
 ### P1 connectivity prerequisite before evaluation (2026-09-23)
 

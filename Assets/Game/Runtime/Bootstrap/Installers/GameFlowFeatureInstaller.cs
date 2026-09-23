@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.Flow;
 using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
@@ -52,6 +53,9 @@ namespace Game.Bootstrap
 
             builder.Modules.Add(
                 new GameFlowModule());
+
+            builder.Modules.Add(
+                new OptionalServicesStartupModule());
         }
     }
 }

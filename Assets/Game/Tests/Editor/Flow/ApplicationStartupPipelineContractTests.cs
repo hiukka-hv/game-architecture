@@ -43,9 +43,9 @@ namespace Game.Flow.Tests
                         "Refresh Remote Config and Preload Initial Route",
                         "Initialize Privacy",
                         "Resolve Analytics Consent",
-                        "Initialize Analytics, Advertising, and IAP",
                         "Prepare Initial Route",
-                        "Enter Initial Route"
+                        "Enter Initial Route",
+                        "Start Optional Services"
                     }));
 
             AssertPhase<LoadSettingsGameFlowStep>(
@@ -81,18 +81,15 @@ namespace Game.Flow.Tests
                 phases[9],
                 GameFlowExecutionMode.Sequential);
 
-            AssertPhase<
-                InitializeAnalyticsGameFlowStep,
-                InitializeAdvertisingGameFlowStep,
-                InitializeIAPGameFlowStep>(
-                phases[10],
-                GameFlowExecutionMode.Parallel);
-
             AssertPhase<PrepareInitialRouteGameFlowStep>(
-                phases[11],
+                phases[10],
                 GameFlowExecutionMode.Sequential);
 
             AssertPhase<EnterInitialRouteGameFlowStep>(
+                phases[11],
+                GameFlowExecutionMode.Sequential);
+
+            AssertPhase<StartOptionalServicesGameFlowStep>(
                 phases[12],
                 GameFlowExecutionMode.Sequential);
         }

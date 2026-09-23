@@ -76,14 +76,6 @@ MonoBehaviour:
     scope: {fileID: 0}
     steps:
     - {fileID: 11400000, guid: 7968475cc3e24d90adf3f27db8f81077, type: 2}
-  - name: Initialize Analytics, Advertising, and IAP
-    executionMode: 1
-    condition: {fileID: 0}
-    scope: {fileID: 0}
-    steps:
-    - {fileID: 11400000, guid: b3ab538538d84b098738a04107fcde44, type: 2}
-    - {fileID: 11400000, guid: ad5e003000034e99a001000000000103, type: 2}
-    - {fileID: 11400000, guid: 134c0214893c492488a6402e3b447e3f, type: 2}
   - name: Prepare Initial Route
     executionMode: 0
     condition: {fileID: 0}
@@ -96,3 +88,9 @@ MonoBehaviour:
     scope: {fileID: 0}
     steps:
     - {fileID: 11400000, guid: a2c34f8ac90c6884787e078cda19bcfb, type: 2}
+  - name: Start Optional Services
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: 8f54eb23422d4a448ccf04a72d2cba55, type: 2}
