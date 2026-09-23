@@ -338,6 +338,49 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
                 Is.Null);
         }
 
+        [Test]
+        public async Task ShutdownAsync_WhenCleanupIsPending_RetainsApplicationUntilRetry()
+        {
+            TestShutdownHandler handler = new TestShutdownHandler(
+                exception: new InvalidOperationException("pending cleanup"),
+                retryable: true);
+            UnityApplicationBootstrap bootstrap = CreateBootstrap(1, handler);
+            InvokeAwake(bootstrap);
+            _rootObject.GetComponent<TestStartupOwner>().Complete();
+            await bootstrap.WaitForStartupAsync().AsTask();
+            IApplication application = bootstrap.Application;
+            try
+            {
+                AggregateException firstFailure = null;
+
+                try
+                {
+                    await bootstrap.ShutdownAsync().AsTask();
+                }
+                catch (AggregateException caught)
+                {
+                    firstFailure = caught;
+                }
+
+                Assert.That(firstFailure, Is.Not.Null);
+                Assert.That(bootstrap.Application, Is.SameAs(application));
+                Assert.That(((IShutdownCleanupState)application).HasPendingCleanup, Is.True);
+                Assert.That(() => application.Dispose(), Throws.InvalidOperationException);
+
+                handler.AllowCleanupRetry();
+                await bootstrap.ShutdownAsync().AsTask();
+                await bootstrap.ShutdownAsync().AsTask();
+                Assert.That(handler.ShutdownCount, Is.EqualTo(2));
+                Assert.That(bootstrap.Application, Is.Null);
+                Assert.Throws<ObjectDisposedException>(() => application.ShutdownAsync());
+            }
+            finally
+            {
+                handler.AllowCleanupRetry();
+                await bootstrap.ShutdownAsync().AsTask();
+            }
+        }
+
         private UnityApplicationBootstrap CreateBootstrap(
             int startupOwnerCount,
             TestShutdownHandler shutdownHandler,
@@ -481,19 +524,23 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
         }
 
         private sealed class TestShutdownHandler :
-            IApplicationShutdownHandler
+            IApplicationShutdownHandler,
+            IShutdownCleanupState
         {
             private readonly TaskCompletionSource<bool> _entered =
                 new TaskCompletionSource<bool>(
                     TaskCreationOptions.RunContinuationsAsynchronously);
             private readonly TaskCompletionSource<bool> _release;
             private readonly Exception _exception;
+            private bool _allowCleanupRetry;
 
             public TestShutdownHandler(
                 bool isBlocking = false,
-                Exception exception = null)
+                Exception exception = null,
+                bool retryable = false)
             {
                 _exception = exception;
+                HasPendingCleanup = retryable;
 
                 if (isBlocking)
                 {
@@ -504,6 +551,7 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             }
 
             public int ShutdownCount { get; private set; }
+            public bool HasPendingCleanup { get; private set; }
 
             public Task Entered =>
                 _entered.Task;
@@ -514,12 +562,13 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
                 ShutdownCount++;
                 _entered.TrySetResult(true);
 
-                if (_exception != null)
+                if (_exception != null && !_allowCleanupRetry)
                 {
                     return Task.FromException(
                         _exception);
                 }
 
+                HasPendingCleanup = false;
                 return _release?.Task
                     ?? Task.CompletedTask;
             }
@@ -527,6 +576,11 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap.Tests
             public void Complete()
             {
                 _release?.TrySetResult(true);
+            }
+
+            public void AllowCleanupRetry()
+            {
+                _allowCleanupRetry = true;
             }
         }
     }

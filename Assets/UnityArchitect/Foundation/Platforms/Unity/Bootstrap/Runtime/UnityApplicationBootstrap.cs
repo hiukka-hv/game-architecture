@@ -156,7 +156,10 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 
             lock (_lifetimeLock)
             {
-                if (_shutdownTask == null)
+                if (_shutdownTask == null ||
+                    (_shutdownTask.IsCompleted &&
+                     Application is IShutdownCleanupState cleanup &&
+                     cleanup.HasPendingCleanup))
                 {
                     if (_startupTask == null &&
                         Application != null)
@@ -262,7 +265,6 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             lock (_lifetimeLock)
             {
                 application = Application;
-                Application = null;
 
                 if (ReferenceEquals(
                         _startupCancellationSource,
@@ -300,15 +302,24 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                         exception);
                 }
 
-                try
+                if (!(application is IShutdownCleanupState cleanup) ||
+                    !cleanup.HasPendingCleanup)
                 {
-                    application.Dispose();
-                }
-                catch (Exception exception)
-                {
-                    AddException(
-                        ref exceptions,
-                        exception);
+                    try
+                    {
+                        application.Dispose();
+                    }
+                    catch (Exception exception)
+                    {
+                        AddException(ref exceptions, exception);
+                    }
+                    finally
+                    {
+                        lock (_lifetimeLock)
+                        {
+                            Application = null;
+                        }
+                    }
                 }
             }
 

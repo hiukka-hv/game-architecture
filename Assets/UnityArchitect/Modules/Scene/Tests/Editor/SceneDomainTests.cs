@@ -142,6 +142,182 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
             await service.UnloadAsync("Gameplay");
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task LoadAsync_WhenIdentityIsRejected_RetainsOnlyFailedCleanup(
+            bool cleanupFails)
+        {
+            SceneRegistry registry = new SceneRegistry()
+                .Add(new SceneDefinition("Menu", "scenes/menu"))
+                .Add(new SceneDefinition("Target", "scenes/target"));
+            RecordingSceneOperation menu = new RecordingSceneOperation("Menu");
+            InvalidOperationException unloadFailure =
+                new InvalidOperationException("rejected unload failed");
+            RecordingSceneOperation rejected = new RecordingSceneOperation("Menu")
+            {
+                UnloadException = cleanupFails ? unloadFailure : null
+            };
+            ISceneService service = CreateService(
+                registry, new RecordingSceneLoader(menu, rejected));
+            IApplicationShutdownHandler shutdown = (IApplicationShutdownHandler)service;
+
+            try
+            {
+                await service.LoadAsync(new SceneRequest("Menu", false, false));
+                Exception loadFailure = null;
+                try
+                {
+                    await service.LoadAsync(new SceneRequest("Target", false, false));
+                }
+                catch (Exception exception)
+                {
+                    loadFailure = exception;
+                }
+
+                Assert.That(loadFailure, Is.Not.Null);
+                Assert.That(service.IsLoaded("Target"), Is.False);
+                Assert.That(service.IsLoaded("Menu"), Is.True);
+                Assert.That(rejected.UnloadCount, Is.EqualTo(1));
+                Assert.That(menu.UnloadCount, Is.Zero);
+                if (cleanupFails)
+                {
+                    Assert.That(loadFailure, Is.TypeOf<AggregateException>());
+                    Assert.That(
+                        ((AggregateException)loadFailure).InnerExceptions[0].Message,
+                        Does.Contain("Target"));
+                    Assert.That(
+                        ((AggregateException)loadFailure).InnerExceptions,
+                        Does.Contain(unloadFailure));
+
+                    AggregateException shutdownFailure = null;
+                    try
+                    {
+                        await shutdown.ShutdownAsync();
+                    }
+                    catch (AggregateException exception)
+                    {
+                        shutdownFailure = exception;
+                    }
+
+                    Assert.That(shutdownFailure, Is.Not.Null);
+                    Assert.That(shutdownFailure.InnerExceptions, Does.Contain(unloadFailure));
+                    Assert.That(service.IsLoaded("Menu"), Is.False);
+                    Assert.That(menu.UnloadCount, Is.EqualTo(1));
+                    Assert.That(
+                        () => ((IDisposable)service).Dispose(),
+                        Throws.InvalidOperationException);
+                }
+                else
+                {
+                    Assert.That(loadFailure, Is.TypeOf<InvalidOperationException>());
+                }
+
+                rejected.UnloadException = null;
+                await shutdown.ShutdownAsync();
+                await shutdown.ShutdownAsync();
+                Assert.That(rejected.UnloadCount, Is.EqualTo(cleanupFails ? 3 : 1));
+                Assert.That(rejected.LastUnloadToken.CanBeCanceled, Is.False);
+                Assert.That(menu.UnloadCount, Is.EqualTo(1));
+            }
+            finally
+            {
+                rejected.UnloadException = null;
+                await shutdown.ShutdownAsync();
+                await _application.ShutdownAsync();
+            }
+        }
+
+        [Test]
+        public async Task Shutdown_WhenCancellationCallbackThrows_StillCleansAndPreservesFailures()
+        {
+            SceneRegistry registry = new SceneRegistry()
+                .Add(new SceneDefinition("Menu", "scenes/menu"))
+                .Add(new SceneDefinition("Target", "scenes/target"));
+            InvalidOperationException cancellationFailure =
+                new InvalidOperationException("cancellation callback failed");
+            InvalidOperationException unloadFailure =
+                new InvalidOperationException("menu unload failed");
+            RecordingSceneOperation menu = new RecordingSceneOperation("Menu")
+            {
+                UnloadException = unloadFailure
+            };
+            RecordingSceneOperation target = new RecordingSceneOperation("Target");
+            RecordingSceneLoader loader = new RecordingSceneLoader(menu);
+            ISceneService service = CreateService(registry, loader);
+            IApplicationShutdownHandler shutdown = (IApplicationShutdownHandler)service;
+            TaskCompletionSource<ISceneOperation> completion =
+                new TaskCompletionSource<ISceneOperation>(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
+            CancellationTokenRegistration registration = default;
+            Task load = Task.CompletedTask;
+
+            try
+            {
+                await service.LoadAsync(new SceneRequest("Menu", false, false));
+                loader.PendingLoad = completion.Task;
+                loader.OnLoad = token =>
+                    registration = token.Register(() =>
+                    {
+                        completion.TrySetResult(target);
+                        throw cancellationFailure;
+                    });
+                load = service.LoadAsync(new SceneRequest("Target", false, false));
+
+                AggregateException shutdownFailure = null;
+                try
+                {
+                    await shutdown.ShutdownAsync();
+                }
+                catch (AggregateException exception)
+                {
+                    shutdownFailure = exception;
+                }
+
+                OperationCanceledException loadFailure = null;
+                try
+                {
+                    await load;
+                }
+                catch (OperationCanceledException exception)
+                {
+                    loadFailure = exception;
+                }
+
+                Assert.That(loadFailure, Is.Not.Null);
+                Assert.That(shutdownFailure, Is.Not.Null);
+                Assert.That(
+                    shutdownFailure.Flatten().InnerExceptions,
+                    Is.EquivalentTo(new[] { cancellationFailure, unloadFailure }));
+                Assert.That(target.UnloadCount, Is.EqualTo(1));
+                Assert.That(menu.UnloadCount, Is.EqualTo(1));
+                Assert.That(service.IsLoaded("Target"), Is.False);
+                Assert.That(service.IsLoaded("Menu"), Is.True);
+
+                menu.UnloadException = null;
+                await shutdown.ShutdownAsync();
+                await shutdown.ShutdownAsync();
+                Assert.That(menu.UnloadCount, Is.EqualTo(2));
+                Assert.That(target.UnloadCount, Is.EqualTo(1));
+                Assert.That(menu.LastUnloadToken.CanBeCanceled, Is.False);
+            }
+            finally
+            {
+                completion.TrySetResult(target);
+                registration.Dispose();
+                try
+                {
+                    await load;
+                }
+                catch (OperationCanceledException)
+                {
+                }
+
+                menu.UnloadException = null;
+                await shutdown.ShutdownAsync();
+                await _application.ShutdownAsync();
+            }
+        }
+
         [Test]
         public async Task Service_WhenActiveSceneExitFails_RestoresPreviousScene()
         {
@@ -434,6 +610,42 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
             }
         }
 
+        [Test]
+        public async Task ApplicationShutdown_WhenSceneUnloadFails_RetainsOwnerUntilRetryCompletes()
+        {
+            SceneRegistry registry = new SceneRegistry()
+                .Add(new SceneDefinition("Menu", "scenes/menu"));
+            RecordingSceneOperation operation = new RecordingSceneOperation("Menu")
+            {
+                UnloadException = new InvalidOperationException("retry unload")
+            };
+            ISceneService service = CreateService(registry, new RecordingSceneLoader(operation));
+            try
+            {
+                await service.LoadAsync(new SceneRequest("Menu", false, false));
+                Assert.ThrowsAsync<AggregateException>(
+                    async () => await _application.ShutdownAsync());
+                Assert.That(((IShutdownCleanupState)_application).HasPendingCleanup, Is.True);
+                Assert.That(((IShutdownCleanupState)service).HasPendingCleanup, Is.True);
+                Assert.That(() => _application.Dispose(), Throws.InvalidOperationException);
+                Assert.That(
+                    _application.Services.GetRequiredService<ISceneService>(),
+                    Is.SameAs(service));
+
+                operation.UnloadException = null;
+                await _application.ShutdownAsync();
+                await _application.ShutdownAsync();
+                Assert.That(operation.UnloadCount, Is.EqualTo(2));
+                Assert.That(((IShutdownCleanupState)_application).HasPendingCleanup, Is.False);
+                Assert.That(((IShutdownCleanupState)service).HasPendingCleanup, Is.False);
+            }
+            finally
+            {
+                operation.UnloadException = null;
+                await _application.ShutdownAsync();
+            }
+        }
+
         [TestCase("load")]
         [TestCase("activate")]
         [TestCase("prepare")]
@@ -566,6 +778,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
             public IProgress<float> LastProgress { get; private set; }
 
             public Task<ISceneOperation> PendingLoad { get; set; }
+            public Action<CancellationToken> OnLoad { get; set; }
 
             public Task<ISceneOperation> LoadAsync(
                 SceneDefinition definition,
@@ -573,6 +786,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
             {
                 LoadCount++;
                 LastDefinition = definition;
+                OnLoad?.Invoke(cancellationToken);
                 return PendingLoad ?? Task.FromResult(_operations.Dequeue());
             }
 

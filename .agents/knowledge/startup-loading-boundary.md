@@ -5,7 +5,7 @@ scope: bootstrap through scene initialization and application route handoff
 claimState: approved
 confidence: high
 verifiedAt: 2026-09-23
-evidence: current source review plus the dated focused route, startup, and scene evidence recorded below
+evidence: current source review plus dated route, startup, scene and P0.1A/P0.1B CLI contract evidence below
 freshness: source-bound
 invalidatedBy: changed bootstrap, GameFlow, scene, transition, loading, or application-routing ownership
 ---
@@ -94,6 +94,23 @@ cover.
   A loader may complete after cancellation or shutdown; take ownership before
   rejecting that result so cleanup can unload it, or retain it for a retry if
   unloading fails. Do not assume every provider cancels cooperatively.
+- A rejected loader result still needs a cleanup owner. If its scene identity
+  is invalid and immediate unload fails, retain it separately from published
+  scenes. Shutdown retries that operation without removing an unrelated scene
+  with the same reported ID; disposal rejects outstanding rejected operations.
+- Cancellation callbacks can throw. SceneService records that failure and still
+  waits for its operation gate and attempts the remaining scene cleanup. Report
+  cancellation and unload errors together; do not skip cleanup after Cancel.
+- After acquiring the load gate, check cancellation before consulting cached
+  scenes or calling the loader. Semaphore acquisition can race cancellation;
+  canceling the wait alone does not establish that no work may begin afterward.
+- Application shutdown retries only handlers that opt into
+  `IShutdownCleanupState` and still report pending cleanup after an attempt.
+  Completed and terminal handlers are not invoked again. Preserve terminal
+  failures across attempts; pending cleanup blocks Application disposal.
+  Bootstrap retains the Application reference while that cleanup remains and
+  releases it only after final disposal. This does not make arbitrary Dispose
+  implementations retryable or change caller cancellation into owner cancellation.
 - Initial-route entry follows the same containment rule: until entry commits,
   a failure keeps the transition covered and retains Startup Loading. Do not
   reveal merely because scene entry threw; its source-scene rollback can also
@@ -114,6 +131,169 @@ still visible; Unity can detect both owners and replace the copied GUID. After
 the move, confirm the expected GUIDs from disk and from a fresh manifest.
 
 ## Validation evidence
+
+### P0.1B local ownership validation (2026-09-23)
+
+Added the opt-in `UnityArchitect.Core.Application.IShutdownCleanupState` contract
+and its `HasPendingCleanup` property without changing existing application or
+handler signatures. Application publishes one shared attempt before invoking
+handlers, retains only unfinished handlers and remembers terminal failures.
+SceneService exposes its valid/rejected operation ownership. Bootstrap retains
+the application for a subsequent explicit cleanup attempt instead of disposing
+it while pending. No automatic retry loop or provider timeout was introduced.
+
+Current-source Core was compiled with SDK Roslyn using the generated project's
+source/reference/define inputs plus the new contract explicitly included. Its
+generated project had not imported that new source file and was not edited.
+Systems.Scene, Platforms.Unity.Bootstrap, Core.Tests, Platforms.Unity.Scene.Tests
+and Platforms.Unity.Bootstrap.Tests then compiled sequentially against that Core
+output with zero errors/warnings. Bootstrap.Editor was built as a missing test
+dependency. Initial missing restore metadata and dependency-output errors were
+resolved through normal restore/build, not source workarounds or Unity refresh.
+
+Direct fixture invocation on .NET passed ApplicationTests 10/10 and
+SceneDomainTests 20/20, using NUnit assertions and the Scene fixture's TearDown.
+The new cases cover pending-only retry, retained terminal errors, a handler that
+returns while still pending, concurrent retry callers, cancellation of one wait,
+blocked disposal and Application-to-Scene ownership through unload failure/retry.
+At this local stage, the added Bootstrap pending-ownership case had compiled
+but had not yet run in Unity. These direct .NET executions are not Unity Test
+Runner or NUnit runner discovery evidence; subsequent Unity results appear below.
+
+A subsequent Unity Test Runner request `f30e3b88a7b64e21b9d0946c17f4cc7c`
+bound the seven changed C# paths at aggregate source hash
+`fbbe9b08870f4d8e610c431a6e59ba92c21d26a5f1a216ac6d00c33086e90432`
+and requested the Core, Scene, and Bootstrap lifecycle fixtures together. The
+Editor reached `testing` and discovery recorded 1002 tests with no missing
+requested assemblies or compiler diagnostics. The client returned `pending`
+after 300 seconds; the request remained active, and Editor.log had stopped
+after `RunStarted` without a terminal test result. Discovery is not execution:
+this request establishes neither passing tests nor completion of the new
+Bootstrap host case. Do not issue an overlapping or unchanged retry while the
+active request remains. At 04:43 UTC, after the request's 300-second expiry,
+the Editor had still not processed its own timeout/cancellation callback. This
+narrows the observation to a stalled Editor callback path but does not locate
+the cause by itself. The owner-approved Editor restart eventually produced a
+terminal timeout for that request and removed its active marker.
+
+The fresh Unity `nunit-contract` request
+`f8ff587478ed4dd39e4547b87151e14e` passed Core ApplicationTests and
+SceneDomainTests 30/30 at the same aggregate source hash, with all required
+assemblies present and zero compiler errors/warnings. A direct Bootstrap
+contract request then reported 1/9: eight cases saw the already-open production
+Bootstrap scene's GameFlowRunner and its missing fixture registration. This
+runner did not provide the fixture's expected scene isolation, so those results
+do not establish a product shutdown failure.
+
+The focused Unity Test Runner request for the new Bootstrap case again stopped
+after `RunStarted`. Its test used `Assert.ThrowsAsync` to synchronously wait for
+an operation that can resume on Unity's main thread. Replacing that assertion
+with the direct `await` and narrow `AggregateException` catch already used by
+other lifecycle tests removed the observed stall. At aggregate source hash
+`98c3b16f57c9b4129630fda5267919b3f8879c942fc8b760f0183ca982212f25`,
+Unity Test Runner request `7295b95b0af04841891c67f2cfdd70a8` passed the
+new case 1/1; request `9f527ba343f943e6a29121c3b195e7f7` then passed the
+entire Bootstrap lifecycle fixture 9/9. Both returned terminal NUnit XML,
+verified the requested test assembly, reported zero compiler errors/warnings,
+and cleared request/active markers. This verifies the controlled Unity-host
+retry contract, not forced real Addressables failure or device interruption.
+
+Validation reopened an existing queued-load cancellation claim: the unchanged
+late-result test intermittently observed two loader calls instead of one. A
+bounded repetition reproduced the failure on the second caller-cancel iteration.
+The user approved checking cancellation immediately after the load gate; the
+original regression assertions were retained. After the fix, both variants ran
+100 times each (200 cases) without failure. This is bounded local evidence, not
+an exhaustive concurrency or Unity-runtime proof. The first retry-wait test also
+exposed NUnit's exact exception-type wrapping; it now awaits directly and checks
+the original caller token rather than requiring an exact subclass match.
+
+Source identities (SHA-256):
+
+- Core `Application.cs`:
+  `853822a5850f5099b833564c825d191d904ba13453d2a033f7b386a5f614e285`.
+- Core `IShutdownCleanupState.cs`:
+  `f77ad4c7ff3b8273f5fb78ba7e122b68426c945cd08261f34184359ea4ec1795`.
+- Scene `SceneService.cs`:
+  `8584e16e9a076d5516886e81b41290deb0032afca65132d24925f7eefce5b916`.
+- Bootstrap `UnityApplicationBootstrap.cs`:
+  `0cc1549fb540b8ab7a7cda3c00ebdea1306d60901a2e1a5d5bc9e218eda32d3e`.
+- Core `ApplicationTests.cs`:
+  `915cb250df29d8ad651b86240ed57457b8f733658e8c974f1e4ab23c269c5c3a`.
+- Scene `SceneDomainTests.cs`:
+  `ea335b1c105f1853734f2ae526ccd8983ea2afbcb0c13b34515404b085dc535b`.
+- Bootstrap `UnityApplicationBootstrapLifecycleTests.cs`:
+  `39c03fd6f2cbc586ed3cc27f62508df84b20648bd1e9cef756817f9235ebfb0c`.
+
+Remaining gates: generated public API inventory reconciliation, actual
+Addressables cleanup failures and device interruption. Route
+lease outcomes, SceneRoot terminal failures, pre-start construction rollback and
+host destruction with persistent cleanup failure are not closed by this slice.
+Earlier evidence below remains historical and must not override these limits.
+
+### P0.1A local contract validation (2026-09-23)
+
+SceneService now retains rejected operations whose immediate cleanup failed,
+without advertising them as loaded scenes. Shutdown attempts those retained
+operations and valid scenes even when cancellation callbacks throw. Successful
+releases are removed; only still-owned operations are retried.
+
+`UnityArchitect.Systems.Scene.csproj` and
+`UnityArchitect.Platforms.Unity.Scene.Tests.csproj` compiled sequentially with
+zero errors and warnings. All 19 cases of `SceneDomainTests` passed by direct
+reflection invocation of the compiled fixture in a separate PowerShell/.NET
+process, using NUnit assertions and per-case TearDown. This was not NUnit runner
+discovery, the Unity automation backend or a Unity Test Runner execution; no NUnit
+XML or Unity request identity was generated. No Unity refresh was requested.
+
+The three added cases cover successful cleanup of a rejected identity, failed
+cleanup retained across shutdown retries, and a throwing cancellation callback
+combined with an unload failure. They verify collision with an existing valid
+scene ID, preservation of both failures, disposal rejection while ownership
+remains, and no repeated unload of successfully released operations.
+
+Exact source identities (SHA-256):
+
+- `Assets/UnityArchitect/Modules/Scene/Runtime/Domain/SceneService.cs`:
+  `316e2958b840273b8277350078010f89c18f13cd4d47577799b6c70a9a6e7412`.
+- `Assets/UnityArchitect/Modules/Scene/Tests/Editor/SceneDomainTests.cs`:
+  `db9078c947b660f737dfc8b06e800cd03b3a70789689c374cabf3cf4983e9270`.
+
+This establishes local service behavior with controlled operations, not the
+current imported Unity state, real Addressables unload failure, device timing or
+the complete application shutdown path. Application/Bootstrap terminal disposal,
+route-lease outcomes and provider-handle lifetime remain separate P0 work. Do not
+generalize this service retry behavior to terminal participant disposal. The
+historical Unity results below retain their original source identities and do
+not verify this newer source.
+
+### Earlier Unity and integration evidence
+
+The expanded startup fixture passed 4/4 in Unity Test Runner request
+`91bdefd2d6cf4805976a6c2880206270`, source hash
+`be5dc3028ad01eecbb7caad94223dc72fe97ec699046326b8efc9940c8c2acfe`.
+In addition to normal startup/shutdown, it calls the configured real scene
+loader with an invalid temporary address, cancels at the first progress report
+after load creation, and cancels at completion before returning the operation.
+Each failure leaves no Navigation Loading scene and restores the baseline scene
+count; a subsequent load, root initialization, and unload succeeds, with Menu
+remaining active. Only the invalid-address case expects its exact diagnostic;
+unexpected errors are not suppressed. Game.Tests and Unity compilation reported
+zero errors/warnings, and the request/active markers were cleaned.
+
+This evidence uses Editor Addressables and direct loader calls after startup.
+It does not prove route-level visual recovery, input interaction, forced unload
+failure, remote bundle/network failure, mobile builds, or memory/reference-count
+profiling. No runtime or production scene/catalog change was needed.
+
+Test harness boundary: return the scenario IEnumerator directly from each
+UnityTest so EnterPlayMode and the scene-load yields belong to the runner's
+top-level enumerator. Yielding that scenario as a nested coroutine failed before
+provider validation (first before Play Mode, then before Bootstrap was available)
+in requests `ae954f2bbfe8451bb1f17d09733106f3` and
+`5472c7ee115d41d4b0d809ebe9dfebc6`. The direct-enumerator form passed the same
+scenarios above. These superseded failures are harness evidence, not product
+loader failures; revisit this procedure when the Test Framework changes.
 
 The existing startup integration test entered Play Mode, reached Menu, and shut
 down successfully in request `895fd4c238c84a9597ef25d01b3de9db` (1/1 passed),

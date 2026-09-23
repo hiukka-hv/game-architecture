@@ -4,7 +4,7 @@ topics: public api, module verification, evidence coverage, device boundaries
 scope: unity architect foundation, reusable modules, and game application shell
 claimState: verified
 confidence: high
-verifiedAt: 2026-09-22
+verifiedAt: 2026-09-23
 evidence: dated current-source records and explicit pending boundaries in this ledger
 freshness: source-bound
 invalidatedBy: changed public source, newer verification evidence, or an approved coverage policy change
@@ -92,9 +92,25 @@ not-applicable APIs. No module status changes from this baseline alone.
 
 ### Foundation
 
-- **Core — Runtime Verified**
+- **Core — Evidence Mapping**
+  - P0.1B reconciliation (2026-09-23): added
+    `UnityArchitect.Core.Application.IShutdownCleanupState.HasPendingCleanup`
+    in `UnityArchitect.Core`. Owning lifecycle evidence is ApplicationTests
+    10/10 and SceneDomainTests 20/20 via direct compiled-fixture invocation on
+    .NET, not Unity/NUnit runner discovery. Cases verify pending-only retry,
+    terminal failure retention, concurrent callers, wait cancellation and
+    disposal rejection while cleanup remains. Existing signatures are unchanged.
+    Core and affected consumers compiled with the new contract explicitly
+    included. Unity `nunit-contract` then passed the owning Core and Scene
+    fixtures 30/30 with zero compiler diagnostics; the new source was imported.
+    The generated public API inventory still needs reconciliation, so retain
+    Evidence Mapping rather than extending the earlier Runtime Verified claim
+    automatically to this API. Exact hashes and validation boundaries
+    are in `startup-loading-boundary.md`, P0.1B. Earlier evidence remains valid
+    only for its original source and contract scope.
   - Inventory: `ApplicationBuilder`, `IApplication`,
-    `IApplicationShutdownHandler`, and `IApplicationCompositionValidator`;
+    `IApplicationShutdownHandler`, `IShutdownCleanupState`,
+    and `IApplicationCompositionValidator`;
     `ServiceCollection`, all public registration and provider extensions,
     `ServiceLifetime`, and `ISharedServiceProvider`; `IModule`,
     `ModuleCollection`, `IModuleCatalog`, and `ModuleRegistration`; the
@@ -288,7 +304,19 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Device pending: target-device frame-budget and allocation measurements
     remain outstanding and must not be inferred from the verified local
     performance aggregation contract.
-- **Platforms.Unity.Bootstrap — Integration Complete / Device Pending**
+- **Platforms.Unity.Bootstrap — Evidence Mapping**
+  - P0.1B reconciliation (2026-09-23): shutdown now retains the application
+    while its opt-in cleanup state remains pending, and permits a subsequent
+    shared retry attempt. Non-pending terminal failure still disposes and shares
+    the failure. Runtime, Editor dependency and test assemblies compile with
+    zero errors/warnings. The new
+    `ShutdownAsync_WhenCleanupIsPending_RetainsApplicationUntilRetry` case passed
+    1/1 in Unity Test Runner after its blocking assertion was corrected; the
+    full lifecycle fixture passed 9/9 at the same current source hash with zero
+    compiler diagnostics. The original grouped runner timeout and a direct
+    contract run contaminated by the open production scene are recorded in
+    `startup-loading-boundary.md`, P0.1B. Generated API inventory and actual
+    provider failure remain separate gaps.
   - Inventory: `IUnityApplicationConsumer.Initialize`,
     `IUnityApplicationStartConsumer.StartApplicationAsync`,
     `IUnityApplicationLifetime.WaitForStartupAsync` and `ShutdownAsync`,
@@ -1695,6 +1723,16 @@ not-applicable APIs. No module status changes from this baseline alone.
     remain a manual Editor check.
   - Gap: storage, migration, crash safety, cancellation, and provider behavior.
 - **Scene — Evidence Mapping**
+  - P0.1B local evidence (2026-09-23): SceneService implements the Core opt-in
+    cleanup-state contract. The Application-to-Scene failure/retry case proves
+    retained ownership and no duplicate successful unload locally. The direct
+    SceneDomain fixture passed 20/20. An existing queued-load cancellation test
+    intermittently failed; checking cancellation after gate acquisition fixed
+    that observed path, followed by 200 passing bounded repetitions with the
+    original assertions. Unity `nunit-contract` subsequently passed the Core
+    and Scene fixtures 30/30 with zero compiler diagnostics. These remain
+    controlled operations, not real Addressables teardown. Exact hashes and earlier failed evidence
+    are recorded in `startup-loading-boundary.md`, P0.1B.
   - Evidence candidate: the startup and shutdown Play Mode proof exists.
   - Verified lifecycle slice: `UnitySceneRoot.EnterAsync` rolls back the
     currently failing participant and earlier attempts in reverse for exception
@@ -1757,7 +1795,16 @@ not-applicable APIs. No module status changes from this baseline alone.
     shutdown cleared the application and unloaded Menu/Persistent. This verifies
     the normal path under Editor Addressables configuration, not injected
     provider failure, visual continuity, or mobile builds.
-  - Gap: real-provider failure/cancellation and packaged mobile scene behavior,
+  - Verified (2026-09-23 Editor Addressables failure/cancellation): the expanded
+    startup fixture passed 4/4 in request `91bdefd2d6cf4805976a6c2880206270`, hash
+    `be5dc3028ad01eecbb7caad94223dc72fe97ec699046326b8efc9940c8c2acfe`.
+    Direct real-loader calls reject a missing temporary address, clean up after
+    cancellation at load start or completion, leave no Navigation Loading scene,
+    and allow a subsequent load/init/unload with Menu still active. Assertions
+    verify baseline scene counts, not total memory or handle reference counts.
+    These are Editor provider results, not route visual/input recovery evidence.
+  - Gap: forced real-provider unload errors, remote bundle/network failure,
+    route visual/input recovery, and packaged mobile scene behavior,
     mutating Editor create/open/Addressables setup, and target-device scene
     timing remain pending.
 - **Scheduling — Inventory Pending**

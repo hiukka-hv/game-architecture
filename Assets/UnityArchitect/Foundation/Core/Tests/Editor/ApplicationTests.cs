@@ -235,6 +235,163 @@ namespace UnityArchitect.Core.Tests
                 application.Dispose();
             }
         }
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        public async Task Shutdown_WhenCleanupRemains_RetriesOnlyPendingAndPreservesTerminalFailure(
+            bool terminalFailure,
+            bool returnsWithoutFailure)
+        {
+            List<string> calls = new List<string>();
+            RetryableHandler pending = new RetryableHandler
+            {
+                ReturnsWithoutFailure = returnsWithoutFailure
+            };
+            InvalidOperationException terminal = new InvalidOperationException("terminal");
+            ApplicationBuilder builder = new ApplicationBuilder();
+            builder.Services.AddSingleton<DisposableService>();
+            builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(
+                new RecordingHandler("completed", calls));
+            builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(pending);
+            if (terminalFailure)
+            {
+                builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(
+                    new FailingHandler("terminal", calls, terminal));
+            }
+
+            IApplication application = builder.Build();
+            DisposableService owned = application.Services.GetRequiredService<DisposableService>();
+            IShutdownCleanupState state = (IShutdownCleanupState)application;
+            try
+            {
+                AggregateException first = Assert.ThrowsAsync<AggregateException>(
+                    async () => await application.ShutdownAsync());
+                Assert.That(first, Is.Not.Null);
+                Assert.That(state.HasPendingCleanup, Is.True);
+                Assert.That(() => application.Dispose(), Throws.InvalidOperationException);
+                Assert.That(owned.IsDisposed, Is.False);
+                Assert.That(pending.InvocationCount, Is.EqualTo(1));
+
+                pending.CanComplete = true;
+                if (terminalFailure)
+                {
+                    AggregateException last = Assert.ThrowsAsync<AggregateException>(
+                        async () => await application.ShutdownAsync());
+                    Assert.That(last.InnerExceptions, Is.EqualTo(new[] { terminal }));
+                    AggregateException repeated = Assert.ThrowsAsync<AggregateException>(
+                        async () => await application.ShutdownAsync());
+                    Assert.That(repeated, Is.SameAs(last));
+                }
+                else
+                {
+                    await application.ShutdownAsync();
+                    await application.ShutdownAsync();
+                }
+
+                Assert.That(state.HasPendingCleanup, Is.False);
+                Assert.That(pending.InvocationCount, Is.EqualTo(2));
+                Assert.That(calls, Is.EqualTo(terminalFailure
+                    ? new[] { "terminal", "completed" }
+                    : new[] { "completed" }));
+                application.Dispose();
+                Assert.That(owned.IsDisposed, Is.True);
+            }
+            finally
+            {
+                pending.CanComplete = true;
+                try
+                {
+                    await application.ShutdownAsync();
+                }
+                catch (AggregateException)
+                {
+                }
+                catch (ObjectDisposedException)
+                {
+                }
+
+                application.Dispose();
+            }
+        }
+
+        [Test]
+        public async Task Shutdown_WhenRetryWaitIsCanceled_SharesAttemptAndRetainsOwnership()
+        {
+            RetryableHandler pending = new RetryableHandler();
+            ApplicationBuilder builder = new ApplicationBuilder();
+            builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(pending);
+            IApplication application = builder.Build();
+            TaskCompletionSource<bool> release = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            try
+            {
+                Assert.ThrowsAsync<AggregateException>(
+                    async () => await application.ShutdownAsync());
+                pending.CanComplete = true;
+                pending.RetryCompletion = release.Task;
+                using (CancellationTokenSource cancellation = new CancellationTokenSource())
+                {
+                    Task waiting = application.ShutdownAsync(cancellation.Token);
+                    Task shared = application.ShutdownAsync();
+                    cancellation.Cancel();
+                    OperationCanceledException canceled = null;
+                    try
+                    {
+                        await waiting;
+                    }
+                    catch (OperationCanceledException exception)
+                    {
+                        canceled = exception;
+                    }
+
+                    Assert.That(canceled, Is.Not.Null);
+                    Assert.That(canceled.CancellationToken, Is.EqualTo(cancellation.Token));
+                    Assert.That(shared.IsCompleted, Is.False);
+                    Assert.That(pending.InvocationCount, Is.EqualTo(2));
+                    Assert.That(pending.ReceivedToken.CanBeCanceled, Is.False);
+                    Assert.That(() => application.Dispose(), Throws.InvalidOperationException);
+                    release.TrySetResult(true);
+                    await shared;
+                    Assert.That(((IShutdownCleanupState)application).HasPendingCleanup, Is.False);
+                }
+            }
+            finally
+            {
+                pending.CanComplete = true;
+                release.TrySetResult(true);
+                await application.ShutdownAsync();
+                application.Dispose();
+            }
+        }
+
+        private sealed class RetryableHandler : IApplicationShutdownHandler, IShutdownCleanupState
+        {
+            public bool HasPendingCleanup { get; private set; } = true;
+            public bool CanComplete { get; set; }
+            public bool ReturnsWithoutFailure { get; set; }
+            public Task RetryCompletion { get; set; } = Task.CompletedTask;
+            public int InvocationCount { get; private set; }
+            public CancellationToken ReceivedToken { get; private set; }
+
+            public async Task ShutdownAsync(CancellationToken cancellationToken = default)
+            {
+                InvocationCount++;
+                ReceivedToken = cancellationToken;
+                if (!CanComplete)
+                {
+                    if (ReturnsWithoutFailure)
+                    {
+                        return;
+                    }
+
+                    throw new InvalidOperationException("retry-safe cleanup pending");
+                }
+
+                await RetryCompletion;
+                HasPendingCleanup = false;
+            }
+        }
+
         private sealed class RecordingHandler : IApplicationShutdownHandler
         {
             private readonly string _name;

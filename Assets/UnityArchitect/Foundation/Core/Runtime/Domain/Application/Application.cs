@@ -6,12 +6,16 @@ using UnityArchitect.Core.DependencyInjection;
 
 namespace UnityArchitect.Core.Application
 {
-    internal sealed class Application : IApplication
+    internal sealed class Application : IApplication, IShutdownCleanupState
     {
         private readonly IServiceResolver _serviceResolver;
         private readonly object _shutdownLock = new object();
+        private readonly List<IApplicationShutdownHandler> _pendingShutdownHandlers =
+            new List<IApplicationShutdownHandler>();
+        private readonly List<Exception> _terminalShutdownFailures = new List<Exception>();
 
         private Task _shutdownTask;
+        private bool _shutdownHandlersInitialized;
         private bool _disposed;
 
         public IServiceProvider Services { get; }
@@ -26,22 +30,42 @@ namespace UnityArchitect.Core.Application
             Services = serviceResolver;
         }
 
+        public bool HasPendingCleanup
+        {
+            get
+            {
+                lock (_shutdownLock)
+                {
+                    return _pendingShutdownHandlers.Count > 0;
+                }
+            }
+        }
+
         public Task ShutdownAsync(
             CancellationToken cancellationToken = default)
         {
             Task shutdownTask;
+            TaskCompletionSource<bool> completion = null;
 
             lock (_shutdownLock)
             {
                 ThrowIfDisposed();
 
-                if (_shutdownTask == null)
+                if (_shutdownTask == null ||
+                    (_shutdownTask.IsCompleted && _pendingShutdownHandlers.Count > 0))
                 {
-                    _shutdownTask =
-                        ShutdownHandlersAsync();
+                    completion = new TaskCompletionSource<bool>(
+                        TaskCreationOptions.RunContinuationsAsynchronously);
+                    _shutdownTask = completion.Task;
                 }
 
                 shutdownTask = _shutdownTask;
+            }
+
+            if (completion != null)
+            {
+                // Publish the shared attempt before invoking user handlers.
+                _ = CompleteShutdownAsync(completion);
             }
 
             return AwaitWithCancellationAsync(
@@ -49,35 +73,72 @@ namespace UnityArchitect.Core.Application
                 cancellationToken);
         }
 
+        private async Task CompleteShutdownAsync(TaskCompletionSource<bool> completion)
+        {
+            try
+            {
+                await ShutdownHandlersAsync();
+                completion.TrySetResult(true);
+            }
+            catch (Exception exception)
+            {
+                completion.TrySetException(exception);
+            }
+        }
+
         private async Task ShutdownHandlersAsync()
         {
-            IReadOnlyList<IApplicationShutdownHandler> handlers =
-                Services.GetServices<IApplicationShutdownHandler>();
-
-            List<Exception> exceptions = null;
-
-            for (int index = handlers.Count - 1;
-                 index >= 0;
-                 index--)
+            if (!_shutdownHandlersInitialized)
             {
-                try
+                IReadOnlyList<IApplicationShutdownHandler> handlers =
+                    Services.GetServices<IApplicationShutdownHandler>();
+                lock (_shutdownLock)
                 {
-                    await handlers[index]
-                        .ShutdownAsync(CancellationToken.None);
-                }
-                catch (Exception exception)
-                {
-                    if (exceptions == null)
-                    {
-                        exceptions = new List<Exception>();
-                    }
-
-                    exceptions.Add(exception);
+                    _pendingShutdownHandlers.AddRange(handlers);
+                    _shutdownHandlersInitialized = true;
                 }
             }
 
-            if (exceptions != null)
+            List<Exception> pendingFailures = new List<Exception>();
+            for (int index = _pendingShutdownHandlers.Count - 1;
+                 index >= 0;
+                 index--)
             {
+                IApplicationShutdownHandler handler = _pendingShutdownHandlers[index];
+                Exception failure = null;
+                try
+                {
+                    await handler.ShutdownAsync(CancellationToken.None);
+                }
+                catch (Exception exception)
+                {
+                    failure = exception;
+                }
+
+                bool pending = handler is IShutdownCleanupState cleanup &&
+                               cleanup.HasPendingCleanup;
+                if (pending)
+                {
+                    pendingFailures.Add(failure ?? new InvalidOperationException(
+                        $"Shutdown handler '{handler.GetType().FullName}' still owns cleanup."));
+                    continue;
+                }
+
+                lock (_shutdownLock)
+                {
+                    _pendingShutdownHandlers.RemoveAt(index);
+                }
+
+                if (failure != null)
+                {
+                    _terminalShutdownFailures.Add(failure);
+                }
+            }
+
+            if (_terminalShutdownFailures.Count > 0 || pendingFailures.Count > 0)
+            {
+                List<Exception> exceptions = new List<Exception>(_terminalShutdownFailures);
+                exceptions.AddRange(pendingFailures);
                 throw new AggregateException(
                     "One or more application services failed during shutdown.",
                     exceptions);
@@ -136,6 +197,13 @@ namespace UnityArchitect.Core.Application
                     throw new InvalidOperationException(
                         "Application shutdown is still running. Await " +
                         "ShutdownAsync before disposing the application.");
+                }
+
+                if (_pendingShutdownHandlers.Count > 0)
+                {
+                    throw new InvalidOperationException(
+                        "Application still owns pending shutdown cleanup. " +
+                        "Continue ShutdownAsync before disposing the application.");
                 }
 
                 _disposed = true;

@@ -9,6 +9,7 @@ namespace UnityArchitect.Systems.Scene
     internal sealed class SceneService :
         ISceneService,
         IApplicationShutdownHandler,
+        IShutdownCleanupState,
         IDisposable
     {
         private readonly SceneRegistry _registry;
@@ -17,6 +18,8 @@ namespace UnityArchitect.Systems.Scene
         private readonly Dictionary<string, ISceneOperation>
             _operations;
         private readonly List<string> _loadOrder;
+        private readonly List<ISceneOperation> _rejectedOperations =
+            new List<ISceneOperation>();
 
         private readonly SemaphoreSlim _gate;
         private readonly CancellationTokenSource _shutdownSource;
@@ -51,6 +54,17 @@ namespace UnityArchitect.Systems.Scene
                 new CancellationTokenSource();
 
             _stateLock = new object();
+        }
+
+        public bool HasPendingCleanup
+        {
+            get
+            {
+                lock (_stateLock)
+                {
+                    return _operations.Count > 0 || _rejectedOperations.Count > 0;
+                }
+            }
         }
 
         public bool IsLoaded(
@@ -137,6 +151,9 @@ namespace UnityArchitect.Systems.Scene
                 try
                 {
                     ThrowIfDisposed();
+                    // A semaphore grant can race its cancellation callback.
+                    // Recheck before any cached-scene work or provider call.
+                    operationToken.ThrowIfCancellationRequested();
 
                     if (TryGetOperation(
                             request.SceneId,
@@ -578,7 +595,7 @@ namespace UnityArchitect.Systems.Scene
             }
         }
 
-        private static async Task ValidateLoadedOperationAsync(
+        private async Task ValidateLoadedOperationAsync(
             string requestedSceneId,
             ISceneOperation operation)
         {
@@ -608,6 +625,13 @@ namespace UnityArchitect.Systems.Scene
             }
             catch (Exception cleanupException)
             {
+                // Invalid identity must not publish a loaded scene, but failed
+                // cleanup still transfers resource ownership to this service.
+                lock (_stateLock)
+                {
+                    _rejectedOperations.Add(operation);
+                }
+
                 throw new AggregateException(
                     $"Invalid scene operation '{operation.SceneId}' also " +
                     "failed to unload.",
@@ -655,16 +679,26 @@ namespace UnityArchitect.Systems.Scene
 
         private async Task ShutdownOperationsAsync()
         {
-            _shutdownSource.Cancel();
+            List<Exception> exceptions = null;
+            try
+            {
+                _shutdownSource.Cancel();
+            }
+            catch (Exception exception)
+            {
+                exceptions = new List<Exception> { exception };
+            }
 
             await _gate.WaitAsync(CancellationToken.None);
 
             try
             {
                 List<KeyValuePair<string, ISceneOperation>> operations;
+                ISceneOperation[] rejectedOperations;
 
                 lock (_stateLock)
                 {
+                    rejectedOperations = _rejectedOperations.ToArray();
                     operations =
                         new List<KeyValuePair<string, ISceneOperation>>(
                             _loadOrder.Count);
@@ -687,7 +721,32 @@ namespace UnityArchitect.Systems.Scene
                     }
                 }
 
-                List<Exception> exceptions = null;
+                for (int index = rejectedOperations.Length - 1;
+                     index >= 0;
+                     index--)
+                {
+                    try
+                    {
+                        await rejectedOperations[index].UnloadAsync(
+                            CancellationToken.None);
+
+                        lock (_stateLock)
+                        {
+                            // The operation gate keeps this snapshot stable;
+                            // remove by index, never by an untrusted scene ID.
+                            _rejectedOperations.RemoveAt(index);
+                        }
+                    }
+                    catch (Exception exception)
+                    {
+                        if (exceptions == null)
+                        {
+                            exceptions = new List<Exception>();
+                        }
+
+                        exceptions.Add(exception);
+                    }
+                }
 
                 for (int index = operations.Count - 1;
                      index >= 0;
@@ -729,7 +788,7 @@ namespace UnityArchitect.Systems.Scene
                 if (exceptions != null)
                 {
                     throw new AggregateException(
-                        "One or more scenes failed to unload during application shutdown.",
+                        "Scene cancellation or cleanup failed during application shutdown.",
                         exceptions);
                 }
             }
@@ -814,7 +873,7 @@ namespace UnityArchitect.Systems.Scene
                         "ShutdownAsync before disposing the service.");
                 }
 
-                if (_operations.Count > 0)
+                if (_operations.Count > 0 || _rejectedOperations.Count > 0)
                 {
                     throw new InvalidOperationException(
                         "Scene service still owns loaded scenes. Await a " +
