@@ -380,12 +380,12 @@ namespace UnityArchitect.Platforms.Unity.Scene
                         await _sceneRoot.ShutdownAsync(
                             CancellationToken.None);
                     }
-                    catch (Exception exception)
+                    finally
                     {
-                        Debug.LogException(exception);
+                        // Shutdown is terminal for the current scene root.
+                        // Keep the scene operation owned if it failed before unload.
+                        _sceneRoot = null;
                     }
-
-                    _sceneRoot = null;
                 }
 
                 await UniTask.SwitchToMainThread();

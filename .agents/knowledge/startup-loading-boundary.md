@@ -5,7 +5,7 @@ scope: bootstrap through scene initialization and application route handoff
 claimState: approved
 confidence: high
 verifiedAt: 2026-09-23
-evidence: current source review plus dated route, startup, scene, P0.1 and P0.2 Unity evidence below
+evidence: current source review plus dated route, startup, scene, P0.1, P0.2 and P0.3A Unity evidence below
 freshness: source-bound
 invalidatedBy: changed bootstrap, GameFlow, scene, transition, loading, or application-routing ownership
 ---
@@ -131,6 +131,35 @@ still visible; Unity can detect both owners and replace the copied GUID. After
 the move, confirm the expected GUIDs from disk and from a fresh manifest.
 
 ## Validation evidence
+
+### P0.3A terminal scene-root shutdown failure (2026-09-23)
+
+`UnitySceneOperation.UnloadAsync` no longer logs and suppresses a scene-root
+shutdown exception before Addressables unload. It clears the terminal root
+reference, propagates the failure to the caller, and leaves the scene operation
+owned for a later unload attempt. `SceneService` removes a scene operation only
+after its `UnloadAsync` succeeds, so this failure cannot be reported as a
+successful scene unload. The next attempt does not repeat terminal root
+shutdown; it may proceed to provider unload. This slice does not define a
+retry-safe pending contract for a scene root or its service scope.
+
+The Scene test project compiled with zero errors and warnings. Because Unity's
+generated project had not yet imported the new test file, that CLI build did
+not count as test compilation. Unity Test Runner request
+`226a038b4cf5480ba3b8bd80ad822400` imported the new file and passed its
+focused test 1/1 at aggregate source hash
+`42df417f20cd6d6970138d97280ad3ff8fe52b017428bb38ec8b581150d0cb1f`.
+The required test assembly was verified, compiler errors and warnings were zero,
+and request/active markers were cleaned. Individual source SHA-256 values were
+`7cd8dab836d142e90e6a5ed9412d012b339e7111364ea9117efd714a6e13705b`
+for `UnitySceneOperation.cs` and
+`7b9714ddd2ada232512b3c67b316a481f9c7fd886c615597283182e457973a9e`
+for `UnitySceneOperationTests.cs`.
+
+The test uses a completed synthetic Addressables handle and a failing scene
+root. It verifies the original error reaches the caller and the handle remains
+valid. It does not test a real Addressables unload, a successful subsequent
+retry, or pending service-scope cleanup. Those remain separate P0 boundaries.
 
 ### P0.2 pre-start consumer-failure rollback (2026-09-23)
 
