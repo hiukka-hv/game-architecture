@@ -8,6 +8,8 @@ using Game.Loading;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Core.Application;
+using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Input;
@@ -482,6 +484,242 @@ namespace Game.Tests.ApplicationRouting
             _navigator = null;
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Navigate_WhenLeaseRemainsPending_RetainsSceneAndBlocksReentry(
+            bool returnsWithoutFailure)
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            ApplicationRoute route = FindRoute(config, "gameplay");
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            PendingLease pending = new PendingLease { ReturnsWithoutFailure = returnsWithoutFailure };
+            RecordingContributor first = new RecordingContributor(route);
+            RecordingContributor second = new RecordingContributor(route) { LeaseOverride = pending };
+            RecordingContributor last = new RecordingContributor(route);
+            _navigator = CreateNavigator(config, scenes, first, second, last);
+            try
+            {
+                await EnterInitialRouteAsync(_navigator);
+                await _navigator.NavigateAsync(route);
+                await _navigator.NavigateAsync(config.InitialRoute);
+
+                Assert.That(_navigator.HasPendingCleanup, Is.True);
+                Assert.That(scenes.IsLoaded(route.Scene.Id), Is.True);
+                Assert.That(first.LastLease.ReleaseCount, Is.Zero);
+                Assert.That(pending.ReleaseCount, Is.EqualTo(1));
+                Assert.That(last.LastLease.ReleaseCount, Is.EqualTo(1));
+                Assert.That(() => _navigator.Dispose(), Throws.InvalidOperationException);
+                Assert.ThrowsAsync<InvalidOperationException>(
+                    async () => await _navigator.NavigateAsync(route));
+                Assert.That(second.PrepareCount, Is.EqualTo(1));
+                Assert.That(pending.ReleaseCount, Is.EqualTo(1));
+
+                pending.CanComplete = true;
+                await _navigator.ShutdownAsync();
+                await _navigator.ShutdownAsync();
+                Assert.That(_navigator.HasPendingCleanup, Is.False);
+                Assert.That(first.LastLease.ReleaseCount, Is.EqualTo(1));
+                Assert.That(pending.ReleaseCount, Is.EqualTo(2));
+                Assert.That(last.LastLease.ReleaseCount, Is.EqualTo(1));
+            }
+            finally
+            {
+                pending.CanComplete = true;
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Prepare_WhenRollbackRetainsLease_DoesNotRetryWithinNavigation(
+            bool initialRoute)
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            ApplicationRoute route = initialRoute ? config.InitialRoute : FindRoute(config, "gameplay");
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            PendingLease pending = new PendingLease();
+            RecordingContributor first = new RecordingContributor(route) { LeaseOverride = pending };
+            RecordingContributor failing = new RecordingContributor(route)
+            {
+                PrepareException = new InvalidOperationException("prepare failed")
+            };
+            _navigator = CreateNavigator(config, scenes, first, failing);
+            try
+            {
+                if (initialRoute)
+                {
+                    await _navigator.LoadInitialRouteAsync(null);
+                    Assert.ThrowsAsync<AggregateException>(
+                        async () => await _navigator.PrepareInitialRouteAsync());
+                    Assert.ThrowsAsync<InvalidOperationException>(
+                        async () => await _navigator.PrepareInitialRouteAsync());
+                    Assert.ThrowsAsync<InvalidOperationException>(
+                        async () => await _navigator.LoadInitialRouteAsync(null));
+                    Assert.ThrowsAsync<InvalidOperationException>(
+                        async () => await _navigator.EnterInitialRouteAsync());
+                }
+                else
+                {
+                    await EnterInitialRouteAsync(_navigator);
+                    Assert.ThrowsAsync<AggregateException>(
+                        async () => await _navigator.NavigateAsync(route));
+                    Assert.That(_navigator.CurrentRoute, Is.SameAs(config.InitialRoute));
+                }
+
+                Assert.That(pending.ReleaseCount, Is.EqualTo(1));
+                Assert.That(first.PrepareCount, Is.EqualTo(1));
+                Assert.That(scenes.IsLoaded(route.Scene.Id), Is.True);
+                Assert.That(_navigator.HasPendingCleanup, Is.True);
+                pending.CanComplete = true;
+                await _navigator.ShutdownAsync();
+                Assert.That(_navigator.HasPendingCleanup, Is.False);
+                Assert.That(pending.ReleaseCount, Is.EqualTo(2));
+            }
+            finally
+            {
+                pending.CanComplete = true;
+            }
+        }
+
+        [Test]
+        public async Task Shutdown_WhenRouteLeaseIsPending_PreservesApplicationDependencies()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            RecordingSceneService scenes = new RecordingSceneService(config.StartupLoadingScene.Id);
+            PendingLease pending = new PendingLease();
+            RecordingContributor contributor = new RecordingContributor(config.InitialRoute)
+            {
+                LeaseOverride = pending
+            };
+            _navigator = CreateNavigator(config, scenes, contributor);
+            await EnterInitialRouteAsync(_navigator);
+            RecordingShutdownDependency dependency = new RecordingShutdownDependency();
+            ApplicationBuilder builder = new ApplicationBuilder();
+            builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(dependency);
+            builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(_navigator);
+            IApplication application = builder.Build();
+            try
+            {
+                Assert.ThrowsAsync<AggregateException>(async () => await application.ShutdownAsync());
+                Assert.That(dependency.ShutdownCount, Is.Zero);
+                Assert.That(_navigator.HasPendingCleanup, Is.True);
+                Assert.That(() => application.Dispose(), Throws.InvalidOperationException);
+                pending.CanComplete = true;
+                await application.ShutdownAsync();
+                await application.ShutdownAsync();
+                Assert.That(dependency.ShutdownCount, Is.EqualTo(1));
+                Assert.That(pending.ReleaseCount, Is.EqualTo(2));
+                Assert.That(((IShutdownCleanupState)application).HasPendingCleanup, Is.False);
+            }
+            finally
+            {
+                pending.CanComplete = true;
+                await application.ShutdownAsync();
+                application.Dispose();
+                _navigator.Dispose();
+                _navigator = null;
+            }
+        }
+
+        [Test]
+        public async Task Shutdown_WhenPendingAndTerminalFailuresCoexist_RetriesOnlyPending()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            PendingLease pending = new PendingLease();
+            RecordingContributor first = new RecordingContributor(config.InitialRoute)
+            {
+                LeaseOverride = pending
+            };
+            RecordingContributor last = new RecordingContributor(config.InitialRoute);
+            _navigator = CreateNavigator(
+                config, new RecordingSceneService(config.StartupLoadingScene.Id), first, last);
+            await EnterInitialRouteAsync(_navigator);
+            InvalidOperationException terminal = new InvalidOperationException("terminal release");
+            last.LastLease.ReleaseException = terminal;
+            try
+            {
+                AggregateException initial = Assert.ThrowsAsync<AggregateException>(
+                    async () => await _navigator.ShutdownAsync());
+                Assert.That(initial.InnerExceptions.Count, Is.EqualTo(2));
+                Assert.That(initial.InnerExceptions, Does.Contain(terminal));
+                pending.CanComplete = true;
+                AggregateException retried = Assert.ThrowsAsync<AggregateException>(
+                    async () => await _navigator.ShutdownAsync());
+                Assert.That(retried.InnerExceptions, Is.EqualTo(new[] { terminal }));
+                Assert.That(_navigator.HasPendingCleanup, Is.False);
+                AggregateException repeated = Assert.ThrowsAsync<AggregateException>(
+                    async () => await _navigator.ShutdownAsync());
+                Assert.That(repeated, Is.SameAs(retried));
+                Assert.That(last.LastLease.ReleaseCount, Is.EqualTo(1));
+                Assert.That(pending.ReleaseCount, Is.EqualTo(2));
+            }
+            finally
+            {
+                pending.CanComplete = true;
+                try
+                {
+                    await _navigator.ShutdownAsync();
+                }
+                catch (AggregateException)
+                {
+                }
+
+                _navigator.Dispose();
+                _navigator = null;
+            }
+        }
+
+        [Test]
+        public async Task Shutdown_WhenRetryWaitIsCanceled_RetainsSharedLeaseAttempt()
+        {
+            ApplicationRoutingConfig config = LoadConfig();
+            PendingLease pending = new PendingLease();
+            RecordingContributor contributor = new RecordingContributor(config.InitialRoute)
+            {
+                LeaseOverride = pending
+            };
+            _navigator = CreateNavigator(
+                config, new RecordingSceneService(config.StartupLoadingScene.Id), contributor);
+            await EnterInitialRouteAsync(_navigator);
+            TaskCompletionSource<bool> release = new TaskCompletionSource<bool>(
+                TaskCreationOptions.RunContinuationsAsynchronously);
+            try
+            {
+                Assert.ThrowsAsync<AggregateException>(async () => await _navigator.ShutdownAsync());
+                pending.CanComplete = true;
+                pending.Completion = release.Task;
+                using (CancellationTokenSource cancellation = new CancellationTokenSource())
+                {
+                    Task waiting = _navigator.ShutdownAsync(cancellation.Token);
+                    Task shared = _navigator.ShutdownAsync();
+                    cancellation.Cancel();
+                    OperationCanceledException canceled = null;
+                    try
+                    {
+                        await waiting;
+                    }
+                    catch (OperationCanceledException exception)
+                    {
+                        canceled = exception;
+                    }
+
+                    Assert.That(canceled, Is.Not.Null);
+                    Assert.That(shared.IsCompleted, Is.False);
+                    Assert.That(pending.ReleaseCount, Is.EqualTo(2));
+                    Assert.That(pending.ReceivedToken.CanBeCanceled, Is.False);
+                    Assert.That(() => _navigator.Dispose(), Throws.InvalidOperationException);
+                    release.TrySetResult(true);
+                    await shared;
+                    Assert.That(_navigator.HasPendingCleanup, Is.False);
+                }
+            }
+            finally
+            {
+                pending.CanComplete = true;
+                release.TrySetResult(true);
+                await _navigator.ShutdownAsync();
+            }
+        }
+
         private static async Task EnterInitialRouteAsync(
             ApplicationRouteNavigator navigator)
         {
@@ -621,6 +859,7 @@ namespace Game.Tests.ApplicationRouting
             public int PrepareCount { get; private set; }
             public RecordingLease LastLease { get; private set; }
             public Exception PrepareException { get; set; }
+            public IApplicationRouteLease LeaseOverride { get; set; }
 
             public RecordingContributor(ApplicationRoute route)
             {
@@ -642,8 +881,52 @@ namespace Game.Tests.ApplicationRouting
                         PrepareException);
                 }
 
+                if (LeaseOverride != null)
+                {
+                    return UniTask.FromResult(LeaseOverride);
+                }
+
                 LastLease = new RecordingLease();
                 return UniTask.FromResult<IApplicationRouteLease>(LastLease);
+            }
+        }
+
+        private sealed class PendingLease : IApplicationRouteLease, IShutdownCleanupState
+        {
+            public bool HasPendingCleanup { get; private set; } = true;
+            public bool CanComplete { get; set; }
+            public bool ReturnsWithoutFailure { get; set; }
+            public int ReleaseCount { get; private set; }
+            public Task Completion { get; set; } = Task.CompletedTask;
+            public CancellationToken ReceivedToken { get; private set; }
+
+            public async UniTask ReleaseAsync(CancellationToken cancellationToken = default)
+            {
+                ReleaseCount++;
+                ReceivedToken = cancellationToken;
+                if (!CanComplete)
+                {
+                    if (ReturnsWithoutFailure)
+                    {
+                        return;
+                    }
+
+                    throw new InvalidOperationException("retry-safe route cleanup pending");
+                }
+
+                await Completion;
+                HasPendingCleanup = false;
+            }
+        }
+
+        private sealed class RecordingShutdownDependency : IApplicationShutdownHandler
+        {
+            public int ShutdownCount { get; private set; }
+
+            public Task ShutdownAsync(CancellationToken cancellationToken = default)
+            {
+                ShutdownCount++;
+                return Task.CompletedTask;
             }
         }
 

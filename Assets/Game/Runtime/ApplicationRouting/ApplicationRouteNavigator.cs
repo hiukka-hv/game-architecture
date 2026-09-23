@@ -17,6 +17,7 @@ namespace Game.ApplicationRouting
         IApplicationRouteNavigator,
         IApplicationRouteStartup,
         IApplicationShutdownHandler,
+        IShutdownCleanupState,
         IDisposable
     {
         private readonly ApplicationRoutingConfig _config;
@@ -37,12 +38,16 @@ namespace Game.ApplicationRouting
         private readonly List<Exception> _cleanupFailures = new List<Exception>();
 
         private Task _shutdownTask;
+        private volatile bool _hasPendingCleanup;
+        private bool _shutdownCancellationIssued;
         private bool _isNavigating;
         private bool _disposed;
 
         public ApplicationRoute CurrentRoute { get; private set; }
 
         public bool IsNavigating => _isNavigating;
+
+        public bool HasPendingCleanup => _hasPendingCleanup;
 
         public ApplicationRoute InitialRoute => _config.InitialRoute;
 
@@ -129,6 +134,8 @@ namespace Game.ApplicationRouting
                 try
                 {
                     ThrowIfDisposed();
+
+                    ThrowIfRouteIsReleasing(targetRoute);
 
                     if (CurrentRoute == null)
                     {
@@ -399,6 +406,8 @@ namespace Game.ApplicationRouting
         {
             ValidateRegisteredRoute(route);
 
+            ThrowIfRouteIsReleasing(route);
+
             if (!_states.ContainsKey(route))
             {
                 _states.Add(route, new RouteState(route));
@@ -448,6 +457,8 @@ namespace Game.ApplicationRouting
                 state = _states[route];
             }
 
+            ThrowIfRouteIsReleasing(route);
+
             if (state.IsPrepared)
             {
                 return;
@@ -495,18 +506,16 @@ namespace Game.ApplicationRouting
             catch (Exception prepareException)
             {
                 List<Exception> cleanupExceptions =
-                    await ReleaseLeasesAsync(state.Leases);
-                _cleanupFailures.AddRange(cleanupExceptions);
-                _states.Remove(route);
-                await UnloadSceneSafelyAsync(route.Scene.Id);
+                    await ReleaseRouteStateSafelyAsync(route, true);
 
                 if (cleanupExceptions.Count > 0)
                 {
-                    cleanupExceptions.Insert(0, prepareException);
+                    List<Exception> failures = new List<Exception> { prepareException };
+                    failures.AddRange(cleanupExceptions);
                     throw new AggregateException(
                         $"Preparing application route '{route.Id}' and its " +
                         "rollback both failed.",
-                        cleanupExceptions);
+                        failures);
                 }
 
                 throw;
@@ -577,16 +586,31 @@ namespace Game.ApplicationRouting
                 : UnloadSceneSafelyAsync(navigationLoadingScene.Id);
         }
 
-        private async UniTask ReleaseRouteStateSafelyAsync(
+        private async UniTask<List<Exception>> ReleaseRouteStateSafelyAsync(
             ApplicationRoute route,
-            bool unloadScene)
+            bool unloadScene,
+            bool retryPending = false)
         {
+            List<Exception> exceptions = new List<Exception>();
             if (_states.TryGetValue(route, out RouteState state))
             {
-                _states.Remove(route);
-                List<Exception> exceptions =
-                    await ReleaseLeasesAsync(state.Leases);
-                _cleanupFailures.AddRange(exceptions);
+                // A navigation rollback must not retry a release already attempted
+                // by preparation in the same operation. Shutdown owns continuation.
+                if (state.IsReleasing && !retryPending)
+                {
+                    return state.CleanupFailures;
+                }
+
+                state.IsReleasing = true;
+                state.IsPrepared = false;
+                exceptions = await ReleaseLeasesAsync(state);
+                state.CleanupFailures = exceptions;
+                if (state.Leases.Count == 0)
+                {
+                    _states.Remove(route);
+                }
+
+                RefreshPendingCleanup();
 
                 for (int index = 0;
                      index < exceptions.Count;
@@ -604,36 +628,86 @@ namespace Game.ApplicationRouting
                         _cleanupFailures.Add(loggingException);
                     }
                 }
+
+                if (state.Leases.Count > 0)
+                {
+                    return exceptions;
+                }
             }
 
             if (unloadScene)
             {
                 await UnloadSceneSafelyAsync(route.Scene.Id);
             }
+
+            return exceptions;
         }
 
-        private static async UniTask<List<Exception>> ReleaseLeasesAsync(
-            List<IApplicationRouteLease> leases)
+        private async UniTask<List<Exception>> ReleaseLeasesAsync(
+            RouteState state)
         {
             List<Exception> exceptions = new List<Exception>();
+            List<IApplicationRouteLease> leases = state.Leases;
+            state.PendingCleanupFailure = null;
 
             for (int index = leases.Count - 1;
                  index >= 0;
                  index--)
             {
+                IApplicationRouteLease lease = leases[index];
+                Exception failure = null;
                 try
                 {
-                    await leases[index].ReleaseAsync(
+                    await lease.ReleaseAsync(
                         CancellationToken.None);
                 }
                 catch (Exception exception)
                 {
-                    exceptions.Add(exception);
+                    failure = exception;
+                }
+
+                if (lease is IShutdownCleanupState cleanup && cleanup.HasPendingCleanup)
+                {
+                    state.PendingCleanupFailure = failure ?? new InvalidOperationException(
+                        $"Route lease '{lease.GetType().FullName}' still owns cleanup.");
+                    exceptions.Add(state.PendingCleanupFailure);
+                    // Earlier contributors may own resources this lease still needs.
+                    break;
+                }
+
+                leases.RemoveAt(index);
+                if (failure != null)
+                {
+                    exceptions.Add(failure);
+                    _cleanupFailures.Add(failure);
                 }
             }
 
-            leases.Clear();
             return exceptions;
+        }
+
+        private void RefreshPendingCleanup()
+        {
+            foreach (RouteState state in _states.Values)
+            {
+                if (state.IsReleasing && state.Leases.Count > 0)
+                {
+                    _hasPendingCleanup = true;
+                    return;
+                }
+            }
+
+            _hasPendingCleanup = false;
+        }
+
+        private void ThrowIfRouteIsReleasing(ApplicationRoute route)
+        {
+            if (_states.TryGetValue(route, out RouteState state) && state.IsReleasing)
+            {
+                throw new InvalidOperationException(
+                    $"Application route '{route.Id}' still owns cleanup. " +
+                    "Continue application shutdown before preparing it again.");
+            }
         }
 
         private async UniTask UnloadSceneSafelyAsync(string sceneId)
@@ -847,17 +921,26 @@ namespace Game.ApplicationRouting
             CancellationToken cancellationToken = default)
         {
             Task shutdownTask;
+            TaskCompletionSource<bool> completion = null;
 
             lock (_lifecycleLock)
             {
                 ThrowIfDisposed();
 
-                if (_shutdownTask == null)
+                if (_shutdownTask == null ||
+                    (_shutdownTask.IsCompleted && HasPendingCleanup))
                 {
-                    _shutdownTask = ShutdownCoreAsync();
+                    completion = new TaskCompletionSource<bool>(
+                        TaskCreationOptions.RunContinuationsAsynchronously);
+                    _shutdownTask = completion.Task;
                 }
 
                 shutdownTask = _shutdownTask;
+            }
+
+            if (completion != null)
+            {
+                _ = CompleteShutdownAsync(completion);
             }
 
             return AwaitWithCancellationAsync(
@@ -865,15 +948,32 @@ namespace Game.ApplicationRouting
                 cancellationToken);
         }
 
-        private async Task ShutdownCoreAsync()
+        private async Task CompleteShutdownAsync(TaskCompletionSource<bool> completion)
         {
             try
             {
-                _shutdownSource.Cancel();
+                await ShutdownCoreAsync();
+                completion.TrySetResult(true);
             }
             catch (Exception exception)
             {
-                _cleanupFailures.Add(exception);
+                completion.TrySetException(exception);
+            }
+        }
+
+        private async Task ShutdownCoreAsync()
+        {
+            if (!_shutdownCancellationIssued)
+            {
+                _shutdownCancellationIssued = true;
+                try
+                {
+                    _shutdownSource.Cancel();
+                }
+                catch (Exception exception)
+                {
+                    _cleanupFailures.Add(exception);
+                }
             }
             await _operationGate.WaitAsync(CancellationToken.None);
 
@@ -889,16 +989,26 @@ namespace Game.ApplicationRouting
                 {
                     await ReleaseRouteStateSafelyAsync(
                         routes[index],
-                        false);
+                        false,
+                        true);
                 }
 
                 CurrentRoute = null;
                 _isNavigating = false;
-                if (_cleanupFailures.Count > 0)
+                List<Exception> failures = new List<Exception>(_cleanupFailures);
+                foreach (RouteState state in _states.Values)
+                {
+                    if (state.PendingCleanupFailure != null)
+                    {
+                        failures.Add(state.PendingCleanupFailure);
+                    }
+                }
+
+                if (failures.Count > 0)
                 {
                     throw new AggregateException(
                         "Application route cleanup failed.",
-                        _cleanupFailures);
+                        failures);
                 }
             }
             finally
@@ -982,6 +1092,12 @@ namespace Game.ApplicationRouting
                 new List<IApplicationRouteLease>();
 
             public bool IsPrepared { get; set; }
+
+            public bool IsReleasing { get; set; }
+
+            public List<Exception> CleanupFailures { get; set; } = new List<Exception>();
+
+            public Exception PendingCleanupFailure { get; set; }
 
             public RouteState(ApplicationRoute route)
             {

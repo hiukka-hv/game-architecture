@@ -121,7 +121,9 @@ namespace UnityArchitect.Core.Application
                 {
                     pendingFailures.Add(failure ?? new InvalidOperationException(
                         $"Shutdown handler '{handler.GetType().FullName}' still owns cleanup."));
-                    continue;
+                    // Earlier registrations may own this handler's dependencies.
+                    // Keep them alive until the pending owner can finish.
+                    break;
                 }
 
                 lock (_shutdownLock)

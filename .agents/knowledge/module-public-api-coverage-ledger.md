@@ -93,6 +93,25 @@ not-applicable APIs. No module status changes from this baseline alone.
 ### Foundation
 
 - **Core — Evidence Mapping**
+  - B1 ownership continuation (2026-09-23), focused lifecycle verified:
+    `IApplication.ShutdownAsync` now defers earlier shutdown registrations while
+    an owner reports `IShutdownCleanupState.HasPendingCleanup`. No public
+    signatures changed. `ApplicationTests` adds dependency-retention assertions;
+    the Game shell's `ApplicationRouteNavigatorTests` adds a real Core-to-route
+    ownership composition case. `IApplicationRouteLease.ReleaseAsync` retains
+    its signature and documents optional pending cleanup through the existing
+    Core contract; the internal navigator implements that contract. Pending
+    lease retention, rollback, reentry rejection, wait cancellation and mixed
+    terminal/pending errors passed on Unity Test Runner: ApplicationTests 10/10
+    and ApplicationRouteNavigatorTests 19/19 at source hash
+    `a000396e3ca97cf58bdc7fd00187b6c712bc6ec1495dd917a3f9b80d261f0cc5`.
+    Request `e8170cdeb2974513b617238e6c78f463` has a failed outer bridge status
+    because runtime assemblies were incorrectly requested as test assemblies;
+    exact fresh NUnit XML verifies all 29 cases independently, with clean
+    compiler diagnostics and matching source. Do not label the bridge passed.
+    The scene service is fake in these cases. Keep Evidence
+    Mapping and the separate Scene/provider/device gaps; see the B1 section in
+    `startup-loading-boundary.md` for scope and compatibility boundaries.
   - P0.1B reconciliation (2026-09-23): added
     `UnityArchitect.Core.Application.IShutdownCleanupState.HasPendingCleanup`
     in `UnityArchitect.Core`. Owning lifecycle evidence is ApplicationTests

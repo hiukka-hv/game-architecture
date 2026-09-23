@@ -21,6 +21,59 @@ progress surface while startup work continues.
 
 ## Verified project facts
 
+### B1 ownership continuation (2026-09-23, focused lifecycle verified)
+
+Approved invariant: a pending cleanup owner must retain both its resource and
+the dependencies needed to finish. `Application` now stops reverse shutdown
+at a handler whose `IShutdownCleanupState` remains pending; a later call resumes
+there before touching earlier registrations. Terminal failures still allow
+shutdown to proceed and remain reportable after successful retry.
+
+`ApplicationRouteNavigator` implements the existing cleanup-state contract.
+Route leases opt into retry-safe retention through `IShutdownCleanupState`;
+legacy leases without that interface retain their one-attempt terminal release
+semantics. The navigator preserves a pending lease and earlier contributors,
+does not unload its scene, and rejects load/prepare/reentry for that releasing
+route. It does not repeat preparation rollback cleanup in the surrounding
+navigation catch. Continuation is through application shutdown, not a new
+runtime recovery API. Completed leases are removed exactly once; pending errors
+are attempt-local while terminal failures remain retained.
+
+Core conservatively retains all earlier shutdown registrations, including ones
+that may be unrelated: no shutdown dependency graph was added. The current
+gameplay lease implementation was not migrated; this change does not establish
+that every provider or resource handle can retry. Scene scope retry and actual
+Addressables release remain separately pending.
+
+Regression cases extend `ApplicationTests` and `ApplicationRouteNavigatorTests`
+for dependency retention, success-but-pending, route reentry rejection,
+preparation rollback, mixed terminal/pending failure and shared shutdown with
+canceled callers. Unity Test Runner executed the exact two fixtures: Core 10/10
+and route navigator 19/19 passed, including the seven added route cases. Request
+`e8170cdeb2974513b617238e6c78f463` bound source hash
+`a000396e3ca97cf58bdc7fd00187b6c712bc6ec1495dd917a3f9b80d261f0cc5`;
+current source identity matches the result and the fresh request-named NUnit XML.
+There were zero compiler errors/warnings and no skipped or inconclusive tests.
+
+The outer bridge status is **failed**, not passed: the request incorrectly
+included runtime assemblies `UnityArchitect.Core` and `UnityArchitect.Game`
+alongside test assemblies. The callback requires every requested assembly to
+appear in test discovery. Runtime assemblies were compiled/discovered as loaded
+assemblies but are not test suites. The fresh XML independently identifies both
+requested fixtures and all 29 passing cases; this is composite behavioral
+evidence, not a successful bridge terminal result. Future Test Runner requests
+must list test assemblies only, retaining runtime source paths in the hash.
+Do not rerun unchanged tests just to replace this configuration-failure status.
+
+Local sequential builds of `UnityArchitect.Core.Tests` and
+`UnityArchitect.Game.Tests` (including their affected runtime dependencies)
+passed with zero errors and warnings. Exact-path authoring and diff hygiene
+checks passed for the seven-file batch. The fixture results verify bounded
+Core/route lifecycle semantics with fake scene services, not actual Addressables,
+full startup Play Mode, or device behavior. Campaign completion is unchanged.
+
+### Previously verified scope
+
 - The transition starts covered and survives all startup scene changes.
 - Loading can initialize and show without Persistent services.
 - Persistent publishes Save, Settings, scheduling, network,

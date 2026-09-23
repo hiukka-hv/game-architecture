@@ -253,6 +253,8 @@ namespace UnityArchitect.Core.Tests
             builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(
                 new RecordingHandler("completed", calls));
             builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(pending);
+            builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(
+                new RecordingHandler("later", calls));
             if (terminalFailure)
             {
                 builder.Services.AddSingletonToCollection<IApplicationShutdownHandler>(
@@ -271,6 +273,9 @@ namespace UnityArchitect.Core.Tests
                 Assert.That(() => application.Dispose(), Throws.InvalidOperationException);
                 Assert.That(owned.IsDisposed, Is.False);
                 Assert.That(pending.InvocationCount, Is.EqualTo(1));
+                Assert.That(calls, Is.EqualTo(terminalFailure
+                    ? new[] { "terminal", "later" }
+                    : new[] { "later" }), "Dependency shutdown must wait for the pending owner.");
 
                 pending.CanComplete = true;
                 if (terminalFailure)
@@ -291,8 +296,8 @@ namespace UnityArchitect.Core.Tests
                 Assert.That(state.HasPendingCleanup, Is.False);
                 Assert.That(pending.InvocationCount, Is.EqualTo(2));
                 Assert.That(calls, Is.EqualTo(terminalFailure
-                    ? new[] { "terminal", "completed" }
-                    : new[] { "completed" }));
+                    ? new[] { "terminal", "later", "completed" }
+                    : new[] { "later", "completed" }));
                 application.Dispose();
                 Assert.That(owned.IsDisposed, Is.True);
             }
