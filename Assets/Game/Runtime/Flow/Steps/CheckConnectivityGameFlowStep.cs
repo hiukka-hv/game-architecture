@@ -33,16 +33,22 @@ namespace Game.Flow
             cancellationToken.ThrowIfCancellationRequested();
             context.ReportProgress(0f, "Checking connectivity");
 
-            IConnectivityGate.AccessResult result = await context
-                .GetRequiredService<IConnectivityGate>()
+            IConnectivityGate gate =
+                context.GetRequiredService<IConnectivityGate>();
+            IApplicationConnectivityRequirement blockingRequirement =
+                accessPolicy.Access == ConnectivityAccessPolicy.AccessMode.OnlineRequired
+                    ? context.GetRequiredService<IApplicationConnectivityRequirement>()
+                    : null;
+
+            IConnectivityGate.AccessResult result = await gate
                 .EvaluateAsync(accessPolicy, cancellationToken)
                 .AsUniTask();
 
             if (result.Decision ==
                 IConnectivityGate.AccessDecision.Blocked)
             {
-                await context.GetRequiredService<
-                        IApplicationConnectivityRequirement>()
+                await (blockingRequirement ??
+                       context.GetRequiredService<IApplicationConnectivityRequirement>())
                     .WaitUntilAllowedAsync(
                         accessPolicy,
                         cancellationToken);

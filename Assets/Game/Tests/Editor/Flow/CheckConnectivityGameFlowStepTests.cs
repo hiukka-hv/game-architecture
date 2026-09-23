@@ -51,12 +51,99 @@ namespace Game.Flow.Tests
             }
         }
 
+        [Test]
+        public void Execute_WhenRequiredConnectivityUiIsMissing_DoesNotEvaluateGate()
+        {
+            CheckConnectivityGameFlowStep step = CreateStepForPolicy(
+                ConnectivityAccessPolicy.AccessMode.OnlineRequired,
+                out ConnectivityAccessPolicy policy);
+            FixedGate gate = new FixedGate(
+                IConnectivityGate.AccessDecision.Blocked);
+
+            try
+            {
+                using (IApplication application = BuildApplicationWithoutRequirement(gate))
+                {
+                    InvalidOperationException failure = Assert.ThrowsAsync<
+                        InvalidOperationException>(async () =>
+                            await step.ExecuteAsync(
+                                    new GameFlowContext(application.Services))
+                                .AsTask());
+
+                    Assert.That(failure.Message,
+                        Does.Contain(nameof(IApplicationConnectivityRequirement)));
+                    Assert.That(gate.EvaluationCount, Is.Zero);
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(step);
+                UnityEngine.Object.DestroyImmediate(policy);
+            }
+        }
+
+        [TestCase(ConnectivityAccessPolicy.AccessMode.OfflineCapable)]
+        [TestCase(ConnectivityAccessPolicy.AccessMode.OnlinePreferred)]
+        public async Task Execute_WhenBlockingUiIsNotRequired_EvaluatesWithoutIt(
+            ConnectivityAccessPolicy.AccessMode accessMode)
+        {
+            CheckConnectivityGameFlowStep step = CreateStepForPolicy(
+                accessMode,
+                out ConnectivityAccessPolicy policy);
+            FixedGate gate = new FixedGate(
+                IConnectivityGate.AccessDecision.Degraded);
+
+            try
+            {
+                using (IApplication application = BuildApplicationWithoutRequirement(gate))
+                {
+                    await step.ExecuteAsync(
+                            new GameFlowContext(application.Services))
+                        .AsTask();
+
+                    Assert.That(gate.EvaluationCount, Is.EqualTo(1));
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(step);
+                UnityEngine.Object.DestroyImmediate(policy);
+            }
+        }
+
         private static CheckConnectivityGameFlowStep LoadStep()
         {
             CheckConnectivityGameFlowStep step = AssetDatabase
                 .LoadAssetAtPath<CheckConnectivityGameFlowStep>(StepPath);
             Assert.That(step, Is.Not.Null);
             return step;
+        }
+
+        private static CheckConnectivityGameFlowStep CreateStepForPolicy(
+            ConnectivityAccessPolicy.AccessMode accessMode,
+            out ConnectivityAccessPolicy policy)
+        {
+            CheckConnectivityGameFlowStep step =
+                UnityEngine.Object.Instantiate(LoadStep());
+            policy = ScriptableObject.CreateInstance<ConnectivityAccessPolicy>();
+
+            SerializedObject policyObject = new SerializedObject(policy);
+            policyObject.FindProperty("accessMode").enumValueIndex = (int)accessMode;
+            policyObject.ApplyModifiedPropertiesWithoutUndo();
+
+            SerializedObject stepObject = new SerializedObject(step);
+            stepObject.FindProperty("accessPolicy").objectReferenceValue = policy;
+            stepObject.ApplyModifiedPropertiesWithoutUndo();
+
+            return step;
+        }
+
+        private static IApplication BuildApplicationWithoutRequirement(
+            FixedGate gate)
+        {
+            ApplicationBuilder builder = new ApplicationBuilder();
+            builder.Services.AddSingleton<IConnectivityGate>(gate);
+            return builder.Build();
         }
 
         private static IApplication BuildApplication(
@@ -100,6 +187,8 @@ namespace Game.Flow.Tests
         {
             private readonly IConnectivityGate.AccessDecision _decision;
 
+            public int EvaluationCount { get; private set; }
+
             public ConnectivitySnapshot Current => new ConnectivitySnapshot(
                 _decision == IConnectivityGate.AccessDecision.Allowed
                     ? ConnectivityState.Online
@@ -121,6 +210,7 @@ namespace Game.Flow.Tests
                 ConnectivityAccessPolicy policy,
                 ConnectivitySnapshot snapshot)
             {
+                EvaluationCount++;
                 return new IConnectivityGate.AccessResult(
                     _decision,
                     snapshot,

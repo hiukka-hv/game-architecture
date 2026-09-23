@@ -1,13 +1,13 @@
 ---
 knowledgeType: standard
-topics: bootstrap, startup loading, application routing, scene ownership, failure recovery
+topics: bootstrap, startup loading, application routing, scene ownership, connectivity prerequisite, failure recovery
 scope: bootstrap through scene initialization and application route handoff
 claimState: approved
 confidence: high
 verifiedAt: 2026-09-23
-evidence: current source review plus dated route, startup, scene, P0.1, P0.2 and P0.3A Unity evidence below
+evidence: current source review plus dated route, startup, scene, P0.1, P0.2, P0.3A and P1 connectivity Unity evidence below
 freshness: source-bound
-invalidatedBy: changed bootstrap, GameFlow, scene, transition, loading, or application-routing ownership
+invalidatedBy: changed bootstrap, GameFlow, scene, transition, loading, connectivity policy, or application-routing ownership
 ---
 
 # Startup loading and scene ownership boundary
@@ -131,6 +131,31 @@ still visible; Unity can detect both owners and replace the copied GUID. After
 the move, confirm the expected GUIDs from disk and from a fresh manifest.
 
 ## Validation evidence
+
+### P1 connectivity prerequisite before evaluation (2026-09-23)
+
+For `OnlineRequired`, the connectivity step now resolves its blocking
+application-UI requirement before `IConnectivityGate.EvaluateAsync` can probe or
+publish connectivity state. `OfflineCapable` and `OnlinePreferred` do not require
+that blocking UI. This is a policy-specific prerequisite at the point where the
+Persistent-owned services are available, not a global preflight of all GameFlow
+steps or proof that every later phase has no missing dependency.
+
+The focused Unity Test Runner request `851023153efa4a56a58f6fa0227e19c9`
+passed 6/6 `CheckConnectivityGameFlowStepTests` at source hash
+`b83653be2bb180cb42e931cc6754015358eb96ef08ace46cb318ae8df6f69206`.
+The new regression verifies that a missing required UI fails without evaluating
+the gate, while offline-capable and preferred policies still evaluate without
+that UI. The request discovered `UnityArchitect.Game.Tests`, reported zero
+compiler errors/warnings, and returned a current-source terminal result.
+
+An earlier `nunit-contract` request on the same source failed 5/6 cases,
+including existing cases, because its detached synchronization context is
+incompatible with this step's `UniTask.AsUniTask` conversion. That result is
+backend-boundary evidence, not a passing product test or a reason to change the
+step's async contract. The Unity Test Runner result above is the accepted
+fixture evidence. Neither run verifies a mobile network transition or the
+visible UI on a device.
 
 ### P0.3A terminal scene-root shutdown failure (2026-09-23)
 
