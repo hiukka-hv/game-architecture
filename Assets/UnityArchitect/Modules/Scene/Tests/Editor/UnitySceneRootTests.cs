@@ -94,6 +94,9 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
             finally
             {
                 await root.ShutdownAsync();
+                Assert.That(first.DisposeAttemptCount, Is.EqualTo(1));
+                Assert.That(middle.DisposeAttemptCount, Is.EqualTo(1));
+                Assert.That(failing.DisposeAttemptCount, Is.EqualTo(1));
                 await application.ShutdownAsync();
                 application.Dispose();
                 UnityEngine.Object.DestroyImmediate(rootObject);
@@ -347,6 +350,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
 
             public int DisposeCount { get; private set; }
 
+            public int DisposeAttemptCount { get; private set; }
+
             public int EnterCount { get; private set; }
 
             public int ExitCount { get; private set; }
@@ -404,6 +409,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
 
             public void Dispose()
             {
+                DisposeAttemptCount++;
                 if (_disposed)
                 {
                     return;

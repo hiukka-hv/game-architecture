@@ -20,8 +20,11 @@ namespace UnityArchitect.Platforms.Unity.Scene
             Array.Empty<MonoBehaviour>();
 
         private UnitySceneServiceScope _serviceScope;
+        private readonly List<Exception> _terminalShutdownFailures =
+            new List<Exception>();
         private bool _initialized;
         private bool _entered;
+        private bool _participantsShutdown;
         private bool _disposed;
 
         public bool IsInitialized =>
@@ -30,11 +33,21 @@ namespace UnityArchitect.Platforms.Unity.Scene
         public bool IsEntered =>
             _entered;
 
+        internal bool HasPendingCleanup =>
+            _serviceScope != null &&
+            _serviceScope.HasPendingCleanup;
+
         public async UniTask InitializeAsync(
             IServiceProvider serviceProvider,
             CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
+
+            if (_participantsShutdown)
+            {
+                throw new InvalidOperationException(
+                    $"Scene root '{name}' cannot initialize after cleanup began.");
+            }
 
             if (_initialized)
             {
@@ -103,6 +116,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
                 if (cleanupExceptions != null)
                 {
+                    _disposed = !HasPendingCleanup;
                     throw new AggregateException(
                         $"Scene root '{name}' failed during initialization " +
                         "and cleanup.",
@@ -111,6 +125,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                             cleanupExceptions));
                 }
 
+                _disposed = !HasPendingCleanup;
                 throw;
             }
         }
@@ -233,35 +248,35 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            List<Exception> exceptions = null;
-
-            try
-            {
-                await ExitAsync(CancellationToken.None);
-            }
-            catch (Exception exception)
-            {
-                AddException(
-                    ref exceptions,
-                    exception);
-            }
-
-            for (int index = lifecycleParticipants.Length - 1;
-                 index >= 0;
-                 index--)
+            if (!_participantsShutdown)
             {
                 try
                 {
-                    GetLifecycleParticipant(index).Dispose();
+                    await ExitAsync(CancellationToken.None);
                 }
                 catch (Exception exception)
                 {
-                    AddException(
-                        ref exceptions,
-                        exception);
+                    _terminalShutdownFailures.Add(exception);
+                }
+
+                _participantsShutdown = true;
+
+                for (int index = lifecycleParticipants.Length - 1;
+                     index >= 0;
+                     index--)
+                {
+                    try
+                    {
+                        GetLifecycleParticipant(index).Dispose();
+                    }
+                    catch (Exception exception)
+                    {
+                        _terminalShutdownFailures.Add(exception);
+                    }
                 }
             }
 
+            Exception scopeFailure = null;
             try
             {
                 await ReleaseServiceScopeAsync(
@@ -269,14 +284,30 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
             catch (Exception exception)
             {
-                AddException(
-                    ref exceptions,
-                    exception);
+                scopeFailure = exception;
             }
 
             _initialized = false;
             _entered = false;
-            _disposed = true;
+            bool pending = HasPendingCleanup;
+            _disposed = !pending;
+
+            List<Exception> exceptions =
+                _terminalShutdownFailures.Count > 0
+                    ? new List<Exception>(_terminalShutdownFailures)
+                    : null;
+
+            if (scopeFailure != null)
+            {
+                AddException(ref exceptions, scopeFailure);
+            }
+            else if (pending)
+            {
+                AddException(
+                    ref exceptions,
+                    new InvalidOperationException(
+                        $"Scene root '{name}' still owns service cleanup."));
+            }
 
             if (exceptions != null)
             {
@@ -336,6 +367,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             int count,
             ref List<Exception> exceptions)
         {
+            _participantsShutdown = true;
             for (int index = count - 1;
                  index >= 0;
                  index--)
@@ -361,12 +393,19 @@ namespace UnityArchitect.Platforms.Unity.Scene
             UnitySceneServiceScope scope =
                 _serviceScope;
 
-            _serviceScope = null;
-
             if (scope != null)
             {
-                await scope.ShutdownAsync(
-                    cancellationToken);
+                try
+                {
+                    await scope.ShutdownAsync(cancellationToken);
+                }
+                finally
+                {
+                    if (!scope.HasPendingCleanup)
+                    {
+                        _serviceScope = null;
+                    }
+                }
             }
         }
 

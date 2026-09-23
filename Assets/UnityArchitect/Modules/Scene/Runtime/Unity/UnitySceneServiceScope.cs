@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
+using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 
@@ -18,9 +19,15 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
         private IDisposable _sharedRegistration;
         private int _initializedLifetimeCount;
+        private readonly List<Exception> _terminalShutdownFailures =
+            new List<Exception>();
+        private volatile bool _hasPendingCleanup;
+        private bool _shutdownStarted;
         private bool _disposed;
 
         internal abstract bool IsShared { get; }
+
+        internal bool HasPendingCleanup => _hasPendingCleanup;
 
         internal async UniTask<IServiceProvider> InitializeAsync(
             IServiceProvider parentProvider,
@@ -28,6 +35,12 @@ namespace UnityArchitect.Platforms.Unity.Scene
             CancellationToken cancellationToken = default)
         {
             ThrowIfDisposed();
+
+            if (_shutdownStarted)
+            {
+                throw new InvalidOperationException(
+                    $"Scene service scope '{name}' cannot initialize after cleanup began.");
+            }
 
             if (_resolver != null)
             {
@@ -67,6 +80,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     services.ContainsCollection<ISceneServiceLifetime>();
 
                 _resolver = services.Build(parentProvider);
+                _hasPendingCleanup = true;
                 _lifetimes = hasLocalLifetimes
                     ? CopyLifetimes(
                         _resolver.GetServices<ISceneServiceLifetime>())
@@ -99,7 +113,8 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 try
                 {
                     await ReleaseAsync(
-                        CancellationToken.None);
+                        CancellationToken.None,
+                        false);
                 }
                 catch (Exception cleanupException)
                 {
@@ -124,15 +139,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
             cancellationToken.ThrowIfCancellationRequested();
 
-            try
-            {
-                await ReleaseAsync(
-                    CancellationToken.None);
-            }
-            finally
-            {
-                _disposed = true;
-            }
+            await ReleaseAsync(CancellationToken.None, true);
         }
 
         private UnitySceneServiceInstaller[] DiscoverInstallers()
@@ -168,9 +175,12 @@ namespace UnityArchitect.Platforms.Unity.Scene
         }
 
         private async UniTask ReleaseAsync(
-            CancellationToken cancellationToken)
+            CancellationToken cancellationToken,
+            bool retainTerminalFailures)
         {
+            _shutdownStarted = true;
             List<Exception> exceptions = null;
+            bool hasPendingLifetime = false;
 
             try
             {
@@ -181,6 +191,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 AddException(
                     ref exceptions,
                     exception);
+                if (retainTerminalFailures)
+                {
+                    _terminalShutdownFailures.Add(exception);
+                }
             }
             finally
             {
@@ -191,35 +205,92 @@ namespace UnityArchitect.Platforms.Unity.Scene
                  index >= 0;
                  index--)
             {
+                ISceneServiceLifetime lifetime = _lifetimes[index];
+                if (lifetime == null)
+                {
+                    continue;
+                }
+
+                Exception failure = null;
                 try
                 {
-                    await _lifetimes[index]
-                        .ShutdownAsync(cancellationToken);
+                    await lifetime.ShutdownAsync(cancellationToken);
                 }
                 catch (Exception exception)
                 {
+                    failure = exception;
+                }
+
+                bool pending = lifetime is IShutdownCleanupState cleanup &&
+                               cleanup.HasPendingCleanup;
+
+                if (pending)
+                {
+                    hasPendingLifetime = true;
                     AddException(
                         ref exceptions,
-                        exception);
+                        failure ?? new InvalidOperationException(
+                            $"Scene service lifetime '{lifetime.GetType().FullName}' " +
+                            "still owns cleanup."));
+                    // Earlier lifetimes may still be needed by this owner.
+                    break;
+                }
+                else
+                {
+                    _lifetimes[index] = null;
+                    if (failure != null)
+                    {
+                        AddException(ref exceptions, failure);
+                        if (retainTerminalFailures)
+                        {
+                            _terminalShutdownFailures.Add(failure);
+                        }
+                    }
                 }
             }
 
-            _initializedLifetimeCount = 0;
-            _lifetimes = Array.Empty<ISceneServiceLifetime>();
-
-            try
+            if (!hasPendingLifetime)
             {
-                _resolver?.Dispose();
-            }
-            catch (Exception exception)
-            {
-                AddException(
-                    ref exceptions,
-                    exception);
-            }
-            finally
-            {
+                _initializedLifetimeCount = 0;
+                _lifetimes = Array.Empty<ISceneServiceLifetime>();
+                IServiceResolver resolver = _resolver;
                 _resolver = null;
+
+                try
+                {
+                    resolver?.Dispose();
+                }
+                catch (Exception exception)
+                {
+                    AddException(ref exceptions, exception);
+                    if (retainTerminalFailures)
+                    {
+                        _terminalShutdownFailures.Add(exception);
+                    }
+                }
+
+                _disposed = true;
+            }
+
+            _hasPendingCleanup = hasPendingLifetime;
+
+            if (retainTerminalFailures &&
+                _terminalShutdownFailures.Count > 0)
+            {
+                List<Exception> combined =
+                    new List<Exception>(_terminalShutdownFailures);
+                if (exceptions != null)
+                {
+                    for (int index = 0; index < exceptions.Count; index++)
+                    {
+                        if (!_terminalShutdownFailures.Contains(exceptions[index]))
+                        {
+                            combined.Add(exceptions[index]);
+                        }
+                    }
+                }
+
+                exceptions = combined;
             }
 
             if (exceptions != null)

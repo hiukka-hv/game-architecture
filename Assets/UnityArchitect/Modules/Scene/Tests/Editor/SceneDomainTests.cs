@@ -201,8 +201,8 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
 
                     Assert.That(shutdownFailure, Is.Not.Null);
                     Assert.That(shutdownFailure.InnerExceptions, Does.Contain(unloadFailure));
-                    Assert.That(service.IsLoaded("Menu"), Is.False);
-                    Assert.That(menu.UnloadCount, Is.EqualTo(1));
+                    Assert.That(service.IsLoaded("Menu"), Is.True);
+                    Assert.That(menu.UnloadCount, Is.Zero);
                     Assert.That(
                         () => ((IDisposable)service).Dispose(),
                         Throws.InvalidOperationException);
@@ -534,7 +534,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         }
 
         [Test]
-        public async Task Shutdown_WhenMultipleUnloadsFail_ContinuesAndRetriesOnlyOwnedScenes()
+        public async Task Shutdown_WhenUnloadFails_PreservesEarlierScenesAndRetriesOnlyOwnedScenes()
         {
             SceneRegistry registry = new SceneRegistry()
                 .Add(new SceneDefinition("First", "scenes/first"))
@@ -578,23 +578,33 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
                 }
 
                 Assert.That(caught, Is.Not.Null);
-                Assert.That(caught.InnerExceptions, Is.EqualTo(new[] { lastFailure, firstFailure }));
-                Assert.That(unloadOrder, Is.EqualTo(new[] { "Last", "Middle", "First" }));
+                Assert.That(caught.InnerExceptions, Is.EqualTo(new[] { lastFailure }));
+                Assert.That(unloadOrder, Is.EqualTo(new[] { "Last" }));
                 Assert.That(service.IsLoaded("First"), Is.True);
                 Assert.That(service.IsLoaded("Last"), Is.True);
-                Assert.That(service.IsLoaded("Middle"), Is.False);
+                Assert.That(service.IsLoaded("Middle"), Is.True);
+                Assert.That(first.UnloadCount, Is.Zero);
+                Assert.That(middle.UnloadCount, Is.Zero);
                 Assert.That(() => ((IDisposable)service).Dispose(), Throws.InvalidOperationException);
                 Assert.That(first.LastUnloadToken.CanBeCanceled, Is.False);
                 Assert.That(middle.LastUnloadToken.CanBeCanceled, Is.False);
                 Assert.That(last.LastUnloadToken.CanBeCanceled, Is.False);
 
-                first.UnloadException = null;
                 last.UnloadException = null;
+                unloadOrder.Clear();
+                AggregateException retryFailure = Assert.ThrowsAsync<AggregateException>(
+                    async () => await shutdown.ShutdownAsync());
+                Assert.That(retryFailure.InnerExceptions, Is.EqualTo(new[] { firstFailure }));
+                Assert.That(unloadOrder, Is.EqualTo(new[] { "Last", "Middle", "First" }));
+                Assert.That(service.IsLoaded("Middle"), Is.False);
+                Assert.That(service.IsLoaded("Last"), Is.False);
+
+                first.UnloadException = null;
                 unloadOrder.Clear();
                 await shutdown.ShutdownAsync();
                 await shutdown.ShutdownAsync();
 
-                Assert.That(unloadOrder, Is.EqualTo(new[] { "Last", "First" }));
+                Assert.That(unloadOrder, Is.EqualTo(new[] { "First" }));
                 Assert.That(service.IsLoaded("First"), Is.False);
                 Assert.That(service.IsLoaded("Last"), Is.False);
                 Assert.That(first.UnloadCount, Is.EqualTo(2));

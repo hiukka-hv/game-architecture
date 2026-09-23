@@ -721,6 +721,7 @@ namespace UnityArchitect.Systems.Scene
                     }
                 }
 
+                bool hasPendingOperation = false;
                 for (int index = rejectedOperations.Length - 1;
                      index >= 0;
                      index--)
@@ -745,11 +746,13 @@ namespace UnityArchitect.Systems.Scene
                         }
 
                         exceptions.Add(exception);
+                        hasPendingOperation = true;
+                        break;
                     }
                 }
 
                 for (int index = operations.Count - 1;
-                     index >= 0;
+                     !hasPendingOperation && index >= 0;
                      index--)
                 {
                     KeyValuePair<string, ISceneOperation> entry =
@@ -782,6 +785,8 @@ namespace UnityArchitect.Systems.Scene
                         }
 
                         exceptions.Add(exception);
+                        // Preserve earlier scene dependencies until this owner releases.
+                        break;
                     }
                 }
 

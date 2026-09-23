@@ -7,6 +7,7 @@ using UnityEngine.AddressableAssets;
 using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
+using UnityArchitect.Core.Application;
 using UnityArchitect.Systems.Scene;
 using UnityScene = UnityEngine.SceneManagement.Scene;
 
@@ -375,6 +376,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
                 if (_sceneRoot != null)
                 {
+                    bool hasPendingCleanup = false;
                     try
                     {
                         await _sceneRoot.ShutdownAsync(
@@ -382,9 +384,19 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     }
                     finally
                     {
-                        // Shutdown is terminal for the current scene root.
-                        // Keep the scene operation owned if it failed before unload.
-                        _sceneRoot = null;
+                        // A retryable root must remain owned until its scope
+                        // has released pending cleanup.
+                        hasPendingCleanup = HasPendingRootCleanup();
+                        if (!hasPendingCleanup)
+                        {
+                            _sceneRoot = null;
+                        }
+                    }
+
+                    if (hasPendingCleanup)
+                    {
+                        throw new InvalidOperationException(
+                            $"Scene root for scene '{SceneId}' still owns cleanup.");
                     }
                 }
 
@@ -433,8 +445,22 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
             finally
             {
-                _sceneRoot = null;
+                if (!HasPendingRootCleanup())
+                {
+                    _sceneRoot = null;
+                }
             }
+        }
+
+        private bool HasPendingRootCleanup()
+        {
+            if (_sceneRoot is UnitySceneRoot unityRoot)
+            {
+                return unityRoot.HasPendingCleanup;
+            }
+
+            return _sceneRoot is IShutdownCleanupState cleanup &&
+                   cleanup.HasPendingCleanup;
         }
 
         private ISceneRoot FindRequiredSceneRoot(

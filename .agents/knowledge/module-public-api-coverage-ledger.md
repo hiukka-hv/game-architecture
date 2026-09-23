@@ -1742,6 +1742,41 @@ not-applicable APIs. No module status changes from this baseline alone.
     remain a manual Editor check.
   - Gap: storage, migration, crash safety, cancellation, and provider behavior.
 - **Scene — Evidence Mapping**
+  - B2 ownership continuation (2026-09-23), focused lifecycle verified:
+    `SceneService.ShutdownAsync` now preserves earlier scenes while an unload
+    remains owned, including rejected loader results. `UnitySceneOperation`
+    retains pending roots and refuses unload after success-but-pending shutdown;
+    `UnitySceneRoot.ShutdownAsync` retains pending scopes without repeating
+    completed participant disposal. Internal scope shutdown preserves earlier
+    lifetimes/resolver and initialization rejects a closing scope. Public
+    signatures are unchanged. Updated SceneDomain and UnitySceneServiceScope
+    cases plus the UnitySceneRoot/UnitySceneOperation cases cover the changed
+    lifecycle contracts. Historical tests of continuing past failed scene
+    unloads are superseded.
+    Scene.Tests and Game.Tests sequential builds passed with zero errors and
+    warnings; ten-path authoring and diff hygiene passed (static evidence only).
+    Unity request `2212f5dcc187465da062a49c2550d3a1`, source hash
+    `5b93a29b36350fa133b07798ca3d4156b98af85acb63359dbf32676b43835cef`,
+    reached RunStarted with no compiler diagnostics or missing requested test
+    assembly but returned pending after 300 seconds without NUnit XML. The
+    owned Editor was stopped. An approved diagnostic continuation added leaf
+    start/finish logs and the bridge expired that old token on restart.
+    Request `b0cf3ac295ab4b7988ed49bd5a260582`, hash
+    `b2718491d669e436c63673d9058390ee373f3826ae372445bb4f64aa9642d0da`,
+    recorded 20 SceneDomain Passed callbacks, then an unmatched start for
+    `UnitySceneOperationTests.UnloadAsync_WhenRootCleanupIsPending_RetainsRootForRetry`.
+    The 120-second diagnostic bound returned pending without XML; the owned
+    Editor was stopped and this newer token remains active. These are partial
+    callbacks, not a successful suite result. Converting the two synchronous
+    async-assertion waits to async Task direct-await tests preserved runtime
+    threading and assertions. Corrective Unity request
+    `5e9f3930dddb4095b253124faf706611`, source hash
+    `fe745c93d305d66b2d30663c0b091c9b49eeb4b57772ebeddde88fad2ad19f1c`,
+    passed the four Scene fixtures 33/33 with zero compiler warnings/errors,
+    skipped or inconclusive tests, verified discovery and request-named XML.
+    This closes the bounded B2 lifecycle gate.
+    Actual Addressables retry and device/visual behavior remain unverified;
+    module status is unchanged. See startup-loading-boundary.md, B2.
   - P0.1B local evidence (2026-09-23): SceneService implements the Core opt-in
     cleanup-state contract. The Application-to-Scene failure/retry case proves
     retained ownership and no duplicate successful unload locally. The direct

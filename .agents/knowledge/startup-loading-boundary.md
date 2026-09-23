@@ -21,6 +21,81 @@ progress surface while startup work continues.
 
 ## Verified project facts
 
+### B2 Scene ownership continuation (2026-09-23, focused lifecycle verified)
+
+The approved ten-file slice extends B1's dependency-retention invariant through
+`SceneService`, `UnitySceneOperation`, `UnitySceneRoot`, and
+`UnitySceneServiceScope`. Reverse application scene shutdown now stops at the
+first retained operation whose unload fails, including a rejected loader result.
+Earlier scenes remain owned until a later shutdown attempt releases that owner.
+Successful operations are removed and are not replayed on retry.
+
+A scene scope stops reverse lifetime shutdown at an opted-in pending lifetime;
+its earlier lifetimes and resolver remain available for cleanup. Once cleanup
+begins, `InitializeAsync` cannot return the retained resolver, including after
+failed initialization rollback. Root/operation retention and one-attempt
+participant disposal from the existing pending slice are preserved. No new
+public recovery API, dependency graph, or layer is introduced.
+
+Regression coverage now includes successive scene unload barriers, rejected
+operation retention, throwing and success-but-pending lifetimes, and direct
+scope reinitialization during pending rollback. The previous reverse-shutdown
+claim below that every
+scene is attempted after a failed unload is superseded by this conservative
+dependency barrier.
+
+Local sequential builds of `UnityArchitect.Platforms.Unity.Scene.Tests` and
+`UnityArchitect.Game.Tests`, including their runtime dependencies, passed with
+zero errors and warnings. Exact-path authoring checks passed for all ten
+approved files; diff hygiene passed. No new assets, public signatures, or
+assembly references were introduced.
+
+The authorized four-fixture Unity Test Runner request
+`2212f5dcc187465da062a49c2550d3a1` bound source hash
+`5b93a29b36350fa133b07798ca3d4156b98af85acb63359dbf32676b43835cef`.
+It passed import/compilation into `RunStarted`, recorded no compiler diagnostics
+and no missing requested test assembly, then produced neither a terminal result
+nor request-named NUnit XML within the client's 300-second wait. The client
+returned `pending`, not a failed test assertion. The discovery tree count of
+1034 is not an executed-test count. No per-test pass/fail conclusion is available.
+
+The owned batch Editor was stopped after the bound; no unchanged retry was
+submitted. At that point the callback left `TestStarted` empty and persisted
+only failed leaf results in `TestFinished`, so the log could not identify the
+blocked test. The subsequent approved diagnostic slice added token-bound leaf
+start/finish informational logs without changing verdicts, protocol, or runtime.
+The Automation.Editor assembly compiled with zero errors/warnings and its
+exact-path authoring/diff checks passed. On restart, the existing expiry path
+closed the previous token as failed by timeout; no generated state was manually
+deleted.
+
+Diagnostic request `b0cf3ac295ab4b7988ed49bd5a260582` bound source hash
+`b2718491d669e436c63673d9058390ee373f3826ae372445bb4f64aa9642d0da`.
+It recorded 20 SceneDomain leaf completion callbacks as Passed, then started
+`UnitySceneOperationTests.UnloadAsync_WhenRootCleanupIsPending_RetainsRootForRetry`
+without a matching completion. After 120 seconds the client returned pending;
+there was no request-named XML or terminal result, no compiler diagnostics and
+no missing requested assembly. The owned Editor was stopped. The diagnostic
+token remains active and must expire through the owning bridge before another
+request. Partial callback evidence is not a completed-suite pass.
+
+The corrective slice converted the two pending-root tests from synchronous
+`Assert.ThrowsAsync` waits to async Task tests with direct await/catch. Runtime
+threading, production behavior and assertions remained unchanged. Focused Unity
+Test Runner request `5e9f3930dddb4095b253124faf706611` then passed all four
+Scene fixtures, 33/33, at source hash
+`fe745c93d305d66b2d30663c0b091c9b49eeb4b57772ebeddde88fad2ad19f1c`.
+It reported zero compiler errors/warnings, no skipped or inconclusive tests,
+verified the requested test assembly and produced the request-named NUnit XML.
+This confirms the synchronous assertion wait caused the observed runner block
+for this case and verifies the bounded B2 cleanup lifecycle contracts.
+
+The diagnostic callback logging was the evidence that located the blocked test;
+it does not change automation verdicts or protocol. The corrective request also
+reused those logs successfully. No generated bridge state was manually removed.
+Actual Addressables failure/retry, startup Play Mode, visual continuity, and
+Android/iPhone timing remain separate gates.
+
 ### B1 ownership continuation (2026-09-23, focused lifecycle verified)
 
 Approved invariant: a pending cleanup owner must retain both its resource and
