@@ -7,7 +7,8 @@ using UnityArchitect.Platforms.Unity.Lifecycle;
 namespace Game.Debugging
 {
     internal sealed class ApplicationDebugPageProvider :
-        IDebugPageProvider
+        IDebugPageProvider,
+        IDebugPageGroupProvider
     {
         private readonly DebugServiceAccessor _services;
         private readonly IUnityLifecycle _lifecycle;
@@ -15,6 +16,7 @@ namespace Game.Debugging
         public string Id => "application";
         public string DisplayName => "App";
         public int Order => 0;
+        public DebugPageGroup Group => DebugPageGroup.Overview;
 
         public ApplicationDebugPageProvider(
             DebugServiceAccessor services)

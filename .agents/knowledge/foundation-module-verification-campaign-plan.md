@@ -1035,6 +1035,41 @@ release access policy, complete public API reconciliation, control and async
 semantics, service availability through the real application, operational
 logging, and full-application integration remain pending Diagnostics work.
 
+### Campaign 6A4 — Stable Diagnostics groups and compatible module growth — Complete locally
+
+Runtime Debug now has four stable workflow destinations: Overview, Modules,
+Data, and Logs. Providers can opt into a group through the optional
+`IDebugPageGroupProvider` contract; legacy providers continue to work in
+Modules without migration wrappers or host changes. The registry validates and
+indexes group membership during construction, retains deterministic ordering,
+and keeps page creation lazy. Group switching, previous/next navigation, and
+picker search remain inside the selected group. Empty destinations are visible
+but disabled so future Data and Logs work can extend the shell without
+pretending those workflows already exist.
+
+The generic host does not depend on Save, Remote Config, Advertising, IAP, or
+other module APIs. Those integrations remain Game-owned providers or adapters.
+The group navigation preserves 56-logical-pixel actions and reflows across
+four, two, or one columns as width shrinks. Application, Health, and Startup
+belong to Overview; unchanged providers use the Modules fallback.
+
+Fresh `nunit-contract` request `4b378ed0c3cf4abeb62fa3716e3e708e`
+imported source hash
+`17ebdb22e2fceab92b4530f8144ce01cbbde5e43f202abe0421e2aa209e6253a`,
+verified `UnityArchitect.Game.Tests` with zero compiler errors or warnings, and
+passed 13/13 focused registry, compatibility, invalid-group, navigation,
+responsive-layout, repeated-lifecycle, and provider-failure cases. Refreshed
+manifest hash
+`54bc7d54316dbfc8172fca81674492f133b541c78de55f37f771f57894547765`
+passed Architecture Doctor 9/9 and evaluation 6/6.
+
+This slice establishes a bounded extension model; it does not add mutable Data
+or Logs tools. Complete public API reconciliation, control and async semantics,
+release access policy, operational logging, real-application integration,
+allocation/frame-time measurement, visible Android/iPhone rendering, and
+physical touch, keyboard, back-button, safe-area, and small-screen validation
+remain pending.
+
 ### Required full flow
 
 `Bootstrap -> Splash -> Loading -> Persistent Services -> Load Settings -> Apply

@@ -1,11 +1,11 @@
 ---
 knowledgeType: checkpoint
-topics: foundation verification, campaign 6a3, diagnostics, startup routing, resume
+topics: foundation verification, campaign 6a4, diagnostics, startup routing, resume
 scope: foundation phase 1a module verification
 claimState: verified
 confidence: high
 verifiedAt: 2026-09-24
-evidence: current position reconciled through Campaign 6A3 phone-first Runtime Debug shell evidence
+evidence: current position reconciled through Campaign 6A4 stable Runtime Debug group evidence
 freshness: source-bound
 invalidatedBy: changed source, newer Unity evidence, campaign advancement, or an approved scope change
 ---
@@ -37,18 +37,18 @@ and execution-readiness record, not behavioral proof.
 ## Current position
 
 - **Phase:** Foundation Phase 1A module verification.
-- **Last complete local gate:** Campaign 6A3, phone-first Runtime Debug
-  navigation with lazy providers and deterministic compact-layout behavior.
+- **Last complete local gate:** Campaign 6A4, stable Runtime Debug workflow
+  groups with backward-compatible providers and responsive group navigation.
 - **First incomplete slice:** reconcile the remaining Diagnostics public API,
   control/async semantics, release gating, and real-application integration.
-- **Current recorded evidence:** Unity Test Runner request
-  `addef4ebc1b74eb29155ea5b1d2e5f56` passed 10/10 focused Diagnostics
-  registry, lifecycle, navigation-state, compact-layout, and page-list geometry
-  cases at source hash
-  `c6a69e31648150d94aaaaa9fcc4d0afd0b1374432389c5130ea218e1175f4729`.
-  Unity and both affected generated projects reported zero compiler errors or
-  warnings. The refreshed architecture manifest hash is
-  `949d5e6d84aed2f22f7cebfbd0a9acf0fd750087a183da5fb7a463033052b0fa`;
+- **Current recorded evidence:** NUnit contract request
+  `4b378ed0c3cf4abeb62fa3716e3e708e` passed 13/13 focused Diagnostics
+  grouping, compatibility, invalid-input, navigation-state,
+  responsive-layout, lifecycle, and provider-failure cases at source hash
+  `17ebdb22e2fceab92b4530f8144ce01cbbde5e43f202abe0421e2aa209e6253a`.
+  Unity reported zero compiler errors or warnings. The refreshed architecture
+  manifest hash is
+  `54bc7d54316dbfc8172fca81674492f133b541c78de55f37f771f57894547765`;
   Architecture Doctor passed 9/9 checks and evaluation passed 6/6 scenarios.
 - **Next campaign boundary:** Campaign 6 owns Diagnostics and complete
   application integration while store/provider, notification, physical-input,
@@ -89,6 +89,9 @@ their respective modules or Game composition.
   fallback, and scope-specific missing-service failures.
 - Campaign 6A3 phone-first Runtime Debug navigation, lazy vertical page picker,
   compact tools layout, picker-first dismissal, and deterministic geometry.
+- Campaign 6A4 stable Overview/Modules/Data/Logs grouping,
+  backward-compatible provider extension, group-local navigation, disabled
+  empty destinations, and responsive group geometry.
 
 These completion statements preserve the local gates recorded in the full
 plan. Their provider, physical-input, visual, allocation, performance, and

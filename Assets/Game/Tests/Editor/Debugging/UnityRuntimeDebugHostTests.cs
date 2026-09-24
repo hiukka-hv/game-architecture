@@ -10,6 +10,7 @@ using UnityArchitect.Platforms.Unity.Diagnostics;
 namespace Game.Debugging.Tests
 {
     [TestFixture]
+    [NUnit.Framework.Property("UnityArchitect.NUnitContract", "ContextFree")]
     public sealed class UnityRuntimeDebugHostTests
     {
         private readonly List<UnityEngine.Object> _ownedObjects =
@@ -54,6 +55,83 @@ namespace Game.Debugging.Tests
             Assert.That(providerA.CreateCount, Is.Zero);
             Assert.That(providerB.CreateCount, Is.Zero);
             Assert.That(providerC.CreateCount, Is.Zero);
+        }
+
+        [Test]
+        public void Registry_GroupsProvidersWithoutBreakingLegacyProviders()
+        {
+            GroupedTestProvider logs = new GroupedTestProvider(
+                "logs",
+                "Logs",
+                0,
+                DebugPageGroup.Logs);
+            TestProvider module = new TestProvider(
+                "module",
+                "Module",
+                0);
+            GroupedTestProvider overview = new GroupedTestProvider(
+                "overview",
+                "Overview",
+                0,
+                DebugPageGroup.Overview);
+            GroupedTestProvider data = new GroupedTestProvider(
+                "data",
+                "Data",
+                0,
+                DebugPageGroup.Data);
+
+            RuntimeDebugPageRegistry registry =
+                new RuntimeDebugPageRegistry(
+                    new IDebugPageProvider[]
+                    {
+                        logs,
+                        module,
+                        overview,
+                        data,
+                    });
+
+            Assert.That(registry.GroupCount, Is.EqualTo(4));
+            Assert.That(
+                registry.GetGroupAt(0),
+                Is.EqualTo(DebugPageGroup.Overview));
+            Assert.That(
+                registry.GetGroup(0),
+                Is.EqualTo(DebugPageGroup.Overview));
+            Assert.That(
+                registry.GetGroup(1),
+                Is.EqualTo(DebugPageGroup.Modules));
+            Assert.That(
+                registry.GetGroup(2),
+                Is.EqualTo(DebugPageGroup.Data));
+            Assert.That(
+                registry.GetGroup(3),
+                Is.EqualTo(DebugPageGroup.Logs));
+            Assert.That(
+                registry.GetPageCount(DebugPageGroup.Modules),
+                Is.EqualTo(1));
+            Assert.That(
+                registry.GetPageIndex(DebugPageGroup.Data, 0),
+                Is.EqualTo(2));
+            Assert.That(overview.CreateCount, Is.Zero);
+            Assert.That(module.CreateCount, Is.Zero);
+            Assert.That(data.CreateCount, Is.Zero);
+            Assert.That(logs.CreateCount, Is.Zero);
+        }
+
+        [Test]
+        public void Registry_WhenProviderGroupIsInvalid_RejectsBeforePageCreation()
+        {
+            GroupedTestProvider provider = new GroupedTestProvider(
+                "invalid",
+                "Invalid",
+                0,
+                (DebugPageGroup)999);
+
+            Assert.That(
+                () => new RuntimeDebugPageRegistry(
+                    new IDebugPageProvider[] { provider }),
+                Throws.TypeOf<ArgumentOutOfRangeException>());
+            Assert.That(provider.CreateCount, Is.Zero);
         }
 
         [Test]
@@ -194,6 +272,31 @@ namespace Game.Debugging.Tests
         }
 
         [Test]
+        public void Navigation_WhenMovingWithinGroup_WrapsInsidePageRange()
+        {
+            RuntimeDebugNavigationState navigation =
+                new RuntimeDebugNavigationState();
+
+            navigation.SelectPage(3, 5);
+
+            Assert.That(
+                navigation.MoveSelection(1, 2, 2, 5),
+                Is.True);
+            Assert.That(navigation.SelectedPage, Is.EqualTo(2));
+            Assert.That(
+                navigation.MoveSelection(-1, 2, 2, 5),
+                Is.True);
+            Assert.That(navigation.SelectedPage, Is.EqualTo(3));
+
+            navigation.SelectPage(0, 5);
+
+            Assert.That(
+                navigation.MoveSelection(1, 2, 2, 5),
+                Is.True);
+            Assert.That(navigation.SelectedPage, Is.EqualTo(2));
+        }
+
+        [Test]
         public void HostLayout_WhenCompact_StacksToolsAndScalesPageList()
         {
             float compactHeight =
@@ -205,6 +308,16 @@ namespace Game.Debugging.Tests
                 UnityRuntimeDebugHost.MinimumTouchTarget,
                 Is.GreaterThanOrEqualTo(56f));
             Assert.That(compactHeight, Is.GreaterThan(wideHeight));
+            Assert.That(
+                UnityRuntimeDebugHost.GetGroupColumnCount(248f),
+                Is.EqualTo(4));
+            Assert.That(
+                UnityRuntimeDebugHost.GetGroupColumnCount(247f),
+                Is.EqualTo(2));
+            Assert.That(
+                UnityRuntimeDebugHost.GetNavigationHeight(247f),
+                Is.GreaterThan(
+                    UnityRuntimeDebugHost.GetNavigationHeight(248f)));
             Assert.That(
                 UnityRuntimeDebugHost.GetPageListContentHeight(12),
                 Is.GreaterThan(
@@ -251,7 +364,7 @@ namespace Game.Debugging.Tests
             ReturnMismatchedId,
         }
 
-        private sealed class TestProvider : IDebugPageProvider
+        private class TestProvider : IDebugPageProvider
         {
             private readonly FailureMode _failureMode;
 
@@ -287,6 +400,23 @@ namespace Game.Debugging.Tests
                     default:
                         return new DebugPageBuilder(Id, DisplayName).Build();
                 }
+            }
+        }
+
+        private sealed class GroupedTestProvider :
+            TestProvider,
+            IDebugPageGroupProvider
+        {
+            public DebugPageGroup Group { get; }
+
+            public GroupedTestProvider(
+                string id,
+                string displayName,
+                int order,
+                DebugPageGroup group)
+                : base(id, displayName, order)
+            {
+                Group = group;
             }
         }
 

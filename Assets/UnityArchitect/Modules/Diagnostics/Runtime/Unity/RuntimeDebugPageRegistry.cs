@@ -9,10 +9,21 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 {
     internal sealed class RuntimeDebugPageRegistry
     {
+        private static readonly DebugPageGroup[] OrderedGroups =
+        {
+            DebugPageGroup.Overview,
+            DebugPageGroup.Modules,
+            DebugPageGroup.Data,
+            DebugPageGroup.Logs,
+        };
+
         private readonly Entry[] _entries;
+        private readonly int[] _groupStarts;
+        private readonly int[] _groupCounts;
         private readonly Action<Exception> _reportException;
 
         public int Count => _entries.Length;
+        public int GroupCount => OrderedGroups.Length;
 
         public RuntimeDebugPageRegistry(
             IReadOnlyList<IDebugPageProvider> providers,
@@ -40,6 +51,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 string displayName = RequireText(
                     provider.DisplayName,
                     $"Debug provider '{id}' has no display name.");
+                DebugPageGroup group = GetProviderGroup(provider);
 
                 if (!providerIds.Add(id))
                 {
@@ -52,6 +64,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                     provider,
                     id,
                     displayName,
+                    group,
                     provider.Order);
             }
 
@@ -59,6 +72,13 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 _entries,
                 (left, right) =>
                 {
+                    int groupComparison = left.Group.CompareTo(right.Group);
+
+                    if (groupComparison != 0)
+                    {
+                        return groupComparison;
+                    }
+
                     int orderComparison = left.Order.CompareTo(right.Order);
 
                     if (orderComparison != 0)
@@ -78,6 +98,30 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                             right.Id,
                             StringComparison.Ordinal);
                 });
+
+            _groupStarts = new int[OrderedGroups.Length];
+            _groupCounts = new int[OrderedGroups.Length];
+
+            for (int groupIndex = 0;
+                 groupIndex < _groupStarts.Length;
+                 groupIndex++)
+            {
+                _groupStarts[groupIndex] = -1;
+            }
+
+            for (int entryIndex = 0;
+                 entryIndex < _entries.Length;
+                 entryIndex++)
+            {
+                int groupIndex = GetGroupIndex(_entries[entryIndex].Group);
+
+                if (_groupStarts[groupIndex] < 0)
+                {
+                    _groupStarts[groupIndex] = entryIndex;
+                }
+
+                _groupCounts[groupIndex]++;
+            }
         }
 
         public string GetId(int index)
@@ -88,6 +132,42 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         public string GetDisplayName(int index)
         {
             return GetEntry(index).DisplayName;
+        }
+
+        public DebugPageGroup GetGroup(int index)
+        {
+            return GetEntry(index).Group;
+        }
+
+        public DebugPageGroup GetGroupAt(int groupIndex)
+        {
+            if (groupIndex < 0 || groupIndex >= OrderedGroups.Length)
+            {
+                throw new ArgumentOutOfRangeException(nameof(groupIndex));
+            }
+
+            return OrderedGroups[groupIndex];
+        }
+
+        public int GetPageCount(DebugPageGroup group)
+        {
+            return _groupCounts[GetGroupIndex(group)];
+        }
+
+        public int GetPageIndex(
+            DebugPageGroup group,
+            int pageIndexInGroup)
+        {
+            int groupIndex = GetGroupIndex(group);
+
+            if (pageIndexInGroup < 0 ||
+                pageIndexInGroup >= _groupCounts[groupIndex])
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(pageIndexInGroup));
+            }
+
+            return _groupStarts[groupIndex] + pageIndexInGroup;
         }
 
         public DebugPage GetOrCreatePage(int index)
@@ -152,6 +232,35 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             }
         }
 
+        private static DebugPageGroup GetProviderGroup(
+            IDebugPageProvider provider)
+        {
+            if (!(provider is IDebugPageGroupProvider groupedProvider))
+            {
+                return DebugPageGroup.Modules;
+            }
+
+            DebugPageGroup group = groupedProvider.Group;
+            GetGroupIndex(group);
+            return group;
+        }
+
+        private static int GetGroupIndex(DebugPageGroup group)
+        {
+            for (int index = 0; index < OrderedGroups.Length; index++)
+            {
+                if (OrderedGroups[index] == group)
+                {
+                    return index;
+                }
+            }
+
+            throw new ArgumentOutOfRangeException(
+                nameof(group),
+                group,
+                "Debug page group is not supported.");
+        }
+
         private static DebugPage CreateErrorPage(
             Entry entry,
             Exception exception)
@@ -186,6 +295,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             public IDebugPageProvider Provider { get; }
             public string Id { get; }
             public string DisplayName { get; }
+            public DebugPageGroup Group { get; }
             public int Order { get; }
             public DebugPage Page { get; set; }
 
@@ -193,11 +303,13 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 IDebugPageProvider provider,
                 string id,
                 string displayName,
+                DebugPageGroup group,
                 int order)
             {
                 Provider = provider;
                 Id = id;
                 DisplayName = displayName;
+                Group = group;
                 Order = order;
             }
         }

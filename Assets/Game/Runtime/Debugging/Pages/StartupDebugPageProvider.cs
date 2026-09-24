@@ -4,7 +4,9 @@ using UnityArchitect.GameFlow;
 
 namespace Game.Debugging
 {
-    public sealed class StartupDebugPageProvider : IDebugPageProvider
+    public sealed class StartupDebugPageProvider :
+        IDebugPageProvider,
+        IDebugPageGroupProvider
     {
         private const int VisibleStepCount = 10;
         private readonly IGameFlowDiagnostics _diagnostics;
@@ -13,6 +15,7 @@ namespace Game.Debugging
         public string Id => "startup";
         public string DisplayName => "Startup";
         public int Order => 2;
+        public DebugPageGroup Group => DebugPageGroup.Overview;
 
         public StartupDebugPageProvider(
             IGameFlowDiagnostics diagnostics,

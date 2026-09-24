@@ -19,7 +19,6 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
     {
         private const float ReferenceDpi = 160f;
         private const float ToolbarHeight = 72f;
-        private const float NavigationHeight = 60f;
         private const float WideToolsHeight = 56f;
         private const float CompactToolsHeight = 120f;
         private const float PageRowHeight = 56f;
@@ -45,6 +44,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private bool _busy;
         private string _status = "Ready";
         private string _search = string.Empty;
+        private string _pageSearch = string.Empty;
         private DebugButton _pendingDestructiveAction;
         private float _pendingDestructiveUntil;
         private float _nextValueRefresh;
@@ -266,7 +266,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 panelRect.x + 16f,
                 panelRect.y + ToolbarHeight,
                 panelRect.width - 32f,
-                NavigationHeight);
+                GetNavigationHeight(panelRect.width - 32f));
 
             DrawPageNavigation(navigationRect);
 
@@ -409,6 +409,77 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
             _navigation.ClampToPageCount(pageCount);
 
+            Rect groupRect = new Rect(
+                rect.x,
+                rect.y,
+                rect.width,
+                GetGroupNavigationHeight(rect.width));
+            DrawGroupNavigation(groupRect);
+
+            Rect pageRect = new Rect(
+                rect.x,
+                groupRect.yMax + ControlGap,
+                rect.width,
+                MinimumTouchTarget);
+            DrawGroupPageNavigation(pageRect);
+        }
+
+        private void DrawGroupNavigation(Rect rect)
+        {
+            DebugPageGroup selectedGroup = _pageRegistry.GetGroup(
+                _navigation.SelectedPage);
+            int groupCount = _pageRegistry.GroupCount;
+            int columnCount = GetGroupColumnCount(rect.width);
+            float buttonWidth =
+                (rect.width - ControlGap * (columnCount - 1)) /
+                columnCount;
+
+            for (int groupIndex = 0;
+                 groupIndex < groupCount;
+                 groupIndex++)
+            {
+                DebugPageGroup group = _pageRegistry.GetGroupAt(groupIndex);
+                int groupPageCount = _pageRegistry.GetPageCount(group);
+                int columnIndex = groupIndex % columnCount;
+                int rowIndex = groupIndex / columnCount;
+                Rect buttonRect = new Rect(
+                    rect.x + columnIndex * (buttonWidth + ControlGap),
+                    rect.y + rowIndex *
+                    (MinimumTouchTarget + ControlGap),
+                    buttonWidth,
+                    MinimumTouchTarget);
+
+                GUI.enabled = groupPageCount > 0;
+
+                bool selected = selectedGroup == group;
+                bool clicked = GUI.Button(
+                    buttonRect,
+                    GetGroupDisplayName(group),
+                    selected
+                        ? _selectedNavigationStyle
+                        : _navigationStyle);
+
+                GUI.enabled = true;
+
+                if (!clicked || selected)
+                {
+                    continue;
+                }
+
+                int firstPageIndex = _pageRegistry.GetPageIndex(group, 0);
+                _navigation.SelectPage(firstPageIndex, _pageRegistry.Count);
+                OnPageSelectionChanged();
+            }
+        }
+
+        private void DrawGroupPageNavigation(Rect rect)
+        {
+            int totalPageCount = _pageRegistry.Count;
+            DebugPageGroup group = _pageRegistry.GetGroup(
+                _navigation.SelectedPage);
+            int pageCount = _pageRegistry.GetPageCount(group);
+            int firstPageIndex = _pageRegistry.GetPageIndex(group, 0);
+
             Rect previousRect = new Rect(
                 rect.x,
                 rect.y,
@@ -428,13 +499,21 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             GUI.enabled = pageCount > 1;
 
             if (GUI.Button(previousRect, "<", _navigationStyle) &&
-                _navigation.MoveSelection(-1, pageCount))
+                _navigation.MoveSelection(
+                    -1,
+                    firstPageIndex,
+                    pageCount,
+                    totalPageCount))
             {
                 OnPageSelectionChanged();
             }
 
             if (GUI.Button(nextRect, ">", _navigationStyle) &&
-                _navigation.MoveSelection(1, pageCount))
+                _navigation.MoveSelection(
+                    1,
+                    firstPageIndex,
+                    pageCount,
+                    totalPageCount))
             {
                 OnPageSelectionChanged();
             }
@@ -448,7 +527,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                         ? _selectedNavigationStyle
                         : _navigationStyle))
             {
-                bool isOpen = _navigation.TogglePicker(pageCount);
+                bool isOpen = _navigation.TogglePicker(totalPageCount);
                 if (isOpen)
                 {
                     _pageListScroll = Vector2.zero;
@@ -460,26 +539,56 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         private void DrawPagePicker(Rect rect)
         {
-            int pageCount = _pageRegistry.Count;
-            float contentHeight = GetPageListContentHeight(pageCount);
+            DebugPageGroup group = _pageRegistry.GetGroup(
+                _navigation.SelectedPage);
+            int pageCount = _pageRegistry.GetPageCount(group);
+
+            Rect searchRect = new Rect(
+                rect.x,
+                rect.y,
+                rect.width,
+                MinimumTouchTarget);
+            DrawPageSearchField(searchRect);
+
+            Rect listRect = new Rect(
+                rect.x,
+                searchRect.yMax + ControlGap,
+                rect.width,
+                rect.height - MinimumTouchTarget - ControlGap);
+            int visiblePageCount = GetVisiblePageCount(group, pageCount);
+            float contentHeight = GetPageListContentHeight(visiblePageCount);
             Rect viewRect = new Rect(
                 0f,
                 0f,
-                rect.width - 22f,
-                Mathf.Max(rect.height, contentHeight));
+                listRect.width - 22f,
+                Mathf.Max(listRect.height, contentHeight));
 
             _pageListScroll = GUI.BeginScrollView(
-                rect,
+                listRect,
                 _pageListScroll,
                 viewRect);
 
-            for (int index = 0; index < pageCount; index++)
+            int visiblePageIndex = 0;
+
+            for (int pageIndexInGroup = 0;
+                 pageIndexInGroup < pageCount;
+                 pageIndexInGroup++)
             {
+                int index = _pageRegistry.GetPageIndex(
+                    group,
+                    pageIndexInGroup);
+
+                if (!PageMatches(index))
+                {
+                    continue;
+                }
+
                 Rect itemRect = new Rect(
                     0f,
-                    index * (PageRowHeight + ControlGap),
+                    visiblePageIndex * (PageRowHeight + ControlGap),
                     viewRect.width,
                     PageRowHeight);
+                visiblePageIndex++;
 
                 if (!GUI.Button(
                         itemRect,
@@ -491,11 +600,42 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                     continue;
                 }
 
-                _navigation.SelectPage(index, pageCount);
+                _navigation.SelectPage(index, _pageRegistry.Count);
                 OnPageSelectionChanged();
             }
 
+            if (visiblePageCount == 0)
+            {
+                GUI.Label(
+                    new Rect(0f, 0f, viewRect.width, PageRowHeight),
+                    "No pages match the current search.",
+                    _labelStyle);
+            }
+
             GUI.EndScrollView();
+        }
+
+        private void DrawPageSearchField(Rect rect)
+        {
+            GUI.SetNextControlName("UnityArchitectDebugPageSearch");
+            string nextSearch = GUI.TextField(
+                rect,
+                _pageSearch,
+                _textFieldStyle);
+
+            if (string.IsNullOrEmpty(nextSearch))
+            {
+                GUI.Label(rect, "Search pages…", _placeholderStyle);
+            }
+
+            if (!string.Equals(
+                    _pageSearch,
+                    nextSearch,
+                    StringComparison.Ordinal))
+            {
+                _pageSearch = nextSearch;
+                _pageListScroll = Vector2.zero;
+            }
         }
 
         private void DrawContent(Rect rect)
@@ -858,6 +998,26 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 : WideToolsHeight;
         }
 
+        internal static float GetNavigationHeight(float width)
+        {
+            return GetGroupNavigationHeight(width) +
+                   ControlGap +
+                   MinimumTouchTarget;
+        }
+
+        internal static int GetGroupColumnCount(float width)
+        {
+            float fourColumnWidth = MinimumTouchTarget * 4f +
+                                    ControlGap * 3f;
+            if (width >= fourColumnWidth)
+            {
+                return 4;
+            }
+
+            float twoColumnWidth = MinimumTouchTarget * 2f + ControlGap;
+            return width >= twoColumnWidth ? 2 : 1;
+        }
+
         internal static float GetPageListContentHeight(int pageCount)
         {
             if (pageCount < 0)
@@ -871,6 +1031,73 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                   (pageCount - 1) * ControlGap;
         }
 
+        private int GetVisiblePageCount(
+            DebugPageGroup group,
+            int pageCount)
+        {
+            int visiblePageCount = 0;
+
+            for (int pageIndexInGroup = 0;
+                 pageIndexInGroup < pageCount;
+                 pageIndexInGroup++)
+            {
+                int pageIndex = _pageRegistry.GetPageIndex(
+                    group,
+                    pageIndexInGroup);
+
+                if (PageMatches(pageIndex))
+                {
+                    visiblePageCount++;
+                }
+            }
+
+            return visiblePageCount;
+        }
+
+        private bool PageMatches(int pageIndex)
+        {
+            string query = _pageSearch?.Trim();
+            if (string.IsNullOrEmpty(query))
+            {
+                return true;
+            }
+
+            return _pageRegistry.GetDisplayName(pageIndex).IndexOf(
+                       query,
+                       StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   _pageRegistry.GetId(pageIndex).IndexOf(
+                       query,
+                       StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        private static string GetGroupDisplayName(DebugPageGroup group)
+        {
+            switch (group)
+            {
+                case DebugPageGroup.Overview:
+                    return "APP";
+                case DebugPageGroup.Modules:
+                    return "MODULES";
+                case DebugPageGroup.Data:
+                    return "DATA";
+                case DebugPageGroup.Logs:
+                    return "LOGS";
+                default:
+                    throw new ArgumentOutOfRangeException(
+                        nameof(group),
+                        group,
+                        "Debug page group is not supported.");
+            }
+        }
+
+        private static float GetGroupNavigationHeight(float width)
+        {
+            int columnCount = GetGroupColumnCount(width);
+            int rowCount = (4 + columnCount - 1) / columnCount;
+            return rowCount * MinimumTouchTarget +
+                   (rowCount - 1) * ControlGap;
+        }
+
         private static bool IsCompactLayout(float width)
         {
             return width < CompactWidth;
@@ -879,6 +1106,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private void OnPageSelectionChanged()
         {
             _contentScroll = Vector2.zero;
+            _pageSearch = string.Empty;
             _pendingDestructiveAction = null;
             GUI.FocusControl(null);
         }

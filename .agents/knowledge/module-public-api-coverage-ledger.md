@@ -690,6 +690,23 @@ not-applicable APIs. No module status changes from this baseline alone.
     builds also passed with zero errors and warnings. Refreshed manifest hash
     `949d5e6d84aed2f22f7cebfbd0a9acf0fd750087a183da5fb7a463033052b0fa`
     passed Architecture Doctor 9/9 and evaluation 6/6.
+  - Verified grouped extensibility: the public `DebugPageGroup` vocabulary is
+    limited to Overview, Modules, Data, and Logs, while the optional
+    `IDebugPageGroupProvider` preserves existing `IDebugPageProvider`
+    implementations by assigning them to Modules. Registry construction
+    rejects unknown group values, sorts and indexes group ranges once, and
+    keeps page creation lazy. Previous/next navigation and picker search remain
+    inside the selected group; empty destinations are disabled. The host keeps
+    module APIs behind Game-owned providers and adapts the four group actions
+    across four, two, or one columns without reducing the 56-logical-pixel
+    target. Fresh `nunit-contract` request
+    `4b378ed0c3cf4abeb62fa3716e3e708e` imported source hash
+    `17ebdb22e2fceab92b4530f8144ce01cbbde5e43f202abe0421e2aa209e6253a`
+    with zero compiler errors or warnings and passed 13/13 focused grouping,
+    ordering, navigation, responsive-geometry, lifecycle, and provider-failure
+    cases. Refreshed manifest hash
+    `54bc7d54316dbfc8172fca81674492f133b541c78de55f37f771f57894547765`
+    passed Architecture Doctor 9/9 and evaluation 6/6.
   - Gap: reconcile every public page/control/config/host member against the
     inventory; verify control semantics, Development/Release gating, service
     availability through real application integration, async actions, complete

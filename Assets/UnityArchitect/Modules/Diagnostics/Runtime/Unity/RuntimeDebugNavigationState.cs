@@ -53,21 +53,53 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             int offset,
             int pageCount)
         {
-            ClampToPageCount(pageCount);
+            return MoveSelection(
+                offset,
+                0,
+                pageCount,
+                pageCount);
+        }
 
-            if (pageCount <= 1 || offset == 0)
+        public bool MoveSelection(
+            int offset,
+            int firstPageIndex,
+            int pageCount,
+            int totalPageCount)
+        {
+            ValidatePageRange(
+                firstPageIndex,
+                pageCount,
+                totalPageCount);
+            ClampToPageCount(totalPageCount);
+
+            if (pageCount == 0 || offset == 0)
+            {
+                IsPickerOpen = false;
+                return false;
+            }
+
+            int pagePosition = SelectedPage - firstPageIndex;
+            if (pagePosition < 0 || pagePosition >= pageCount)
+            {
+                SelectedPage = firstPageIndex;
+                IsPickerOpen = false;
+                return true;
+            }
+
+            if (pageCount == 1)
             {
                 IsPickerOpen = false;
                 return false;
             }
 
             int normalizedOffset = offset % pageCount;
-            int next = (SelectedPage + normalizedOffset) % pageCount;
+            int next = (pagePosition + normalizedOffset) % pageCount;
             if (next < 0)
             {
                 next += pageCount;
             }
 
+            next += firstPageIndex;
             bool changed = next != SelectedPage;
             SelectedPage = next;
             IsPickerOpen = false;
@@ -97,6 +129,23 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             if (pageCount < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(pageCount));
+            }
+        }
+
+        private static void ValidatePageRange(
+            int firstPageIndex,
+            int pageCount,
+            int totalPageCount)
+        {
+            ValidatePageCount(pageCount);
+            ValidatePageCount(totalPageCount);
+
+            if (firstPageIndex < 0 ||
+                firstPageIndex > totalPageCount ||
+                pageCount > totalPageCount - firstPageIndex)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(firstPageIndex));
             }
         }
     }

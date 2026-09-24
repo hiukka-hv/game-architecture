@@ -22,7 +22,8 @@ using UnityArchitect.Systems.Threading;
 namespace Game.Debugging
 {
     internal sealed class ServiceHealthDebugPageProvider :
-        IDebugPageProvider
+        IDebugPageProvider,
+        IDebugPageGroupProvider
     {
         private readonly DebugServiceAccessor _accessor;
         private readonly ServiceProbe[] _probes;
@@ -30,6 +31,7 @@ namespace Game.Debugging
         public string Id => "service-health";
         public string DisplayName => "Health";
         public int Order => 1;
+        public DebugPageGroup Group => DebugPageGroup.Overview;
 
         public ServiceHealthDebugPageProvider(
             DebugServiceAccessor services)
