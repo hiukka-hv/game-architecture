@@ -41,29 +41,37 @@ namespace Game.Bootstrap
             builder.Services.AddSingleton(debugConfig);
 
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new ApplicationDebugPageProvider(provider));
+                provider => new ApplicationDebugPageProvider(
+                    CreateServiceAccessor(provider)));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new ServiceHealthDebugPageProvider(provider));
+                provider => new ServiceHealthDebugPageProvider(
+                    CreateServiceAccessor(provider)));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new StartupDebugPageProvider(
                     provider.GetRequiredService<IGameFlowDiagnostics>(),
                     provider.GetRequiredService<IGameFlowProgress>()));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new TimeDebugPageProvider(provider));
+                provider => new TimeDebugPageProvider(
+                    CreateServiceAccessor(provider)));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new LocalizationDebugPageProvider(provider));
+                provider => new LocalizationDebugPageProvider(
+                    CreateServiceAccessor(provider)));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new SceneDebugPageProvider(
-                    provider,
+                    CreateServiceAccessor(provider),
                     provider.GetRequiredService<SceneCatalog>()));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new SettingsDebugPageProvider(provider));
+                provider => new SettingsDebugPageProvider(
+                    CreateServiceAccessor(provider)));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new DeviceDebugPageProvider(provider));
+                provider => new DeviceDebugPageProvider(
+                    CreateServiceAccessor(provider)));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new AudioDebugPageProvider(provider));
+                provider => new AudioDebugPageProvider(
+                    CreateServiceAccessor(provider)));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new ResourceDebugPageProvider(provider));
+                provider => new ResourceDebugPageProvider(
+                    CreateServiceAccessor(provider)));
 
             if (context.IsValidation ||
                 !debugConfig.ShouldEnable())
@@ -80,6 +88,15 @@ namespace Game.Bootstrap
             }
 
             host.Configure(debugConfig);
+        }
+
+        private static DebugServiceAccessor CreateServiceAccessor(
+            IServiceProvider applicationServices)
+        {
+            return new DebugServiceAccessor(
+                applicationServices,
+                applicationServices.GetRequiredService<
+                    ISharedServiceProvider>());
         }
     }
 }

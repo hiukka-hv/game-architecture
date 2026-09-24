@@ -19,9 +19,11 @@ namespace Game.Debugging
         public string DisplayName => "Time";
         public int Order => 7;
 
-        public TimeDebugPageProvider(IServiceProvider services)
+        public TimeDebugPageProvider(
+            DebugServiceAccessor services)
         {
-            _services = new DebugServiceAccessor(services);
+            _services = services
+                ?? throw new ArgumentNullException(nameof(services));
             _entryScale = GetGameClock().DesiredTimeScale;
         }
 
@@ -142,12 +144,12 @@ namespace Game.Debugging
 
         private IClock GetClock()
         {
-            return _services.Get<IClock>();
+            return _services.GetApplication<IClock>();
         }
 
         private IGameClock GetGameClock()
         {
-            return _services.Get<IGameClock>();
+            return _services.GetApplication<IGameClock>();
         }
     }
 }

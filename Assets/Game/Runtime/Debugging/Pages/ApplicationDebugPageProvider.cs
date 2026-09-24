@@ -16,11 +16,14 @@ namespace Game.Debugging
         public string DisplayName => "App";
         public int Order => 0;
 
-        public ApplicationDebugPageProvider(IServiceProvider services)
+        public ApplicationDebugPageProvider(
+            DebugServiceAccessor services)
         {
-            _services = new DebugServiceAccessor(services);
+            _services = services
+                ?? throw new ArgumentNullException(nameof(services));
 
-            _lifecycle = _services.TryGet<IUnityLifecycle>();
+            _lifecycle =
+                _services.TryGetApplication<IUnityLifecycle>();
         }
 
         public DebugPage CreatePage()
@@ -50,7 +53,8 @@ namespace Game.Debugging
                 .Header("Game Flow")
                 .Value(
                     "Completed",
-                    () => _services.TryGet<IGameFlow>()?.IsCompleted.ToString()
+                    () => _services.TryGetApplication<IGameFlow>()
+                              ?.IsCompleted.ToString()
                           ?? "Unavailable")
                 .Build();
         }

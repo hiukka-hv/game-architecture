@@ -973,6 +973,39 @@ ownership, scalable phone navigation, touch/keyboard behavior, visible device
 QA, allocation/frame-time measurement, release access policy, and the complete
 public API reconciliation remain pending.
 
+### Campaign 6A2 — Explicit Diagnostics service ownership — Complete
+
+Game composition now constructs every Diagnostics provider with an accessor
+that keeps application and shared scene services as distinct scopes. Each
+provider declares the owner of every service it consumes. A missing
+registration no longer falls through to the other scope: optional controls
+remain visibly unavailable, while required actions report the missing owning
+scope. Existing page IDs, control order, Health categories, and public
+Diagnostics contracts remain unchanged.
+
+Fresh `nunit-contract` request `c78ee53c43124ece83585304309133e3`
+imported source hash
+`0c428bea35c6b7fd177f36e9c800ec934840dea8ecb25c93bbfe94a634fc54a1`,
+verified the Game test assembly with zero compiler errors or warnings, and
+passed 4/4 focused scope-identity, no-fallback, and missing-owner error cases
+with no failed, skipped, or inconclusive result. The generated Game runtime and
+test projects built sequentially with zero errors and warnings. The refreshed
+architecture manifest hash is
+`cb0befd7e9063b1b3d6a7dcb5b16a2365a28c81e3612fb2810bbb9952dd783f9`;
+Architecture Doctor passed 9/9 checks and evaluation passed 6/6 scenarios.
+Bounded authoring validation found only the existing
+`DebugPageProviders.cs`/`DebugServiceAccessor` filename-to-primary-type
+mismatch; renaming that compatibility asset is outside this service-scope
+slice. The new test source and paired meta passed the authoring checks.
+
+The preceding Unity Test Runner request compiled the same product boundary
+with zero diagnostics but stopped during domain reload and produced zero test
+results; it is excluded from behavioral evidence. Campaign 6A2 is locally
+complete, but Diagnostics remains incomplete. The scalable phone-first shell,
+touch/keyboard and safe-area behavior, visible Android/iPhone QA,
+allocation/frame-time measurement, release access policy, complete public API
+reconciliation, and full-application integration remain pending.
+
 ### Required full flow
 
 `Bootstrap -> Splash -> Loading -> Persistent Services -> Load Settings -> Apply

@@ -16,9 +16,11 @@ namespace Game.Debugging
         public string DisplayName => "Settings";
         public int Order => 18;
 
-        public SettingsDebugPageProvider(IServiceProvider services)
+        public SettingsDebugPageProvider(
+            DebugServiceAccessor services)
         {
-            _services = new DebugServiceAccessor(services);
+            _services = services
+                ?? throw new ArgumentNullException(nameof(services));
         }
 
         public DebugPage CreatePage()
@@ -66,10 +68,10 @@ namespace Game.Debugging
         }
 
         private GameSettings Settings() =>
-            _services.Get<GameSettings>();
+            _services.GetShared<GameSettings>();
 
         private IGameSettingsPersistence Persistence() =>
-            _services.Get<IGameSettingsPersistence>();
+            _services.GetShared<IGameSettingsPersistence>();
 
         private Task SetVibrationAsync(
             bool enabled,
@@ -83,7 +85,7 @@ namespace Game.Debugging
         private string GetAvailableLanguages()
         {
             ILocalizationService localization =
-                _services.TryGet<ILocalizationService>();
+                _services.TryGetApplication<ILocalizationService>();
             return localization == null
                 ? "Unavailable"
                 : string.Join(", ", localization.AvailableLocales);
@@ -93,7 +95,7 @@ namespace Game.Debugging
         {
             token.ThrowIfCancellationRequested();
             ILocalizationService localization =
-                _services.Get<ILocalizationService>();
+                _services.GetApplication<ILocalizationService>();
             if (localization.AvailableLocales.Count == 0)
             {
                 throw new InvalidOperationException(
@@ -124,7 +126,7 @@ namespace Game.Debugging
         private string GetActiveQualityPreset()
         {
             IQualityService quality =
-                _services.TryGet<IQualityService>();
+                _services.TryGetShared<IQualityService>();
             return quality == null ||
                    string.IsNullOrWhiteSpace(quality.CurrentPresetId)
                 ? "Unavailable"
@@ -134,7 +136,7 @@ namespace Game.Debugging
         private string GetAvailableQualityPresets()
         {
             IQualityService quality =
-                _services.TryGet<IQualityService>();
+                _services.TryGetShared<IQualityService>();
             if (quality == null)
             {
                 return "Unavailable";
@@ -158,7 +160,7 @@ namespace Game.Debugging
         {
             token.ThrowIfCancellationRequested();
             IQualityService quality =
-                _services.Get<IQualityService>();
+                _services.GetShared<IQualityService>();
             if (quality.Presets.Count == 0)
             {
                 throw new InvalidOperationException(

@@ -31,44 +31,96 @@ namespace Game.Debugging
         public string DisplayName => "Health";
         public int Order => 1;
 
-        public ServiceHealthDebugPageProvider(IServiceProvider services)
+        public ServiceHealthDebugPageProvider(
+            DebugServiceAccessor services)
         {
-            _accessor =
-                new DebugServiceAccessor(services);
+            _accessor = services
+                ?? throw new ArgumentNullException(nameof(services));
             DebugServiceAccessor accessor = _accessor;
 
             _probes = new[]
             {
-                Probe<IClock>("Core", "Clock", accessor),
-                Probe<IGameClock>("Core", "Game Clock", accessor),
-                Probe<IObjectPoolFactory>("Core", "Object Pool Factory", accessor),
-                Probe<IResourceService>("Core", "Resource Service", accessor),
-                Probe<IUnityResourceService>("Core", "Unity Resources", accessor),
-                Probe<IMainThreadDispatcher>("Core", "Main Thread", accessor),
-                Probe<UnityArchitect.Systems.Logging.ILogService>(
+                ApplicationProbe<IClock>("Core", "Clock", accessor),
+                ApplicationProbe<IGameClock>("Core", "Game Clock", accessor),
+                ApplicationProbe<IObjectPoolFactory>(
+                    "Core",
+                    "Object Pool Factory",
+                    accessor),
+                ApplicationProbe<IResourceService>(
+                    "Core",
+                    "Resource Service",
+                    accessor),
+                ApplicationProbe<IUnityResourceService>(
+                    "Core",
+                    "Unity Resources",
+                    accessor),
+                ApplicationProbe<IMainThreadDispatcher>(
+                    "Core",
+                    "Main Thread",
+                    accessor),
+                ApplicationProbe<UnityArchitect.Systems.Logging.ILogService>(
                     "Core",
                     "Logger",
                     accessor),
-                Probe<IUnityLifecycle>("Core", "Unity Lifecycle", accessor),
-                Probe<IModuleCatalog>("Core", "Module Catalog", accessor),
+                ApplicationProbe<IUnityLifecycle>(
+                    "Core",
+                    "Unity Lifecycle",
+                    accessor),
+                ApplicationProbe<IModuleCatalog>(
+                    "Core",
+                    "Module Catalog",
+                    accessor),
 
-                Probe<ISaveService>("Persistent", "Save", accessor),
-                Probe<IVersionedSaveService>("Persistent", "Versioned Save", accessor),
-                Probe<GameSettings>("Persistent", "Settings", accessor),
-                Probe<IGameSettingsPersistence>("Persistent", "Settings Persistence", accessor),
-                Probe<IScheduler>("Persistent", "Scheduler", accessor),
-                Probe<INetworkStatus>("Persistent", "Network Status", accessor),
-                Probe<IRetryExecutor>("Persistent", "Retry Executor", accessor),
-                Probe<ILocalizationService>("Persistent", "Localization", accessor),
-                Probe<IUnityGameObjectPoolService>("Persistent", "GameObject Pool", accessor),
-                Probe<IAudioService>("Persistent", "Audio", accessor),
-                Probe<IAdvertisingService>(
+                SharedProbe<ISaveService>("Persistent", "Save", accessor),
+                SharedProbe<IVersionedSaveService>(
+                    "Persistent",
+                    "Versioned Save",
+                    accessor),
+                SharedProbe<GameSettings>(
+                    "Persistent",
+                    "Settings",
+                    accessor),
+                SharedProbe<IGameSettingsPersistence>(
+                    "Persistent",
+                    "Settings Persistence",
+                    accessor),
+                ApplicationProbe<IScheduler>(
+                    "Persistent",
+                    "Scheduler",
+                    accessor),
+                SharedProbe<INetworkStatus>(
+                    "Persistent",
+                    "Network Status",
+                    accessor),
+                ApplicationProbe<IRetryExecutor>(
+                    "Persistent",
+                    "Retry Executor",
+                    accessor),
+                ApplicationProbe<ILocalizationService>(
+                    "Persistent",
+                    "Localization",
+                    accessor),
+                SharedProbe<IUnityGameObjectPoolService>(
+                    "Persistent",
+                    "GameObject Pool",
+                    accessor),
+                SharedProbe<IAudioService>(
+                    "Persistent",
+                    "Audio",
+                    accessor),
+                SharedProbe<IAdvertisingService>(
                     "Persistent",
                     "Advertising",
                     accessor),
 
-                Probe<ISceneService>("Bootstrap", "Scene Service", accessor),
-                Probe<ITransitionService>("Bootstrap", "Transition", accessor)
+                ApplicationProbe<ISceneService>(
+                    "Bootstrap",
+                    "Scene Service",
+                    accessor),
+                ApplicationProbe<ITransitionService>(
+                    "Bootstrap",
+                    "Transition",
+                    accessor)
             };
         }
 
@@ -94,7 +146,7 @@ namespace Game.Debugging
             try
             {
                 IAdvertisingService service =
-                    _accessor.TryGet<IAdvertisingService>();
+                    _accessor.TryGetShared<IAdvertisingService>();
 
                 if (service == null)
                 {
@@ -122,7 +174,7 @@ namespace Game.Debugging
             try
             {
                 INetworkStatus status =
-                    _accessor.TryGet<INetworkStatus>();
+                    _accessor.TryGetShared<INetworkStatus>();
 
                 if (status == null)
                 {
@@ -229,7 +281,7 @@ namespace Game.Debugging
             return $"DEGRADED · {ready}/{total} · {summary}";
         }
 
-        private static ServiceProbe Probe<TService>(
+        private static ServiceProbe ApplicationProbe<TService>(
             string category,
             string displayName,
             DebugServiceAccessor accessor)
@@ -238,7 +290,19 @@ namespace Game.Debugging
             return new ServiceProbe(
                 category,
                 displayName,
-                () => accessor.TryGet<TService>() != null);
+                () => accessor.TryGetApplication<TService>() != null);
+        }
+
+        private static ServiceProbe SharedProbe<TService>(
+            string category,
+            string displayName,
+            DebugServiceAccessor accessor)
+            where TService : class
+        {
+            return new ServiceProbe(
+                category,
+                displayName,
+                () => accessor.TryGetShared<TService>() != null);
         }
 
         private sealed class ServiceProbe

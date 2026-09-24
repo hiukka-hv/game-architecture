@@ -649,6 +649,12 @@ not-applicable APIs. No module status changes from this baseline alone.
     pages, and mismatched page IDs become cached error pages instead of
     recurring render-loop failures. Repeated host initialization is lazy and
     host destruction cancels its owned lifetime idempotently.
+  - Verified service ownership: Game composition supplies application and
+    shared service providers as explicit, separate scopes. Each debug provider
+    selects its owning scope; optional lookup and required lookup never fall
+    through to the other scope, and a required missing service identifies its
+    expected scope without changing page IDs, control order, or Health
+    categories.
   - Evidence: Unity Test Runner request
     `6be2f74a166b47289ea9bd807abb6ead` passed 7/7 focused registry and host
     lifecycle cases at source hash
@@ -658,11 +664,23 @@ not-applicable APIs. No module status changes from this baseline alone.
     hash is
     `c0f187d486b1f7868f0981e1d4f6e162c662f52a3e3c207cbca398c267e59bc5`,
     with Architecture Doctor 9/9 and evaluation 6/6.
+  - Service-scope evidence: fresh `nunit-contract` request
+    `c78ee53c43124ece83585304309133e3` imported source hash
+    `0c428bea35c6b7fd177f36e9c800ec934840dea8ecb25c93bbfe94a634fc54a1`
+    with zero compiler diagnostics and passed 4/4 focused identity,
+    no-fallback, and missing-owner cases. Both generated Game projects built
+    with zero errors and warnings. The refreshed manifest hash is
+    `cb0befd7e9063b1b3d6a7dcb5b16a2365a28c81e3612fb2810bbb9952dd783f9`;
+    Architecture Doctor passed 9/9 and evaluation passed 6/6.
+    Authoring validation found only the existing
+    `DebugPageProviders.cs`/`DebugServiceAccessor` filename-to-primary-type
+    mismatch; the new test and meta passed, and the legacy asset rename remains
+    outside this slice.
   - Gap: reconcile every public page/control/config/host member against the
     inventory; verify control semantics, Development/Release gating, service
-    scope, async actions, complete host rendering behavior, operational
-    logging, mobile touch/keyboard usability, allocation/frame-time cost, and
-    Android/iPhone device behavior.
+    availability through real application integration, async actions, complete
+    host rendering behavior, operational logging, mobile touch/keyboard
+    usability, allocation/frame-time cost, and Android/iPhone device behavior.
 - **Events — Inventory Pending**
   - Verified (Campaign 3 consumer): the Game-owned typed mission channel uses
     the reusable Scriptable signal contract for prioritized subscription,

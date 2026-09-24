@@ -5,28 +5,65 @@ namespace Game.Debugging
 {
     internal sealed class DebugServiceAccessor
     {
-        private readonly IServiceProvider _services;
+        private readonly IServiceProvider _applicationServices;
         private readonly ISharedServiceProvider _sharedServices;
 
-        public DebugServiceAccessor(IServiceProvider services)
+        public DebugServiceAccessor(
+            IServiceProvider applicationServices,
+            ISharedServiceProvider sharedServices)
         {
-            _services = services
-                ?? throw new ArgumentNullException(nameof(services));
-            _sharedServices =
-                services.GetService<ISharedServiceProvider>();
+            _applicationServices = applicationServices
+                ?? throw new ArgumentNullException(
+                    nameof(applicationServices));
+            _sharedServices = sharedServices
+                ?? throw new ArgumentNullException(
+                    nameof(sharedServices));
         }
 
-        public TService Get<TService>() where TService : class
+        public TService GetApplication<TService>()
+            where TService : class
         {
-            return TryGet<TService>()
+            return Get<TService>(
+                _applicationServices,
+                "application");
+        }
+
+        public TService TryGetApplication<TService>()
+            where TService : class
+        {
+            return GetOrNull<TService>(_applicationServices);
+        }
+
+        public TService GetShared<TService>()
+            where TService : class
+        {
+            return Get<TService>(
+                _sharedServices,
+                "shared");
+        }
+
+        public TService TryGetShared<TService>()
+            where TService : class
+        {
+            return GetOrNull<TService>(_sharedServices);
+        }
+
+        private static TService Get<TService>(
+            IServiceProvider services,
+            string scopeName)
+            where TService : class
+        {
+            return GetOrNull<TService>(services)
                    ?? throw new InvalidOperationException(
-                       $"Service '{typeof(TService).Name}' is not available.");
+                       $"Diagnostics service '{typeof(TService).Name}' " +
+                       $"is not available in the {scopeName} scope.");
         }
 
-        public TService TryGet<TService>() where TService : class
+        private static TService GetOrNull<TService>(
+            IServiceProvider services)
+            where TService : class
         {
-            return _sharedServices?.GetService(typeof(TService)) as TService
-                   ?? _services.GetService<TService>();
+            return services.GetService(typeof(TService)) as TService;
         }
     }
 }

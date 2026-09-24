@@ -20,10 +20,11 @@ namespace Game.Debugging
         public int Order => 10;
 
         public SceneDebugPageProvider(
-            IServiceProvider services,
+            DebugServiceAccessor services,
             SceneCatalog catalog)
         {
-            _services = new DebugServiceAccessor(services);
+            _services = services
+                ?? throw new ArgumentNullException(nameof(services));
             _catalog = catalog
                 ?? throw new ArgumentNullException(nameof(catalog));
         }
@@ -166,7 +167,7 @@ namespace Game.Debugging
 
         private ISceneService SceneService()
         {
-            return _services.Get<ISceneService>();
+            return _services.GetApplication<ISceneService>();
         }
     }
 

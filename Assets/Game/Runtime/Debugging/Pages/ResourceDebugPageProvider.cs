@@ -13,9 +13,11 @@ namespace Game.Debugging
         public string DisplayName => "Resources";
         public int Order => 40;
 
-        public ResourceDebugPageProvider(IServiceProvider services)
+        public ResourceDebugPageProvider(
+            DebugServiceAccessor services)
         {
-            _services = new DebugServiceAccessor(services);
+            _services = services
+                ?? throw new ArgumentNullException(nameof(services));
         }
 
         public DebugPage CreatePage()
@@ -24,21 +26,29 @@ namespace Game.Debugging
                 .Header("Addressables")
                 .Value(
                     "Active Asset Handles",
-                    () => _services.Get<IUnityResourceDiagnostics>()
-                        .ActiveAssetHandleCount.ToString())
+                    () => _services
+                        .GetApplication<IUnityResourceDiagnostics>()
+                        .ActiveAssetHandleCount
+                        .ToString())
                 .Value(
                     "Active Instances",
-                    () => _services.Get<IUnityResourceDiagnostics>()
-                        .ActiveInstanceCount.ToString())
+                    () => _services
+                        .GetApplication<IUnityResourceDiagnostics>()
+                        .ActiveInstanceCount
+                        .ToString())
                 .Header("GameObject Pool")
                 .Value(
                     "Pool Count",
-                    () => _services.Get<IUnityGameObjectPoolService>()
-                        .PoolCount.ToString())
+                    () => _services
+                        .GetShared<IUnityGameObjectPoolService>()
+                        .PoolCount
+                        .ToString())
                 .Value(
                     "Owned Instances",
-                    () => _services.Get<IUnityGameObjectPoolService>()
-                        .InstanceCount.ToString())
+                    () => _services
+                        .GetShared<IUnityGameObjectPoolService>()
+                        .InstanceCount
+                        .ToString())
                 .Build();
         }
     }

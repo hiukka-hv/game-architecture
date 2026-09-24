@@ -14,9 +14,11 @@ namespace Game.Debugging
         public string DisplayName => "Localization";
         public int Order => 25;
 
-        public LocalizationDebugPageProvider(IServiceProvider services)
+        public LocalizationDebugPageProvider(
+            DebugServiceAccessor services)
         {
-            _services = new DebugServiceAccessor(services);
+            _services = services
+                ?? throw new ArgumentNullException(nameof(services));
         }
 
         public DebugPage CreatePage()
@@ -107,7 +109,7 @@ namespace Game.Debugging
 
         private ILocalizationService GetLocalization()
         {
-            return _services.TryGet<ILocalizationService>();
+            return _services.TryGetApplication<ILocalizationService>();
         }
     }
 }

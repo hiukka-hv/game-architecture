@@ -1,11 +1,11 @@
 ---
 knowledgeType: checkpoint
-topics: foundation verification, campaign 5d, local notifications, startup routing, resume
+topics: foundation verification, campaign 6a2, diagnostics, startup routing, resume
 scope: foundation phase 1a module verification
 claimState: verified
 confidence: high
-verifiedAt: 2026-09-23
-evidence: current position reconciled through Campaign 6A1 Diagnostics registry and host lifecycle evidence
+verifiedAt: 2026-09-24
+evidence: current position reconciled through Campaign 6A2 explicit Diagnostics service-scope evidence
 freshness: source-bound
 invalidatedBy: changed source, newer Unity evidence, campaign advancement, or an approved scope change
 ---
@@ -37,17 +37,17 @@ and execution-readiness record, not behavioral proof.
 ## Current position
 
 - **Phase:** Foundation Phase 1A module verification.
-- **Last complete local gate:** Campaign 6A1, Diagnostics provider registry and
-  host lifecycle foundation.
-- **First incomplete slice:** Campaign 6A2, explicit Diagnostics service-scope
-  ownership before the scalable mobile shell.
-- **Current recorded evidence:** Unity Test Runner request
-  `6be2f74a166b47289ea9bd807abb6ead` passed 7/7 focused Diagnostics
-  registry and host lifecycle tests at source hash
-  `7876c1744834fee1dc31c2c633ed97078e80d6ae3c252d355e856cfab0382f3f`.
+- **Last complete local gate:** Campaign 6A2, explicit Diagnostics service
+  ownership with no cross-scope fallback.
+- **First incomplete slice:** Campaign 6A3, scalable phone-first Runtime Debug
+  shell.
+- **Current recorded evidence:** `nunit-contract` request
+  `c78ee53c43124ece83585304309133e3` passed 4/4 focused Diagnostics
+  scope-identity, no-fallback, and missing-owner error cases at source hash
+  `0c428bea35c6b7fd177f36e9c800ec934840dea8ecb25c93bbfe94a634fc54a1`.
   Unity and both affected generated projects reported zero compiler errors or
   warnings. The refreshed architecture manifest hash is
-  `c0f187d486b1f7868f0981e1d4f6e162c662f52a3e3c207cbca398c267e59bc5`;
+  `cb0befd7e9063b1b3d6a7dcb5b16a2365a28c81e3612fb2810bbb9952dd783f9`;
   Architecture Doctor passed 9/9 checks and evaluation passed 6/6 scenarios.
 - **Next campaign boundary:** Campaign 6 owns Diagnostics and complete
   application integration while store/provider, notification, physical-input,
@@ -84,6 +84,8 @@ their respective modules or Game composition.
   reminder, Settings presentation, and exact registry-backed ownership.
 - Campaign 6A1 Diagnostics provider validation, deterministic registry order,
   lazy page creation, cached failure containment, and host lifetime cleanup.
+- Campaign 6A2 explicit application/shared service ownership, no cross-scope
+  fallback, and scope-specific missing-service failures.
 
 These completion statements preserve the local gates recorded in the full
 plan. Their provider, physical-input, visual, allocation, performance, and
@@ -92,22 +94,20 @@ not silently promote those boundaries.
 
 ## Next safe action
 
-1. Define one explicit Game-owned Diagnostics service scope and remove the
-   shared-to-application fallback without changing provider behavior.
-2. After that boundary is verified, replace the fixed horizontal tab strip
-   with a scalable phone-first navigation shell while keeping providers lazy
-   and independent. Validate touch targets, scrolling, keyboard behavior, safe
-   area, and small-screen readability on Android and iPhone.
-3. Preserve the validated asynchronous import/reload repair and explicit
+1. Replace the fixed horizontal tab strip with a scalable phone-first
+   navigation shell while keeping providers lazy and independent. Validate
+   touch targets, scrolling, keyboard behavior, safe area, and small-screen
+   readability on Android and iPhone.
+2. Preserve the validated asynchronous import/reload repair and explicit
    contract runner. For Enter/Exit Play Mode, accept only a fresh exact NUnit
    result correlated to the current source when the callback terminal is lost.
-4. Continue Campaign 6 full-application integration only after the Diagnostics
+3. Continue Campaign 6 full-application integration only after the Diagnostics
    service and mobile-shell slices close, reusing verified consumers without
    reopening their module ownership.
-5. Keep store/provider, notification platform, physical-input, visual,
+4. Keep store/provider, notification platform, physical-input, visual,
    performance, and target-device behavior explicitly deferred until their
    separately authorized checkpoints.
-6. Keep IAP fulfillment exclusively in the processor; Shop callbacks remain
+5. Keep IAP fulfillment exclusively in the processor; Shop callbacks remain
    presentation-only.
 
 The detailed request identities, package A/B test, prebuild probe, correlated

@@ -17,9 +17,11 @@ namespace Game.Debugging
         public string DisplayName => "Audio";
         public int Order => 30;
 
-        public AudioDebugPageProvider(IServiceProvider services)
+        public AudioDebugPageProvider(
+            DebugServiceAccessor services)
         {
-            _services = new DebugServiceAccessor(services);
+            _services = services
+                ?? throw new ArgumentNullException(nameof(services));
         }
 
         public DebugPage CreatePage()
@@ -27,7 +29,10 @@ namespace Game.Debugging
             DebugPageBuilder builder =
                 new DebugPageBuilder(Id, DisplayName)
                     .Header("Audio Service")
-                    .Value("Available", () => (_services.TryGet<IAudioService>() != null).ToString())
+                    .Value(
+                        "Available",
+                        () => (_services.TryGetShared<IAudioService>() != null)
+                            .ToString())
                     .TextField(
                         "Addressable Key",
                         () => _audioKey,
@@ -102,8 +107,11 @@ namespace Game.Debugging
                 .Build();
         }
 
-        private IAudioService AudioService() => _services.Get<IAudioService>();
-        private IAudioService AudioServiceOrNull() => _services.TryGet<IAudioService>();
+        private IAudioService AudioService() =>
+            _services.GetShared<IAudioService>();
+
+        private IAudioService AudioServiceOrNull() =>
+            _services.TryGetShared<IAudioService>();
 
         private string RequireAudioKey()
         {

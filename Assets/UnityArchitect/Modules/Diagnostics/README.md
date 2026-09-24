@@ -24,6 +24,12 @@ Keep each provider focused and keep the page count small. Asset authoring
 belongs in Editor tools; focused tests and logging are better homes for
 one-off probes and internal counters.
 
+Project composition must resolve provider dependencies from an explicit owner.
+Application services and shared scene services are separate scopes; a debug
+provider must not fall back from one to the other when a registration is
+missing. A missing service should remain visible as unavailable or as a
+scope-specific action error so configuration defects are not masked.
+
 ## Runtime policy
 
 Development builds are enabled and release builds are disabled by default.

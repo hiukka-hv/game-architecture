@@ -18,9 +18,11 @@ namespace Game.Debugging
         public string DisplayName => "Device";
         public int Order => 20;
 
-        public DeviceDebugPageProvider(IServiceProvider services)
+        public DeviceDebugPageProvider(
+            DebugServiceAccessor services)
         {
-            _services = new DebugServiceAccessor(services);
+            _services = services
+                ?? throw new ArgumentNullException(nameof(services));
         }
 
         public DebugPage CreatePage()
@@ -43,13 +45,13 @@ namespace Game.Debugging
         }
 
         private IHapticsService HapticsOrNull() =>
-            _services.TryGet<IHapticsService>();
+            _services.TryGetShared<IHapticsService>();
 
         private ILocalNotificationService NotificationsOrNull() =>
-            _services.TryGet<ILocalNotificationService>();
+            _services.TryGetShared<ILocalNotificationService>();
 
         private ILocalNotificationService Notifications() =>
-            _services.Get<ILocalNotificationService>();
+            _services.GetShared<ILocalNotificationService>();
 
         private string GetHapticsAvailability()
         {
