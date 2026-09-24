@@ -41,6 +41,11 @@ namespace Game.Persistent
 
         public event Action Changed;
 
+        public string SaveKey
+        {
+            get { lock (_stateGate) { return _key; } }
+        }
+
         public GameSettingsPersistenceState State
         {
             get { lock (_stateGate) { return _state; } }

@@ -56,6 +56,8 @@ namespace UnityArchitect.Platforms.Unity.Save
                 serviceProvider =>
                     serviceProvider
                         .GetRequiredService<UnityFileSaveStorage>());
+            services.AddSingleton<ISaveInspection>(
+                serviceProvider => serviceProvider.GetRequiredService<UnityFileSaveStorage>());
         }
     }
 }

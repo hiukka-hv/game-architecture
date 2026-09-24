@@ -343,6 +343,7 @@ namespace Game.Tests
 
         private sealed class RecordingPersistence : IGameSettingsPersistence
         {
+            public string SaveKey => "settings";
             private TaskCompletionSource<bool> _saveSource;
 
             public event Action Changed;

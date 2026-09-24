@@ -9,6 +9,7 @@ namespace Game.Settings
     {
         event Action Changed;
 
+        string SaveKey { get; }
         GameSettingsPersistenceState State { get; }
         VersionedSaveLoadStatus? LastLoadStatus { get; }
         bool IsDirty { get; }

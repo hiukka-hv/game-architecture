@@ -16,6 +16,8 @@ namespace UnityArchitect.Platforms.Unity.Audio
         private int retainedSfxSources = 16;
 
         private AudioSource _musicSource;
+        private readonly System.Collections.Generic.List<AudioSource> _sfxSources =
+            new System.Collections.Generic.List<AudioSource>();
         private bool _initialized;
 
         internal int PrewarmedSfxSources =>
@@ -87,6 +89,8 @@ namespace UnityArchitect.Platforms.Unity.Audio
 
             source.loop = false;
 
+            _sfxSources.Add(source);
+
             return source;
         }
 
@@ -99,6 +103,38 @@ namespace UnityArchitect.Platforms.Unity.Audio
             }
 
             Destroy(source.gameObject);
+            _sfxSources.Remove(source);
+        }
+
+        public string DescribePlayback()
+        {
+            return _musicSource == null || _musicSource.clip == null
+                ? "No music loaded"
+                : $"{_musicSource.clip.name} / " +
+                  (_musicSource.isPlaying ? "Playing" : "Stopped") +
+                  $" / {_musicSource.time:0.0}s / volume {_musicSource.volume:0.##}";
+        }
+
+        public string DescribeSources()
+        {
+            int playing = 0;
+            int idle = 0;
+            foreach (AudioSource source in _sfxSources)
+            {
+                if (source == null)
+                {
+                    continue;
+                }
+                if (source.isPlaying)
+                {
+                    playing++;
+                }
+                if (!source.gameObject.activeSelf)
+                {
+                    idle++;
+                }
+            }
+            return $"SFX playing {playing} / retained idle {idle} / owned {_sfxSources.Count}";
         }
 
         private static void ConfigureSource(

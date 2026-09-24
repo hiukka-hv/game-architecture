@@ -12,6 +12,7 @@ namespace UnityArchitect.Systems.RemoteConfig
 {
     internal sealed class RemoteConfigService :
         IRemoteConfigService,
+        IRemoteConfigOverrides,
         IDisposable
     {
         private readonly ISaveService _saveService;
@@ -28,6 +29,72 @@ namespace UnityArchitect.Systems.RemoteConfig
             new CancellationTokenSource();
 
         private RemoteConfigSnapshot _current;
+        private RemoteConfigSnapshot _baseSnapshot;
+        private readonly Dictionary<string, RemoteConfigValue> _overrides =
+            new Dictionary<string, RemoteConfigValue>(StringComparer.Ordinal);
+
+        public RemoteConfigSnapshot BaseSnapshot => Volatile.Read(ref _baseSnapshot);
+
+        public bool IsOverridden(string key)
+        {
+            lock (_stateGate)
+            {
+                return key != null && _overrides.ContainsKey(key);
+            }
+        }
+
+        public Task SetOverrideAsync(string key, RemoteConfigValue value,
+            CancellationToken cancellationToken = default)
+        {
+            if (key == null || !_defaults.TryGetValue(key, out RemoteConfigValue expected) ||
+                expected.Type != value.Type)
+            {
+                throw new ArgumentException("Override must match a declared key and value type.", nameof(key));
+            }
+            value.Validate(key);
+            return ChangeOverrideAsync(key, value, cancellationToken);
+        }
+
+        public Task ClearOverrideAsync(string key, CancellationToken cancellationToken = default)
+        {
+            if (key == null || !_defaults.ContainsKey(key))
+            {
+                throw new ArgumentException("Unknown Remote Config key.", nameof(key));
+            }
+            return ChangeOverrideAsync(key, null, cancellationToken);
+        }
+
+        private async Task ChangeOverrideAsync(string key, RemoteConfigValue? value,
+            CancellationToken cancellationToken)
+        {
+            ThrowIfDisposed();
+            using (CancellationTokenSource source = CancellationTokenSource.CreateLinkedTokenSource(
+                cancellationToken, _shutdownSource.Token))
+            {
+                await _refreshGate.WaitAsync(source.Token);
+                try
+                {
+                    lock (_stateGate)
+                    {
+                        ThrowIfOperationDisposedLocked();
+                        source.Token.ThrowIfCancellationRequested();
+                        if (value.HasValue)
+                        {
+                            _overrides[key] = value.Value;
+                        }
+                        else
+                        {
+                            _overrides.Remove(key);
+                        }
+                    }
+                    await CommitSnapshotAsync(BaseSnapshot, LastError, CancellationToken.None, true);
+                }
+                finally
+                {
+                    _refreshGate.Release();
+                }
+            }
+        }
         private string _lastError;
         private RemoteConfigSnapshot _cachedSnapshot;
         private string _cacheError;
@@ -73,6 +140,7 @@ namespace UnityArchitect.Systems.RemoteConfig
                 _defaults,
                 RemoteConfigOrigin.Defaults,
                 DateTimeOffset.MinValue);
+            _baseSnapshot = _current;
         }
 
         public async Task<RemoteConfigSnapshot> RefreshAsync(
@@ -278,7 +346,7 @@ namespace UnityArchitect.Systems.RemoteConfig
 
         private RemoteConfigSnapshot GetFallbackSnapshot()
         {
-            RemoteConfigSnapshot current = Current;
+            RemoteConfigSnapshot current = BaseSnapshot;
 
             return current.Origin == RemoteConfigOrigin.Defaults &&
                    _cachedSnapshot != null
@@ -308,6 +376,17 @@ namespace UnityArchitect.Systems.RemoteConfig
                     cancellationToken.ThrowIfCancellationRequested();
                 }
 
+                Volatile.Write(ref _baseSnapshot, snapshot);
+                if (_overrides.Count > 0)
+                {
+                    Dictionary<string, RemoteConfigValue> effective =
+                        new Dictionary<string, RemoteConfigValue>(snapshot.Values, StringComparer.Ordinal);
+                    foreach (KeyValuePair<string, RemoteConfigValue> pair in _overrides)
+                    {
+                        effective[pair.Key] = pair.Value;
+                    }
+                    snapshot = new RemoteConfigSnapshot(effective, snapshot.Origin, snapshot.UpdatedAtUtc);
+                }
                 valuesChanged = !_current.HasSameValues(snapshot);
                 Volatile.Write(ref _current, snapshot);
                 Volatile.Write(ref _lastError, error);

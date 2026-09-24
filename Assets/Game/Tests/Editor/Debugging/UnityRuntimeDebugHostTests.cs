@@ -16,6 +16,66 @@ namespace Game.Debugging.Tests
         private readonly List<UnityEngine.Object> _ownedObjects =
             new List<UnityEngine.Object>();
 
+        [Test]
+        public void ActionRow_WhenCallerMutatesArray_KeepsValidatedButtons()
+        {
+            DebugButton button = new DebugButton("Run", token => System.Threading.Tasks.Task.CompletedTask);
+            DebugButton[] source = { button };
+            DebugActionRow row = new DebugActionRow("Actions", source);
+            source[0] = null;
+            Assert.That(row.Buttons[0], Is.SameAs(button));
+            Assert.Throws<ArgumentException>(() => new DebugActionRow("Empty"));
+            Assert.Throws<ArgumentException>(() => new DebugActionRow("Null", new DebugButton[] { null }));
+        }
+
+        [Test]
+        public void SavePreview_WhenEnvelopeValid_ShowsDecodedPayloadAndChecksum()
+        {
+            byte[] payload = System.Text.Encoding.UTF8.GetBytes("{\"score\":42}");
+            string checksum;
+            using (System.Security.Cryptography.SHA256 hash = System.Security.Cryptography.SHA256.Create())
+            {
+                checksum = Convert.ToBase64String(hash.ComputeHash(payload));
+            }
+            string envelope = "{\"FormatVersion\":2,\"SchemaVersion\":1,\"Payload\":\"" +
+                Convert.ToBase64String(payload) + "\",\"PayloadChecksum\":\"" + checksum + "\"}";
+            MethodInfo decode = typeof(SaveDataDebugPageProvider).GetMethod("Decode",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            string preview = (string)decode.Invoke(null,
+                new object[] { System.Text.Encoding.UTF8.GetBytes(envelope) });
+            StringAssert.Contains("checksum OK", preview);
+            StringAssert.Contains("\"score\":42", preview);
+            string corrupt = envelope.Replace(checksum, "invalid");
+            string corruptPreview = (string)decode.Invoke(null,
+                new object[] { System.Text.Encoding.UTF8.GetBytes(corrupt) });
+            StringAssert.Contains("checksum INVALID", corruptPreview);
+        }
+
+        [Test]
+        public void LogBuffer_WhenCapacityExceeded_BoundsSnapshotAndRedactsCredentials()
+        {
+            GameObject owner = new GameObject("LogBufferTest");
+            _ownedObjects.Add(owner);
+            UnityRuntimeLogBuffer buffer = owner.AddComponent<UnityRuntimeLogBuffer>();
+            MethodInfo receive = typeof(UnityRuntimeLogBuffer).GetMethod("Receive",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            for (int index = 0; index < 210; index++)
+            {
+                receive.Invoke(buffer, new object[] { "message-" + index, string.Empty, LogType.Log });
+            }
+            string[] snapshot = buffer.Read();
+            Assert.That(snapshot.Length, Is.EqualTo(200));
+            StringAssert.Contains("message-10", snapshot[0]);
+            StringAssert.Contains("message-209", snapshot[199]);
+            receive.Invoke(buffer, new object[] { "api_key=test-secret-value", "trace", LogType.Error });
+            string entry = buffer.Read()[199];
+            StringAssert.DoesNotContain("test-secret-value", entry);
+            StringAssert.Contains("redacted", entry);
+            buffer.Clear();
+            Assert.That(buffer.Read(), Is.Empty);
+            Assert.That(snapshot.Length, Is.EqualTo(200));
+        }
+
         [TearDown]
         public void TearDown()
         {

@@ -8,8 +8,52 @@ using UnityArchitect.Systems.Save;
 namespace UnityArchitect.Systems.RemoteConfig.Tests
 {
     [TestFixture]
+    [Property("UnityArchitect.NUnitContract", "ContextFree")]
     public sealed class RemoteConfigServiceTests
     {
+        [Test]
+        public async Task Override_WhenFetching_RemainsEffectiveWithoutPollutingCache()
+        {
+            InMemorySaveService save = new InMemorySaveService();
+            IReadOnlyDictionary<string, RemoteConfigValue> defaults =
+                Values(("lives", RemoteConfigValue.FromInteger(3)));
+            using RemoteConfigService service = new RemoteConfigService(save, defaults, "test",
+                new StaticSource(Values(("lives", RemoteConfigValue.FromInteger(5)))));
+            await service.SetOverrideAsync("lives", RemoteConfigValue.FromInteger(10));
+            await service.RefreshAsync();
+            Assert.That(service.Current.GetInteger("lives"), Is.EqualTo(10));
+            Assert.That(service.BaseSnapshot.GetInteger("lives"), Is.EqualTo(5));
+            Assert.That(service.IsOverridden("lives"), Is.True);
+            using RemoteConfigService reader = new RemoteConfigService(save, defaults, "test");
+            Assert.That((await reader.RefreshAsync()).GetInteger("lives"), Is.EqualTo(5));
+            await service.ClearOverrideAsync("lives");
+            Assert.That(service.Current.GetInteger("lives"), Is.EqualTo(5));
+            Assert.That(service.IsOverridden("lives"), Is.False);
+        }
+
+        [Test]
+        public async Task Override_WhenInvalidOrCanceled_DoesNotMutateState()
+        {
+            using RemoteConfigService service = new RemoteConfigService(new InMemorySaveService(),
+                Values(("lives", RemoteConfigValue.FromInteger(3))), "test");
+            Assert.Throws<ArgumentException>(() =>
+                service.SetOverrideAsync("lives", RemoteConfigValue.FromBoolean(true)));
+            Assert.Throws<ArgumentException>(() =>
+                service.SetOverrideAsync("unknown", RemoteConfigValue.FromInteger(10)));
+            using CancellationTokenSource source = new CancellationTokenSource();
+            source.Cancel();
+            try
+            {
+                await service.SetOverrideAsync("lives", RemoteConfigValue.FromInteger(10), source.Token);
+                Assert.Fail("Canceled override must not succeed.");
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            Assert.That(service.Current.GetInteger("lives"), Is.EqualTo(3));
+            Assert.That(service.IsOverridden("lives"), Is.False);
+        }
+
         [Test]
         public async Task RemotePayloadUsesDeclaredSchemaAndDefaults()
         {

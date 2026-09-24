@@ -54,15 +54,9 @@ namespace Game.Bootstrap
                 provider => new TimeDebugPageProvider(
                     CreateServiceAccessor(provider)));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new LocalizationDebugPageProvider(
-                    CreateServiceAccessor(provider)));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new SceneDebugPageProvider(
                     CreateServiceAccessor(provider),
                     provider.GetRequiredService<SceneCatalog>()));
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new SettingsDebugPageProvider(
-                    CreateServiceAccessor(provider)));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new DeviceDebugPageProvider(
                     CreateServiceAccessor(provider)));
@@ -88,6 +82,17 @@ namespace Game.Bootstrap
             }
 
             host.Configure(debugConfig);
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new SaveDataDebugPageProvider(CreateServiceAccessor(provider)));
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new RemoteConfigDebugPageProvider(CreateServiceAccessor(provider)));
+            UnityRuntimeLogBuffer logs = context.Host.GetComponent<UnityRuntimeLogBuffer>();
+            if (logs == null)
+            {
+                logs = context.Host.AddComponent<UnityRuntimeLogBuffer>();
+            }
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new LogsDebugPageProvider(logs));
         }
 
         private static DebugServiceAccessor CreateServiceAccessor(

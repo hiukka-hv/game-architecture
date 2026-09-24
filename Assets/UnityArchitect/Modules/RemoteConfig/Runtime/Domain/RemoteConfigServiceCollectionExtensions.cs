@@ -63,6 +63,8 @@ namespace UnityArchitect.Systems.RemoteConfig
             services.AddSingleton<IRemoteConfigService>(
                 provider => provider.GetRequiredService<
                     RemoteConfigService>());
+            services.AddSingleton<IRemoteConfigOverrides>(
+                provider => provider.GetRequiredService<RemoteConfigService>());
 
             return services;
         }

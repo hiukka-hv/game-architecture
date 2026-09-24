@@ -41,6 +41,15 @@ and execution-readiness record, not behavioral proof.
   groups with backward-compatible providers and responsive group navigation.
 - **First incomplete slice:** reconcile the remaining Diagnostics public API,
   control/async semantics, release gating, and real-application integration.
+  The approved Data/Logs and simplified Dev/QA source slice now passes its
+  automated gate: after user-owned Editor recovery, Unity request
+  `5e62e018f1c54d3a8309ec8e1dd51c0f` passed 27/27 focused cases with zero
+  compiler errors/warnings at source hash
+  `56943e86163dcf4359affb8d4bcb0ebb1b6e282d846e31ab931132187cfc8ac2`.
+  Fresh architecture Doctor passed 9/9 and evaluation 6/6. See
+  [Diagnostics boundaries](runtime-diagnostics-boundaries.md) for the narrower
+  evidence and outstanding user/device workflows; do not equate this source
+  gate with complete runtime Diagnostics verification.
 - **Current recorded evidence:** NUnit contract request
   `4b378ed0c3cf4abeb62fa3716e3e708e` passed 13/13 focused Diagnostics
   grouping, compatibility, invalid-input, navigation-state,

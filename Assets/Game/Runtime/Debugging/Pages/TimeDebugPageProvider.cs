@@ -33,9 +33,6 @@ namespace Game.Debugging
                 .Header("Wall and Monotonic Clock")
                 .Value("UTC", () => GetClock().UtcNow.ToString("O"))
                 .Value(
-                    "Unix Milliseconds",
-                    () => GetClock().UnixTimeMilliseconds.ToString())
-                .Value(
                     "Monotonic Elapsed",
                     () => $"{GetClock().Elapsed.TotalSeconds:0.000}s")
                 .Header("Unity Game Time")
@@ -46,31 +43,18 @@ namespace Game.Debugging
                 .Value(
                     "Resume Scale",
                     () => GetGameClock().DesiredTimeScale.ToString("0.###"))
-                .Value(
-                    "Delta",
-                    () => GetGameClock().DeltaTime.ToString("0.000000"))
-                .Value(
-                    "Unscaled Delta",
-                    () => GetGameClock().UnscaledDeltaTime.ToString("0.000000"))
-                .Value(
-                    "Fixed Delta",
-                    () => GetGameClock().FixedDeltaTime.ToString("0.000000"))
                 .Value("Last Action", () => _lastAction)
-                .Slider(
-                    "Resume Scale",
-                    0.05f,
-                    2f,
-                    () => GetGameClock().DesiredTimeScale,
-                    SetScale)
-                .Button("Pause", PauseAsync)
-                .Button("Resume", ResumeAsync)
-                .Button("Set 0.25x", token => SetScaleAsync(0.25f, token))
-                .Button("Set 1x", token => SetScaleAsync(1f, token))
-                .Button("Set 2x", token => SetScaleAsync(2f, token))
-                .Button(
-                    $"Restore Entry Scale ({_entryScale:0.###}x)",
-                    RestoreEntryScaleAsync,
-                    true)
+                .Value("Scope", () => "Game time only; UTC and server clocks are unchanged")
+                .Control(new DebugActionRow("Speed",
+                    new DebugButton("2x", token => SetScaleAsync(2f, token)),
+                    new DebugButton("3x", token => SetScaleAsync(3f, token)),
+                    new DebugButton("5x", token => SetScaleAsync(5f, token)),
+                    new DebugButton("10x", token => SetScaleAsync(10f, token))))
+                .Control(new DebugActionRow("Playback",
+                    new DebugButton("1x", token => SetScaleAsync(1f, token)),
+                    new DebugButton("Pause", PauseAsync),
+                    new DebugButton("Resume", ResumeAsync),
+                    new DebugButton("Restore", RestoreEntryScaleAsync)))
                 .Build();
         }
 

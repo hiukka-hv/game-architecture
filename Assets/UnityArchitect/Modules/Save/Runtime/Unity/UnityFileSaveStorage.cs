@@ -8,6 +8,7 @@ namespace UnityArchitect.Platforms.Unity.Save
 {
     internal sealed class UnityFileSaveStorage :
         ISaveStorage,
+        ISaveInspection,
         IDisposable
     {
         private const string TemporaryExtension = ".tmp";
@@ -18,6 +19,25 @@ namespace UnityArchitect.Platforms.Unity.Save
         private readonly CancellationTokenSource _shutdownSource;
 
         private volatile bool _disposed;
+
+        public Task<string[]> ListKeysAsync(CancellationToken cancellationToken = default)
+        {
+            return ExecuteLockedAsync(token => Task.Run(() =>
+            {
+                token.ThrowIfCancellationRequested();
+                if (!Directory.Exists(_directoryPath))
+                {
+                    return Array.Empty<string>();
+                }
+                string[] files = Directory.GetFiles(_directoryPath, "*" + SaveConfig.FileExtension);
+                for (int index = 0; index < files.Length; index++)
+                {
+                    files[index] = Path.GetFileNameWithoutExtension(files[index]);
+                }
+                Array.Sort(files, StringComparer.Ordinal);
+                return files;
+            }, token), cancellationToken);
+        }
 
         public UnityFileSaveStorage(
             string directoryPath)

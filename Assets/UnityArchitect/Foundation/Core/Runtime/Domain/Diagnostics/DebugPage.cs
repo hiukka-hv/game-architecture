@@ -327,5 +327,11 @@ namespace UnityArchitect.Core.Diagnostics
                 _displayName,
                 _controls);
         }
+
+        public DebugPageBuilder Control(DebugControl control)
+        {
+            _controls.Add(control ?? throw new ArgumentNullException(nameof(control)));
+            return this;
+        }
     }
 }

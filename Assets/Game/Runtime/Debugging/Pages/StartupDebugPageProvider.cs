@@ -8,7 +8,6 @@ namespace Game.Debugging
         IDebugPageProvider,
         IDebugPageGroupProvider
     {
-        private const int VisibleStepCount = 10;
         private readonly IGameFlowDiagnostics _diagnostics;
         private readonly IGameFlowProgress _progress;
 
@@ -33,11 +32,9 @@ namespace Game.Debugging
                 new DebugPageBuilder(Id, DisplayName)
                     .Header("Game Flow")
                     .Value("State", GetState)
-                    .Value("Started UTC", GetStartedAt)
                     .Value("Total Duration", GetDuration)
                     .Value("Overall Progress", GetOverallProgress)
                     .Value("Current Operation", GetCurrentOperation)
-                    .Value("Progress Message", GetProgressMessage)
                     .Value("Attempts", GetAttemptSummary)
                     .Value("Last Error", GetLastError)
                     .Header("Performance")
@@ -45,15 +42,7 @@ namespace Game.Debugging
                     .Value("Frames > 16.7 / 33.3 ms", GetFrameBudgetSummary)
                     .Value("Max GC / Frame", GetMaximumGcAllocation)
                     .Value("Startup GC Total", GetTotalGcAllocation)
-                    .Header("Recent Step Attempts");
-
-            for (int index = 0; index < VisibleStepCount; index++)
-            {
-                int recentIndex = index;
-                builder.Value(
-                    $"#{index + 1}",
-                    () => GetRecentStep(recentIndex));
-            }
+                    .Value("Latest Step", () => GetRecentStep(0));
 
             return builder.Build();
         }
@@ -61,16 +50,6 @@ namespace Game.Debugging
         private string GetState()
         {
             return _diagnostics.GetSnapshot().State.ToString();
-        }
-
-        private string GetStartedAt()
-        {
-            DateTimeOffset? value =
-                _diagnostics.GetSnapshot().StartedAtUtc;
-
-            return value.HasValue
-                ? value.Value.ToString("O")
-                : "Not started";
         }
 
         private string GetDuration()
@@ -120,16 +99,6 @@ namespace Game.Debugging
             return string.IsNullOrWhiteSpace(snapshot.CurrentOperation)
                 ? "None"
                 : snapshot.CurrentOperation;
-        }
-
-        private string GetProgressMessage()
-        {
-            string message =
-                _progress.GetDisplaySnapshot().CurrentMessage;
-
-            return string.IsNullOrWhiteSpace(message)
-                ? "None"
-                : message;
         }
 
         private string GetLastError()

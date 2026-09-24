@@ -57,6 +57,45 @@ small IMGUI launcher remains active in enabled builds so it can be opened on a
 device. IMGUI and device profiling calls still have a cost while visible;
 measure the Hub separately from normal gameplay performance.
 
+## Dev/QA data and logs
+
+Game composition supplies Save data and Remote Config under DATA, and a bounded
+runtime log page under LOGS. A page is justified by a repeatable workflow, not
+by the existence of a module. Settings and localization playback/lookup pages
+are no longer registered; Scene and Audio inspect background state rather than
+duplicating player-facing controls. Time provides discrete speed and pause
+actions instead of requiring a small slider.
+
+- Save data: load keys, filter, select, and read a stored snapshot. Version-2
+  envelopes display decoded payloads with a checksum result; previews are
+  limited to 16 KiB of stored bytes. Reading uses the storage owner and is an
+  explicit action, not a per-frame scan. The storage read itself still loads
+  the complete file; the preview limit is not an I/O or allocation limit.
+- Writes are restricted to an initialized, writable owner. Currently only
+  GameSettings has a typed field editor. Apply calls that owner's setters and
+  participates in its normal autosave; Save explicitly flushes the current
+  settings. Other schemas, including purchase entitlements, remain read-only.
+  A field changed since selection must be reselected before applying a draft.
+  This is not a generic arbitrary-JSON save editor.
+- Remote Config: load keys, inspect base/effective values, apply a typed
+  session override, clear it, or fetch again. Overrides pass through the normal
+  snapshot applier and change notification. They survive fetches within the
+  current service lifetime but are never persisted into the cache. Consumers
+  which read only at startup still require their normal re-entry/reload path.
+- Logs: capture starts when enabled composition attaches the log buffer, not
+  when the page opens. It cannot recover earlier startup messages. The buffer
+  retains 200 entries with bounded message/stack text; Refresh creates a stable
+  newest-first snapshot. Filter text applies on Refresh. Copy one entry or the
+  filtered snapshot; Clear empties the capture buffer. Common credential-marked
+  lines are redacted, but callers must not log secrets and QA must review
+  exports for personal data. There is no persistent log file or automatic upload.
+
+`DebugActionRow`, `DebugChoice`, and `DebugTextArea` provide reusable controls
+without giving the host access to module APIs. Action rows measure labels and
+wrap into equal-sized columns. Multiline values are cached at the configured
+refresh interval and use a scrollable text area. Device keyboard, touch
+selection, and visible layout still require phone validation.
+
 ## Configuration
 
 `RuntimeDebugConfig` controls build availability, initial visibility, UI scale,

@@ -35,6 +35,10 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             new RuntimeDebugNavigationState();
         private readonly Dictionary<DebugValue, string> _valueCache =
             new Dictionary<DebugValue, string>();
+        private readonly Dictionary<DebugTextArea, string> _textCache =
+            new Dictionary<DebugTextArea, string>();
+        private readonly Dictionary<DebugTextArea, Vector2> _textScroll =
+            new Dictionary<DebugTextArea, Vector2>();
         private CancellationTokenSource _shutdownSource;
 
         private Vector2 _pageListScroll;
@@ -45,6 +49,8 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private string _status = "Ready";
         private string _search = string.Empty;
         private string _pageSearch = string.Empty;
+        private DebugChoice _openChoice;
+        private Vector2 _choiceScroll;
         private DebugButton _pendingDestructiveAction;
         private float _pendingDestructiveUntil;
         private float _nextValueRefresh;
@@ -60,6 +66,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private GUIStyle _navigationStyle;
         private GUIStyle _selectedNavigationStyle;
         private GUIStyle _textFieldStyle;
+        private GUIStyle _textAreaStyle;
         private GUIStyle _placeholderStyle;
 
         public void Configure(RuntimeDebugConfig config)
@@ -649,8 +656,8 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             DebugPage page = _pageRegistry.GetOrCreatePage(
                 _navigation.SelectedPage);
 
-            bool compact = rect.width < CompactWidth;
-            float contentHeight = CalculateContentHeight(page, compact);
+            float contentWidth = Mathf.Max(1f, rect.width - 22f);
+            float contentHeight = CalculateContentHeight(page, contentWidth);
             Rect viewRect = new Rect(0f, 0f, rect.width - 22f, contentHeight);
 
             _contentScroll = GUI.BeginScrollView(
@@ -671,7 +678,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                     continue;
                 }
 
-                float controlHeight = GetControlHeight(control, compact);
+                float controlHeight = GetControlHeight(control, contentWidth);
                 DrawControl(
                     control,
                     new Rect(0f, y, viewRect.width, controlHeight));
@@ -704,6 +711,40 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 if (control is DebugHeader header)
                 {
                     GUI.Label(rect, header.Label, _headerStyle);
+                    return;
+                }
+
+                if (control is DebugActionRow actions)
+                {
+                    int columns = GetActionColumns(actions, rect.width);
+                    float width = (rect.width - (columns - 1) * ControlGap) / columns;
+                    for (int index = 0; index < actions.Buttons.Count; index++)
+                    {
+                        DrawButton(actions.Buttons[index], new Rect(
+                            rect.x + (index % columns) * (width + ControlGap),
+                            rect.y + (index / columns) * (MinimumTouchTarget + ControlGap),
+                            width, MinimumTouchTarget));
+                    }
+                    return;
+                }
+
+                if (control is DebugChoice choice)
+                {
+                    DrawChoice(choice, rect);
+                    return;
+                }
+
+                if (control is DebugTextArea area)
+                {
+                    GUI.Label(new Rect(rect.x, rect.y, rect.width, 30f), area.Label, _labelStyle);
+                    string text = GetCachedText(area);
+                    Rect viewport = new Rect(rect.x, rect.y + 32f, rect.width, rect.height - 32f);
+                    float width = Mathf.Max(1f, rect.width - 24f);
+                    float height = Mathf.Max(viewport.height, _textAreaStyle.CalcHeight(new GUIContent(text), width));
+                    _textScroll.TryGetValue(area, out Vector2 scroll);
+                    _textScroll[area] = GUI.BeginScrollView(viewport, scroll, new Rect(0f, 0f, width, height));
+                    GUI.TextArea(new Rect(0f, 0f, width, height), text, _textAreaStyle);
+                    GUI.EndScrollView();
                     return;
                 }
 
@@ -761,10 +802,13 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 {
                     GUI.Label(labelRect, textField.Label, _labelStyle);
                     string current = textField.GetValue();
+                    GUI.enabled = !_busy;
                     string next = GUI.TextField(fieldRect, current, _textFieldStyle);
+                    GUI.enabled = true;
 
                     if (!string.Equals(current, next, StringComparison.Ordinal))
                     {
+                        _pendingDestructiveAction = null;
                         textField.SetValue(next);
                     }
                 }
@@ -853,12 +897,13 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             finally
             {
                 _busy = false;
+                _nextValueRefresh = 0f;
             }
         }
 
         private float CalculateContentHeight(
             DebugPage page,
-            bool compact)
+            float width)
         {
             float height = 56f;
 
@@ -869,25 +914,62 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 DebugControl control = page.Controls[index];
                 if (ControlMatches(control))
                 {
-                    height += GetControlHeight(control, compact) + 8f;
+                    height += GetControlHeight(control, width) + 8f;
                 }
             }
 
             return height;
         }
 
-        private static float GetControlHeight(
+        private float GetControlHeight(
             DebugControl control,
-            bool compact)
+            float width)
         {
+            bool compact = width < CompactWidth;
+            if (control is DebugTextArea)
+            {
+                return 240f;
+            }
+
+            if (control is DebugChoice choice)
+            {
+                return ReferenceEquals(choice, _openChoice) ? 320f : 88f;
+            }
+
+            if (control is DebugActionRow row)
+            {
+                // Reserve a second row on narrow displays without shrinking touch targets.
+                int columns = GetActionColumns(row, width);
+                return ((row.Buttons.Count + columns - 1) / columns) *
+                    (MinimumTouchTarget + ControlGap);
+            }
             if (control is DebugHeader)
             {
                 return 52f;
             }
 
+            if (control is DebugValue value)
+            {
+                float valueWidth = compact ? width : width - Mathf.Min(300f, width * 0.42f) - 12f;
+                float textHeight = _valueStyle.CalcHeight(new GUIContent(GetCachedValue(value)), Mathf.Max(1f, valueWidth));
+                return Mathf.Max(compact ? CompactRowHeight : RowHeight, textHeight + (compact ? 38f : 0f));
+            }
+
             return compact && !(control is DebugButton)
                 ? CompactRowHeight
                 : RowHeight;
+        }
+
+        private int GetActionColumns(DebugActionRow row, float width)
+        {
+            float minimumWidth = MinimumTouchTarget;
+            foreach (DebugButton button in row.Buttons)
+            {
+                minimumWidth = Mathf.Max(minimumWidth,
+                    _buttonStyle.CalcSize(new GUIContent(button.IsDestructive ? "CONFIRM: " + button.Label : button.Label)).x);
+            }
+            return Mathf.Max(1, Mathf.Min(row.Buttons.Count,
+                Mathf.FloorToInt((width + ControlGap) / (minimumWidth + ControlGap))));
         }
 
         private bool ControlMatches(DebugControl control)
@@ -1105,10 +1187,51 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         private void OnPageSelectionChanged()
         {
+            _openChoice = null;
+            _textScroll.Clear();
+            _nextValueRefresh = 0f;
             _contentScroll = Vector2.zero;
             _pageSearch = string.Empty;
             _pendingDestructiveAction = null;
             GUI.FocusControl(null);
+        }
+
+        private void DrawChoice(DebugChoice choice, Rect rect)
+        {
+            IReadOnlyList<string> options = choice.Options();
+            int selected = choice.Selected();
+            GUI.Label(new Rect(rect.x, rect.y, rect.width, 28f), choice.Label, _labelStyle);
+            string label = selected >= 0 && selected < options.Count ? options[selected] : "Select…";
+            if (GUI.Button(new Rect(rect.x, rect.y + 30f, rect.width, 56f), label, _navigationStyle))
+            {
+                _openChoice = ReferenceEquals(_openChoice, choice) ? null : choice;
+                _choiceScroll = Vector2.zero;
+                GUI.FocusControl(null);
+            }
+
+            if (!ReferenceEquals(_openChoice, choice))
+            {
+                return;
+            }
+
+            Rect list = new Rect(rect.x, rect.y + 94f, rect.width, rect.height - 94f);
+            _choiceScroll = GUI.BeginScrollView(list, _choiceScroll,
+                new Rect(0f, 0f, list.width - 24f, options.Count * 60f));
+            for (int index = 0; index < options.Count; index++)
+            {
+                if (GUI.Button(new Rect(0f, index * 60f, list.width - 24f, 56f),
+                    options[index], _navigationStyle) && !_busy)
+                {
+                    choice.Select(index);
+                    _pendingDestructiveAction = null;
+                    _openChoice = null;
+                    _valueCache.Clear();
+                    _textCache.Clear();
+                    _textScroll.Clear();
+                    GUI.FocusControl(null);
+                }
+            }
+            GUI.EndScrollView();
         }
 
         private void CloseHub()
@@ -1142,6 +1265,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             }
 
             _valueCache.Clear();
+            _textCache.Clear();
             _nextValueRefresh =
                 Time.unscaledTime + _config.RefreshInterval;
         }
@@ -1167,6 +1291,23 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
             _valueCache.Add(value, current);
             return current;
+        }
+
+        private string GetCachedText(DebugTextArea area)
+        {
+            if (!_textCache.TryGetValue(area, out string text))
+            {
+                try
+                {
+                    text = area.Read() ?? string.Empty;
+                }
+                catch (Exception exception)
+                {
+                    text = "ERROR: " + exception.Message;
+                }
+                _textCache.Add(area, text);
+            }
+            return text;
         }
 
         private void EnsureStyles()
@@ -1209,6 +1350,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             _buttonStyle = new GUIStyle(GUI.skin.button)
             {
                 fontSize = 17,
+                wordWrap = true,
                 fontStyle = FontStyle.Bold
             };
 
@@ -1239,6 +1381,11 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 {
                     textColor = new Color(1f, 1f, 1f, 0.45f)
                 }
+            };
+            _textAreaStyle = new GUIStyle(_textFieldStyle)
+            {
+                alignment = TextAnchor.UpperLeft,
+                wordWrap = true
             };
         }
     }

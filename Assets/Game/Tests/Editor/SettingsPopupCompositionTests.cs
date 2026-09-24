@@ -624,6 +624,7 @@ namespace Game.Tests
 
         private sealed class ReadyPersistence : IGameSettingsPersistence
         {
+            public string SaveKey => "settings";
             public event Action Changed;
 
             public GameSettingsPersistenceState State =>

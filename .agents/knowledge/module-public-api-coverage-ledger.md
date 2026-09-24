@@ -643,6 +643,21 @@ not-applicable APIs. No module status changes from this baseline alone.
     visible Unity UI control was outside this slice.
   - Gap: services, handles, settings, and Unity adapter behavior.
 - **Diagnostics — Evidence Mapping**
+  - Dev/QA implementation gate: new `DebugActionRow`, `DebugChoice`,
+    `DebugTextArea`, `DebugPageBuilder.Control`, log-buffer capture/read/clear,
+    `IRemoteConfigOverrides`, `ISaveInspection.ListKeysAsync`, Audio source
+    descriptions, and `IGameSettingsPersistence.SaveKey` now compile in the
+    owning Unity assemblies after user-owned Editor recovery. Request
+    `5e62e018f1c54d3a8309ec8e1dd51c0f` passed 27/27 focused cases at source
+    hash `56943e86163dcf4359affb8d4bcb0ebb1b6e282d846e31ab931132187cfc8ac2`
+    with zero compiler errors/warnings. New behavioral evidence covers action
+    row immutability/validation, log buffer bounds/redaction/clear, stored
+    envelope preview checksums, override/cache separation, clear-to-base, and
+    invalid/canceled override rejection. This is not full coverage of all new
+    APIs: file enumeration, settings edit/autosave, consumer application,
+    startup log capture and visible phone workflows remain pending. Fresh
+    architecture Doctor passed 9/9 and evaluation 6/6; see
+    `runtime-diagnostics-boundaries.md` for exact evidence and limits.
   - Verified foundation: explicit provider metadata is validated before page
     creation; case-insensitive duplicate IDs fail deterministically; ordering
     is stable; selected pages are created once; provider exceptions, null
