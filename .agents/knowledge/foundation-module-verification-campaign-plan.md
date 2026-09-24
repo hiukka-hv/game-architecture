@@ -1006,6 +1006,35 @@ touch/keyboard and safe-area behavior, visible Android/iPhone QA,
 allocation/frame-time measurement, release access policy, complete public API
 reconciliation, and full-application integration remain pending.
 
+### Campaign 6A3 — Phone-first Runtime Debug navigation — Complete locally
+
+The Runtime Debug host now keeps page creation lazy while replacing the fixed
+horizontal tab strip with explicit previous/next navigation and a vertically
+scrollable page picker. The current-page control opens the picker without
+materializing inactive pages; selecting a page closes the picker and resets
+page-local scroll and confirmation state. Compact layouts stack search above
+equal-width Copy and Refresh actions, use a minimum 56-logical-pixel touch
+target, and close the page picker before closing the hub. Text editing retains
+keyboard and caret ownership because navigation handling does not consume
+input while a text control is focused.
+
+Unity Test Runner request `addef4ebc1b74eb29155ea5b1d2e5f56` passed 10/10
+focused registry, lifecycle, navigation-state, compact-layout, and page-list
+geometry cases at source hash
+`c6a69e31648150d94aaaaa9fcc4d0afd0b1374432389c5130ea218e1175f4729`
+with no failed, skipped, inconclusive, compiler-error, or compiler-warning
+result. The generated Diagnostics and Game test projects built sequentially
+with zero errors and warnings. The refreshed architecture manifest hash is
+`949d5e6d84aed2f22f7cebfbd0a9acf0fd750087a183da5fb7a463033052b0fa`;
+Architecture Doctor passed 9/9 checks and evaluation passed 6/6 scenarios.
+
+This local slice verifies deterministic navigation and layout calculations,
+not visible Android/iPhone rendering or physical touch, keyboard, back-button,
+safe-area, or small-screen interaction. Allocation/frame-time measurement,
+release access policy, complete public API reconciliation, control and async
+semantics, service availability through the real application, operational
+logging, and full-application integration remain pending Diagnostics work.
+
 ### Required full flow
 
 `Bootstrap -> Splash -> Loading -> Persistent Services -> Load Settings -> Apply

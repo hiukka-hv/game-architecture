@@ -676,11 +676,27 @@ not-applicable APIs. No module status changes from this baseline alone.
     `DebugPageProviders.cs`/`DebugServiceAccessor` filename-to-primary-type
     mismatch; the new test and meta passed, and the legacy asset rename remains
     outside this slice.
+  - Verified local mobile-shell behavior: navigation state owns one selected
+    page and one page-picker state; previous/next selection wraps
+    deterministically, invalid input is rejected before mutation, and picker
+    dismissal precedes hub dismissal. The host uses a vertical scrollable page
+    picker without creating inactive pages, stacks compact search and actions,
+    preserves equal action widths, and calculates a minimum 56-logical-pixel
+    touch target. Unity Test Runner request
+    `addef4ebc1b74eb29155ea5b1d2e5f56` passed 10/10 focused cases at source
+    hash
+    `c6a69e31648150d94aaaaa9fcc4d0afd0b1374432389c5130ea218e1175f4729`
+    with zero compiler diagnostics; the sequential Diagnostics and Game test
+    builds also passed with zero errors and warnings. Refreshed manifest hash
+    `949d5e6d84aed2f22f7cebfbd0a9acf0fd750087a183da5fb7a463033052b0fa`
+    passed Architecture Doctor 9/9 and evaluation 6/6.
   - Gap: reconcile every public page/control/config/host member against the
     inventory; verify control semantics, Development/Release gating, service
     availability through real application integration, async actions, complete
-    host rendering behavior, operational logging, mobile touch/keyboard
-    usability, allocation/frame-time cost, and Android/iPhone device behavior.
+    host rendering behavior, operational logging, visible mobile touch/keyboard
+    and safe-area usability, allocation/frame-time cost, and Android/iPhone
+    device behavior. The local layout/navigation tests do not close those
+    visual, performance, release-policy, or target-device claims.
 - **Events — Inventory Pending**
   - Verified (Campaign 3 consumer): the Game-owned typed mission channel uses
     the reusable Scriptable signal contract for prioritized subscription,

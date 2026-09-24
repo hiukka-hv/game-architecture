@@ -163,6 +163,57 @@ namespace Game.Debugging.Tests
             Assert.That(lifetimeToken.IsCancellationRequested, Is.True);
         }
 
+        [Test]
+        public void Navigation_WhenSelectingAndMoving_WrapsWithoutOpeningPages()
+        {
+            RuntimeDebugNavigationState navigation =
+                new RuntimeDebugNavigationState();
+
+            Assert.That(navigation.TogglePicker(3), Is.True);
+            Assert.That(navigation.SelectPage(2, 3), Is.True);
+            Assert.That(navigation.SelectedPage, Is.EqualTo(2));
+            Assert.That(navigation.IsPickerOpen, Is.False);
+
+            Assert.That(navigation.MoveSelection(1, 3), Is.True);
+            Assert.That(navigation.SelectedPage, Is.Zero);
+            Assert.That(navigation.MoveSelection(-1, 3), Is.True);
+            Assert.That(navigation.SelectedPage, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void Navigation_WhenDismissing_ClosesPickerBeforeHubOwner()
+        {
+            RuntimeDebugNavigationState navigation =
+                new RuntimeDebugNavigationState();
+
+            Assert.That(navigation.DismissPicker(), Is.False);
+            Assert.That(navigation.TogglePicker(2), Is.True);
+            Assert.That(navigation.DismissPicker(), Is.True);
+            Assert.That(navigation.IsPickerOpen, Is.False);
+            Assert.That(navigation.DismissPicker(), Is.False);
+        }
+
+        [Test]
+        public void HostLayout_WhenCompact_StacksToolsAndScalesPageList()
+        {
+            float compactHeight =
+                UnityRuntimeDebugHost.GetToolsHeight(639f);
+            float wideHeight =
+                UnityRuntimeDebugHost.GetToolsHeight(640f);
+
+            Assert.That(
+                UnityRuntimeDebugHost.MinimumTouchTarget,
+                Is.GreaterThanOrEqualTo(56f));
+            Assert.That(compactHeight, Is.GreaterThan(wideHeight));
+            Assert.That(
+                UnityRuntimeDebugHost.GetPageListContentHeight(12),
+                Is.GreaterThan(
+                    UnityRuntimeDebugHost.GetPageListContentHeight(3)));
+            Assert.That(
+                UnityRuntimeDebugHost.GetPageListContentHeight(0),
+                Is.Zero);
+        }
+
         private T Own<T>(T ownedObject)
             where T : UnityEngine.Object
         {

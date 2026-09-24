@@ -1,11 +1,11 @@
 ---
 knowledgeType: checkpoint
-topics: foundation verification, campaign 6a2, diagnostics, startup routing, resume
+topics: foundation verification, campaign 6a3, diagnostics, startup routing, resume
 scope: foundation phase 1a module verification
 claimState: verified
 confidence: high
 verifiedAt: 2026-09-24
-evidence: current position reconciled through Campaign 6A2 explicit Diagnostics service-scope evidence
+evidence: current position reconciled through Campaign 6A3 phone-first Runtime Debug shell evidence
 freshness: source-bound
 invalidatedBy: changed source, newer Unity evidence, campaign advancement, or an approved scope change
 ---
@@ -37,17 +37,18 @@ and execution-readiness record, not behavioral proof.
 ## Current position
 
 - **Phase:** Foundation Phase 1A module verification.
-- **Last complete local gate:** Campaign 6A2, explicit Diagnostics service
-  ownership with no cross-scope fallback.
-- **First incomplete slice:** Campaign 6A3, scalable phone-first Runtime Debug
-  shell.
-- **Current recorded evidence:** `nunit-contract` request
-  `c78ee53c43124ece83585304309133e3` passed 4/4 focused Diagnostics
-  scope-identity, no-fallback, and missing-owner error cases at source hash
-  `0c428bea35c6b7fd177f36e9c800ec934840dea8ecb25c93bbfe94a634fc54a1`.
+- **Last complete local gate:** Campaign 6A3, phone-first Runtime Debug
+  navigation with lazy providers and deterministic compact-layout behavior.
+- **First incomplete slice:** reconcile the remaining Diagnostics public API,
+  control/async semantics, release gating, and real-application integration.
+- **Current recorded evidence:** Unity Test Runner request
+  `addef4ebc1b74eb29155ea5b1d2e5f56` passed 10/10 focused Diagnostics
+  registry, lifecycle, navigation-state, compact-layout, and page-list geometry
+  cases at source hash
+  `c6a69e31648150d94aaaaa9fcc4d0afd0b1374432389c5130ea218e1175f4729`.
   Unity and both affected generated projects reported zero compiler errors or
   warnings. The refreshed architecture manifest hash is
-  `cb0befd7e9063b1b3d6a7dcb5b16a2365a28c81e3612fb2810bbb9952dd783f9`;
+  `949d5e6d84aed2f22f7cebfbd0a9acf0fd750087a183da5fb7a463033052b0fa`;
   Architecture Doctor passed 9/9 checks and evaluation passed 6/6 scenarios.
 - **Next campaign boundary:** Campaign 6 owns Diagnostics and complete
   application integration while store/provider, notification, physical-input,
@@ -86,6 +87,8 @@ their respective modules or Game composition.
   lazy page creation, cached failure containment, and host lifetime cleanup.
 - Campaign 6A2 explicit application/shared service ownership, no cross-scope
   fallback, and scope-specific missing-service failures.
+- Campaign 6A3 phone-first Runtime Debug navigation, lazy vertical page picker,
+  compact tools layout, picker-first dismissal, and deterministic geometry.
 
 These completion statements preserve the local gates recorded in the full
 plan. Their provider, physical-input, visual, allocation, performance, and
@@ -94,16 +97,15 @@ not silently promote those boundaries.
 
 ## Next safe action
 
-1. Replace the fixed horizontal tab strip with a scalable phone-first
-   navigation shell while keeping providers lazy and independent. Validate
-   touch targets, scrolling, keyboard behavior, safe area, and small-screen
-   readability on Android and iPhone.
+1. Reconcile the remaining Diagnostics public surface and verify control,
+   async/cancellation, release-gating, logging, and real-service behavior
+   through its owning application integration.
 2. Preserve the validated asynchronous import/reload repair and explicit
    contract runner. For Enter/Exit Play Mode, accept only a fresh exact NUnit
    result correlated to the current source when the callback terminal is lost.
-3. Continue Campaign 6 full-application integration only after the Diagnostics
-   service and mobile-shell slices close, reusing verified consumers without
-   reopening their module ownership.
+3. Continue Campaign 6 full-application integration, reusing the closed
+   Diagnostics service-scope and local mobile-shell slices without reopening
+   their ownership.
 4. Keep store/provider, notification platform, physical-input, visual,
    performance, and target-device behavior explicitly deferred until their
    separately authorized checkpoints.

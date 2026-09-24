@@ -44,6 +44,14 @@ Value callbacks are cached for the configured refresh interval while the Hub
 is open. They should still be fast, side-effect free, and return prepared
 snapshots instead of scanning large runtime collections.
 
+Page navigation uses previous/next touch targets plus one current-page button.
+Tapping the current page opens a vertically scrollable picker whose entries do
+not create their pages. Compact screens stack Search above equal Copy and
+Refresh actions so text remains readable and every primary touch target stays
+at least 56 logical pixels high. Back or Escape dismisses the picker before it
+closes the Hub; normal text-field caret and keyboard behavior is not replaced
+by page-navigation shortcuts.
+
 The closed Hub does not refresh page values or calculate its FPS summary. Its
 small IMGUI launcher remains active in enabled builds so it can be opened on a
 device. IMGUI and device profiling calls still have a cost while visible;

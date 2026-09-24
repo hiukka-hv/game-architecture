@@ -18,20 +18,28 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         IUnityApplicationConsumer
     {
         private const float ReferenceDpi = 160f;
-        private const float ToolbarHeight = 64f;
+        private const float ToolbarHeight = 72f;
+        private const float NavigationHeight = 60f;
+        private const float WideToolsHeight = 56f;
+        private const float CompactToolsHeight = 120f;
+        private const float PageRowHeight = 56f;
+        private const float ControlGap = 8f;
         private const float RowHeight = 56f;
         private const float CompactRowHeight = 96f;
         private const float CompactWidth = 640f;
 
+        internal const float MinimumTouchTarget = 56f;
+
         private RuntimeDebugConfig _config;
         private RuntimeDebugPageRegistry _pageRegistry;
+        private readonly RuntimeDebugNavigationState _navigation =
+            new RuntimeDebugNavigationState();
         private readonly Dictionary<DebugValue, string> _valueCache =
             new Dictionary<DebugValue, string>();
         private CancellationTokenSource _shutdownSource;
 
-        private Vector2 _tabScroll;
+        private Vector2 _pageListScroll;
         private Vector2 _contentScroll;
-        private int _selectedPage;
         private bool _open;
         private bool _initialized;
         private bool _busy;
@@ -49,8 +57,8 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private GUIStyle _valueStyle;
         private GUIStyle _buttonStyle;
         private GUIStyle _dangerButtonStyle;
-        private GUIStyle _tabStyle;
-        private GUIStyle _selectedTabStyle;
+        private GUIStyle _navigationStyle;
+        private GUIStyle _selectedNavigationStyle;
         private GUIStyle _textFieldStyle;
         private GUIStyle _placeholderStyle;
 
@@ -98,6 +106,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             _pageRegistry = new RuntimeDebugPageRegistry(
                 providers,
                 Debug.LogException);
+            _navigation.ClampToPageCount(_pageRegistry.Count);
 
             _shutdownSource = new CancellationTokenSource();
             _open = _config.StartOpen;
@@ -142,8 +151,11 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 Keyboard.current != null &&
                 Keyboard.current.escapeKey.wasPressedThisFrame)
             {
-                _open = false;
-                GUI.FocusControl(null);
+                if (!_navigation.DismissPicker())
+                {
+                    CloseHub();
+                }
+
                 return;
             }
 
@@ -189,6 +201,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 if (GUI.Button(buttonRect, "DEBUG", _buttonStyle))
                 {
                     _open = true;
+                    _navigation.DismissPicker();
                     _nextValueRefresh = 0f;
                     _smoothedDeltaTime = 0f;
                 }
@@ -230,34 +243,52 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 panelRect.width - 130f,
                 ToolbarHeight - 12f);
 
-            GUI.Label(titleRect, "Unity Architect Debug Hub", _titleStyle);
+            GUI.Label(
+                titleRect,
+                IsCompactLayout(panelRect.width)
+                    ? "Debug Hub"
+                    : "Unity Architect Debug Hub",
+                _titleStyle);
 
             Rect closeRect = new Rect(
-                panelRect.xMax - 104f,
+                panelRect.xMax - 110f,
                 panelRect.y + 10f,
-                86f,
-                48f);
+                92f,
+                MinimumTouchTarget);
 
             if (GUI.Button(closeRect, "CLOSE", _buttonStyle))
             {
-                _open = false;
-                GUI.FocusControl(null);
+                CloseHub();
                 return;
             }
 
-            Rect tabsRect = new Rect(
+            Rect navigationRect = new Rect(
                 panelRect.x + 16f,
                 panelRect.y + ToolbarHeight,
                 panelRect.width - 32f,
-                62f);
+                NavigationHeight);
 
-            DrawTabs(tabsRect);
+            DrawPageNavigation(navigationRect);
+
+            if (_navigation.IsPickerOpen)
+            {
+                Rect pickerRect = new Rect(
+                    panelRect.x + 16f,
+                    navigationRect.yMax + 8f,
+                    panelRect.width - 32f,
+                    panelRect.yMax - navigationRect.yMax - 24f);
+
+                DrawPagePicker(pickerRect);
+                return;
+            }
+
+            float toolsHeight = GetToolsHeight(panelRect.width - 32f);
 
             Rect toolsRect = new Rect(
                 panelRect.x + 16f,
-                tabsRect.yMax + 4f,
+                navigationRect.yMax + 4f,
                 panelRect.width - 32f,
-                52f);
+                toolsHeight);
 
             DrawTools(toolsRect);
 
@@ -273,8 +304,37 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private void DrawTools(Rect rect)
         {
             const float buttonGap = 6f;
-            float copyWidth = rect.width < CompactWidth ? 72f : 92f;
-            float refreshWidth = rect.width < CompactWidth ? 78f : 104f;
+
+            if (IsCompactLayout(rect.width))
+            {
+                Rect compactSearchRect = new Rect(
+                    rect.x,
+                    rect.y,
+                    rect.width,
+                    MinimumTouchTarget);
+                DrawSearchField(compactSearchRect);
+
+                float buttonWidth = (rect.width - buttonGap) * 0.5f;
+                float buttonsY = compactSearchRect.yMax + ControlGap;
+                Rect compactCopyRect = new Rect(
+                    rect.x,
+                    buttonsY,
+                    buttonWidth,
+                    MinimumTouchTarget);
+                Rect compactRefreshRect = new Rect(
+                    compactCopyRect.xMax + buttonGap,
+                    buttonsY,
+                    buttonWidth,
+                    MinimumTouchTarget);
+
+                DrawToolButtons(
+                    compactCopyRect,
+                    compactRefreshRect);
+                return;
+            }
+
+            const float copyWidth = 92f;
+            const float refreshWidth = 104f;
             float searchWidth = Mathf.Max(
                 120f,
                 rect.width - copyWidth - refreshWidth - buttonGap * 2f);
@@ -285,15 +345,33 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 searchWidth,
                 rect.height);
 
+            DrawSearchField(searchRect);
+
+            Rect copyRect = new Rect(
+                searchRect.xMax + buttonGap,
+                rect.y,
+                copyWidth,
+                rect.height);
+            Rect refreshRect = new Rect(
+                copyRect.xMax + buttonGap,
+                rect.y,
+                refreshWidth,
+                rect.height);
+
+            DrawToolButtons(copyRect, refreshRect);
+        }
+
+        private void DrawSearchField(Rect rect)
+        {
             GUI.SetNextControlName("UnityArchitectDebugSearch");
             string nextSearch = GUI.TextField(
-                searchRect,
+                rect,
                 _search,
                 _textFieldStyle);
 
             if (string.IsNullOrEmpty(nextSearch))
             {
-                GUI.Label(searchRect, "Search this page…", _placeholderStyle);
+                GUI.Label(rect, "Search this page…", _placeholderStyle);
             }
 
             if (!string.Equals(_search, nextSearch, StringComparison.Ordinal))
@@ -301,23 +379,16 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 _search = nextSearch;
                 _contentScroll = Vector2.zero;
             }
+        }
 
-            Rect copyRect = new Rect(
-                searchRect.xMax + buttonGap,
-                rect.y,
-                copyWidth,
-                rect.height);
-
+        private void DrawToolButtons(
+            Rect copyRect,
+            Rect refreshRect)
+        {
             if (GUI.Button(copyRect, "COPY", _buttonStyle))
             {
                 CopySelectedPageSnapshot();
             }
-
-            Rect refreshRect = new Rect(
-                copyRect.xMax + buttonGap,
-                rect.y,
-                refreshWidth,
-                rect.height);
 
             if (GUI.Button(refreshRect, "REFRESH", _buttonStyle))
             {
@@ -327,33 +398,101 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             }
         }
 
-        private void DrawTabs(Rect rect)
+        private void DrawPageNavigation(Rect rect)
         {
-            float width = Math.Max(
-                rect.width,
-                _pageRegistry.Count * 150f);
-
-            Rect viewRect = new Rect(0f, 0f, width, 54f);
-            _tabScroll = GUI.BeginScrollView(rect, _tabScroll, viewRect);
-
-            for (int index = 0;
-                 index < _pageRegistry.Count;
-                 index++)
+            int pageCount = _pageRegistry.Count;
+            if (pageCount == 0)
             {
-                Rect tabRect = new Rect(index * 150f, 0f, 142f, 50f);
+                GUI.Label(rect, "No debug providers registered.", _labelStyle);
+                return;
+            }
 
-                if (GUI.Button(
-                        tabRect,
-                        _pageRegistry.GetDisplayName(index),
-                        index == _selectedPage
-                            ? _selectedTabStyle
-                            : _tabStyle))
+            _navigation.ClampToPageCount(pageCount);
+
+            Rect previousRect = new Rect(
+                rect.x,
+                rect.y,
+                MinimumTouchTarget,
+                MinimumTouchTarget);
+            Rect nextRect = new Rect(
+                rect.xMax - MinimumTouchTarget,
+                rect.y,
+                MinimumTouchTarget,
+                MinimumTouchTarget);
+            Rect pickerRect = new Rect(
+                previousRect.xMax + ControlGap,
+                rect.y,
+                rect.width - MinimumTouchTarget * 2f - ControlGap * 2f,
+                MinimumTouchTarget);
+
+            GUI.enabled = pageCount > 1;
+
+            if (GUI.Button(previousRect, "<", _navigationStyle) &&
+                _navigation.MoveSelection(-1, pageCount))
+            {
+                OnPageSelectionChanged();
+            }
+
+            if (GUI.Button(nextRect, ">", _navigationStyle) &&
+                _navigation.MoveSelection(1, pageCount))
+            {
+                OnPageSelectionChanged();
+            }
+
+            GUI.enabled = true;
+
+            if (GUI.Button(
+                    pickerRect,
+                    _pageRegistry.GetDisplayName(_navigation.SelectedPage),
+                    _navigation.IsPickerOpen
+                        ? _selectedNavigationStyle
+                        : _navigationStyle))
+            {
+                bool isOpen = _navigation.TogglePicker(pageCount);
+                if (isOpen)
                 {
-                    _selectedPage = index;
-                    _contentScroll = Vector2.zero;
+                    _pageListScroll = Vector2.zero;
                     _pendingDestructiveAction = null;
                     GUI.FocusControl(null);
                 }
+            }
+        }
+
+        private void DrawPagePicker(Rect rect)
+        {
+            int pageCount = _pageRegistry.Count;
+            float contentHeight = GetPageListContentHeight(pageCount);
+            Rect viewRect = new Rect(
+                0f,
+                0f,
+                rect.width - 22f,
+                Mathf.Max(rect.height, contentHeight));
+
+            _pageListScroll = GUI.BeginScrollView(
+                rect,
+                _pageListScroll,
+                viewRect);
+
+            for (int index = 0; index < pageCount; index++)
+            {
+                Rect itemRect = new Rect(
+                    0f,
+                    index * (PageRowHeight + ControlGap),
+                    viewRect.width,
+                    PageRowHeight);
+
+                if (!GUI.Button(
+                        itemRect,
+                        _pageRegistry.GetDisplayName(index),
+                        index == _navigation.SelectedPage
+                            ? _selectedNavigationStyle
+                            : _navigationStyle))
+                {
+                    continue;
+                }
+
+                _navigation.SelectPage(index, pageCount);
+                OnPageSelectionChanged();
             }
 
             GUI.EndScrollView();
@@ -368,7 +507,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             }
 
             DebugPage page = _pageRegistry.GetOrCreatePage(
-                Mathf.Clamp(_selectedPage, 0, _pageRegistry.Count - 1));
+                _navigation.SelectedPage);
 
             bool compact = rect.width < CompactWidth;
             float contentHeight = CalculateContentHeight(page, compact);
@@ -658,7 +797,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             }
 
             DebugPage page = _pageRegistry.GetOrCreatePage(
-                Mathf.Clamp(_selectedPage, 0, _pageRegistry.Count - 1));
+                _navigation.SelectedPage);
             StringBuilder builder = new StringBuilder(1024);
             builder.AppendLine($"[{page.DisplayName}]");
 
@@ -710,6 +849,45 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 dpiScale * _config.UiScale,
                 0.85f,
                 2.25f);
+        }
+
+        internal static float GetToolsHeight(float width)
+        {
+            return IsCompactLayout(width)
+                ? CompactToolsHeight
+                : WideToolsHeight;
+        }
+
+        internal static float GetPageListContentHeight(int pageCount)
+        {
+            if (pageCount < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(pageCount));
+            }
+
+            return pageCount == 0
+                ? 0f
+                : pageCount * PageRowHeight +
+                  (pageCount - 1) * ControlGap;
+        }
+
+        private static bool IsCompactLayout(float width)
+        {
+            return width < CompactWidth;
+        }
+
+        private void OnPageSelectionChanged()
+        {
+            _contentScroll = Vector2.zero;
+            _pendingDestructiveAction = null;
+            GUI.FocusControl(null);
+        }
+
+        private void CloseHub()
+        {
+            _navigation.DismissPicker();
+            _open = false;
+            GUI.FocusControl(null);
         }
 
         private static Rect GetScaledSafeArea(float scale)
@@ -810,13 +988,15 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             _dangerButtonStyle.normal.textColor = new Color(1f, 0.45f, 0.4f);
             _dangerButtonStyle.hover.textColor = Color.white;
 
-            _tabStyle = new GUIStyle(_buttonStyle)
+            _navigationStyle = new GUIStyle(_buttonStyle)
             {
-                fontSize = 15
+                fontSize = 15,
+                wordWrap = true
             };
 
-            _selectedTabStyle = new GUIStyle(_tabStyle);
-            _selectedTabStyle.normal.textColor = new Color(0.3f, 0.85f, 1f);
+            _selectedNavigationStyle = new GUIStyle(_navigationStyle);
+            _selectedNavigationStyle.normal.textColor =
+                new Color(0.3f, 0.85f, 1f);
 
             _textFieldStyle = new GUIStyle(GUI.skin.textField)
             {
