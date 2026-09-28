@@ -41,6 +41,51 @@ and execution-readiness record, not behavioral proof.
   groups with backward-compatible providers and responsive group navigation.
 - **First incomplete slice:** reconcile the remaining Diagnostics public API,
   control/async semantics, release gating, and real-application integration.
+  September 28 implements the approved unified Data scope
+  `fa3e8cdaf292c676e2caec54f1df8681946833ed78011ea54f30f4711ddfd084`:
+  capability/context/result contracts, generic Settings/results migration,
+  owner-lifetime registration and on-demand stored preview. Final plain Game/tests
+  compilation passed with zero diagnostics after the generated list updated.
+  Request aa06ea1039734a75874d8bef65c23160 produced zero Unity compiler
+  diagnostics and exact current-source NUnit results: Data 30/30, Rewards 19/19,
+  Settings 5/5. The outer request failed its discovery check because runtime
+  Game was incorrectly listed as a test assembly. Preserve the passing fixture
+  evidence without promoting the failed outer gate. Corrected continuation
+  06d49464e4e34f4799c9124d710c7a02 timed out awaiting reload with zero tests;
+  its 45-second client option also bounded the whole request. No marker remains.
+  Source is unchanged; the earlier 54-case XML is still valid fixture evidence.
+  The next approved 180-second request 5b1d23c6a45e4e938ee9fbf2bf6f2dc0
+  initially returned pending at awaitingReload. On continuation its terminal
+  result was timeout, zero tests/diagnostics, and no request/active marker remained.
+  The latest domain reload log reported 311348 ms, followed by refresh activity.
+  Do not retry unchanged or enlarge timeout again; slow reload diagnosis is separate.
+  The user subsequently reported the manual Data checklist working ("ok roi").
+  The Data implementation slice is accepted for integration, supported by
+  54 passing source-matched assertions plus user-reported workflow acceptance.
+  Host/device details were not supplied; device performance, broad persistence
+  coverage and full Diagnostics module completion are not claimed. Retain the
+  clean outer automation gate/slow reload as separate open engineering issues.
+  September 25 now implements the approved runtime-first Data vertical slice:
+  generic mission reward DTO drafts, Apply versus Apply & Save, runtime access
+  independent of storage preview failures, and active result-popup refresh.
+  Save module APIs, schema, FPS, Scene and Close are unchanged by this slice.
+  Game/tests compile cleanly; request 87ade3e01d334fac8b16e41aafe492d4 passed
+  46/46 focused cases with zero compiler errors/warnings (source identity in
+  Diagnostics boundaries). Physical interaction and real-file persistence
+  remain pending. Settings/results were transitional field adapters at that gate.
+  The subsequent popup activation-flag fix compiles; final-source request
+  9d89e1f22be54f528b0c5ac04e49ae97 timed out with zero executed tests.
+  Its terminal result was reconciled on September 28; it is no longer active.
+  Final-source tests and manual workflow remain open before phase completion.
+  Historical request 0a85e4c4a2644bc28562a3400f16376d expired before execution;
+  it is not pending and not a passing 37-case gate. Manifest refresh remains
+  unresolved. Do not restart Unity or resubmit the unchanged historical request.
+  User-reported phone UI and Data selection failures reopened acceptance. The
+  approved phone correction is implemented and locally compiled; the next
+  manual gate is select/read/edit owned data and use FPS/error navigation on
+  the actual phone. Keep unknown data schemas explicitly read-only. See the
+  correction section in Diagnostics boundaries; historical gates below do not
+  establish interaction success for the changed host.
   The approved Data/Logs and simplified Dev/QA source slice now passes its
   automated gate: after user-owned Editor recovery, Unity request
   `5e62e018f1c54d3a8309ec8e1dd51c0f` passed 27/27 focused cases with zero

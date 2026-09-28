@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
 using Game.Settings;
+using Game.Debugging;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Systems.Logging;
+using UnityArchitect.Systems.Save;
 
 namespace Game.Persistent
 {
@@ -36,7 +39,11 @@ namespace Game.Persistent
                 provider => provider.GetRequiredService<
                     GameSettingsSaveSchema>());
 
-            services.AddSingleton<GameSettingsPersistence>();
+            services.AddSingleton<GameSettingsPersistence>(provider => new GameSettingsPersistence(
+                provider.GetRequiredService<GameSettings>(),
+                provider.GetRequiredService<IVersionedSaveService>(),
+                provider.GetRequiredService<ILogService>(),
+                provider.GetService(typeof(DebugDataEditorRegistry)) as DebugDataEditorRegistry));
             services.AddSingleton<IGameSettingsPersistence>(
                 provider => provider.GetRequiredService<
                     GameSettingsPersistence>());

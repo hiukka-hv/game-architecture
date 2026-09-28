@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
+using UnityArchitect.Core.Diagnostics;
 
 namespace UnityArchitect.Platforms.Unity.Diagnostics
 {
@@ -14,8 +15,19 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             "authorization", "bearer ", "api_key", "apikey", "api key", "password",
             "access_token", "refresh_token", "receipt", "secret"
         };
-        private readonly Queue<string> _entries = new Queue<string>();
+        private readonly Queue<UnityRuntimeLogEntry> _entries = new Queue<UnityRuntimeLogEntry>();
         private readonly object _gate = new object();
+        private long _errorCount;
+
+        public long ErrorCount { get { lock (_gate) { return _errorCount; } } }
+
+        public UnityRuntimeLogEntry[] ReadEntries()
+        {
+            lock (_gate)
+            {
+                return _entries.ToArray();
+            }
+        }
 
         private void Awake()
         {
@@ -31,7 +43,13 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         {
             lock (_gate)
             {
-                return _entries.ToArray();
+                string[] result = new string[_entries.Count];
+                int index = 0;
+                foreach (UnityRuntimeLogEntry entry in _entries)
+                {
+                    result[index++] = entry.Text;
+                }
+                return result;
             }
         }
 
@@ -40,6 +58,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             lock (_gate)
             {
                 _entries.Clear();
+                _errorCount = 0;
             }
         }
 
@@ -47,8 +66,8 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         {
             string body = Limit(message, MaximumTextLength);
             string stack = Limit(stackTrace, Math.Max(0, MaximumTextLength - body.Length));
-            string text = $"{DateTimeOffset.UtcNow:HH:mm:ss.fff} UTC [{type}] " +
-                Redact(body + "\n" + stack);
+            UnityRuntimeLogEntry entry = new UnityRuntimeLogEntry(
+                DateTimeOffset.UtcNow, type, Redact(body).TrimEnd(), Redact(stack).TrimEnd());
 
             lock (_gate)
             {
@@ -56,7 +75,11 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 {
                     _entries.Dequeue();
                 }
-                _entries.Enqueue(text);
+                _entries.Enqueue(entry);
+                if (entry.Severity == DebugSeverity.Error && _errorCount < long.MaxValue)
+                {
+                    _errorCount++;
+                }
             }
         }
 

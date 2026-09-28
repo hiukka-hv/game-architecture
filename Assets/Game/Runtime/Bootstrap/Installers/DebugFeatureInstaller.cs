@@ -82,8 +82,10 @@ namespace Game.Bootstrap
             }
 
             host.Configure(debugConfig);
+            DebugDataEditorRegistry dataEditors = new DebugDataEditorRegistry();
+            builder.Services.AddSingleton(dataEditors);
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new SaveDataDebugPageProvider(CreateServiceAccessor(provider)));
+                provider => new SaveDataDebugPageProvider(CreateServiceAccessor(provider), dataEditors));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new RemoteConfigDebugPageProvider(CreateServiceAccessor(provider)));
             UnityRuntimeLogBuffer logs = context.Host.GetComponent<UnityRuntimeLogBuffer>();
@@ -91,8 +93,9 @@ namespace Game.Bootstrap
             {
                 logs = context.Host.AddComponent<UnityRuntimeLogBuffer>();
             }
-            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
-                provider => new LogsDebugPageProvider(logs));
+            LogsDebugPageProvider logsPage = new LogsDebugPageProvider(logs);
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(provider => logsPage);
+            host.ConfigureLogShortcut(logs, logsPage.Id, logsPage.ShowErrors);
         }
 
         private static DebugServiceAccessor CreateServiceAccessor(

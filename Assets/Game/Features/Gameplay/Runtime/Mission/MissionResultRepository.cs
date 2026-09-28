@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Game.Debugging;
 using UnityArchitect.Systems.Save;
 
 namespace Game.Gameplay
@@ -14,6 +15,7 @@ namespace Game.Gameplay
             new SemaphoreSlim(1, 1);
 
         private bool _loaded;
+        private long _debugRevision;
         private float _bestRemainingSeconds;
         private long _lastSequence;
 
@@ -57,6 +59,7 @@ namespace Game.Gameplay
                     cancellationToken);
 
                 _bestRemainingSeconds = bestRemainingSeconds;
+                _debugRevision++;
                 _lastSequence = sequence;
                 return new MissionResult(
                     sequence,
@@ -67,6 +70,82 @@ namespace Game.Gameplay
             {
                 _operationGate.Release();
             }
+        }
+
+        internal async Task<DebugDataSnapshot> ReadDebugDataAsync(CancellationToken cancellationToken)
+        {
+            await _operationGate.WaitAsync(cancellationToken);
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await EnsureLoadedAsync(cancellationToken);
+                return CreateDebugSnapshot();
+            }
+            finally
+            {
+                _operationGate.Release();
+            }
+        }
+
+        internal async Task<DebugDataApplyResult> WriteDebugDataAsync(
+            DebugDataSnapshot baseline, MissionResultData data, bool persist, CancellationToken cancellationToken)
+        {
+            await _operationGate.WaitAsync(cancellationToken);
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await EnsureLoadedAsync(cancellationToken);
+                if (baseline == null)
+                {
+                    throw new ArgumentNullException(nameof(baseline));
+                }
+                baseline.RequireCurrent(CreateDebugSnapshot());
+                if (data == null)
+                {
+                    throw new ArgumentNullException(nameof(data));
+                }
+                float nextValue = data.BestRemainingSeconds;
+                long nextSequence = data.LastSequence;
+                if (nextValue < 0f || float.IsNaN(nextValue) || float.IsInfinity(nextValue) ||
+                    nextSequence < 0L || nextSequence == long.MaxValue)
+                {
+                    throw new ArgumentException("Result data is outside the supported range.");
+                }
+                cancellationToken.ThrowIfCancellationRequested();
+                if (persist)
+                {
+                    try
+                    {
+                        await _saveService.SaveAsync(
+                            SaveKey,
+                            new MissionResultData { BestRemainingSeconds = nextValue, LastSequence = nextSequence },
+                            cancellationToken);
+                    }
+                    catch (Exception exception)
+                    {
+                        return new DebugDataApplyResult(
+                            CreateDebugSnapshot(), false, true, null, exception.Message);
+                    }
+                }
+                // After persistence commits, synchronize live state even if cancellation arrives late.
+                _bestRemainingSeconds = nextValue;
+                _lastSequence = nextSequence;
+                _debugRevision++;
+                return DebugDataApplyResult.Applied(CreateDebugSnapshot(), persist);
+            }
+            finally
+            {
+                _operationGate.Release();
+            }
+        }
+
+        private DebugDataSnapshot CreateDebugSnapshot()
+        {
+            return new DebugDataSnapshot(this, _debugRevision, new DebugDataDocument(new MissionResultData
+            {
+                BestRemainingSeconds = _bestRemainingSeconds,
+                LastSequence = _lastSequence
+            }));
         }
 
         private async Task EnsureLoadedAsync(
@@ -95,11 +174,5 @@ namespace Game.Gameplay
             _loaded = true;
         }
 
-        [Serializable]
-        private sealed class MissionResultData
-        {
-            public float BestRemainingSeconds;
-            public long LastSequence;
-        }
     }
 }

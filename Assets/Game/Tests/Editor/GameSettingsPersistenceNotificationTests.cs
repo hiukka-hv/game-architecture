@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Persistent;
+using Game.Debugging;
 using Game.Settings;
 using NUnit.Framework;
 using UnityEditor;
@@ -142,6 +143,84 @@ namespace Game.Tests
             }
         }
 
+        [Test]
+        public async Task DebugApply_WhenInvalidOrSaveFails_PreservesTruthfulRuntimeOutcome()
+        {
+            GameSettings settings = CreateSettings();
+            StubVersionedSaveService save = new StubVersionedSaveService();
+            DebugDataEditorRegistry registry = new DebugDataEditorRegistry();
+            GameSettingsPersistence owner = new GameSettingsPersistence(
+                settings, save, new RecordingLogService(), registry);
+            try
+            {
+                await owner.InitializeAsync();
+                Assert.That(registry.Find("settings"), Is.Null);
+                await owner.LoadAsync("settings");
+                IDebugDataEditor editor = registry.Find("settings");
+                Assert.That(editor, Is.Not.Null);
+                DebugDataSnapshot baseline = await editor.ReadAsync(CancellationToken.None);
+                DebugDataSnapshot invalid = baseline.WithValue("MasterVolume", "0.25")
+                    .WithValue("LanguageCode", "invalid language!");
+                Assert.ThrowsAsync<ArgumentException>(async () =>
+                    await editor.WriteAsync(baseline, invalid, false, CancellationToken.None));
+                Assert.That(settings.MasterVolume, Is.EqualTo(1f));
+                Assert.That(save.SaveCount, Is.Zero);
+                save.SaveException = new InvalidOperationException("Storage unavailable");
+                DebugDataApplyResult result = await editor.WriteAsync(
+                    baseline, baseline.WithValue("MasterVolume", "0.25"), true, CancellationToken.None);
+                Assert.That(result.RuntimeApplied, Is.True);
+                Assert.That(result.Persisted, Is.Null);
+                Assert.That(settings.MasterVolume, Is.EqualTo(0.25f));
+                Assert.That(owner.IsDirty, Is.True);
+                Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                    await editor.WriteAsync(baseline, baseline, false, CancellationToken.None));
+                save.SaveException = null;
+                await owner.SaveNowAsync();
+                Assert.That(save.SaveCount, Is.EqualTo(1));
+                await owner.ShutdownAsync();
+                Assert.That(registry.Find("settings"), Is.Null);
+                Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                    await editor.ReadAsync(CancellationToken.None));
+            }
+            finally
+            {
+                owner.Dispose();
+            }
+        }
+
+        [Test]
+        public async Task DebugApply_WhenStorageReadOnly_AllowsRuntimeButRejectsSave()
+        {
+            GameSettings settings = CreateSettings();
+            StubVersionedSaveService save = new StubVersionedSaveService
+            {
+                LoadStatus = VersionedSaveLoadStatus.NewerSchema
+            };
+            GameSettingsPersistence owner = new GameSettingsPersistence(settings, save, new RecordingLogService());
+            try
+            {
+                await owner.InitializeAsync();
+                await owner.LoadAsync("settings");
+                Assert.That(owner.DebugCapabilities, Is.EqualTo(DebugDataCapabilities.Apply));
+                DebugDataSnapshot baseline = await owner.ReadDebugDataAsync(CancellationToken.None);
+                GameSettingsData candidate = settings.CreateData();
+                candidate.MasterVolume = 0.5f;
+                Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                    await owner.WriteDebugDataAsync(baseline, candidate, true, CancellationToken.None));
+                Assert.That(settings.MasterVolume, Is.EqualTo(1f));
+                DebugDataApplyResult result = await owner.WriteDebugDataAsync(
+                    baseline, candidate, false, CancellationToken.None);
+                Assert.That(result.RuntimeApplied, Is.True);
+                Assert.That(result.PersistenceRequested, Is.False);
+                Assert.That(save.SaveCount, Is.Zero);
+                await owner.ShutdownAsync();
+            }
+            finally
+            {
+                owner.Dispose();
+            }
+        }
+
         private GameSettings CreateSettings()
         {
             _defaults = ScriptableObject.CreateInstance<GameSettingsDefaults>();
@@ -163,6 +242,7 @@ namespace Game.Tests
                 VersionedSaveLoadStatus.NotFound;
 
             public Exception LoadException { get; set; }
+            public Exception SaveException { get; set; }
 
             public int SaveCount { get; private set; }
 
@@ -172,6 +252,10 @@ namespace Game.Tests
                 int schemaVersion,
                 CancellationToken cancellationToken = default)
             {
+                if (SaveException != null)
+                {
+                    return Task.FromException(SaveException);
+                }
                 SaveCount++;
                 return Task.CompletedTask;
             }

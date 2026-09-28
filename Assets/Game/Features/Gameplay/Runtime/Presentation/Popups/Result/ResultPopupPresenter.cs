@@ -23,6 +23,8 @@ namespace Game.Gameplay
         private MissionResult? _currentResult;
         private MissionRewardClaimResult? _currentRewardState;
         private bool _rewardRequestActive;
+        private int _rewardReadVersion;
+        private bool _observing;
 
         internal ResultPopupPresenter(
             ResultPopupView view,
@@ -62,12 +64,15 @@ namespace Game.Gameplay
 
         protected override void OnActivate()
         {
+            // The base presenter sets IsActive only after this callback returns.
+            _observing = true;
             View.SetReturnToMenuBusy(false);
             View.SetReturnToMenuInteractable(true);
             View.RewardRequested += OnRewardRequested;
             View.ReturnToMenuRequested += OnReturnToMenuRequested;
             _localization.LocaleChanged += OnLocaleChanged;
             _navigationTarget.ResultPrepared += OnResultPrepared;
+            _rewardClaims.DataChanged += OnRewardDataChanged;
 
             if (_navigationTarget.TryGetCurrentResult(
                     out MissionResult result))
@@ -133,6 +138,7 @@ namespace Game.Gameplay
 
             MissionResult result = _currentResult.Value;
             _rewardRequestActive = true;
+            _rewardReadVersion++;
             View.SetRewardBusy(true);
             View.SetRewardInteractable(false);
             View.SetReturnToMenuInteractable(false);
@@ -171,13 +177,23 @@ namespace Game.Gameplay
             finally
             {
                 _rewardRequestActive = false;
-                if (!IsDisposed && IsActive && IsCurrent(result))
+                if (!IsDisposed && _observing && IsCurrent(result))
                 {
                     View.SetRewardBusy(false);
                     View.SetRewardInteractable(
                         _currentRewardState?.CanClaim == true);
                     View.SetReturnToMenuInteractable(true);
+                    RefreshRewardState(result);
                 }
+            }
+        }
+
+        private void OnRewardDataChanged()
+        {
+            _rewardReadVersion++;
+            if (_observing && !_rewardRequestActive && _currentResult.HasValue)
+            {
+                RefreshRewardState(_currentResult.Value);
             }
         }
 
@@ -213,6 +229,7 @@ namespace Game.Gameplay
 
         private async void RefreshRewardState(MissionResult result)
         {
+            int version = ++_rewardReadVersion;
             if (result.Sequence <= 0L)
             {
                 return;
@@ -224,8 +241,15 @@ namespace Game.Gameplay
                     await _rewardClaims.GetStateAsync(
                         result,
                         _lifetimeSource.Token);
-                if (IsCurrent(result))
+                if (_observing && IsCurrent(result) && version == _rewardReadVersion)
                 {
+                    if (_currentRewardState.HasValue &&
+                        _currentRewardState.Value.CanClaim == rewardState.CanClaim)
+                    {
+                        MissionRewardClaimResult previous = _currentRewardState.Value;
+                        rewardState = new MissionRewardClaimResult(
+                            previous.Outcome, rewardState.CoinBalance, previous.Detail);
+                    }
                     _currentRewardState = rewardState;
                     RenderReward(rewardState);
                 }
@@ -239,7 +263,7 @@ namespace Game.Gameplay
                 _logging.Error(
                     "Loading the mission reward state failed.",
                     exception);
-                if (IsCurrent(result))
+                if (_observing && IsCurrent(result) && version == _rewardReadVersion)
                 {
                     _currentRewardState = new MissionRewardClaimResult(
                         MissionRewardClaimResult.OutcomeKind.Failed,
@@ -286,7 +310,7 @@ namespace Game.Gameplay
         }
 
         private bool IsCurrent(MissionResult result) =>
-            !IsDisposed &&
+            !IsDisposed && IsActive &&
             _currentResult.HasValue &&
             _currentResult.Value.Equals(result);
 
@@ -308,10 +332,13 @@ namespace Game.Gameplay
 
         private void Unsubscribe()
         {
+            _observing = false;
             View.RewardRequested -= OnRewardRequested;
             View.ReturnToMenuRequested -= OnReturnToMenuRequested;
             _localization.LocaleChanged -= OnLocaleChanged;
             _navigationTarget.ResultPrepared -= OnResultPrepared;
+            _rewardClaims.DataChanged -= OnRewardDataChanged;
+            _rewardReadVersion++;
             _currentResult = null;
             _currentRewardState = null;
         }

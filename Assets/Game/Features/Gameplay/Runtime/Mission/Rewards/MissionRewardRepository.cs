@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Game.Debugging;
 using UnityArchitect.Systems.Save;
 
 namespace Game.Gameplay
@@ -15,6 +16,7 @@ namespace Game.Gameplay
             new SemaphoreSlim(1, 1);
 
         private bool _loaded;
+        private long _debugRevision;
         private int _coinBalance;
         private long _lastClaimedSequence;
 
@@ -24,6 +26,8 @@ namespace Game.Gameplay
             _saveService = saveService
                 ?? throw new ArgumentNullException(nameof(saveService));
         }
+
+        internal event Action Changed;
 
         internal async Task<int> GetCoinBalanceAsync(
             CancellationToken cancellationToken = default)
@@ -94,12 +98,112 @@ namespace Game.Gameplay
                     cancellationToken);
 
                 _coinBalance = nextBalance;
+                _debugRevision++;
                 _lastClaimedSequence = missionResultSequence;
+                NotifyChanged();
                 return _coinBalance;
             }
             finally
             {
                 _operationGate.Release();
+            }
+        }
+
+        internal async Task<DebugDataSnapshot> ReadDebugDataAsync(CancellationToken cancellationToken)
+        {
+            await _operationGate.WaitAsync(cancellationToken);
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await EnsureLoadedAsync(cancellationToken);
+                return CreateDebugSnapshot();
+            }
+            finally
+            {
+                _operationGate.Release();
+            }
+        }
+
+        internal async Task<DebugDataApplyResult> WriteDebugDataAsync(
+            DebugDataSnapshot baseline, MissionRewardData data, bool persist, CancellationToken cancellationToken)
+        {
+            await _operationGate.WaitAsync(cancellationToken);
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await EnsureLoadedAsync(cancellationToken);
+                if (baseline == null)
+                {
+                    throw new ArgumentNullException(nameof(baseline));
+                }
+                baseline.RequireCurrent(CreateDebugSnapshot());
+                if (data == null || data.CoinBalance < 0 || data.LastClaimedSequence < 0L)
+                {
+                    throw new ArgumentException("Reward data must contain non-negative values.");
+                }
+                // Copy caller-owned data before the first asynchronous boundary.
+                MissionRewardData next = new MissionRewardData
+                {
+                    CoinBalance = data.CoinBalance,
+                    LastClaimedSequence = data.LastClaimedSequence
+                };
+                cancellationToken.ThrowIfCancellationRequested();
+                if (persist)
+                {
+                    try
+                    {
+                        await _saveService.SaveAsync(SaveKey, next, SchemaVersion, cancellationToken);
+                    }
+                    catch (Exception exception)
+                    {
+                        return new DebugDataApplyResult(
+                            CreateDebugSnapshot(), false, true, null, exception.Message);
+                    }
+                }
+                // No cancellation gap between a successful persistent commit and live synchronization.
+                bool changed = _coinBalance != next.CoinBalance || _lastClaimedSequence != next.LastClaimedSequence;
+                _coinBalance = next.CoinBalance;
+                _lastClaimedSequence = next.LastClaimedSequence;
+                _debugRevision++;
+                if (changed)
+                {
+                    NotifyChanged();
+                }
+                return DebugDataApplyResult.Applied(CreateDebugSnapshot(), persist);
+            }
+            finally
+            {
+                _operationGate.Release();
+            }
+        }
+
+        private DebugDataSnapshot CreateDebugSnapshot()
+        {
+            return new DebugDataSnapshot(this, _debugRevision, new DebugDataDocument(new MissionRewardData
+            {
+                CoinBalance = _coinBalance,
+                LastClaimedSequence = _lastClaimedSequence
+            }));
+        }
+
+        private void NotifyChanged()
+        {
+            // Observers cannot undo a committed data change or turn it into a failed write.
+            Delegate[] handlers = Changed?.GetInvocationList();
+            if (handlers == null)
+            {
+                return;
+            }
+            foreach (Delegate handler in handlers)
+            {
+                try
+                {
+                    ((Action)handler)();
+                }
+                catch (Exception exception)
+                {
+                    System.Diagnostics.Trace.TraceError("Reward state observer failed: " + exception);
+                }
             }
         }
 
@@ -163,11 +267,5 @@ namespace Game.Gameplay
             }
         }
 
-        [Serializable]
-        private sealed class MissionRewardData
-        {
-            public int CoinBalance;
-            public long LastClaimedSequence;
-        }
     }
 }

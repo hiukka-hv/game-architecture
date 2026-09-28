@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using Game.Debugging;
 using Game.Settings;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Logging;
@@ -25,6 +26,10 @@ namespace Game.Persistent
         private readonly GameSettings _settings;
         private readonly IVersionedSaveService _saveService;
         private readonly ILogService _logging;
+        private readonly DebugDataEditorRegistry _debugRegistry;
+        private IDebugDataEditor _debugEditor;
+        private long _debugRevision;
+        private bool _debugStopped;
 
         private bool _debounceRequested;
         private bool _debounceWorkerRunning;
@@ -76,7 +81,8 @@ namespace Game.Persistent
         public GameSettingsPersistence(
             GameSettings settings,
             IVersionedSaveService saveService,
-            ILogService logging)
+            ILogService logging,
+            DebugDataEditorRegistry debugRegistry = null)
         {
             _settings = settings
                 ?? throw new ArgumentNullException(nameof(settings));
@@ -85,6 +91,7 @@ namespace Game.Persistent
             _logging = logging
                 ?.ForSource("Settings")
                 ?? throw new ArgumentNullException(nameof(logging));
+            _debugRegistry = debugRegistry;
         }
 
         public UniTask InitializeAsync(
@@ -181,6 +188,7 @@ namespace Game.Persistent
 
                     NotifyChanged();
 
+                    RegisterDebugData();
                     return result.Status;
                 }
                 finally
@@ -246,6 +254,13 @@ namespace Game.Persistent
             if (_disposed)
             {
                 return;
+            }
+
+            _debugStopped = true;
+            if (_debugEditor != null)
+            {
+                await _debugRegistry.UnregisterAsync(_debugEditor);
+                _debugEditor = null;
             }
 
             if (_initialized)
@@ -386,6 +401,7 @@ namespace Game.Persistent
 
         private void OnSettingsChanged()
         {
+            _debugRevision++;
             lock (_stateGate)
             {
                 if (_suppressChanges ||
@@ -400,6 +416,108 @@ namespace Game.Persistent
 
             NotifyChanged();
             ScheduleSave();
+        }
+
+        internal DebugDataCapabilities DebugCapabilities => !_disposed && !_debugStopped && LastLoadStatus.HasValue
+            ? DebugDataCapabilities.Apply | (CanWrite ? DebugDataCapabilities.Save : DebugDataCapabilities.ReadOnly)
+            : DebugDataCapabilities.ReadOnly;
+
+        private void RegisterDebugData()
+        {
+            if (_debugRegistry == null || _debugEditor != null || _debugStopped)
+            {
+                return;
+            }
+            IDebugDataEditor editor = new RuntimeDebugDataEditor<GameSettingsData>(
+                SaveKey, ReadDebugDataAsync, WriteDebugDataAsync, () => DebugCapabilities);
+            _debugRegistry.Register(editor);
+            _debugEditor = editor;
+        }
+
+        internal async Task<DebugDataSnapshot> ReadDebugDataAsync(CancellationToken cancellationToken)
+        {
+            await _operationGate.WaitAsync(cancellationToken);
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                ThrowIfDisposed();
+                return CreateDebugSnapshot();
+            }
+            finally
+            {
+                _operationGate.Release();
+            }
+        }
+
+        internal async Task<DebugDataApplyResult> WriteDebugDataAsync(
+            DebugDataSnapshot baseline, GameSettingsData data, bool persist, CancellationToken cancellationToken)
+        {
+            using (CancellationTokenSource operation = CreateOperationSource(cancellationToken))
+            {
+                await _operationGate.WaitAsync(operation.Token);
+                try
+                {
+                    operation.Token.ThrowIfCancellationRequested();
+                    ThrowIfDisposed();
+                    DebugDataCapabilities required = DebugDataCapabilities.Apply |
+                        (persist ? DebugDataCapabilities.Save : DebugDataCapabilities.ReadOnly);
+                    if ((DebugCapabilities & required) != required)
+                    {
+                        throw new InvalidOperationException("Settings are not ready for this operation.");
+                    }
+                    baseline.RequireCurrent(CreateDebugSnapshot());
+                    if (data == null)
+                    {
+                        throw new ArgumentNullException(nameof(data));
+                    }
+                    ValidateDebugVolume(data.MasterVolume);
+                    ValidateDebugVolume(data.MusicVolume);
+                    ValidateDebugVolume(data.SoundVolume);
+                    GameSettingsValueValidator.NormalizeLanguageCode(data.LanguageCode);
+                    GameSettingsValueValidator.NormalizeQualityPresetId(data.QualityPresetId);
+                    operation.Token.ThrowIfCancellationRequested();
+                    // Synchronous validation + publication on the owning Unity thread; no await gap.
+                    _settings.Apply(data);
+                    _debugRevision++;
+                    if (persist)
+                    {
+                        CancelDebounce();
+                        lock (_stateGate)
+                        {
+                            _dirty = true;
+                            _revision++;
+                        }
+                        try
+                        {
+                            // Already owns the gate: never call SaveNowAsync / FlushAsync recursively.
+                            await FlushCoreAsync(operation.Token);
+                        }
+                        catch (Exception exception)
+                        {
+                            return new DebugDataApplyResult(
+                                CreateDebugSnapshot(), true, true, null, exception.Message);
+                        }
+                    }
+                    return DebugDataApplyResult.Applied(CreateDebugSnapshot(), persist);
+                }
+                finally
+                {
+                    _operationGate.Release();
+                }
+            }
+        }
+
+        private DebugDataSnapshot CreateDebugSnapshot()
+        {
+            return new DebugDataSnapshot(this, _debugRevision, new DebugDataDocument(_settings.CreateData()));
+        }
+
+        private static void ValidateDebugVolume(float value)
+        {
+            if (GameSettingsValueValidator.NormalizeVolume(value) != value)
+            {
+                throw new ArgumentException("Volume must be between 0 and 1.");
+            }
         }
 
         private void NotifyChanged()

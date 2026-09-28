@@ -2,10 +2,14 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading;
+using System.Threading.Tasks;
+using Game.Settings;
 using NUnit.Framework;
 using UnityEngine;
 using UnityArchitect.Core.Diagnostics;
+using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Diagnostics;
+using UnityArchitect.Systems.Save;
 
 namespace Game.Debugging.Tests
 {
@@ -15,6 +19,438 @@ namespace Game.Debugging.Tests
     {
         private readonly List<UnityEngine.Object> _ownedObjects =
             new List<UnityEngine.Object>();
+
+        [Test]
+        public async Task DataPage_WhenOpenedAndSelected_LoadsDataAndEditsOwnedFields()
+        {
+            GameSettingsDefaults defaults = ScriptableObject.CreateInstance<GameSettingsDefaults>();
+            _ownedObjects.Add(defaults);
+            JsonUtility.FromJsonOverwrite("{\"languageCode\":\"en\"}", defaults);
+            DiagnosticDataServices services = new DiagnosticDataServices(new GameSettings(defaults));
+            SaveDataDebugPageProvider provider = new SaveDataDebugPageProvider(
+                new DebugServiceAccessor(services, services), RegisterSettings(services));
+            DebugPage page = provider.CreatePage();
+            await page.OpenAsync(CancellationToken.None);
+            Assert.That(services.ReadCount, Is.Zero);
+            Assert.That(services.ListCount, Is.Zero);
+            DebugChoice keys = (DebugChoice)FindControl(page, "Data key");
+            Assert.That(keys.Options(), Is.Not.Empty);
+            int settingsIndex = new List<string>(keys.Options()).IndexOf("settings");
+            await keys.SelectAsync(settingsIndex, CancellationToken.None);
+            DebugTextArea stored = (DebugTextArea)FindControl(page, "Stored snapshot (not live runtime)");
+            await ((DebugToggle)FindControl(page, "Show stored snapshot")).SetValueAsync(true, CancellationToken.None);
+            Assert.That(services.ReadCount, Is.EqualTo(1));
+            StringAssert.Contains("stored-settings", stored.Read());
+            DebugTextField draft = (DebugTextField)FindControl(page, "Draft value");
+            SelectDataField(page, "MasterVolume");
+            Assert.That(draft.VisibleWhen(), Is.True);
+            draft.SetValue("0.25");
+            DebugButton apply = (DebugButton)FindControl(page, "Apply");
+            await apply.ExecuteAsync();
+            Assert.That(services.Settings.MasterVolume, Is.EqualTo(0.25f));
+            Assert.That(services.SaveCount, Is.Zero);
+            await ((DebugButton)FindControl(page, "Apply & Save")).ExecuteAsync();
+            Assert.That(services.SaveCount, Is.EqualTo(1));
+            await ((DebugChoice)FindControl(page, "Source")).SelectAsync(1, CancellationToken.None);
+            int otherIndex = new List<string>(keys.Options()).IndexOf("other");
+            await keys.SelectAsync(otherIndex, CancellationToken.None);
+            StringAssert.Contains("stored-other", stored.Read());
+            Assert.That(draft.VisibleWhen(), Is.False);
+            Assert.That(apply.VisibleWhen(), Is.False);
+        }
+
+        [Test]
+        public async Task DataPage_WhenSettingsKeyNotLoaded_StillOpensStoredKeysReadOnly()
+        {
+            GameSettingsDefaults defaults = ScriptableObject.CreateInstance<GameSettingsDefaults>();
+            _ownedObjects.Add(defaults);
+            JsonUtility.FromJsonOverwrite("{\"languageCode\":\"en\"}", defaults);
+            DiagnosticDataServices services = new DiagnosticDataServices(new GameSettings(defaults));
+            services.SaveKey = null;
+            SaveDataDebugPageProvider provider = new SaveDataDebugPageProvider(
+                new DebugServiceAccessor(services, services), new DebugDataEditorRegistry());
+            DebugPage page = provider.CreatePage();
+            await page.OpenAsync(CancellationToken.None);
+            Assert.That(((DebugChoice)FindControl(page, "Data key")).Options(), Is.Empty);
+            await ((DebugChoice)FindControl(page, "Source")).SelectAsync(1, CancellationToken.None);
+            Assert.That(((DebugChoice)FindControl(page, "Data key")).Options(), Is.Not.Empty);
+            Assert.That(FindControl(page, "Apply").VisibleWhen(), Is.False);
+        }
+
+        [Test]
+        public async Task DataPage_WhenStorageUnavailable_StillAppliesRuntimeDraft()
+        {
+            GameSettingsDefaults defaults = ScriptableObject.CreateInstance<GameSettingsDefaults>();
+            _ownedObjects.Add(defaults);
+            JsonUtility.FromJsonOverwrite("{\"languageCode\":\"en\"}", defaults);
+            DiagnosticDataServices services = new DiagnosticDataServices(new GameSettings(defaults))
+            {
+                FailStorage = true
+            };
+            DebugPage page = new SaveDataDebugPageProvider(
+                new DebugServiceAccessor(services, services), RegisterSettings(services)).CreatePage();
+            await page.OpenAsync(CancellationToken.None);
+            DebugTextField draft = (DebugTextField)FindControl(page, "Draft value");
+            SelectDataField(page, "MasterVolume");
+            Assert.That(draft.VisibleWhen(), Is.True);
+            draft.SetValue("0.5");
+            await ((DebugButton)FindControl(page, "Apply")).ExecuteAsync();
+            Assert.That(services.Settings.MasterVolume, Is.EqualTo(0.5f));
+            Assert.That(services.SaveCount, Is.Zero);
+        }
+
+        [Test]
+        public void Snapshot_WhenContextReplaced_RejectsOldDraftEvenWhenValuesAndRevisionMatch()
+        {
+            object owner = new object();
+            object context = new object();
+            DebugDataDocument data = new DebugDataDocument(new EditableData());
+            DebugDataSnapshot first = new DebugDataSnapshot(owner, 0, data, context, "Player A");
+            DebugDataSnapshot next = new DebugDataSnapshot(owner, 0, data, new object(), "Player B");
+            DebugDataSnapshot returned = new DebugDataSnapshot(owner, 0, data, new object(), "Player A");
+            Assert.Throws<InvalidOperationException>(() => first.RequireCurrent(next));
+            Assert.Throws<InvalidOperationException>(() => first.RequireCurrent(returned));
+            DebugDataSnapshot draft = first.WithValue("Coins", "2").WithDocument(data.AddItem("Weapons"));
+            Assert.That(draft.Context, Is.SameAs(context));
+            Assert.That(draft.ContextLabel, Is.EqualTo("Player A"));
+            first.RequireDraft(draft);
+        }
+
+        [Test]
+        public async Task DataPage_WhenGenericListEdited_AppliesWithoutStorageOrPerFieldAdapter()
+        {
+            object identity = new object();
+            int revision = 0;
+            EditableData live = new EditableData { Coins = 100, Weapons = new List<string>() };
+            DebugDataSnapshot Read() => new DebugDataSnapshot(identity, revision, new DebugDataDocument(live));
+            RuntimeDebugDataEditor<EditableData> owner = new RuntimeDebugDataEditor<EditableData>(
+                "player.progress", token => Task.FromResult(Read()),
+                (baseline, candidate, persist, token) =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    baseline.RequireCurrent(Read());
+                    Assert.That(persist, Is.False);
+                    live = candidate;
+                    revision++;
+                    return Task.FromResult(DebugDataApplyResult.Applied(Read(), false));
+                }, () => DebugDataCapabilities.Apply);
+            DebugDataEditorRegistry registry = new DebugDataEditorRegistry();
+            registry.Register(owner);
+            DiagnosticDataServices services = new DiagnosticDataServices(null)
+            {
+                SaveKey = null,
+                FailStorage = true
+            };
+            DebugPage page = new SaveDataDebugPageProvider(
+                new DebugServiceAccessor(services, services), registry).CreatePage();
+            await page.OpenAsync(CancellationToken.None);
+            DebugChoice fields = (DebugChoice)FindControl(page, "Field");
+            int FindField(string prefix) => new List<string>(fields.Options()).FindIndex(
+                option => option.StartsWith(prefix + " · ", StringComparison.Ordinal));
+            fields.Select(FindField("Weapons"));
+            await ((DebugButton)FindControl(page, "Add item / create object")).ExecuteAsync();
+            Assert.That(live.Weapons, Is.Empty);
+            fields.Select(FindField("Weapons/0"));
+            ((DebugTextField)FindControl(page, "Draft value")).SetValue("bow");
+            Assert.That(FindControl(page, "Apply & Save").VisibleWhen(), Is.False);
+            await ((DebugButton)FindControl(page, "Apply")).ExecuteAsync();
+            Assert.That(live.Weapons, Is.EqualTo(new[] { "bow" }));
+            Assert.That(live.Coins, Is.EqualTo(100));
+            Assert.That(services.SaveCount, Is.Zero);
+        }
+
+        [Test]
+        public async Task DataPage_WhenDraftDirtyOrSaveUnconfirmed_DoesNotNavigateOrReplayWrite()
+        {
+            object identity = new object();
+            EditableData live = new EditableData();
+            int writes = 0;
+            int revision = 0;
+            DebugDataSnapshot Read() => new DebugDataSnapshot(identity, revision, new DebugDataDocument(live));
+            DebugDataEditorRegistry registry = new DebugDataEditorRegistry();
+            registry.Register(new RuntimeDebugDataEditor<EditableData>(
+                "first", token => Task.FromResult(Read()),
+                (baseline, candidate, persist, token) =>
+                {
+                    baseline.RequireCurrent(Read());
+                    live = candidate;
+                    revision++;
+                    writes++;
+                    return Task.FromResult(new DebugDataApplyResult(Read(), true, true, null, "Save interrupted"));
+                }, () => DebugDataCapabilities.Apply | DebugDataCapabilities.Save));
+            registry.Register(new RuntimeDebugDataEditor<EditableData>(
+                "second", token => Task.FromResult(Read()),
+                (baseline, data, persist, token) => throw new InvalidOperationException("Read only"),
+                () => DebugDataCapabilities.ReadOnly));
+            DiagnosticDataServices services = new DiagnosticDataServices(null);
+            DebugPage page = new SaveDataDebugPageProvider(
+                new DebugServiceAccessor(services, services), registry).CreatePage();
+            await page.OpenAsync(CancellationToken.None);
+            SelectDataField(page, "Coins");
+            ((DebugTextField)FindControl(page, "Draft value")).SetValue("45");
+            DebugChoice keys = (DebugChoice)FindControl(page, "Data key");
+            await keys.SelectAsync(1, CancellationToken.None);
+            Assert.That(keys.Selected(), Is.Zero);
+            Assert.That(live.Coins, Is.Zero);
+            await ((DebugButton)FindControl(page, "Apply & Save")).ExecuteAsync();
+            Assert.That(live.Coins, Is.EqualTo(45));
+            Assert.That(writes, Is.EqualTo(1));
+            Assert.That(FindControl(page, "Apply & Save").VisibleWhen(), Is.False);
+            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await ((DebugButton)FindControl(page, "Apply & Save")).ExecuteAsync());
+            Assert.That(writes, Is.EqualTo(1));
+            await ((DebugButton)FindControl(page, "Revert Draft / Reload runtime")).ExecuteAsync();
+            await keys.SelectAsync(1, CancellationToken.None);
+            Assert.That(keys.Selected(), Is.EqualTo(1));
+            Assert.That(FindControl(page, "Apply").VisibleWhen(), Is.False);
+        }
+
+        [Test]
+        public async Task Editor_WhenCapabilityRevoked_RejectsWriteBeforeCallingOwner()
+        {
+            object identity = new object();
+            DebugDataSnapshot snapshot = new DebugDataSnapshot(identity, 0, new DebugDataDocument(new EditableData()));
+            DebugDataCapabilities capability = DebugDataCapabilities.Apply;
+            int writes = 0;
+            RuntimeDebugDataEditor<EditableData> editor = new RuntimeDebugDataEditor<EditableData>(
+                "runtime", token => Task.FromResult(snapshot),
+                (baseline, data, persist, token) =>
+                {
+                    writes++;
+                    return Task.FromResult(DebugDataApplyResult.Applied(snapshot, persist));
+                }, () => capability);
+            DebugDataSnapshot baseline = await editor.ReadAsync(CancellationToken.None);
+            capability = DebugDataCapabilities.ReadOnly;
+            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await editor.WriteAsync(baseline, baseline.WithValue("Coins", "1"), false, CancellationToken.None));
+            Assert.That(writes, Is.Zero);
+        }
+
+        [Test]
+        public async Task DataPage_WhenDirtyOwnerLeaves_CanDiscardDraftAndReloadKeys()
+        {
+            object identity = new object();
+            DebugDataSnapshot snapshot = new DebugDataSnapshot(identity, 0, new DebugDataDocument(new EditableData()));
+            RuntimeDebugDataEditor<EditableData> owner = new RuntimeDebugDataEditor<EditableData>(
+                "runtime", token => Task.FromResult(snapshot),
+                (baseline, data, persist, token) => Task.FromResult(DebugDataApplyResult.Applied(snapshot, persist)),
+                () => DebugDataCapabilities.Apply);
+            DebugDataEditorRegistry registry = new DebugDataEditorRegistry();
+            registry.Register(owner);
+            DiagnosticDataServices services = new DiagnosticDataServices(null);
+            DebugPage page = new SaveDataDebugPageProvider(
+                new DebugServiceAccessor(services, services), registry).CreatePage();
+            await page.OpenAsync(CancellationToken.None);
+            SelectDataField(page, "Coins");
+            ((DebugTextField)FindControl(page, "Draft value")).SetValue("5");
+            await registry.UnregisterAsync(owner);
+            DebugButton revert = (DebugButton)FindControl(page, "Revert Draft / Reload runtime");
+            Assert.That(revert.VisibleWhen(), Is.True);
+            await revert.ExecuteAsync();
+            await page.OpenAsync(CancellationToken.None);
+            Assert.That(((DebugChoice)FindControl(page, "Data key")).Options(), Is.Empty);
+        }
+
+        [Test]
+        public void Document_WhenNestedDraftChanges_DoesNotMutateOwnerOrPriorSnapshot()
+        {
+            EditableData source = new EditableData
+            {
+                Coins = 100,
+                Progress = new EditableProgress { Map = "forest" },
+                Weapons = new List<string> { "sword" }
+            };
+            DebugDataDocument original = new DebugDataDocument(source);
+            DebugDataDocument draft = original.SetValue("Progress/Map", "desert")
+                .SetValue("Coins", "1000").AddItem("Weapons").SetValue("Weapons/1", "bow");
+            EditableData changed = draft.ToValue<EditableData>();
+            Assert.That(changed.Coins, Is.EqualTo(1000));
+            Assert.That(changed.Progress.Map, Is.EqualTo("desert"));
+            Assert.That(changed.Weapons, Is.EqualTo(new[] { "sword", "bow" }));
+            Assert.That(source.Coins, Is.EqualTo(100));
+            Assert.That(source.Progress.Map, Is.EqualTo("forest"));
+            Assert.That(original.ToValue<EditableData>().Weapons.Count, Is.EqualTo(1));
+            changed.Weapons.Clear();
+            Assert.That(draft.ToValue<EditableData>().Weapons.Count, Is.EqualTo(2));
+            Assert.That(draft.RemoveItem("Weapons/0").ToValue<EditableData>().Weapons,
+                Is.EqualTo(new[] { "bow" }));
+        }
+
+        [Test]
+        public void Document_WhenNullObjectAndArrayEdited_CreatesDetachedData()
+        {
+            DebugDataDocument original = new DebugDataDocument(new EditableData());
+            DebugDataDocument changed = original.AddItem("Progress").SetValue("Progress/Map", "test")
+                .AddItem("Scores").SetValue("Scores/0", "7").AddItem("Scores").RemoveItem("Scores/0");
+            Assert.That(changed.ToValue<EditableData>().Scores, Is.EqualTo(new[] { 0 }));
+            Assert.That(original.ToValue<EditableData>().Progress, Is.Null);
+            Assert.Throws<OverflowException>(() => changed.SetValue("Coins", "999999999999999999999999"));
+            Assert.Throws<ArgumentException>(() => changed.SetValue("Ratio", "NaN"));
+        }
+
+        [Test]
+        public void Document_WhenCyclic_RejectsWithoutChangingData()
+        {
+            CyclicData source = new CyclicData();
+            source.Next = source;
+            Assert.Throws<ArgumentException>(() => new DebugDataDocument(source));
+            Assert.That(source.Next, Is.SameAs(source));
+        }
+
+        [Serializable]
+        private sealed class EditableData
+        {
+            public int Coins = 0;
+            public float Ratio = 1f;
+            public EditableProgress Progress = null;
+            public List<string> Weapons = null;
+            public int[] Scores = null;
+        }
+
+        [Serializable]
+        private sealed class EditableProgress
+        {
+            public string Map = "";
+        }
+
+        [Serializable]
+        private sealed class CyclicData
+        {
+            public CyclicData Next = null;
+        }
+
+        private static void SelectDataField(DebugPage page, string name)
+        {
+            DebugChoice fields = (DebugChoice)FindControl(page, "Field");
+            fields.Select(new List<string>(fields.Options()).FindIndex(
+                value => value.StartsWith(name + " · ", StringComparison.Ordinal)));
+        }
+
+        private static DebugDataEditorRegistry RegisterSettings(DiagnosticDataServices services)
+        {
+            DebugDataEditorRegistry registry = new DebugDataEditorRegistry();
+            int revision = 0;
+            DebugDataSnapshot Read() => new DebugDataSnapshot(
+                services, revision, new DebugDataDocument(services.Settings.CreateData()));
+            registry.Register(new RuntimeDebugDataEditor<GameSettingsData>(
+                "settings", token => Task.FromResult(Read()),
+                async (baseline, data, persist, token) =>
+                {
+                    baseline.RequireCurrent(Read());
+                    services.Settings.Apply(data);
+                    revision++;
+                    if (persist)
+                    {
+                        await services.SaveNowAsync(token);
+                    }
+                    return DebugDataApplyResult.Applied(Read(), persist);
+                }, () => DebugDataCapabilities.Apply | DebugDataCapabilities.Save));
+            return registry;
+        }
+
+        private static DebugControl FindControl(DebugPage page, string label)
+        {
+            foreach (DebugControl control in page.Controls)
+            {
+                if (control.Label == label)
+                {
+                    return control;
+                }
+            }
+            throw new InvalidOperationException("Missing control " + label);
+        }
+
+        [Test]
+        public async Task Registry_WhenOwnerLeaves_DrainsWriteAndRejectsStaleEditor()
+        {
+            DebugDataEditorRegistry registry = new DebugDataEditorRegistry();
+            HoldingDataEditor owner = new HoldingDataEditor();
+            registry.Register(owner);
+            IDebugDataEditor lease = registry.Find(owner.Key);
+            DebugDataSnapshot baseline = await lease.ReadAsync(CancellationToken.None);
+            Task<DebugDataApplyResult> write = lease.WriteAsync(
+                baseline, baseline.WithValue("Value", "1"), false, CancellationToken.None);
+            Task stopped = registry.UnregisterAsync(owner);
+            Assert.That(stopped.IsCompleted, Is.False);
+            owner.Complete();
+            await write;
+            await stopped;
+            Assert.That(registry.Find(owner.Key), Is.Null);
+            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await lease.ReadAsync(CancellationToken.None));
+            registry.Register(new HoldingDataEditor());
+            Assert.That(registry.Find(owner.Key), Is.Not.SameAs(lease));
+        }
+
+        [Test]
+        public void FpsRect_WhenCornerChanges_RemainsInsideSafeAreaWithFixedSize()
+        {
+            Rect safe = new Rect(20f, 40f, 1000f, 1800f);
+            Rect top = UnityRuntimeDebugHost.GetFpsRect(
+                safe, RuntimeDebugCorner.TopLeft, new Vector2(120f, 28f), new Vector2(16f, 16f));
+            Rect bottom = UnityRuntimeDebugHost.GetFpsRect(
+                safe, RuntimeDebugCorner.BottomRight, new Vector2(120f, 28f), new Vector2(16f, 16f));
+            Assert.That(top.size, Is.EqualTo(bottom.size));
+            Assert.That(top.x, Is.EqualTo(36f));
+            Assert.That(top.y, Is.EqualTo(56f));
+            Assert.That(bottom.xMax, Is.EqualTo(safe.xMax - 16f));
+            Assert.That(bottom.yMax, Is.EqualTo(safe.yMax - 16f));
+            Assert.That(bottom.width, Is.EqualTo(120f));
+            Assert.That(bottom.height, Is.EqualTo(28f));
+            Rect topRight = UnityRuntimeDebugHost.GetFpsRect(
+                safe, RuntimeDebugCorner.TopRight, new Vector2(96f, 24f), new Vector2(16f, 16f));
+            Assert.That(topRight.xMax, Is.EqualTo(bottom.xMax));
+            Assert.That(topRight.y, Is.EqualTo(top.y));
+            Assert.That(topRight.width, Is.EqualTo(96f));
+        }
+
+        private sealed class HoldingDataEditor : IDebugDataEditor
+        {
+            private readonly TaskCompletionSource<bool> _write = new TaskCompletionSource<bool>();
+            public string Key => "test.data";
+            public DebugDataCapabilities Capabilities => DebugDataCapabilities.Apply;
+
+            public void Complete() => _write.TrySetResult(true);
+
+            public Task<DebugDataSnapshot> ReadAsync(CancellationToken cancellationToken)
+            {
+                return Task.FromResult(new DebugDataSnapshot(this, 0,
+                    new DebugDataField("Value", "0", DebugDataValueKind.Integer)));
+            }
+
+            public async Task<DebugDataApplyResult> WriteAsync(
+                DebugDataSnapshot baseline, DebugDataSnapshot draft, bool persist, CancellationToken cancellationToken)
+            {
+                await _write.Task;
+                return DebugDataApplyResult.Applied(new DebugDataSnapshot(this, 1,
+                    new DebugDataField("Value", draft.GetValue("Value"), DebugDataValueKind.Integer)), persist);
+            }
+        }
+
+        [Test]
+        public void Logs_WhenOpenedFromBadge_SelectErrorsAndKeepSessionCount()
+        {
+            GameObject owner = new GameObject("TypedLogsTest");
+            _ownedObjects.Add(owner);
+            UnityRuntimeLogBuffer buffer = owner.AddComponent<UnityRuntimeLogBuffer>();
+            MethodInfo receive = typeof(UnityRuntimeLogBuffer).GetMethod("Receive",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            foreach (LogType type in new[] { LogType.Log, LogType.Warning, LogType.Error, LogType.Exception, LogType.Assert })
+            {
+                receive.Invoke(buffer, new object[] { "diagnostic " + type, "stack line", type });
+            }
+            Assert.That(buffer.ErrorCount, Is.EqualTo(3));
+            LogsDebugPageProvider provider = new LogsDebugPageProvider(buffer);
+            provider.ShowErrors();
+            DebugPage page = provider.CreatePage();
+            DebugChoice entries = (DebugChoice)FindControl(page, "Entries");
+            Assert.That(entries.Options().Count, Is.EqualTo(3));
+            Assert.That(entries.Severity(0), Is.EqualTo(DebugSeverity.Error));
+            StringAssert.Contains("Assert", ((DebugTextArea)FindControl(page, "Message")).Read());
+            Assert.That(buffer.ErrorCount, Is.EqualTo(3));
+            buffer.Clear();
+            Assert.That(buffer.ErrorCount, Is.Zero);
+        }
 
         [Test]
         public void ActionRow_WhenCallerMutatesArray_KeepsValidatedButtons()
@@ -357,7 +793,7 @@ namespace Game.Debugging.Tests
         }
 
         [Test]
-        public void HostLayout_WhenCompact_StacksToolsAndScalesPageList()
+        public void HostLayout_WhenCompact_PreservesContentSpaceAndTouchTargets()
         {
             float compactHeight =
                 UnityRuntimeDebugHost.GetToolsHeight(639f);
@@ -367,7 +803,7 @@ namespace Game.Debugging.Tests
             Assert.That(
                 UnityRuntimeDebugHost.MinimumTouchTarget,
                 Is.GreaterThanOrEqualTo(56f));
-            Assert.That(compactHeight, Is.GreaterThan(wideHeight));
+            Assert.That(compactHeight, Is.EqualTo(wideHeight));
             Assert.That(
                 UnityRuntimeDebugHost.GetGroupColumnCount(248f),
                 Is.EqualTo(4));
@@ -478,6 +914,83 @@ namespace Game.Debugging.Tests
             {
                 Group = group;
             }
+        }
+
+        private sealed class DiagnosticDataServices : ISharedServiceProvider, ISaveInspection,
+            ISaveStorage, IGameSettingsPersistence
+        {
+            private readonly Dictionary<string, byte[]> _data = new Dictionary<string, byte[]>
+            {
+                ["settings"] = System.Text.Encoding.UTF8.GetBytes("stored-settings"),
+                ["other"] = System.Text.Encoding.UTF8.GetBytes("stored-other")
+            };
+
+            public GameSettings Settings { get; }
+            public int SaveCount { get; private set; }
+            public int ReadCount { get; private set; }
+            public int ListCount { get; private set; }
+            public bool FailStorage { get; set; }
+            public string SaveKey { get; set; } = "settings";
+            public GameSettingsPersistenceState State => GameSettingsPersistenceState.Ready;
+            public VersionedSaveLoadStatus? LastLoadStatus => VersionedSaveLoadStatus.Succeeded;
+            public bool IsDirty => false;
+            public bool CanWrite => true;
+            public DateTimeOffset? LastSavedAtUtc => null;
+            public string LastError => null;
+            public event Action Changed { add { } remove { } }
+
+            public DiagnosticDataServices(GameSettings settings) { Settings = settings; }
+
+            public object GetService(Type type)
+            {
+                if (type == typeof(GameSettings))
+                {
+                    return Settings;
+                }
+                return type == typeof(ISaveStorage) || type == typeof(ISaveInspection) ||
+                    type == typeof(IGameSettingsPersistence) ? this : null;
+            }
+
+            public Task<string[]> ListKeysAsync(CancellationToken cancellationToken = default)
+            {
+                ListCount++;
+                return FailStorage ? throw new InvalidOperationException("Storage unavailable.") :
+                    Task.FromResult(new[] { "other", "settings" });
+            }
+            public Task<byte[]> TryReadAsync(string key, CancellationToken cancellationToken = default)
+            {
+                ReadCount++;
+                return FailStorage ? throw new InvalidOperationException("Storage unavailable.") :
+                    Task.FromResult(_data.TryGetValue(key, out byte[] value) ? value : null);
+            }
+            public Task<byte[]> ReadAsync(string key, CancellationToken cancellationToken = default)
+                => TryReadAsync(key, cancellationToken);
+            public Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
+                => Task.FromResult(_data.ContainsKey(key));
+            public Task WriteAsync(string key, byte[] data, CancellationToken cancellationToken = default)
+            {
+                _data[key] = data;
+                return Task.CompletedTask;
+            }
+            public Task DeleteAsync(string key, CancellationToken cancellationToken = default)
+            {
+                _data.Remove(key);
+                return Task.CompletedTask;
+            }
+            public Task DeleteAllAsync(CancellationToken cancellationToken = default)
+            {
+                _data.Clear();
+                return Task.CompletedTask;
+            }
+            public Task<VersionedSaveLoadStatus> LoadAsync(string key, CancellationToken cancellationToken = default)
+                => Task.FromResult(VersionedSaveLoadStatus.NotFound);
+            public Task SaveNowAsync(CancellationToken cancellationToken = default)
+            {
+                SaveCount++;
+                return WriteAsync(SaveKey,
+                    System.Text.Encoding.UTF8.GetBytes(JsonUtility.ToJson(Settings.CreateData())), cancellationToken);
+            }
+            public Task FlushAsync(CancellationToken cancellationToken = default) => SaveNowAsync(cancellationToken);
         }
 
         private sealed class TestServiceProvider : IServiceProvider

@@ -30,20 +30,23 @@ namespace Game.Debugging
         public DebugPage CreatePage()
         {
             return new DebugPageBuilder(Id, DisplayName)
-                .Value("Source / fetched", () => $"{Service.Current.Origin} / {Service.Current.UpdatedAtUtc:u}")
-                .Value("Last error", () => Service.LastError ?? "None")
-                .TextField("Find key", () => _filter, Filter)
-                .Button("Load keys", token =>
+                .OnOpen(token =>
                 {
+                    token.ThrowIfCancellationRequested();
                     Filter(_filter);
                     return System.Threading.Tasks.Task.CompletedTask;
                 })
+                .Value("Source / fetched", () => $"{Service.Current.Origin} / {Service.Current.UpdatedAtUtc:u}")
+                .Value("Last error", () => Service.LastError ?? "None")
+                .TextField("Find key", () => _filter, Filter)
                 .Control(new DebugChoice("Key", () => _keys, () => _selected, Select))
+                .Value("Selected key", () => Key ?? "No matching keys. Clear the search or retry Refresh.")
                 .Value("Base value", () => Key == null ? "Select a key" : Overrides.BaseSnapshot.Values[Key].ToString())
                 .Value("Effective value", () => Key == null ? "Select a key" : Service.Current.Values[Key].ToString())
                 .Value("Type / override", () => Key == null ? "—" :
                     $"{Service.Current.Values[Key].Type} / {Overrides.IsOverridden(Key)}")
                 .TextField("Draft value", () => _draft, value => _draft = value)
+                .When(() => Key != null)
                 .Control(new DebugActionRow("Override",
                     new DebugButton("Apply", token => Overrides.SetOverrideAsync(RequireKey(), Parse(), token)),
                     new DebugButton("Clear", token => Overrides.ClearOverrideAsync(RequireKey(), token)),
@@ -52,6 +55,7 @@ namespace Game.Debugging
                         await Service.RefreshAsync(token);
                         Filter(_filter);
                     })))
+                .When(() => Key != null)
                 .Value("Lifetime", () => "Overrides last for this session. Startup-only consumers need re-entry.")
                 .Build();
         }

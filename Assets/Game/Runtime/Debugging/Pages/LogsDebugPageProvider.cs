@@ -11,9 +11,18 @@ namespace Game.Debugging
     {
         private readonly UnityRuntimeLogBuffer _buffer;
         private string _filter = string.Empty;
-        private string[] _entries = Array.Empty<string>();
+        private UnityRuntimeLogEntry[] _entries = Array.Empty<UnityRuntimeLogEntry>();
         private readonly List<string> _labels = new List<string>();
         private int _selected = -1;
+        private DebugSeverity? _severity;
+        private bool _showStack;
+
+        public void ShowErrors()
+        {
+            _severity = DebugSeverity.Error;
+            _filter = string.Empty;
+            Refresh();
+        }
 
         public LogsDebugPageProvider(UnityRuntimeLogBuffer buffer)
         {
@@ -29,8 +38,15 @@ namespace Game.Debugging
         {
             Refresh();
             return new DebugPageBuilder(Id, DisplayName)
-                .Value("Capture", () => "Latest 200 entries; Refresh takes a stable snapshot")
-                .TextField("Filter / source / severity", () => _filter, value => _filter = value)
+                .OnOpen(token => { Refresh(); return Task.CompletedTask; })
+                .Value("Capture", () => $"Latest 200 retained · {_buffer.ErrorCount} errors since Clear")
+                .Value("Filter", () => $"{_severity?.ToString() ?? "All"} · {_entries.Length} matching entries")
+                .Control(new DebugActionRow("Severity",
+                    new DebugButton("All", token => SetSeverity(null)),
+                    new DebugButton("Info", token => SetSeverity(DebugSeverity.Info)),
+                    new DebugButton("Warn", token => SetSeverity(DebugSeverity.Warning)),
+                    new DebugButton("Error", token => SetSeverity(DebugSeverity.Error))))
+                .TextField("Search logs", () => _filter, value => { _filter = value; Refresh(); })
                 .Control(new DebugActionRow("Logs",
                     new DebugButton("Refresh", token => { Refresh(); return Task.CompletedTask; }),
                     new DebugButton("Copy", token =>
@@ -44,11 +60,23 @@ namespace Game.Debugging
                         Refresh();
                         return Task.CompletedTask;
                     })))
-                .Control(new DebugChoice("Entries", () => _labels, () => _selected, index => _selected = index))
-                .Control(new DebugTextArea("Message and stack trace", Selected))
+                .Control(new DebugChoice("Entries", () => _labels, () => _selected,
+                    index => { _selected = index; _showStack = false; },
+                    severity: index => _entries[index].Severity))
+                .Value("Selected", () => Entry == null ? "No matching logs. Try All or clear search." :
+                    $"{Entry.Type} · {Entry.Time:HH:mm:ss.fff} UTC")
+                .Control(new DebugTextArea("Message", () => Entry?.Message ?? "No entry selected."))
+                .Button("Show / hide stack trace", token =>
+                {
+                    _showStack = !_showStack;
+                    return Task.CompletedTask;
+                })
+                .When(() => Entry != null && !string.IsNullOrEmpty(Entry.StackTrace))
+                .Control(new DebugTextArea("Stack trace", () => Entry?.StackTrace ?? string.Empty))
+                .When(() => _showStack)
                 .Button("Copy filtered snapshot", token =>
                 {
-                    GUIUtility.systemCopyBuffer = string.Join("\n\n", _entries);
+                    GUIUtility.systemCopyBuffer = string.Join("\n\n", Array.ConvertAll(_entries, entry => entry.Text));
                     return Task.CompletedTask;
                 })
                 .Value("Privacy", () =>
@@ -56,28 +84,40 @@ namespace Game.Debugging
                 .Build();
         }
 
-        private string Selected() => _selected >= 0 && _selected < _entries.Length
-            ? _entries[_selected] : "No matching logs. Capture starts when Diagnostics is enabled.";
+        private UnityRuntimeLogEntry Entry => _selected >= 0 && _selected < _entries.Length
+            ? _entries[_selected] : null;
+
+        private string Selected() => Entry?.Text ?? "No matching logs.";
+
+        private Task SetSeverity(DebugSeverity? severity)
+        {
+            _severity = severity;
+            Refresh();
+            return Task.CompletedTask;
+        }
 
         private void Refresh()
         {
-            List<string> entries = new List<string>();
+            List<UnityRuntimeLogEntry> entries = new List<UnityRuntimeLogEntry>();
             _labels.Clear();
-            string[] source = _buffer.Read();
+            UnityRuntimeLogEntry[] source = _buffer.ReadEntries();
             for (int index = source.Length - 1; index >= 0; index--)
             {
-                string value = source[index];
-                if (value.IndexOf(_filter.Trim(), StringComparison.OrdinalIgnoreCase) < 0)
+                UnityRuntimeLogEntry entry = source[index];
+                if ((_severity.HasValue && entry.Severity != _severity.Value) ||
+                    entry.Text.IndexOf(_filter.Trim(), StringComparison.OrdinalIgnoreCase) < 0)
                 {
                     continue;
                 }
-                entries.Add(value);
-                int end = value.IndexOf('\n');
-                string label = end < 0 ? value : value.Substring(0, end);
+                entries.Add(entry);
+                int end = entry.Message.IndexOf('\n');
+                string message = end < 0 ? entry.Message : entry.Message.Substring(0, end);
+                string label = $"[{entry.Severity}] {entry.Time:HH:mm:ss}\n{message}";
                 _labels.Add(label.Length > 100 ? label.Substring(0, 100) + "…" : label);
             }
             _entries = entries.ToArray();
             _selected = _entries.Length > 0 ? 0 : -1;
+            _showStack = false;
         }
     }
 }

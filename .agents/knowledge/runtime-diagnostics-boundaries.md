@@ -4,8 +4,8 @@ topics: runtime diagnostics, dev qa workflows, save inspection, remote config ov
 scope: project runtime diagnostics composition and controls
 claimState: mixed
 confidence: medium
-verifiedAt: 2026-09-24
-evidence: current-source Unity request 5e62e018f1c54d3a8309ec8e1dd51c0f passed 27 focused tests; device workflows remain pending
+verifiedAt: 2026-09-28
+evidence: runtime-first source and Game test compilation; focused and phone gates recorded below
 freshness: source-bound
 invalidatedBy: changed providers, host controls, service ownership, or contrary device workflow evidence
 ---
@@ -73,6 +73,248 @@ missing, disposed, or temporarily unavailable.
 - UI layout and touch behavior still require Play Mode or device validation.
 
 ## Validation evidence
+
+### Unified Data contract (2026-09-28)
+
+Approved scope fingerprint:
+`fa3e8cdaf292c676e2caec54f1df8681946833ed78011ea54f30f4711ddfd084`.
+Source now uses one typed editor for Settings, mission rewards and results.
+The two transitional field adapters have been removed. Settings registers after
+its owning persistence load, not from page Refresh, and drains on shutdown.
+The optional registry is supplied by composition; normal startup does not
+require Diagnostics. Save keys, schemas and public Save APIs are unchanged.
+
+Capabilities control UI availability and are checked again before mutation.
+Snapshots carry an opaque context token plus a display label; every replaced
+profile/session must receive a fresh token, including A -> B -> A. The current
+owners remain app/scene-scoped; no Profile loading integration is claimed.
+Owners compare revision/context/data before publication under their existing
+operation gate. Settings retains its normal autosave policy.
+
+Apply results distinguish runtime publication, requested persistence and its
+confirmed/unconfirmed outcome. Persistence exceptions are conservatively
+unconfirmed because they may follow a storage commit. The page does not retry
+the whole Apply automatically. Dirty drafts block navigation; uncertain writes
+require an explicit runtime reload. Runtime listing skips storage enumeration;
+stored preview I/O occurs only when requested. Preview still reads the complete
+file, so its display limit is not an allocation budget.
+
+Game and Game.Tests dependency compilation passed with zero warnings/errors.
+An initial build used an external temporary MSBuild target to exclude two
+deleted adapter paths still present in Unity-generated projects. The generated
+source list subsequently updated, and the final plain
+`dotnet build UnityArchitect.Game.Tests.csproj --no-restore -m:1 -v:q` also
+passed with zero warnings/errors. No generated project was edited.
+This is C# compatibility evidence, not live Unity compiler or executed-test evidence.
+Exact-path authoring and diff hygiene passed; each of the three new GUIDs is
+unique across Assets/Packages. No C# consumers reference the removed adapters.
+The existing fixtures were extended for context replacement, capabilities,
+registration/shutdown, dirty-owner departure and Settings partial success.
+
+With explicit authorization for one Edit Mode run, request
+`aa06ea1039734a75874d8bef65c23160` executed through Unity Test Runner on
+September 28. Canonical source hash was recomputed after execution and matches:
+`9940f76912e9bfc5f6fe3b9cbf4cf87ff762089919f48d2332a7ea1a18f9e449`.
+Compiler diagnostics were zero errors and zero warnings. Exact NUnit XML at
+`Library/UnityArchitect/Automation/TestResults/aa06ea1039734a75874d8bef65c23160.xml`
+reports 54/54 passed, none failed/skipped/inconclusive:
+
+- `Game.Debugging.Tests.UnityRuntimeDebugHostTests`: 30/30.
+- `Game.Tests.Gameplay.MissionRewardedAdClaimServiceTests`: 19/19.
+- `Game.Tests.GameSettingsPersistenceNotificationTests`: 5/5.
+
+The outer request remains **failed**, not passed: its assembly list mistakenly
+included the runtime assembly `UnityArchitect.Game`, which cannot appear as a
+test assembly in Test Runner discovery. This is a request-construction failure,
+not a product assertion failure. The exact XML supports the narrower executed
+fixture results above; do not describe this as a successful bridge terminal gate.
+For a later test request, list `UnityArchitect.Game.Tests` only and bind runtime
+changes through source paths; runtime assembly compilation was already checked.
+No request/active marker remained after that result.
+
+On the user's next continuation, corrected request
+`06d49464e4e34f4799c9124d710c7a02` listed only the test assembly and bound the
+same source hash. It terminated with automation timeout, zero executed tests
+and zero compiler diagnostics; no XML or request/active marker remained.
+The last observed stage was awaitingReload after successful script compilation.
+Client source confirms that `--wait-seconds 45` sets both the client wait and
+the entire request deadline, including import/reload. Thus this attempt does
+not establish a hung runner or a product regression, nor a clean outer pass.
+For a separately authorized future run, select an adequate request deadline
+and yield the shell call early; do not shorten the request deadline merely to
+keep chat updates responsive. No further retry was submitted.
+
+On the next explicit approval, request
+`5b1d23c6a45e4e938ee9fbf2bf6f2dc0` used the corrected test assembly and a
+180-second deadline, with the same source identity. The client returned pending
+after 180 seconds. At the final observation, active state remained awaitingReload,
+no terminal result or request-specific NUnit XML existed, and the Editor log
+ended at Begin MonoManager ReloadAssembly after a successful 40.73-second build.
+This is an unresolved reload boundary, not an executed-test failure or a terminal
+timeout result at that observation. On the following continuation, the terminal
+result became failed due to automation timeout, with zero executed tests and
+zero compiler diagnostics. Only result.json remained; request/active markers
+were absent. The latest recorded domain reload took 311348 ms, including
+277400 ms in BeginReloadAssembly, and subsequent refresh activity was logged.
+This establishes a reload exceeding the deadline, not its underlying cause or
+a Data assertion failure. Do not keep increasing timeouts or resubmit unchanged;
+investigating slow Editor reload is a separate bounded task. No restart was performed.
+
+The earlier 54-case XML remains source-matched fixture evidence. After the
+manual checklist (Apply and observing the game, Apply & Save/reopen, and draft
+navigation), the user reported "ok roi" on September 28. Record this as user-
+reported acceptance of that Data workflow, not agent-observed device evidence.
+The user did not identify the device, operating system, tested values or files;
+do not promote it to Android/iPhone performance, IL2CPP or broad persistence proof.
+The Data implementation slice can be integrated with these evidence boundaries.
+The clean outer automation gate and slow-reload cause remain separate open
+engineering issues; no further retry is required just to reproduce the same
+source-matched assertions. No agent-driven Play Mode, scene mutation or Editor
+restart was performed.
+
+### Runtime-first vertical slice (2026-09-25)
+
+The approved direction supersedes the proposed Save-module binding expansion.
+Save APIs and schemas remain unchanged. Data defaults to connected runtime
+owners; file previews cannot determine runtime editing availability. Apply
+updates runtime without explicitly persisting; Apply & Save requests both.
+Normal autosave is not suppressed, and Revert Draft is not an undo operation.
+
+Mission rewards now use a generic typed editor and detached public-field DTO
+documents. Objects/lists are editable without per-field adapters. Reflection is
+bounded to supplied snapshots, never arbitrary services or Unity objects.
+Unsupported/private/polymorphic data is rejected rather than silently rewritten.
+The owner validates the complete candidate and checks its baseline inside the
+existing gate. Scene-scoped leases still drain on unregister. The result popup
+subscribes only while active and versions asynchronous reads to reject stale
+results. Existing reward outcome labels are preserved during balance refresh.
+The base Presenter sets IsActive after OnActivate returns. The popup therefore
+owns an observation flag spanning its activation callback and clears it during
+unsubscribe/rollback; using IsActive inside a synchronous first read would
+incorrectly discard that result. This source lifecycle boundary does not
+establish visible popup acceptance by itself.
+
+At this historical gate, Settings and best results remained transitional adapters with explicit persistence
+choice; generic migration of every owner is not claimed. The reward adapter and
+its meta were removed after replacing composition with RuntimeDebugDataEditor.
+A future owner integrates one reader/apply operation, not one editor per field.
+
+Current Game and Game.Tests compilation passed with zero errors/warnings.
+Request `87ade3e01d334fac8b16e41aafe492d4` passed 46/46 focused NUnit
+contract cases before the final activation-flag correction, with zero compiler
+errors/warnings and no skipped cases, at
+source hash `2071770bc909ac3538c0d3e7b1fb2c73b9c4f709103bb2b8f476c5ab5da81488`.
+After the activation-flag correction, Game/tests compiled again with zero
+errors/warnings. Final request `9d89e1f22be54f528b0c5ac04e49ae97`,
+source hash `e8c37f325e42901a4b9a4bfe681767a991e8035a986b5272b3d8d606d34fa664`,
+was active after the bounded 120-second client wait. Reconciled on September 28:
+its terminal result is failed due to automation timeout, with zero tests and
+zero compiler errors/warnings. No request/active marker remains. This is not a
+product assertion failure or a final-source pass. Do not repeat the unchanged
+request without a changed validation condition. Architecture Doctor last reported stale
+manifest freshness (one error); no new architecture success is claimed.
+The two existing Game fixtures cover structured draft isolation/list operations,
+storage-independent provider Apply, complete validation, conflicts, persistence
+and lease shutdown. Exact-source authoring passed with zero issues and all
+three new asset GUIDs occur once. The obsolete reward adapter has no C# consumers.
+Tests exercise in-memory stores, not real files, visible popup refresh, phone
+keyboard/touch or IL2CPP behavior. The next manual acceptance is editing runtime
+coins in Gameplay, observing the open result popup, then saving and reloading.
+No Unity restart or Save-module redesign is authorized by this slice.
+
+### Revised requirement and UI correction (2026-09-25)
+
+The user clarified that every JSON document needs a generic field editor and
+application path, not one Diagnostics adapter per key. The owner-specific
+editing implementation below is therefore an interim implementation, not
+completion of the current Data requirement. Save currently returns detached
+values and several consumers copy their fields or load only once. Generic JSON
+editing alone cannot refresh those copies. The subsequent runtime-first decision above replaces the proposed common
+Save/application binding; this paragraph records the earlier requirement.
+
+Within the existing UI scope, FPS placement now uses measured content dimensions,
+reserves no badge space at zero errors, and expands touch height inward without
+moving the glyph frame. Scene uses per-scene name/state groups and opt-in
+technical rows. Close is unchanged as explicitly requested. The Game test
+dependency graph compiles with zero errors/warnings and the diff passes hygiene.
+The updated corner helper test has compiled but has not run on this source;
+actual corner alignment and Scene readability still require user observation.
+
+### Owner-mediated QA editing (2026-09-25)
+
+The user approved expanding Data beyond Settings, text-only FPS configured
+independently of dialog scale, and flexible Scene content. The application-owned
+editor catalog is present only when Diagnostics is enabled. Game-owned adapters
+describe editable fields; the dialog does not inspect arbitrary object graphs
+or mutate private fields through reflection. Gameplay scene lifetime registers
+the existing mission repositories and unregisters them on shutdown.
+
+Mission writes compare immutable owner/revision/value snapshots under the same
+gate as gameplay writes. Storage commits before cached live values change.
+Shutdown cancels requests and drains the editor lease before removing it;
+re-entered scenes cannot accept drafts from a previous owner. Settings keeps
+its established live-setter/autosave semantics and explicitly reports a failed
+flush; retry is allowed only while the intended live values still match.
+
+Key availability is not a promise that every stored schema is editable: mission
+keys require their owning Gameplay scene; unknown schemas and production IAP
+entitlements remain read-only. Remote Config continues using session overrides.
+Existing screen snapshots may need normal re-entry after an edit.
+
+The current Game test dependency graph compiles without errors or warnings.
+Request `8b533d77d93c4511bfc8a4464cc1f12e` passed 36/36 focused cases,
+with zero Unity compiler errors/warnings, at source hash
+`c4fa7469a48f83f18204fe5f76b55a98c522953cb926be4ca657f71be0797756`.
+An additional guard now skips Settings registration while its key is not loaded.
+That updated source compiles; final request `0a85e4c4a2644bc28562a3400f16376d`
+at source hash `24d0b6b0641a96af1f1019c865176e15d96a02076338554f1fa2d344a3e9814f`
+subsequently expired before test execution (terminal failed result, zero tests).
+No 37-case pass was established. Do not resubmit that unchanged historical
+request or restart the Editor.
+Exact-path authoring validation passes with zero issues; the
+ten new asset GUIDs each occur once. Architecture manifest refresh remains pending.
+Focused cases cover reward persistence/reload, invalid input, stale drafts,
+storage failure/retry, cancellation, best-result use and registration draining.
+Physical keyboard, touch, four-corner visibility, real-file save/restart and
+frame-time acceptance remain device checkpoints, not compiler claims.
+
+### Phone interaction correction (2026-09-24)
+
+The user reported that Data selection did not visibly expose editable data,
+text and controls were too small, and Logs lacked actionable severity/detail.
+The previous 27-case gate did not establish these production UI workflows.
+Do not treat its passing result as evidence that these complaints were resolved.
+
+The approved correction adds a searchable full-page choice picker, page-open
+loading and asynchronous selection reads, owner-dependent edit visibility,
+larger short-edge-scaled controls, typed log severity and separate stack detail.
+The FPS launcher links a session error-count badge directly to filtered Logs.
+Only the existing GameSettings owner can be edited; unknown schemas and IAP
+entitlements remain explicitly read-only. Page objects remain cached while
+typing. No gameplay, backend operation or UI framework migration is included.
+
+Current generated Game test project and dependencies compile with zero errors
+or warnings. Focused tests exercise page-open/selection reads and owned settings
+edits using in-memory persistence; they do not prove physical selection,
+keyboard/caret behavior, real-file autosave or device performance. The existing
+DebugPage.cs multi-type/filename authoring violation predates this change and
+is preserved rather than introducing an unapproved file migration.
+
+Focused request `2bcb4088b2ad43fb80c26e7d7704b85e` ran 18 cases: 17 passed;
+the new Data case failed before its workflow because the test's settings asset
+lacked its required language code. The fixture now supplies `en`; the updated
+test dependency graph compiles cleanly. Follow-up request
+`c049837d2de6457cb79c4db9880970a4`, source hash
+`ca9d06e070f62dd404967bb511d301fdf10565ab5b2955bb08424344eebaa928`,
+was subsequently rejected with zero tests; it is not current success evidence.
+The September 25 36-case result above includes the corrected Data workflow.
+No Editor restart is authorized. Architecture refresh and actual device
+interaction remain separate gates; do not revive the expired request.
+
+Acceptance still requires opening Data on a phone, selecting a key, seeing its
+snapshot, editing an allowed field and observing persistence; also verify the
+FPS/error badge, severity filters and long stack readability. Use the actual
+host result to close these workflows, not compiler or geometry evidence.
 
 ### Dev/QA source and automated gate (2026-09-24)
 

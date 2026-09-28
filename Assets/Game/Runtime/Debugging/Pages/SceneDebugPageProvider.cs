@@ -1,5 +1,5 @@
 using System;
-using System.Text;
+using System.Threading.Tasks;
 using UnityEngine.SceneManagement;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Platforms.Unity.Scene;
@@ -11,6 +11,7 @@ namespace Game.Debugging
     {
         private readonly DebugServiceAccessor _services;
         private readonly SceneCatalog _catalog;
+        private bool _showDetails;
 
         public SceneDebugPageProvider(DebugServiceAccessor services, SceneCatalog catalog)
         {
@@ -24,30 +25,63 @@ namespace Game.Debugging
 
         public DebugPage CreatePage()
         {
-            return new DebugPageBuilder(Id, DisplayName)
+            DebugPageBuilder builder = new DebugPageBuilder(Id, DisplayName)
                 .Value("Unity active scene", () => SceneManager.GetActiveScene().name)
-                .Value("Service", () => _services.GetApplication<ISceneService>().GetType().Name)
-                .Control(new DebugTextArea("Loaded scenes / lifecycle / source", DescribeScenes))
-                .Build();
-        }
-
-        private string DescribeScenes()
-        {
-            ISceneService service = _services.GetApplication<ISceneService>();
-            StringBuilder result = new StringBuilder();
+                .Toggle("Technical details", () => _showDetails, (value, token) =>
+                {
+                    _showDetails = value;
+                    return Task.CompletedTask;
+                })
+                .Value("Scene service", () => Service.GetType().Name)
+                .When(() => _showDetails)
+                .Value("Loaded scenes", DescribeCount);
             foreach (GameScene scene in _catalog.Scenes)
             {
-                if (!service.IsLoaded(scene.Id))
-                {
-                    continue;
-                }
-                result.AppendLine(scene.Id + (scene.Persistent ? " [Persistent]" : ""));
-                result.AppendLine($"Activated: {service.IsContentActivated(scene.Id)} / " +
-                    $"Initialized: {service.IsInitialized(scene.Id)} / Entered: {service.IsEntered(scene.Id)}");
-                result.AppendLine(scene.Address);
-                result.AppendLine();
+                builder.Header(scene.Id + (scene.Persistent ? " · Persistent" : " · Scene"))
+                    .When(() => Service.IsLoaded(scene.Id))
+                    .Value("State", () => DescribeState(scene))
+                    .When(() => Service.IsLoaded(scene.Id))
+                    .Value("Activation", () => Service.IsContentActivated(scene.Id) ? "Activated" : "Not activated")
+                    .When(() => _showDetails && Service.IsLoaded(scene.Id))
+                    .Value("Initialization", () => Service.IsInitialized(scene.Id) ? "Initialized" : "Not initialized")
+                    .When(() => _showDetails && Service.IsLoaded(scene.Id))
+                    .Value("Entry", () => Service.IsEntered(scene.Id) ? "Entered" : "Not entered")
+                    .When(() => _showDetails && Service.IsLoaded(scene.Id))
+                    .Value("Source / address", () => scene.Address)
+                    .When(() => _showDetails && Service.IsLoaded(scene.Id));
             }
-            return result.Length == 0 ? "No catalog scenes loaded." : result.ToString();
+            return builder.Build();
+        }
+
+        private ISceneService Service => _services.GetApplication<ISceneService>();
+
+        private string DescribeCount()
+        {
+            int count = 0;
+            ISceneService service = Service;
+            foreach (GameScene scene in _catalog.Scenes)
+            {
+                if (service.IsLoaded(scene.Id))
+                {
+                    count++;
+                }
+            }
+            return count == 0 ? "No catalog scenes loaded." : count.ToString();
+        }
+
+        private string DescribeState(GameScene scene)
+        {
+            ISceneService service = Service;
+            if (service.IsEntered(scene.Id))
+            {
+                return "Entered";
+            }
+            if (service.IsInitialized(scene.Id))
+            {
+                return "Initialized · not entered";
+            }
+            return service.IsContentActivated(scene.Id)
+                ? "Activated · not initialized" : "Loaded · not activated";
         }
     }
 }

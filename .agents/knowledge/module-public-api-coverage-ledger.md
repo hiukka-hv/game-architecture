@@ -643,6 +643,65 @@ not-applicable APIs. No module status changes from this baseline alone.
     visible Unity UI control was outside this slice.
   - Gap: services, handles, settings, and Unity adapter behavior.
 - **Diagnostics — Evidence Mapping**
+  - Unified Data slice (September 28): Game-internal contracts add capability
+    flags, context identity and separate runtime/persistence outcomes. Settings,
+    rewards and results use the generic DTO editor; transitional field adapters
+    are removed. Settings registers after owner load and drains during shutdown.
+    Save public APIs and schemas are unchanged. Final plain Game/tests build
+    passed with zero diagnostics after the generated source list updated;
+    no generated file was edited. Request aa06ea1039734a75874d8bef65c23160
+    compiled with zero Unity diagnostics and its exact current-source NUnit XML
+    reports 54/54 passed across Data (30), Rewards (19), Settings (5).
+    The outer request failed because the runtime Game assembly was incorrectly
+    included in test discovery requirements; it is not a passed automation gate.
+    See Diagnostics boundaries for source identity and XML. Phone interaction,
+    real-file persistence and a clean outer gate remain pending.
+    Corrected request 06d49464e4e34f4799c9124d710c7a02 timed out at the
+    reload boundary before tests under its 45-second whole-request deadline.
+    It reported zero compiler diagnostics and zero tests, not a product failure;
+    the unchanged-source 54-case XML above remains the fixture evidence.
+    Subsequent authorized request 5b1d23c6a45e4e938ee9fbf2bf6f2dc0 used
+    180 seconds and initially returned pending at awaitingReload. On continuation,
+    its terminal result was timeout with zero tests/diagnostics and cleaned
+    request/active markers. The latest reload took 311348 ms; its cause remains
+    unverified. No new test pass or product assertion failure is claimed.
+    The user then reported the manual Data checklist working ("ok roi"). This
+    closes user-reported acceptance of the implementation slice, not device-
+    specific performance or broad persistence coverage. Keep the failed outer
+    automation gate visible; do not mark the entire Diagnostics module complete.
+  - Runtime-first slice (September 25): Game-internal editor contracts now
+    distinguish Apply from Apply & Save and accept detached structured drafts.
+    Generic typed mission reward editing replaces its per-field adapter; the
+    active result popup observes committed state with stale-read protection.
+    At that gate Settings/results retained transitional adapters. Save module/public APIs and
+    stored schema are unchanged; no broader module API coverage is claimed.
+    Current Game/tests compile without errors/warnings. Request
+    87ade3e01d334fac8b16e41aafe492d4 passed 46/46 focused cases; exact source
+    identity and phone/real-file acceptance remain in Diagnostics boundaries.
+    After the final popup activation-flag correction, compilation passed but
+    request 9d89e1f22be54f528b0c5ac04e49ae97 timed out with zero tests,
+    reconciled September 28. The preceding 46-case gate is not final-source
+    test evidence; no request remains active.
+  - September 25 correction adds text-only FPS corner/font/offset and optional
+    DebugTextArea expansion. Game-internal data editors now cover Settings and
+    active Gameplay mission rewards/results via an owner-lifetime registry.
+    No assembly edge or saved schema changed. Current Game/tests dependencies
+    compile cleanly; new focused contract cases and device limits are recorded
+    in runtime-diagnostics-boundaries.md. The earlier Settings-only restriction
+    is historical, not the current supported edit surface.
+    Request 8b533d77d93c4511bfc8a4464cc1f12e passed 36/36 with zero compiler
+    diagnostics. The final empty-Settings-key guard compiles, but its 37-case
+    request 0a85e4c4a2644bc28562a3400f16376d expired before execution; architecture
+    manifest freshness and device workflows are not closed.
+  - Phone usability correction: user interaction failures reopen the earlier
+    Data/Logs UI conclusion. New `DebugPage.OpenAsync`, builder `OnOpen`/`When`,
+    `DebugControl.VisibleWhen`, asynchronous/severity-aware `DebugChoice`,
+    `DebugSeverity`, `UnityRuntimeLogEntry`, buffer `ReadEntries`/`ErrorCount`,
+    host `ConfigureLogShortcut` and config `ReferenceShortEdge` compile in the
+    current Game test dependency graph. New focused cases cover provider-level
+    key reads/owned edits and log error filtering/counts. Actual phone input,
+    filesystem persistence and performance remain pending; see the current
+    correction gate in `runtime-diagnostics-boundaries.md`.
   - Dev/QA implementation gate: new `DebugActionRow`, `DebugChoice`,
     `DebugTextArea`, `DebugPageBuilder.Control`, log-buffer capture/read/clear,
     `IRemoteConfigOverrides`, `ISaveInspection.ListKeysAsync`, Audio source

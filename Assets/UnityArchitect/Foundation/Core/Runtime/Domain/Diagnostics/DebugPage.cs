@@ -23,12 +23,17 @@ namespace UnityArchitect.Core.Diagnostics
         public string DisplayName { get; }
 
         public IReadOnlyList<DebugControl> Controls { get; }
+        private readonly Func<CancellationToken, Task> _open;
+
+        public Task OpenAsync(CancellationToken token) => _open?.Invoke(token) ?? Task.CompletedTask;
 
         public DebugPage(
             string id,
             string displayName,
-            IReadOnlyList<DebugControl> controls)
+            IReadOnlyList<DebugControl> controls,
+            Func<CancellationToken, Task> open = null)
         {
+            _open = open;
             Id = RequireText(id, nameof(id));
             DisplayName = RequireText(displayName, nameof(displayName));
 
@@ -70,6 +75,7 @@ namespace UnityArchitect.Core.Diagnostics
     public abstract class DebugControl
     {
         public string Label { get; }
+        public Func<bool> VisibleWhen { get; internal set; }
 
         protected DebugControl(
             string label)
@@ -247,6 +253,7 @@ namespace UnityArchitect.Core.Diagnostics
     {
         private readonly string _id;
         private readonly string _displayName;
+        private Func<CancellationToken, Task> _open;
         private readonly List<DebugControl> _controls =
             new List<DebugControl>();
 
@@ -325,7 +332,25 @@ namespace UnityArchitect.Core.Diagnostics
             return new DebugPage(
                 _id,
                 _displayName,
-                _controls);
+                _controls,
+                _open);
+        }
+
+        public DebugPageBuilder OnOpen(Func<CancellationToken, Task> open)
+        {
+            _open = open ?? throw new ArgumentNullException(nameof(open));
+            return this;
+        }
+
+        public DebugPageBuilder When(Func<bool> visible)
+        {
+            if (_controls.Count == 0)
+            {
+                throw new InvalidOperationException("Add a control before its visibility condition.");
+            }
+            _controls[_controls.Count - 1].VisibleWhen =
+                visible ?? throw new ArgumentNullException(nameof(visible));
+            return this;
         }
 
         public DebugPageBuilder Control(DebugControl control)

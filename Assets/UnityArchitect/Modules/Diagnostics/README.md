@@ -46,16 +46,28 @@ snapshots instead of scanning large runtime collections.
 
 Page navigation uses previous/next touch targets plus one current-page button.
 Tapping the current page opens a vertically scrollable picker whose entries do
-not create their pages. Compact screens stack Search above equal Copy and
-Refresh actions so text remains readable and every primary touch target stays
-at least 56 logical pixels high. Back or Escape dismisses the picker before it
+not create their pages. Search, Copy and Reload share a compact toolbar;
+the scale preserves at least 360 logical pixels across the short edge.
+Primary touch targets are at least 56 logical pixels high.
+Back or Escape dismisses the picker before it
 closes the Hub; normal text-field caret and keyboard behavior is not replaced
 by page-navigation shortcuts.
 
-The closed Hub does not refresh page values or calculate its FPS summary. Its
-small IMGUI launcher remains active in enabled builds so it can be opened on a
-device. IMGUI and device profiling calls still have a cost while visible;
+The closed Hub does not refresh page values. Its FPS launcher samples unscaled
+frame time and updates its text at most four times per second. A separate red
+badge counts Error, Exception and Assert records since Clear; opening it selects
+Logs with the Error filter. Counts above 999 display as 999+ on the badge.
+IMGUI and device profiling calls still have a cost while visible;
 measure the Hub separately from normal gameplay performance.
+
+The launcher is text without a button background. Its corner, font size in
+screen pixels and safe-area offset are independent of the dialog UI scale.
+The corner anchors measured text dimensions rather than a fixed empty frame;
+no error-badge space is reserved when the count is zero. Touch height expands
+inward without moving the text. Tap the text to open Diagnostics or the red
+count to inspect errors. Close retains its existing position in the title bar.
+Scene presents loaded scenes as separate name/state groups. A Technical details
+toggle reveals activation, initialization, entry and source/address rows.
 
 ## Dev/QA data and logs
 
@@ -66,18 +78,44 @@ are no longer registered; Scene and Audio inspect background state rather than
 duplicating player-facing controls. Time provides discrete speed and pause
 actions instead of requiring a small slider.
 
-- Save data: load keys, filter, select, and read a stored snapshot. Version-2
-  envelopes display decoded payloads with a checksum result; previews are
-  limited to 16 KiB of stored bytes. Reading uses the storage owner and is an
-  explicit action, not a per-frame scan. The storage read itself still loads
-  the complete file; the preview limit is not an I/O or allocation limit.
-- Writes are restricted to an initialized, writable owner. Currently only
-  GameSettings has a typed field editor. Apply calls that owner's setters and
-  participates in its normal autosave; Save explicitly flushes the current
-  settings. Other schemas, including purchase entitlements, remain read-only.
-  A field changed since selection must be reselected before applying a draft.
-  This is not a generic arbitrary-JSON save editor.
-- Remote Config: load keys, inspect base/effective values, apply a typed
+- Data is runtime-first. The default Runtime source lists connected owners.
+  All keys also exposes stored-only snapshots, clearly marked as not applied to
+  runtime. Storage enumeration/read failures do not remove connected runtime
+  editors. Runtime mode does not enumerate storage. Stored previews are read
+  only when requested and still read complete files;
+  the 16 KiB preview limit is not an I/O or allocation budget.
+- Edit a draft, then confirm Apply or Apply & Save. Apply does not explicitly
+  persist, but normal autosave or later gameplay saves may persist that state.
+  Revert Draft reads runtime again; it does not undo an already applied change.
+  Storage and runtime are not treated as one universal transaction: mission
+  Apply & Save persists before publishing live values, whereas Settings keeps
+  its existing runtime/autosave model and reports an unconfirmed flush explicitly.
+- Settings, mission rewards and best results use the generic typed editor, not field-by-field adapters.
+  It supports public-field serializable DTO snapshots, scalars, nested objects,
+  arrays and List<T>. Select a container to add an item/create an empty object,
+  or a direct list item to remove it. These are draft-only operations.
+  Private state, Unity objects, polymorphic graphs, dictionaries and unsupported
+  DTO types require an explicit adapter; this is not arbitrary object mutation.
+  Limits are 16 levels, 4096 traversed nodes, 512 list items and 64 KiB per string.
+  Traversal happens on read/edit/apply, not in the per-frame drawing path.
+- Gameplay scene lifetime registers the original reward/result repositories.
+  Owners reject conflicting drafts under their normal operation gates and keep
+  existing save keys/schemas. Changing LastClaimedSequence can permit reward
+  reclaims: this is a QA state edit, not a verified purchase or ad completion.
+  The open result popup observes reward changes and ignores stale asynchronous
+  reads. Best-result presentation remains tied to its normal result preparation.
+- Settings registers its editor after loading its actual save key and drains it
+  during shutdown. Opening or refreshing the page never registers an owner.
+  Read-only storage can still permit runtime edits, but cannot expose Save.
+  Unconnected stored schemas and production purchase entitlements remain read-only.
+- A dirty draft blocks key/source/filter changes until Apply or explicit Revert.
+  Controls follow owner capabilities; the owner rechecks before committing.
+  Apply results separately report runtime publication and persistence. Null
+  outcomes mean unconfirmed, not failed. After an uncertain write, reload and
+  inspect storage before another write; the page never automatically replays Apply.
+- Scene shutdown cancels and drains editor leases before unregistering them.
+  A stale UI lease cannot write into a replacement scene.
+- Remote Config: opening the page loads the current keys; inspect base/effective values, apply a typed
   session override, clear it, or fetch again. Overrides pass through the normal
   snapshot applier and change notification. They survive fetches within the
   current service lifetime but are never persisted into the cache. Consumers
@@ -85,8 +123,12 @@ actions instead of requiring a small slider.
 - Logs: capture starts when enabled composition attaches the log buffer, not
   when the page opens. It cannot recover earlier startup messages. The buffer
   retains 200 entries with bounded message/stack text; Refresh creates a stable
-  newest-first snapshot. Filter text applies on Refresh. Copy one entry or the
-  filtered snapshot; Clear empties the capture buffer. Common credential-marked
+  newest-first snapshot on opening, Refresh, or filter changes. Info, Warning
+  and Error filters preserve original Unity log types. Picker rows use severity
+  colors; the selected message and expandable stack trace are separate.
+  Copy one entry or the filtered snapshot; Clear empties the capture buffer
+  and resets the session error count. Eviction does not reset that count.
+  Common credential-marked
   lines are redacted, but callers must not log secrets and QA must review
   exports for personal data. There is no persistent log file or automatic upload.
 
@@ -96,9 +138,41 @@ wrap into equal-sized columns. Multiline values are cached at the configured
 refresh interval and use a scrollable text area. Device keyboard, touch
 selection, and visible layout still require phone validation.
 
+`DebugPageBuilder.OnOpen` supplies an optional asynchronous page-open operation;
+the host serializes it with other actions using its lifetime cancellation token.
+`DebugChoice.SelectAsync` lets selection finish its read before another action.
+`When` hides controls without an applicable owner or schema; it does not bypass
+validation inside the action. Pages stay cached rather than being recreated
+while a user types. New providers should use these callbacks for I/O, not value
+getters or render-time polling.
+
+To support an ordinary runtime DTO, compose RuntimeDebugDataEditor<T> with
+one snapshot reader, one typed apply callback and a capability reader at its existing owner lifetime.
+Return a DebugDataSnapshot containing a detached DebugDataDocument. The owner
+must compare the baseline, validate all candidate values, commit under its
+existing gate, and notify its consumers. Diagnostics never infers authority
+from a call to Load<T>, scans live services, or becomes a second state store.
+Keep special business validation with the owner, not in the field renderer.
+
+Return DebugDataApplyResult with the actual runtime and save outcomes. Storage
+exceptions do not prove that nothing was written. Preserve owner transaction
+semantics rather than forcing every module into a runtime-first commit order.
+For replaceable player/session data, pass an opaque context object and display
+label to DebugDataSnapshot. Allocate a new context on every replacement,
+including A -> B -> A. Check the baseline under the owner's normal write gate.
+Scalar and collection drafts retain that identity. Labels and Player IDs are
+not concurrency tokens. Profile selection/loading stays outside Diagnostics.
+
+DebugDataEditorRegistration uses the existing scene lifecycle. The registry is
+composed only when Diagnostics is enabled, with operations on the Unity main
+thread. Existing load/save APIs and module Save are unchanged. New DTOs still
+need target-platform/AOT and consumer-refresh evidence before declaring them
+fully supported on a device.
+
 ## Configuration
 
 `RuntimeDebugConfig` controls build availability, initial visibility, UI scale,
-refresh interval, and the footer performance summary. The existing Inspector
+reference short-edge resolution, FPS corner/font/offset, refresh interval, and the footer performance summary.
+The existing Inspector
 is sufficient because the asset has only direct configuration fields; this
 module intentionally adds no custom Editor window.

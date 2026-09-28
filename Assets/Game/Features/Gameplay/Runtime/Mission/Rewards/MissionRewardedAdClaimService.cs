@@ -16,6 +16,12 @@ namespace Game.Gameplay
 
         public int CoinAmount => _coinAmount;
 
+        internal event Action DataChanged
+        {
+            add { _rewards.Changed += value; }
+            remove { _rewards.Changed -= value; }
+        }
+
         public MissionRewardedAdClaimService(
             IAdvertisingService advertising,
             MissionRewardRepository rewards,

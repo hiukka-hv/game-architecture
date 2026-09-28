@@ -3,14 +3,101 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Gameplay;
+using Game.Debugging;
 using NUnit.Framework;
 using UnityArchitect.Systems.Advertising;
 using UnityArchitect.Systems.Save;
 
 namespace Game.Tests.Gameplay
 {
+    [NUnit.Framework.Property("UnityArchitect.NUnitContract", "ContextFree")]
     public sealed class MissionRewardedAdClaimServiceTests
     {
+        [Test]
+        public async Task DebugWrite_WhenSaved_UpdatesLiveAndReloadedRewardsAndRejectsOldDraft()
+        {
+            RecordingVersionedSaveService save = new RecordingVersionedSaveService();
+            MissionRewardRepository owner = new MissionRewardRepository(save);
+            DebugDataSnapshot baseline = await owner.ReadDebugDataAsync(CancellationToken.None);
+            DebugDataSnapshot changed = await WriteRewardAsync(owner,
+                baseline, "CoinBalance", "75", CancellationToken.None);
+            Assert.That(await owner.GetCoinBalanceAsync(), Is.EqualTo(75));
+            MissionRewardRepository reloaded = new MissionRewardRepository(save);
+            Assert.That(await reloaded.GetCoinBalanceAsync(), Is.EqualTo(75));
+            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await WriteRewardAsync(owner, baseline, "CoinBalance", "99", CancellationToken.None));
+            await WriteRewardAsync(owner, changed, "LastClaimedSequence", "3", CancellationToken.None);
+            Assert.That(await owner.IsClaimedAsync(3), Is.True);
+            DebugDataSnapshot claimState = await owner.ReadDebugDataAsync(CancellationToken.None);
+            await WriteRewardAsync(owner, claimState, "LastClaimedSequence", "0", CancellationToken.None);
+            Assert.That(await owner.IsClaimedAsync(3), Is.False);
+            Assert.That(await owner.CommitAsync(3, 25), Is.EqualTo(100));
+        }
+
+        [Test]
+        public async Task DebugWrite_WhenInvalidOrStorageFails_KeepsLiveDataAndAllowsRetry()
+        {
+            RecordingVersionedSaveService save = new RecordingVersionedSaveService();
+            MissionRewardRepository owner = new MissionRewardRepository(save);
+            DebugDataSnapshot baseline = await owner.ReadDebugDataAsync(CancellationToken.None);
+            Assert.ThrowsAsync<ArgumentException>(async () =>
+                await WriteRewardAsync(owner, baseline, "CoinBalance", "-1", CancellationToken.None));
+            save.FailSave = true;
+            DebugDataApplyResult failed = await owner.WriteDebugDataAsync(
+                baseline, new MissionRewardData { CoinBalance = 80 }, true, CancellationToken.None);
+            Assert.That(failed.RuntimeApplied, Is.False);
+            Assert.That(failed.PersistenceRequested, Is.True);
+            Assert.That(failed.Persisted, Is.Null);
+            Assert.That(await owner.GetCoinBalanceAsync(), Is.Zero);
+            Assert.That(save.SaveCount, Is.Zero);
+            save.FailSave = false;
+            await WriteRewardAsync(owner, baseline, "CoinBalance", "80", CancellationToken.None);
+            Assert.That(await owner.GetCoinBalanceAsync(), Is.EqualTo(80));
+        }
+
+        [Test]
+        public async Task DebugWrite_WhenCanceled_DoesNotPersistOrChangeLiveData()
+        {
+            RecordingVersionedSaveService save = new RecordingVersionedSaveService();
+            MissionRewardRepository owner = new MissionRewardRepository(save);
+            DebugDataSnapshot baseline = await owner.ReadDebugDataAsync(CancellationToken.None);
+            using (CancellationTokenSource cancellation = new CancellationTokenSource())
+            {
+                cancellation.Cancel();
+                try
+                {
+                    await WriteRewardAsync(owner, baseline, "CoinBalance", "80", cancellation.Token);
+                    Assert.Fail("Canceled data write must not succeed.");
+                }
+                catch (OperationCanceledException)
+                {
+                }
+            }
+            Assert.That(save.SaveCount, Is.Zero);
+            Assert.That(await owner.GetCoinBalanceAsync(), Is.Zero);
+        }
+
+        [Test]
+        public async Task DebugWrite_WhenBestResultEdited_NextResultUsesNewLiveValues()
+        {
+            LegacyMissionResultSaveService save = new LegacyMissionResultSaveService(12f);
+            MissionResultRepository owner = new MissionResultRepository(save);
+            DebugDataSnapshot baseline = await owner.ReadDebugDataAsync(CancellationToken.None);
+            DebugDataSnapshot changed = (await owner.WriteDebugDataAsync(
+                baseline, baseline.WithValue("BestRemainingSeconds", "42").Document.ToValue<MissionResultData>(),
+                true, CancellationToken.None)).Snapshot;
+            await owner.WriteDebugDataAsync(changed,
+                changed.WithValue("LastSequence", "10").Document.ToValue<MissionResultData>(),
+                true, CancellationToken.None);
+            MissionResult next = await owner.RecordAsync(Snapshot(7f));
+            Assert.That(next.Sequence, Is.EqualTo(11));
+            Assert.That(next.BestRemainingSeconds, Is.EqualTo(42f));
+            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await owner.WriteDebugDataAsync(changed,
+                    changed.WithValue("LastSequence", "1").Document.ToValue<MissionResultData>(),
+                    true, CancellationToken.None));
+        }
+
         [Test]
         public async Task ClaimAsync_WhenRewardIsEarned_CommitsExactlyOnce()
         {
@@ -278,6 +365,69 @@ namespace Game.Tests.Gameplay
             Assert.That(save.LastKey, Is.EqualTo("gameplay_mission_best"));
         }
 
+        [Test]
+        public async Task RuntimeApply_WhenNotPersisted_ChangesClaimStateWithoutWritingStorage()
+        {
+            RecordingVersionedSaveService save = new RecordingVersionedSaveService();
+            MissionRewardRepository owner = new MissionRewardRepository(save);
+            MissionRewardedAdClaimService claims = new MissionRewardedAdClaimService(
+                new RecordingAdvertisingService(), owner, "reward", 25);
+            int changes = 0;
+            Action observer = () => changes++;
+            claims.DataChanged += observer;
+            DebugDataSnapshot baseline = await owner.ReadDebugDataAsync(CancellationToken.None);
+            await WriteRewardAsync(owner, baseline, "CoinBalance", "1000", CancellationToken.None, false);
+            Assert.That(save.SaveCount, Is.Zero);
+            Assert.That((await claims.GetStateAsync(Result(1))).CoinBalance, Is.EqualTo(1000));
+            Assert.That(changes, Is.EqualTo(1));
+            Assert.That(await new MissionRewardRepository(save).GetCoinBalanceAsync(), Is.Zero);
+            claims.DataChanged -= observer;
+            Assert.That(await owner.CommitAsync(1, 25), Is.EqualTo(1025));
+            Assert.That(changes, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task RuntimeApply_WhenGameCommitsAfterRead_RejectsConflictingDraft()
+        {
+            RecordingVersionedSaveService save = new RecordingVersionedSaveService();
+            MissionRewardRepository owner = new MissionRewardRepository(save);
+            DebugDataSnapshot baseline = await owner.ReadDebugDataAsync(CancellationToken.None);
+            await owner.CommitAsync(1, 25);
+            Assert.ThrowsAsync<InvalidOperationException>(async () =>
+                await WriteRewardAsync(owner, baseline, "CoinBalance", "1000", CancellationToken.None, false));
+            Assert.That(await owner.GetCoinBalanceAsync(), Is.EqualTo(25));
+        }
+
+        [Test]
+        public async Task RuntimeApply_WhenWholeDraftInvalid_DoesNotPartiallyApply()
+        {
+            RecordingVersionedSaveService save = new RecordingVersionedSaveService();
+            MissionRewardRepository owner = new MissionRewardRepository(save);
+            DebugDataSnapshot baseline = await owner.ReadDebugDataAsync(CancellationToken.None);
+            RuntimeDebugDataEditor<MissionRewardData> editor = new RuntimeDebugDataEditor<MissionRewardData>(
+                "gameplay_mission_rewards", owner.ReadDebugDataAsync, owner.WriteDebugDataAsync,
+                () => DebugDataCapabilities.Apply | DebugDataCapabilities.Save);
+            DebugDataSnapshot draft = baseline.WithValue("CoinBalance", "500")
+                .WithValue("LastClaimedSequence", "-1");
+            Assert.ThrowsAsync<ArgumentException>(async () =>
+                await editor.WriteAsync(baseline, draft, false, CancellationToken.None));
+            Assert.That(await owner.GetCoinBalanceAsync(), Is.Zero);
+            Assert.That(save.SaveCount, Is.Zero);
+        }
+
+        private static async Task<DebugDataSnapshot> WriteRewardAsync(
+            MissionRewardRepository owner, DebugDataSnapshot baseline, string field, string value,
+            CancellationToken token, bool persist = true)
+        {
+            RuntimeDebugDataEditor<MissionRewardData> editor = new RuntimeDebugDataEditor<MissionRewardData>(
+                "gameplay_mission_rewards", owner.ReadDebugDataAsync, owner.WriteDebugDataAsync,
+                () => DebugDataCapabilities.Apply | DebugDataCapabilities.Save);
+            DebugDataApplyResult result = await editor.WriteAsync(
+                baseline, baseline.WithValue(field, value), persist, token);
+            Assert.That(result.RuntimeApplied, Is.True);
+            return result.Snapshot;
+        }
+
         private static MissionRewardedAdClaimService CreateService(
             RecordingAdvertisingService advertising,
             RecordingVersionedSaveService save)
@@ -459,6 +609,7 @@ namespace Game.Tests.Gameplay
             private object _value;
 
             public int SaveCount { get; private set; }
+            public bool FailSave { get; set; }
 
             public Task SaveAsync<TValue>(
                 string key,
@@ -469,6 +620,10 @@ namespace Game.Tests.Gameplay
                 cancellationToken.ThrowIfCancellationRequested();
                 Assert.That(key, Is.EqualTo("gameplay_mission_rewards"));
                 Assert.That(schemaVersion, Is.EqualTo(1));
+                if (FailSave)
+                {
+                    throw new InvalidOperationException("Simulated storage failure.");
+                }
                 _value = value;
                 SaveCount++;
                 return Task.CompletedTask;
