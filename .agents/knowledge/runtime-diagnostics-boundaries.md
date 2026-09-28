@@ -74,6 +74,82 @@ missing, disposed, or temporarily unavailable.
 
 ## Validation evidence
 
+### Host lifecycle verification preparation (2026-09-28)
+
+**Latest status: corrected Edit Mode shutdown contract gate passed.** Runtime
+code is unchanged. The three cases now explicitly invoke the existing
+`OnDestroy` callback and are named `Host_WhenShutdownInvoked_*`; teardown also
+invokes cleanup before destroying owned hosts, including assertion-failure paths.
+This verifies shutdown logic, not Unity callback delivery on real destruction.
+The failed setup assumed a runtime-only MonoBehaviour would receive its runtime
+callback when destroyed in Edit Mode. Do not add ExecuteAlways to production
+code to satisfy that test assumption. Preserve a separate Play Mode destruction
+checkpoint. Reference: Unity 6 ExecuteAlways documentation, which distinguishes
+runtime callbacks from Edit Mode execution.
+
+Final request `21ef97cb854647b680ebf1a1c6d03587` passed 39/39, zero failed,
+skipped or inconclusive, requested assembly verified, zero compiler errors and
+warnings. Source hash:
+`af18cb2a364e1fa7d2df2e554875e814a49cd5f986a33b4265674f001fe11fd6`.
+XML: `Library/UnityArchitect/Automation/TestResults/21ef97cb854647b680ebf1a1c6d03587.xml`.
+Local Game test compilation also passed after restoring missing generated build
+assets. Historical failures below are retained, superseded for the corrected
+shutdown contract only. Release-player, real destruction, integration and device
+claims remain open.
+
+Approved tests/documentation-only fingerprint:
+`d9d828b909d5033bfb5b99fffa2b5ac3eecc6d21ecb8c8b929a977b5fb3d998e`.
+Runtime code, configuration assets and public APIs are unchanged.
+
+The existing `UnityRuntimeDebugHostTests` fixture adds nine cases: four Editor
+enable-flag combinations, duplicate-action suppression and subsequent reuse,
+cooperative cancellation on actual host destruction, late success, late failure,
+and recovery after an action fails. Disabled-host assertions cover no provider
+resolution, no cancellation lifetime and no action invocation. Enabled hosts
+must retain lazy page creation. These are test expectations, not executed proof.
+
+The fixture now contains five coroutine `[UnityTest]` cases and no longer opts
+into the context-free contract runner. Run it through the normal Edit Mode
+Unity Test Runner; do not use `nunit-contract` or count the historical 54-case
+result as execution of these new cases. The plain Game test project build
+passed with zero errors and warnings. Unity execution is pending and was not
+requested in this slice; the prior slow reload remains a separate open issue.
+The flag matrix proves only Editor behavior when executed, not Release-player
+gating, real-service integration, phone interaction or performance.
+
+The subsequently authorized single normal Edit Mode request
+`8661820a8b2e4c2f8d6644e3ddcc85d0` bound source hash
+`82d46901e71609b11607b7b58e2d3e043a9bee134db4961a094f71f70ccda2d2`.
+After 180 seconds the client returned pending with an active request, no test
+discovery and no compiler diagnostics recorded. Observed stages included
+awaitingReload and then awaitingCompilation. This is not a terminal test result
+or proof of compiler readiness. Reconcile this exact request on continuation;
+do not submit another run while it remains active, restart Unity, or treat the
+earlier Data results as execution of the new lifecycle cases.
+
+On the user's retry request, the old run was reconciled as terminal failed
+(timeout, zero compiler errors/warnings), with no active/request marker.
+One new authorized run `6135c247b51c47b38c18bec01aa28066` used the same source
+hash, fixture and 180-second limit. It again returned pending/active after
+compiling then awaitingReload, with zero discovered tests. No lifecycle result
+is established. Reconcile this newer token first; no restart or duplicate run
+was performed.
+
+The next user-authorized retry reconciled the preceding run as terminal timeout,
+then completed through normal Unity Test Runner:
+`6c291c8632dd47c285c53abcd189eea8`, same source hash above, 39 executed,
+36 passed, 3 failed, none skipped/inconclusive, compiler zero errors/warnings,
+requested test assembly verified and request/active markers cleared. XML:
+`Library/UnityArchitect/Automation/TestResults/6c291c8632dd47c285c53abcd189eea8.xml`.
+Failures are `Host_WhenDestroyed_CancelsCooperativeAction`,
+`Host_WhenDestroyed_ContainsLateFailure` and
+`Host_WhenDestroyed_ContainsLateSuccess`: each expected the captured token to
+be canceled immediately after `DestroyImmediate`, but observed false. Later
+assertions in those cases were not reached. The existing explicit OnDestroy
+invocation test passes. Edit Mode lifecycle delivery/setup is a candidate cause,
+not a confirmed runtime defect; investigate that boundary before changing
+production behavior. This is now a failed behavioral gate, not a pending run.
+
 ### Unified Data contract (2026-09-28)
 
 Approved scope fingerprint:

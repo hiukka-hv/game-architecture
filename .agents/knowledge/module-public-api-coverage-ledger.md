@@ -643,6 +643,34 @@ not-applicable APIs. No module status changes from this baseline alone.
     visible Unity UI control was outside this slice.
   - Gap: services, handles, settings, and Unity adapter behavior.
 - **Diagnostics — Evidence Mapping**
+  - Latest shutdown-contract gate (September 28): corrected Edit Mode callback
+    setup and guaranteed host cleanup; runtime/public APIs unchanged. Request
+    21ef97cb854647b680ebf1a1c6d03587 passed 39/39 with zero compiler errors
+    or warnings, none skipped/inconclusive. This supersedes the three setup
+    failures below for explicit shutdown logic only. Actual Unity destruction
+    callback delivery still needs Play Mode evidence; Release/device and whole
+    module completion remain open. Source hash/XML are in Diagnostics boundaries.
+  - Host lifecycle preparation (September 28): nine cases added to the existing
+    Game fixture for Editor enable flags, lazy/disabled initialization, duplicate
+    actions, destruction cancellation, late completion and failure recovery.
+    Plain Game test compilation passed with zero errors/warnings; execution is
+    pending. Five new coroutine cases require the normal Unity Test Runner and
+    the fixture's ContextFree opt-in was removed. No runtime/public API change
+    or new behavioral coverage is claimed. Historical Data results below do not
+    establish these new expectations; Release-player and integration gates remain
+    open. Exact scope and evidence boundary are in Diagnostics boundaries.
+    The authorized run 8661820a8b2e4c2f8d6644e3ddcc85d0 returned pending
+    after 180 seconds with an active compilation/reload request and zero tests.
+    No new behavioral pass or product assertion failure is established.
+    That run later terminated with timeout. The user-authorized retry
+    6135c247b51c47b38c18bec01aa28066, same source, returned pending/active
+    after 180 seconds at the reload boundary, again with zero discovered tests.
+    Latest authorized retry 6c291c8632dd47c285c53abcd189eea8 completed on the
+    same source: 36/39 passed, three destruction-token cancellation assertions
+    failed, no skipped/inconclusive tests, zero compiler errors/warnings. The
+    old explicit OnDestroy test passes; actual destruction delivery in Edit Mode
+    versus test setup requires diagnosis. Do not claim the late-completion
+    assertions passed: those three cases stopped at the earlier token assertion.
   - Unified Data slice (September 28): Game-internal contracts add capability
     flags, context identity and separate runtime/persistence outcomes. Settings,
     rewards and results use the generic DTO editor; transitional field adapters

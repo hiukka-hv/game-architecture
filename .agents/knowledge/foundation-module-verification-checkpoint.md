@@ -41,6 +41,35 @@ and execution-readiness record, not behavioral proof.
   groups with backward-compatible providers and responsive group navigation.
 - **First incomplete slice:** reconcile the remaining Diagnostics public API,
   control/async semantics, release gating, and real-application integration.
+  **Latest gate:** corrected Edit Mode shutdown-contract fixture passed 39/39
+  in request 21ef97cb854647b680ebf1a1c6d03587, zero compiler errors/warnings.
+  The approved tests/documentation slice is ready for its completion commit;
+  no runtime fix was needed. Historical pending/failure entries below are
+  superseded by this gate only for explicitly invoked shutdown logic. Next:
+  actual Play Mode destruction delivery and remaining release/integration
+  boundaries, separately authorized. Do not rerun the closed Edit Mode gate
+  unchanged or call the entire Diagnostics module complete.
+  The approved September 28 host-lifecycle tests/documentation slice adds nine
+  cases and compiles with zero errors/warnings; Unity execution remains pending.
+  Runtime and config assets are unchanged. The fixture now requires normal
+  Edit Mode Unity Test Runner (five coroutine cases; ContextFree opt-in removed).
+  Next is bounded execution when authorized, not another Data migration or an
+  unchanged retry of the old request. Editor flag checks do not close Release
+  player gating. See Diagnostics boundaries for the exact scope and limitations.
+  The single authorized lifecycle run 8661820a8b2e4c2f8d6644e3ddcc85d0
+  returned pending after 180 seconds; its active state had zero discovered tests
+  and remained at the compilation/reload boundary. First reconcile that exact
+  request's terminal result and source identity; do not submit a duplicate or
+  restart the Editor. This slice is not yet ready for its completion commit.
+  On the subsequent user-authorized retry, the old request was confirmed terminal
+  timeout and clear of markers. New request 6135c247b51c47b38c18bec01aa28066
+  returned pending/active after 180 seconds, same source, last observed at
+  awaitingReload with zero discovered tests. Reconcile this newer token first.
+  Latest user-authorized retry 6c291c8632dd47c285c53abcd189eea8 has now
+  completed: 36/39 passed, three host-destruction cancellation assertions failed,
+  compiler zero errors/warnings and markers cleared. Prior pending tokens are
+  terminal timeouts. Next diagnose Edit Mode lifecycle/setup versus runtime
+  callback behavior; do not repeat unchanged or commit this slice as complete.
   September 28 implements the approved unified Data scope
   `fa3e8cdaf292c676e2caec54f1df8681946833ed78011ea54f30f4711ddfd084`:
   capability/context/result contracts, generic Settings/results migration,

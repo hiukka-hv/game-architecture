@@ -1,11 +1,14 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Settings;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Diagnostics;
@@ -14,7 +17,6 @@ using UnityArchitect.Systems.Save;
 namespace Game.Debugging.Tests
 {
     [TestFixture]
-    [NUnit.Framework.Property("UnityArchitect.NUnitContract", "ContextFree")]
     public sealed class UnityRuntimeDebugHostTests
     {
         private readonly List<UnityEngine.Object> _ownedObjects =
@@ -521,7 +523,19 @@ namespace Game.Debugging.Tests
 
                 if (ownedObject != null)
                 {
-                    UnityEngine.Object.DestroyImmediate(ownedObject);
+                    try
+                    {
+                        if (ownedObject is GameObject gameObject &&
+                            gameObject.TryGetComponent(out UnityRuntimeDebugHost host))
+                        {
+                            // Edit Mode does not supply this runtime host's lifecycle callbacks.
+                            InvokeOnDestroy(host);
+                        }
+                    }
+                    finally
+                    {
+                        UnityEngine.Object.DestroyImmediate(ownedObject);
+                    }
                 }
             }
 
@@ -735,6 +749,195 @@ namespace Game.Debugging.Tests
                 Throws.Nothing);
 
             Assert.That(lifetimeToken.IsCancellationRequested, Is.True);
+        }
+
+        [TestCase(false, false, false)]
+        [TestCase(true, false, true)]
+        [TestCase(false, true, true)]
+        [TestCase(true, true, true)]
+        public void Host_WhenConfiguredInEditor_RespectsEnableFlagsWithoutEagerPages(
+            bool development, bool release, bool expected)
+        {
+            Assert.That(Application.isEditor, Is.True, "This matrix proves the Editor host only.");
+            RuntimeDebugConfig config = Own(ScriptableObject.CreateInstance<RuntimeDebugConfig>());
+            JsonUtility.FromJsonOverwrite(
+                "{\"enabledInDevelopmentBuild\":" + development.ToString().ToLowerInvariant() +
+                ",\"enabledInReleaseBuild\":" + release.ToString().ToLowerInvariant() + "}", config);
+            UnityRuntimeDebugHost host = Own(new GameObject("DebugEnableFlags"))
+                .AddComponent<UnityRuntimeDebugHost>();
+            TestProvider provider = new TestProvider("test", "Test", 0);
+            TestServiceProvider services = new TestServiceProvider(provider);
+            host.Configure(config);
+            host.Initialize(services);
+            host.Initialize(services);
+            Assert.That(host.enabled, Is.EqualTo(expected));
+            Assert.That(GetShutdownSource(host) != null, Is.EqualTo(expected));
+            Assert.That(services.ResolveCount, Is.EqualTo(expected ? 1 : 0));
+            Assert.That(provider.CreateCount, Is.Zero);
+            if (!expected)
+            {
+                int calls = 0;
+                InvokeRun(host, "Disabled", token => { calls++; return Task.CompletedTask; });
+                Assert.That(calls, Is.Zero);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Host_WhenActionPending_SuppressesDuplicateThenAcceptsNextAction()
+        {
+            UnityRuntimeDebugHost host = CreateActionHost();
+            TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>();
+            int calls = 0;
+            try
+            {
+                InvokeRun(host, "First", token => { calls++; return completion.Task; });
+                Assert.That(HostField<bool>(host, "_busy"), Is.True);
+                InvokeRun(host, "Duplicate", token => { calls++; return Task.CompletedTask; });
+                Assert.That(calls, Is.EqualTo(1));
+                completion.TrySetResult(true);
+                yield return WaitForIdle(host);
+                Assert.That(HostField<string>(host, "_status"), Is.EqualTo("First: completed"));
+                InvokeRun(host, "Next", token => { calls++; return Task.CompletedTask; });
+                yield return WaitForIdle(host);
+                Assert.That(calls, Is.EqualTo(2));
+            }
+            finally
+            {
+                completion.TrySetResult(true);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Host_WhenShutdownInvoked_CancelsCooperativeAction()
+        {
+            UnityRuntimeDebugHost host = CreateActionHost();
+            TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>();
+            CancellationToken observed = default;
+            CancellationTokenRegistration registration = default;
+            try
+            {
+                InvokeRun(host, "Cancelable", token =>
+                {
+                    observed = token;
+                    registration = token.Register(() => completion.TrySetCanceled());
+                    return completion.Task;
+                });
+                InvokeOnDestroy(host);
+                Assert.That(observed.IsCancellationRequested, Is.True);
+                yield return WaitForIdle(host);
+                Assert.That(HostField<bool>(host, "_operationFailed"), Is.False);
+                Assert.That(HostField<string>(host, "_status"), Is.EqualTo("Cancelable: canceled"));
+            }
+            finally
+            {
+                completion.TrySetCanceled();
+                registration.Dispose();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Host_WhenShutdownInvoked_ContainsLateSuccess()
+        {
+            yield return VerifyLateCompletion(false);
+        }
+
+        [UnityTest]
+        public IEnumerator Host_WhenShutdownInvoked_ContainsLateFailure()
+        {
+            yield return VerifyLateCompletion(true);
+        }
+
+        [UnityTest]
+        public IEnumerator Host_WhenActionFails_ReleasesBusyAndAllowsRecovery()
+        {
+            UnityRuntimeDebugHost host = CreateActionHost();
+            TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>();
+            try
+            {
+                InvokeRun(host, "Failing", token => completion.Task);
+                LogAssert.Expect(LogType.Exception, new Regex("InvalidOperationException: expected action failure"));
+                completion.TrySetException(new InvalidOperationException("expected action failure"));
+                yield return WaitForIdle(host);
+                Assert.That(HostField<bool>(host, "_operationFailed"), Is.True);
+                StringAssert.Contains("expected action failure", HostField<string>(host, "_status"));
+                int recovered = 0;
+                InvokeRun(host, "Recovery", token => { recovered++; return Task.CompletedTask; });
+                yield return WaitForIdle(host);
+                Assert.That(recovered, Is.EqualTo(1));
+                Assert.That(HostField<bool>(host, "_operationFailed"), Is.False);
+            }
+            finally
+            {
+                completion.TrySetResult(true);
+            }
+        }
+
+        private IEnumerator VerifyLateCompletion(bool fail)
+        {
+            UnityRuntimeDebugHost host = CreateActionHost();
+            TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>();
+            CancellationToken observed = default;
+            try
+            {
+                InvokeRun(host, "Late", token => { observed = token; return completion.Task; });
+                InvokeOnDestroy(host);
+                Assert.That(observed.IsCancellationRequested, Is.True);
+                if (fail)
+                {
+                    LogAssert.Expect(LogType.Exception, new Regex("InvalidOperationException: expected late failure"));
+                    completion.TrySetException(new InvalidOperationException("expected late failure"));
+                }
+                else
+                {
+                    completion.TrySetResult(true);
+                }
+                yield return WaitForIdle(host);
+                Assert.That(HostField<bool>(host, "_operationFailed"), Is.EqualTo(fail));
+                int calls = 0;
+                InvokeRun(host, "After shutdown", token => { calls++; return Task.CompletedTask; });
+                Assert.That(calls, Is.Zero);
+            }
+            finally
+            {
+                completion.TrySetResult(true);
+            }
+        }
+
+        private UnityRuntimeDebugHost CreateActionHost()
+        {
+            RuntimeDebugConfig config = Own(ScriptableObject.CreateInstance<RuntimeDebugConfig>());
+            UnityRuntimeDebugHost host = Own(new GameObject("DebugActionLifecycle"))
+                .AddComponent<UnityRuntimeDebugHost>();
+            host.Configure(config);
+            host.Initialize(new TestServiceProvider());
+            return host;
+        }
+
+        private static IEnumerator WaitForIdle(UnityRuntimeDebugHost host)
+        {
+            DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+            while (HostField<bool>(host, "_busy") && DateTime.UtcNow < deadline)
+            {
+                yield return null;
+            }
+            Assert.That(HostField<bool>(host, "_busy"), Is.False, "The action did not settle within five seconds.");
+        }
+
+        private static T HostField<T>(UnityRuntimeDebugHost host, string name)
+        {
+            FieldInfo field = typeof(UnityRuntimeDebugHost).GetField(name,
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(field, Is.Not.Null);
+            return (T)field.GetValue(host);
+        }
+
+        private static void InvokeRun(
+            UnityRuntimeDebugHost host, string label, Func<CancellationToken, Task> action)
+        {
+            MethodInfo method = typeof(UnityRuntimeDebugHost).GetMethod("RunAsync",
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(method, Is.Not.Null);
+            method.Invoke(host, new object[] { label, action });
         }
 
         [Test]
@@ -996,6 +1199,7 @@ namespace Game.Debugging.Tests
         private sealed class TestServiceProvider : IServiceProvider
         {
             private readonly IReadOnlyList<IDebugPageProvider> _providers;
+            public int ResolveCount { get; private set; }
 
             public TestServiceProvider(params IDebugPageProvider[] providers)
             {
@@ -1004,6 +1208,7 @@ namespace Game.Debugging.Tests
 
             public object GetService(Type serviceType)
             {
+                ResolveCount++;
                 return serviceType == typeof(IReadOnlyList<IDebugPageProvider>)
                     ? _providers
                     : null;
