@@ -41,6 +41,23 @@ and execution-readiness record, not behavioral proof.
   groups with backward-compatible providers and responsive group navigation.
 - **First incomplete slice:** reconcile the remaining Diagnostics public API,
   control/async semantics, release gating, and real-application integration.
+  **Latest composition gate complete:** request
+  9a1cb4a52b8642c0b3f11f539db1c0dd passed 9/9, zero compiler diagnostics,
+  markers cleared. Approved Pooling cleanup now uses immediate destruction for
+  its owned root in Edit Mode, retaining deferred destruction in Play Mode.
+  Regression verifies owned-root removal, application-host survival and repeated
+  disposal. Diagnostics enabled/disabled/validation-only wiring passes in the
+  real Bootstrap preview composition. Earlier blockers below are historical.
+  Next: reconcile remaining control/log API evidence and retain actual Release
+  player, running shared-service, mobile usability and performance gates. Do not
+  rerun the closed composition/host gates unchanged.
+  **Current blocker:** composition gating fixture run
+  627f7b419bdf4d7b9498acc1af51f305 passed 4/9. The three new cases' duplicate
+  shared-provider test registration is removed (Unity rerun pending). Two
+  existing cases expose UnityGameObjectPoolService.DestroyPoolRoot calling
+  Destroy during Edit Mode composition disposal. This is a real Editor
+  validation-path defect, not synthetic test logging. Seek exact Pooling fix
+  approval before mutation; do not commit the current integration slice as done.
   **Current result:** isolated actual host-destruction gate passed in request
   c898aa77474a4d47931e5cbf063eee99: one NUnit case, three Play Mode scenarios,
   zero compiler diagnostics, no teardown failures and bridge markers cleared.

@@ -643,6 +643,19 @@ not-applicable APIs. No module status changes from this baseline alone.
     visible Unity UI control was outside this slice.
   - Gap: services, handles, settings, and Unity adapter behavior.
 - **Diagnostics — Evidence Mapping**
+  - **Latest composition gate passed:** 9/9 in request
+    9a1cb4a52b8642c0b3f11f539db1c0dd, zero compiler errors/warnings,
+    none skipped/inconclusive. Real Bootstrap preview composition verifies
+    disabled/validation-only exclusion and enabled host/provider/Data/log wiring.
+    The test stub and pool Edit Mode cleanup defects below are resolved by the
+    approved follow-up; no Release-player or running shared-service proof claimed.
+  - Composition gating continuation: request 627f7b419bdf4d7b9498acc1af51f305
+    returned 4/9 passed, compiler zero diagnostics. Three new test cases had a
+    duplicate shared-provider stub, now removed but not rerun. Two existing
+    composition tests exposed real Edit Mode validation cleanup calling Destroy
+    in UnityGameObjectPoolService.DestroyPoolRoot. This blocks this integration
+    gate; no runtime fix is authorized yet. Earlier host-only passes remain
+    valid within their narrower boundaries. Details in Diagnostics boundaries.
   - **Latest isolated destruction gate passed:** request
     c898aa77474a4d47931e5cbf063eee99 ran one NUnit case covering three
     actual Play Mode destruction scenarios, all passed; zero compiler errors/
@@ -1216,6 +1229,12 @@ not-applicable APIs. No module status changes from this baseline alone.
     (request `e3a65548da204e649442d5494889125d`), and the wider current-source group
     passed 20/20 as recorded above.
 - **Pooling — Inventory Pending**
+  - September 28 Editor validation cleanup regression: pool-owned root uses
+    DestroyImmediate outside Play Mode and Destroy while playing, both through
+    main-thread cleanup. Composition request 9a1cb4a52b8642c0b3f11f539db1c0dd
+    passed 9/9 with zero compiler diagnostics, including root removal, host
+    preservation and repeated disposal. This closes the reproduced Editor
+    validation error only; it is not complete pooling or worker-thread evidence.
   - Verified (Campaign 3 consumer): the mission prewarms the configured orb
     pool, rents inactive instances under the gameplay runtime root, returns
     collected and active instances, clears inactive ownership on stop, and

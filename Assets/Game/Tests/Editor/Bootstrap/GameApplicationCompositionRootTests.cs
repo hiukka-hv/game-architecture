@@ -1,15 +1,19 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Threading.Tasks;
 using Game.ApplicationRouting;
+using Game.Debugging;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.GameFlow;
 using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Platforms.Unity.Diagnostics;
 using UnityArchitect.Platforms.Unity.Pooling;
 using UnityArchitect.Systems.Scene;
 using UnityScene = UnityEngine.SceneManagement.Scene;
@@ -255,6 +259,8 @@ namespace Game.Bootstrap.Tests
                     Assert.That(routing, Is.Not.Null);
                     Assert.That(scenes, Is.Not.Null);
                     Assert.That(pool, Is.Not.Null);
+                    Transform poolRoot = (Transform)ReadDebugField(pool, "_poolRoot");
+                    Assert.That(poolRoot, Is.Not.Null);
                     int routeIndex = shutdownOrder.IndexOf(routing);
                     int sceneIndex = shutdownOrder.IndexOf(scenes);
                     int poolIndex = shutdownOrder.IndexOf(pool);
@@ -265,12 +271,130 @@ namespace Game.Bootstrap.Tests
                         shutdownOrder.FindAll(handler => ReferenceEquals(handler, routing)),
                         Has.Count.EqualTo(1));
                     await application.ShutdownAsync();
+                    ((IDisposable)pool).Dispose();
+                    Assert.That(poolRoot == null, Is.True,
+                        "Edit Mode disposal must destroy the pool-owned root immediately.");
+                    Assert.That(sceneRoot != null, Is.True,
+                        "Disposing the pool must preserve its application host.");
+                    Assert.DoesNotThrow(() => ((IDisposable)pool).Dispose());
                 }
             }
             finally
             {
                 EditorSceneManager.ClosePreviewScene(scene);
             }
+        }
+
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(true, true)]
+        public void Diagnostics_WhenComposed_RespectsEnableAndValidationGates(
+            bool isEnabled, bool isValidation)
+        {
+            UnityScene scene = EditorSceneManager.OpenPreviewScene(BootstrapScenePath);
+            RuntimeDebugConfig config = null;
+            UnityRuntimeDebugHost host = null;
+            try
+            {
+                GameObject sceneRoot = scene.GetRootGameObjects()[0];
+                DebugFeatureInstaller installer =
+                    sceneRoot.GetComponentInChildren<DebugFeatureInstaller>(true);
+                Assert.That(installer, Is.Not.Null);
+                using (SerializedObject serialized = new SerializedObject(installer))
+                {
+                    SerializedProperty property = serialized.FindProperty("debugConfig");
+                    Assert.That(property.objectReferenceValue, Is.Not.Null);
+                    config = UnityEngine.Object.Instantiate(
+                        (RuntimeDebugConfig)property.objectReferenceValue);
+                    JsonUtility.FromJsonOverwrite(
+                        "{\"enabledInDevelopmentBuild\":" +
+                        isEnabled.ToString().ToLowerInvariant() +
+                        ",\"enabledInReleaseBuild\":false}", config);
+                    property.objectReferenceValue = config;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+
+                GameApplicationCompositionRoot root =
+                    sceneRoot.GetComponentInChildren<GameApplicationCompositionRoot>(true);
+                UnityApplicationContext context =
+                    new UnityApplicationContext(sceneRoot, sceneRoot.transform, isValidation);
+                ApplicationBuilder builder = new ApplicationBuilder();
+                builder.Services.AddSingleton(context);
+                root.Install(builder, context);
+                host = sceneRoot.GetComponent<UnityRuntimeDebugHost>();
+                UnityRuntimeLogBuffer logs = sceneRoot.GetComponent<UnityRuntimeLogBuffer>();
+                bool shouldCreate = isEnabled && !isValidation;
+                Assert.That(host != null, Is.EqualTo(shouldCreate));
+                Assert.That(logs != null, Is.EqualTo(shouldCreate));
+
+                using (IApplication application = builder.Build())
+                {
+                    DebugDataEditorRegistry registry = application.Services.GetService(
+                        typeof(DebugDataEditorRegistry)) as DebugDataEditorRegistry;
+                    Assert.That(registry != null, Is.EqualTo(shouldCreate));
+                    Assert.That(application.Services.GetRequiredService<RuntimeDebugConfig>(),
+                        Is.SameAs(config));
+                    if (!shouldCreate)
+                    {
+                        return;
+                    }
+
+                    IReadOnlyList<IDebugPageProvider> providers =
+                        application.Services.GetServices<IDebugPageProvider>();
+                    HashSet<string> ids = new HashSet<string>(StringComparer.Ordinal);
+                    SaveDataDebugPageProvider dataPage = null;
+                    LogsDebugPageProvider logsPage = null;
+                    foreach (IDebugPageProvider provider in providers)
+                    {
+                        Assert.That(ids.Add(provider.Id), Is.True, "Duplicate diagnostic page ID.");
+                        if (provider is SaveDataDebugPageProvider data)
+                        {
+                            dataPage = data;
+                        }
+                        if (provider is LogsDebugPageProvider log)
+                        {
+                            logsPage = log;
+                        }
+                    }
+                    Assert.That(dataPage, Is.Not.Null);
+                    Assert.That(logsPage, Is.Not.Null);
+                    Assert.That(ids, Does.Contain("remote-config"));
+                    Assert.That(ReadDebugField(dataPage, "_editors"), Is.SameAs(registry));
+                    host.Initialize(application.Services);
+                    Assert.That(host.enabled, Is.True);
+                    Assert.That(ReadDebugField(host, "_logs"), Is.SameAs(logs));
+                    Assert.That(ReadDebugField(host, "_logsPageId"), Is.EqualTo(logsPage.Id));
+                    Assert.That(ReadDebugField(host, "_showErrors"), Is.Not.Null);
+                }
+            }
+            finally
+            {
+                try
+                {
+                    // Edit Mode composition is explicit; it does not deliver runtime OnDestroy.
+                    if (host != null)
+                    {
+                        typeof(UnityRuntimeDebugHost).GetMethod("OnDestroy",
+                            BindingFlags.Instance | BindingFlags.NonPublic).Invoke(host, null);
+                    }
+                }
+                finally
+                {
+                    EditorSceneManager.ClosePreviewScene(scene);
+                    if (config != null)
+                    {
+                        UnityEngine.Object.DestroyImmediate(config);
+                    }
+                }
+            }
+        }
+
+        private static object ReadDebugField(object target, string name)
+        {
+            FieldInfo field = target.GetType().GetField(name,
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(field, Is.Not.Null);
+            return field.GetValue(target);
         }
 
         private GameApplicationCompositionRoot CreateRoot()

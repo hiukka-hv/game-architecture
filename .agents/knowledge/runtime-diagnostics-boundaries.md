@@ -74,6 +74,54 @@ missing, disposed, or temporarily unavailable.
 
 ## Validation evidence
 
+### Composition gating slice (2026-09-28)
+
+**Final gate passed:** request `9a1cb4a52b8642c0b3f11f539db1c0dd` ran 9/9
+cases successfully, zero failed/skipped/inconclusive and zero compiler errors/
+warnings. Source hash:
+`eff1586bebab8e44eb5ee245b5502145aa951889c0203c6c4e14e356ef824583`.
+XML: `Library/UnityArchitect/Automation/TestResults/9a1cb4a52b8642c0b3f11f539db1c0dd.xml`.
+Request/active markers cleared. Disabled and validation-only composition creates
+no host/log buffer/Data registry; enabled composition resolves unique provider
+IDs, shares the Data registry, initializes the host and connects its log shortcut.
+This is preview-scene composition evidence, not running shared services, a
+Release player, device interaction or gameplay.
+
+Approved follow-up scope
+`c1e3773b533cce25e70ec4c7ac7420cff8428fb2ca6d18f484eee17eb0f16f7e`
+fixes only pool-root destruction plus existing tests/docs. Pool cleanup checks
+and Unity object access now execute on the main thread, using DestroyImmediate
+outside Play Mode and preserving Destroy during Play Mode. The existing
+composition regression verifies immediate removal of the pool-owned root,
+survival of the application host and repeated Dispose. No public API/config
+changes; off-thread and Play Mode execution of this pool cleanup were not rerun.
+The initial failed attempt below is historical and superseded by this gate.
+
+Approved tests/documentation scope:
+`df1c2e833e10f6462a81bed95301f4c6af94dee1749414b21aea83f21803d5e4`.
+Three cases were added to GameApplicationCompositionRootTests using a preview
+Bootstrap scene and cloned config: disabled, enabled, and validation-only.
+No production configuration or runtime source was changed.
+
+Request `627f7b419bdf4d7b9498acc1af51f305`, source hash
+`d6d9d16daa4d033386a6704eff2631242193324e7f66ad37ae63d708ad9c659d`,
+executed nine cases: four passed, five failed, none skipped/inconclusive,
+compiler zero errors/warnings and bridge markers cleared. Three new cases
+failed because the test unnecessarily registered ISharedServiceProvider before
+UnitySceneModule registered its real implementation. That stub is now removed;
+the corrected source has not been rerun in Unity.
+
+Two existing cases exposed a separate confirmed Editor validation defect:
+BootstrapScene_WhenValidated_UsesOneRootAndStartupOwner and
+BootstrapComposition_WhenBuilt_StopsRoutesBeforeSceneAndPool report
+`Destroy may not be called from edit mode`. Their stack traces lead through
+application/service disposal to UnityGameObjectPoolService.DestroyPoolRoot,
+which unconditionally calls Object.Destroy on its owned root. This is not an
+expected synthetic failure and must not be silenced with LogAssert.Expect.
+Pooling required the separately approved follow-up above; it was not silently
+changed under the original tests-only approval. The final gate closes this
+specific Editor validation failure without suppressing its error log.
+
 ### Isolated Play Mode destruction gate (2026-09-28)
 
 Approved scope:

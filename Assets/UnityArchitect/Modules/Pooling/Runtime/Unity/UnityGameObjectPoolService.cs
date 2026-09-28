@@ -1097,25 +1097,31 @@ namespace UnityArchitect.Platforms.Unity.Pooling
 
         private void DestroyPoolRoot()
         {
+            if (_dispatcher.IsMainThread)
+            {
+                DestroyPoolRootOnMainThread();
+                return;
+            }
+
+            _dispatcher.Post(DestroyPoolRootOnMainThread);
+        }
+
+        private void DestroyPoolRootOnMainThread()
+        {
             if (_poolRoot == null)
             {
                 return;
             }
 
-            if (_dispatcher.IsMainThread)
+            if (UnityEngine.Application.isPlaying)
             {
                 UnityEngine.Object.Destroy(_poolRoot.gameObject);
-                return;
             }
-
-            _dispatcher.Post(
-                () =>
-                {
-                    if (_poolRoot != null)
-                    {
-                        UnityEngine.Object.Destroy(_poolRoot.gameObject);
-                    }
-                });
+            else
+            {
+                // Composition validation also creates this owned transient root in Edit Mode.
+                UnityEngine.Object.DestroyImmediate(_poolRoot.gameObject);
+            }
         }
 
         private void UpdatePoolCountLocked()
