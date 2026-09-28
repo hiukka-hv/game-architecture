@@ -41,6 +41,34 @@ and execution-readiness record, not behavioral proof.
   groups with backward-compatible providers and responsive group navigation.
 - **First incomplete slice:** reconcile the remaining Diagnostics public API,
   control/async semantics, release gating, and real-application integration.
+  **Current result:** isolated actual host-destruction gate passed in request
+  c898aa77474a4d47931e5cbf063eee99: one NUnit case, three Play Mode scenarios,
+  zero compiler diagnostics, no teardown failures and bridge markers cleared.
+  Both explicit shutdown logic and actual destruction are now locally verified.
+  This tests/documentation slice is complete; next inspect remaining Diagnostics
+  release-gating and application-integration gaps. Historical active/pending/
+  failure entries below are superseded for this isolated fixture only. Do not
+  rerun either closed gate unchanged or claim whole-module/device completion.
+  **Active slice:** isolated Play Mode host-destruction fixture authored under
+  scope 128802c9cc06e2df7412a411a3dec41e2ef771ccc264b050af9f51f9f616d391.
+  Run only its one authorized normal Test Runner group after local compilation.
+  Dirty/untitled scenes must block setup; no production assets are saved and
+  original scene/start-scene state must be restored. Execution remains pending.
+  First run 46b67a509c7a410c8242a3aaab7a42f3 failed before Play Mode because
+  the guard rejected Test Runner's own unsaved staging scene. Compiler zero
+  errors/warnings; markers cleared. Next reconcile fixture isolation with the
+  installed runner's scene ownership (see Diagnostics boundaries), not save the
+  user's scenes or retry unchanged. The new fixture is not complete/committable.
+  Runner-aware setup was implemented; run 4977d9c129b544b9b46f3cab350f63e4
+  then exposed a 3D default-root assumption against the project's 2D setting.
+  Latest source corrects that guard using EditorSettings.defaultBehaviorMode.
+  Compile and a newly authorized focused run must validate this latest source;
+  both prior attempts stopped before Play Mode. No production code changed.
+  Latest run f13654686d7846ab8a2bd2c1f9f56127 reached Play Mode but failed
+  at the first destruction assertion after a single yield (no teardown failure,
+  compiler zero diagnostics, markers cleared). Fixture now waits for the actual
+  destruction condition with a five-second deadline; Unity execution of that
+  correction is pending. Do not close the lifecycle gate or commit it yet.
   **Latest gate:** corrected Edit Mode shutdown-contract fixture passed 39/39
   in request 21ef97cb854647b680ebf1a1c6d03587, zero compiler errors/warnings.
   The approved tests/documentation slice is ready for its completion commit;

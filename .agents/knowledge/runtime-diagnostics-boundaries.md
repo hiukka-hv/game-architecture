@@ -74,6 +74,70 @@ missing, disposed, or temporarily unavailable.
 
 ## Validation evidence
 
+### Isolated Play Mode destruction gate (2026-09-28)
+
+Approved scope:
+`128802c9cc06e2df7412a411a3dec41e2ef771ccc264b050af9f51f9f616d391`.
+The dedicated `UnityRuntimeDebugHostPlayModeTests` fixture is designed to enter Play Mode once
+in a temporary empty scene and exercises cooperative cancellation, late success
+and late failure after actual `Object.Destroy`. It does not invoke OnDestroy
+directly. Production source/config/assets are unchanged. Scene setup and the
+Play Mode start scene ownership is split: Test Runner retains/restores the user's
+scene setup, while this fixture retains the start-scene override in SessionState
+and restores it in teardown. It accepts only a clean untitled runner staging
+scene with default components; unknown content or a pending restoration snapshot
+refuses setup. The runner handles its pre-run modified-scene prompt; the fixture
+does not automatically save any scene or answer that prompt.
+**Final gate passed:** request `c898aa77474a4d47931e5cbf063eee99`, source hash
+`cc75598c76b4277aab158680992cc58ab25ae6cb84580ac3c2cde1c077e439c9`.
+One NUnit case passed all three scenarios in actual Play Mode: cooperative
+cancellation, late success and late failure. Actual Destroy completed, the
+captured token was canceled, the lifetime source released, async work settled,
+and a new action was refused. Teardown passed its staging-scene and start-scene
+restoration assertions and cleared its SessionState snapshot. The normal runner
+finished successfully and request/active markers were absent. Compiler errors
+and warnings: zero; failed/skipped/inconclusive: zero. XML:
+`Library/UnityArchitect/Automation/TestResults/c898aa77474a4d47931e5cbf063eee99.xml`.
+This closes the isolated host-destruction gate, not full application integration,
+Release-player gating, mobile input or performance. No production fix was needed.
+
+Historical attempts below explain corrected test assumptions, not current blockers.
+
+First authorized request `46b67a509c7a410c8242a3aaab7a42f3` compiled with zero
+errors/warnings and discovered the fixture, but its single test failed in SetUp
+before entering Play Mode: the scene path was empty. Source hash:
+`403bd75fe0250fdd57f991692fc65007b7e797ef2f8a4027642a483ff4fda146`.
+No destruction scenario executed; request/active markers cleared. Inspection of
+installed Test Framework `TaskList` and `CreateBootstrapSceneTask` confirms that
+normal Edit Mode execution stores the previous scene setup then creates an
+unsaved DefaultGameObjects scene before fixture setup. Thus the new fixture's
+untitled-scene guard rejects the runner's own staging scene; this does not prove
+the user has unsaved changes. The fixture required runner-aware isolation and
+restoration. Its SetUp cannot independently prove
+pre-run user scene cleanliness because the runner already replaced that scene.
+That attempt established neither a runtime defect nor Play Mode success.
+
+Continuation changed isolation to match the installed runner's scene ownership.
+Request `4977d9c129b544b9b46f3cab350f63e4`, source hash
+`bb1ef4eaa8e9de0cb9ba01af9feabba19cfc0be5487b914fa27d488a0d89646a`,
+again failed in SetUp, before Play Mode: expected two default roots, observed
+one. Compiler errors/warnings were zero. Project EditorSettings specifies 2D
+default behavior, so the subsequent source correction expects one camera in 2D
+and an additional light in 3D, while retaining clean-scene/component guards.
+Neither setup failure established a runtime lifecycle result; the final gate
+above validates the corrected fixture on this 2D project, not every 3D project.
+
+Next approved request `f13654686d7846ab8a2bd2c1f9f56127`, source hash
+`840d2aaeb49e41778ca6829cca85d88cb25662181ccfb28b99461ae956385bbd`,
+compiled without errors/warnings, passed setup and entered Play Mode. Its one
+test failed at the first destruction assertion: after one `yield null` the
+GameObject still existed. Cancellation/late-completion assertions were not
+reached. No teardown failure was reported; request/active markers cleared.
+Latest source now waits for actual destruction with a five-second Editor-clock
+deadline instead of assuming one runner yield equals a completed runtime frame.
+The final passing gate above validates that bounded wait on the owning host.
+Do not infer a host cancellation defect from the earlier timing assertion.
+
 ### Host lifecycle verification preparation (2026-09-28)
 
 **Latest status: corrected Edit Mode shutdown contract gate passed.** Runtime

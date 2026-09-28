@@ -643,6 +643,32 @@ not-applicable APIs. No module status changes from this baseline alone.
     visible Unity UI control was outside this slice.
   - Gap: services, handles, settings, and Unity adapter behavior.
 - **Diagnostics — Evidence Mapping**
+  - **Latest isolated destruction gate passed:** request
+    c898aa77474a4d47931e5cbf063eee99 ran one NUnit case covering three
+    actual Play Mode destruction scenarios, all passed; zero compiler errors/
+    warnings, none skipped/inconclusive. Teardown assertions passed and bridge
+    markers cleared. Cancelling pending work, containing late success/failure,
+    releasing lifetime and refusing new actions are now verified on this host.
+    This supersedes the fixture setup/timing failures below, not the retained
+    application integration, Release-player and device gaps. Runtime unchanged.
+  - Isolated Play Mode destruction fixture authored (September 28): one test
+    covers three pending-operation outcomes with actual Object.Destroy, no
+    Bootstrap/gameplay, and scene/start-scene restoration across reload.
+    Execution is pending; no new lifecycle proof or public API change claimed.
+    First run 46b67a509c7a410c8242a3aaab7a42f3 failed in SetUp on an empty
+    scene path, compiler zero errors/warnings. Installed Test Framework creates
+    an unsaved staging scene before fixture setup; the guard rejected that
+    scene. No Play Mode lifecycle assertion executed. Fix fixture isolation
+    assumptions before rerunning; production code remains unchanged.
+    Runner-aware continuation 4977d9c129b544b9b46f3cab350f63e4 also failed
+    in setup: its default-root guard assumed 3D but this project is 2D. Source
+    now uses EditorSettings.defaultBehaviorMode for camera/light expectations;
+    this final correction remains Unity-unexecuted. No lifecycle coverage added.
+    Subsequent run f13654686d7846ab8a2bd2c1f9f56127 entered Play Mode but
+    failed before cancellation assertions: actual Destroy had not committed
+    after a single runner yield. No teardown failure or compiler diagnostic was
+    reported. Latest fixture waits on destruction with a bounded Editor-clock
+    deadline; that source correction is still Unity-unexecuted.
   - Latest shutdown-contract gate (September 28): corrected Edit Mode callback
     setup and guaranteed host cleanup; runtime/public APIs unchanged. Request
     21ef97cb854647b680ebf1a1c6d03587 passed 39/39 with zero compiler errors
