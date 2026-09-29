@@ -95,7 +95,7 @@ namespace Game.Debugging.Tests
 
         private static IEnumerator VerifyDestruction(CompletionMode mode)
         {
-            RuntimeDebugConfig config = ScriptableObject.CreateInstance<RuntimeDebugConfig>();
+            DiagnosticsUiConfig config = ScriptableObject.CreateInstance<DiagnosticsUiConfig>();
             GameObject owner = new GameObject("DiagnosticsDestructionProbe");
             UnityRuntimeDebugHost host = owner.AddComponent<UnityRuntimeDebugHost>();
             TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>();
@@ -103,7 +103,7 @@ namespace Game.Debugging.Tests
             CancellationTokenRegistration registration = default;
             try
             {
-                host.Configure(config);
+                host.Configure(config, true);
                 host.Initialize(new EmptyServices());
                 // No UI is required; disabling rendering must not bypass destruction cleanup.
                 host.enabled = false;

@@ -1,4 +1,5 @@
 using System;
+using Game.Configuration;
 using UnityEngine;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.GameFlow;
@@ -11,6 +12,7 @@ namespace Game.Debugging
         IDebugPageGroupProvider
     {
         private readonly DebugServiceAccessor _services;
+        private readonly GameRuntimeOptions _runtimeOptions;
         private readonly IUnityLifecycle _lifecycle;
 
         public string Id => "application";
@@ -19,8 +21,11 @@ namespace Game.Debugging
         public DebugPageGroup Group => DebugPageGroup.Overview;
 
         public ApplicationDebugPageProvider(
-            DebugServiceAccessor services)
+            DebugServiceAccessor services,
+            GameRuntimeOptions runtimeOptions)
         {
+            _runtimeOptions = runtimeOptions
+                ?? throw new ArgumentNullException(nameof(runtimeOptions));
             _services = services
                 ?? throw new ArgumentNullException(nameof(services));
 
@@ -32,10 +37,13 @@ namespace Game.Debugging
         {
             return new DebugPageBuilder(Id, DisplayName)
                 .Header("Application")
+                .Value("Game Mode", () => _runtimeOptions.Mode.ToString())
+                .Value("Game Debug", () => _runtimeOptions.IsDebugEnabled.ToString())
+                .Value("Diagnostics", () => _runtimeOptions.IsDiagnosticsEnabled.ToString())
                 .Value("Platform", () => Application.platform.ToString())
                 .Value("Version", () => Application.version)
                 .Value("Unity", () => Application.unityVersion)
-                .Value("Development Build", () => Debug.isDebugBuild.ToString())
+                .Value("Unity Development Build", () => Debug.isDebugBuild.ToString())
                 .Value("Target FPS", () => Application.targetFrameRate.ToString())
                 .Value(
                     "Focused",

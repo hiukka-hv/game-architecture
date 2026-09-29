@@ -160,8 +160,9 @@ missing, disposed, or temporarily unavailable.
 - Search, rendering, and snapshot copy can all evaluate live debug values.
 - Debug providers are registered in application composition, while the
   `UnityRuntimeDebugHost` owns the on-device UI and refresh loop.
-- Release builds can disable the runtime debug surface through
-  `RuntimeDebugConfig`.
+- Current source gates the runtime debug surface through Game-owned
+  `GameRuntimeConfig` permissions; `DiagnosticsUiConfig` owns only display
+  settings. This changed policy still needs current-source Unity runtime evidence.
 - The host exposes four stable workflow groups: Overview, Modules, Data, and
   Logs. Providers opt into a group through `IDebugPageGroupProvider`; an
   existing provider that implements only `IDebugPageProvider` remains valid

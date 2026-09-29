@@ -10,11 +10,13 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 352a2817694f486d996b924a9f31fb1a, type: 3}
-  m_Name: RuntimeDebugConfig
-  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity::UnityArchitect.Platforms.Unity.Diagnostics.RuntimeDebugConfig
-  enabledInDevelopmentBuild: 1
-  enabledInReleaseBuild: 0
+  m_Name: DiagnosticsUiConfig
+  m_EditorClassIdentifier: UnityArchitect.Platforms.Unity::UnityArchitect.Platforms.Unity.Diagnostics.DiagnosticsUiConfig
   startOpen: 0
-  uiScale: 2
+  fpsCorner: 0
+  fpsFontSize: 28
+  fpsOffset: {x: 16, y: 16}
+  uiScale: 0.75
+  referenceShortEdge: 600
   refreshInterval: 0.25
   showPerformanceSummary: 1

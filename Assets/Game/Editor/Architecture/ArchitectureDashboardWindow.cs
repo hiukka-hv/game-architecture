@@ -142,9 +142,9 @@ namespace Game.Editor
                 if (EditorUiLayout.CompactButton(
                         "Debug Config",
                         104f,
-                        "Select the first Runtime Debug configuration."))
+                        "Select the first Diagnostics UI configuration."))
                 {
-                    SelectFirstAsset("t:RuntimeDebugConfig");
+                    SelectFirstAsset("t:DiagnosticsUiConfig");
                 }
 
                 if (EditorUiLayout.CompactButton(

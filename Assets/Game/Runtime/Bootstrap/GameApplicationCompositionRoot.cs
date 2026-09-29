@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using Game.Configuration;
 using UnityEngine;
 using UnityArchitect.Core.Application;
+using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 
 namespace Game.Bootstrap
@@ -11,6 +13,9 @@ namespace Game.Bootstrap
     public sealed class GameApplicationCompositionRoot :
         UnityApplicationInstaller
     {
+        [SerializeField]
+        private GameRuntimeConfig gameRuntimeConfig;
+
         public override void Install(
             ApplicationBuilder builder,
             UnityApplicationContext context)
@@ -31,10 +36,29 @@ namespace Game.Bootstrap
             IReadOnlyList<GameFeatureInstaller> orderedInstallers =
                 ResolveInstallOrder(featureInstallers);
 
+            if (gameRuntimeConfig == null)
+            {
+                throw new InvalidOperationException(
+                    "Assign GameRuntimeConfig on the application composition root.");
+            }
+
+            GameRuntimeOptions runtimeOptions = gameRuntimeConfig.CreateOptions();
+            builder.Services.AddSingleton(runtimeOptions);
+
             for (int index = 0;
                  index < orderedInstallers.Count;
                  index++)
             {
+                if (orderedInstallers[index] is DebugFeatureInstaller debugInstaller)
+                {
+                    debugInstaller.ConfigureAvailability(runtimeOptions.IsDiagnosticsEnabled);
+                }
+
+                if (orderedInstallers[index] is CoreInfrastructureFeatureInstaller coreInstaller)
+                {
+                    coreInstaller.ConfigureLogConfig(gameRuntimeConfig.LogConfig);
+                }
+
                 orderedInstallers[index].Install(
                     builder,
                     context);

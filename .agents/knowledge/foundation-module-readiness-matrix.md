@@ -294,7 +294,8 @@ Campaign 5 subtotal: 1,295 entries = 258 fresh-reference + 0 stale-reference +
 
 Adoption and tooling decision:
 
-- **Diagnostics:** supply `RuntimeDebugConfig`, compose the host, and add small
+- **Diagnostics:** supply `DiagnosticsUiConfig`, compose the host with an
+  explicit permission, and add small
   Game-owned page providers. The default Inspector is sufficient and no Editor
   window is needed. The `com.unityarchitect.diagnostics` package blocks stable
   release; device usability, security, and performance remain pending.

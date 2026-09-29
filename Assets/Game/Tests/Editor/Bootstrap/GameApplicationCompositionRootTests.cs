@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.ApplicationRouting;
+using Game.Configuration;
 using Game.Debugging;
 using NUnit.Framework;
 using UnityEditor;
@@ -286,14 +287,19 @@ namespace Game.Bootstrap.Tests
             }
         }
 
-        [TestCase(false, false)]
-        [TestCase(true, false)]
-        [TestCase(true, true)]
+        [TestCase(GameRuntimeMode.Production, false, false, false)]
+        [TestCase(GameRuntimeMode.Production, true, true, false)]
+        [TestCase(GameRuntimeMode.Production, false, true, false)]
+        [TestCase(GameRuntimeMode.Sandbox, true, false, false)]
+        [TestCase(GameRuntimeMode.Sandbox, false, true, false)]
+        [TestCase(GameRuntimeMode.Sandbox, true, true, false)]
+        [TestCase(GameRuntimeMode.Sandbox, true, true, true)]
         public async Task Diagnostics_WhenComposed_RespectsEnableAndValidationGates(
-            bool isEnabled, bool isValidation)
+            GameRuntimeMode mode, bool enableDebug, bool isEnabled, bool isValidation)
         {
             UnityScene scene = EditorSceneManager.OpenPreviewScene(BootstrapScenePath);
-            RuntimeDebugConfig config = null;
+            DiagnosticsUiConfig config = null;
+            GameRuntimeConfig runtimeConfig = null;
             UnityRuntimeDebugHost host = null;
             try
             {
@@ -306,17 +312,30 @@ namespace Game.Bootstrap.Tests
                     SerializedProperty property = serialized.FindProperty("debugConfig");
                     Assert.That(property.objectReferenceValue, Is.Not.Null);
                     config = UnityEngine.Object.Instantiate(
-                        (RuntimeDebugConfig)property.objectReferenceValue);
-                    JsonUtility.FromJsonOverwrite(
-                        "{\"enabledInDevelopmentBuild\":" +
-                        isEnabled.ToString().ToLowerInvariant() +
-                        ",\"enabledInReleaseBuild\":false}", config);
+                        (DiagnosticsUiConfig)property.objectReferenceValue);
                     property.objectReferenceValue = config;
                     serialized.ApplyModifiedPropertiesWithoutUndo();
                 }
 
                 GameApplicationCompositionRoot root =
                     sceneRoot.GetComponentInChildren<GameApplicationCompositionRoot>(true);
+                using (SerializedObject serialized = new SerializedObject(root))
+                {
+                    SerializedProperty property = serialized.FindProperty("gameRuntimeConfig");
+                    Assert.That(property.objectReferenceValue, Is.Not.Null,
+                        "Bootstrap scene must reference a GameRuntimeConfig asset.");
+                    runtimeConfig = UnityEngine.Object.Instantiate(
+                        (GameRuntimeConfig)property.objectReferenceValue);
+                    Assert.That(runtimeConfig.LogConfig,
+                        Is.SameAs(((GameRuntimeConfig)property.objectReferenceValue).LogConfig),
+                        "Cloning GameRuntimeConfig must preserve its LogConfig reference.");
+                    JsonUtility.FromJsonOverwrite(
+                        "{\"mode\":" + (int)mode + ",\"sandboxOptions\":{\"enableDebug\":" +
+                        enableDebug.ToString().ToLowerInvariant() + ",\"enableDiagnostics\":" +
+                        isEnabled.ToString().ToLowerInvariant() + "}}", runtimeConfig);
+                    property.objectReferenceValue = runtimeConfig;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
                 UnityApplicationContext context =
                     new UnityApplicationContext(sceneRoot, sceneRoot.transform, isValidation);
                 ApplicationBuilder builder = new ApplicationBuilder();
@@ -324,19 +343,29 @@ namespace Game.Bootstrap.Tests
                 root.Install(builder, context);
                 host = sceneRoot.GetComponent<UnityRuntimeDebugHost>();
                 UnityRuntimeLogBuffer logs = sceneRoot.GetComponent<UnityRuntimeLogBuffer>();
-                bool shouldCreate = isEnabled && !isValidation;
+                bool shouldCreate = mode == GameRuntimeMode.Sandbox && isEnabled && !isValidation;
                 Assert.That(host != null, Is.EqualTo(shouldCreate));
                 Assert.That(logs != null, Is.EqualTo(shouldCreate));
 
                 using (IApplication application = builder.Build())
                 {
+                    GameRuntimeOptions options =
+                        application.Services.GetRequiredService<GameRuntimeOptions>();
+                    Assert.That(options.Mode, Is.EqualTo(mode));
+                    Assert.That(options.IsDebugEnabled,
+                        Is.EqualTo(mode == GameRuntimeMode.Sandbox && enableDebug));
                     DebugDataEditorRegistry registry = application.Services.GetService(
                         typeof(DebugDataEditorRegistry)) as DebugDataEditorRegistry;
                     Assert.That(registry != null, Is.EqualTo(shouldCreate));
-                    Assert.That(application.Services.GetRequiredService<RuntimeDebugConfig>(),
+                    Assert.That(application.Services.GetRequiredService<DiagnosticsUiConfig>(),
                         Is.SameAs(config));
+                    Assert.That(application.Services.GetService(
+                            typeof(UnityArchitect.Platforms.Unity.Logging.LogConfig)),
+                        Is.SameAs(runtimeConfig.LogConfig));
                     if (!shouldCreate)
                     {
+                        Assert.That(application.Services.GetServices<IDebugPageProvider>(), Is.Empty,
+                            "Disabled diagnostics must not expose QA commands through page providers.");
                         return;
                     }
 
@@ -410,6 +439,10 @@ namespace Game.Bootstrap.Tests
                     {
                         UnityEngine.Object.DestroyImmediate(config);
                     }
+                    if (runtimeConfig != null)
+                    {
+                        UnityEngine.Object.DestroyImmediate(runtimeConfig);
+                    }
                 }
             }
         }
@@ -427,8 +460,16 @@ namespace Game.Bootstrap.Tests
             _rootObject = new GameObject(
                 nameof(GameApplicationCompositionRootTests));
 
-            return _rootObject.AddComponent<
+            GameApplicationCompositionRoot root = _rootObject.AddComponent<
                 GameApplicationCompositionRoot>();
+            using (SerializedObject serialized = new SerializedObject(root))
+            {
+                serialized.FindProperty("gameRuntimeConfig").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<GameRuntimeConfig>(
+                        "Assets/Game/Configs/GameRuntimeConfig.asset");
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+            return root;
         }
 
         private UnityApplicationContext CreateContext()

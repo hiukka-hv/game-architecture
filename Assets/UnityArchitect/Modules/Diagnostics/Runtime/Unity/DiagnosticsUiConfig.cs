@@ -4,16 +4,10 @@ using UnityEngine;
 namespace UnityArchitect.Platforms.Unity.Diagnostics
 {
     [CreateAssetMenu(
-        fileName = "RuntimeDebugConfig",
-        menuName = "Unity Architect/Debug/Runtime Debug Config")]
-    public sealed class RuntimeDebugConfig : ScriptableObject
+        fileName = "DiagnosticsUiConfig",
+        menuName = "Unity Architect/Diagnostics/UI Config")]
+    public sealed class DiagnosticsUiConfig : ScriptableObject
     {
-        [SerializeField]
-        private bool enabledInDevelopmentBuild = true;
-
-        [SerializeField]
-        private bool enabledInReleaseBuild;
-
         [SerializeField]
         private bool startOpen;
 
@@ -50,13 +44,6 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         public float ReferenceShortEdge => referenceShortEdge;
         public float RefreshInterval => refreshInterval;
         public bool ShowPerformanceSummary => showPerformanceSummary;
-
-        public bool ShouldEnable()
-        {
-            return enabledInReleaseBuild ||
-                   enabledInDevelopmentBuild &&
-                   (Debug.isDebugBuild || Application.isEditor);
-        }
 
         public void Validate()
         {

@@ -30,7 +30,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         internal const float MinimumTouchTarget = 56f;
 
-        private RuntimeDebugConfig _config;
+        private DiagnosticsUiConfig _config;
         private RuntimeDebugPageRegistry _pageRegistry;
         private readonly RuntimeDebugNavigationState _navigation =
             new RuntimeDebugNavigationState();
@@ -49,6 +49,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private Vector2 _contentScroll;
         private bool _open;
         private bool _initialized;
+        private bool _isAllowed;
         private bool _busy;
         private string _status = "Ready";
         private string _search = string.Empty;
@@ -92,7 +93,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             _showErrors = showErrors ?? throw new ArgumentNullException(nameof(showErrors));
         }
 
-        public void Configure(RuntimeDebugConfig config)
+        public void Configure(DiagnosticsUiConfig config, bool isAllowed)
         {
             if (_initialized)
             {
@@ -103,6 +104,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             _config = config
                 ?? throw new ArgumentNullException(nameof(config));
             _config.Validate();
+            _isAllowed = isAllowed;
         }
 
         public void Initialize(IServiceProvider serviceProvider)
@@ -128,7 +130,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                     "Runtime debug host must be configured before initialization.");
             }
 
-            if (!_config.ShouldEnable())
+            if (!_isAllowed)
             {
                 enabled = false;
                 _initialized = true;
@@ -214,6 +216,11 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         private void Update()
         {
+            if (!_isAllowed || !_initialized)
+            {
+                return;
+            }
+
             if (_open && !_busy && _pageRegistry != null && _pageRegistry.Count > 0 &&
                 _preparedPage != _navigation.SelectedPage)
             {
@@ -260,7 +267,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         private void OnGUI()
         {
-            if (!_initialized || !enabled)
+            if (!_isAllowed || !_initialized || !enabled)
             {
                 return;
             }
@@ -1086,7 +1093,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             string operationName,
             Func<CancellationToken, System.Threading.Tasks.Task> operation)
         {
-            if (_busy || _shutdownSource == null)
+            if (!_isAllowed || _busy || _shutdownSource == null)
             {
                 return;
             }

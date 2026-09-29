@@ -9,7 +9,8 @@ development or on-device QA.
 
 Create pages with `DebugPageBuilder`, register each provider as an
 `IDebugPageProvider` collection service, then configure
-`UnityRuntimeDebugHost` with a `RuntimeDebugConfig`. In this project,
+`UnityRuntimeDebugHost` using `Configure(DiagnosticsUiConfig, bool isAllowed)`.
+The config owns presentation; the explicit permission belongs to composition. In this project,
 `DebugFeatureInstaller` owns that composition and attaches the host to the
 application object only when runtime diagnostics are enabled.
 
@@ -49,11 +50,14 @@ scope-specific action error so configuration defects are not masked.
 
 ## Runtime policy
 
-Development builds are enabled and release builds are disabled by default.
-Enabling the Hub in a release build can expose state-changing or destructive
-controls, so it must be an explicit project decision with an appropriate
-access policy. Destructive buttons require a second tap, but that confirmation
-is not an authentication boundary.
+The host defaults to denied until composition explicitly permits it. Unity build
+type does not grant access. This game's `GameRuntimeConfig` allows Diagnostics
+only in Sandbox with EnableDiagnostics selected; Production registers neither
+the host nor page providers/QA editors. Other consumers must supply their own
+permission and gate registrations consistently. The former
+The former build-enable fields and build-derived permission method have been removed.
+Destructive buttons require a second tap, but that confirmation and the local
+configuration are not authentication boundaries.
 
 Changing draft controls, changing pages, closing the Hub or a control failure
 invalidates pending destructive confirmation. Long operation errors use a
@@ -199,7 +203,7 @@ fully supported on a device.
 
 ## Configuration
 
-`RuntimeDebugConfig` controls build availability, initial visibility, UI scale,
+`DiagnosticsUiConfig` controls initial visibility, UI scale,
 reference short-edge resolution, FPS corner/font/offset, refresh interval, and the footer performance summary.
 The existing Inspector
 is sufficient because the asset has only direct configuration fields; this

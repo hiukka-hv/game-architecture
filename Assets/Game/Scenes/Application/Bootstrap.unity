@@ -336,7 +336,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: e35d973cad6e40c099846203d7b83d62, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Game.Bootstrap.CoreInfrastructureFeatureInstaller
-  logConfig: {fileID: 11400000, guid: f11c459628ed4dce858da496ea03ea06, type: 2}
 --- !u!114 &1312616102
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -377,6 +376,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 0c6b67191c45487988c076bb7c0a71cb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Bootstrap.GameApplicationCompositionRoot
+  gameRuntimeConfig: {fileID: 11400000, guid: bf1ad52bf96f4970997eace293fce735, type: 2}
 --- !u!1 &1571885079
 GameObject:
   m_ObjectHideFlags: 0

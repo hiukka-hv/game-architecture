@@ -643,6 +643,13 @@ not-applicable APIs. No module status changes from this baseline alone.
     visible Unity UI control was outside this slice.
   - Gap: services, handles, settings, and Unity adapter behavior.
 - **Diagnostics — Evidence Mapping**
+  - Runtime permission migration (September 29): `Configure(config, isAllowed)`
+    replaces `Configure(config)`; `RuntimeDebugConfig` is renamed to
+    `DiagnosticsUiConfig` with its GUID preserved, and the build-enable fields
+    are removed. Game composition captures GameRuntimeOptions and
+    gates host, page providers, log buffer and QA registry together. Permission
+    matrix/snapshot and host-denial tests are authored; execution on this source
+    remains pending. Earlier passes below do not verify this changed policy.
   - Latest startup/recovery gate passed: e1ea41b5e7154fa9807da2cbbc629f87,
     1/1 with zero compiler diagnostics and cleared markers. Checked recovery
     actually ran; the fixture verifies isolated Save configuration before scene

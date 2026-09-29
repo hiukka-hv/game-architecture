@@ -2,6 +2,34 @@
 
 This directory is the editable layer for the current game.
 
+## Runtime permissions
+
+`Configs/GameRuntimeConfig.asset` is assigned to the Bootstrap composition root.
+It selects `Production` or `Sandbox`, independently of Unity Development Build.
+Production disables both effective permissions. Sandbox exposes independent
+`EnableDebug` and `EnableDiagnostics` options. `EnableDebug` is a permission for
+future game-specific debug consumers, not a logging switch. Diagnostics gates
+its host, FPS launcher, page providers, log capture and QA data editors together.
+Normal game services and their own configuration remain unchanged.
+
+Bootstrap captures immutable `GameRuntimeOptions` once per composition; changing
+the asset requires a new application session. New Game debug consumers use that
+snapshot. Reusable modules receive only the permission they need, never this
+Game-owned asset. Missing config fails composition with an actionable error;
+new config assets default to Production, while this project's asset is Sandbox.
+
+`LogConfig` remains independent. Compiler guards, platform SDK selection and
+Unity Development Build retain their technical meaning. Runtime mode neither
+enables compiled-out code nor switches store/server environments. Before shipping,
+select Production explicitly; this asset is not an authentication boundary.
+
+The runtime config optionally links a `LogConfig` asset. An empty reference uses
+Logging defaults (all levels enabled, UA source tag, no Editor colors). Assigning
+an asset displays its existing Inspector inline; edits update that asset and its
+settings apply in both modes. The Inspector shows Sandbox switches only in Sandbox; Production
+stores their values but makes them ineffective, so switching back restores the
+previous Sandbox choices.
+
 ## Structure
 
 - `Runtime/Bootstrap`: application composition, lifecycle ownership, and boot
@@ -387,9 +415,10 @@ concurrent visibility, transient lifetime, and overflow policy; runtime code
 does not impose colors, sprites, dimensions, offsets, or durations. HUD, chat,
 route screens, and route popups remain with their route or feature.
 
-Tune availability, initial visibility, UI scale, and value refresh rate in
-`Configs/Services/Diagnostics/RuntimeDebugConfig.asset`. Release builds keep the hub disabled by
-default. Add a project-specific page by implementing `IDebugPageProvider` and
+Tune Diagnostics permission in `Configs/GameRuntimeConfig.asset`, and initial
+visibility, UI scale, and value refresh rate in
+`Configs/Services/Diagnostics/DiagnosticsUiConfig.asset`. Production disables
+the hub. Add a project-specific page by implementing `IDebugPageProvider` and
 registering it in `DebugFeatureInstaller`; no renderer changes are required.
 Keep each provider in its own file under `Runtime/Debugging/Pages`; shared
 resolution helpers stay in `Runtime/Debugging`. This keeps feature diagnostics

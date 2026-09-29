@@ -23,25 +23,31 @@ namespace Game.Bootstrap
     public sealed class CoreInfrastructureFeatureInstaller :
         GameFeatureInstaller
     {
-        [UnityEngine.SerializeField]
-        private LogConfig logConfig;
+        private LogConfig _logConfig;
+
+        internal void ConfigureLogConfig(LogConfig config)
+        {
+            _logConfig = config;
+        }
 
         protected override void ValidateFeature()
         {
-            Require(logConfig, nameof(logConfig));
         }
 
         protected override void InstallFeature(
             ApplicationBuilder builder,
             UnityApplicationContext context)
         {
-            builder.Services.AddSingleton(logConfig);
+            if (_logConfig != null)
+            {
+                builder.Services.AddSingleton(_logConfig);
+            }
 
             builder.Modules.Add(
                 new UnityMainThreadModule());
 
             builder.Modules.Add(
-                new UnityLoggingModule(logConfig));
+                new UnityLoggingModule(_logConfig));
 
             builder.Modules.Add(
                 new UnityLifecycleModule(context));

@@ -726,15 +726,15 @@ namespace Game.Debugging.Tests
         [Test]
         public void Host_RepeatedInitializationIsLazyAndDestructionCancelsLifetime()
         {
-            RuntimeDebugConfig config = Own(
-                ScriptableObject.CreateInstance<RuntimeDebugConfig>());
+            DiagnosticsUiConfig config = Own(
+                ScriptableObject.CreateInstance<DiagnosticsUiConfig>());
             GameObject gameObject = Own(new GameObject("RuntimeDebugHostTests"));
             UnityRuntimeDebugHost host =
                 gameObject.AddComponent<UnityRuntimeDebugHost>();
             TestProvider provider = new TestProvider("test", "Test", 0);
             TestServiceProvider services = new TestServiceProvider(provider);
 
-            host.Configure(config);
+            host.Configure(config, true);
             host.Initialize(services);
             host.Initialize(services);
 
@@ -751,23 +751,16 @@ namespace Game.Debugging.Tests
             Assert.That(lifetimeToken.IsCancellationRequested, Is.True);
         }
 
-        [TestCase(false, false, false)]
-        [TestCase(true, false, true)]
-        [TestCase(false, true, true)]
-        [TestCase(true, true, true)]
-        public void Host_WhenConfiguredInEditor_RespectsEnableFlagsWithoutEagerPages(
-            bool development, bool release, bool expected)
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Host_WhenConfigured_RespectsExplicitPermissionWithoutEagerPages(bool expected)
         {
-            Assert.That(Application.isEditor, Is.True, "This matrix proves the Editor host only.");
-            RuntimeDebugConfig config = Own(ScriptableObject.CreateInstance<RuntimeDebugConfig>());
-            JsonUtility.FromJsonOverwrite(
-                "{\"enabledInDevelopmentBuild\":" + development.ToString().ToLowerInvariant() +
-                ",\"enabledInReleaseBuild\":" + release.ToString().ToLowerInvariant() + "}", config);
+            DiagnosticsUiConfig config = Own(ScriptableObject.CreateInstance<DiagnosticsUiConfig>());
             UnityRuntimeDebugHost host = Own(new GameObject("DebugEnableFlags"))
                 .AddComponent<UnityRuntimeDebugHost>();
             TestProvider provider = new TestProvider("test", "Test", 0);
             TestServiceProvider services = new TestServiceProvider(provider);
-            host.Configure(config);
+            host.Configure(config, expected);
             host.Initialize(services);
             host.Initialize(services);
             Assert.That(host.enabled, Is.EqualTo(expected));
@@ -776,6 +769,7 @@ namespace Game.Debugging.Tests
             Assert.That(provider.CreateCount, Is.Zero);
             if (!expected)
             {
+                host.enabled = true;
                 int calls = 0;
                 InvokeRun(host, "Disabled", token => { calls++; return Task.CompletedTask; });
                 Assert.That(calls, Is.Zero);
@@ -1075,10 +1069,10 @@ namespace Game.Debugging.Tests
 
         private UnityRuntimeDebugHost CreateActionHost()
         {
-            RuntimeDebugConfig config = Own(ScriptableObject.CreateInstance<RuntimeDebugConfig>());
+            DiagnosticsUiConfig config = Own(ScriptableObject.CreateInstance<DiagnosticsUiConfig>());
             UnityRuntimeDebugHost host = Own(new GameObject("DebugActionLifecycle"))
                 .AddComponent<UnityRuntimeDebugHost>();
-            host.Configure(config);
+            host.Configure(config, true);
             host.Initialize(new TestServiceProvider());
             return host;
         }

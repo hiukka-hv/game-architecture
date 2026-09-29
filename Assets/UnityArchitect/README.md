@@ -178,9 +178,8 @@ The host respects the device safe area, scales from DPI, uses touch-sized rows,
 and switches value controls to a stacked layout on narrow displays. It supports
 page-local search, manual refresh, clipboard snapshots for QA reports, and an
 optional live FPS/memory footer. Read-only values are cached at the interval
-configured by `RuntimeDebugConfig`. Runtime diagnostics are enabled for
-Editor/development builds by default and disabled in release builds unless
-explicitly opted in.
+configured by `DiagnosticsUiConfig`. The application composition decides whether
+to enable runtime diagnostics; Unity build type does not grant access.
 
 `ModuleCollection` snapshots each module dependency list once, resolves the
 snapshot, and registers an immutable `IModuleCatalog`. The catalog exposes the

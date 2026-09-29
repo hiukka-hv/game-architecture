@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Game.Configuration;
 using Game.Debugging;
 using Game.Flow;
 using UnityEngine;
@@ -29,7 +30,14 @@ namespace Game.Bootstrap
             InstallationDependencies;
 
         [SerializeField]
-        private RuntimeDebugConfig debugConfig;
+        private DiagnosticsUiConfig debugConfig;
+
+        private bool _isDiagnosticsEnabled;
+
+        internal void ConfigureAvailability(bool isDiagnosticsEnabled)
+        {
+            _isDiagnosticsEnabled = isDiagnosticsEnabled;
+        }
 
         protected override void ValidateFeature()
         {
@@ -42,9 +50,15 @@ namespace Game.Bootstrap
         {
             builder.Services.AddSingleton(debugConfig);
 
+            if (context.IsValidation || !_isDiagnosticsEnabled)
+            {
+                return;
+            }
+
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new ApplicationDebugPageProvider(
-                    CreateServiceAccessor(provider)));
+                    CreateServiceAccessor(provider),
+                    provider.GetRequiredService<GameRuntimeOptions>()));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new ServiceHealthDebugPageProvider(
                     CreateServiceAccessor(provider)));
@@ -69,12 +83,6 @@ namespace Game.Bootstrap
                 provider => new ResourceDebugPageProvider(
                     CreateServiceAccessor(provider)));
 
-            if (context.IsValidation ||
-                !debugConfig.ShouldEnable())
-            {
-                return;
-            }
-
             UnityRuntimeDebugHost host =
                 context.Host.GetComponent<UnityRuntimeDebugHost>();
 
@@ -83,7 +91,7 @@ namespace Game.Bootstrap
                 host = context.Host.AddComponent<UnityRuntimeDebugHost>();
             }
 
-            host.Configure(debugConfig);
+            host.Configure(debugConfig, _isDiagnosticsEnabled);
             DebugDataEditorRegistry dataEditors = new DebugDataEditorRegistry();
             builder.Services.AddSingleton(dataEditors);
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
