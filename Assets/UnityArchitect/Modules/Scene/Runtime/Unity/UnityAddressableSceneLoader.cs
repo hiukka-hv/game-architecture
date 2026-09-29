@@ -9,6 +9,9 @@ using UnityEngine.ResourceManagement.AsyncOperations;
 using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
 using UnityArchitect.Systems.Scene;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using Stopwatch = System.Diagnostics.Stopwatch;
+#endif
 
 [assembly: InternalsVisibleTo(
     "UnityArchitect.Platforms.Unity.Scene.Tests")]
@@ -80,6 +83,12 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     LoadSceneMode.Additive,
                     false);
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Stopwatch timing = Stopwatch.StartNew();
+            string stage = "addressables-load";
+            long loadElapsedMs = 0;
+            bool completed = false;
+#endif
             UnitySceneOperation operation = null;
 
             try
@@ -100,6 +109,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
                 await loadHandle.ToUniTask(
                     cancellationToken: cancellationToken);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                loadElapsedMs = timing.ElapsedMilliseconds;
+                stage = "operation-creation";
+#endif
 
                 if (loadHandle.Status !=
                     AsyncOperationStatus.Succeeded)
@@ -119,6 +132,9 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
                 if (cancellationToken.IsCancellationRequested)
                 {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    stage = "canceled-load-cleanup";
+#endif
                     await operation
                         .UnloadAsync(
                             CancellationToken.None)
@@ -127,10 +143,22 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     cancellationToken.ThrowIfCancellationRequested();
                 }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                stage = "complete";
+                completed = true;
+#endif
                 return operation;
             }
             catch (Exception loadException)
             {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                string failedStage = stage;
+                if (loadElapsedMs == 0)
+                {
+                    loadElapsedMs = timing.ElapsedMilliseconds;
+                }
+                stage = $"cleanup-after-{failedStage}";
+#endif
                 Exception cleanupException = null;
 
                 if (operation != null)
@@ -181,6 +209,14 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 }
 
                 throw;
+            }
+            finally
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                Debug.Log($"[SceneTiming] addressableScene id={definition.Id} " +
+                          $"stage={stage} completed={completed} " +
+                          $"loadMs={loadElapsedMs} totalMs={timing.ElapsedMilliseconds}");
+#endif
             }
         }
 

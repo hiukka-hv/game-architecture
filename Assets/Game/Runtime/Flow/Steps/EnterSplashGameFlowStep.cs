@@ -5,6 +5,9 @@ using UnityArchitect.GameFlow;
 using UnityArchitect.GameFlow.Scene;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Scene;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using Stopwatch = System.Diagnostics.Stopwatch;
+#endif
 
 namespace Game.Flow
 {
@@ -27,28 +30,51 @@ namespace Game.Flow
             GameFlowContext context,
             CancellationToken cancellationToken = default)
         {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Stopwatch timing = Stopwatch.StartNew();
+            string route = "load";
+            bool completed = false;
+#endif
             ISceneService sceneService =
                 context.GetRequiredService<ISceneService>();
 
-            if (!sceneService.IsLoaded(splashScene))
+            try
             {
+                if (!sceneService.IsLoaded(splashScene))
+                {
+                    await sceneService
+                        .LoadAsync(
+                            splashScene,
+                            activateOnLoad: true,
+                            setAsActiveScene: true,
+                            cancellationToken)
+                        .AsUniTask();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    completed = true;
+#endif
+                    return;
+                }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                route = "prepare-existing";
+#endif
                 await sceneService
-                    .LoadAsync(
+                    .PrepareAsync(
                         splashScene,
-                        activateOnLoad: true,
-                        setAsActiveScene: true,
+                        true,
                         cancellationToken)
                     .AsUniTask();
-
-                return;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                completed = true;
+#endif
             }
-
-            await sceneService
-                .PrepareAsync(
-                    splashScene,
-                    true,
-                    cancellationToken)
-                .AsUniTask();
+            finally
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                Debug.Log($"[SplashTiming] step route={route} completed={completed} " +
+                          $"elapsedMs={timing.ElapsedMilliseconds}");
+#endif
+            }
         }
     }
 }

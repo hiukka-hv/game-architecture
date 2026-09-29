@@ -6,6 +6,9 @@ using UnityEngine;
 using UnityEngine.Serialization;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Lifecycle;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using Stopwatch = System.Diagnostics.Stopwatch;
+#endif
 
 namespace UnityArchitect.Platforms.Unity.Scene
 {
@@ -65,6 +68,14 @@ namespace UnityArchitect.Platforms.Unity.Scene
             ValidateConfiguration(_serviceScope);
 
             int initializedParticipantCount = 0;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Stopwatch timing = Stopwatch.StartNew();
+            string stage = "create-provider";
+            long providerMs = 0;
+            long presentersMs = 0;
+            long failedAtMs = 0;
+            bool completed = false;
+#endif
 
             try
             {
@@ -73,6 +84,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
                         serviceProvider,
                         _serviceScope,
                         cancellationToken);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                providerMs = timing.ElapsedMilliseconds;
+                stage = "initialize-participants";
+#endif
 
                 for (int index = 0;
                      index < lifecycleParticipants.Length;
@@ -85,6 +100,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
                     GetLifecycleParticipant(index).Initialize(
                         sceneProvider);
                 }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                presentersMs = timing.ElapsedMilliseconds - providerMs;
+                stage = "last-frame-and-canvas";
+#endif
 
                 await UniTask.Yield(
                     PlayerLoopTiming.LastPostLateUpdate,
@@ -93,9 +112,15 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 Canvas.ForceUpdateCanvases();
 
                 _initialized = true;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                completed = true;
+#endif
             }
             catch (Exception initializationException)
             {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                failedAtMs = timing.ElapsedMilliseconds;
+#endif
                 List<Exception> cleanupExceptions = null;
 
                 DisposeParticipantRange(
@@ -127,6 +152,15 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
                 _disposed = !HasPendingCleanup;
                 throw;
+            }
+            finally
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                Debug.Log($"[SceneTiming] sceneRoot name={name} stage={stage} " +
+                          $"completed={completed} providerMs={providerMs} " +
+                          $"presentersMs={presentersMs} failedAtMs={failedAtMs} " +
+                          $"totalMs={timing.ElapsedMilliseconds}");
+#endif
             }
         }
 

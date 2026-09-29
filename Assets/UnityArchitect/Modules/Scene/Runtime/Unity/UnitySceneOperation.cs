@@ -9,6 +9,9 @@ using UnityEngine.ResourceManagement.ResourceProviders;
 using UnityEngine.SceneManagement;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Systems.Scene;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+using Stopwatch = System.Diagnostics.Stopwatch;
+#endif
 using UnityScene = UnityEngine.SceneManagement.Scene;
 
 namespace UnityArchitect.Platforms.Unity.Scene
@@ -122,10 +125,35 @@ namespace UnityArchitect.Platforms.Unity.Scene
             CancellationToken cancellationToken)
         {
             ThrowIfUnloaded();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Stopwatch timing = Stopwatch.StartNew();
+            string stage = "waiting-gate";
+            long gateMs = 0;
+            long mainThreadMs = 0;
+            long activationMs = 0;
+            long failedAtMs = 0;
+            bool completed = false;
+#endif
 
-            await _gate
-                .WaitAsync(cancellationToken)
-                .AsUniTask();
+            try
+            {
+                await _gate
+                    .WaitAsync(cancellationToken)
+                    .AsUniTask();
+            }
+            catch
+            {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                Debug.Log($"[SceneTiming] sceneOperation id={SceneId} " +
+                          $"action=activate stage={stage} completed=false " +
+                          $"totalMs={timing.ElapsedMilliseconds}");
+#endif
+                throw;
+            }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            gateMs = timing.ElapsedMilliseconds;
+#endif
 
             try
             {
@@ -133,18 +161,33 @@ namespace UnityArchitect.Platforms.Unity.Scene
 
                 if (IsInitialized)
                 {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                    completed = true;
+                    stage = "already-initialized";
+#endif
                     return;
                 }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                stage = "switch-to-main-thread";
+#endif
                 await UniTask.SwitchToMainThread(
                     cancellationToken);
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                mainThreadMs = timing.ElapsedMilliseconds - gateMs;
+                stage = "unity-activation";
+#endif
                 if (!_isContentActivated)
                 {
                     await ActivateUnityContentAsync(
                         cancellationToken);
                 }
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                activationMs = timing.ElapsedMilliseconds - gateMs - mainThreadMs;
+                stage = "scene-root-initialization";
+#endif
                 cancellationToken.ThrowIfCancellationRequested();
 
                 if (_sceneRoot == null)
@@ -163,9 +206,15 @@ namespace UnityArchitect.Platforms.Unity.Scene
                         $"Scene root for scene '{SceneId}' " +
                         "did not complete initialization.");
                 }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                completed = true;
+#endif
             }
             catch (Exception initializationException)
             {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                failedAtMs = timing.ElapsedMilliseconds;
+#endif
                 try
                 {
                     await CleanupFailedInitializationAsync();
@@ -183,6 +232,13 @@ namespace UnityArchitect.Platforms.Unity.Scene
             }
             finally
             {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                Debug.Log($"[SceneTiming] sceneOperation id={SceneId} " +
+                          $"action=activate stage={stage} completed={completed} " +
+                          $"gateMs={gateMs} mainThreadMs={mainThreadMs} " +
+                          $"activationMs={activationMs} " +
+                          $"failedAtMs={failedAtMs} totalMs={timing.ElapsedMilliseconds}");
+#endif
                 _gate.Release();
             }
         }
@@ -233,6 +289,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
             CancellationToken cancellationToken)
         {
             ThrowIfUnloaded();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Stopwatch timing = Stopwatch.StartNew();
+            bool completed = false;
+#endif
 
             await _gate
                 .WaitAsync(cancellationToken)
@@ -249,9 +309,17 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 }
 
                 await _sceneRoot.EnterAsync(cancellationToken);
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                completed = true;
+#endif
             }
             finally
             {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                Debug.Log($"[SceneTiming] sceneOperation id={SceneId} " +
+                          $"action=enter completed={completed} " +
+                          $"totalMs={timing.ElapsedMilliseconds}");
+#endif
                 _gate.Release();
             }
         }
@@ -308,6 +376,10 @@ namespace UnityArchitect.Platforms.Unity.Scene
             CancellationToken cancellationToken)
         {
             ThrowIfUnloaded();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            Stopwatch timing = Stopwatch.StartNew();
+            bool completed = false;
+#endif
 
             await _gate
                 .WaitAsync(cancellationToken)
@@ -346,9 +418,17 @@ namespace UnityArchitect.Platforms.Unity.Scene
                         $"Unity failed to set scene '{SceneId}' " +
                         "as the active scene.");
                 }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                completed = true;
+#endif
             }
             finally
             {
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+                Debug.Log($"[SceneTiming] sceneOperation id={SceneId} " +
+                          $"action=set-active completed={completed} " +
+                          $"totalMs={timing.ElapsedMilliseconds}");
+#endif
                 _gate.Release();
             }
         }
