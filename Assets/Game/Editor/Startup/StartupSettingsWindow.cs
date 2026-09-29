@@ -26,6 +26,9 @@ namespace Game.Editor
         private Vector2 _scrollPosition;
         private string _status = "Assign startup configs, then validate.";
         private MessageType _statusType = MessageType.Info;
+        private string _productName;
+        private Texture2D _applicationIcon;
+        private string _brandingError;
 
         [MenuItem("Tools/Unity Architect/Startup/Startup Settings")]
         public static void Open()
@@ -45,6 +48,28 @@ namespace Game.Editor
                 PlayerSettings.SplashScreen.backgroundColor;
             DiscoverMissingConfigs();
             RecreateSerializedObjects();
+            RefreshBrandingPreview();
+        }
+
+        private void OnFocus()
+        {
+            RefreshBrandingPreview();
+        }
+
+        private void RefreshBrandingPreview()
+        {
+            _productName = PlayerSettings.productName;
+            _applicationIcon = null;
+            _brandingError = null;
+            try
+            {
+                _applicationIcon = SplashBrandingSynchronizer.ResolveIcon(
+                    EditorUserBuildSettings.activeBuildTarget);
+            }
+            catch (Exception exception)
+            {
+                _brandingError = exception.Message;
+            }
         }
 
         private void OnGUI()
@@ -158,6 +183,25 @@ namespace Game.Editor
                     _serializedSplash,
                     _splashConfig,
                     "Edit Splash Startup Settings");
+            }
+
+            EditorGUILayout.LabelField("Game Name", _productName, EditorStyles.wordWrappedLabel);
+            using (new EditorGUI.DisabledScope(true))
+            {
+                EditorGUILayout.ObjectField("Game Icon", _applicationIcon, typeof(Texture2D), false);
+            }
+
+            EditorGUILayout.HelpBox(
+                _brandingError ?? (_applicationIcon == null
+                    ? "No flat game icon is assigned. Set a Default Icon or a single-layer " +
+                      "platform icon in Player Settings. Splash will show the game name only."
+                    : "Name and icon come from Player Settings. The icon is synchronized before " +
+                      "Play/build; layered adaptive icons use a flat platform or Default Icon."),
+                _brandingError != null ? MessageType.Error :
+                _applicationIcon == null ? MessageType.Warning : MessageType.Info);
+            if (EditorUiLayout.CompactButton("Player Settings"))
+            {
+                SettingsService.OpenProjectSettings("Project/Player");
             }
         }
 

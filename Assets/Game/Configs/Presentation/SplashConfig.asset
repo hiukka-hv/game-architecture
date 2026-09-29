@@ -14,3 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Game.Splash.SplashConfig
   enabled: 1
   minimumDisplayDuration: 0.5
+  applicationIcon: {fileID: 0}

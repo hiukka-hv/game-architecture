@@ -18,6 +18,14 @@ namespace Game.Splash
         [SerializeField]
         private float minimumDisplayDuration;
 
+        // Derived from Player Settings by the Editor before Play/build.
+        [HideInInspector]
+        [SerializeField]
+        private Texture2D applicationIcon;
+
+        internal Texture2D ApplicationIcon =>
+            applicationIcon;
+
         public bool Enabled =>
             enabled;
 

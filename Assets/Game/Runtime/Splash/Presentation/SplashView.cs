@@ -87,6 +87,9 @@ namespace Game.Splash
         [SerializeField]
         private float nameExitScale;
 
+        private Sprite _applicationIconSprite;
+        private float _titleFontSizeMax;
+
         public bool IsVisible =>
             gameObject.activeSelf &&
             canvasGroup != null &&
@@ -98,6 +101,81 @@ namespace Game.Splash
             ValidateConfiguration();
 
             Hide();
+        }
+
+        private void OnDestroy()
+        {
+            ReleaseApplicationIcon();
+        }
+
+        internal void ApplyBranding(Texture2D texture)
+        {
+            ValidateReferences();
+
+            if (_titleFontSizeMax <= 0f)
+            {
+                _titleFontSizeMax = Mathf.Max(
+                    1f,
+                    nameText.enableAutoSizing ? nameText.fontSizeMax : nameText.fontSize);
+            }
+
+            nameText.richText = false;
+            nameText.enableAutoSizing = true;
+            nameText.fontSizeMax = _titleFontSizeMax;
+            nameText.fontSizeMin = Mathf.Min(18f, _titleFontSizeMax);
+            nameText.overflowMode = TextOverflowModes.Ellipsis;
+            nameText.text = Application.productName;
+
+            if (_applicationIconSprite != null &&
+                _applicationIconSprite.texture != texture)
+            {
+                ReleaseApplicationIcon();
+            }
+
+            if (texture != null && _applicationIconSprite == null)
+            {
+                // FullRect does not require readable texture pixels or an imported Sprite.
+                _applicationIconSprite = Sprite.Create(
+                    texture,
+                    new Rect(0f, 0f, texture.width, texture.height),
+                    new Vector2(0.5f, 0.5f),
+                    100f,
+                    0,
+                    SpriteMeshType.FullRect);
+                _applicationIconSprite.name = "Splash Application Icon";
+                _applicationIconSprite.hideFlags = HideFlags.DontSave;
+            }
+
+            iconImage.overrideSprite = null;
+            iconImage.sprite = _applicationIconSprite;
+            iconImage.type = Image.Type.Simple;
+            iconImage.color = Color.white;
+            iconImage.preserveAspect = true;
+            iconImage.enabled = _applicationIconSprite != null;
+        }
+
+        private void ReleaseApplicationIcon()
+        {
+            Sprite ownedSprite = _applicationIconSprite;
+            _applicationIconSprite = null;
+            if (ownedSprite == null)
+            {
+                return;
+            }
+
+            if (iconImage != null && iconImage.sprite == ownedSprite)
+            {
+                iconImage.sprite = null;
+            }
+
+            if (Application.isPlaying)
+            {
+                Destroy(ownedSprite);
+            }
+            else
+            {
+                DestroyImmediate(ownedSprite);
+            }
         }
 
         public void Show()

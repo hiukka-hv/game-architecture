@@ -32,6 +32,7 @@ namespace Game.Splash
         {
             _config.Validate();
 
+            View.ApplyBranding(_config.ApplicationIcon);
             View.Hide();
 
             _flowHost.Attach(this);
