@@ -37,6 +37,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             new Dictionary<DebugTextArea, string>();
         private readonly Dictionary<DebugTextArea, Vector2> _textScroll =
             new Dictionary<DebugTextArea, Vector2>();
+        private readonly HashSet<object> _reportedFailures = new HashSet<object>();
         private CancellationTokenSource _shutdownSource;
 
         private Vector2 _pageListScroll;
@@ -226,37 +227,55 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
             float scale = CalculateScale();
             Matrix4x4 previousMatrix = GUI.matrix;
-            GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
-
-            Rect safeArea = GetScaledSafeArea(scale);
             int previousDepth = GUI.depth;
-            GUI.depth = -20000;
-
-            if (!_open)
+            bool previousEnabled = GUI.enabled;
+            Color previousColor = GUI.color;
+            Color previousContentColor = GUI.contentColor;
+            Color previousBackgroundColor = GUI.backgroundColor;
+            try
             {
-                // The launcher uses screen pixels, independently of the dialog matrix and UiScale.
-                GUI.matrix = Matrix4x4.identity;
-                DrawFpsLauncher();
+                GUI.matrix = Matrix4x4.Scale(new Vector3(scale, scale, 1f));
+                Rect safeArea = GetScaledSafeArea(scale);
+                GUI.depth = -20000;
 
+                if (!_open)
+                {
+                    // The launcher is independent of the dialog's UiScale.
+                    GUI.matrix = Matrix4x4.identity;
+                    DrawFpsLauncher();
+                    return;
+                }
+
+                RefreshValueCacheIfNeeded();
+                DrawBackdrop(safeArea);
+                if (_openChoice != null)
+                {
+                    DrawChoicePicker(safeArea);
+                }
+                else
+                {
+                    DrawPanel(safeArea);
+                }
+            }
+            catch (ExitGUIException)
+            {
+                throw;
+            }
+            catch (Exception exception)
+            {
+                ReportControlFailure(_openChoice ?? (object)this,
+                    _openChoice?.Label ?? "Diagnostics UI", exception);
+                _openChoice = null;
+            }
+            finally
+            {
                 GUI.matrix = previousMatrix;
                 GUI.depth = previousDepth;
-                return;
+                GUI.enabled = previousEnabled;
+                GUI.color = previousColor;
+                GUI.contentColor = previousContentColor;
+                GUI.backgroundColor = previousBackgroundColor;
             }
-
-            RefreshValueCacheIfNeeded();
-
-            DrawBackdrop(safeArea);
-            if (_openChoice != null)
-            {
-                DrawChoicePicker(safeArea);
-            }
-            else
-            {
-                DrawPanel(safeArea);
-            }
-
-            GUI.matrix = previousMatrix;
-            GUI.depth = previousDepth;
         }
 
         internal static Rect GetFpsRect(
@@ -483,13 +502,13 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 CopySelectedPageSnapshot();
             }
 
-            if (GUI.Button(refreshRect, "Reload", _buttonStyle))
+            if (GUI.Button(refreshRect, "Reload", _buttonStyle) && !_busy)
             {
-                if (!_busy)
-                {
-                    _preparedPage = -1;
-                }
+                _preparedPage = -1;
+                _reportedFailures.Clear();
+                _operationFailed = false;
                 _valueCache.Clear();
+                _textCache.Clear();
                 _nextValueRefresh = 0f;
                 _status = "Values refreshed";
             }
@@ -666,51 +685,56 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 _pageListScroll,
                 viewRect);
 
-            int visiblePageIndex = 0;
-
-            for (int pageIndexInGroup = 0;
-                 pageIndexInGroup < pageCount;
-                 pageIndexInGroup++)
+            try
             {
-                int index = _pageRegistry.GetPageIndex(
-                    group,
-                    pageIndexInGroup);
+                int visiblePageIndex = 0;
 
-                if (!PageMatches(index))
+                for (int pageIndexInGroup = 0;
+                     pageIndexInGroup < pageCount;
+                     pageIndexInGroup++)
                 {
-                    continue;
+                    int index = _pageRegistry.GetPageIndex(
+                        group,
+                        pageIndexInGroup);
+
+                    if (!PageMatches(index))
+                    {
+                        continue;
+                    }
+
+                    Rect itemRect = new Rect(
+                        0f,
+                        visiblePageIndex * (PageRowHeight + ControlGap),
+                        viewRect.width,
+                        PageRowHeight);
+                    visiblePageIndex++;
+
+                    if (!GUI.Button(
+                            itemRect,
+                            _pageRegistry.GetDisplayName(index),
+                            index == _navigation.SelectedPage
+                                ? _selectedNavigationStyle
+                                : _navigationStyle))
+                    {
+                        continue;
+                    }
+
+                    _navigation.SelectPage(index, _pageRegistry.Count);
+                    OnPageSelectionChanged();
                 }
 
-                Rect itemRect = new Rect(
-                    0f,
-                    visiblePageIndex * (PageRowHeight + ControlGap),
-                    viewRect.width,
-                    PageRowHeight);
-                visiblePageIndex++;
-
-                if (!GUI.Button(
-                        itemRect,
-                        _pageRegistry.GetDisplayName(index),
-                        index == _navigation.SelectedPage
-                            ? _selectedNavigationStyle
-                            : _navigationStyle))
+                if (visiblePageCount == 0)
                 {
-                    continue;
+                    GUI.Label(
+                        new Rect(0f, 0f, viewRect.width, PageRowHeight),
+                        "No pages match the current search.",
+                        _labelStyle);
                 }
-
-                _navigation.SelectPage(index, _pageRegistry.Count);
-                OnPageSelectionChanged();
             }
-
-            if (visiblePageCount == 0)
+            finally
             {
-                GUI.Label(
-                    new Rect(0f, 0f, viewRect.width, PageRowHeight),
-                    "No pages match the current search.",
-                    _labelStyle);
+                GUI.EndScrollView();
             }
-
-            GUI.EndScrollView();
         }
 
         private void DrawPageSearchField(Rect rect)
@@ -770,49 +794,57 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 _contentScroll,
                 viewRect);
 
-            float y = 0f;
-            int visibleControlCount = 0;
-
-            for (int index = 0;
-                 index < page.Controls.Count;
-                 index++)
+            try
             {
-                DebugControl control = page.Controls[index];
-                if (!ControlMatches(control))
+                float y = 0f;
+                int visibleControlCount = 0;
+
+                for (int index = 0;
+                     index < page.Controls.Count;
+                     index++)
                 {
-                    continue;
+                    DebugControl control = page.Controls[index];
+                    if (!ControlMatches(control))
+                    {
+                        continue;
+                    }
+
+                    float controlHeight = GetControlHeight(control, contentWidth);
+                    DrawControl(
+                        control,
+                        new Rect(0f, y, viewRect.width, controlHeight));
+
+                    y += controlHeight + 8f;
+                    visibleControlCount++;
                 }
 
-                float controlHeight = GetControlHeight(control, contentWidth);
-                DrawControl(
-                    control,
-                    new Rect(0f, y, viewRect.width, controlHeight));
+                if (visibleControlCount == 0)
+                {
+                    GUI.Label(
+                        new Rect(0f, y, viewRect.width, RowHeight),
+                        "No controls match the current search.",
+                        _labelStyle);
+                    y += RowHeight;
+                }
 
-                y += controlHeight + 8f;
-                visibleControlCount++;
-            }
-
-            if (visibleControlCount == 0)
-            {
                 GUI.Label(
-                    new Rect(0f, y, viewRect.width, RowHeight),
-                    "No controls match the current search.",
-                    _labelStyle);
-                y += RowHeight;
+                    new Rect(0f, y + 8f, viewRect.width, 40f),
+                    BuildFooterStatus(),
+                    _valueStyle);
             }
-
-            GUI.Label(
-                new Rect(0f, y + 8f, viewRect.width, 40f),
-                BuildFooterStatus(),
-                _valueStyle);
-
-            GUI.EndScrollView();
+            finally
+            {
+                GUI.EndScrollView();
+            }
         }
 
         private void DrawControl(DebugControl control, Rect rect)
         {
+            bool previousEnabled = GUI.enabled;
+            Color previousContentColor = GUI.contentColor;
             try
             {
+                GUI.enabled = previousEnabled && !_busy;
                 if (control is DebugHeader header)
                 {
                     GUI.Label(rect, header.Label, _headerStyle);
@@ -853,8 +885,14 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                     float height = Mathf.Max(viewport.height, _textAreaStyle.CalcHeight(new GUIContent(text), width));
                     _textScroll.TryGetValue(area, out Vector2 scroll);
                     _textScroll[area] = GUI.BeginScrollView(viewport, scroll, new Rect(0f, 0f, width, height));
-                    GUI.TextArea(new Rect(0f, 0f, width, height), text, _textAreaStyle);
-                    GUI.EndScrollView();
+                    try
+                    {
+                        GUI.TextArea(new Rect(0f, 0f, width, height), text, _textAreaStyle);
+                    }
+                    finally
+                    {
+                        GUI.EndScrollView();
+                    }
                     return;
                 }
 
@@ -903,29 +941,54 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                         slider.Minimum,
                         slider.Maximum);
 
-                    if (!Mathf.Approximately(current, next))
-                    {
-                        slider.SetValue(next);
-                    }
+                    ApplySliderValue(slider, current, next);
                 }
                 else if (control is DebugTextField textField)
                 {
                     GUI.Label(labelRect, textField.Label, _labelStyle);
                     string current = textField.GetValue();
-                    GUI.enabled = !_busy;
                     string next = GUI.TextField(fieldRect, current, _textFieldStyle);
-                    GUI.enabled = true;
 
-                    if (!string.Equals(current, next, StringComparison.Ordinal))
+                    if (!_busy && !string.Equals(current, next, StringComparison.Ordinal))
                     {
                         _pendingDestructiveAction = null;
                         textField.SetValue(next);
                     }
                 }
             }
+            catch (ExitGUIException)
+            {
+                throw;
+            }
             catch (Exception exception)
             {
-                _status = $"{control.Label}: {exception.Message}";
+                ReportControlFailure(control, control.Label, exception);
+            }
+            finally
+            {
+                GUI.enabled = previousEnabled;
+                GUI.contentColor = previousContentColor;
+            }
+        }
+
+        private void ApplySliderValue(DebugSlider slider, float current, float next)
+        {
+            if (!_busy && _shutdownSource != null && !Mathf.Approximately(current, next))
+            {
+                _pendingDestructiveAction = null;
+                slider.SetValue(next);
+            }
+        }
+
+        private void ReportControlFailure(object source, string label, Exception exception)
+        {
+            _operationFailed = true;
+            _status = $"{label}: {exception.Message}";
+            // Bound repeated repaint failures by their source, not exception text.
+            // Reload explicitly allows another diagnostic attempt to be logged.
+            if (_reportedFailures.Add(source))
+            {
+                Debug.LogException(exception);
             }
         }
 
@@ -939,16 +1002,22 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 ? $"CONFIRM: {button.Label}"
                 : button.Label;
 
-            GUI.enabled = !_busy;
-
-            bool clicked = GUI.Button(
-                rect,
-                text,
-                button.IsDestructive
-                    ? _dangerButtonStyle
-                    : _buttonStyle);
-
-            GUI.enabled = true;
+            bool previousEnabled = GUI.enabled;
+            bool clicked;
+            try
+            {
+                GUI.enabled = previousEnabled && !_busy;
+                clicked = GUI.Button(
+                    rect,
+                    text,
+                    button.IsDestructive
+                        ? _dangerButtonStyle
+                        : _buttonStyle);
+            }
+            finally
+            {
+                GUI.enabled = previousEnabled;
+            }
 
             if (!clicked)
             {
@@ -1098,9 +1167,13 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                     return false;
                 }
             }
+            catch (ExitGUIException)
+            {
+                throw;
+            }
             catch (Exception exception)
             {
-                _status = exception.Message;
+                ReportControlFailure(control, control.Label, exception);
                 return false;
             }
             string query = _search?.Trim();
@@ -1180,14 +1253,22 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                         builder.AppendLine($"{textField.Label}: {textField.GetValue()}");
                     }
                 }
+                catch (ExitGUIException)
+                {
+                    throw;
+                }
                 catch (Exception exception)
                 {
+                    ReportControlFailure(control, control.Label, exception);
                     builder.AppendLine($"{control.Label}: <error: {exception.Message}>");
                 }
             }
 
             GUIUtility.systemCopyBuffer = builder.ToString();
-            _status = $"Copied {page.DisplayName} snapshot";
+            if (!_operationFailed)
+            {
+                _status = $"Copied {page.DisplayName} snapshot";
+            }
         }
 
         private float CalculateScale()
@@ -1332,9 +1413,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             {
                 GUI.contentColor = SeverityColor(choice.Severity(selected));
             }
-            GUI.enabled = !_busy;
             bool clicked = GUI.Button(new Rect(rect.x, rect.y + 36f, rect.width, 72f), label, _navigationStyle);
-            GUI.enabled = true;
             GUI.contentColor = previousColor;
             if (clicked)
             {
@@ -1389,32 +1468,38 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             }
             _choiceScroll = GUI.BeginScrollView(list, _choiceScroll,
                 new Rect(0f, 0f, list.width - 26f, matches * 88f));
-            int row = 0;
-            for (int index = 0; index < options.Count; index++)
+            try
             {
-                if (options[index].IndexOf(query, StringComparison.OrdinalIgnoreCase) < 0)
+                int row = 0;
+                for (int index = 0; index < options.Count; index++)
                 {
-                    continue;
-                }
-                Color previous = GUI.contentColor;
-                GUI.contentColor = choice.Severity == null ? Color.white : SeverityColor(choice.Severity(index));
-                bool clicked = GUI.Button(new Rect(0f, row++ * 88f, list.width - 26f, 80f),
-                    (index == selected ? "✓ " : "") + options[index],
-                    index == selected ? _selectedNavigationStyle : _navigationStyle);
-                GUI.contentColor = previous;
-                if (clicked && !_busy)
-                {
-                    int captured = index;
-                    _pendingDestructiveAction = null;
-                    _openChoice = null;
-                    _valueCache.Clear();
-                    _textCache.Clear();
-                    _textScroll.Clear();
-                    GUI.FocusControl(null);
-                    RunAsync("Select " + choice.Label, token => choice.SelectAsync(captured, token));
+                    if (options[index].IndexOf(query, StringComparison.OrdinalIgnoreCase) < 0)
+                    {
+                        continue;
+                    }
+                    Color previous = GUI.contentColor;
+                    GUI.contentColor = choice.Severity == null ? Color.white : SeverityColor(choice.Severity(index));
+                    bool clicked = GUI.Button(new Rect(0f, row++ * 88f, list.width - 26f, 80f),
+                        (index == selected ? "✓ " : "") + options[index],
+                        index == selected ? _selectedNavigationStyle : _navigationStyle);
+                    GUI.contentColor = previous;
+                    if (clicked && !_busy)
+                    {
+                        int captured = index;
+                        _pendingDestructiveAction = null;
+                        _openChoice = null;
+                        _valueCache.Clear();
+                        _textCache.Clear();
+                        _textScroll.Clear();
+                        GUI.FocusControl(null);
+                        RunAsync("Select " + choice.Label, token => choice.SelectAsync(captured, token));
+                    }
                 }
             }
-            GUI.EndScrollView();
+            finally
+            {
+                GUI.EndScrollView();
+            }
         }
 
         private static Color SeverityColor(DebugSeverity severity)
@@ -1492,8 +1577,13 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             {
                 current = SafeValue(value.GetValue());
             }
+            catch (ExitGUIException)
+            {
+                throw;
+            }
             catch (Exception exception)
             {
+                ReportControlFailure(value, value.Label, exception);
                 current =
                     $"ERROR · {exception.GetType().Name}: {exception.Message}";
             }
@@ -1510,8 +1600,13 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 {
                     text = area.Read() ?? string.Empty;
                 }
+                catch (ExitGUIException)
+                {
+                    throw;
+                }
                 catch (Exception exception)
                 {
+                    ReportControlFailure(area, area.Label, exception);
                     text = "ERROR: " + exception.Message;
                 }
                 _textCache.Add(area, text);

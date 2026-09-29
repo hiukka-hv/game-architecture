@@ -903,6 +903,126 @@ namespace Game.Debugging.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator Slider_WhenActionPendingOrHostShutdown_DoesNotMutateValue()
+        {
+            UnityRuntimeDebugHost host = CreateActionHost();
+            TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>();
+            float value = 0f;
+            int changes = 0;
+            DebugSlider slider = new DebugSlider("Test value", 0f, 1f,
+                () => value, next => { value = next; changes++; });
+            try
+            {
+                InvokeRun(host, "Pending", token => completion.Task);
+                InvokeHost(host, "ApplySliderValue", slider, value, 0.5f);
+                Assert.That(value, Is.Zero);
+                Assert.That(changes, Is.Zero);
+
+                completion.TrySetResult(true);
+                yield return WaitForIdle(host);
+                InvokeHost(host, "ApplySliderValue", slider, value, 0.5f);
+                Assert.That(value, Is.EqualTo(0.5f));
+                Assert.That(changes, Is.EqualTo(1));
+                InvokeHost(host, "ApplySliderValue", slider, value, value);
+                Assert.That(changes, Is.EqualTo(1));
+
+                InvokeOnDestroy(host);
+                InvokeHost(host, "ApplySliderValue", slider, value, 1f);
+                Assert.That(value, Is.EqualTo(0.5f));
+                Assert.That(changes, Is.EqualTo(1));
+            }
+            finally
+            {
+                completion.TrySetResult(true);
+            }
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void ControlRead_WhenProviderFails_ReportsOnceAndAllowsRecovery(int kind)
+        {
+            UnityRuntimeDebugHost host = CreateActionHost();
+            bool shouldFail = true;
+            Func<string> read = () => shouldFail
+                ? throw new InvalidOperationException("expected control read failure")
+                : "Recovered";
+            DebugControl control = CreateReadControl(kind, read);
+            string method = ReadMethod(kind);
+            LogAssert.Expect(LogType.Exception, new Regex("expected control read failure"));
+            object failed = InvokeHost(host, method, control);
+            Assert.That(HostField<bool>(host, "_operationFailed"), Is.True);
+            StringAssert.Contains("Test control", HostField<string>(host, "_status"));
+            if (kind == 2)
+            {
+                Assert.That(failed, Is.False);
+            }
+            else
+            {
+                StringAssert.Contains("ERROR", (string)failed);
+            }
+
+            for (int index = 0; index < 3; index++)
+            {
+                ClearReadCaches(host);
+                InvokeHost(host, method, control);
+            }
+            LogAssert.NoUnexpectedReceived();
+            shouldFail = false;
+            ClearReadCaches(host);
+            Assert.That(InvokeHost(host, method, control),
+                Is.EqualTo(kind == 2 ? (object)true : "Recovered"));
+        }
+
+        [TestCase(0)]
+        [TestCase(1)]
+        [TestCase(2)]
+        public void ControlRead_WhenUnityExitsGui_DoesNotConvertControlFlowToFailure(int kind)
+        {
+            UnityRuntimeDebugHost host = CreateActionHost();
+            DebugControl control = CreateReadControl(kind, () => throw new ExitGUIException());
+            TargetInvocationException exception = Assert.Throws<TargetInvocationException>(
+                () => InvokeHost(host, ReadMethod(kind), control));
+            Assert.That(exception.InnerException, Is.TypeOf<ExitGUIException>());
+            Assert.That(HostField<bool>(host, "_operationFailed"), Is.False);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        private static DebugControl CreateReadControl(int kind, Func<string> read)
+        {
+            if (kind == 0)
+            {
+                return new DebugValue("Test control", read);
+            }
+            if (kind == 1)
+            {
+                return new DebugTextArea("Test control", read);
+            }
+            return new DebugPageBuilder("test", "Test")
+                .Header("Test control").When(() => read() == "Recovered")
+                .Build().Controls[0];
+        }
+
+        private static string ReadMethod(int kind)
+        {
+            return kind == 0 ? "GetCachedValue" : kind == 1 ? "GetCachedText" : "ControlMatches";
+        }
+
+        private static void ClearReadCaches(UnityRuntimeDebugHost host)
+        {
+            HostField<Dictionary<DebugValue, string>>(host, "_valueCache").Clear();
+            HostField<Dictionary<DebugTextArea, string>>(host, "_textCache").Clear();
+        }
+
+        private static object InvokeHost(UnityRuntimeDebugHost host, string name, params object[] arguments)
+        {
+            MethodInfo method = typeof(UnityRuntimeDebugHost).GetMethod(name,
+                BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.That(method, Is.Not.Null);
+            return method.Invoke(host, arguments);
+        }
+
         private UnityRuntimeDebugHost CreateActionHost()
         {
             RuntimeDebugConfig config = Own(ScriptableObject.CreateInstance<RuntimeDebugConfig>());

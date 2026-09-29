@@ -4,7 +4,7 @@ topics: public api, module verification, evidence coverage, device boundaries
 scope: unity architect foundation, reusable modules, and game application shell
 claimState: verified
 confidence: high
-verifiedAt: 2026-09-23
+verifiedAt: 2026-09-29
 evidence: dated current-source records and explicit pending boundaries in this ledger
 freshness: source-bound
 invalidatedBy: changed public source, newer verification evidence, or an approved coverage policy change
@@ -643,6 +643,15 @@ not-applicable APIs. No module status changes from this baseline alone.
     visible Unity UI control was outside this slice.
   - Gap: services, handles, settings, and Unity adapter behavior.
 - **Diagnostics — Evidence Mapping**
+  - September 29 controls hardening: internal host implementation guards slider
+    mutation while busy/after shutdown, reports synchronous provider faults once
+    per source until Reload and balances GUI/scroll cleanup. Existing host fixture
+    plus seven new cases passed 46/46 in request
+    a2471fffec834cc092ecc77cca5336e6, zero compiler errors/warnings and no skipped
+    or inconclusive cases. No public API changes. Real popup failure recovery,
+    touch and device frame budget remain unverified; helper evidence cannot close
+    those workflows. Exact source identity and fault-log expectations are in
+    runtime-diagnostics-boundaries.md.
   - **Latest composition gate passed:** 9/9 in request
     9a1cb4a52b8642c0b3f11f539db1c0dd, zero compiler errors/warnings,
     none skipped/inconclusive. Real Bootstrap preview composition verifies

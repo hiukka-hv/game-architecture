@@ -4,13 +4,48 @@ topics: runtime diagnostics, dev qa workflows, save inspection, remote config ov
 scope: project runtime diagnostics composition and controls
 claimState: mixed
 confidence: medium
-verifiedAt: 2026-09-28
+verifiedAt: 2026-09-29
 evidence: runtime-first source and Game test compilation; focused and phone gates recorded below
 freshness: source-bound
 invalidatedBy: changed providers, host controls, service ownership, or contrary device workflow evidence
 ---
 
 # Runtime diagnostics boundaries
+
+## Control fault containment — September 29
+
+Approved scope `16b234f20334ed5ad901a1e9dc2b84f3947b3a62ae3125ae42cdee9778c2db06`
+changes only the existing host, host fixture and three evidence records.
+Implementation is internal; there is no new public API, dependency or serialized
+configuration. Local compilation passed with zero errors/warnings. The one
+normal Edit Mode host request `a2471fffec834cc092ecc77cca5336e6` passed 46/46,
+none failed/skipped/inconclusive, with zero Unity compiler errors/warnings and
+the required test assembly verified. Source hash:
+`baf1255057e0701dedd08d6e1179e2964a5018133f6086aec8a8e89fe70d0118`.
+The seven new cases passed in that group. No composition/destruction fixture
+was rerun. Request/active markers cleared; exact-path authoring, meta identity
+and diff checks passed.
+
+- Slider mutations respect pending operations and shutdown. Text setters also
+  check busy state; drawing a disabled control is not the sole mutation guard.
+- Synchronous value/text/visibility/control failures set the actionable error
+  status and log once per source until explicit Reload. Automatic refresh does
+  not reset log deduplication; the set is bounded by cached controls plus host.
+- The host restores GUI matrix, depth, enabled state and colors in `finally`.
+  Owned scroll scopes always close. Picker faults dismiss the picker so the
+  parent page can display the error. `ExitGUIException` is rethrown as Unity
+  control flow, not swallowed or reported as a provider failure.
+- Seven added fixture cases cover pending/shutdown slider mutation, repeated
+  value/text/visibility failures, recovery and GUI-exit propagation. They do not
+  simulate touch, draw a production popup, or prove rendering cleanup on device.
+- Fault-injection cases intentionally emit `expected control read failure` and
+  assert it with `LogAssert.Expect`. Such entries may remain red in Console;
+  a passing fixture and zero compiler errors do not mean an empty Console.
+
+Acceptance still requires the production UI to remain navigable after a picker
+provider fails, and dragging a slider during pending work not to mutate its
+value. This is a retained interaction checkpoint, not a conclusion inferred
+from helper tests. Release-player and target-device performance remain separate.
 
 ## Context
 

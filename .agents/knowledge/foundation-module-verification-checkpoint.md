@@ -4,8 +4,8 @@ topics: foundation verification, campaign 6a4, diagnostics, startup routing, res
 scope: foundation phase 1a module verification
 claimState: verified
 confidence: high
-verifiedAt: 2026-09-24
-evidence: current position reconciled through Campaign 6A4 stable Runtime Debug group evidence
+verifiedAt: 2026-09-29
+evidence: Campaign 6A4 plus bounded host controls gate a2471fffec834cc092ecc77cca5336e6; remaining interaction and player gates below
 freshness: source-bound
 invalidatedBy: changed source, newer Unity evidence, campaign advancement, or an approved scope change
 ---
@@ -35,6 +35,19 @@ verified module and API evidence. The
 and execution-readiness record, not behavioral proof.
 
 ## Current position
+
+- **September 29 code/test slice verified:** controls fault containment scope
+  `16b234f20334ed5ad901a1e9dc2b84f3947b3a62ae3125ae42cdee9778c2db06`.
+  Host and existing fixture compile; one focused Edit Mode host run
+  `a2471fffec834cc092ecc77cca5336e6` passed 46/46 with zero compiler diagnostics
+  and cleared markers. No new files, scene/config changes or Play Mode requested.
+  Next: production picker failure/GUI restoration and touch workflow checks,
+  actual Release-player exclusion, running shared-service and device performance
+  evidence. Do not label the whole Diagnostics module complete or add more
+  helper tests as a substitute for these remaining host-specific gates.
+  Earlier pending/blocker paragraphs below are historical unless explicitly
+  reopened by current evidence. Do not rerun closed composition/destruction
+  gates unchanged.
 
 - **Phase:** Foundation Phase 1A module verification.
 - **Last complete local gate:** Campaign 6A4, stable Runtime Debug workflow
