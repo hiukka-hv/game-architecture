@@ -2,11 +2,13 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using System.Threading;
+using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.Profiling;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Core.Application;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 
@@ -15,7 +17,8 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
     [DisallowMultipleComponent]
     public sealed class UnityRuntimeDebugHost :
         MonoBehaviour,
-        IUnityApplicationConsumer
+        IUnityApplicationConsumer,
+        IApplicationShutdownHandler
     {
         private const float ToolbarHeight = 72f;
         private const float WideToolsHeight = 56f;
@@ -39,6 +42,8 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
             new Dictionary<DebugTextArea, Vector2>();
         private readonly HashSet<object> _reportedFailures = new HashSet<object>();
         private CancellationTokenSource _shutdownSource;
+        private Task _activeOperation = Task.CompletedTask;
+        private bool _stopped;
 
         private Vector2 _pageListScroll;
         private Vector2 _contentScroll;
@@ -102,6 +107,11 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         public void Initialize(IServiceProvider serviceProvider)
         {
+            if (_stopped)
+            {
+                throw new InvalidOperationException("A stopped debug host cannot be initialized again.");
+            }
+
             if (_initialized)
             {
                 return;
@@ -146,6 +156,38 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         private void OnDestroy()
         {
+            StopAcceptingOperations();
+        }
+
+        public async Task ShutdownAsync(CancellationToken cancellationToken)
+        {
+            // Owner shutdown drains even when the initiating caller has canceled.
+            StopAcceptingOperations();
+            await _activeOperation;
+            _pageRegistry = null;
+            _valueCache.Clear();
+            _textCache.Clear();
+            _textScroll.Clear();
+            _reportedFailures.Clear();
+            _showErrors = null;
+        }
+
+        private void StopAcceptingOperations()
+        {
+            _stopped = true;
+            if (this != null)
+            {
+                enabled = false;
+            }
+            _open = false;
+            _openChoice = null;
+            _pendingDestructiveAction = null;
+            _navigation.DismissPicker();
+            if (_logs != null)
+            {
+                _logs.StopCapture();
+            }
+
             CancellationTokenSource shutdownSource =
                 _shutdownSource;
 
@@ -420,15 +462,17 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
             DrawTools(toolsRect);
 
+            string statusSummary = GetStatusSummary();
             float statusHeight = _busy || _operationFailed
-                ? Mathf.Max(56f, _labelStyle.CalcHeight(new GUIContent(_status), toolsRect.width)) + 8f
+                ? Mathf.Min(112f, Mathf.Max(56f,
+                    _labelStyle.CalcHeight(new GUIContent(statusSummary), toolsRect.width)) + 8f)
                 : 0f;
             if (statusHeight > 0f)
             {
                 Color previous = GUI.contentColor;
                 GUI.contentColor = _operationFailed ? SeverityColor(DebugSeverity.Error) : Color.white;
                 GUI.Label(new Rect(toolsRect.x, toolsRect.yMax + 4f, toolsRect.width, statusHeight),
-                    _status, _labelStyle);
+                    statusSummary, _labelStyle);
                 GUI.contentColor = previous;
             }
 
@@ -926,6 +970,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
                     if (next != current && !_busy)
                     {
+                        _pendingDestructiveAction = null;
                         RunAsync(
                             $"Set {toggle.Label}",
                             token => toggle.SetValueAsync(next, token));
@@ -982,6 +1027,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         private void ReportControlFailure(object source, string label, Exception exception)
         {
+            _pendingDestructiveAction = null;
             _operationFailed = true;
             _status = $"{label}: {exception.Message}";
             // Bound repeated repaint failures by their source, not exception text.
@@ -1045,13 +1091,13 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                 return;
             }
 
-            _ = ExecuteAsync(
+            _activeOperation = ExecuteAsync(
                 operationName,
                 operation,
                 _shutdownSource.Token);
         }
 
-        private async UniTaskVoid ExecuteAsync(
+        private async Task ExecuteAsync(
             string operationName,
             Func<CancellationToken, System.Threading.Tasks.Task> operation,
             CancellationToken cancellationToken)
@@ -1210,6 +1256,17 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
                             (1024L * 1024L);
 
             return $"{status}  •  {framesPerSecond:0} FPS  •  {memoryMb} MB";
+        }
+
+        private string GetStatusSummary()
+        {
+            const int maximumSummaryLength = 160;
+            string summary = _status.Replace('\r', ' ').Replace('\n', ' ');
+            if (summary.Length > maximumSummaryLength)
+            {
+                summary = summary.Substring(0, maximumSummaryLength) + "…";
+            }
+            return _operationFailed ? summary + " See Logs for details." : summary;
         }
 
         private void CopySelectedPageSnapshot()
@@ -1529,6 +1586,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         private void CloseHub()
         {
+            _pendingDestructiveAction = null;
             _openChoice = null;
             _navigation.DismissPicker();
             _open = false;

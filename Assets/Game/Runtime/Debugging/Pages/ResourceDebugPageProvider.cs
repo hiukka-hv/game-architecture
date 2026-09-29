@@ -40,13 +40,13 @@ namespace Game.Debugging
                 .Value(
                     "Pool Count",
                     () => _services
-                        .GetShared<IUnityGameObjectPoolService>()
+                        .GetApplication<IUnityGameObjectPoolService>()
                         .PoolCount
                         .ToString())
                 .Value(
                     "Owned Instances",
                     () => _services
-                        .GetShared<IUnityGameObjectPoolService>()
+                        .GetApplication<IUnityGameObjectPoolService>()
                         .InstanceCount
                         .ToString())
                 .Build();

@@ -1,16 +1,25 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
+using System.IO;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
+using Game.Debugging.Tests;
+using Game.Persistent;
 using NUnit.Framework;
+using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Platforms.Unity.Diagnostics;
+using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Scene;
 
@@ -30,12 +39,147 @@ namespace Game.Bootstrap.Tests
         private const string SplashSceneName = "Splash";
         private const string NavigationLoadingSceneName = "NavigationLoading";
         private const float OperationTimeoutSeconds = 90f;
+        private const string IsolationKey = "UnityArchitect.Tests.Startup.Isolation";
+        private const string StartSceneKey = "UnityArchitect.Tests.Startup.StartScene";
+        private readonly List<ScriptableObject> _saveConfigs = new List<ScriptableObject>();
+        private bool _setupRefused;
+        private int _isolatedSaveInstallers;
         private int _maximumLoadedSplashSceneCount;
         private Task<ISceneOperation> _pendingTestLoad;
         private ISceneOperation _ownedTestOperation;
 
+        [UnitySetUp]
+        public IEnumerator SetUp()
+        {
+            _setupRefused = true;
+            Assert.That(Application.isPlaying, Is.False);
+            UnityRuntimeDebugHostPlayModeTests.AssertRunnerScene();
+            RecoverPendingRestoration();
+            string directory = "StartupTest_" + Guid.NewGuid().ToString("N");
+            Assert.That(Directory.Exists(Path.Combine(Application.persistentDataPath, directory)), Is.False);
+            SessionState.SetString(StartSceneKey,
+                AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene));
+            SessionState.SetString(IsolationKey, directory);
+            _setupRefused = false;
+            EditorSceneManager.playModeStartScene = null;
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+            yield break;
+        }
+
+        private static void RecoverPendingRestoration()
+        {
+            const string missing = "<missing-startup-snapshot>";
+            string directory = SessionState.GetString(IsolationKey, "");
+            string savedScenePath = SessionState.GetString(StartSceneKey, missing);
+            if (string.IsNullOrEmpty(directory))
+            {
+                Assert.That(savedScenePath, Is.EqualTo(missing),
+                    "Orphaned startup snapshot; preserve it for manual investigation.");
+                return;
+            }
+
+            Assert.That(Application.isPlaying, Is.False);
+            Assert.That(directory.StartsWith("StartupTest_", StringComparison.Ordinal), Is.True);
+            Assert.That(Guid.TryParseExact(directory.Substring("StartupTest_".Length), "N", out _), Is.True);
+            Assert.That(savedScenePath, Is.Not.EqualTo(missing), "Startup snapshot is incomplete.");
+            SceneAsset savedScene = string.IsNullOrEmpty(savedScenePath)
+                ? null : AssetDatabase.LoadAssetAtPath<SceneAsset>(savedScenePath);
+            if (!string.IsNullOrEmpty(savedScenePath))
+            {
+                Assert.That(savedScene, Is.Not.Null, "Saved start scene is missing; retain recovery evidence.");
+            }
+
+            string currentScenePath = AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene);
+            Assert.That(string.IsNullOrEmpty(currentScenePath) || currentScenePath == savedScenePath, Is.True,
+                "Start scene changed outside this fixture; do not overwrite it.");
+            EditorSceneManager.playModeStartScene = savedScene;
+            Assert.That(AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene),
+                Is.EqualTo(savedScenePath));
+            SessionState.EraseString(IsolationKey);
+            SessionState.EraseString(StartSceneKey);
+            Debug.Log("Recovered the canceled startup fixture's start-scene snapshot; save files retained.");
+        }
+
         [UnityTearDown]
         public IEnumerator TearDown()
+        {
+            if (_setupRefused || string.IsNullOrEmpty(SessionState.GetString(IsolationKey, "")))
+            {
+                yield break;
+            }
+
+            // Catch failures from nested cleanup iterators so ExitPlayMode is still attempted.
+            Exception cleanupFailure = null;
+            Stack<IEnumerator> cleanup = new Stack<IEnumerator>();
+            cleanup.Push(CleanupRuntime());
+            while (cleanup.Count > 0)
+            {
+                object next = null;
+                bool hasNext = false;
+                try
+                {
+                    hasNext = cleanup.Peek().MoveNext();
+                    if (hasNext)
+                    {
+                        next = cleanup.Peek().Current;
+                    }
+                }
+                catch (Exception exception)
+                {
+                    cleanupFailure = exception;
+                    break;
+                }
+                if (!hasNext)
+                {
+                    cleanup.Pop();
+                }
+                else if (next is IEnumerator nested)
+                {
+                    cleanup.Push(nested);
+                }
+                else
+                {
+                    yield return next;
+                }
+            }
+
+            SceneManager.sceneLoaded -= IsolateSceneSave;
+            foreach (ScriptableObject config in _saveConfigs)
+            {
+                if (config != null)
+                {
+                    UnityEngine.Object.Destroy(config);
+                }
+            }
+            _saveConfigs.Clear();
+            if (Application.isPlaying)
+            {
+                yield return new ExitPlayMode();
+            }
+
+            string startScene = SessionState.GetString(StartSceneKey, "");
+            try
+            {
+                EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
+            }
+            finally
+            {
+                EditorSceneManager.playModeStartScene = string.IsNullOrEmpty(startScene)
+                    ? null : AssetDatabase.LoadAssetAtPath<SceneAsset>(startScene);
+            }
+            UnityRuntimeDebugHostPlayModeTests.AssertRunnerScene();
+            Assert.That(AssetDatabase.GetAssetPath(EditorSceneManager.playModeStartScene), Is.EqualTo(startScene));
+            // Retain isolated files as failure evidence; never delete or migrate the player's saves.
+            SessionState.EraseString(IsolationKey);
+            SessionState.EraseString(StartSceneKey);
+            if (cleanupFailure != null)
+            {
+                throw new InvalidOperationException("Startup cleanup failed; Play Mode exit was attempted.",
+                    cleanupFailure);
+            }
+        }
+
+        private IEnumerator CleanupRuntime()
         {
             if (!Application.isPlaying)
             {
@@ -79,13 +223,13 @@ namespace Game.Bootstrap.Tests
                     .GetResult();
             }
 
-            yield return new ExitPlayMode();
         }
 
         [UnityTest]
         public IEnumerator Startup_WhenBootstrapSceneRuns_ReachesMenuAndShutsDownCleanly()
         {
             yield return new EnterPlayMode();
+            InstallStorageIsolation();
             _maximumLoadedSplashSceneCount =
                 CountLoadedScenes(SplashSceneName);
 
@@ -120,6 +264,8 @@ namespace Game.Bootstrap.Tests
 
             startupTask.GetAwaiter()
                 .GetResult();
+            Assert.That(_isolatedSaveInstallers, Is.EqualTo(1),
+                "Startup must use exactly one isolated Save installer.");
 
             Assert.That(
                 _maximumLoadedSplashSceneCount,
@@ -182,6 +328,7 @@ namespace Game.Bootstrap.Tests
                 Is.False,
                 "The startup transition was still running after startup completed.");
 
+            UnityRuntimeDebugHost diagnostics = bootstrap.GetComponent<UnityRuntimeDebugHost>();
             Task shutdownTask =
                 bootstrap.ShutdownAsync()
                     .AsTask();
@@ -196,6 +343,11 @@ namespace Game.Bootstrap.Tests
             Assert.That(
                 bootstrap.Application,
                 Is.Null);
+            if (diagnostics != null)
+            {
+                Assert.That(diagnostics.enabled, Is.False,
+                    "Diagnostics must stop when the application shuts down, even while its object survives.");
+            }
 
             AssertSceneIsNotLoaded(MenuSceneName);
             AssertSceneIsNotLoaded(PersistentSceneName);
@@ -222,6 +374,7 @@ namespace Game.Bootstrap.Tests
         private IEnumerator RunAddressablesFailureScenario(AddressablesFailureScenario scenario)
         {
             yield return new EnterPlayMode();
+            InstallStorageIsolation();
             Assert.That(Application.isPlaying, Is.True);
             UnityApplicationBootstrap bootstrap = FindLoadedBootstrap();
             if (bootstrap == null)
@@ -345,6 +498,55 @@ namespace Game.Bootstrap.Tests
                 {
                     DidCancel = true;
                     _cancellation.Cancel();
+                }
+            }
+        }
+
+        private void InstallStorageIsolation()
+        {
+            Assert.That(SceneManager.GetActiveScene().GetRootGameObjects(), Is.Empty,
+                "Storage isolation must be installed before Bootstrap can start.");
+            Assert.That(FindLoadedBootstrap(), Is.Null);
+            string directory = SessionState.GetString(IsolationKey, "");
+            Assert.That(directory.StartsWith("StartupTest_", StringComparison.Ordinal), Is.True);
+            Assert.That(Guid.TryParseExact(directory.Substring("StartupTest_".Length), "N", out _), Is.True);
+            Assert.That(typeof(SaveServiceInstaller).GetField("saveConfig",
+                BindingFlags.Instance | BindingFlags.NonPublic), Is.Not.Null);
+            SceneManager.sceneLoaded += IsolateSceneSave;
+        }
+
+        private void IsolateSceneSave(Scene scene, LoadSceneMode mode)
+        {
+            // UnitySceneOperation awaits activation before building the scene service scope.
+            // sceneLoaded runs in activation, before that continuation and Save construction.
+            foreach (GameObject root in scene.GetRootGameObjects())
+            {
+                foreach (SaveServiceInstaller installer in root.GetComponentsInChildren<SaveServiceInstaller>(true))
+                {
+                    FieldInfo field = typeof(SaveServiceInstaller).GetField("saveConfig",
+                        BindingFlags.Instance | BindingFlags.NonPublic);
+                    // Fail closed: remove the production reference before validating the test clone.
+                    field.SetValue(installer, null);
+                    UnitySceneRoot sceneRoot = installer.GetComponentInParent<UnitySceneRoot>();
+                    Assert.That(sceneRoot == null || !sceneRoot.IsInitialized, Is.True);
+                    if (sceneRoot != null)
+                    {
+                        Assert.That(typeof(UnitySceneRoot).GetField("_serviceScope",
+                            BindingFlags.Instance | BindingFlags.NonPublic).GetValue(sceneRoot), Is.Null,
+                            "Save isolation must precede scene service construction.");
+                    }
+                    // Inspect the serialized installer boundary without adding a test assembly edge.
+                    ScriptableObject config = ScriptableObject.CreateInstance(field.FieldType);
+                    _saveConfigs.Add(config);
+                    string directory = SessionState.GetString(IsolationKey, "");
+                    Assert.That(directory.StartsWith("StartupTest_", StringComparison.Ordinal), Is.True);
+                    Assert.That(Guid.TryParseExact(directory.Substring("StartupTest_".Length), "N", out _), Is.True);
+                    JsonUtility.FromJsonOverwrite("{\"directoryName\":\"" + directory + "\"}", config);
+                    field.FieldType.GetMethod("Validate").Invoke(config, null);
+                    Assert.That(field.FieldType.GetMethod("ResolveDirectoryPath").Invoke(config, null),
+                        Is.EqualTo(Path.Combine(Application.persistentDataPath, directory)));
+                    field.SetValue(installer, config);
+                    _isolatedSaveInstallers++;
                 }
             }
         }

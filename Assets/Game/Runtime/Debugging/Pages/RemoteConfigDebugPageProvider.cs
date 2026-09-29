@@ -49,13 +49,13 @@ namespace Game.Debugging
                 .When(() => Key != null)
                 .Control(new DebugActionRow("Override",
                     new DebugButton("Apply", token => Overrides.SetOverrideAsync(RequireKey(), Parse(), token)),
-                    new DebugButton("Clear", token => Overrides.ClearOverrideAsync(RequireKey(), token)),
-                    new DebugButton("Fetch", async token =>
+                    new DebugButton("Clear", token => Overrides.ClearOverrideAsync(RequireKey(), token))))
+                .When(() => Key != null)
+                .Control(new DebugButton("Fetch", async token =>
                     {
                         await Service.RefreshAsync(token);
                         Filter(_filter);
-                    })))
-                .When(() => Key != null)
+                    }))
                 .Value("Lifetime", () => "Overrides last for this session. Startup-only consumers need re-entry.")
                 .Build();
         }

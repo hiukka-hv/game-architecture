@@ -836,6 +836,56 @@ namespace Game.Debugging.Tests
         }
 
         [UnityTest]
+        public IEnumerator ShutdownAsync_WhenActionIsPending_DrainsBeforeCompletingWithHostAlive()
+        {
+            UnityRuntimeDebugHost host = CreateActionHost();
+            UnityRuntimeLogBuffer logs = host.gameObject.AddComponent<UnityRuntimeLogBuffer>();
+            host.ConfigureLogShortcut(logs, "logs", () => { });
+            TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>();
+            CancellationToken observed = default;
+            try
+            {
+                InvokeRun(host, "Pending", token => { observed = token; return completion.Task; });
+                Task shutdown = host.ShutdownAsync(new CancellationToken(true));
+                Assert.That(shutdown.IsCompleted, Is.False);
+                Assert.That(observed.IsCancellationRequested, Is.True);
+                Assert.That(host.enabled, Is.False);
+                int calls = 0;
+                InvokeRun(host, "Rejected", token => { calls++; return Task.CompletedTask; });
+                Assert.That(calls, Is.Zero);
+                long errors = logs.ErrorCount;
+                typeof(UnityRuntimeLogBuffer).GetMethod("Receive",
+                    BindingFlags.Instance | BindingFlags.NonPublic).Invoke(logs,
+                    new object[] { "late log", "", LogType.Error });
+                Assert.That(logs.ErrorCount, Is.EqualTo(errors));
+                completion.TrySetResult(true);
+                yield return WaitForIdle(host);
+                Assert.That(shutdown.IsCompleted, Is.True);
+                Assert.That(shutdown.IsFaulted, Is.False);
+                Assert.That(host != null, Is.True);
+                Assert.That(host.ShutdownAsync(CancellationToken.None).IsCompleted, Is.True);
+                Assert.Throws<InvalidOperationException>(() => host.Initialize(new TestServiceProvider()));
+            }
+            finally
+            {
+                completion.TrySetResult(true);
+            }
+        }
+
+        [Test]
+        public void Status_WhenExceptionMessageIsLong_BoundsSummaryAndPointsToLogs()
+        {
+            UnityRuntimeDebugHost host = CreateActionHost();
+            typeof(UnityRuntimeDebugHost).GetField("_status",
+                BindingFlags.Instance | BindingFlags.NonPublic).SetValue(host, new string('x', 4096));
+            typeof(UnityRuntimeDebugHost).GetField("_operationFailed",
+                BindingFlags.Instance | BindingFlags.NonPublic).SetValue(host, true);
+            string summary = (string)InvokeHost(host, "GetStatusSummary");
+            Assert.That(summary.Length, Is.LessThan(200));
+            StringAssert.Contains("See Logs", summary);
+        }
+
+        [UnityTest]
         public IEnumerator Host_WhenShutdownInvoked_ContainsLateSuccess()
         {
             yield return VerifyLateCompletion(false);

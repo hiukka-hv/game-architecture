@@ -12,6 +12,108 @@ invalidatedBy: changed providers, host controls, service ownership, or contrary 
 
 # Runtime diagnostics boundaries
 
+## Latest recovery and startup gate — September 29
+
+Approved recovery extension
+`1ea401042de0603ccb4cfeddec932cb1236d3cdbaa2eab8f484974b75cc30cb9`
+adds checked recovery to the existing startup fixture, not production code.
+It verifies idle Edit Mode, the runner-owned staging scene, a valid test GUID
+marker and a present saved scene reference. A missing snapshot/scene or an
+unrelated current start-scene change fails closed. Only after restoring and
+checking playModeStartScene does it clear the two fixture SessionState keys.
+No save directory is deleted.
+
+Request `e1ea41b5e7154fa9807da2cbbc629f87` passed the exact startup test 1/1
+(24.726 seconds), with zero compiler errors/warnings, no skipped/inconclusive
+cases and cleared request/active markers. Source hash:
+`f66938c393144511e3d6855854800db0030440385aa0b8a1daec2789d84995b2`.
+The Editor log confirms recovery actually ran. The fixture verifies one isolated
+Save installer before scope construction, Menu route/scene readiness, shutdown,
+Diagnostics disabled on the surviving host when present, and start-scene/runner
+restoration. This closes the startup/storage gate for this fixture. Earlier
+pending-recovery/blocker paragraphs below describe historical runs, not the
+current outcome. The unchanged runtime retains its 57 host/composition plus
+one actual-destruction passes; only startup fixture recovery changed afterward.
+
+The successful run used a 600-second automation budget to cover import/reload;
+production timeout and all assertions stayed unchanged. Do not mutate assets
+while a source-bound Unity test is running. The earlier cold Splash Thread Wait
+cause is still unknown; one passing Editor run does not prove cold-load/device
+performance. Mobile interaction, Release-player exclusion and AOT remain open.
+
+## Consolidated lifecycle and recovery — September 29
+
+Scope `b9879dab082e1cad84d6caf66eb6039714acef8607ea5ac87df7c87bf8a6653c`
+reconciles the application lifetime, destructive confirmation, service scope,
+error-region recovery and the existing startup test's storage/teardown boundary.
+This section supersedes earlier claims of application integration inferred
+from destroying the host; destruction alone never proved application shutdown.
+
+- `UnityRuntimeDebugHost.ShutdownAsync(CancellationToken)` implements the
+  existing application shutdown contract. Game registers it through a small
+  private module with declared GameFlow/optional-startup dependencies, making
+  it stop before dependent routes/scenes. It disables UI, refuses new actions,
+  cancels and drains active work, then releases cached pages/callbacks. Caller
+  cancellation does not abandon the owner drain. OnDestroy remains fallback.
+- `UnityRuntimeLogBuffer.StopCapture()` unsubscribes and rejects callbacks
+  already racing with shutdown under its existing lock. It is idempotent and
+  retains the snapshot; capture cannot restart on the same buffer.
+- Draft-toggle changes, Close and control errors now invalidate pending
+  destructive confirmation. Existing text/choice/slider/page invalidation stays.
+- Health labels describe service resolution, not operational readiness. Pool
+  uses application scope in Health and Resources. Remote Config Fetch is not
+  hidden by an empty/no-match selection. Error summaries are bounded and point
+  to Logs; physical rendering/selection remains unverified.
+- The startup fixture starts from an empty runner-owned scene with its own
+  start-scene snapshot. It subscribes before Bootstrap is loaded and replaces
+  each Save installer config during scene activation, before scope construction.
+  The production reference is cleared before clone validation (fail closed).
+  The fixture asserts the scope has not been constructed and uses a unique
+  `StartupTest_<guid>` directory, never the production save directory. Test
+  files are retained, not recursively deleted. Teardown captures nested cleanup
+  failures, still attempts ExitPlayMode, and restores the runner/start scene.
+
+Validation remains incomplete. Local C# compilation passed with zero
+diagnostics; Unity caught a missing direct test-assembly Save reference that
+the generated project had accepted. The fixture now inspects the serialized
+config boundary without introducing a new assembly dependency. Do not treat
+generated-project transitive references as Unity asmdef compatibility proof.
+The corrected group request `5e6f89ab751e4bc0898063b313a14cbb`, source hash
+`aabc74f6915b664c4e1b74168eed48dcf390098abb852093ee90a5cce9c727ec`, compiled
+with zero Unity diagnostics but expired at the bridge's total deadline. Startup
+began; its Splash entry exceeded the configured 30-second step timeout and
+retried. No exact NUnit XML was returned. The bridge canceled its owned test
+run and the Editor log showed restoration of Bootstrap. This is not a startup
+pass, proof of test-storage execution, or proof that every restoration assertion
+ran. Host/composition checks were isolated from that startup blocker. Request
+`1bae18b534fd42879cedfe64c7ea3016` passed 57/57 (48 host, nine composition).
+Request `ac9281e49ff842cf99ed1ba65e64e00e` passed the one actual-destruction
+case with all three scenarios. Both bind the same corrected source hash above,
+with zero compiler errors/warnings, no skipped/inconclusive tests and cleared
+bridge markers. The host group returned after its outer wait expired; its fresh
+terminal result/XML establishes the pass without rerunning it. Destruction
+teardown also passed. Startup/storage integration and full phase completion
+remain blocked. Do not increase production timeouts merely to make the test pass.
+
+Follow-up diagnosis: the original log records Splash load at 33403.816 ms
+(32480.258 ms Thread Wait), retry at 60.493 ms, then Loading, Persistent and
+Menu. Therefore a permanently stuck Splash is not established. The wait cause
+is unresolved; no device-performance or loader-defect conclusion follows.
+One isolated startup run with a 600-second automation budget, unchanged game
+timeouts/assertions and source hash, returned exact failure evidence:
+`e157fbd4008a4d17b02e12f5427b0782`, 0/1, zero compiler diagnostics. SetUp refused
+the retained `UnityArchitect.Tests.Startup.Isolation` marker from the canceled
+run. Startup did not execute on this follow-up. Bridge markers cleared; fixture
+restoration state is a different boundary and remains pending. The existing
+guard must not be bypassed. Recovery requires verifying the saved start-scene
+reference and test-owned marker in idle Edit Mode, restoring that reference,
+then clearing only the fixture's two SessionState keys. Do not delete test or
+player save directories. Recovery implementation/action awaits exact approval.
+
+Limits: non-cooperative providers can delay shutdown; no force-termination or
+new timeout wrapper is introduced. Mobile layout/touch, actual Release-player
+exclusion, AOT and target-device frame budget remain separate checkpoints.
+
 ## Control fault containment — September 29
 
 Approved scope `16b234f20334ed5ad901a1e9dc2b84f3947b3a62ae3125ae42cdee9778c2db06`

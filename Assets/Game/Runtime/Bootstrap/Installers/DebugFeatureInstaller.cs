@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
 using Game.Debugging;
+using Game.Flow;
 using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Diagnostics;
+using UnityArchitect.Core.Modules;
 using UnityArchitect.GameFlow;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Diagnostics;
@@ -96,6 +98,7 @@ namespace Game.Bootstrap
             LogsDebugPageProvider logsPage = new LogsDebugPageProvider(logs);
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(provider => logsPage);
             host.ConfigureLogShortcut(logs, logsPage.Id, logsPage.ShowErrors);
+            builder.Modules.Add(new DebugLifetimeModule(host));
         }
 
         private static DebugServiceAccessor CreateServiceAccessor(
@@ -105,6 +108,25 @@ namespace Game.Bootstrap
                 applicationServices,
                 applicationServices.GetRequiredService<
                     ISharedServiceProvider>());
+        }
+
+        private sealed class DebugLifetimeModule : IModule
+        {
+            private static readonly IReadOnlyList<Type> ModuleDependencies =
+                new[] { typeof(GameFlowModule), typeof(OptionalServicesStartupModule) };
+            private readonly UnityRuntimeDebugHost _host;
+
+            public DebugLifetimeModule(UnityRuntimeDebugHost host)
+            {
+                _host = host;
+            }
+
+            public IReadOnlyList<Type> Dependencies => ModuleDependencies;
+
+            public void ConfigureServices(ServiceCollection services)
+            {
+                services.AddSingletonToCollection<IApplicationShutdownHandler>(provider => _host);
+            }
         }
     }
 }

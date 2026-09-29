@@ -102,8 +102,8 @@ namespace Game.Debugging
                     "Persistent",
                     "Localization",
                     accessor),
-                SharedProbe<IUnityGameObjectPoolService>(
-                    "Persistent",
+                ApplicationProbe<IUnityGameObjectPoolService>(
+                    "Core",
                     "GameObject Pool",
                     accessor),
                 SharedProbe<IAudioService>(
@@ -130,7 +130,8 @@ namespace Game.Debugging
         {
             return new DebugPageBuilder(Id, DisplayName)
                 .Header("Service Resolution")
-                .Value("Overall", GetOverallStatus)
+                .Value("Registered services", GetOverallStatus)
+                .Value("Meaning", () => "Resolved services, not operational readiness. See provider status below.")
                 .Value("Core", () => GetCategoryStatus("Core"))
                 .Value(
                     "Persistent",
@@ -210,8 +211,8 @@ namespace Game.Debugging
 
             string state =
                 ready == _probes.Length
-                    ? "READY"
-                    : "DEGRADED";
+                    ? "RESOLVED"
+                    : "PARTIALLY RESOLVED";
 
             return $"{state} · {ready}/{_probes.Length}";
         }
@@ -258,7 +259,7 @@ namespace Game.Debugging
 
             if (failures == null)
             {
-                return $"READY · {ready}/{total}";
+                return $"RESOLVED · {ready}/{total}";
             }
 
             const int maximumVisibleFailures = 3;
@@ -280,7 +281,7 @@ namespace Game.Debugging
                     $", +{failures.Count - visibleCount}";
             }
 
-            return $"DEGRADED · {ready}/{total} · {summary}";
+            return $"MISSING · {ready}/{total} · {summary}";
         }
 
         private static ServiceProbe ApplicationProbe<TService>(

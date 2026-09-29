@@ -18,6 +18,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         private readonly Queue<UnityRuntimeLogEntry> _entries = new Queue<UnityRuntimeLogEntry>();
         private readonly object _gate = new object();
         private long _errorCount;
+        private bool _stopped;
 
         public long ErrorCount { get { lock (_gate) { return _errorCount; } } }
 
@@ -36,6 +37,15 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         private void OnDestroy()
         {
+            StopCapture();
+        }
+
+        public void StopCapture()
+        {
+            lock (_gate)
+            {
+                _stopped = true;
+            }
             Application.logMessageReceivedThreaded -= Receive;
         }
 
@@ -71,6 +81,10 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
             lock (_gate)
             {
+                if (_stopped)
+                {
+                    return;
+                }
                 if (_entries.Count == Capacity)
                 {
                     _entries.Dequeue();

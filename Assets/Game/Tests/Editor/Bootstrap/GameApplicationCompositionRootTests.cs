@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using Game.ApplicationRouting;
 using Game.Debugging;
@@ -288,7 +289,7 @@ namespace Game.Bootstrap.Tests
         [TestCase(false, false)]
         [TestCase(true, false)]
         [TestCase(true, true)]
-        public void Diagnostics_WhenComposed_RespectsEnableAndValidationGates(
+        public async Task Diagnostics_WhenComposed_RespectsEnableAndValidationGates(
             bool isEnabled, bool isValidation)
         {
             UnityScene scene = EditorSceneManager.OpenPreviewScene(BootstrapScenePath);
@@ -365,6 +366,30 @@ namespace Game.Bootstrap.Tests
                     Assert.That(ReadDebugField(host, "_logs"), Is.SameAs(logs));
                     Assert.That(ReadDebugField(host, "_logsPageId"), Is.EqualTo(logsPage.Id));
                     Assert.That(ReadDebugField(host, "_showErrors"), Is.Not.Null);
+                    IReadOnlyList<IApplicationShutdownHandler> handlers =
+                        application.Services.GetServices<IApplicationShutdownHandler>();
+                    Assert.That(handlers[handlers.Count - 1], Is.SameAs(host),
+                        "Diagnostics must stop before the services used by its pages.");
+                    TaskCompletionSource<bool> completion = new TaskCompletionSource<bool>();
+                    try
+                    {
+                        Func<CancellationToken, Task> operation = token => completion.Task;
+                        typeof(UnityRuntimeDebugHost).GetMethod("RunAsync",
+                            BindingFlags.Instance | BindingFlags.NonPublic).Invoke(host,
+                            new object[] { "Composition drain", operation });
+                        Task shutdown = application.ShutdownAsync(CancellationToken.None);
+                        Assert.That(shutdown.IsCompleted, Is.False);
+                        Assert.That(host.enabled, Is.False);
+                        Assert.That(sceneRoot != null, Is.True);
+                        completion.TrySetResult(true);
+                        await shutdown;
+                        Assert.That(host != null, Is.True);
+                    }
+                    finally
+                    {
+                        completion.TrySetResult(true);
+                        await application.ShutdownAsync(CancellationToken.None);
+                    }
                 }
             }
             finally

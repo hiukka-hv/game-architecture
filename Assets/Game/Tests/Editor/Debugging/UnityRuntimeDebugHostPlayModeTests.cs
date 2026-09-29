@@ -179,7 +179,7 @@ namespace Game.Debugging.Tests
             return (T)field.GetValue(host);
         }
 
-        private static void AssertRunnerScene()
+        internal static void AssertRunnerScene()
         {
             // Installed Test Framework creates this staging scene before UnitySetUp.
             // Reject unexpected scenes; do not treat arbitrary untitled content as disposable.

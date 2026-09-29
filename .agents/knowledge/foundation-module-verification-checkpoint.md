@@ -5,7 +5,7 @@ scope: foundation phase 1a module verification
 claimState: verified
 confidence: high
 verifiedAt: 2026-09-29
-evidence: Campaign 6A4 plus bounded host controls gate a2471fffec834cc092ecc77cca5336e6; remaining interaction and player gates below
+evidence: consolidated Diagnostics host/composition/destruction gates plus startup recovery e1ea41b5e7154fa9807da2cbbc629f87; remaining interaction and player gates below
 freshness: source-bound
 invalidatedBy: changed source, newer Unity evidence, campaign advancement, or an approved scope change
 ---
@@ -35,6 +35,32 @@ verified module and API evidence. The
 and execution-readiness record, not behavioral proof.
 
 ## Current position
+
+- **Consolidated Diagnostics slice verified:** approved scope
+  `b9879dab082e1cad84d6caf66eb6039714acef8607ea5ac87df7c87bf8a6653c`.
+  Application-owned shutdown/drain, log stop, confirmation invalidation,
+  explicit Health/Pool scope, Fetch recovery and bounded error status are
+  implemented. Existing startup fixture now owns isolated save config/directory
+  and attempts Editor restoration even after cleanup failure. Local compilation
+  passes. Current-source host/composition request
+  `1bae18b534fd42879cedfe64c7ea3016` passed 57/57; actual destruction request
+  `ac9281e49ff842cf99ed1ba65e64e00e` passed 1/1 with three scenarios. Compiler
+  errors/warnings are zero and markers cleared. Startup request
+  `5e6f89ab751e4bc0898063b313a14cbb` expired after EnterSplashGameFlowStep hit
+  its 30-second timeout; no NUnit XML confirms startup/storage/restoration.
+  Follow-up diagnosis found Splash retry continued through Menu. Isolated run
+  `e157fbd4008a4d17b02e12f5427b0782` failed 0/1 at SetUp because the canceled
+  run retained the fixture restoration marker; compiler diagnostics are zero.
+  Recovery extension 1ea401042de0603ccb4cfeddec932cb1236d3cdbaa2eab8f484974b75cc30cb9
+  is now implemented and verified: request e1ea41b5e7154fa9807da2cbbc629f87
+  passed startup 1/1, including checked recovery, isolated Save setup, Menu,
+  shutdown and teardown. Compiler zero diagnostics; markers cleared. This
+  supersedes the startup/recovery blockers above. No production timeout change.
+  The bounded implementation phase can be committed. Next remaining gates are
+  real mobile interaction, Release-player exclusion, AOT and measured performance;
+  do not rerun the closed helper/startup gates unchanged or mark the whole module
+  complete. Earlier cold Splash Thread Wait cause remains unverified.
+  No production save/config/scene asset edits are in this slice.
 
 - **September 29 code/test slice verified:** controls fault containment scope
   `16b234f20334ed5ad901a1e9dc2b84f3947b3a62ae3125ae42cdee9778c2db06`.

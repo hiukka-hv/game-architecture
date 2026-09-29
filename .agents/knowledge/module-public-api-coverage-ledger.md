@@ -643,6 +643,32 @@ not-applicable APIs. No module status changes from this baseline alone.
     visible Unity UI control was outside this slice.
   - Gap: services, handles, settings, and Unity adapter behavior.
 - **Diagnostics — Evidence Mapping**
+  - Latest startup/recovery gate passed: e1ea41b5e7154fa9807da2cbbc629f87,
+    1/1 with zero compiler diagnostics and cleared markers. Checked recovery
+    actually ran; the fixture verifies isolated Save configuration before scene
+    scope construction, Menu readiness, application shutdown and restoration.
+    This supersedes the startup/recovery blockers below. Runtime source is
+    unchanged from the 57 host/composition and one destruction passes. Current
+    source identity is in runtime-diagnostics-boundaries.md. No production
+    timeout changes; cold-load cause, mobile, Release-player, AOT and performance
+    are not established by this gate. Module remains Evidence Mapping.
+  - Consolidated lifecycle/recovery slice: new public
+    `UnityRuntimeDebugHost.ShutdownAsync(CancellationToken)` and
+    `UnityRuntimeLogBuffer.StopCapture()` are mapped to host contract/drain,
+    real composition ordering and isolated destruction/startup integration.
+    Current-source host/composition run 1bae18b534fd42879cedfe64c7ea3016 passed
+    57/57; actual-destruction run ac9281e49ff842cf99ed1ba65e64e00e passed 1/1
+    with three scenarios. Both have zero compiler diagnostics and cleared
+    markers. Startup run 5e6f89ab751e4bc0898063b313a14cbb expired after a real
+    Splash step timeout; startup/save-isolation integration remains unverified.
+    Its log continued through Menu after retry. Follow-up isolated run
+    e157fbd4008a4d17b02e12f5427b0782 failed at SetUp on retained restoration
+    state, not a new startup assertion. Checked fixture-state recovery is pending.
+    Both are main-thread owner operations; shutdown drains despite caller
+    cancellation and StopCapture retains the snapshot. No Core contract,
+    save schema or production configuration changes. Exact scope and evidence
+    are maintained in runtime-diagnostics-boundaries.md. Mobile UI, Release and
+    device/AOT gaps remain; no module-status promotion.
   - September 29 controls hardening: internal host implementation guards slider
     mutation while busy/after shutdown, reports synchronous provider faults once
     per source until Reload and balances GUI/scroll cleanup. Existing host fixture

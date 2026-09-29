@@ -13,6 +13,23 @@ Create pages with `DebugPageBuilder`, register each provider as an
 `DebugFeatureInstaller` owns that composition and attaches the host to the
 application object only when runtime diagnostics are enabled.
 
+Register the host as an `IApplicationShutdownHandler` after the modules used by
+its pages. The Game installer uses declared module dependencies so reverse
+shutdown stops Diagnostics before GameFlow, routes and their dependencies.
+`ShutdownAsync(CancellationToken)` is a Unity-main-thread owner operation: it
+rejects new work, cancels the lifetime, disables rendering and drains the active
+action before returning. Caller cancellation cannot abandon that drain. A
+provider that ignores cancellation can delay shutdown; it is not forcefully
+terminated. Repeated shutdown is safe; restarting the same stopped host is not
+supported. `OnDestroy` retains cancellation as a fallback, not as a substitute
+for awaited application shutdown.
+
+`UnityRuntimeLogBuffer.StopCapture()` stops subscription/callback capture
+idempotently on the Unity main thread, retaining the bounded snapshot for
+inspection. Host shutdown stops capture even when the application GameObject
+survives. After the active operation settles, the host releases cached pages
+and callbacks to avoid retaining disposed service graphs.
+
 Provider identities are validated and sorted during host initialization, but
 pages are created only when selected or copied. A page is then cached for the
 host lifetime. Provider creation failures are contained in a cached error page
@@ -37,6 +54,11 @@ Enabling the Hub in a release build can expose state-changing or destructive
 controls, so it must be an explicit project decision with an appropriate
 access policy. Destructive buttons require a second tap, but that confirmation
 is not an authentication boundary.
+
+Changing draft controls, changing pages, closing the Hub or a control failure
+invalidates pending destructive confirmation. Long operation errors use a
+bounded summary region with a pointer to Logs; the region must not grow with
+the full exception text. Physical readability remains a device checkpoint.
 
 The host respects the device safe area, scales for phone displays, cancels
 in-flight operations when destroyed, and serializes interactive operations.
@@ -77,6 +99,12 @@ by the existence of a module. Settings and localization playback/lookup pages
 are no longer registered; Scene and Audio inspect background state rather than
 duplicating player-facing controls. Time provides discrete speed and pause
 actions instead of requiring a small slider.
+
+Health explicitly reports service resolution, not operational readiness.
+Provider state is shown separately where available. Pool inspection resolves
+the application-owned pool even before Persistent is published. Remote Config
+keeps Fetch available when there are no keys or the search matches nothing;
+Apply and Clear still require a selected key.
 
 - Data is runtime-first. The default Runtime source lists connected owners.
   All keys also exposes stored-only snapshots, clearly marked as not applied to
