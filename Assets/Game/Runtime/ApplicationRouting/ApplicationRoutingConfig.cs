@@ -29,6 +29,12 @@ namespace Game.ApplicationRouting
         [SerializeField]
         private ApplicationRoute[] routes = Array.Empty<ApplicationRoute>();
 
+        [Header("Route Overrides")]
+        [Tooltip("Directional pairs only. Pairs not listed use Navigation Loading. " +
+                 "Overrides change loading presentation, not permission to navigate.")]
+        [SerializeField]
+        private ApplicationRouteTransition[] routeOverrides = Array.Empty<ApplicationRouteTransition>();
+
         [Header("Navigation Progress Weights")]
         [Tooltip(
             "Relative weight of target scene loading. Weights are normalized " +
@@ -59,12 +65,12 @@ namespace Game.ApplicationRouting
         public IReadOnlyList<ApplicationRoute> GetRoutes()
         {
             return Array.AsReadOnly(
-                (ApplicationRoute[])routes.Clone());
+                (ApplicationRoute[])(routes ?? Array.Empty<ApplicationRoute>()).Clone());
         }
 
         public bool Contains(ApplicationRoute route)
         {
-            if (route == null)
+            if (route == null || routes == null)
             {
                 return false;
             }
@@ -84,6 +90,23 @@ namespace Game.ApplicationRouting
         {
             return Mathf.Clamp01(sceneProgress) *
                 (sceneLoadProgressWeight / GetProgressWeightTotal());
+        }
+
+        internal GameScene ResolveNavigationLoadingScene(ApplicationRoute from, ApplicationRoute to)
+        {
+            if (routeOverrides != null)
+            {
+                foreach (ApplicationRouteTransition entry in routeOverrides)
+                {
+                    if (entry != null && ReferenceEquals(entry.FromRoute, from) &&
+                        ReferenceEquals(entry.ToRoute, to))
+                    {
+                        return entry.LoadingScene;
+                    }
+                }
+            }
+
+            return navigationLoadingScene;
         }
 
         internal float NavigationPreparationCompleteProgress =>
@@ -190,6 +213,64 @@ namespace Game.ApplicationRouting
                 throw new InvalidOperationException(
                     $"Initial route '{initialRoute.name}' is not registered " +
                     "in the route list.");
+            }
+
+            ValidateRouteOverrides();
+        }
+
+        private void ValidateRouteOverrides()
+        {
+            if (routeOverrides == null)
+            {
+                return;
+            }
+
+            HashSet<(string, string)> pairs = new HashSet<(string, string)>();
+            Dictionary<string, GameScene> loadingScenes = new Dictionary<string, GameScene>(StringComparer.Ordinal);
+            if (navigationLoadingScene != null)
+            {
+                loadingScenes.Add(navigationLoadingScene.Id, navigationLoadingScene);
+            }
+
+            for (int index = 0; index < routeOverrides.Length; index++)
+            {
+                ApplicationRouteTransition entry = routeOverrides[index];
+                if (entry == null || !Contains(entry.FromRoute) || !Contains(entry.ToRoute))
+                {
+                    throw new InvalidOperationException(
+                        $"Route override {index + 1} must select From and To from the registered Routes.");
+                }
+                if (ReferenceEquals(entry.FromRoute, entry.ToRoute) ||
+                    !pairs.Add((entry.FromRoute.Id, entry.ToRoute.Id)))
+                {
+                    throw new InvalidOperationException(
+                        $"Route override '{entry.FromRoute.Id} -> {entry.ToRoute.Id}' is self-directed or duplicated.");
+                }
+                if (entry.LoadingScene == null)
+                {
+                    continue;
+                }
+
+                entry.LoadingScene.Validate();
+                string sceneId = entry.LoadingScene.Id;
+                if (string.Equals(sceneId, startupLoadingScene.Id, StringComparison.Ordinal))
+                {
+                    throw new InvalidOperationException("A route override cannot use the startup loading scene.");
+                }
+                foreach (ApplicationRoute route in routes)
+                {
+                    if (string.Equals(sceneId, route.Scene.Id, StringComparison.Ordinal))
+                    {
+                        throw new InvalidOperationException(
+                            $"Override loading scene '{sceneId}' is also owned by route '{route.Id}'.");
+                    }
+                }
+                if (loadingScenes.TryGetValue(sceneId, out GameScene existing) &&
+                    !ReferenceEquals(existing, entry.LoadingScene))
+                {
+                    throw new InvalidOperationException($"Loading scene id '{sceneId}' has multiple descriptors.");
+                }
+                loadingScenes[sceneId] = entry.LoadingScene;
             }
         }
 

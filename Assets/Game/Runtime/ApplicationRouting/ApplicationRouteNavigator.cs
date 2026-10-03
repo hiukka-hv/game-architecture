@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
@@ -10,11 +12,13 @@ using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Scene;
+using UnityArchitect.Systems.Time;
 
 namespace Game.ApplicationRouting
 {
     internal sealed class ApplicationRouteNavigator :
         IApplicationRouteNavigator,
+        IApplicationRouteRestart,
         IApplicationRouteStartup,
         IApplicationShutdownHandler,
         IShutdownCleanupState,
@@ -25,6 +29,7 @@ namespace Game.ApplicationRouting
         private readonly ITransitionService _transitions;
         private readonly TransitionConfig _transitionConfig;
         private readonly IInputService _input;
+        private readonly IGameClock _gameClock;
         private readonly ILoadingFlow _loading;
         private readonly ILogService _logging;
         private readonly IApplicationRouteContributor[] _contributors;
@@ -42,10 +47,16 @@ namespace Game.ApplicationRouting
         private bool _shutdownCancellationIssued;
         private bool _isNavigating;
         private bool _disposed;
+        private ApplicationRoute[] _restartRoutes;
+        private GameScene _restartLoadingScene;
+        private Func<CancellationToken, UniTask> _replaceSession;
+        private IInputSuspensionHandle _restartInput;
+        private IGamePauseHandle _restartPause;
 
         public ApplicationRoute CurrentRoute { get; private set; }
 
         public bool IsNavigating => _isNavigating;
+        public bool IsRestartPending => _restartRoutes != null;
 
         public bool HasPendingCleanup => _hasPendingCleanup;
 
@@ -59,7 +70,8 @@ namespace Game.ApplicationRouting
             IInputService input,
             ILoadingFlow loading,
             IReadOnlyList<IApplicationRouteContributor> contributors,
-            ILogService logging)
+            ILogService logging,
+            IGameClock gameClock)
         {
             _config = config
                 ?? throw new ArgumentNullException(nameof(config));
@@ -71,6 +83,7 @@ namespace Game.ApplicationRouting
                 ?? throw new ArgumentNullException(nameof(transitionConfig));
             _input = input
                 ?? throw new ArgumentNullException(nameof(input));
+            _gameClock = gameClock ?? throw new ArgumentNullException(nameof(gameClock));
             _loading = loading
                 ?? throw new ArgumentNullException(nameof(loading));
             _logging = logging
@@ -117,6 +130,7 @@ namespace Game.ApplicationRouting
         {
             ThrowIfDisposed();
             ValidateRegisteredRoute(targetRoute);
+            RequireNoPendingRestart();
 
             if (ReferenceEquals(CurrentRoute, targetRoute))
             {
@@ -135,6 +149,7 @@ namespace Game.ApplicationRouting
                 {
                     ThrowIfDisposed();
 
+                    RequireNoPendingRestart();
                     ThrowIfRouteIsReleasing(targetRoute);
 
                     if (CurrentRoute == null)
@@ -161,10 +176,160 @@ namespace Game.ApplicationRouting
                 }
                 finally
                 {
-                    _isNavigating = false;
+                    _isNavigating = IsRestartPending;
                     _operationGate.Release();
                 }
             }
+        }
+
+        public async UniTask RestartAsync(
+            Func<CancellationToken, UniTask> prepare,
+            Func<CancellationToken, UniTask> replaceSession,
+            CancellationToken cancellationToken = default)
+        {
+            if (prepare == null || replaceSession == null)
+            {
+                throw new ArgumentNullException(prepare == null ? nameof(prepare) : nameof(replaceSession));
+            }
+            ThrowIfDisposed();
+            using (CancellationTokenSource source = CreateOperationSource(cancellationToken))
+            {
+                await _operationGate.WaitAsync(source.Token);
+                ApplicationRoute previous = CurrentRoute;
+                GameScene loadingScene = null;
+                bool enteredLoading = false;
+                try
+                {
+                    RequireNoPendingRestart();
+                    source.Token.ThrowIfCancellationRequested();
+                    if (previous == null)
+                    {
+                        throw new InvalidOperationException("Enter the initial route before loading progress.");
+                    }
+                    _restartInput = _input.AcquireSuspension();
+                    _restartPause = _gameClock.AcquirePause();
+                    _isNavigating = true;
+                    loadingScene = _config.ResolveNavigationLoadingScene(previous, InitialRoute) ??
+                        _config.StartupLoadingScene;
+                    enteredLoading = true;
+                    await EnterNavigationLoadingOwnerAsync(previous, loadingScene,
+                        InitialRoute.LoadingMessageKey, null, source.Token);
+                    await _loading.RunAsync(prepare, source.Token);
+                    source.Token.ThrowIfCancellationRequested();
+
+                    List<ApplicationRoute> routes = new List<ApplicationRoute>(_states.Keys);
+                    if (!routes.Contains(InitialRoute))
+                    {
+                        routes.Add(InitialRoute);
+                    }
+                    _restartRoutes = routes.ToArray();
+                    _restartLoadingScene = loadingScene;
+                    _replaceSession = replaceSession;
+                    // From here the previous route may be destroyed. Caller cancellation must not reveal it.
+                    await ContinueRestartAsync();
+                }
+                catch
+                {
+                    if (!IsRestartPending && enteredLoading && !_shutdownSource.IsCancellationRequested)
+                    {
+                        await RestoreRouteOwnerAsync(previous, loadingScene, true);
+                    }
+                    throw;
+                }
+                finally
+                {
+                    if (!IsRestartPending)
+                    {
+                        ReleaseRestartInput();
+                    }
+                    _operationGate.Release();
+                }
+            }
+        }
+
+        public async UniTask RetryRestartAsync(CancellationToken cancellationToken = default)
+        {
+            ThrowIfDisposed();
+            using (CancellationTokenSource source = CreateOperationSource(cancellationToken))
+            {
+                await _operationGate.WaitAsync(source.Token);
+                try
+                {
+                    source.Token.ThrowIfCancellationRequested();
+                    if (!IsRestartPending)
+                    {
+                        throw new InvalidOperationException("No route restart requires recovery.");
+                    }
+                    await ContinueRestartAsync();
+                }
+                finally
+                {
+                    if (!IsRestartPending)
+                    {
+                        ReleaseRestartInput();
+                    }
+                    _operationGate.Release();
+                }
+            }
+        }
+
+        private async UniTask ContinueRestartAsync()
+        {
+            CancellationToken token = _shutdownSource.Token;
+            token.ThrowIfCancellationRequested();
+            _isNavigating = true;
+            if (!_scenes.IsEntered(_restartLoadingScene.Id))
+            {
+                await _scenes.SetAsActiveSceneAsync(_restartLoadingScene.Id, token);
+            }
+            CurrentRoute = null;
+            foreach (ApplicationRoute route in _restartRoutes)
+            {
+                List<Exception> failures = await ReleaseRouteStateSafelyAsync(route, true, true);
+                if (failures.Count != 0 || _scenes.IsLoaded(route.Scene.Id))
+                {
+                    throw new InvalidOperationException(
+                        "Route release is incomplete. Loading remains active; retry recovery before entering gameplay.");
+                }
+            }
+            token.ThrowIfCancellationRequested();
+            if (_replaceSession != null)
+            {
+                await _replaceSession(token);
+                _replaceSession = null;
+            }
+            await LoadRouteStateAsync(InitialRoute,
+                new RouteSceneLoadingProgress(_config, _loading, InitialRoute.LoadingMessageKey), token);
+            await _transitions.CoverAsync(_transitionConfig.CoverDuration, token);
+            await PrepareRouteStateAsync(InitialRoute, token);
+            await _scenes.SetAsActiveSceneAsync(InitialRoute.Scene.Id, token);
+            await UnloadNavigationLoadingOwnerSafelyAsync(_restartLoadingScene);
+            if (_scenes.IsLoaded(_restartLoadingScene.Id))
+            {
+                throw new InvalidOperationException("Loading scene cleanup is incomplete; retry recovery.");
+            }
+            _loading.ReportProgress(1f, InitialRoute.LoadingMessageKey);
+            CurrentRoute = InitialRoute;
+            await RevealOrRestoreImmediateAsync();
+            _restartRoutes = null;
+            _restartLoadingScene = null;
+        }
+
+        private void RequireNoPendingRestart()
+        {
+            if (IsRestartPending)
+            {
+                throw new InvalidOperationException("Finish progress-load recovery before navigating.");
+            }
+        }
+
+        private void ReleaseRestartInput()
+        {
+            _restartPause?.Dispose();
+            _restartPause = null;
+            _restartInput?.Dispose();
+            _restartInput = null;
+            _isNavigating = false;
         }
 
         private async UniTask EnterInitialRouteCoreAsync(
@@ -225,11 +390,15 @@ namespace Game.ApplicationRouting
         {
             ApplicationRoute sourceRoute = CurrentRoute;
             GameScene navigationLoadingScene =
-                _config.NavigationLoadingScene;
+                _config.ResolveNavigationLoadingScene(sourceRoute, targetRoute);
             bool targetStateExisted = _states.ContainsKey(targetRoute);
             bool navigationOwnerEntered = false;
             bool transitionCovered = false;
             bool committed = false;
+            NavigationTiming timing = _logging.IsEnabled(LogLevel.Information)
+                ? new NavigationTiming()
+                : null;
+            string outcome = "completed";
 
             try
             {
@@ -237,11 +406,13 @@ namespace Game.ApplicationRouting
 
                 if (navigationLoadingScene != null)
                 {
+                    timing?.Begin("loadingOwner");
                     navigationOwnerEntered = true;
                     await EnterNavigationLoadingOwnerAsync(
                         sourceRoute,
                         navigationLoadingScene,
                         targetRoute.LoadingMessageKey,
+                        timing,
                         cancellationToken);
                     progress = new RouteSceneLoadingProgress(
                         _config,
@@ -249,6 +420,7 @@ namespace Game.ApplicationRouting
                         targetRoute.LoadingMessageKey);
                 }
 
+                timing?.Begin("load");
                 await LoadRouteStateAsync(
                     targetRoute,
                     progress,
@@ -256,12 +428,15 @@ namespace Game.ApplicationRouting
 
                 if (navigationLoadingScene == null)
                 {
+                    timing?.Begin("cover");
                     await _transitions.CoverAsync(
                         _transitionConfig.CoverDuration,
                         cancellationToken);
                     transitionCovered = true;
+                    timing?.Covered();
                 }
 
+                timing?.Begin("prepare");
                 await PrepareRouteStateAsync(
                     targetRoute,
                     cancellationToken);
@@ -275,12 +450,15 @@ namespace Game.ApplicationRouting
 
                 if (!transitionCovered)
                 {
+                    timing?.Begin("cover");
                     await _transitions.CoverAsync(
                         _transitionConfig.CoverDuration,
                         cancellationToken);
                     transitionCovered = true;
+                    timing?.Covered();
                 }
 
+                timing?.Begin("commit");
                 await _scenes.SetAsActiveSceneAsync(
                     targetRoute.Scene.Id,
                     cancellationToken);
@@ -295,14 +473,19 @@ namespace Game.ApplicationRouting
                         targetRoute.LoadingMessageKey);
                 }
 
+                timing?.Begin("cleanup");
                 await ReleaseExitedRouteIfRequiredAsync(sourceRoute);
                 await UnloadNavigationLoadingOwnerSafelyAsync(
                     navigationLoadingScene);
+                timing?.Revealing();
+                timing?.Begin("reveal");
                 await RevealOrRestoreImmediateAsync();
                 transitionCovered = false;
             }
             catch (Exception navigationException)
             {
+                outcome = navigationException is OperationCanceledException ? "canceled" : "failed";
+                timing?.Begin("recovery");
                 if (_shutdownSource.IsCancellationRequested)
                 {
                     throw;
@@ -344,12 +527,28 @@ namespace Game.ApplicationRouting
 
                 throw;
             }
+            finally
+            {
+                if (timing != null)
+                {
+                    try
+                    {
+                        _logging.Log(LogLevel.Information, timing.Summary(
+                            sourceRoute.Id, targetRoute.Id, outcome));
+                    }
+                    catch (Exception)
+                    {
+                        // Instrumentation must not replace navigation failures or interrupt cleanup.
+                    }
+                }
+            }
         }
 
         private async UniTask EnterNavigationLoadingOwnerAsync(
             ApplicationRoute sourceRoute,
             GameScene navigationLoadingScene,
             string messageKey,
+            NavigationTiming timing,
             CancellationToken cancellationToken)
         {
             _loading.ReportProgress(0f, messageKey);
@@ -380,6 +579,7 @@ namespace Game.ApplicationRouting
             await _transitions.CoverAsync(
                 _transitionConfig.CoverDuration,
                 cancellationToken);
+            timing?.Covered();
 
             await _scenes.SetAsActiveSceneAsync(
                 navigationLoadingScene.Id,
@@ -394,9 +594,53 @@ namespace Game.ApplicationRouting
                     "released before the target route committed.");
             }
 
+            timing?.Revealing();
             await _transitions.RevealAsync(
                 _transitionConfig.RevealDuration,
                 cancellationToken);
+        }
+
+        private sealed class NavigationTiming
+        {
+            private readonly Stopwatch _clock = Stopwatch.StartNew();
+            private readonly StringBuilder _stages = new StringBuilder(192);
+            private string _stage;
+            private long _stageStartedMs;
+            private long _coveredStartedMs;
+            private long _coveredMs;
+
+            public void Begin(string stage)
+            {
+                long now = _clock.ElapsedMilliseconds;
+                if (_stage != null)
+                {
+                    _stages.Append(' ').Append(_stage).Append("Ms=")
+                        .Append(now - _stageStartedMs);
+                }
+                _stage = stage;
+                _stageStartedMs = now;
+            }
+
+            public void Covered()
+            {
+                _coveredStartedMs = _clock.ElapsedMilliseconds;
+            }
+
+            public void Revealing()
+            {
+                _coveredMs += _clock.ElapsedMilliseconds - _coveredStartedMs;
+            }
+
+            public string Summary(string from, string to, string outcome)
+            {
+                string lastStage = _stage;
+                Begin(null);
+                // Recovery may restore visuals immediately; do not report that as measured covered time.
+                long coveredMs = outcome == "completed" ? _coveredMs : -1;
+                return $"[NavigationTiming] {from}->{to} outcome={outcome} " +
+                    $"totalMs={_clock.ElapsedMilliseconds} coveredMs={coveredMs} " +
+                    $"lastStage={lastStage}{_stages}";
+            }
         }
 
         private async UniTask LoadRouteStateAsync(
@@ -850,6 +1094,7 @@ namespace Game.ApplicationRouting
                 try
                 {
                     ThrowIfDisposed();
+                    RequireNoPendingRestart();
                     await operation(operationToken);
                 }
                 finally
@@ -995,6 +1240,10 @@ namespace Game.ApplicationRouting
 
                 CurrentRoute = null;
                 _isNavigating = false;
+                _restartRoutes = null;
+                _restartLoadingScene = null;
+                _replaceSession = null;
+                ReleaseRestartInput();
                 List<Exception> failures = new List<Exception>(_cleanupFailures);
                 foreach (RouteState state in _states.Values)
                 {

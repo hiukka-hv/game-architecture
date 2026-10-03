@@ -1,0 +1,45 @@
+using System;
+using System.Collections.Generic;
+using Game.Debugging;
+using Game.Gameplay;
+using UnityEngine;
+using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Systems.Save;
+
+namespace Game.Persistent
+{
+    [AddComponentMenu("Game/Persistent Services/Player Progress")]
+    [DisallowMultipleComponent]
+    public sealed class PlayerProgressInstaller : UnitySceneServiceInstaller
+    {
+        private static readonly IReadOnlyList<Type> ModuleDependencies =
+            new[] { typeof(SaveServiceInstaller), typeof(LocalGuestProfileInstaller) };
+
+        public override IReadOnlyList<Type> Dependencies => ModuleDependencies;
+
+        protected override void ConfigureServices(ServiceCollection services)
+        {
+            services.AddSingleton<GamePlayerProgressCatalog>(provider =>
+            {
+                GamePlayerProgressCatalog catalog = new GamePlayerProgressCatalog(
+                    provider.GetRequiredService<ISaveSerializer>(), 1024 * 1024);
+                MissionProgressDefinitions.Register(catalog);
+                catalog.Register(LegacyProgressImportData.Definition, editable: false);
+                return catalog;
+            });
+            services.AddSingleton<GamePlayerProgressService>(provider => new GamePlayerProgressService(
+                provider.GetRequiredService<GamePlayerProgressCatalog>(),
+                provider.GetRequiredService<IVersionedSaveService>(),
+                provider.GetService(typeof(DebugDataEditorRegistry)) as DebugDataEditorRegistry));
+            services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
+                provider.GetRequiredService<GamePlayerProgressService>());
+            services.AddSingleton<GamePlayerProgressLoadFlow>(provider => new GamePlayerProgressLoadFlow(
+                provider.GetRequiredService<GamePlayerProgressService>()));
+            services.AddSingleton<MissionLegacyProgressImporter>(provider => new MissionLegacyProgressImporter(
+                provider.GetRequiredService<GamePlayerProgressService>(),
+                provider.GetRequiredService<ISaveService>(),
+                provider.GetRequiredService<IVersionedSaveService>()));
+        }
+    }
+}

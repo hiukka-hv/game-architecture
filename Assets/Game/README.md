@@ -127,6 +127,51 @@ color when configuring a device build.
 
 ## Application routing
 
+### Navigation timing
+
+With Info logging enabled for `ApplicationRouteNavigator`, each executed route
+change emits one `[NavigationTiming]` summary through the existing log service.
+No build flag, new config, per-frame sampler, or direct Console bypass is added.
+Enable the appropriate Info level/source in the effective logging configuration,
+then run Menu → Gameplay → Menu twice to compare first-entry and repeat costs.
+
+- `loadMs`: target scene loading before preparation.
+- `prepareMs`: scene activation/initialization and route contributors.
+- `commitMs`: active-scene handoff, including exit/enter callbacks.
+- `cleanupMs`: source-route release and temporary loading-scene unload.
+- `coverMs` / `revealMs`: transition calls around the final handoff.
+- `loadingOwnerMs`: optional loading-owner entry, including its own cover/reveal.
+- `totalMs`: elapsed navigation work, excluding waiting for the navigation lock.
+- `coveredMs`: sum of fully covered intervals before reveal starts, excluding
+  fade animations. On failure/cancellation it is `-1` (not measured reliably).
+- `outcome`: completed, failed, or canceled; `recoveryMs` appears on error paths.
+  A failed stage includes its elapsed partial work. Cleanup/reveal errors already
+  handled internally remain separate error logs; completed is not an assertion
+  that those logs are absent.
+
+Durations are wall-clock milliseconds, not CPU costs or frame times. They can
+locate a long wait but cannot establish 60 FPS or distinguish a stalled frame
+from many responsive frames. Use Profiler/device evidence for that distinction.
+When Info is disabled, no timing object or summary string is constructed.
+
+The Routing Config Inspector places **Route Overrides** below Routes. Each entry
+selects a registered From route, a To route, and an optional GameScene override. Unlisted pairs
+use the configured Navigation Loading scene. Entries are directional: an override
+for Menu → Gameplay does not change Gameplay → Menu. The list controls
+presentation, not which routes navigation is allowed to reach.
+
+- An assigned Scene Override uses that `GameScene` for the pair. Register it
+  in the Scene Catalog and author its loading presenter/binder using the same
+  `ILoadingFlow` readiness contract as the default navigation loading scene.
+- A null Scene Override uses the existing null-loading flow, just like a null
+  Default Loading: it keeps the source visible during inactive loading, then uses
+  the shared cover/reveal transition for preparation and commit.
+
+Duplicate pairs, self-pairs, unregistered endpoints and loading scenes owned by
+startup or a route are rejected during validation. The chosen loading scene is
+released on success and on pre-commit recovery. Startup keeps its separate loading
+owner. Existing assets with no overrides retain their previous navigation flow.
+
 `Configs/Flow/ApplicationRoutingConfig.asset` selects the required
 startup-loading owner, an optional navigation-loading owner, the initial route,
 the complete route registry, and normalized relative weights for scene loading,

@@ -1,0 +1,99 @@
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using Game.ApplicationRouting;
+using UnityArchitect.Systems.PlayerProgress;
+
+namespace Game.Persistent
+{
+    /// <summary>Application-thread local checkpoint load. Does not own cloud or authentication policy.</summary>
+    internal sealed class GamePlayerProgressLoadFlow
+    {
+        private readonly GamePlayerProgressService _progress;
+        private IApplicationRouteRestart _routes;
+        private GamePlayerProgressService.Reload _reload;
+
+        public GamePlayerProgressLoadFlow(GamePlayerProgressService progress)
+        {
+            _progress = progress ?? throw new ArgumentNullException(nameof(progress));
+        }
+
+        public bool IsBusy { get; private set; }
+        public bool HasPendingReload => _reload != null;
+
+        public Task LoadSavedAsync(IApplicationRouteRestart routes,
+            CancellationToken cancellationToken = default)
+        {
+            return RunAsync(routes, token => _progress.PrepareReloadAsync(token), cancellationToken);
+        }
+
+        // Local ownership transition only. The caller must independently establish authenticated identity.
+        public Task SwitchProfileAsync(IApplicationRouteRestart routes, PlayerProgressProfile targetProfile,
+            CancellationToken cancellationToken = default)
+        {
+            if (targetProfile == null)
+            {
+                throw new ArgumentNullException(nameof(targetProfile));
+            }
+            return RunAsync(routes, token => _progress.PrepareReloadAsync(targetProfile, token), cancellationToken);
+        }
+
+        private async Task RunAsync(IApplicationRouteRestart routes,
+            Func<CancellationToken, Task<GamePlayerProgressService.Reload>> prepare,
+            CancellationToken cancellationToken = default)
+        {
+            if (routes == null)
+            {
+                throw new ArgumentNullException(nameof(routes));
+            }
+            if (IsBusy || HasPendingReload)
+            {
+                throw new InvalidOperationException("Finish or retry the current progress load first.");
+            }
+            IsBusy = true;
+            _routes = routes;
+            try
+            {
+                await routes.RestartAsync(
+                    async token => _reload = await prepare(token),
+                    token => _progress.ReplaceSessionAsync(_reload, token).AsUniTask(),
+                    cancellationToken);
+                _progress.CompleteReload(_reload);
+                _reload = null;
+            }
+            catch
+            {
+                if (!routes.IsRestartPending && _reload != null)
+                {
+                    await _progress.CancelReloadAsync(_reload);
+                    _reload = null;
+                }
+                throw;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+
+        public async Task RetryAsync(CancellationToken cancellationToken = default)
+        {
+            if (IsBusy || _reload == null || _routes == null || !_routes.IsRestartPending)
+            {
+                throw new InvalidOperationException("There is no interrupted progress load to retry.");
+            }
+            IsBusy = true;
+            try
+            {
+                await _routes.RetryRestartAsync(cancellationToken);
+                _progress.CompleteReload(_reload);
+                _reload = null;
+            }
+            finally
+            {
+                IsBusy = false;
+            }
+        }
+    }
+}

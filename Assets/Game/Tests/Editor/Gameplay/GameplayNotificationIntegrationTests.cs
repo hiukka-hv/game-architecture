@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Gameplay;
+using Game.PlayerProgress.Tests;
 using Game.Persistent.ApplicationUi.InAppNotifications;
 using NUnit.Framework;
 using UnityEditor;
@@ -18,6 +19,7 @@ namespace Game.Tests.Gameplay
     public sealed class GameplayNotificationIntegrationTests
     {
         private MissionConfig _config;
+        private GamePlayerProgressIntegrationTests.Context _progress;
 
         [SetUp]
         public void SetUp()
@@ -32,8 +34,12 @@ namespace Game.Tests.Gameplay
         }
 
         [TearDown]
-        public void TearDown()
+        public async Task TearDown()
         {
+            if (_progress != null)
+            {
+                await _progress.DisposeAsync();
+            }
             UnityEngine.Object.DestroyImmediate(_config);
         }
 
@@ -45,7 +51,7 @@ namespace Game.Tests.Gameplay
             RecordingNotifications notifications =
                 new RecordingNotifications();
             RecordingSensoryService sensory = new RecordingSensoryService();
-            RecordingSaveService save = new RecordingSaveService();
+            _progress = await GamePlayerProgressIntegrationTests.Context.CreateAsync();
             RecordingPopupService popups = new RecordingPopupService();
             MissionNotificationCoordinator coordinator =
                 new MissionNotificationCoordinator(
@@ -53,7 +59,7 @@ namespace Game.Tests.Gameplay
                     channel,
                     notifications,
                     new MissionSensoryFeedback(sensory),
-                    new MissionResultRepository(save),
+                    new MissionResultRepository(_progress.Owner),
                     popups,
                     "gameplay.result",
                     new RecordingLogService());
@@ -92,8 +98,8 @@ namespace Game.Tests.Gameplay
                     UiSensoryFeedbackCue.Selection,
                     UiSensoryFeedbackCue.Success,
                 }));
-            Assert.That(save.SaveCount, Is.EqualTo(1));
-            Assert.That(save.LastKey, Is.EqualTo("gameplay_mission_best"));
+            Assert.That(_progress.Save.WriteCount, Is.EqualTo(1));
+            Assert.That(await _progress.Legacy.ExistsAsync(MissionLegacyProgressImporter.ResultKey), Is.False);
             Assert.That(popups.LastRequest.Route, Is.EqualTo("gameplay.result"));
             Assert.That(
                 popups.LastRequest.Payload,
@@ -248,50 +254,6 @@ namespace Game.Tests.Gameplay
             }
         }
 
-        private sealed class RecordingSaveService : ISaveService
-        {
-            private object _value;
-            public int SaveCount { get; private set; }
-            public string LastKey { get; private set; }
-
-            public Task SaveAsync<TValue>(
-                string key,
-                TValue value,
-                CancellationToken cancellationToken = default)
-            {
-                _value = value;
-                LastKey = key;
-                SaveCount++;
-                return Task.CompletedTask;
-            }
-
-            public Task<TValue> LoadAsync<TValue>(
-                string key,
-                CancellationToken cancellationToken = default) =>
-                Task.FromResult((TValue)_value);
-
-            public Task<SaveLoadResult<TValue>> TryLoadAsync<TValue>(
-                string key,
-                CancellationToken cancellationToken = default) =>
-                Task.FromResult(SaveLoadResult<TValue>.NotFound());
-
-            public Task<bool> ExistsAsync(
-                string key,
-                CancellationToken cancellationToken = default) =>
-                Task.FromResult(_value != null);
-
-            public Task DeleteAsync(
-                string key,
-                CancellationToken cancellationToken = default)
-            {
-                _value = null;
-                return Task.CompletedTask;
-            }
-
-            public Task DeleteAllAsync(
-                CancellationToken cancellationToken = default) =>
-                DeleteAsync(string.Empty, cancellationToken);
-        }
 
         private sealed class RecordingPopupService : IUIPopupService
         {

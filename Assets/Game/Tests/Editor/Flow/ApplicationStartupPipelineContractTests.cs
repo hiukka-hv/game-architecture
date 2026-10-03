@@ -37,6 +37,7 @@ namespace Game.Flow.Tests
                         "Prepare Loading",
                         "Enter Loading",
                         "Initialize Persistent",
+                        "Load Local Guest Profile",
                         "Load Settings",
                         "Apply Saved Quality",
                         "Check Connectivity",
@@ -49,6 +50,10 @@ namespace Game.Flow.Tests
                     }));
 
             AssertPhase<LoadSettingsGameFlowStep>(
+                phases[5],
+                GameFlowExecutionMode.Sequential);
+
+            AssertPhase<LoadLocalGuestProfileGameFlowStep>(
                 phases[4],
                 GameFlowExecutionMode.Sequential);
 
@@ -59,38 +64,38 @@ namespace Game.Flow.Tests
                 GameFlowExecutionMode.Sequential);
 
             AssertPhase<ApplyQualityGameFlowStep>(
-                phases[5],
+                phases[6],
                 GameFlowExecutionMode.Sequential);
 
             AssertPhase<CheckConnectivityGameFlowStep>(
-                phases[6],
+                phases[7],
                 GameFlowExecutionMode.Sequential);
 
             AssertPhase<
                 RefreshRemoteConfigGameFlowStep,
                 LoadInitialRouteGameFlowStep>(
-                phases[7],
+                phases[8],
                 GameFlowExecutionMode.Parallel);
 
             AssertPhase<
                 InitializePrivacyConsentGameFlowStep>(
-                phases[8],
-                GameFlowExecutionMode.Sequential);
-
-            AssertPhase<ResolveAnalyticsConsentGameFlowStep>(
                 phases[9],
                 GameFlowExecutionMode.Sequential);
 
-            AssertPhase<PrepareInitialRouteGameFlowStep>(
+            AssertPhase<ResolveAnalyticsConsentGameFlowStep>(
                 phases[10],
                 GameFlowExecutionMode.Sequential);
 
-            AssertPhase<EnterInitialRouteGameFlowStep>(
+            AssertPhase<PrepareInitialRouteGameFlowStep>(
                 phases[11],
                 GameFlowExecutionMode.Sequential);
 
-            AssertPhase<StartOptionalServicesGameFlowStep>(
+            AssertPhase<EnterInitialRouteGameFlowStep>(
                 phases[12],
+                GameFlowExecutionMode.Sequential);
+
+            AssertPhase<StartOptionalServicesGameFlowStep>(
+                phases[13],
                 GameFlowExecutionMode.Sequential);
         }
 

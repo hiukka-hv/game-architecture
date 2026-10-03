@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: LogConfig
   m_EditorClassIdentifier: UnityArchitect.Platforms.Unity::UnityArchitect.Platforms.Unity.Logging.LogConfig
   loggingEnabled: 1
-  sourceTag: UA
+  sourceTag: 
   enableEditorColors: 1
   levels:
   - level: 0

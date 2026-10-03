@@ -4,9 +4,11 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
+using Game.Persistent;
 using UnityEngine;
 using UnityArchitect.Core.Diagnostics;
 using UnityArchitect.Systems.Save;
+using UnityArchitect.Systems.PlayerProgress;
 
 namespace Game.Debugging
 {
@@ -302,6 +304,22 @@ namespace Game.Debugging
         {
             try
             {
+                GamePlayerProgressService progress = _services.TryGetShared<GamePlayerProgressService>();
+                if (progress != null && progress.IsOpen)
+                {
+                    foreach (PlayerProgressSection section in progress.Session.DurableCheckpoint.Snapshot.Sections)
+                    {
+                        if (section.Id == key)
+                        {
+                            token.ThrowIfCancellationRequested();
+                            byte[] payload = section.CopyPayload();
+                            _stored = $"Profile checkpoint; section schema {section.SchemaVersion}\n" +
+                                Encoding.UTF8.GetString(payload, 0, Math.Min(payload.Length, 16384)) +
+                                (payload.Length > 16384 ? "\n[Preview truncated at 16 KiB]" : string.Empty);
+                            return;
+                        }
+                    }
+                }
                 ISaveStorage storage = _services.TryGetShared<ISaveStorage>();
                 byte[] bytes = storage == null ? null : await storage.TryReadAsync(key, token);
                 token.ThrowIfCancellationRequested();
@@ -322,6 +340,7 @@ namespace Game.Debugging
                 }
             }
         }
+
 
         private async Task ApplyAsync(bool persist, CancellationToken token)
         {

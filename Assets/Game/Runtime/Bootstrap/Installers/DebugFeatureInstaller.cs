@@ -97,6 +97,8 @@ namespace Game.Bootstrap
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new SaveDataDebugPageProvider(CreateServiceAccessor(provider), dataEditors));
             builder.Services.AddSingletonToCollection<IDebugPageProvider>(
+                provider => new PlayerProgressDebugPageProvider(CreateServiceAccessor(provider)));
+            builder.Services.AddSingletonToCollection<IDebugPageProvider>(
                 provider => new RemoteConfigDebugPageProvider(CreateServiceAccessor(provider)));
             UnityRuntimeLogBuffer logs = context.Host.GetComponent<UnityRuntimeLogBuffer>();
             if (logs == null)

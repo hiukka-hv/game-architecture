@@ -7,9 +7,11 @@ using UnityArchitect.Core.Modules;
 using UnityArchitect.Platforms.Unity.Pooling;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.Transition;
+using UnityArchitect.Platforms.Unity.Timing;
 using UnityArchitect.Systems.Input;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Scene;
+using UnityArchitect.Systems.Time;
 
 namespace Game.ApplicationRouting
 {
@@ -22,7 +24,8 @@ namespace Game.ApplicationRouting
                 typeof(UnityGameObjectPoolModule),
                 typeof(InputModule),
                 typeof(UnityTransitionModule),
-                typeof(LoadingFlowModule)
+                typeof(LoadingFlowModule),
+                typeof(UnityTimeModule)
             };
 
         private readonly ApplicationRoutingConfig _config;
@@ -52,10 +55,13 @@ namespace Game.ApplicationRouting
                     provider.GetRequiredService<IInputService>(),
                     provider.GetRequiredService<ILoadingFlow>(),
                     provider.GetServices<IApplicationRouteContributor>(),
-                    provider.GetRequiredService<ILogService>()));
+                    provider.GetRequiredService<ILogService>(),
+                    provider.GetRequiredService<IGameClock>()));
             services.AddSingleton<IApplicationRouteNavigator>(
                 provider => provider.GetRequiredService<ApplicationRouteNavigator>());
             services.AddSingleton<IApplicationRouteStartup>(
+                provider => provider.GetRequiredService<ApplicationRouteNavigator>());
+            services.AddSingleton<IApplicationRouteRestart>(
                 provider => provider.GetRequiredService<ApplicationRouteNavigator>());
 
             // Core shuts collections down in reverse registration order. Register

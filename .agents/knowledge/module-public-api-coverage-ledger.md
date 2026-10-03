@@ -4,7 +4,7 @@ topics: public api, module verification, evidence coverage, device boundaries
 scope: unity architect foundation, reusable modules, and game application shell
 claimState: verified
 confidence: high
-verifiedAt: 2026-09-29
+verifiedAt: 2026-09-30
 evidence: dated current-source records and explicit pending boundaries in this ledger
 freshness: source-bound
 invalidatedBy: changed public source, newer verification evidence, or an approved coverage policy change
@@ -32,6 +32,261 @@ are defined by the
 [Foundation module verification campaign plan](foundation-module-verification-campaign-plan.md).
 
 ## Campaign 0A Inventory Baseline
+
+### PlayerProgress P2 local journal — Evidence Mapping (2026-09-30)
+
+Scope: the new engine-independent PlayerProgress domain assembly only; not yet
+installed in Game. Public inventory: `PlayerProgressProfileKind` values;
+`PlayerProgressProfile` constructor and EnvironmentId/Authority/SubjectId/Kind/
+StorageKey getters; `PlayerProgressSection` constructor, Id/SchemaVersion/PayloadSize
+and CopyPayload; `PlayerProgressSnapshot` constructor, Id/Sections;
+`PlayerProgressCheckpoint` Revision/AcknowledgedRevision/CloudRevision/
+CloudSnapshotId/Snapshot/IsPending; `PlayerProgressLocalSession` constructor,
+Profile/Current, OpenAsync, CheckpointAsync, AcknowledgeAsync and CloseAsync.
+The initial raw-byte API was replaced before integration; no permanent wrapper.
+
+`PlayerProgressLocalSessionTests` passed 19/19 through the context-free NUnit
+bridge, request `cdb5b7e4b7294193a5b4a93b42ada73f`, source hash
+`ddb7947f800528287a4e9245c1b0332568707430bf6fea669ddce5209166c721`.
+Unity compilation and the generated test project build both reported zero errors
+and warnings. Tests cover profile separation across subject/environment/authority/
+kind, stable safe keys, invalid identifiers, close/drain, late reads observing close,
+queued cancellation, byte ownership and recovery after injected storage failure.
+The actual SaveModule/versioned save implementation is used with a test JSON
+serializer and in-memory storage. Evidence also covers pending state across reopen,
+old upload acknowledgment with newer local changes, stale/session-foreign tokens,
+failed acknowledgment persistence, unchanged-save no-op, checksum/newer-schema and
+foreign-profile rejection, unknown section preservation and payload validation.
+
+Boundary: in-memory contracts only, not full member/branch or module verification.
+Unity JsonUtility serialization, disk recovery, actual process restart,
+IL2CPP/device, active-session apply ownership, feature schema migration,
+durable in-flight upload intent, real identity/cloud integration,
+automatic scheduling and QA UI remain pending. A caller must recheck its active
+session before applying returned data; a local read check is not an atomic runtime
+apply guarantee. P1 cloud capability proof and the rest of P2 are still incomplete.
+Revalidate when the listed source, storage contract or lifecycle integration changes.
+
+P2 preparation continuation (2026-09-30): added SectionRule constructor and
+Id/CurrentSchemaVersion/IsRequired, SnapshotPreparer constructor/Prepare,
+PreparationStatus values and PreparationResult Status/Success/Snapshot/WasMigrated/
+SectionId/Error. These are pure preparation contracts, not runtime apply ownership.
+The new fixture covers required/schema preflight, migration identity and failure,
+unknown-section preservation, cross-section validation, cancellation and limits.
+Current generated test-project build passed with zero errors/warnings. The combined
+journal/preparation request `bea84a6a24414e17b0c54cf4c4b65c30` bound source hash
+`fa6a76b25dcf507bbb143beddc1a1f7bab20c846a680b4663b0dc0be464f9607`
+timed out during Unity assembly reload before any test executed. After that request
+terminated and reload completed, request `2a1657a19f074b8c8218235d8ddf0935` passed
+34/34 (19 journal plus 15 preparation cases) at the same source hash, with zero
+compiler errors/warnings and no skipped/inconclusive cases. Its NUnit artifact is
+`Library/UnityArchitect/Automation/TestResults/2a1657a19f074b8c8218235d8ddf0935.xml`.
+This establishes pure preparation contracts only: no concrete Game migration,
+runtime apply, route/session handoff, device or provider claim is promoted.
+
+Historical Game consumer experiment (2026-09-30, removed below): MissionProgressBinding and its
+immutable capture use the actual MissionResultRepository/MissionRewardRepository.
+Bounded internal access holds owner gates in result-then-reward order and expires
+on release. Capture validates both records; Apply validates before mutation,
+checks both revisions and binding identity, commits both fields without I/O or
+events inside the joint commit, then notifies after releasing owner locks.
+Disposal invalidates waiting work. Unknown sections survive later captures.
+No new public Game API is introduced; Game and Game.Tests now explicitly reference
+Systems.PlayerProgress. Existing repository APIs and composition are unchanged.
+
+Request `b6b5021d20f34e8a9eea4b76404685f3` passed 62/62 at source hash
+`0a9f70c2531ac37a7f99be4f8b67c537f52bdf782b8fed1d84d60c2679374424`:
+the binding fixture, existing reward fixture and both PlayerProgress fixtures.
+Unity compilation and generated Game.Tests build had zero errors/warnings. Tests
+cover coherent observer state, stale/foreign baselines, invalid coupled data,
+cancel/close while waiting, expired access and unknown sections. GUID checks passed.
+Authoring found one non-blocking over-120-column line in the new test fixture;
+line wrapping is deferred to the next source batch, preserving this run's exact
+source identity. This is not a compiler warning or a runtime failure.
+
+Boundary: test storage and scalar DTO-copy serializer only. The binding is not
+registered or invoked by production composition. Profile persistence, legacy
+migration, route/input quiescence, account teardown, real serialization and scene/
+device/cloud workflows remain pending. In-memory pair commit does not establish
+cross-storage atomicity, a full account switch or rollback of external side effects.
+
+Architecture correction (2026-09-30, user-approved direction): the per-owner
+MissionProgressBinding approach is superseded as the extension model. Its 62/62
+result remains historical behavioral evidence only; it must not be promoted to
+architecture acceptance or used to justify another binding per ordinary data type.
+The prototype was removed in the scoped correction below. PlayerProgress stays
+Evidence Mapping. Acceptance now requires one authoritative profile-scoped
+section owner, shared transactions/Diagnostics editing, alias-safe reads/drafts,
+and adding Inventory/Map test sections without editing infrastructure. None of
+those new implementation claims is established by the previous fixtures.
+
+Typed-session correction (2026-09-30): removed the unregistered binding/capture,
+its fixture and repository helper additions, including the Game assembly edges
+introduced solely for that experiment. Existing gameplay repository source now
+matches its pre-experiment implementation; real Game/Diagnostics cutover remains
+pending. Added one profile-scoped PlayerProgressSession using the unchanged
+immutable sections, preparation rules and versioned journal. No per-section
+repository, lock, debug adapter, event bus or provider code is generated or needed.
+
+New public inventory and owning evidence boundaries:
+
+- PlayerProgressDataDefinition<TData>: constructor and Id/SchemaVersion/IsRequired
+  are feature schema declarations, covered through registration, initialization,
+  validation/migration and typed reads rather than isolated getter assertions.
+- PlayerProgressRegistry: constructor, Register, Seal, IsSealed, Sections,
+  MaximumPayloadBytes and Read. Composition rejects duplicate/foreign definitions
+  and post-seal registration. Inventory/Map/Collection test consumers exercise
+  extension without runtime infrastructure changes. Serialization is borrowed;
+  callback purity and codec fidelity remain trusted composition contracts.
+- PlayerProgressSession: constructor, Profile, Revision, DurableRuntimeRevision,
+  IsDirty, DurableCheckpoint, OpenAsync, Read, BeginEdit, CommitAsync, FlushAsync,
+  CloseAsync. Tests cover coherent coupled commits, detached nested edits, local
+  save/reopen, critical persistence failure, dirty flushing, close refusal/retry,
+  queued work, late cancellation, foreign/stale drafts, corrupt/missing-required
+  data, optional absence, migration commit failure and opaque section retention.
+- PlayerProgressDraft: Revision, Read and Set are snapshot-bound detached edits;
+  submission freezes the candidate before any wait and is single-use.
+  Added ReplaceWith(snapshot) in the subsequent P2 prerequisite: it replaces
+  the complete staged section set without changing the captured session/revision,
+  clears earlier typed edits and retains supplied opaque sections without merging
+  old-profile data. Its caller still owns authorization, durable-before-publish
+  selection and the safe Game route boundary; this API does not acquire them.
+  Request `cb6c6b0199154ccbb9020ca001ccb699` passed 35/35 session cases
+  (11 new replacement cases), no failures/skips/inconclusive results and zero
+  compiler diagnostics at source hash
+  `4c437596b42482f267378ca11a3d22152854db51e9d6b6573308dbbdd8f06ae1`.
+  Cases establish complete replacement/reopen, unchanged source snapshot,
+  unknown payload preservation, stale/foreign draft rejection, invalid input
+  rejection, disk failure/retry, submission freezing and no-op persistence.
+  Route-controlled restore, account handoff and cloud integration are still
+  unverified; this evidence does not promote the module beyond Evidence Mapping.
+- PlayerProgressCommitStatus values and PlayerProgressCommitResult Status,
+  Success, Revision, Preparation and LoadStatus are owning-contract outcomes of
+  the preceding workflows. Cancellation/I/O exceptions are not converted to success.
+
+Verification (2026-09-30): domain and test source passed Roslyn compilation against
+the generated project's references without editing generated projects. A standalone
+NUnitTestAssemblyRunner in PowerShell 7.6.5 then ran the compiled context-free
+assembly: 58/58 passed, zero failed/skipped/inconclusive, including 24 new session,
+19 journal and 15 preparation cases. The final rerun after XML-comment wrapping
+also passed 58/58 in 0.129 seconds after recompiling both assemblies. Its canonical
+source-set hash (same path set as the Unity requests below) was
+`4f3188141470f164ec0cb6c8f565050d3e1d8ca6abd901a853d6fb88fdb9892b`.
+Authoring checks finished with zero errors/warnings, new metadata GUIDs were unique,
+and diff hygiene passed. Both Unity request/active markers were cleaned. This proves
+the local contracts on that CLR host, not Unity import or production integration.
+The test source SHA-256 was
+`eaf357cb5f7ede74cd0e55ccde89434442cc19a82f92d71d447e5a8da9a73a3a`.
+Initial standalone harness attempts stopped before execution on dispatcher/API
+compatibility; they were not product test failures. The successful run used the
+installed NUnit assembly's standard runner and DefaultTestAssemblyBuilder.
+
+Unity requests `fc56dd377cbe4baaa82ca18370dd53c0` and
+`cd1e4cc733cb4e569780a51b44bc3127` both bound source hash
+`e9064355a010dba0428bfba46d6e80b1f7a691759635ac485d44300d610a1a42`.
+Both observed zero compiler errors/warnings and all four requested assemblies,
+but failed discovery with zero tests: PlayerProgressSessionTests was absent from
+the loaded test assembly. The generated test project and Bee compiler input also
+omitted that file despite its presence in the hashed request. The cause of this
+delayed Unity source inventory update is not established. One reimport reproduced
+it; no Editor restart was performed.
+
+After the Unity compiler inventory contained the fixture, request
+`b4f4617027534118bbb916cf2a243ccb` bound current source hash
+`5fccef4ee17910c326f806ef0148a655e0a4c1093ed39473810ea5b89f700350`
+and passed 77/77: 24 PlayerProgressSession, 19 journal, 15 preparation and 19
+existing Game reward tests. No failures, skips or inconclusive cases. All four
+required assemblies were verified with zero compiler errors and warnings; NUnit
+artifact: `Library/UnityArchitect/Automation/TestResults/b4f4617027534118bbb916cf2a243ccb.xml`.
+The fixture load gate is now established for this source, while real Game startup,
+legacy import, route/profile handoff, physical storage, JsonUtility, Diagnostics,
+cloud and device behavior remain pending. PlayerProgress stays Evidence Mapping.
+No device allocation/frame-time, production serializer, physical disk/crash,
+whole-profile route replacement, cloud acknowledgment wiring, Diagnostics UI or
+real gameplay migration claim is established by this local contract evidence.
+
+Local guest startup and Unity storage continuation (2026-09-30): Game now registers
+LocalGuestProfileInstaller in Persistent with an explicit SaveServiceInstaller
+dependency. LoadLocalGuestProfileGameFlowStep.ExecuteAsync resolves application
+mode from the application scope and the guest store from the shared scope. The
+internal store persists one installation subject, rejects invalid/newer identity
+data without replacement, and keeps Sandbox/Production profile keys separate.
+This is a local guest identity, not authenticated or cross-device identity.
+
+Request `f2f572f8563e4358a69e1449b2e9093d` passed 6/6 through Unity Test Runner,
+with zero compiler errors/warnings, at source hash
+`cd5ea5a7e0a63a828abdcdf2c62fb3bf2e2ffcae23e033d198605a13cf55abc5`.
+Evidence comprises four guest-store cases, one real UnityJsonSaveSerializer and
+UnityFileSaveStorage journal round-trip, and the serialized startup-order contract.
+The generated Game and Game.Tests projects also compiled with zero diagnostics.
+The prior request stalled in Assert.ThrowsAsync around an operation that needed
+Unity's synchronization context; direct await/catch removed the blocking assertion.
+An authorized Editor restart released the old run before this successful rerun.
+
+The physical file/production serializer boundary is now established for the
+tested serializable DTO with integer fields and arrays and the journal envelope.
+This does not certify Dictionary DTOs or arbitrary serializers/types. Full running
+startup and guest-store lifecycle, OS kill recovery, real mission migration,
+legacy import, account/cloud/QA flows and device checks remain pending. The new
+step/installer public surfaces initially remained Evidence Mapping pending real
+startup proof; the following run closes that specific boundary.
+
+Guest startup integration: request `74ee45a5845f4daaaffde0fff5db3e5b`, source hash
+`ba1b77948ded2e8b505a5724ae93e0a1c83102867974a63154e9bbc50ea171bf`, passed 1/1
+for ApplicationStartupFlowTests.Startup_WhenBootstrapSceneRuns_ReachesMenuAndShutsDownCleanly.
+The existing isolated fixture enters Play Mode and exercises actual Bootstrap,
+Persistent service resolution, guest startup, Menu entry, shutdown, Play Mode exit
+and start-scene restoration. The fixture's isolated directory contains
+player-progress-guest-id-v1.save. Unity reported zero compiler errors/warnings;
+request and active markers cleared. This supersedes the full-startup gap for this
+guest slice, but does not establish account switching, OS-kill recovery, migrated
+mission ownership, legacy import, cloud, QA or device behavior. PlayerProgress
+remains Evidence Mapping and P2 is not phase-complete.
+
+Game progress adapter checkpoint (2026-09-30): the internal GamePlayerProgressCatalog
+and GamePlayerProgressService integrate typed registrations, local session ownership
+and a shared PlayerProgressDebugDataEditor<TData>. No reusable public API changed.
+PlayerProgressDebugDataEditorTests passed 10/10 in Unity request
+`51a960f878ee4cacb02c2c95f3d56fd2`, source hash
+`ff41ce7a26e7eae2ce6f476eb423032b53e915ba27e99ea4d1bd3081ee7a46f6`.
+Evidence: isolated production Unity serializer/file storage; two independent
+test-only sections registered without custom adapters; durable/runtime edits,
+stale/cross-section/read-only rejection, observer isolation, failed-save uncertainty,
+dirty shutdown retry, old editor invalidation and explicit initialization/profile
+boundaries. Game and Game.Tests compile with zero errors/warnings; the Unity run
+also reports zero compiler diagnostics. The owner is not installed in Persistent
+yet and mission still uses its original Save paths. In-flight rewarded-ad ownership,
+legacy import, real gameplay cutover, production Diagnostics touch interaction,
+cloud/account switching and device performance remain pending. No module-status
+promotion or phase-completion claim follows from this checkpoint.
+
+Mission cutover continuation (2026-09-30): PlayerProgressInstaller (Unity-facing
+public installer and declared Save/guest dependencies) now installs the shared
+Game owner in Persistent, and LoadLocalGuestProfileGameFlowStep opens its session.
+The two internal mission repositories now use shared transactions exclusively.
+Their old cache/gate/save/debug implementations were removed, not wrapped. A
+temporary explicit importer preserves both old keys and commits their pair plus
+the import marker atomically to an untouched guest. Generic editor discovery and
+stored-section previews use the catalog/profile checkpoint rather than physical
+save-key guesses. Captured operation leases drain provider work before shutdown;
+Diagnostics mutation is denied while such an operation is active.
+
+Request `4333ec25f26243edb4099a20747c97fe` passed 30/30 consumer/adapter/import/
+reward/notification tests; request `185adc0fac824487afba92df0269e85c` passed actual
+Bootstrap/Persistent/Menu/shutdown 1/1. Both use current source hash
+`22e26bf863fa2d9f788dc157a3923c4ea7e20f71735d5dd0e851cbb2518f4518`, zero compiler
+errors/warnings and no skipped/inconclusive cases. The runtime fixture resolves
+the installed owner and reads both sections at Menu. The rewarded-ad fixture owns
+the cancellation-plus-shutdown scenario through fake provider completion and
+real-file reopen; it also verifies pending rewards cannot be invalidated by Data
+editing. Generated Game/Game.Tests compilation, exact-path authoring, 12 unique
+GUIDs and diff checks passed; automation markers cleared. An initial test-only
+missing extension namespace compile error was fixed before these passing runs.
+
+This supersedes the preceding uninstalled-owner/legacy-writer limitations. It does
+not verify phone interaction, real ad/UGS providers, Identity/account switching,
+whole-profile restore, OS termination or performance. PlayerProgress remains
+Evidence Mapping and P2 remains incomplete; no phase commit is implied.
 
 The canonical machine-readable
 [Foundation public API inventory](foundation-public-api-inventory.json) records
@@ -2249,6 +2504,16 @@ not-applicable APIs. No module status changes from this baseline alone.
 ### Game Application Shell
 
 - **Application shell — Evidence Mapping**
+  - September 30 route-pair loading overrides: authored `ApplicationRouteTransition`
+    configuration data with an optional GameScene override, directional resolution
+    and validation, plus Inspector route pickers. Default navigation loading is
+    preserved for unlisted pairs; assigned and null scenes reuse existing navigation
+    and cleanup without a separate loading-mode API. Simplified-source Unity test
+    request `476101e9818b4123b9ae5ab561e5c783` timed out before producing NUnit
+    evidence; the earlier 42-case result does not verify this revision.
+    Affected Game/Editor/test C# compilation passed with zero warnings/errors;
+    authoring validation passed and the timed-out request left no active marker.
+    Inspector interaction and phone presentation remain unverified.
   - Verified: composition, startup and shutdown, and Phase C0 order contracts.
   - Current source reaches the configured initial route after saved settings
     and quality are applied. Menu is the current configuration, not a hard-coded
@@ -2453,6 +2718,183 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Gap: physical touch/controller, visual quality, allocation, frame budget,
     target-device transition behavior, privacy, provider interactions, and
     remaining feature flows are pending.
+
+## PlayerProgress local Load / application-route restart — Evidence Mapping (2026-09-30)
+
+Scope: Game-owned local checkpoint reload and scene/session consumers, not Identity,
+cloud or a new module-level restore protocol. Public shell capability
+IApplicationRouteRestart exposes RestartAsync(prepare, replaceSession, token),
+RetryRestartAsync(token) and IsRestartPending. The existing navigator owns it;
+callbacks run inside its navigation gate and must not reenter route operations.
+It uses existing InitialRoute/loading configuration, not a hard-coded scene or
+separate post-load setting. Input and IGameClock pause ownership extend through
+pending recovery and are released on success/shutdown without canceling other pauses.
+
+GamePlayerProgressLoadFlow.LoadSavedAsync/RetryAsync and IsBusy/HasPendingReload
+coordinate the Persistent progress owner, not cloud/account policy. Preparation
+drains acquired operations, retains a profile-keyed backup and stops old Data
+editors. Replacement commits then closes/reopens the session. Route rebuilding
+releases retained scenes too. Data scalar edits keep their existing direct path.
+Notifications are deferred during reload/shutdown to avoid old-view reentrancy.
+
+Request `aff5b13ef74945a1a4f9c4841926d2b1` passed 48/48 current-source cases,
+zero compiler errors/warnings, failed/skipped/inconclusive cases, at source hash
+`80b42adf3a4bfe4fa7107c54fa9dd206b1a3b8afc2744ae394c514760afeeb98`.
+Routing (28) includes same-route rebuild, custom initial-route selection, retained
+route release, preparation failure, retry without a second replacement, cancellation
+after teardown and preserving another pause owner. Load (7), Data (10) and real-file
+consumer (2) cases cover stale owners, backup failure, active-operation drain,
+pre-teardown cancellation, replacement failure/retry and shutdown during recovery.
+One real Play Mode startup case exercises Load from both Menu and Gameplay, returns
+to configured InitialRoute, verifies new session/scene identity with the same shared
+services, then shuts down and exits Play Mode. Generated Game and Game.Tests build
+with zero diagnostics. An earlier 45/47 run's redundant loading-scene activation and
+incorrect synchronous-exception assertion are superseded by this exact passing run.
+
+Reward regression request `e2c2a0129fb54c1f9bc45f166e1b953f` also passed
+10/10 MissionRewardedAdClaimService cases at the same source hash with zero
+compiler diagnostics, failed/skipped/inconclusive cases. Current evidence totals
+58 passing cases across the two runs; automation markers cleared.
+
+The local action selects the active owner's known durable checkpoint, not arbitrary
+disk imports. Physical phone input, backup restore UI, OS termination, performance,
+Identity transitions, autosync and UGS remain pending. No module-status promotion.
+
+## PlayerProgress Diagnostics placement and manual Save — Evidence Mapping (2026-09-30)
+
+GamePlayerProgressService.SaveAsync(CancellationToken) flushes the active session
+under the existing operation lease. It rejects busy/reloading/stopping owners,
+preserves dirty runtime on a cancelled/failed write, and releases the lease for
+retry. It does not replace the profile/session, serialize a second copy, or apply
+an unsubmitted Diagnostics draft. Internal PlayerProgressDebugPageProvider owns
+the Modules page, action/result presentation and reentry guard; Data retains
+per-key editing. Load/retry/import delegate to their unchanged existing owners.
+
+Request `b2dd40a8a65648e5b1c2f6a43f687e47`, source hash
+`b023784eb1994975d1e8f4e2fbc67e6949e734964d442caf0620063e4703c4d1`, passed
+36/36 Unity Edit Mode cases: 5 PlayerProgressDebugPageProviderTests,
+4 GamePlayerProgressIntegrationTests, 7 GamePlayerProgressLoadFlowTests,
+10 PlayerProgressDebugDataEditorTests, 7 Diagnostics composition cases and
+3 existing Data page action cases. Compiler errors/warnings, failed/skipped and
+inconclusive counts are zero. Local Game/Game.Tests compilation also passed.
+Page actions prove save/reopen, production rejection, storage failure/retry and
+reload exclusion; owner tests cover cancellation, active-operation and stopped
+rejection. Existing Load/retry regressions remain passing after relocation.
+
+This is programmatic page-action/composition and real-file evidence, not touch,
+phone layout, performance, cloud/account or new Play Mode evidence. Prior route
+restart implementation is unchanged. P2 and module-level completion remain open.
+
+## PlayerProgress existing-local-profile handoff — Evidence Mapping (2026-09-30)
+
+Game-owned GamePlayerProgressLoadFlow.SwitchProfileAsync(routes, targetProfile,
+token) coordinates the existing route restart and Persistent owner. It is not
+authentication or cloud authorization. Targets must be existing local profiles
+in the same environment and differ from the active profile. Preparation drains
+operations, validates/stages the target without default creation, then flushes A.
+Supported target schema migrations retain ordinary Open checkpoint semantics.
+The target is not exposed to consumers until old scene teardown and owner close.
+Retry retains the new owner; cancellation before teardown resumes A; shutdown
+closes staged and active owners. Data is never copied into another profile's file.
+
+Request `6286276872d146dea824200f824e7b91` passed 39/39, source hash
+`4023da09f0b81761ce3e3dbe984845b0f8467147e0e56ddfe3077c69e4353bb9`, with zero
+compiler errors/warnings, failed/skipped/inconclusive cases. The 12 new
+GamePlayerProgressProfileSwitchTests use real isolated files and a recording route
+boundary to cover A/B isolation, stale owners/drafts, invalid/missing targets,
+same-profile/environment rejection, save failure, cancellation, operation drain,
+retry and shutdown. Existing regressions: 7 Load, 4 file integration, 10 Data
+adapter, 5 page-action and 1 actual startup/same-profile Load/shutdown case.
+Local Game/Game.Tests compilation, authoring/meta/GUID/diff checks passed;
+automation markers cleared. No reusable module status is promoted.
+
+The real startup regression is not a production authenticated A/B interaction test.
+Identity coordination, provider-session binding, external target authorization,
+cloud import, phone interaction, OS-kill and performance remain open boundaries.
+
+## Identity real UGS sandbox probe — Evidence Mapping (2026-09-30)
+
+The explicitly selected UnityAuthenticationSandboxTests external integration probe
+uses the authorized Game Architecture project and sandbox environment. It is not a
+new production Identity API or evidence of player-facing login integration.
+The test verifies environment existence, explicit UGS initialization, distinct
+SDK credential profiles A/B, sign-in, authorization, logout retaining credentials,
+and restoration with account creation disabled. It uses an empty Play Mode scene,
+restores the play-start scene and returns to the Test Runner staging scene.
+
+Request `e9c629b2094d4543b9dcf382de27b903`, source hash
+`70e8bc1b53a6e729864cec75e424b7036eaf00c4d328564b3e33187fdc84c207`, passed
+1/1 exact explicit test through Unity Test Runner; no failures/skips/inconclusive
+cases or compiler errors/warnings. Local test-assembly compilation and source,
+meta/GUID checks passed. Test SDK credentials and non-secret creation-intent
+markers are retained deliberately; no credential reset, account deletion or
+Cloud Save operation was performed. Tokens and account IDs are not captured here.
+
+Missing proof: Cloud Save/environment isolation, first-write atomicity, concurrent
+cloud operations during auth changes, expiry/timeout, native providers, mobile,
+normal-game Identity coordination and end-to-end authenticated profile handoff.
+No module is promoted complete and no fake-provider result substitutes for these gaps.
+
+## PlayerProgress real Cloud Save sandbox probe — Evidence Mapping (2026-09-30)
+
+Explicit UnityCloudSaveSandboxTests uses the authorized Game Architecture project,
+sandbox environment and restored A/B test credentials. It writes only A's two
+synthetic default-access keys `ua_p1_progress_cas` and
+`ua_p1_progress_create_probe`; B reads only those names. Existing key detection
+refuses a rerun before mutation. Artifacts remain; no deletion or account creation
+is part of the test. This is provider feasibility evidence, not a production
+PlayerProgress cloud adapter or complete module API reconciliation.
+
+Request `64783eafd36a4f66a18075a8c23c31f4`, source hash
+`1ee4ce3d0d7a03bea82fe85b92553da04f4b0bd9f2dd2edef68a83f6b3e0d3d6`, passed
+1/1 exact explicit Unity Test Runner case with zero compiler errors/warnings and
+zero failed/skipped/inconclusive cases. Local test-assembly compilation and
+authoring/meta/GUID/diff checks passed; request and active markers cleared.
+
+Verified in this run: SaveItem lock-based update, stale-lock conflict with unchanged
+read-back, exactly one winner among two concurrent same-revision writes, B not
+seeing A's keys, and A read-back after restored Authentication. Also verified:
+a second null-lock write overwrites an existing key. The omitted-lock API is not
+a create-if-absent primitive; reading absence first cannot close that race.
+
+Remaining boundaries: verified safe initial creation, forced timeout/lost response,
+in-flight cloud/auth switch binding, cross-environment isolation, two-device/mobile
+behavior and actual game snapshot integration. No claim of a complete cloud
+module or permission for production uploads follows from this probe.
+
+## PlayerProgress candidate preservation probe — Evidence Mapping (2026-10-02)
+
+Approved scope `0b96ec398e686e5ccfe07269f883b7c4c40bb19b8cc77568503397db8adb2eb7`
+adds one separately selected explicit method to UnityCloudSaveSandboxTests.
+It restores test A only, concurrently creates two new named synthetic candidate
+keys, discovers both through metadata, and reads only their allowlisted payloads.
+Locked left-candidate update and stale rejection must preserve the right value
+and lock. The earlier probe keys are not read or written by this new test.
+
+Discarded successful response values followed by exact identity/content read-back
+exercise only reconciliation feasibility, not actual network loss or a production
+retry journal. Fixture cleanup drains SDK work before auth cleanup and restores
+the Editor runner state. Artifacts remain; an unchanged rerun refuses preexisting
+keys. Initial Game.Tests compilation and bounded authoring checks passed.
+After authorized Editor launch and declining scene backup recovery, request
+`be8574781ca94494b9a43a75fd08ef1d` at hash
+`57a4349a6a5c15826e447bffec2e7a7ae82d40c63f2f71c0f291ea7e0426f233` failed
+0/1 in SetUp: environment enumeration received null after Editor RefreshAsync.
+Compiler errors/warnings were zero; request/active markers cleared. No player
+sign-in or candidate writes occurred. A subsequent source correction rejects
+null explicitly and retains the environment safety gate; corrected Game.Tests
+compilation passed with zero errors/warnings and authoring checks passed.
+After the user reported sandbox visible, October 3 request
+`a8d62b2fc8414e679e27f9758b0f1435`, hash
+`940eabbc8058799f21c790bafbd8edebbd6c6e8289a4eb00852d6051035af0c6`, again
+failed 0/1 in SetUp, now with the actionable null-list assertion. Compiler
+errors/warnings were zero. No player sign-in or cloud candidate writes occurred.
+Real-provider candidate evidence remains absent; do not retry unchanged or infer
+working Editor Services credentials from the user's environment visibility.
+
+No runtime module API changes or completion promotion. Candidate conflict UX,
+lineage, concurrent discovery, bounded retention, cloned/reinstalled clients,
+real two-device behavior and full cloud Save/Load remain unverified.
 
 ## Phase C0 Evidence Target
 

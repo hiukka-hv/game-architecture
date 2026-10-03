@@ -143,6 +143,13 @@ partial state.
 
 ## Architecture Invariants
 
+Read [ARCHITECTURE.md](ARCHITECTURE.md) before designing modules or features,
+changing dependencies or lifecycle/resource ownership, or planning architecture
+migrations. It is the approved target decision, not evidence that every target
+rule is already implemented. Use current source and the owning verification
+records for implementation status. Apply it within the exact approved scope;
+the document does not authorize migrations, Unity actions, or broader edits.
+
 These invariants describe this architecture family. When copying this file to a
 project with different layers, replace this section explicitly instead of
 forcing incompatible dependency rules onto that project.

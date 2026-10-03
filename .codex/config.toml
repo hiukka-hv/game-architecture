@@ -1,5 +1,5 @@
-sandbox_mode = "danger-full-access"
+default_permissions = ":danger-full-access"
+approval_policy = "on-request"
+approvals_reviewer = "auto_review"
 model_verbosity = "medium"
-
-[sandbox_workspace_write]
-network_access = true
+sandbox_mode = "danger-full-access"

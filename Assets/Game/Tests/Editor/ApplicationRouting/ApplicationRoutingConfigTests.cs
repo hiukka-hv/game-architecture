@@ -2,6 +2,7 @@ using System;
 using Game.ApplicationRouting;
 using NUnit.Framework;
 using UnityEditor;
+using UnityArchitect.Platforms.Unity.Scene;
 
 namespace Game.Tests.ApplicationRouting
 {
@@ -120,6 +121,98 @@ namespace Game.Tests.ApplicationRouting
             finally
             {
                 UnityEngine.Object.DestroyImmediate(config);
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ResolveNavigationLoadingScene_WhenPairIsOverridden_LeavesReverseDefault(
+            bool hasScene)
+        {
+            ApplicationRoutingConfig config = CloneWithoutOverrides(
+                AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(ConfigPath));
+            GameScene custom = UnityEngine.Object.Instantiate(config.NavigationLoadingScene);
+            try
+            {
+                using (SerializedObject serialized = new SerializedObject(custom))
+                {
+                    serialized.FindProperty("id").stringValue = "custom-navigation";
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+                ApplicationRoute from = config.GetRoutes()[0];
+                ApplicationRoute to = config.GetRoutes()[1];
+                Assert.That(config.ResolveNavigationLoadingScene(from, to),
+                    Is.SameAs(config.NavigationLoadingScene));
+                GameScene expected = hasScene ? custom : null;
+                SetOverride(config, from, to, expected);
+                Assert.DoesNotThrow(config.Validate);
+                Assert.That(config.ResolveNavigationLoadingScene(from, to), Is.SameAs(expected));
+                Assert.That(config.ResolveNavigationLoadingScene(to, from), Is.SameAs(config.NavigationLoadingScene));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(custom);
+                UnityEngine.Object.DestroyImmediate(config);
+            }
+        }
+
+        [TestCase("duplicate")]
+        [TestCase("self")]
+        [TestCase("missing-route")]
+        [TestCase("route-scene")]
+        [TestCase("startup-scene")]
+        public void Validate_WhenOverrideIsInvalid_RejectsIt(string defect)
+        {
+            ApplicationRoutingConfig config = CloneWithoutOverrides(
+                AssetDatabase.LoadAssetAtPath<ApplicationRoutingConfig>(ConfigPath));
+            try
+            {
+                ApplicationRoute from = config.GetRoutes()[0];
+                ApplicationRoute to = config.GetRoutes()[1];
+                GameScene scene = defect == "route-scene" ? to.Scene :
+                    defect == "startup-scene" ? config.StartupLoadingScene : null;
+                SetOverride(config, defect == "missing-route" ? null : from,
+                    defect == "self" ? from : to, scene);
+                if (defect == "duplicate")
+                {
+                    SetOverride(config, from, to, null);
+                    SetOverride(config, from, to, null, 1);
+                }
+                Assert.Throws<InvalidOperationException>(config.Validate);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(config);
+            }
+        }
+
+        internal static ApplicationRoutingConfig CloneWithoutOverrides(ApplicationRoutingConfig source)
+        {
+            ApplicationRoutingConfig clone = UnityEngine.Object.Instantiate(source);
+            using (SerializedObject serialized = new SerializedObject(clone))
+            {
+                serialized.FindProperty("routeOverrides").arraySize = 0;
+                serialized.FindProperty("navigationLoadingScene").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<GameScene>(
+                        "Assets/Game/Configs/Scenes/NavigationLoadingScene.asset");
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+            return clone;
+        }
+
+        internal static void SetOverride(ApplicationRoutingConfig config,
+            ApplicationRoute from, ApplicationRoute to,
+            GameScene scene, int index = 0)
+        {
+            using (SerializedObject serialized = new SerializedObject(config))
+            {
+                SerializedProperty entries = serialized.FindProperty("routeOverrides");
+                entries.arraySize = Math.Max(entries.arraySize, index + 1);
+                SerializedProperty entry = entries.GetArrayElementAtIndex(index);
+                entry.FindPropertyRelative("fromRoute").objectReferenceValue = from;
+                entry.FindPropertyRelative("toRoute").objectReferenceValue = to;
+                entry.FindPropertyRelative("loadingScene").objectReferenceValue = scene;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
             }
         }
 

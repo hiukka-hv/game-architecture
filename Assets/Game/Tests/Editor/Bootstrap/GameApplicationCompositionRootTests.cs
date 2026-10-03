@@ -389,6 +389,7 @@ namespace Game.Bootstrap.Tests
                     Assert.That(dataPage, Is.Not.Null);
                     Assert.That(logsPage, Is.Not.Null);
                     Assert.That(ids, Does.Contain("remote-config"));
+                    Assert.That(ids, Does.Contain("player-progress"));
                     Assert.That(ReadDebugField(dataPage, "_editors"), Is.SameAs(registry));
                     host.Initialize(application.Services);
                     Assert.That(host.enabled, Is.True);

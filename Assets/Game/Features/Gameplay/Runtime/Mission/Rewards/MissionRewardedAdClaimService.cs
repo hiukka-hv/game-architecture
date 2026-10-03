@@ -1,6 +1,7 @@
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using Game.Persistent;
 using UnityArchitect.Systems.Advertising;
 
 namespace Game.Gameplay
@@ -55,17 +56,16 @@ namespace Game.Gameplay
             await _claimGate.WaitAsync(cancellationToken);
             try
             {
-                bool isClaimed = await _rewards.IsClaimedAsync(
-                    missionResult.Sequence,
-                    cancellationToken);
-                int balance = await _rewards.GetCoinBalanceAsync(
-                    cancellationToken);
-
-                return new MissionRewardClaimResult(
-                    isClaimed
-                        ? MissionRewardClaimResult.OutcomeKind.AlreadyClaimed
-                        : MissionRewardClaimResult.OutcomeKind.Available,
-                    balance);
+                cancellationToken.ThrowIfCancellationRequested();
+                using (GamePlayerProgressService.Operation operation = _rewards.AcquireOperation())
+                {
+                    MissionRewardData data = _rewards.Read(operation);
+                    return new MissionRewardClaimResult(
+                        missionResult.Sequence <= data.LastClaimedSequence
+                            ? MissionRewardClaimResult.OutcomeKind.AlreadyClaimed
+                            : MissionRewardClaimResult.OutcomeKind.Available,
+                        data.CoinBalance);
+                }
             }
             finally
             {
@@ -82,55 +82,56 @@ namespace Game.Gameplay
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                using (GamePlayerProgressService.Operation operation = _rewards.AcquireOperation())
+                {
+                    MissionRewardData initial = _rewards.Read(operation);
+                    if (missionResult.Sequence <= initial.LastClaimedSequence)
+                    {
+                        return new MissionRewardClaimResult(
+                            MissionRewardClaimResult.OutcomeKind.AlreadyClaimed,
+                            initial.CoinBalance);
+                    }
 
-                if (await _rewards.IsClaimedAsync(
+                    AdvertisingAccessDecision access =
+                        _advertising.CanShow(_placementId);
+                    if (!access.Allowed)
+                    {
+                        return new MissionRewardClaimResult(
+                            MissionRewardClaimResult.OutcomeKind.Unavailable,
+                            initial.CoinBalance,
+                            access.Reason);
+                    }
+
+                    // Ownership transfers here. A caller may leave the popup, but
+                    // an earned provider reward must still reach its durable commit.
+                    AdvertisingShowResult showResult =
+                        await _advertising.ShowAsync(
+                            _placementId,
+                            CancellationToken.None);
+
+                    if (!showResult.RewardEarned)
+                    {
+                        MissionRewardClaimResult.OutcomeKind outcome =
+                            showResult.Status == AdvertisingShowStatus.Failed
+                                ? MissionRewardClaimResult.OutcomeKind.Failed
+                                : showResult.Status == AdvertisingShowStatus.NotReady
+                                    ? MissionRewardClaimResult.OutcomeKind.Unavailable
+                                    : MissionRewardClaimResult.OutcomeKind.NotEarned;
+                        return new MissionRewardClaimResult(
+                            outcome,
+                            _rewards.Read(operation).CoinBalance,
+                            showResult.Message);
+                    }
+
+                    int balance = await _rewards.CommitAsync(
+                        operation,
                         missionResult.Sequence,
-                        cancellationToken))
-                {
-                    return new MissionRewardClaimResult(
-                        MissionRewardClaimResult.OutcomeKind.AlreadyClaimed,
-                        await _rewards.GetCoinBalanceAsync(cancellationToken));
-                }
-
-                AdvertisingAccessDecision access =
-                    _advertising.CanShow(_placementId);
-                if (!access.Allowed)
-                {
-                    return new MissionRewardClaimResult(
-                        MissionRewardClaimResult.OutcomeKind.Unavailable,
-                        await _rewards.GetCoinBalanceAsync(cancellationToken),
-                        access.Reason);
-                }
-
-                // Ownership transfers here. A caller may leave the popup, but
-                // an earned provider reward must still reach its durable commit.
-                AdvertisingShowResult showResult =
-                    await _advertising.ShowAsync(
-                        _placementId,
+                        _coinAmount,
                         CancellationToken.None);
-
-                if (!showResult.RewardEarned)
-                {
-                    MissionRewardClaimResult.OutcomeKind outcome =
-                        showResult.Status == AdvertisingShowStatus.Failed
-                            ? MissionRewardClaimResult.OutcomeKind.Failed
-                            : showResult.Status == AdvertisingShowStatus.NotReady
-                                ? MissionRewardClaimResult.OutcomeKind.Unavailable
-                                : MissionRewardClaimResult.OutcomeKind.NotEarned;
                     return new MissionRewardClaimResult(
-                        outcome,
-                        await _rewards.GetCoinBalanceAsync(
-                            CancellationToken.None),
-                        showResult.Message);
+                        MissionRewardClaimResult.OutcomeKind.Rewarded,
+                        balance);
                 }
-
-                int balance = await _rewards.CommitAsync(
-                    missionResult.Sequence,
-                    _coinAmount,
-                    CancellationToken.None);
-                return new MissionRewardClaimResult(
-                    MissionRewardClaimResult.OutcomeKind.Rewarded,
-                    balance);
             }
             finally
             {

@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
 using Game.Debugging.Tests;
+using Game.Gameplay;
 using Game.Persistent;
 using NUnit.Framework;
 using UnityEditor;
@@ -22,6 +23,7 @@ using UnityArchitect.Platforms.Unity.Diagnostics;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Scene;
+using UnityArchitect.Systems.PlayerProgress;
 
 namespace Game.Bootstrap.Tests
 {
@@ -295,6 +297,59 @@ namespace Game.Bootstrap.Tests
 
             Assert.That(routeNavigator.CurrentRoute, Is.Not.Null);
             Assert.That(routeNavigator.CurrentRoute.Id, Is.EqualTo("menu"));
+            GamePlayerProgressService progress = bootstrap.Application.Services
+                .GetRequiredService<ISharedServiceProvider>().GetRequiredService<GamePlayerProgressService>();
+            Assert.That(progress.IsOpen, Is.True);
+            Assert.That(progress.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.Zero);
+            Assert.That(progress.Session.Read(MissionProgressDefinitions.Rewards).CoinBalance, Is.Zero);
+
+            // Exercise the actual local-load handoff without resetting the application or its shared services.
+            PlayerProgressSession oldProgress = progress.Session;
+            int oldMenuHandle = SceneManager.GetSceneByName(MenuSceneName).handle;
+            PlayerProgressDraft unsaved = oldProgress.BeginEdit();
+            unsaved.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = 99 });
+            Task<PlayerProgressCommitResult> edit = progress.CommitAsync(oldProgress, unsaved, false);
+            yield return WaitForTask(edit, "unsaved progress edit");
+            Assert.That(edit.GetAwaiter().GetResult().Success, Is.True);
+            GamePlayerProgressLoadFlow loadFlow = bootstrap.Application.Services
+                .GetRequiredService<ISharedServiceProvider>().GetRequiredService<GamePlayerProgressLoadFlow>();
+            Task reload = loadFlow.LoadSavedAsync(
+                bootstrap.Application.Services.GetRequiredService<IApplicationRouteRestart>());
+            yield return WaitForTask(reload, "saved progress load and route rebuild");
+            reload.GetAwaiter().GetResult();
+            Assert.That(progress.Session, Is.Not.SameAs(oldProgress));
+            Assert.That(progress.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.Zero);
+            Assert.That(bootstrap.Application.Services.GetRequiredService<ISharedServiceProvider>()
+                .GetRequiredService<GamePlayerProgressService>(), Is.SameAs(progress));
+            Assert.That(bootstrap.Application.Services.GetRequiredService<ISceneService>(), Is.SameAs(sceneService));
+            Assert.That(routeNavigator.CurrentRoute,
+                Is.SameAs(bootstrap.Application.Services.GetRequiredService<ApplicationRoutingConfig>().InitialRoute));
+            Assert.That(SceneManager.GetSceneByName(MenuSceneName).handle, Is.Not.EqualTo(oldMenuHandle));
+            Assert.That(progress.CanEditData, Is.True);
+
+            ApplicationRoutingConfig routingConfig =
+                bootstrap.Application.Services.GetRequiredService<ApplicationRoutingConfig>();
+            ApplicationRoute gameplayRoute = null;
+            foreach (ApplicationRoute route in routingConfig.GetRoutes())
+            {
+                if (route.Id == "gameplay")
+                {
+                    gameplayRoute = route;
+                }
+            }
+            Assert.That(gameplayRoute, Is.Not.Null, "The sample gameplay route is required for restart coverage.");
+            Task enterGameplay = routeNavigator.NavigateAsync(gameplayRoute).AsTask();
+            yield return WaitForTask(enterGameplay, "enter gameplay before progress load");
+            enterGameplay.GetAwaiter().GetResult();
+            PlayerProgressSession gameplayProgress = progress.Session;
+            Task reloadFromGameplay = loadFlow.LoadSavedAsync(
+                bootstrap.Application.Services.GetRequiredService<IApplicationRouteRestart>());
+            yield return WaitForTask(reloadFromGameplay, "load progress from gameplay");
+            reloadFromGameplay.GetAwaiter().GetResult();
+            Assert.That(progress.Session, Is.Not.SameAs(gameplayProgress));
+            Assert.That(routeNavigator.CurrentRoute, Is.SameAs(routingConfig.InitialRoute));
+            Assert.That(sceneService.IsLoaded(gameplayRoute.Scene.Id), Is.False);
+            Assert.That(progress.CanEditData, Is.True);
 
             Assert.That(
                 sceneService.IsLoaded(PersistentSceneId),

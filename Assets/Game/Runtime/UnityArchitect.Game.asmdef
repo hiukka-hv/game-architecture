@@ -14,6 +14,7 @@
     "UnityArchitect.Systems.Logging",
     "UnityArchitect.Systems.Network",
     "UnityArchitect.Systems.Pooling",
+    "UnityArchitect.Systems.PlayerProgress",
     "UnityArchitect.Systems.Presentation",
     "UnityArchitect.Systems.Privacy",
     "UnityArchitect.Systems.Quality",
