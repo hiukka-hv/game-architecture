@@ -39,6 +39,14 @@ namespace Game.Persistent
             return RunAsync(routes, token => _progress.PrepareReloadAsync(targetProfile, token), cancellationToken);
         }
 
+        public Task LoadCloudAsync(IApplicationRouteRestart routes, PlayerProgressProfile profile,
+            PlayerProgressSnapshot snapshot, PlayerProgressCloudReference reference,
+            PlayerProgressSession expectedSession, long expectedRevision, CancellationToken cancellationToken)
+        {
+            return RunAsync(routes, token => _progress.PrepareCloudReloadAsync(profile, snapshot, reference,
+                expectedSession, expectedRevision, token), cancellationToken);
+        }
+
         private async Task RunAsync(IApplicationRouteRestart routes,
             Func<CancellationToken, Task<GamePlayerProgressService.Reload>> prepare,
             CancellationToken cancellationToken = default)

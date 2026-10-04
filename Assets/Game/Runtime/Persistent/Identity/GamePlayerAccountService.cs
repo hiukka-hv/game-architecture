@@ -1,0 +1,356 @@
+using System;
+using System.Collections.Generic;
+using System.Threading;
+using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Systems.Authentication;
+
+namespace Game.Persistent
+{
+    // Owns game policy; the injected authentication authority and startup can be replaced together.
+    internal sealed class GamePlayerAccountService : ISceneServiceLifetime
+    {
+        private readonly IPlayerAuthenticationService _authentication;
+        private readonly Func<Task> _start;
+        private readonly Func<string> _unavailableReason;
+        private readonly Func<CancellationToken, Task<bool>> _checkpoint;
+        private readonly GameLoginProviderConfig _config;
+        private readonly IReadOnlyList<GameLoginProviderCatalog.Provider> _configuredProviders;
+        private readonly GameLoginProviderCatalog _catalog;
+        private readonly string _hostId;
+        private readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
+        private Task _startup;
+        private Task _operation;
+        private Task _shutdown;
+        private bool _isStarted;
+        private bool _isTransitioning;
+        private bool _isStopping;
+        private string _messageKey = "ui.account.not_started";
+        private bool _requiresSignOut;
+        private GamePlayerCloudProgressService _cloudProgress;
+        private GamePlayerCloudAutoSaveService _autoSave;
+        private CancellationTokenSource _activeAttempt;
+        private bool _cancelRequested;
+        private bool _isRestoring;
+        private bool _canRetryRestore;
+
+        internal void ConfigureProgress(GamePlayerCloudProgressService progress, GamePlayerCloudAutoSaveService autoSave)
+        {
+            _cloudProgress = progress;
+            _autoSave = autoSave;
+        }
+
+        internal void CancelSignIn()
+        {
+            _cancelRequested = true;
+            _activeAttempt?.Cancel();
+            _messageKey = "ui.account.canceled";
+        }
+
+        internal GamePlayerAccountService(IPlayerAuthenticationService authentication, Func<Task> start,
+            Func<string> unavailableReason, Func<CancellationToken, Task<bool>> checkpoint,
+            GameLoginProviderConfig config, GameLoginProviderCatalog catalog, string hostId)
+        {
+            _authentication = authentication ?? throw new ArgumentNullException(nameof(authentication));
+            _start = start ?? throw new ArgumentNullException(nameof(start));
+            _unavailableReason = unavailableReason ?? throw new ArgumentNullException(nameof(unavailableReason));
+            _checkpoint = checkpoint ?? throw new ArgumentNullException(nameof(checkpoint));
+            _config = config;
+            _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+            _hostId = hostId;
+        }
+
+        internal GamePlayerAccountService(IPlayerAuthenticationService authentication, Func<Task> start,
+            Func<string> unavailableReason, Func<CancellationToken, Task<bool>> checkpoint,
+            IReadOnlyList<GameLoginProviderCatalog.Provider> providers, string hostId)
+            : this(authentication, start, unavailableReason, checkpoint, null,
+                new GameLoginProviderCatalog(providers), hostId)
+        {
+            _configuredProviders = new List<GameLoginProviderCatalog.Provider>(providers).AsReadOnly();
+        }
+
+        internal GamePlayerAccountSnapshot Capture()
+        {
+            bool isBusy = _isTransitioning || _operation != null && !_operation.IsCompleted || _authentication.IsBusy ||
+                _startup != null && !_startup.IsCompleted || _cloudProgress?.IsBusy == true;
+            PlayerAuthenticationSession session = _isStopping ? null : _authentication.CurrentSession;
+            string reason = _unavailableReason();
+            Func<GameLoginProviderCatalog.Provider, GameLoginProviderSelection.Availability> availability = provider =>
+                {
+                    string unavailable = _authentication.RequiresRecovery
+                        ? "Account services need recovery. Restart the session." : reason;
+                    if (string.IsNullOrEmpty(unavailable) && (!_isStarted || _isStopping))
+                    {
+                        unavailable = "Account services are not ready.";
+                    }
+                    if (string.IsNullOrEmpty(unavailable) && !HasProvider(provider.Id))
+                    {
+                        unavailable = "The configured sign-in adapter is not available.";
+                    }
+                    return string.IsNullOrEmpty(unavailable)
+                        ? new GameLoginProviderSelection.Availability(GameLoginProviderSelection.State.Ready)
+                        : new GameLoginProviderSelection.Availability(
+                            GameLoginProviderSelection.State.Unavailable, unavailable);
+                };
+            GameLoginProviderSelection selection = _configuredProviders == null
+                ? GameLoginProviderSelection.Create(_config, _catalog, _hostId, availability)
+                : GameLoginProviderSelection.Create(_configuredProviders, _hostId, availability);
+            bool isCleanupPending = _messageKey == "ui.account.cleanup_pending";
+            bool hasEndedSession = session == null && _messageKey == "ui.account.signed_in";
+            string key = _cancelRequested && isBusy ? "ui.account.cleanup_pending" :
+                _authentication.RequiresRecovery ? "ui.account.recovery" :
+                isBusy ? _isRestoring ? "ui.account.restoring" :
+                    isCleanupPending ? "ui.account.cleanup_pending" : "ui.account.busy" :
+                !string.IsNullOrEmpty(reason) ? "ui.account.unavailable" :
+                isCleanupPending ? "ui.account.canceled" :
+                hasEndedSession ? "ui.account.session_ended" : _messageKey;
+            return new GamePlayerAccountSnapshot(session, isBusy,
+                !isBusy && !_isStopping && !_authentication.RequiresRecovery &&
+                _cloudProgress?.BlocksAccountChange != true && (session != null || _requiresSignOut),
+                key, selection.Choices, _canRetryRestore && !isBusy && !_isStopping, _isRestoring);
+        }
+
+        internal void Start()
+        {
+            if (!_isStopping && _startup == null)
+            {
+                _startup = StartCoreAsync();
+                _autoSave?.Start();
+            }
+        }
+
+        internal Task SignInAsync(string providerId, CancellationToken token)
+        {
+            GamePlayerAccountSnapshot snapshot = Capture();
+            if (_isStopping || snapshot.IsBusy || snapshot.Session != null || _requiresSignOut)
+            {
+                return Task.CompletedTask;
+            }
+            bool canSignIn = false;
+            foreach (GameLoginProviderSelection.Choice choice in snapshot.Choices)
+            {
+                canSignIn |= choice.ProviderId == providerId && choice.CanSignIn;
+            }
+            if (!canSignIn || _authentication.RequiresRecovery)
+            {
+                return Task.CompletedTask;
+            }
+            _cancelRequested = false;
+            _operation = ExecuteAsync(ct => _authentication.SignInAsync(providerId, ct), token);
+            return _operation;
+        }
+
+        internal Task SignOutAsync(CancellationToken token)
+        {
+            if (!Capture().CanSignOut)
+            {
+                return Task.CompletedTask;
+            }
+            _operation = ExecuteAsync(ct => _authentication.SignOutAsync(ct), token);
+            return _operation;
+        }
+
+        public UniTask InitializeAsync(CancellationToken cancellationToken = default)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            return UniTask.CompletedTask;
+        }
+
+        public UniTask ShutdownAsync(CancellationToken cancellationToken = default)
+        {
+            if (_shutdown == null)
+            {
+                _isStopping = true;
+                _lifetime.Cancel();
+                _shutdown = ShutdownCoreAsync();
+            }
+            return _shutdown.AsUniTask();
+        }
+
+        private async Task StartCoreAsync()
+        {
+            try
+            {
+                await _start();
+                _isStarted = !_isStopping;
+                _messageKey = "ui.account.guest";
+                if (!_isStopping && string.IsNullOrEmpty(_unavailableReason()))
+                {
+                    await RestoreCoreAsync(_lifetime.Token);
+                }
+            }
+            catch (Exception)
+            {
+                _messageKey = "ui.account.unavailable";
+            }
+        }
+
+        internal Task RetryRestoreAsync(CancellationToken token)
+        {
+            if (!Capture().CanRetryRestore)
+            {
+                return Task.CompletedTask;
+            }
+            _operation = RestoreCoreAsync(token);
+            return _operation;
+        }
+
+        private async Task RestoreCoreAsync(CancellationToken token)
+        {
+            if (!(_authentication is IPlayerAuthenticationSessionRestorer restorer))
+            {
+                return;
+            }
+            _isRestoring = true;
+            _canRetryRestore = false;
+            _cancelRequested = false;
+            _messageKey = "ui.account.restoring";
+            using (CancellationTokenSource attempt = CancellationTokenSource.CreateLinkedTokenSource(
+                token, _lifetime.Token))
+            {
+                _activeAttempt = attempt;
+                attempt.CancelAfter(TimeSpan.FromMinutes(2));
+                try
+                {
+                    PlayerAuthenticationResult result = await restorer.RestoreSessionAsync(attempt.Token);
+                    if (_isStopping)
+                    {
+                        return;
+                    }
+                    _requiresSignOut = false;
+                    switch (result.Outcome)
+                    {
+                        case PlayerAuthenticationOutcome.SignedIn:
+                            _messageKey = "ui.account.signed_in";
+                            if (_cloudProgress != null)
+                            {
+                                await _cloudProgress.CheckAsync(attempt.Token);
+                            }
+                            break;
+                        case PlayerAuthenticationOutcome.NoSavedSession:
+                            _messageKey = "ui.account.guest";
+                            break;
+                        case PlayerAuthenticationOutcome.SessionExpired:
+                            _messageKey = "ui.account.session_expired";
+                            break;
+                        default:
+                            _requiresSignOut = true;
+                            _canRetryRestore = true;
+                            _messageKey = "ui.account.restore_unavailable";
+                            break;
+                    }
+                }
+                catch (Exception)
+                {
+                    _requiresSignOut = true;
+                    _canRetryRestore = true;
+                    _messageKey = "ui.account.restore_unavailable";
+                }
+                finally
+                {
+                    _activeAttempt = null;
+                    _isRestoring = false;
+                }
+            }
+        }
+
+        private async Task ExecuteAsync(Func<CancellationToken, Task<PlayerAuthenticationResult>> action,
+            CancellationToken token)
+        {
+            _isTransitioning = true;
+            using (CancellationTokenSource attempt = CancellationTokenSource.CreateLinkedTokenSource(
+                token, _lifetime.Token))
+            {
+                _activeAttempt = attempt;
+                attempt.CancelAfter(TimeSpan.FromMinutes(2));
+                try
+                {
+                    attempt.Token.ThrowIfCancellationRequested();
+                    if (!await _checkpoint(attempt.Token))
+                    {
+                        _messageKey = "ui.account.local_save_failed";
+                        return;
+                    }
+                    attempt.Token.ThrowIfCancellationRequested();
+                    PlayerAuthenticationResult result = await action(attempt.Token);
+                    _requiresSignOut = result.Outcome == PlayerAuthenticationOutcome.RequiresSignOut;
+                    switch (result.Outcome)
+                    {
+                        case PlayerAuthenticationOutcome.SignedIn:
+                            _messageKey = "ui.account.signed_in";
+                            if (_cloudProgress != null)
+                            {
+                                await _cloudProgress.CheckAsync(attempt.Token);
+                            }
+                            break;
+                        case PlayerAuthenticationOutcome.SignedOut:
+                            _canRetryRestore = false;
+                            _messageKey = "ui.account.signed_out";
+                            _cloudProgress?.Reset();
+                            break;
+                        case PlayerAuthenticationOutcome.Canceled:
+                            _messageKey = "ui.account.canceled";
+                            break;
+                        case PlayerAuthenticationOutcome.CleanupPending:
+                            _messageKey = "ui.account.cleanup_pending";
+                            break;
+                        case PlayerAuthenticationOutcome.RequiresSignOut:
+                            _messageKey = "ui.account.sign_out_first";
+                            break;
+                        default:
+                            _messageKey = "ui.account.failed";
+                            break;
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                    _messageKey = "ui.account.canceled";
+                }
+                catch (Exception)
+                {
+                    _messageKey = "ui.account.failed";
+                }
+                finally
+                {
+                    _isTransitioning = false;
+                    _activeAttempt = null;
+                }
+            }
+        }
+
+        private bool HasProvider(string id)
+        {
+            foreach (string provider in _authentication.ProviderIds)
+            {
+                if (provider == id)
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private async Task ShutdownCoreAsync()
+        {
+            if (_startup != null)
+            {
+                await _startup;
+            }
+            if (_operation != null)
+            {
+                await _operation;
+            }
+            if (_autoSave != null)
+            {
+                await _autoSave.CloseAsync();
+            }
+            if (_cloudProgress != null)
+            {
+                await _cloudProgress.CloseAsync();
+            }
+            await _authentication.CloseAsync();
+            _lifetime.Dispose();
+        }
+    }
+}

@@ -45,6 +45,12 @@ MonoBehaviour:
     scope: {fileID: 0}
     steps:
     - {fileID: 11400000, guid: 438905e20ed248538a7461c4fd498d47, type: 2}
+  - name: Initialize Player Account
+    executionMode: 0
+    condition: {fileID: 0}
+    scope: {fileID: 0}
+    steps:
+    - {fileID: 11400000, guid: b1b2a7c4d421403085c12937d3821ee1, type: 2}
   - name: Load Settings
     executionMode: 0
     condition: {fileID: 0}

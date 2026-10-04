@@ -4,7 +4,7 @@ topics: public api, module verification, evidence coverage, device boundaries
 scope: unity architect foundation, reusable modules, and game application shell
 claimState: verified
 confidence: high
-verifiedAt: 2026-09-30
+verifiedAt: 2026-10-04
 evidence: dated current-source records and explicit pending boundaries in this ledger
 freshness: source-bound
 invalidatedBy: changed public source, newer verification evidence, or an approved coverage policy change
@@ -32,6 +32,144 @@ are defined by the
 [Foundation module verification campaign plan](foundation-module-verification-campaign-plan.md).
 
 ## Campaign 0A Inventory Baseline
+
+### Game login-provider configuration — Evidence Mapping (2026-10-03)
+
+- **Scope/type:** Game application-shell configuration, project fact; no new reusable
+  Authentication module. Source-bound to the three `GameLoginProvider*` classes and
+  their two fixtures. Confidence applies to the bounded local contracts below, not
+  real provider support. Invalidate when those sources or Unity serialization change.
+- **Public API inventory:** `UnityArchitect.Game` /
+  `Game.Persistent.GameLoginProviderConfig` and its authored `public void Validate()`.
+  Inherited ScriptableObject APIs are excluded. Catalog, selection and nested choice,
+  metadata and readiness members are internal and have no new reusable public API.
+- **Contract mapping:** `GameLoginProviderConfigTests` covers default empty choices,
+  malformed host/provider IDs and ambiguous duplicate hosts/providers. The public
+  validation method checks structure only; installed-adapter support belongs to the
+  internal selection consumer for the actual host.
+- **Unity integration mapping:** the config fixture performs JsonUtility round trips,
+  SerializedObject authoring of the default Inspector fields, and immutable config
+  capture across edits. This is automated serialization/property evidence, not an
+  interactive Inspector/Undo or asset-creation workflow certification.
+- **Consumer mapping:** `GameLoginProviderSelectionTests` covers platform-specific
+  ordered choices, new provider/host registration without selector edits, strict
+  current-host preflight, optional other-host/disabled adapters, Editor isolation,
+  immutable capture and explicit readiness reasons. Metadata and readiness sources
+  are synthetic; no SDK or cloud request is made.
+- **Remaining boundary:** no Game registration or account UI, no provider SDK adoption,
+  real Editor login, sign-in/out integration, account linking or cloud Load. Configuration
+  is eligible for bounded integration, not evidence that the account feature is complete.
+
+
+Validation: Unity request `4ff26f62b0d04b8db3e46f8f86b59219` passes 48/48 tests
+(21 config cases and 27 selection cases), with zero compiler errors/warnings.
+Source hash: `27f3a27c085d652ffedfb6a444ad60b7135ee257c25ae638e0967391b3a1e9d3`.
+Game, Game.Editor and Game.Tests compiled sequentially before one Unity test batch.
+NUnit XML: `Library/UnityArchitect/Automation/TestResults/4ff26f62b0d04b8db3e46f8f86b59219.xml`.
+Exact-path authoring, source freshness, unique metadata GUIDs, diff hygiene and cleared
+automation markers are verified. Changes stay within the twelve approved paths.
+
+### PlayerProgress P2 durable upload journal — Evidence Mapping (2026-10-03)
+
+Current schema/API continuation, superseding the schema-1 journal boundary below.
+Exact approved scope: `e9e58c0e258f248bb3996f00617082571db4f748cd1874d50ed4d249302bb467`.
+No assembly dependency, provider writer, authentication integration or backend was
+added. This is local recovery infrastructure, not completed cloud synchronization.
+
+Changed public API inventory and evidence mapping:
+
+- `PlayerProgressCloudReference` constructor and ProfileKey/CandidateId/SnapshotId/
+  ContentHash/WriteLock getters: immutable exact-version contract; profile/candidate/
+  snapshot/hash completion rejection, stale update base and reopen tests.
+- `PlayerProgressPendingUpload` MaximumEnvelopeBytes, ProfileKey/CandidateId/
+  OperationId/SnapshotId/Revision/ContentHash/EnvelopeSize/ExpectedReference/IsCreate/
+  State getters and CopyEnvelope: owning-contract evidence from capture, caller-byte
+  mutation, newer local checkpoint, bounded/invalid UTF-8 rejection, serialized
+  reopen and malformed hash/state/cardinality histories. Construction is internal.
+- `PlayerProgressUploadState` Prepared/MayHaveSubmitted/PayloadObserved: submission
+  and observation transition tests; every restored state lacks send authority.
+- `PlayerProgressUploadSubmission` Upload getter and TryAcquireSend: one-shot live
+  capability, repeat rejection, close revocation, foreign/restored-session rejection
+  and local acknowledgment retry. No public constructor or serialization contract.
+- `PlayerProgressCheckpoint` CloudReference/PendingUpload/IsCloudBaselineUnresolved:
+  owning-contract evidence from schema-1 migration, schema-2 reopen, pending upload
+  preservation and exact captured-revision acknowledgment with newer local data.
+- `PlayerProgressLocalSession` PrepareUploadAsync/BeginUploadSubmissionAsync/
+  ObserveUploadAsync/AcknowledgeUploadAsync: contract and lifecycle evidence for
+  validation before write, profile kind/base checks, marker/persistence failure,
+  queued cancellation, cancellation after storage commit, close races, read-back
+  without acknowledgment, and retry of only the same local completion. Existing
+  OpenAsync/CheckpointAsync/AcknowledgeAsync/CloseAsync tests were rerun; the legacy
+  acknowledgment method rejects new pending/candidate state.
+- `PlayerProgressSession` forwards those four operations through the existing
+  owner gate. Its new histories cover newer gameplay and close/reopen, acknowledgment
+  while runtime data is dirty, queued-byte capture and close during submission
+  marking. Existing typed-owner contracts and Game consumers were rerun.
+
+Sequential temporary C# compilation passed for Systems.PlayerProgress, its tests,
+Game, Game.Tests and Game.Editor. Current-source Unity request `9fca5a3ab8d04b819345173656512f1a`
+passed **116/116** Edit Mode tests with zero compiler errors/warnings and no skipped
+or inconclusive cases. Source hash:
+`3b1f80dfed867661f1bd698d2899c63ded0d8088bbd8ec5b22f1b3f186aadbe7`.
+NUnit result: `Library/UnityArchitect/Automation/TestResults/9fca5a3ab8d04b819345173656512f1a.xml`.
+Fixture totals: journal 54, typed session 39, Game integration 4, local Load 7,
+and profile handoff 12. Current source identity and automation marker cleanup were
+checked at handoff; this evidence invalidates on changed code, serializer behavior,
+Unity/package version or relevant Save/consumer contracts.
+
+The first run (`65121c57c11b4ce78a7e23fa550aa6aa`) passed 101/113 and failed 12
+production-serializer Game regressions on reopen/load/handoff. The nullable inline
+record representation was replaced by bounded zero-or-one arrays, with explicit
+cardinality validation. The final run above closes those regression failures;
+the first run must not be cited as a successful integration check.
+
+Boundary: new pending-upload tests use the actual Save envelope/checksum service,
+in-memory storage and Newtonsoft serialization. Existing Game regression fixtures
+use isolated physical files and the Unity serializer for ordinary local checkpoints.
+The 116-case run did not establish nonempty pending-upload serialization; the
+focused continuation below now supplies that evidence. OS-kill recovery,
+cloud/auth/provider behavior, automatic recovery and device performance remain open.
+The future coordinator must validate encoded snapshot semantics and prove a settled
+provider response before acknowledgment; this local API does not prove server
+quiescence or authority. Restored pending records intentionally remain blocked.
+PlayerProgress remains Evidence Mapping and the cloud workflow remains incomplete.
+
+### PlayerProgress pending upload production serialization - Evidence Mapping (2026-10-03)
+
+No public API or runtime changes. Exact approved test/documentation scope:
+`27f52ee851f4b3fd7b5f937dfb5e16e9371945582ee5cb9def38e0c7e82d7e03`.
+This extends serialization/storage evidence for PlayerProgressPendingUpload,
+PlayerProgressCloudReference, PlayerProgressCheckpoint and the existing session's
+PrepareUploadAsync/BeginUploadSubmissionAsync/ObserveUploadAsync/
+AcknowledgeUploadAsync/OpenAsync/CloseAsync contracts.
+
+Seven added cases in GamePlayerProgressIntegrationTests use the production
+UnitySaveModule serializer and physical-file store, rather than Newtonsoft and
+memory. They cover all three durable pending-create states, a pending update's
+full expected reference, local acknowledgment failure, and schema-1 files with
+and without legacy acknowledgment history. Exact UTF-8 bytes (Vietnamese/emoji),
+hashes, identifiers and later gameplay checkpoints survive session close/reopen.
+Restored pending state grants no new submission capability or acknowledgment
+from an old token. Failure injected before the local storage write preserves file
+bytes. Opening schema 1 preserves file bytes, and later saving retains local data
+and unresolved legacy cloud history while emitting the new journal format.
+
+Game.Tests compiled successfully. Current-source Unity request
+`6f82ee460b184e0ab6aa63ba0c75e272` passed **30/30**: integration 11, Load 7,
+profile handoff 12. No compiler errors/warnings, skips or inconclusive results.
+Source hash: `b6a4ae5b0ccadbf047dda26e51fc8e890eb1c24ead189af7f5f9363bf9bfca35`.
+NUnit XML: `Library/UnityArchitect/Automation/TestResults/6f82ee460b184e0ab6aa63ba0c75e272.xml`.
+Source identity, the unchanged previously verified runtime batch, cleared bridge
+markers and cleanup of isolated test directories were checked at handoff.
+Invalidation: changed journal/session APIs, serializer/storage behavior, affected
+Game consumers, Unity/package version or newer contradictory workflow evidence.
+
+This closes the earlier nonempty pending-record Unity serializer/file round-trip
+gap for these tested histories. It does not prove OS-kill or power-loss durability,
+mobile/IL2CPP behavior, valid authentication, cloud writes, server quiescence,
+automatic recovery or performance. Provider responses here are synthetic local
+contract inputs. The 30-case continuation overlaps the previous 116-case run;
+do not add their counts as unique coverage. PlayerProgress remains Evidence Mapping.
 
 ### PlayerProgress P2 local journal — Evidence Mapping (2026-09-30)
 
@@ -2939,3 +3077,493 @@ Verified on 2026-08-22 against the current imported source:
   `5c1d9b8ef5d543b398cff4da6cda8ca2` passed 7/7 coordinator and exact startup
   cases with zero compiler diagnostics at source hash
   `8f29ed363a36e3d61ebeb0145cabd29e03e000b60542956feacf9b5812788363`.
+
+
+## PlayerProgress cloud read/session boundary - Evidence Mapping (2026-10-03)
+
+Scope: additive public API in `UnityArchitect.Systems.PlayerProgress` and
+`UnityArchitect.Platforms.Unity.PlayerProgress`. Current-source validation passed for this slice: six assemblies compiled, and
+188/188 Unity Edit Mode tests passed (24 domain, 29 adapter, 135 regressions), with
+zero compiler errors/warnings. Token `46feb60231494dc48c1b3433582d179f`, source hash
+`f2b1c570aba12679dcf8eeebb0c340231b30f0e7c071858dc8f3025bcdc1488f`.
+This record does not promote the overall module or production workflow.
+
+| Public API | Evidence owner and boundary |
+| --- | --- |
+| IPlayerProgressCloudSession.TryCapture(out IPlayerProgressCloudReadOperation), StopAndDrainAsync(), Resume(), CloseAsync() | UnityCloudSaveProgressSessionTests: identity binding, unauthorized capture, drain, resume, permanent close, repeated cleanup and thread rejection; synthetic consumer in domain fixture establishes replacement seam. |
+| IPlayerProgressCloudReadOperation.Profile, IsCurrent, ReadAsync(CancellationToken), CloseAsync() | Adapter fixture: one attempt, captured immutable profile, invalidation after read and during transport, cancellation/closure retain ownership, close before read. |
+| PlayerProgressCloudCandidate constructor(reference, operationId, snapshot, parents, selections); Reference, OperationId, Snapshot, Parents, Selections | PlayerProgressCloudReadResultTests: snapshot/reference agreement, bounded unique same-profile history, immutable capture; adapter fixture verifies decoded snapshot and exact hash/version. Hash verification belongs to adapter, not this semantic constructor. |
+| PlayerProgressCloudReadResult constructor(profile, status, candidates); Profile, Status, Candidates | Domain fixture: successful observation versus empty/failure, no partial/foreign/duplicate candidates, invalid profile/status/input, defensive collection capture. |
+| PlayerProgressCloudReadStatus enum: ObservedEmpty, ObservedCandidates, Incomplete, InvalidData, UnsupportedVersion, IdentityMismatch, LimitExceeded, StaleSession, Canceled, Timeout | Owning result and adapter failure-mapping tests. |
+| UnityCloudSaveProgressSession constructor(IAuthenticationService, IMainThreadDispatcher, string projectId, string environmentId, int maximumDecodedBytes); TryCapture, StopAndDrainAsync, Resume, CloseAsync | Public constructor setup/teardown and invalid configuration checks; SDK proxy and controlled transport exercise the same adapter implementation. No initialization, network login or cloud write is performed. |
+
+Existing reader/codec/session-owner fixtures remain supporting regression evidence.
+Remaining checkpoints: real UGS configuration binding, Editor login/logout, Game
+composition/route loading, device account switching, custom-server implementation,
+and provider-neutral authentication/write commands. Fake dispatcher/provider tests
+are lifecycle simulation, not proof of Unity PlayerLoop or network behavior.
+
+
+## Authentication - Evidence Mapping (2026-10-03)
+
+New bounded module inventory. Three assemblies compiled sequentially and 49/49
+Unity Edit Mode tests passed with zero compiler errors/warnings on 2026-10-03.
+Token `f1a028ad44de45d48f2aa63eb67c760f`; source hash
+`28feec2765b524c897bc31dd2d37078184e55b37d6d9c4cb65e3cc436f0d0608`.
+Current source and marker cleanup were verified. Real Editor/Game integration
+and provider/device checkpoints remain open; module status stays Evidence Mapping.
+
+| Public API | Evidence mapping |
+| --- | --- |
+| IPlayerAuthenticationService.ProviderIds, CurrentSession, IsBusy, RequiresRecovery; SignInAsync(string, CancellationToken), SignOutAsync(CancellationToken), CloseAsync() | UnityPlayerAuthenticationServiceTests covers registry, confirmed identity, overlap/cancellation, explicit logout, invalidation, thread ownership and shutdown. UPA fixture covers the full composed SDK simulation. |
+| PlayerAuthenticationSession constructor(authority, environmentId, subjectId, providerId); Authority, EnvironmentId, SubjectId, ProviderId | Domain input rejection, captured account/context and historical identity across account changes in the service fixture. No tokens or SDK objects are public. |
+| PlayerAuthenticationResult constructor(outcome, session); Outcome, Session; PlayerAuthenticationOutcome enum SignedIn, SignedOut, Canceled, CleanupPending, Busy, Failed, RecoveryRequired, RequiresSignOut, Closed | Valid result/identity combinations and operational service/provider paths. CleanupPending is retained ownership, not completed cancellation. |
+| IUnityAuthenticationSignInProvider.Id, HasPendingWork, RequiresRecovery; SignInAsync(IAuthenticationService, CancellationToken), SignOutAsync(), CloseAsync() | Unique provider addition and pending-work quarantine in service fixture; concrete UPA fixture covers callback/task ordering and teardown. Implementers must honor settlement and exclusive SDK ownership. |
+| UnityPlayerAuthenticationService constructor(IAuthenticationService, IMainThreadDispatcher, projectId, environmentId, providers); all implemented service members | Constructor validation and SDK proxy contract/lifecycle tests. Context IDs must match initialization owned by future Game composition. |
+| UnityPlayerAccountsSignInProvider constructor(IPlayerAccountService, IMainThreadDispatcher, clientId); all implemented provider members | Callback-before-task, task-before-callback, duplicate/late callback, canceled browser/exchange, failures, sign-out confirmation and pending/repeated close. Required Client ID is validated but not independently attested against SDK settings. |
+
+Assembly boundary: engine-independent Systems.Authentication, Unity SDK adapters
+in Platforms.Unity.Authentication, one Editor-only test assembly. No consumer
+assembly dependency is changed. Device performance is not claimed.
+
+Remaining checkpoints: real configured Editor login/logout, browser account picker,
+SDK cancellation recovery without a callback, GameFlow registration and progress/
+cloud draining, mobile SDK behavior, other providers and custom-server auth.
+Synthetic SDK/dispatcher tests do not establish real Unity PlayerLoop or network
+behavior. The installed UPA cancellation limitation is retained in module README
+and PlayerProgressPlan; no timeout-based release or automatic retry is approved.
+
+
+### Authentication / Game account UI extension (2026-10-03)
+
+Status remains **Evidence Mapping**. The Game integration supersedes the earlier
+statement that no Game entry point exists; real OAuth and cloud progress switching
+remain open. Current-source test results are recorded below.
+
+| Public API / owner | Proportionate evidence and remaining boundary |
+| --- | --- |
+| UnityPlayerAuthenticationConfig.EnvironmentName; GetUnavailableReason(); SetHostValidationError(string) | Configuration rejection and initialization suppression in runtime tests. Duplicate serialized IDs/getters removed in the approved configuration simplification. Game Editor validator checks linked project/name and SDK Client ID; serialized Inspector fixture proves only environment input remains. Host validation is diagnostic, never an authentication grant. Real dashboard configuration remains external. |
+| UnityPlayerAuthenticationRuntime constructors(config, dispatcher, provider factory) and (config, dispatcher, IHost); InitializeAsync(), UnavailableReason, IsReady; inherited IPlayerAuthenticationService surface | Controlled initialization, foreign context, missing config, single pending start, close during start, context mismatch cleanup, sequential identities and pre-cancellation in UnityPlayerAuthenticationRuntimeTests. Production SDK factory still needs real OAuth acceptance. |
+| UnityPlayerAuthenticationRuntime.IHost.IsInitializedOrInitializing, ProjectId, EnvironmentId, InitializeAsync(string), CreateService(string) | Explicit host/lifecycle seam exercised through controlled runtime tests; SDK component dependency remains installed-version-bound. |
+| PlayerAccountInstaller.Dependencies, ConfigureServices(ServiceCollection); EditorConfigurationValidation (Editor only); InitializePlayerAccountGameFlowStep.ExecuteAsync | Persistent scene and pipeline composition plus the production Settings popup fixture; first startup proof does not exercise real OAuth with blank Client ID. Installer supplies replaceable domain authentication to internal Game coordination. |
+| IAccountSettingsView events OpenRequested, BackRequested, SignOutRequested, SignInRequested; SetPanelOpen, SetStatus, SetSignOut, ClearProviders, SetProvider; AccountSettingsView implementations and ValidateConfiguration | AccountSettingsPresenterTests covers clicks, lifecycle, cancellation/disposal, reactivation and identity rendering; prefab validation and production popup interaction cover serialized controls. Dynamic rows reuse shared controls and release handlers on clear/destroy. |
+| AccountSettingsPresenterBinder.CreatePresenter(IServiceProvider) | Settings prefab/MVP composition including the explicit ViewRoot binder list; optional absent account service yields unavailable UI. |
+| PlayerAccountConfigurationValidator.Validate(config, sdkClientId, projectId), callbackOrder, OnPreprocessBuild(BuildReport) | Focused config comparison tests; actual build pipeline and provider dashboard validation remain separate. |
+
+Internal Game owner evidence covers failed local checkpoint blocking account change,
+no overlapping transition, cancellation during checkpoint, sign-out before identity
+replacement, SDK cleanup still pending, and repeated shutdown. No progress profile
+switch, provider network write, linking or arbitrary-player retrieval is claimed.
+
+The Edit Mode prefab flow explicitly invokes activation callbacks before exercising
+buttons, because ordinary MonoBehaviour callbacks are not delivered by that host.
+It verifies serialized references, presenter registration, event-to-service wiring,
+identity display and cleanup under simulated activation; it does not establish real
+pointer input or Game-view rendering. The catalog-owner assertion first prepares
+the documented popup snapshot because the owner lookup itself is cache-only.
+The separate SettingsPopupPlayModeTests attempt timed out during the Play Mode
+transition without a complete NUnit result; its pointer/production-host acceptance
+remains open. There is no verified claim about the cause of that timeout.
+
+
+Final focused evidence (2026-10-03): **100/100 Edit Mode tests passed**, zero failed,
+skipped or inconclusive cases and zero compiler errors/warnings. Five affected
+assemblies also compiled locally in dependency order before import. Token
+`d7c01d0afc6240b688145af2a4134b92`; source hash
+`5c07f4737bcc8e2c51e4f41832c89c671b77aa2c80140de9b71cb07e4215bdc8`.
+The source hash was rechecked after completion; request/active markers are absent.
+All 52 changed files (plus two created folders) stay within the approved list;
+20 new metadata GUIDs are unique. Authoring and diff hygiene checks passed.
+This includes explicit-activation prefab integration, not a passing real Play Mode
+or OAuth run. The earlier Play Mode timeout remains a separate open checkpoint.
+
+
+### Authentication configuration simplification (2026-10-03)
+
+| API | Focused evidence and boundary |
+| --- | --- |
+| UnityPlayerAccountsSignInProvider.GetConfiguredClientId() | Reads the SDK-owned Resources object with Unity serialization; Editor fixture compares the result with the SDK asset's serialized field. Current asset is blank; real configured-provider login remains unverified. No SDK mutation or reflected SDK member access. |
+| UnityPlayerAuthenticationService constructor with Func<string> environment resolver | Resolver is deferred until authorization. Tests cover missing/invalid environment, pinning between identities, final commit recheck and invalidation of an exposed session. The explicit string constructor and prior lifecycle tests remain regression coverage. |
+| UnityPlayerAuthenticationRuntime linked project capture / IHost.CreateService(string) | Tests cover a newly linked project, change during initialization and environment availability only after login. Runtime compares authority/environment with actual host context before returning success. |
+| PlayerAccountConfigurationValidator.Validate(config, sdkClientId, projectId), build validation | Editor tests exercise actionable missing project/provider/environment reasons and a single-input config. Dashboard environment existence is not established by local format checks. |
+
+These checks cover local configuration and controlled SDK lifecycles. They do not
+close the prior Play Mode timeout, real OAuth or cloud save/load acceptance gates.
+
+
+Configuration simplification validation (2026-10-03): **114/114 Unity Edit Mode
+tests passed**, zero failures, skipped/inconclusive cases, compiler errors or
+warnings. Five affected assemblies compiled sequentially before the single import/test
+batch. Token `be89ad40eb5c4a2f9c2673ba3e6437c8`; source hash
+`b424b043ccba3b325322f8fc48f433b2ae7e93fcfdeea9e7e0e2a375a057b18c`.
+Source identity was rechecked and request/active markers are absent. All 13 modified
+files remain within this slice; metadata is preserved and unrelated work is unchanged.
+Authoring and diff checks passed. This is local configuration and simulated lifecycle
+evidence, not a real Dashboard refresh, nonempty provider login or Play Mode proof.
+
+
+### Persistent account registration repair (2026-10-03)
+
+The user's Play Mode failure reopened the application-startup conclusion. The
+Editor log showed GameFlow failing because GamePlayerAccountService was absent.
+Persistent.unity referenced component file ID 2045631232, but its MonoBehaviour
+document was missing; the provider/config references were incorrectly attached to
+the preceding Transform document. Restore the PlayerAccountInstaller document with
+its existing script GUID and move those fields under their actual owner.
+
+The earlier 100/114 passing Edit Mode cases did not prove Persistent scene
+registration. A new preview-scene regression checks all component references, the
+single enabled account installer, shared-scope placement, dependency and asset
+references. A separate Play Mode startup case checks Bootstrap completion, shared
+account resolution and the active Menu. Compiler and YAML-reference checks pass;
+the automated Unity run is pending while the Editor is busy. Fresh runtime logs
+show Persistent and Menu activation after the repair, which is narrower than a
+completed automated startup test. The SDK settings changed by the user are retained.
+
+The previous full Settings pointer-flow timeout remains open; startup verification
+does not establish that separate UI flow, real OAuth or cloud save/load.
+
+
+### Cloud-owned login assets and neutral credentials (2026-10-04)
+
+| API surface | Acceptance and evidence boundary |
+| --- | --- |
+| IPlayerLoginProvider; PlayerLoginCredential constructor/ProviderId/Kind/Secret/Dispose/ToString | Neutral provider contract, scoped transient credential, redacted display and disposal after exchange; synthetic credential tests. No persistence or SDK token erasure claim. |
+| UnityPlayerAccountsLoginProvider; UnityAuthenticationLoginAdapter | UPA acquisition separated from authority exchange. Existing UPA lifecycle fixtures exercise the compatibility wrapper; adapter fixtures cover exchange failure, wrong-provider admission, retained close and credential disposal. Real OAuth remains external. |
+| PlayerLoginProviderConfig; UnityPlayerAccountsLoginConfig | Reusable asset, host validation and isolated runtime provider creation. The installed UPA remains the only shipped login implementation. |
+| PlayerProgressCloudConfig; UnityPlayerProgressCloudConfig; PlayerProgressCloudSelectionConfig | Selected cloud owns login references, supported credential exchanges, auth/environment and backend factory. Synthetic two-cloud test reuses one login asset and verifies authority/backend isolation; authoring tests reject invalid pairs/references/hosts. |
+| PlayerCloudRuntime authentication/session lifecycle | No reader creation on sign-in; lazy selected backend; cloud drain before logout/switch/close; failed drain blocks mutation. No actual network write or progress application is established. |
+| PlayerProgressCloudConfigEditor; PlayerAccountConfigurationValidator | Serialized default Inspector plus read-only compatibility errors; build validates selected configuration. No editor asset auto-mutation, dashboard writes or live backend migration. |
+
+The former global login asset is removed. GameLoginProviderConfig's legacy public
+API stays for existing callers/tests until migration; it is absent from the authoring
+menu and new production composition. The old installer EditorConfigurationValidation
+callback is removed with the independent auth field. No new runtime code depends on
+that callback. Account GameFlow/scene ownership and local progress checkpoints remain.
+
+
+Cloud configuration migration validation (2026-10-04): **181/181 Unity Edit Mode
+tests passed**, zero compiler errors/warnings and zero failed/skipped/inconclusive
+cases. Six affected assemblies compiled in dependency order. Token
+`6984d78d398440fba44bb3eaebf1f3b1`; source hash
+`24ad30b46c6df9f78bd457bc1ed83540e34e2475dac4411264c24dfc7ddad18f`.
+The source identity was rechecked. This includes the actual imported Persistent
+scene, two synthetic cloud consumers sharing a login asset, rejected unsupported
+configuration, account/drain ordering, canceled and reentrant close, and existing
+authentication/UI regressions. All 46 changed paths stay within scope; all 16 new
+metadata identities are unique, and user SDK settings are preserved. Authoring
+and diff hygiene checks pass without warnings. Actual browser login and cloud
+save/load remain outside this proof.
+
+
+Production startup verification (2026-10-04): the focused UnityTest
+`Startup_WhenAccountInstallerComposed_ReachesMenuWithSharedAccountService` passed
+**1/1**. It entered Play Mode, awaited actual Bootstrap startup, resolved the shared
+GamePlayerAccountService, found the active Menu and completed teardown/ExitPlayMode.
+Token `5a87dffaf688452790a0822c1a258efc`; current source hash
+`0dbedad3062f006297d5ae66937031ae21ed30058a9a20fa170d549fb8bc21f5`.
+Compiler diagnostics are zero; fresh exact NUnit XML and cleared automation markers
+were verified. This closes the account-registration/startup host checkpoint for the
+new cloud composition. Full Settings pointer interaction, real OAuth and cloud
+save/load remain separate unverified workflows.
+
+### Player cloud workflow update — 2026-10-04, automated checks verified
+
+Approved scope: `6f64a13c6f3fcaee9685a966e7bf45922ffb714c5b3815a4f5bb4aabcb7f83ca`.
+New domain public surfaces: IPlayerProgressCloudWriter, IPlayerProgressCloudWriteOperation,
+PlayerProgressCloudWriteResult/Status, PlayerProgressSession.PrepareImport/ImportAsync
+and PlayerProgressLocalSession.ImportAsync. UnityCloudSaveProgressSession and the
+Game PlayerCloudRuntime expose captured write ownership alongside existing reads.
+Game public configuration adds PlayerCloudLoginConfig/PlayerCloudAutoSaveConfig and
+renames the root to PlayerCloudConfig, preserving original Unity GUIDs.
+
+The Game consumer now coordinates confirmation, persistent deferral, exact-base
+manual/automatic writes, unique local backup, account separation and restart via
+the configured InitialRoute. IAccountSettingsView adds cloud action rendering and
+provider visibility. New regression fixtures cover real isolated local files with
+controlled cloud observations/writes, UI decisions, Editor config and writer results.
+
+Nine affected assemblies compiled with no compiler diagnostics. The first Unity
+run (`ebb4f240283e4a71ae77988fd2460457`) timed out after individual progress logs
+reported 102 passing cases, before producing a complete NUnit result. This is NOT
+a passing group gate. Subsequent source fixes additionally block account changes
+during accepted reload/local-ack recovery and add coverage for that boundary.
+The resumed Unity regression group passed 426/426 cases with zero compiler
+errors/warnings, failures, skipped or inconclusive cases. Token
+`70ce80cdd0b64d5fb1b679478551c2d2`; source hash
+`906132bc8d560756bb01752ae8a2fa0b8627cb1d7e126b496be6223f6bcaade4`.
+This includes 26 cloud-coordinator cases, 4 auto-save cases, 10 writer cases and
+existing authentication, journal, transport, session, configuration and presenter
+regressions. Fresh NUnit XML confirms the result. The first resumed Play Mode
+run passed startup but failed its pointer test on a stale Menu button lookup;
+that test now follows MenuView's serialized button reference. Subsequent pointer
+failures showed Canvas pixelRect 2560x1440 while the Edit Mode test continuation
+observed Screen 914x910. Opening Game View and waiting a frame did not fix that
+boundary. Dispatching the synthetic pointer through the actual player Update loop
+passed the complete Settings flow, retaining EventSystem raycast assertions.
+This is a source/version-bound test-host observation, not a general Canvas defect
+or a device guarantee. Recheck after Unity/Test Framework/UGUI or test-host changes.
+
+Final focused Play Mode verification passed **2/2**, no compiler diagnostics,
+failures, skipped or inconclusive cases. Token
+`658b8ccc84dd47608ba67928c8a163fc`; source hash
+`794f14b0553694f38d8e638b3d1c243969b6cbb3ac1ccefda34839278e1d7e48`.
+Fresh exact NUnit XML verifies startup and the Settings/account-panel pointer flow,
+localization change, popup reuse and shutdown cleanup. Current source identity and
+cleared automation markers were verified. Only the Play Mode fixture changed
+since the 426-case regression run; the 19 passing fixtures and runtime sources are
+unchanged. Direct desktop UI inspection remains unavailable because Computer Use
+permissions are not granted. This is automated EventSystem interaction, not manual
+OS input or real authenticated cloud round-trip evidence.
+
+Real UPA browser cancellation, cross-device cloud writes, process termination,
+backup retention and explicit conflict/uncertain-operation recovery remain
+unverified release boundaries. Do not infer complete player-data safety from
+compilation or helper tests.
+
+
+### Remembered sign-in correction — 2026-10-04
+
+The user reported that signing in, stopping the game and opening it again showed
+login buttons. Source confirmed that shutdown used SignOut(true), erasing the SDK
+session token, and startup had no restore command. Earlier passing startup/UI
+tests did not verify this restart workflow; their narrower results remain valid.
+
+Approved scope: `1af1d9fe811566d86ea4ff083be3b156ca4187ceefc54a9ad7ad53360e142918`.
+Game's Unity runtime now supplies a non-secret session context store and implements
+the optional IPlayerAuthenticationSessionRestorer capability. A settled shutdown
+preserves resumable SDK credentials; explicit logout clears credentials and context.
+Cached-token restoration forbids account creation and validates account, authority,
+environment and provider before publishing a session. Network failure retains local
+play and offers restore retry/logout while cloud operations remain unavailable.
+After restore, cloud is checked but applying/uploading progress still requires the
+existing decisions; persistent deferral is honored. Existing constructor signatures
+remain available. Direct non-resumable consumers without a store retain their
+previous close semantics. Tokens already erased by the old code require one fresh
+interactive sign-in; this update cannot recover them.
+
+Automated verification: **480/480** regression cases passed, token `ce94b6db5a7e464eb0a43d3c8b4781c4`;
+**2/2** Play Mode startup and Settings pointer-flow cases passed, token
+`8dc298147fa4496189d0cd6cc01fecb1`. Both bind final source hash
+`928ca35aa4a9698693f24e60542068c0fa6859c65722e5c963f58f8ddf8b6b10`. Nine affected/dependent assemblies compile with zero
+diagnostics. Exact NUnit XML, source identity and marker cleanup were verified.
+Regression coverage includes recreated SDK/owner state, persisted context across
+store instances, explicit logout, A-to-B account switch, no-token/no-receipt paths,
+rejected/expired credentials, network retry, cancellation/late completion, context
+mismatch before publication, and restored authentication preserving cloud consent.
+
+This verifies implementation and controlled automated workflows. The Play Mode
+checks verify real startup/Settings composition, not a real authenticated process
+restart. Live UPA/provider token renewal across a full process restart, OS termination,
+browser cancellation and physical-device behavior remain unverified. No external
+provider configuration or real player cloud writes were performed. Recheck this
+evidence when the owning source, SDK/package version, runtime host or stored-session
+policy changes.
+
+
+### Cloud progress selection and Settings refinement — 2026-10-04
+
+Approved scope: `b77aad61e758530ed4b170c116838b12fc10ac39dfea0969ee7f673dd813481f`.
+The user reported repeated load choices after an accepted cloud download and an
+Environment-unavailable warning despite existing project configuration. The startup
+step always opened the installation guest, while the imported account journal was
+already durable. The Inspector enumerated a nullable SDK list and retained stale
+errors. These source defects reopen the corresponding workflow conclusions.
+
+GamePlayerProgressSelectionStore now remembers the exact local profile selected by
+a durable import/switch, scoped by installation guest and runtime mode. Startup opens
+that local journal, including offline; this receipt does not authenticate any cloud
+account. Missing/corrupt selections or selected account journals fail visibly rather
+than creating account defaults. Selection is committed after the imported checkpoint
+and before publishing the new owner; failed selection writes retain reload recovery.
+An installation upgraded without a receipt must accept its cloud load once before
+subsequent startup can remember it. Existing journals and guest IDs are preserved.
+
+The accepted cloud reference is compared within the exact profile. An unchanged
+reference permits continued local play and cloud saving without another prompt;
+a differing remote reference still requires consent. Manual Load from cloud always
+opens confirmation, even when reloading the previously accepted version. Later keeps
+local data and blocks unsafe uploads. Recovery rechecks normally after completing an
+accepted reload, avoiding a second prompt for that same successful operation.
+
+Settings now separates account/provider status, device saving, cloud saving and a
+contextual load/first-save confirmation. IAccountSettingsView.SetProgress and the
+serialized AccountSettingsView references own those sections. Provider rows and
+local/cloud/confirmation actions use distinct roots; shared button and localized
+text prefabs remain the authored controls. Only real current/durable status is shown;
+no unavailable save timestamps are invented. Local saves no longer replace the cloud
+status message. A confirmed load still backs up local data and uses InitialRoute.
+
+Environment discovery now distinguishes an unloaded/loading list, discovery failure
+and a configured name absent from a successfully loaded list. Cached choices refresh
+on SDK events or explicit Refresh; successful reads clear stale warnings. The selected
+serialized value is preserved and Editor callbacks are unsubscribed on disable.
+
+Final automated verification: **492/492** regression cases passed,
+token `8cda3ebdfa99440180efbc7d434951de`; **2/2** production startup/Settings
+Play Mode cases passed, token `d4ebbc6784e94b048390c756d5a312ed`. Both bind source hash
+`e0603567fe40bdb057edd236271c6cfc8ba50c70f4337e6ef280bbf1fdae4c3d`. Exact NUnit counts, fresh source identity and bridge
+marker cleanup were verified. Affected Game, Game.Editor and Game.Tests compile
+without diagnostics; unchanged Authentication/PlayerProgress dependencies also
+compiled during this slice. Meta/GUID, exact-path authoring and diff checks pass.
+
+Tests cover local selection across recreated owners, unchanged cloud after restart,
+new local progress retained offline, differing remote references requiring consent,
+manual re-download confirmation, selection-write failure and recovery, missing or
+corrupt selection/account data, cancellation and runtime-context separation. Existing
+account-switch, upload, auto-save, deferral, authentication and local journal cases
+remain passing. IAccountSettingsView.SetProgress is covered by presenter state tests,
+serialized prefab composition and production Settings Play Mode rendering/navigation.
+EnvironmentChoices tests distinguish unloaded/loading/error/missing-name/success and
+successful warning recovery without modifying the serialized selection.
+
+Rendered landscape inspection caught collapsed action-button rectangles despite
+passing callback tests. Action layout groups now preserve the template height; the
+Play Mode fixture checks a minimum usable local-save target and an assigned vertical
+scrollbar. The account panel has its own opaque background and grouped footer. The
+render was inspected after the fix. This verifies the observed landscape host, not
+portrait or physical-device acceptance. The first screenshot had captured a later
+screen; capture now awaits the render boundary before reading the frame.
+
+The first regression exposed an invalid save-key separator, corrected to match
+SaveKeyValidator. A synchronous async-exception assertion then blocked Unity's
+synchronization context. The corrected test directly awaits the operation and catches
+its expected failure, including cancellation subclasses. Do not use synchronous async
+exception assertions around this Unity-context file-I/O workflow. The user authorized
+restarting the stalled Editor after confirming no unsaved scene/prefab changes.
+
+Complete real provider/account process-restart and cross-device save/load flows,
+physical-device layout/performance, portrait layout, and native Inspector interaction
+remain separate acceptance boundaries. Computer Use permission was unavailable;
+Inspector warning-state tests do not establish a direct mouse interaction pass.
+No real player cloud writes were performed. These results are source/host-bound and
+do not promote the complete Authentication or PlayerProgress module to device-verified.
+
+## Whole-game checkpoint and Settings integration — 2026-10-04
+
+Evidence classification: project fact, source-bound; topics: player data, whole-game
+snapshot, Settings, cloud restore, profile isolation. Confidence is limited to the
+checks recorded below. Invalidate on changes to the snapshot registry, Settings
+adapter, save/restore lifecycle, serializer, composition or provider envelope.
+
+The user's local-clear/cloud-restore report reopened the earlier completeness claim.
+Mission results/rewards already belonged to the profile snapshot, but all six
+GameSettingsData fields still used an independent local file. A successful cloud
+write therefore did not establish that the user's complete configured game state
+had been captured. The unit of local/cloud persistence remains a whole profile
+checkpoint, not an allowlist of storage keys maintained by the cloud implementation.
+
+Game-owned typed sections define schema, validation and defaults. New ordinary data
+joins GamePlayerProgressCatalog and is edited through the existing transaction owner;
+it does not require edits to cloud encoding, upload, download or Diagnostics plumbing.
+The existing provider envelope carries the complete section set, including opaque
+sections, with its snapshot identity and content integrity metadata.
+
+GameSettingsProgressDefinition adds all six settings fields to that checkpoint.
+GameSettingsProgressSynchronizer adapts existing applied audio/localization/quality
+state, capturing it before common saves and durable game transactions. Settings save
+and debounce now persist the same game checkpoint. Its prior standalone file is
+import-only for the initially opened local profile without settings (guest or an
+existing selected player profile). Subsequent cloud imports/profile switches never
+consult that legacy file. It is not rewritten or borrowed during account switching. A newer/incompatible legacy schema blocks capture instead
+of silently uploading a partial game save.
+
+Restore applies Settings before the replacement route starts, clears stale pending
+settings saves, and invalidates previous Debug drafts even if values are equal.
+No consent, deferral or authentication policy changed. A complete old cloud snapshot
+without the new Settings section uses configured defaults; it cannot reconstruct
+preferences never uploaded. Device-supported quality resolution remains with the
+existing Quality synchronizer. SDK credentials, consent, notification ownership,
+remote caches and verified purchase entitlements remain under their original owners.
+This is player data restoration, not a filesystem backup or entitlement proof.
+
+All changes remain inside the approved Game/runtime/tests/documentation slice;
+no reusable provider code, scene, prefab or assembly graph was rewritten. Settings
+explicitly depends on PlayerProgress in Game composition. New GameSettings mutation
+validation and capture/restore hooks are internal; external public signatures remain
+compatible. Existing standalone Settings construction remains available for isolated
+consumers/tests, while production composition always selects the profile adapter.
+
+The combined regression uses the real cloud service and envelope codec with a fake
+remote endpoint and isolated real local files: change preferences, results, rewards,
+and two new independent data types; upload; delete the isolated local directory;
+create a fresh owner; confirm download through the route boundary; compare all data.
+Additional cases cover immediate save before debounce, deferral, local-write failure,
+legacy settings migration, old snapshots, retry after route failure and stale drafts
+across profile replacement. No synchronous async-exception assertion is used.
+Production Play Mode exposed legacy journals missing the new section entirely;
+Settings is explicitly optional for old snapshots, and migration tests reopen both
+guest and selected-player journals with that section absent. No real local save
+was deleted to bypass the startup failure.
+Unity JsonUtility materializes null nested serializable objects; the explicit
+HasValue marker is authoritative for uninitialized/old Settings sections.
+
+The production pointer fixture verifies UI edits enter the common checkpoint and
+that the real Init route reopens it. It keeps the local source stable: changing a
+preference immediately before a local reload can legitimately auto-save that new
+value before route preparation. Different-value replacement is established by the
+isolated cloud-envelope fixtures, not claimed from this local pointer case.
+
+Final source verification: **514/514 passed**, including
+512 regression cases and 2 production startup/Settings Play Mode cases in one
+Unity Test Runner group. Token `b8a716fb062245e285de5463f70f8c74`; source SHA-256
+`851b75b9f2afd27b7bcb068a31ee05048d91b4f2ac68b245c147dcb65b459e06`. The fresh NUnit result and cleanup markers were checked.
+Game, Game.Editor and Game.Tests compile with zero diagnostics. Bounded authoring,
+meta/GUID and diff checks pass. This is Game integration evidence, not a promotion
+of the complete PlayerProgress/Authentication modules to device-verified status.
+
+Real OAuth plus production cloud round trips and physical cross-device operation
+remain external acceptance boundaries. No real player cloud writes were made.
+
+## Player Progress Manager — 2026-10-04
+
+Game-owned Editor authoring is available at
+`Tools > Unity Architect > Player Progress > Player Progress Manager`.
+`PlayerProgressManagerWindow.Open()` is the new public menu entry point;
+the window, internal cache/creation utility and cloud Inspector remain in
+`UnityArchitect.Game.Editor`. No runtime contract or assembly dependency changed.
+
+Shortest setup:
+
+1. Explicitly choose an existing `PlayerCloudConfig`, or create a new one.
+   Multiple configs are never silently resolved. Selecting a config does not
+   assign it to a scene or installer.
+2. Choose/create its concrete cloud backend. Available concrete public backend
+   types are discovered from the project; future adapters need no Unity-only
+   switch in the Manager. A cloud opened directly from its Inspector can also
+   be edited without an application config; that does not assign it to the game.
+3. In the cloud Inspector, select one login row, assign the provider asset,
+   choose enabled platforms, and open the provider Inspector for its own setup.
+   Unsupported platforms are disabled for adding; existing invalid IDs remain
+   visible and removable. Advanced IDs preserve custom/future platform values.
+4. Set cloud auto-save and its interval. Review inline validation, save edited
+   assets with Unity's Save Project action, and assign the application config to
+   `PlayerAccountInstaller` in the owning composition when setting up a new app.
+5. Open the existing Save Manager for local-file inspection. Login, player save,
+   download confirmation and Init reload continue to belong to the game UI.
+
+Authoring uses serialized changes and Undo, refuses overwriting existing assets,
+and is disabled during Play Mode, compilation and import. The cloud Inspector
+no longer rewrites its platform array during passive drawing. Discovery and
+cross-asset validation use event-invalidated snapshots with delayed callback
+cleanup. Provider console configuration and real login still require their
+existing external setup; this tool does not imply that those steps are complete.
+
+Verification: Game.Editor and Game.Tests compile with zero diagnostics.
+The focused Unity group passed **43/43**, with no skipped/inconclusive cases or
+compiler warnings/errors. It covers isolated asset creation and overwrite
+protection, invalid paths/types, explicit selection, serialized reference Undo,
+null/invalid cloud validation, cache invalidation/disposal, validation updates
+following serialized edits, and existing cloud/provider/platform/auto-save cases.
+Play Mode/import lockout is covered at the shared authorization predicate; this
+is not a live play-transition UI interaction test. New public `Open()` has source
+and compilation evidence; window initialization/selection/disposal have fixture
+evidence, while native menu/caret/scroll interaction remains manual.
+
+Token `af9af55dd6e9494f86424cabf09936eb`; source SHA-256
+`ad7109f265c8d409b4c08fdbe53f7e7a082a950bcebe6f7eb9590dcf2afa859f`. Exact source identity, fresh NUnit result, marker cleanup, authoring,
+metadata/GUID and diff hygiene were checked. Temporary fixture assets were removed.
+Native visual/interaction checks at 240/280/320/480/680/780 pixels and an Editor
+Profiler pass remain unverified; do not infer visual quality or responsiveness
+from these fixtures. No runtime algorithm, real player save, production config,
+scene, prefab or real cloud data was changed in this Editor slice.

@@ -1,0 +1,14 @@
+{
+    "name": "UnityArchitect.Systems.Authentication",
+    "rootNamespace": "UnityArchitect.Systems.Authentication",
+    "references": [],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": true
+}

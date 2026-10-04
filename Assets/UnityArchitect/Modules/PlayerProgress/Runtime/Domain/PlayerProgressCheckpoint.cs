@@ -9,7 +9,9 @@ namespace UnityArchitect.Systems.PlayerProgress
             long acknowledgedRevision,
             string cloudRevision,
             string cloudSnapshotId,
-            PlayerProgressSnapshot snapshot)
+            PlayerProgressSnapshot snapshot,
+            PlayerProgressCloudReference cloudReference = null,
+            PlayerProgressPendingUpload pendingUpload = null)
         {
             SessionIdentity = sessionIdentity;
             Revision = revision;
@@ -17,6 +19,8 @@ namespace UnityArchitect.Systems.PlayerProgress
             CloudRevision = cloudRevision;
             CloudSnapshotId = cloudSnapshotId;
             Snapshot = snapshot;
+            CloudReference = cloudReference;
+            PendingUpload = pendingUpload;
         }
 
         public long Revision { get; }
@@ -24,6 +28,9 @@ namespace UnityArchitect.Systems.PlayerProgress
         public string CloudRevision { get; }
         public string CloudSnapshotId { get; }
         public PlayerProgressSnapshot Snapshot { get; }
+        public PlayerProgressCloudReference CloudReference { get; }
+        public PlayerProgressPendingUpload PendingUpload { get; }
+        public bool IsCloudBaselineUnresolved => AcknowledgedRevision > 0 && CloudReference == null;
         public bool IsPending => Revision != AcknowledgedRevision;
 
         internal object SessionIdentity { get; }

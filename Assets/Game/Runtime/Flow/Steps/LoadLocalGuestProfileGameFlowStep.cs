@@ -27,7 +27,7 @@ namespace Game.Flow
             PlayerProgressProfile profile = await context.GetRequiredSharedService<LocalGuestProfileStore>()
                 .OpenAsync(mode, cancellationToken).AsUniTask();
             await context.GetRequiredSharedService<GamePlayerProgressService>()
-                .OpenAsync(profile, initializeIfMissing: true, cancellationToken: cancellationToken).AsUniTask();
+                .OpenStartupAsync(profile, cancellationToken).AsUniTask();
         }
     }
 }

@@ -1,16 +1,14 @@
 # PlayerProgress (P2 local foundation, incomplete module)
 
-This module is not yet installed in Game composition. Existing save keys are
-unchanged. Identity, cloud execution, scheduling and Diagnostics integration are
-still campaign work, not features supplied by this local slice.
+The typed local progress owner is integrated with Game guest startup, mission
+progress, Diagnostics, local Load and existing-profile handoff. Authentication
+lifecycle and production cloud save/load remain incomplete. The domain journal
+now supports durable pending uploads; it performs no network requests.
 
-Ownership direction was corrected on 2026-09-30. `PlayerProgressSession` now owns
-one active immutable section set; `PlayerProgressLocalSession` remains its durable
-journal. Ordinary data declares a type and rules, not a handwritten binding,
-repository or lock. The inactive MissionProgressBinding experiment and its helper
-APIs were removed; existing gameplay repositories and saves are unchanged.
-Feature business logic and schema validation remain Game-owned. Real Game and
-Diagnostics cutover is still pending under section 2.1 of the campaign plan.
+`PlayerProgressSession` owns the active immutable section set and its one
+`PlayerProgressLocalSession` journal. Ordinary data declares a type and rules;
+feature business logic and schema validation remain Game-owned. Do not construct
+a second journal writer beside a live typed session.
 
 ## Typed local session
 
@@ -60,8 +58,9 @@ or device-performance claim. Unchanged immutable section bytes are reused.
 
 Runtime `Revision` is session-local. `DurableRuntimeRevision` identifies the
 runtime revision represented by the latest local checkpoint; `IsDirty` reports
-the gap. `DurableCheckpoint.Revision` counts journal writes independently, and
-its AcknowledgedRevision is the separate cloud acknowledgment clock. Neither
+the gap. `DurableCheckpoint.Revision` counts changed snapshot checkpoints independently, and
+metadata-only journal writes do not increment it. AcknowledgedRevision is the
+separate cloud acknowledgment clock. Neither
 runtime revision nor local initialization is evidence of a cloud upload.
 
 Critical commits validate the complete candidate, persist it and its pending
@@ -111,15 +110,50 @@ together through Save's existing versioned/checksummed envelope. There is no
 separate pending flag file. Unchanged section content skips the write. Failed
 storage commits do not publish a new Current checkpoint.
 
-Capture the immutable checkpoint for an upload. Only a confirmed provider commit
-may call `AcknowledgeAsync` with that exact session-bound checkpoint and its
-returned revision. A newer local checkpoint remains pending. Another session's
-token, duplicate acknowledgment or changed cloud base is rejected. An ambiguous
-network outcome is NOT success: the future coordinator must reconcile it first.
+Schema 2 stores the latest checkpoint, its exact cloud reference and at most one
+pending upload together. Opening schema 1 validates and preserves its existing
+local data and legacy acknowledgment history without writing the file. The next
+successful journal mutation writes schema 2. A legacy cloud token is not a complete
+candidate reference: `IsCloudBaselineUnresolved` blocks new upload preparation.
+Newer, corrupt, foreign or mismatched outer/inner schemas remain read-only.
 
-Cloud knowledge (present/absent/unknown), durable in-flight upload intent and
-conflict resolution remain P3 work. A missing cloud revision does not grant
-permission to create or overwrite cloud data.
+## Durable upload preparation
+
+Use these operations through the live `PlayerProgressSession`; its journal API
+exists for lower-level composition and tests, not a second concurrent writer:
+
+1. Capture `DurableCheckpoint` and encode that exact snapshot. The caller owns
+   codec/schema validation, authenticated identity, bounded discovery, candidate
+   selection and fresh random operation IDs. Local profile kind is not proof of
+   authentication. Do not upload a newer runtime snapshot with an older checkpoint.
+2. `PrepareUploadAsync` captures the checkpoint's revision, candidate/operation/
+   snapshot IDs, profile key, exact envelope bytes and their SHA-256 hash. Supply
+   the full current `CloudReference` for an update; omit it only for an eligible
+   first create. Guest and QA profiles cannot prepare uploads. Only one pending
+   operation may exist. Envelope bytes must be nonempty strict UTF-8 and at most
+   128 KiB; future transport framing/escaping needs its own bound.
+3. `BeginUploadSubmissionAsync` accepts only the original live preparation object.
+   It commits `MayHaveSubmitted` before returning a `PlayerProgressUploadSubmission`.
+   Call `TryAcquireSend` immediately before the provider request; it succeeds once.
+   Closing revokes unused capability. Caller/provider still owns draining a request
+   already acquired; local close is not cancellation of a remote write.
+4. Lost response or process restart retains the exact pending bytes. All restored
+   states, including `Prepared`, grant no submission capability. Later local saves
+   remain available and preserve the older upload. `ObserveUploadAsync` records
+   matching operation and payload presence as `PayloadObserved` without acknowledging
+   it, clearing the operation, permitting a resend or granting mutable reuse.
+5. Only a settled provider completion may call `AcknowledgeUploadAsync` with the
+   original acquired live submission, matching operation ID and exact response
+   reference. Caller must establish that provider completion/replay boundary; this
+   journal does not prove it. It acknowledges only the captured revision, retaining
+   newer local progress. On local write failure the same completion can retry local
+   acknowledgment, never acquire a second send. A restart requires reconciliation.
+
+The legacy `AcknowledgeAsync` signature remains for existing local-contract
+consumers but rejects a pending upload or explicit candidate baseline. New cloud
+code must use the submission API; the legacy method cannot resolve an ambiguous
+creation. Automatic recovery, explicit manual recovery, authenticated cloud
+coordinator, conflict resolution and scheduling remain unimplemented.
 
 ## Preparing feature data
 
@@ -160,7 +194,110 @@ the borrowed Save implementation parses it. Untrusted QA/cloud import therefore
 requires a separate bounded ingress check. Checksums detect accidental corruption;
 they do not prove economic integrity or purchase entitlement.
 
+## Cloud envelope codec v1
+
+The internal `UnityCloudSaveEnvelopeCodec` in the Unity adapter converts snapshots
+and exact historical references into a bounded Cloud Save string value. It uses
+an explicit Systems.PlayerProgress dependency; the domain remains independent of
+Unity and JSON packages. The codec is not registered as a gameplay or network service.
+
+The caller supplies the expected Player profile and provider key. Decoding rejects
+mismatched identity, unsupported format versions, duplicate/unknown fields, invalid
+JSON or Base64, duplicate section IDs, and foreign/repeated/direct-self references.
+The combined parent/selection limit is 32. A historical candidate/snapshot identity
+may occur only once across both lists, even if its hash or lock differs. An older
+snapshot on the same candidate remains valid. Global ancestry and conflict decisions
+remain the reconciliation owner's responsibility.
+
+Encoding orders fields, sections and references deterministically. Decoding preserves
+the admitted string and hashes its exact strict UTF-8 bytes without reserialization.
+Both raw bytes and the outer JSON string value must fit 128 KiB; decoded section
+payloads also obey the caller's Game budget before Base64 allocation. A strict syntax
+pass bounds depth (16) and tokens (8192) before building the JSON tree. Failure returns
+a status with no partial envelope; it never means an empty cloud save.
+
+Unknown section bytes remain opaque. The caller must still validate Game schemas and
+cross-section rules, own an authenticated captured session, and obtain a complete cloud
+observation before any load or write. Envelope hashes identify exact wire versions;
+they do not compare gameplay content across candidates or prove account ownership.
+No HTTP writer, automatic synchronization or sign-in UI is introduced by this codec.
+
+## Captured authentication session boundary
+
+`UnityCloudSaveSessionOwner` and `UnityServicesCloudSaveIdentitySource` are internal
+Unity adapters. The source borrows an already initialized `IAuthenticationService`;
+its caller supplies the exact project/environment IDs from that initialization.
+Do not substitute a local guest ID or an unverified environment display name. The
+source checks signed-in, authorized, nonexpired state and nonblank subject/access
+token. It never initializes UGS, signs in/out, changes SDK profiles or persists tokens.
+The adapter subscribes to sign-in/out, expiration and subject-change events; disposal
+removes these subscriptions and invalidates outstanding captured generations.
+
+Construct, capture, pause, resume and close on the Unity main thread. A successful
+`TryCapture` returns an owned operation with an immutable reader session. Pass its
+`Session` and `CurrentGeneration` callback to the candidate reader. The callback is
+thread-safe and never reads SDK state from a reader continuation. Before accepting a
+result, recheck `IsCurrent` at the consumer's main-thread commit boundary. Release the
+operation in `finally` only when the underlying task has actually settled. Canceling
+a caller's wait is not permission to dispose ownership early.
+
+Before changing SDK identity, call and await `StopAndDrainAsync`. It immediately
+invalidates results and rejects new captures, but waits for every owned operation.
+Only after that wait may the future account coordinator change SDK identity on the
+main thread and call `Resume`. Repeated stop/close is safe; `CloseAsync` permanently
+blocks capture, unsubscribes the owner and drains work. The caller owns the source
+and disposes it after closing/draining the owner. A source event can invalidate work
+if another SDK consumer changes identity, but cannot prevent that external mutation.
+All future account-changing consumers must therefore use the same drain protocol.
+
+Subject/project/environment changes and lifecycle invalidation advance the generation,
+including A-to-B-to-A. A token refresh without an identity/lifecycle change keeps the
+account generation; new captures receive the fresh token while existing requests keep
+their exact captured token. Authorization failures remain reader outcomes, never a
+reason for an automatic write or resend.
+
+This boundary has no Game registration or login UI yet. Initialization context binding,
+provider login behavior, account coordination, cloud writes and external-candidate
+loading still require their own consumer implementation and workflow verification.
+
 ## Verification boundary
+
+The captured-authentication slice passes 75/75 Unity Edit Mode cases: 24 owner/source
+and 51 reader cases. The source is exercised through a synthetic implementation of
+the installed Authentication interface; it does not initialize UGS or contact a provider.
+The affected assemblies compile and Unity reports zero compiler diagnostics. The plan
+records the request and source hash; real login and Game integration remain open.
+
+The envelope codec passes 60/60 focused Unity Edit Mode cases, including journal
+prepare/reopen hash agreement. The preceding combined run also passed all 51 reader
+and 54 journal cases. One new codec test initially reused a closed session; it was
+corrected to create a fresh owner and all 60 codec cases were rerun successfully.
+The affected assemblies compile with zero Unity compiler diagnostics. The plan records
+both request identities, the final source hash and remaining integration gates.
+
+The October 3 schema-2 journal slice passes 116/116 focused Unity Edit Mode cases:
+54 journal, 39 typed-session, and 23 existing Game save/load/profile-handoff cases.
+All five affected assemblies compile; Unity reports zero compiler diagnostics.
+The first run exposed ordinary Game reopen failures with optional inline records;
+validated zero-or-one arrays fixed those production-serializer regressions.
+The ledger records the final request identity and current-source hash.
+
+A subsequent production-serializer run passes 30/30 Game cases: 11 integration,
+7 local Load and 12 profile handoff. Seven new cases use UnitySaveModule's real
+serializer and isolated physical files to verify nonempty pending creation in all
+three durable states, a pending update with its complete expected reference,
+failed local acknowledgment, and schema-1 compatibility with/without cloud history.
+Exact UTF-8 bytes including Vietnamese/emoji, hashes, identities and newer local
+progress survive close/reopen. Restoring never grants another send capability;
+opening valid schema-1 data alone leaves the file bytes unchanged. Test directories
+are cleaned and the ledger records source-bound evidence.
+
+This closes the pending-record Unity serializer/file round-trip gap. Reopening a
+session in the Editor does not prove process-kill recovery, power-loss durability,
+authenticated cloud operations, automatic recovery or physical-device behavior.
+
+Historical local-foundation evidence follows; it does not replace the current slice:
+
 
 The typed-session fixture and existing journal/preparation fixtures passed 58/58
 on a standalone CLR NUnit host (24 session cases). A later current-source Unity
@@ -179,3 +316,77 @@ physical-disk recovery, real process termination, IL2CPP, cloud or device behavi
 
 See `Documentation/PlayerProgressPlan.md` and the public API ledger for current
 evidence and remaining work.
+
+
+## Replaceable cloud read sessions
+
+`IPlayerProgressCloudSession` and `IPlayerProgressCloudReadOperation` are domain
+contracts without Unity SDK types or credentials. Composition selects an adapter;
+progress consumers capture a read operation, await its single `ReadAsync`, check
+`IsCurrent` immediately before consuming the result on the account-transition
+owner's thread, then always await `CloseAsync` in a `finally` block. A candidate
+is an observed immutable snapshot/reference, not gameplay validation, an automatic
+load decision, or permission to acknowledge an upload.
+
+Before changing accounts, stop new work with `StopAndDrainAsync`, close every
+captured operation, and await the drain. Closing an operation invalidates it
+immediately but retains the underlying lease until its read settles. It does not
+forcibly cancel transport; pass a cancellation token to the read when needed.
+Read completion alone does not release the operation, because its validity must
+remain checkable until the consumer commits or rejects the observation. Call
+`Resume` only after the drain completes. Permanent session `CloseAsync` also
+waits for operation closure before releasing owned subscriptions. Keep the
+borrowed dispatcher alive until session close completes. Do not await session
+drain while retaining an operation that only that caller can close.
+
+`UnityCloudSaveProgressSession` is the first public implementation. Construct it
+on the main thread with an already initialized `IAuthenticationService`, an
+`IMainThreadDispatcher`, the initialization owner's exact project/environment
+IDs, and a positive decoded-payload byte limit. Lifecycle/capture calls use the
+main thread; operation close and validity checks are thread-safe. It composes the
+existing bounded reader, codec and session owner. It does not initialize UGS,
+sign in, sign out, write cloud data, or register itself into Game.
+
+The Unity adapter binds a Player profile using environment = exact UGS environment
+ID, authority = `ugs/` plus exact project ID, subject = authenticated UGS Player ID.
+This is a new explicit integration binding; it does not reinterpret or migrate
+existing local keys or envelopes. A matching subject in another project or
+environment cannot select the same profile. Production composition must verify
+that supplied IDs match its UGS initialization; the adapter cannot independently
+attest that caller-owned configuration. A future custom-server adapter must bind
+its authenticated subject and storage scope explicitly, keep credentials private,
+and implement equivalent stale-result/drain guarantees. Authentication and storage
+must be compatible; choosing an adapter does not migrate accounts or saved data.
+
+`PlayerProgressCloudReadResult` distinguishes successful empty/candidate observations
+from incomplete reads, invalid data, unsupported versions, identity mismatch,
+limits, stale sessions, cancellation and timeout. Failures contain no candidates.
+Candidates retain exact content hashes and opaque provider version references;
+they do not expose REST keys or access tokens. Parent/selection history keeps the
+existing bounded, same-profile, non-self semantics. Game-owned schema validation
+and explicit route loading still follow a successful observation.
+
+This slice covers read/session replacement only. Authentication commands, cloud
+writes, Game registration/UI, real custom-server behavior and account migration
+remain separate integration work. Synthetic adapter tests establish the contract
+seam, not a deployed backend or a real login/save/load workflow.
+
+### Confirmed cloud load and guarded writes
+
+`IPlayerProgressCloudWriter` captures an account-scoped write operation alongside
+the existing read session. Encode before preparing the durable upload; acquire
+the one-shot submission immediately before network I/O. A successful settled
+response returns an exact reference. The owning session acknowledges it locally;
+the adapter never acknowledges on behalf of gameplay. Failure or ambiguous
+submission retains the journal and cannot be retried as a new write.
+
+`PlayerProgressSession.PrepareImport` validates game sections without applying.
+`ImportAsync` is an explicit durable acceptance API: its owner must preserve the
+old data, quiesce consumers, verify the authenticated profile/selected version and
+finish route recovery after acceptance. Import refuses unresolved uploads and
+corrupt existing journals. Do not use it for implicit sign-in or account linking.
+
+The Game integration asks before applying, saves a unique local backup and restarts
+the configured InitialRoute. Later preserves local play and blocks cloud writes.
+Auto-save uses the same guarded coordinator and defaults off. New-provider
+implementations must supply both read and write lifetimes before exposing saving.

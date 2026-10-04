@@ -21,6 +21,8 @@ namespace Game.Settings
 
         public string LanguageCode { get; private set; }
 
+        internal Action ValidateChange { get; set; }
+
         public event Action Changed;
         public event Action<GameSettingsChange> ChangedDetailed;
 
@@ -102,6 +104,8 @@ namespace Game.Settings
                 return;
             }
 
+            ValidateChange?.Invoke();
+
             MasterVolume =
                 normalizedValue;
 
@@ -120,6 +124,8 @@ namespace Game.Settings
             {
                 return;
             }
+
+            ValidateChange?.Invoke();
 
             MusicVolume =
                 normalizedValue;
@@ -140,6 +146,8 @@ namespace Game.Settings
                 return;
             }
 
+            ValidateChange?.Invoke();
+
             SoundVolume =
                 normalizedValue;
 
@@ -153,6 +161,8 @@ namespace Game.Settings
             {
                 return;
             }
+
+            ValidateChange?.Invoke();
 
             VibrationEnabled =
                 enabled;
@@ -175,6 +185,8 @@ namespace Game.Settings
                 return;
             }
 
+            ValidateChange?.Invoke();
+
             LanguageCode =
                 validLanguageCode;
 
@@ -194,6 +206,8 @@ namespace Game.Settings
             {
                 return;
             }
+
+            ValidateChange?.Invoke();
 
             QualityPresetId = validPresetId;
             NotifyChanged(GameSettingsChange.Quality);
@@ -273,6 +287,8 @@ namespace Game.Settings
             {
                 return;
             }
+
+            ValidateChange?.Invoke();
 
             MasterVolume = masterVolume;
             MusicVolume = musicVolume;

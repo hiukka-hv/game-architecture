@@ -7,13 +7,16 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
 using Game.Settings;
+using Game.Persistent;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.UI;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Localization;
+using UnityArchitect.Platforms.Unity.MVP;
 using UnityArchitect.Platforms.Unity.Presentation;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Scene;
@@ -101,6 +104,16 @@ namespace Game.Tests
             Assert.That(view.gameObject.activeSelf, Is.False);
             view.ValidateConfiguration();
             notificationView.ValidateConfiguration();
+            RequireSingle<AccountSettingsView>(popup).ValidateConfiguration();
+            Assert.That(RequireSingle<AccountSettingsPresenterBinder>(popup).gameObject,
+                Is.SameAs(binder.gameObject));
+            Assert.That(view.transform.Find("VisualRoot/Panel/AccountPanel"), Is.Not.Null);
+            Assert.That(view.transform.Find("VisualRoot/Panel/Header/AccountButton"), Is.Not.Null);
+            SerializedProperty registeredBinders = new SerializedObject(RequireSingle<ViewRoot>(popup))
+                .FindProperty("binders");
+            Assert.That(registeredBinders.arraySize, Is.EqualTo(3));
+            Assert.That(registeredBinders.GetArrayElementAtIndex(2).objectReferenceValue,
+                Is.SameAs(RequireSingle<AccountSettingsPresenterBinder>(popup)));
             SerializedObject serializedNotificationBinder =
                 new SerializedObject(notificationBinder);
             Assert.That(
@@ -111,16 +124,22 @@ namespace Game.Tests
                     LoadAsset<SettingsNotificationConfig>(
                         NotificationConfigPath)));
 
+            Transform accountContent = view.transform.Find(
+                "VisualRoot/Panel/AccountPanel/AccountViewport/AccountContent");
+            Assert.That(accountContent.Find("Providers"), Is.Not.Null);
+            Assert.That(accountContent.Find("LocalSection/LocalActions"), Is.Not.Null);
+            Assert.That(accountContent.Find("CloudSection/CloudActions"), Is.Not.Null);
+            Assert.That(accountContent.Find("CloudSection/LoadConfirmation/ConfirmationActions"), Is.Not.Null);
             AssertSettingsHierarchy(view.transform);
 
             AssertSharedRoots<UGuiActionButtonView>(
                 popup,
                 ActionButtonPath,
-                4);
+                9);
             AssertSharedRoots<UGuiSliderView>(popup, SliderPath, 3);
             AssertSharedRoots<UGuiSwitchView>(popup, SwitchPath, 2);
             AssertSharedRoots<UGuiDropdownView>(popup, DropdownPath, 1);
-            AssertLocalizedTextRoots(popup, 16, 0);
+            AssertLocalizedTextRoots(popup, 25, 0);
         }
 
         [Test]
@@ -180,6 +199,9 @@ namespace Game.Tests
                 "UINavigationCatalogEditorUtility, " +
                 "UnityArchitect.Platforms.Unity.UINavigation.Editor",
                 true);
+            // Owner lookup is intentionally cache-only; prepare the catalog snapshot before asserting its contents.
+            utilityType.GetMethod("GetPopupOptions", BindingFlags.Public | BindingFlags.Static)
+                .Invoke(null, new object[] { target.GetType() });
             MethodInfo getOwners = utilityType.GetMethod(
                 "GetPopupOwners",
                 BindingFlags.Public | BindingFlags.Static);
@@ -199,6 +221,13 @@ namespace Game.Tests
             UnityScene scene =
                 EditorSceneManager.OpenPreviewScene(MenuScenePath);
             GameSettingsDefaults defaults = CreateDefaults();
+            GameLoginProviderConfig accountConfig = GamePlayerAccountServiceTests.CreateConfig();
+            GamePlayerAccountServiceTests.FakeAuthentication authentication =
+                new GamePlayerAccountServiceTests.FakeAuthentication();
+            GamePlayerAccountService accounts = new GamePlayerAccountService(authentication,
+                () => Task.CompletedTask, () => string.Empty, token => Task.FromResult(true),
+                accountConfig, GamePlayerAccountServiceTests.CreateCatalog(), "editor");
+            accounts.Start();
             IApplication application = null;
             UnitySceneRoot root = null;
             RecordingUnityResourceService resources =
@@ -220,6 +249,7 @@ namespace Game.Tests
                     new[] { CreateLocalizationTable() },
                     "en");
                 builder.Services.AddSingleton(settings);
+                builder.Services.AddSingleton(accounts);
                 builder.Services.AddSingleton<IGameSettingsPersistence>(
                     new ReadyPersistence());
                 builder.Services.AddSingleton<IQualityService>(
@@ -269,6 +299,28 @@ namespace Game.Tests
                     .GetComponentInChildren<NotificationSettingsView>(true)
                     .ValidateConfiguration();
 
+                AccountSettingsView accountView = firstInstance.GetComponentInChildren<AccountSettingsView>(true);
+                accountView.ValidateConfiguration();
+                Transform accountPanel = accountView.transform.Find("VisualRoot/Panel/AccountPanel");
+                // Edit Mode does not deliver ordinary MonoBehaviour activation callbacks.
+                // Simulate that boundary explicitly; real pointer/lifecycle acceptance stays in the Play Mode fixture.
+                InvokeEditModeEnable(accountView);
+                Button accountButton = accountView.transform.Find("VisualRoot/Panel/Header/AccountButton")
+                    .GetComponent<Button>();
+                InvokeEditModeEnable(accountButton.GetComponent<UGuiActionButtonView>());
+                accountButton.onClick.Invoke();
+                Assert.That(accountPanel.gameObject.activeSelf, Is.True);
+                Transform providerRows = accountPanel.Find("AccountViewport/AccountContent/Providers");
+                Assert.That(providerRows.childCount, Is.EqualTo(1));
+                InvokeEditModeEnable(providerRows.GetChild(0).GetComponent<UGuiActionButtonView>());
+                providerRows.GetChild(0).GetComponent<Button>().onClick.Invoke();
+                Assert.That(authentication.SignIns, Is.EqualTo(1));
+                Assert.That(accounts.Capture().Session.SubjectId, Is.EqualTo("A"));
+                Assert.That(providerRows.GetChild(0).gameObject.activeSelf, Is.False);
+                InvokeEditModeEnable(accountPanel.Find("AccountBackButton").GetComponent<UGuiActionButtonView>());
+                accountPanel.Find("AccountBackButton").GetComponent<Button>().onClick.Invoke();
+                Assert.That(accountPanel.gameObject.activeSelf, Is.False);
+
                 Assert.That(await popups.DismissAsync(), Is.True);
                 Assert.That(resources.ReleaseCount, Is.Zero);
                 Assert.That(
@@ -303,9 +355,17 @@ namespace Game.Tests
                     application.Dispose();
                 }
 
+                await accounts.ShutdownAsync();
+                UnityEngine.Object.DestroyImmediate(accountConfig);
                 UnityEngine.Object.DestroyImmediate(defaults);
                 EditorSceneManager.ClosePreviewScene(scene);
             }
+        }
+
+        private static void InvokeEditModeEnable(MonoBehaviour component)
+        {
+            component.GetType().GetMethod("OnEnable", BindingFlags.NonPublic | BindingFlags.Instance)
+                .Invoke(component, null);
         }
 
         private static void AssertSharedRoots<TComponent>(

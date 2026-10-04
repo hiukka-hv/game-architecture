@@ -1,9 +1,12 @@
 using System.Collections;
+using System.IO;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.Menu;
+using Game.ApplicationRouting;
+using Game.Persistent;
 using Game.Settings;
 using NUnit.Framework;
 using UnityEditor;
@@ -48,6 +51,28 @@ namespace Game.Tests
         }
 
         [UnityTest]
+        public IEnumerator Startup_WhenAccountInstallerComposed_ReachesMenuWithSharedAccountService()
+        {
+            yield return new EnterPlayMode();
+            UnityApplicationBootstrap bootstrap = FindLoadedBootstrap();
+            if (bootstrap == null)
+            {
+                AsyncOperation loadOperation = SceneManager.LoadSceneAsync(
+                    BootstrapSceneName, LoadSceneMode.Single);
+                Assert.That(loadOperation, Is.Not.Null);
+                yield return loadOperation;
+                bootstrap = FindRequiredLoadedBootstrap();
+            }
+            Task startupTask = bootstrap.WaitForStartupAsync().AsTask();
+            yield return WaitForTask(startupTask, "startup with the account installer");
+            startupTask.GetAwaiter().GetResult();
+            ISharedServiceProvider shared = bootstrap.Application.Services
+                .GetRequiredService<ISharedServiceProvider>();
+            Assert.That(shared.GetRequiredService<GamePlayerAccountService>(), Is.Not.Null);
+            Assert.That(FindSingleLoaded<MenuView>(true), Is.Not.Null);
+        }
+
+        [UnityTest]
         public IEnumerator PointerFlow_WhenApplicationRuns_UsesSharedInputAndKeepAlivePopup()
         {
             yield return new EnterPlayMode();
@@ -66,6 +91,7 @@ namespace Game.Tests
             Task startupTask = bootstrap.WaitForStartupAsync().AsTask();
             yield return WaitForTask(startupTask, "application startup");
             startupTask.GetAwaiter().GetResult();
+            yield return null;
 
             EventSystem eventSystem = FindSingleLoaded<EventSystem>(false);
             Assert.That(eventSystem.gameObject.name, Is.EqualTo("PresentationService"));
@@ -80,13 +106,16 @@ namespace Game.Tests
             ILocalizationService localization = sharedServices
                 .GetRequiredService<ILocalizationService>();
             MenuView menuView = FindSingleLoaded<MenuView>(true);
-            Button settingsButton = RequireButton(
-                menuView.transform,
-                "SettingsButton");
+            SerializedObject menuSerialized = new SerializedObject(menuView);
+            Component settingsControl = menuSerialized.FindProperty("settingsButton")
+                .objectReferenceValue as Component;
+            Assert.That(settingsControl, Is.Not.Null);
+            Button settingsButton = settingsControl.GetComponent<Button>();
+            Assert.That(settingsButton, Is.Not.Null);
             UGuiActionButtonView settingsButtonView =
                 RequireActionButtonView(settingsButton);
 
-            ClickThroughEventSystem(eventSystem, settingsButton);
+            yield return ClickThroughEventSystem(eventSystem, settingsButton);
             Assert.That(settingsButtonView.IsBusy, Is.True);
             yield return WaitForActionButtonIdle(
                 settingsButtonView,
@@ -96,19 +125,46 @@ namespace Game.Tests
             SettingsView firstView = FindSingleLoaded<SettingsView>(true);
             GameObject firstPopup = firstView.transform.parent.gameObject;
             firstView.ValidateConfiguration();
+            AccountSettingsView accountView = firstView.GetComponent<AccountSettingsView>();
+            Assert.That(accountView, Is.Not.Null);
+            accountView.ValidateConfiguration();
+            Transform accountPanel = firstView.transform.Find("VisualRoot/Panel/AccountPanel");
+            yield return ClickThroughEventSystem(eventSystem,
+                RequireButton(firstView.transform, "VisualRoot/Panel/Header/AccountButton"));
+            Assert.That(accountPanel.gameObject.activeSelf, Is.True);
+            Assert.That(firstView.transform.Find("VisualRoot/Panel/Content").gameObject.activeSelf, Is.False);
+            Assert.That(accountPanel.Find("AccountViewport/AccountContent/Providers").childCount, Is.EqualTo(1));
+            Assert.That(accountPanel.Find("AccountViewport/AccountContent/LocalSection/LocalActions/Action_local"),
+                Is.Not.Null);
+            Assert.That(accountPanel.Find("AccountViewport/AccountContent/CloudSection/LoadConfirmation")
+                .gameObject.activeSelf, Is.False);
+            Task capture = CaptureAccountScreenshotAsync().AsTask();
+            yield return WaitForTask(capture, "capturing the rendered account panel");
+            capture.GetAwaiter().GetResult();
+            RectTransform localAction = (RectTransform)accountPanel.Find(
+                "AccountViewport/AccountContent/LocalSection/LocalActions/Action_local");
+            Assert.That(localAction.rect.height, Is.GreaterThanOrEqualTo(48f),
+                "Layout must preserve a usable button target, not only render its label.");
+            Assert.That(accountPanel.Find("AccountViewport").GetComponent<ScrollRect>().verticalScrollbar,
+                Is.Not.Null);
+            yield return ClickThroughEventSystem(eventSystem,
+                RequireButton(firstView.transform, "VisualRoot/Panel/AccountPanel/AccountBackButton"));
+            Assert.That(accountPanel.gameObject.activeSelf, Is.False);
+            Assert.That(firstView.transform.Find("VisualRoot/Panel/Content").gameObject.activeSelf, Is.True);
+
             AssertLocalizedButton(
                 firstView.transform,
-                "Panel/Header/CloseButton",
+                "VisualRoot/Panel/Header/CloseButton",
                 localization,
                 "ui.settings.close");
             AssertLocalizedButton(
                 firstView.transform,
-                "Panel/Footer/ResetButton",
+                "VisualRoot/Panel/Footer/ResetButton",
                 localization,
                 "ui.settings.reset");
             AssertLocalizedButton(
                 firstView.transform,
-                "Panel/Footer/SaveButton",
+                "VisualRoot/Panel/Footer/SaveButton",
                 localization,
                 "ui.settings.save");
 
@@ -116,7 +172,7 @@ namespace Game.Tests
                 .GetRequiredService<GameSettings>();
             string initialLanguage = settings.LanguageCode;
             Transform languageTransform = firstView.transform.Find(
-                "Panel/Content/PreferencesSection/LanguageRow/Dropdown");
+                "VisualRoot/Panel/Content/PreferencesSection/LanguageRow/Dropdown");
             Assert.That(languageTransform, Is.Not.Null);
             UGuiDropdownView languageDropdown =
                 languageTransform.GetComponent<UGuiDropdownView>();
@@ -165,23 +221,23 @@ namespace Game.Tests
             Assert.That(settings.LanguageCode, Is.Not.EqualTo(initialLanguage));
             AssertLocalizedButton(
                 firstView.transform,
-                "Panel/Header/CloseButton",
+                "VisualRoot/Panel/Header/CloseButton",
                 localization,
                 "ui.settings.close");
 
             Button closeButton = RequireButton(
                 firstView.transform,
-                "Panel/Header/CloseButton");
+                "VisualRoot/Panel/Header/CloseButton");
             UGuiActionButtonView closeButtonView =
                 RequireActionButtonView(closeButton);
-            ClickThroughEventSystem(eventSystem, closeButton);
+            yield return ClickThroughEventSystem(eventSystem, closeButton);
             Assert.That(closeButtonView.IsBusy, Is.True);
             yield return WaitForActionButtonIdle(
                 closeButtonView,
                 "closing Settings");
             yield return WaitForSettingsViewState(false);
 
-            ClickThroughEventSystem(eventSystem, settingsButton);
+            yield return ClickThroughEventSystem(eventSystem, settingsButton);
             Assert.That(settingsButtonView.IsBusy, Is.True);
             yield return WaitForActionButtonIdle(
                 settingsButtonView,
@@ -195,14 +251,31 @@ namespace Game.Tests
 
             closeButton = RequireButton(
                 reopenedView.transform,
-                "Panel/Header/CloseButton");
+                "VisualRoot/Panel/Header/CloseButton");
             closeButtonView = RequireActionButtonView(closeButton);
-            ClickThroughEventSystem(eventSystem, closeButton);
+            yield return ClickThroughEventSystem(eventSystem, closeButton);
             Assert.That(closeButtonView.IsBusy, Is.True);
             yield return WaitForActionButtonIdle(
                 closeButtonView,
                 "closing reopened Settings");
             yield return WaitForSettingsViewState(false);
+
+            GamePlayerProgressService progress = sharedServices.GetRequiredService<GamePlayerProgressService>();
+            Task saveGame = progress.SaveAsync();
+            yield return WaitForTask(saveGame, "saving the complete game checkpoint");
+            saveGame.GetAwaiter().GetResult();
+            string savedLanguage = settings.LanguageCode;
+            Assert.That(progress.Session.DurableCheckpoint.Snapshot.Sections.Count, Is.GreaterThanOrEqualTo(4));
+            Assert.That(progress.Session.Read(GameSettingsProgressDefinition.Definition).Value.LanguageCode,
+                Is.EqualTo(savedLanguage));
+            // Local Settings auto-save stays active. Keep the selected durable source stable here;
+            // different-value cloud replacement is covered by the isolated full-envelope fixture.
+            Task restoreGame = sharedServices.GetRequiredService<GamePlayerProgressLoadFlow>().LoadSavedAsync(
+                bootstrap.Application.Services.GetRequiredService<IApplicationRouteRestart>());
+            yield return WaitForTask(restoreGame, "restoring game data through the production Init route");
+            restoreGame.GetAwaiter().GetResult();
+            Assert.That(settings.LanguageCode, Is.EqualTo(savedLanguage));
+            Assert.That(FindSingleLoaded<MenuView>(true), Is.Not.Null);
 
             Task shutdownTask = bootstrap.ShutdownAsync().AsTask();
             yield return WaitForTask(shutdownTask, "application shutdown");
@@ -210,6 +283,21 @@ namespace Game.Tests
 
             Assert.That(bootstrap.Application, Is.Null);
             Assert.That(FindLoaded<SettingsView>(false), Is.Empty);
+        }
+
+        private static async UniTask CaptureAccountScreenshotAsync()
+        {
+            await UniTask.WaitForEndOfFrame();
+            Texture2D screenshot = ScreenCapture.CaptureScreenshotAsTexture();
+            try
+            {
+                File.WriteAllBytes(Path.Combine(Path.GetTempPath(), "player-cloud-settings.png"),
+                    screenshot.EncodeToPNG());
+            }
+            finally
+            {
+                UnityEngine.Object.Destroy(screenshot);
+            }
         }
 
         private static Button RequireButton(Transform root, string path)
@@ -274,10 +362,36 @@ namespace Game.Tests
             return view;
         }
 
-        private static void ClickThroughEventSystem(
+        private static string DescribeLayout(Transform target)
+        {
+            System.Text.StringBuilder description = new System.Text.StringBuilder();
+            for (Transform current = target; current != null; current = current.parent)
+            {
+                description.Append(current.name).Append(" position=").Append(current.position)
+                    .Append(" scale=").Append(current.lossyScale);
+                if (current is RectTransform rect)
+                {
+                    description.Append(" rect=").Append(rect.rect);
+                }
+                description.Append("; ");
+            }
+            return description.ToString();
+        }
+
+        private static IEnumerator ClickThroughEventSystem(EventSystem eventSystem, Button button)
+        {
+            Task click = ClickInPlayerLoopAsync(eventSystem, button).AsTask();
+            yield return WaitForTask(click, "dispatching pointer input in the player loop");
+            click.GetAwaiter().GetResult();
+        }
+
+        private static async UniTask ClickInPlayerLoopAsync(
             EventSystem eventSystem,
             Button button)
         {
+            // Edit Mode UnityTest continuations can observe an Editor viewport's Screen size.
+            // Dispatch where the real EventSystem handles input and Game View owns the viewport.
+            await UniTask.Yield(PlayerLoopTiming.Update);
             Canvas.ForceUpdateCanvases();
             RectTransform rect = button.transform as RectTransform;
             Assert.That(rect, Is.Not.Null);
@@ -318,7 +432,12 @@ namespace Game.Tests
             Assert.That(
                 found,
                 Is.True,
-                $"EventSystem did not raycast button '{button.name}'.");
+                $"EventSystem did not raycast button '{button.name}' at {position}; " +
+                $"screen={Screen.width}x{Screen.height}, rect={rect.rect}, " +
+                $"canvas={canvas.name}/{canvas.renderMode}/{canvas.isActiveAndEnabled}/" +
+                $"{canvas.pixelRect}/scale={canvas.scaleFactor}, " +
+                $"ancestors={DescribeLayout(button.transform)}, " +
+                $"buttonActive={button.gameObject.activeInHierarchy}, hits={results.Count}.");
             pointer.pointerCurrentRaycast = hit;
             pointer.pointerPressRaycast = hit;
             pointer.pointerEnter = hit.gameObject;

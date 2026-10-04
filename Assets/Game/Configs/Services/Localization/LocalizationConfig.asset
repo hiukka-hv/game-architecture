@@ -17,6 +17,116 @@ MonoBehaviour:
   tables:
   - locale: en
     entries:
+    - key: ui.cloud.local_changes
+      value: "This device has progress that has not been saved to cloud."
+    - key: ui.cloud.first_save_detail
+      value: "Create the first cloud save? This device’s progress will be assigned to this account. The game will restart to apply the change."
+    - key: ui.cloud.load_detail
+      value: "Load cloud progress? This replaces current progress. A local backup will be kept, then the game will restart to apply the data."
+    - key: ui.cloud.local_unavailable
+      value: "Local progress is being recovered."
+    - key: ui.cloud.local_durable
+      value: "Current progress is saved on this device."
+    - key: ui.cloud.local_dirty
+      value: "Changes have not been saved on this device."
+    - key: ui.cloud.title
+      value: "CLOUD PROGRESS"
+    - key: ui.cloud.local_title
+      value: "ON THIS DEVICE"
+    - key: ui.cloud.guest
+      value: "Local progress. Sign in to use cloud saves."
+    - key: ui.cloud.checking
+      value: "Checking cloud progress..."
+    - key: ui.cloud.confirm_load
+      value: "Cloud progress is available. Choose whether to load it below."
+    - key: ui.cloud.deferred
+      value: "Cloud progress is waiting for your decision. Upload is paused to protect it."
+    - key: ui.cloud.empty
+      value: "Cloud is empty. Confirm saving this local progress to this account; the initial route will restart."
+    - key: ui.cloud.ready
+      value: "Cloud saving is available for this account."
+    - key: ui.cloud.loaded
+      value: "Cloud progress loaded."
+    - key: ui.cloud.loading
+      value: "Loading progress and restarting the initial route..."
+    - key: ui.cloud.saving
+      value: "Saved locally. Saving the captured progress to cloud..."
+    - key: ui.cloud.saved
+      value: "Captured progress saved to cloud."
+    - key: ui.cloud.local_saved
+      value: "Saved on this device."
+    - key: ui.cloud.conflict
+      value: "Multiple cloud versions found. Cloud saving is blocked; local progress is preserved."
+    - key: ui.cloud.unavailable
+      value: "Operation could not finish. Local data is preserved. Check cloud again before saving."
+    - key: ui.cloud.unknown
+      value: "Cloud write outcome is unknown. Further cloud writes are blocked; local saving remains available."
+    - key: ui.cloud.recovery
+      value: "Progress recovery is pending. Retry to finish the accepted operation."
+    - key: ui.cloud.local
+      value: "Save on device"
+    - key: ui.cloud.save
+      value: "Save to cloud"
+    - key: ui.cloud.load
+      value: "Load from cloud"
+    - key: ui.cloud.confirm
+      value: "Load and continue"
+    - key: ui.cloud.later
+      value: "Later"
+    - key: ui.cloud.initial
+      value: "Create cloud save"
+    - key: ui.cloud.check
+      value: "Check cloud again"
+    - key: ui.cloud.retry
+      value: "Retry recovery"
+    - key: ui.cloud.cancel
+      value: "Cancel sign-in"
+    - key: ui.account.session_ended
+      value: "The signed-in session has ended."
+    - key: ui.account.title
+      value: "Account & progress"
+    - key: ui.account.back
+      value: "Back to settings"
+    - key: ui.account.sign_in
+      value: "Sign in"
+    - key: ui.account.sign_out
+      value: "Sign out"
+    - key: ui.account.player_id
+      value: "Player ID"
+    - key: ui.account.restoring
+      value: Restoring sign-in...
+    - key: ui.account.retry_restore
+      value: Retry sign-in restoration
+    - key: ui.account.restore_unavailable
+      value: Could not restore sign-in. Continue locally, retry, or sign out.
+    - key: ui.account.session_expired
+      value: Your saved session is no longer valid. Please sign in again.
+    - key: ui.account.guest
+      value: "Playing with local progress"
+    - key: ui.account.not_started
+      value: "Account services are starting."
+    - key: ui.account.busy
+      value: "An account operation is in progress."
+    - key: ui.account.unavailable
+      value: "Sign-in is unavailable. Check provider configuration."
+    - key: ui.account.recovery
+      value: "Account services need recovery. Restart after checking configuration."
+    - key: ui.account.local_save_failed
+      value: "Local progress could not be saved. The account was not changed."
+    - key: ui.account.signed_in
+      value: "Signed in."
+    - key: ui.account.signed_out
+      value: "Signed out. You can choose another account."
+    - key: ui.account.canceled
+      value: "Sign-in was canceled."
+    - key: ui.account.cleanup_pending
+      value: "Waiting for the previous sign-in to finish closing."
+    - key: ui.account.sign_out_first
+      value: "Sign out before choosing another account."
+    - key: ui.account.failed
+      value: "The account operation failed. Please check the current state."
+    - key: ui.account.local_unchanged
+      value: "Signing in does not replace your current progress."
     - key: ui.action.start
       value: Start
     - key: ui.menu.title
@@ -197,6 +307,116 @@ MonoBehaviour:
       value: Come back and continue your adventure.
   - locale: vi
     entries:
+    - key: ui.cloud.local_changes
+      value: "Có tiến trình mới trên thiết bị chưa lưu lên cloud."
+    - key: ui.cloud.first_save_detail
+      value: "Tạo bản cloud đầu tiên? Tiến trình trên thiết bị sẽ được gắn với tài khoản này. Game khởi động lại để áp dụng thay đổi."
+    - key: ui.cloud.load_detail
+      value: "Tải tiến trình cloud? Tiến trình hiện tại sẽ được thay thế. Bản local được sao lưu, sau đó game khởi động lại để áp dụng dữ liệu."
+    - key: ui.cloud.local_unavailable
+      value: "Đang phục hồi tiến trình trên thiết bị."
+    - key: ui.cloud.local_durable
+      value: "Tiến trình hiện tại đã lưu trên thiết bị."
+    - key: ui.cloud.local_dirty
+      value: "Có thay đổi chưa lưu trên thiết bị."
+    - key: ui.cloud.title
+      value: "TIẾN TRÌNH CLOUD"
+    - key: ui.cloud.local_title
+      value: "TRÊN THIẾT BỊ"
+    - key: ui.cloud.guest
+      value: "Tiến trình trên máy. Đăng nhập để dùng cloud."
+    - key: ui.cloud.checking
+      value: "Đang kiểm tra tiến trình cloud..."
+    - key: ui.cloud.confirm_load
+      value: "Đã tìm thấy bản cloud. Chọn tải hoặc để sau bên dưới."
+    - key: ui.cloud.deferred
+      value: "Bản cloud đang chờ bạn quyết định. Tạm khóa lưu lên cloud để bảo vệ dữ liệu."
+    - key: ui.cloud.empty
+      value: "Cloud chưa có dữ liệu. Xác nhận lưu tiến trình này vào tài khoản; game sẽ chạy lại route Init."
+    - key: ui.cloud.ready
+      value: "Có thể lưu tiến trình lên cloud của tài khoản này."
+    - key: ui.cloud.loaded
+      value: "Đã tải tiến trình cloud."
+    - key: ui.cloud.loading
+      value: "Đang tải tiến trình và chạy lại route Init..."
+    - key: ui.cloud.saving
+      value: "Đã lưu trên máy. Đang lưu bản tiến trình đã chụp lên cloud..."
+    - key: ui.cloud.saved
+      value: "Đã lưu bản tiến trình đã chụp lên cloud."
+    - key: ui.cloud.local_saved
+      value: "Đã lưu trên thiết bị này."
+    - key: ui.cloud.conflict
+      value: "Có nhiều bản cloud khác nhau. Đã khóa lưu cloud; local được giữ lại."
+    - key: ui.cloud.unavailable
+      value: "Thao tác chưa hoàn tất. Local được giữ lại. Kiểm tra cloud lại trước khi lưu."
+    - key: ui.cloud.unknown
+      value: "Chưa rõ kết quả ghi cloud. Đã khóa ghi cloud tiếp; vẫn có thể lưu trên máy."
+    - key: ui.cloud.recovery
+      value: "Cần phục hồi tiến trình. Thử lại để hoàn tất thao tác đã xác nhận."
+    - key: ui.cloud.local
+      value: "Lưu trên thiết bị"
+    - key: ui.cloud.save
+      value: "Lưu lên cloud"
+    - key: ui.cloud.load
+      value: "Tải từ cloud"
+    - key: ui.cloud.confirm
+      value: "Tải và tiếp tục"
+    - key: ui.cloud.later
+      value: "Để sau"
+    - key: ui.cloud.initial
+      value: "Tạo bản lưu cloud"
+    - key: ui.cloud.check
+      value: "Kiểm tra cloud lại"
+    - key: ui.cloud.retry
+      value: "Thử phục hồi"
+    - key: ui.cloud.cancel
+      value: "Hủy đăng nhập"
+    - key: ui.account.session_ended
+      value: "Phiên đăng nhập đã kết thúc."
+    - key: ui.account.title
+      value: "Tài khoản & tiến trình"
+    - key: ui.account.back
+      value: "Quay lại cài đặt"
+    - key: ui.account.sign_in
+      value: "Đăng nhập"
+    - key: ui.account.sign_out
+      value: "Đăng xuất"
+    - key: ui.account.player_id
+      value: "ID người chơi"
+    - key: ui.account.restoring
+      value: Đang khôi phục đăng nhập...
+    - key: ui.account.retry_restore
+      value: Thử khôi phục đăng nhập lại
+    - key: ui.account.restore_unavailable
+      value: Chưa khôi phục được đăng nhập. Bạn có thể chơi local, thử lại hoặc đăng xuất.
+    - key: ui.account.session_expired
+      value: Phiên đã lưu không còn hiệu lực. Vui lòng đăng nhập lại.
+    - key: ui.account.guest
+      value: "Đang chơi với tiến trình trên máy"
+    - key: ui.account.not_started
+      value: "Đang chuẩn bị đăng nhập."
+    - key: ui.account.busy
+      value: "Đang xử lý tài khoản."
+    - key: ui.account.unavailable
+      value: "Chưa thể đăng nhập. Kiểm tra cấu hình provider."
+    - key: ui.account.recovery
+      value: "Cần khởi động lại sau khi kiểm tra cấu hình tài khoản."
+    - key: ui.account.local_save_failed
+      value: "Chưa lưu được tiến trình trên máy. Tài khoản chưa thay đổi."
+    - key: ui.account.signed_in
+      value: "Đã đăng nhập."
+    - key: ui.account.signed_out
+      value: "Đã đăng xuất. Bạn có thể chọn tài khoản khác."
+    - key: ui.account.canceled
+      value: "Đã hủy đăng nhập."
+    - key: ui.account.cleanup_pending
+      value: "Đang chờ lần đăng nhập trước kết thúc."
+    - key: ui.account.sign_out_first
+      value: "Hãy đăng xuất trước khi chọn tài khoản khác."
+    - key: ui.account.failed
+      value: "Thao tác tài khoản thất bại. Hãy kiểm tra trạng thái hiện tại."
+    - key: ui.account.local_unchanged
+      value: "Đăng nhập không thay thế tiến trình đang chơi."
     - key: ui.action.start
       value: "B\u1EAFt \u0111\u1EA7u"
     - key: ui.menu.title
@@ -377,6 +597,116 @@ MonoBehaviour:
       value: Hãy quay lại và tiếp tục cuộc phiêu lưu.
   - locale: zh-CN
     entries:
+    - key: ui.cloud.local_changes
+      value: "This device has progress that has not been saved to cloud."
+    - key: ui.cloud.first_save_detail
+      value: "Create the first cloud save? This device’s progress will be assigned to this account. The game will restart to apply the change."
+    - key: ui.cloud.load_detail
+      value: "Load cloud progress? This replaces current progress. A local backup will be kept, then the game will restart to apply the data."
+    - key: ui.cloud.local_unavailable
+      value: "Local progress is being recovered."
+    - key: ui.cloud.local_durable
+      value: "Current progress is saved on this device."
+    - key: ui.cloud.local_dirty
+      value: "Changes have not been saved on this device."
+    - key: ui.cloud.title
+      value: "CLOUD PROGRESS"
+    - key: ui.cloud.local_title
+      value: "ON THIS DEVICE"
+    - key: ui.cloud.guest
+      value: "Local progress. Sign in to use cloud saves."
+    - key: ui.cloud.checking
+      value: "Checking cloud progress..."
+    - key: ui.cloud.confirm_load
+      value: "Cloud progress is available. Choose whether to load it below."
+    - key: ui.cloud.deferred
+      value: "Cloud progress is waiting for your decision. Upload is paused to protect it."
+    - key: ui.cloud.empty
+      value: "Cloud is empty. Confirm saving this local progress to this account; the initial route will restart."
+    - key: ui.cloud.ready
+      value: "Cloud saving is available for this account."
+    - key: ui.cloud.loaded
+      value: "Cloud progress loaded."
+    - key: ui.cloud.loading
+      value: "Loading progress and restarting the initial route..."
+    - key: ui.cloud.saving
+      value: "Saved locally. Saving the captured progress to cloud..."
+    - key: ui.cloud.saved
+      value: "Captured progress saved to cloud."
+    - key: ui.cloud.local_saved
+      value: "Saved on this device."
+    - key: ui.cloud.conflict
+      value: "Multiple cloud versions found. Cloud saving is blocked; local progress is preserved."
+    - key: ui.cloud.unavailable
+      value: "Operation could not finish. Local data is preserved. Check cloud again before saving."
+    - key: ui.cloud.unknown
+      value: "Cloud write outcome is unknown. Further cloud writes are blocked; local saving remains available."
+    - key: ui.cloud.recovery
+      value: "Progress recovery is pending. Retry to finish the accepted operation."
+    - key: ui.cloud.local
+      value: "Save on device"
+    - key: ui.cloud.save
+      value: "Save to cloud"
+    - key: ui.cloud.load
+      value: "Load from cloud"
+    - key: ui.cloud.confirm
+      value: "Load and continue"
+    - key: ui.cloud.later
+      value: "Later"
+    - key: ui.cloud.initial
+      value: "Create cloud save"
+    - key: ui.cloud.check
+      value: "Check cloud again"
+    - key: ui.cloud.retry
+      value: "Retry recovery"
+    - key: ui.cloud.cancel
+      value: "Cancel sign-in"
+    - key: ui.account.session_ended
+      value: "The signed-in session has ended."
+    - key: ui.account.title
+      value: "Account & progress"
+    - key: ui.account.back
+      value: "Back to settings"
+    - key: ui.account.sign_in
+      value: "Sign in"
+    - key: ui.account.sign_out
+      value: "Sign out"
+    - key: ui.account.player_id
+      value: "Player ID"
+    - key: ui.account.restoring
+      value: Restoring sign-in...
+    - key: ui.account.retry_restore
+      value: Retry sign-in restoration
+    - key: ui.account.restore_unavailable
+      value: Could not restore sign-in. Continue locally, retry, or sign out.
+    - key: ui.account.session_expired
+      value: Your saved session is no longer valid. Please sign in again.
+    - key: ui.account.guest
+      value: "Playing with local progress"
+    - key: ui.account.not_started
+      value: "Account services are starting."
+    - key: ui.account.busy
+      value: "An account operation is in progress."
+    - key: ui.account.unavailable
+      value: "Sign-in is unavailable. Check provider configuration."
+    - key: ui.account.recovery
+      value: "Account services need recovery. Restart after checking configuration."
+    - key: ui.account.local_save_failed
+      value: "Local progress could not be saved. The account was not changed."
+    - key: ui.account.signed_in
+      value: "Signed in."
+    - key: ui.account.signed_out
+      value: "Signed out. You can choose another account."
+    - key: ui.account.canceled
+      value: "Sign-in was canceled."
+    - key: ui.account.cleanup_pending
+      value: "Waiting for the previous sign-in to finish closing."
+    - key: ui.account.sign_out_first
+      value: "Sign out before choosing another account."
+    - key: ui.account.failed
+      value: "The account operation failed. Please check the current state."
+    - key: ui.account.local_unchanged
+      value: "Signing in does not replace your current progress."
     - key: ui.action.start
       value: "\u5F00\u59CB"
     - key: ui.menu.title
@@ -557,6 +887,116 @@ MonoBehaviour:
       value: 回来继续你的冒险吧。
   - locale: ja
     entries:
+    - key: ui.cloud.local_changes
+      value: "This device has progress that has not been saved to cloud."
+    - key: ui.cloud.first_save_detail
+      value: "Create the first cloud save? This device’s progress will be assigned to this account. The game will restart to apply the change."
+    - key: ui.cloud.load_detail
+      value: "Load cloud progress? This replaces current progress. A local backup will be kept, then the game will restart to apply the data."
+    - key: ui.cloud.local_unavailable
+      value: "Local progress is being recovered."
+    - key: ui.cloud.local_durable
+      value: "Current progress is saved on this device."
+    - key: ui.cloud.local_dirty
+      value: "Changes have not been saved on this device."
+    - key: ui.cloud.title
+      value: "CLOUD PROGRESS"
+    - key: ui.cloud.local_title
+      value: "ON THIS DEVICE"
+    - key: ui.cloud.guest
+      value: "Local progress. Sign in to use cloud saves."
+    - key: ui.cloud.checking
+      value: "Checking cloud progress..."
+    - key: ui.cloud.confirm_load
+      value: "Cloud progress is available. Choose whether to load it below."
+    - key: ui.cloud.deferred
+      value: "Cloud progress is waiting for your decision. Upload is paused to protect it."
+    - key: ui.cloud.empty
+      value: "Cloud is empty. Confirm saving this local progress to this account; the initial route will restart."
+    - key: ui.cloud.ready
+      value: "Cloud saving is available for this account."
+    - key: ui.cloud.loaded
+      value: "Cloud progress loaded."
+    - key: ui.cloud.loading
+      value: "Loading progress and restarting the initial route..."
+    - key: ui.cloud.saving
+      value: "Saved locally. Saving the captured progress to cloud..."
+    - key: ui.cloud.saved
+      value: "Captured progress saved to cloud."
+    - key: ui.cloud.local_saved
+      value: "Saved on this device."
+    - key: ui.cloud.conflict
+      value: "Multiple cloud versions found. Cloud saving is blocked; local progress is preserved."
+    - key: ui.cloud.unavailable
+      value: "Operation could not finish. Local data is preserved. Check cloud again before saving."
+    - key: ui.cloud.unknown
+      value: "Cloud write outcome is unknown. Further cloud writes are blocked; local saving remains available."
+    - key: ui.cloud.recovery
+      value: "Progress recovery is pending. Retry to finish the accepted operation."
+    - key: ui.cloud.local
+      value: "Save on device"
+    - key: ui.cloud.save
+      value: "Save to cloud"
+    - key: ui.cloud.load
+      value: "Load from cloud"
+    - key: ui.cloud.confirm
+      value: "Load and continue"
+    - key: ui.cloud.later
+      value: "Later"
+    - key: ui.cloud.initial
+      value: "Create cloud save"
+    - key: ui.cloud.check
+      value: "Check cloud again"
+    - key: ui.cloud.retry
+      value: "Retry recovery"
+    - key: ui.cloud.cancel
+      value: "Cancel sign-in"
+    - key: ui.account.session_ended
+      value: "The signed-in session has ended."
+    - key: ui.account.title
+      value: "Account & progress"
+    - key: ui.account.back
+      value: "Back to settings"
+    - key: ui.account.sign_in
+      value: "Sign in"
+    - key: ui.account.sign_out
+      value: "Sign out"
+    - key: ui.account.player_id
+      value: "Player ID"
+    - key: ui.account.restoring
+      value: Restoring sign-in...
+    - key: ui.account.retry_restore
+      value: Retry sign-in restoration
+    - key: ui.account.restore_unavailable
+      value: Could not restore sign-in. Continue locally, retry, or sign out.
+    - key: ui.account.session_expired
+      value: Your saved session is no longer valid. Please sign in again.
+    - key: ui.account.guest
+      value: "Playing with local progress"
+    - key: ui.account.not_started
+      value: "Account services are starting."
+    - key: ui.account.busy
+      value: "An account operation is in progress."
+    - key: ui.account.unavailable
+      value: "Sign-in is unavailable. Check provider configuration."
+    - key: ui.account.recovery
+      value: "Account services need recovery. Restart after checking configuration."
+    - key: ui.account.local_save_failed
+      value: "Local progress could not be saved. The account was not changed."
+    - key: ui.account.signed_in
+      value: "Signed in."
+    - key: ui.account.signed_out
+      value: "Signed out. You can choose another account."
+    - key: ui.account.canceled
+      value: "Sign-in was canceled."
+    - key: ui.account.cleanup_pending
+      value: "Waiting for the previous sign-in to finish closing."
+    - key: ui.account.sign_out_first
+      value: "Sign out before choosing another account."
+    - key: ui.account.failed
+      value: "The account operation failed. Please check the current state."
+    - key: ui.account.local_unchanged
+      value: "Signing in does not replace your current progress."
     - key: ui.action.start
       value: "\u30B9\u30BF\u30FC\u30C8"
     - key: ui.menu.title
@@ -739,6 +1179,116 @@ MonoBehaviour:
       value: 戻って冒険を続けましょう。
   - locale: ko
     entries:
+    - key: ui.cloud.local_changes
+      value: "This device has progress that has not been saved to cloud."
+    - key: ui.cloud.first_save_detail
+      value: "Create the first cloud save? This device’s progress will be assigned to this account. The game will restart to apply the change."
+    - key: ui.cloud.load_detail
+      value: "Load cloud progress? This replaces current progress. A local backup will be kept, then the game will restart to apply the data."
+    - key: ui.cloud.local_unavailable
+      value: "Local progress is being recovered."
+    - key: ui.cloud.local_durable
+      value: "Current progress is saved on this device."
+    - key: ui.cloud.local_dirty
+      value: "Changes have not been saved on this device."
+    - key: ui.cloud.title
+      value: "CLOUD PROGRESS"
+    - key: ui.cloud.local_title
+      value: "ON THIS DEVICE"
+    - key: ui.cloud.guest
+      value: "Local progress. Sign in to use cloud saves."
+    - key: ui.cloud.checking
+      value: "Checking cloud progress..."
+    - key: ui.cloud.confirm_load
+      value: "Cloud progress is available. Choose whether to load it below."
+    - key: ui.cloud.deferred
+      value: "Cloud progress is waiting for your decision. Upload is paused to protect it."
+    - key: ui.cloud.empty
+      value: "Cloud is empty. Confirm saving this local progress to this account; the initial route will restart."
+    - key: ui.cloud.ready
+      value: "Cloud saving is available for this account."
+    - key: ui.cloud.loaded
+      value: "Cloud progress loaded."
+    - key: ui.cloud.loading
+      value: "Loading progress and restarting the initial route..."
+    - key: ui.cloud.saving
+      value: "Saved locally. Saving the captured progress to cloud..."
+    - key: ui.cloud.saved
+      value: "Captured progress saved to cloud."
+    - key: ui.cloud.local_saved
+      value: "Saved on this device."
+    - key: ui.cloud.conflict
+      value: "Multiple cloud versions found. Cloud saving is blocked; local progress is preserved."
+    - key: ui.cloud.unavailable
+      value: "Operation could not finish. Local data is preserved. Check cloud again before saving."
+    - key: ui.cloud.unknown
+      value: "Cloud write outcome is unknown. Further cloud writes are blocked; local saving remains available."
+    - key: ui.cloud.recovery
+      value: "Progress recovery is pending. Retry to finish the accepted operation."
+    - key: ui.cloud.local
+      value: "Save on device"
+    - key: ui.cloud.save
+      value: "Save to cloud"
+    - key: ui.cloud.load
+      value: "Load from cloud"
+    - key: ui.cloud.confirm
+      value: "Load and continue"
+    - key: ui.cloud.later
+      value: "Later"
+    - key: ui.cloud.initial
+      value: "Create cloud save"
+    - key: ui.cloud.check
+      value: "Check cloud again"
+    - key: ui.cloud.retry
+      value: "Retry recovery"
+    - key: ui.cloud.cancel
+      value: "Cancel sign-in"
+    - key: ui.account.session_ended
+      value: "The signed-in session has ended."
+    - key: ui.account.title
+      value: "Account & progress"
+    - key: ui.account.back
+      value: "Back to settings"
+    - key: ui.account.sign_in
+      value: "Sign in"
+    - key: ui.account.sign_out
+      value: "Sign out"
+    - key: ui.account.player_id
+      value: "Player ID"
+    - key: ui.account.restoring
+      value: Restoring sign-in...
+    - key: ui.account.retry_restore
+      value: Retry sign-in restoration
+    - key: ui.account.restore_unavailable
+      value: Could not restore sign-in. Continue locally, retry, or sign out.
+    - key: ui.account.session_expired
+      value: Your saved session is no longer valid. Please sign in again.
+    - key: ui.account.guest
+      value: "Playing with local progress"
+    - key: ui.account.not_started
+      value: "Account services are starting."
+    - key: ui.account.busy
+      value: "An account operation is in progress."
+    - key: ui.account.unavailable
+      value: "Sign-in is unavailable. Check provider configuration."
+    - key: ui.account.recovery
+      value: "Account services need recovery. Restart after checking configuration."
+    - key: ui.account.local_save_failed
+      value: "Local progress could not be saved. The account was not changed."
+    - key: ui.account.signed_in
+      value: "Signed in."
+    - key: ui.account.signed_out
+      value: "Signed out. You can choose another account."
+    - key: ui.account.canceled
+      value: "Sign-in was canceled."
+    - key: ui.account.cleanup_pending
+      value: "Waiting for the previous sign-in to finish closing."
+    - key: ui.account.sign_out_first
+      value: "Sign out before choosing another account."
+    - key: ui.account.failed
+      value: "The account operation failed. Please check the current state."
+    - key: ui.account.local_unchanged
+      value: "Signing in does not replace your current progress."
     - key: ui.action.start
       value: "\uC2DC\uC791"
     - key: ui.menu.title

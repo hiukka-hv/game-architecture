@@ -94,6 +94,48 @@ namespace UnityArchitect.Systems.PlayerProgress
             }
         }
 
+        public PlayerProgressPreparationResult PrepareImport(PlayerProgressSnapshot snapshot,
+            CancellationToken cancellationToken = default) => _registry.Prepare(snapshot, cancellationToken);
+
+        /// <summary>Apply an explicitly accepted import after preparation and durable backup by the game owner.</summary>
+        public async Task<PlayerProgressCommitResult> ImportAsync(PlayerProgressSnapshot snapshot,
+            PlayerProgressCloudReference reference, CancellationToken cancellationToken = default)
+        {
+            PlayerProgressPreparationResult prepared = _registry.Prepare(snapshot, cancellationToken);
+            if (!prepared.Success)
+            {
+                return new PlayerProgressCommitResult(PlayerProgressCommitStatus.InvalidData, Revision, prepared);
+            }
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (Volatile.Read(ref _closing) != 0)
+                {
+                    return Result(PlayerProgressCommitStatus.Closed);
+                }
+                VersionedSaveLoadStatus loaded = await _journal.OpenAsync(cancellationToken).ConfigureAwait(false);
+                if (loaded != VersionedSaveLoadStatus.NotFound && loaded != VersionedSaveLoadStatus.Succeeded)
+                {
+                    return new PlayerProgressCommitResult(PlayerProgressCommitStatus.LoadRejected, Revision,
+                        loadStatus: loaded);
+                }
+                await _journal.ImportAsync(snapshot, reference, cancellationToken).ConfigureAwait(false);
+                // Complete publication after the accepted snapshot is durable, even if the caller cancels late.
+                if (prepared.WasMigrated)
+                {
+                    await _journal.CheckpointAsync(prepared.Snapshot, CancellationToken.None).ConfigureAwait(false);
+                }
+                long revision = checked((_current?.Revision ?? 0) + 1);
+                Volatile.Write(ref _current, new State(prepared.Snapshot, revision, revision));
+                return Result(PlayerProgressCommitStatus.Succeeded);
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
         public TData Read<TData>(PlayerProgressDataDefinition<TData> definition) where TData : class
         {
             return _registry.Read(RequireCurrent().Snapshot, definition);
@@ -179,10 +221,44 @@ namespace UnityArchitect.Systems.PlayerProgress
             }
         }
 
+        /// <summary>Prepare an explicitly captured durable checkpoint; newer runtime edits remain independent.</summary>
+        public Task<PlayerProgressPendingUpload> PrepareUploadAsync(PlayerProgressCheckpoint captured,
+            string candidateId, string operationId, byte[] envelope,
+            PlayerProgressCloudReference expectedReference = null, CancellationToken cancellationToken = default)
+        {
+            byte[] frozenEnvelope = PlayerProgressPendingUpload.CopyEnvelope(envelope);
+            return WithJournalAsync(() => _journal.PrepareUploadAsync(captured, candidateId, operationId,
+                frozenEnvelope, expectedReference, cancellationToken), cancellationToken);
+        }
+
+        public Task<PlayerProgressUploadSubmission> BeginUploadSubmissionAsync(PlayerProgressPendingUpload prepared,
+            CancellationToken cancellationToken = default)
+        {
+            return WithJournalAsync(() => _journal.BeginUploadSubmissionAsync(prepared, cancellationToken),
+                cancellationToken);
+        }
+
+        public Task<PlayerProgressCheckpoint> ObserveUploadAsync(string operationId,
+            PlayerProgressCloudReference observedReference, CancellationToken cancellationToken = default)
+        {
+            return WithJournalAsync(() => _journal.ObserveUploadAsync(operationId, observedReference, cancellationToken),
+                cancellationToken);
+        }
+
+        /// <summary>Forward only a settled provider completion; an observed payload is not a completion.</summary>
+        public Task<PlayerProgressCheckpoint> AcknowledgeUploadAsync(PlayerProgressUploadSubmission submission,
+            string operationId, PlayerProgressCloudReference confirmedReference,
+            CancellationToken cancellationToken = default)
+        {
+            return WithJournalAsync(() => _journal.AcknowledgeUploadAsync(submission, operationId,
+                confirmedReference, cancellationToken), cancellationToken);
+        }
+
         /// <summary>Drains commits and flushes dirty data. A failed flush refuses closure and permits retry.</summary>
         public async Task CloseAsync()
         {
             Interlocked.CompareExchange(ref _closing, 1, 0);
+            _journal.RevokeUploadSubmission();
             await _gate.WaitAsync().ConfigureAwait(false);
             try
             {
@@ -202,6 +278,27 @@ namespace UnityArchitect.Systems.PlayerProgress
             {
                 Volatile.Write(ref _closing, 0);
                 throw;
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
+        private async Task<TValue> WithJournalAsync<TValue>(Func<Task<TValue>> operation,
+            CancellationToken cancellationToken)
+        {
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                RequireCurrent();
+                TValue result = await operation().ConfigureAwait(false);
+                if (Volatile.Read(ref _closing) != 0 && result is PlayerProgressUploadSubmission submission)
+                {
+                    submission.Revoke();
+                }
+                return result;
             }
             finally
             {

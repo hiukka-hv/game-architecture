@@ -25,13 +25,17 @@ namespace Game.Persistent
                 GamePlayerProgressCatalog catalog = new GamePlayerProgressCatalog(
                     provider.GetRequiredService<ISaveSerializer>(), 1024 * 1024);
                 MissionProgressDefinitions.Register(catalog);
+                catalog.Register(GameSettingsProgressDefinition.Definition, editable: false);
                 catalog.Register(LegacyProgressImportData.Definition, editable: false);
                 return catalog;
             });
+            services.AddSingleton<GamePlayerProgressSelectionStore>(provider =>
+                new GamePlayerProgressSelectionStore(provider.GetRequiredService<IVersionedSaveService>()));
             services.AddSingleton<GamePlayerProgressService>(provider => new GamePlayerProgressService(
                 provider.GetRequiredService<GamePlayerProgressCatalog>(),
                 provider.GetRequiredService<IVersionedSaveService>(),
-                provider.GetService(typeof(DebugDataEditorRegistry)) as DebugDataEditorRegistry));
+                provider.GetService(typeof(DebugDataEditorRegistry)) as DebugDataEditorRegistry,
+                provider.GetRequiredService<GamePlayerProgressSelectionStore>()));
             services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
                 provider.GetRequiredService<GamePlayerProgressService>());
             services.AddSingleton<GamePlayerProgressLoadFlow>(provider => new GamePlayerProgressLoadFlow(

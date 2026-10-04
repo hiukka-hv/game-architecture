@@ -1,0 +1,20 @@
+{
+    "name": "UnityArchitect.Platforms.Unity.PlayerProgress",
+    "rootNamespace": "UnityArchitect.Platforms.Unity.PlayerProgress",
+    "references": [
+        "UnityArchitect.Systems.Threading",
+        "UnityArchitect.Systems.PlayerProgress",
+        "Unity.Services.Authentication"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "Newtonsoft.Json.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

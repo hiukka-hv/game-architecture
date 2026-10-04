@@ -1,0 +1,29 @@
+{
+    "name": "UnityArchitect.Authentication.Tests",
+    "rootNamespace": "UnityArchitect.Authentication.Tests",
+    "references": [
+        "UnityArchitect.Systems.Authentication",
+        "UnityArchitect.Platforms.Unity.Authentication",
+        "UnityArchitect.Systems.Threading",
+        "Unity.Services.Authentication",
+        "Unity.Services.Authentication.PlayerAccounts",
+        "Unity.Services.Core",
+        "Unity.Services.Core.Internal"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false,
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ]
+}

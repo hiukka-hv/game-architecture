@@ -615,6 +615,97 @@ namespace UnityArchitect.Systems.PlayerProgress.Tests
             await _session.CloseAsync();
         }
 
+        [Test]
+        public async Task PrepareUploadAsync_WhenNewerGameplayCommits_PreservesPendingAcrossOwnerCloseAndReopen()
+        {
+            _session = CloudSession();
+            await _session.OpenAsync(true);
+            PlayerProgressCheckpoint captured = _session.DurableCheckpoint;
+            PlayerProgressPendingUpload prepared = await _session.PrepareUploadAsync(captured,
+                Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"), Encoding.UTF8.GetBytes("old-envelope"));
+            PlayerProgressUploadSubmission submission = await _session.BeginUploadSubmissionAsync(prepared);
+            Assert.That(submission.TryAcquireSend(out _), Is.True);
+            await _session.CommitAsync(CoinsDraft(50), false);
+            Assert.That(_session.IsDirty, Is.True);
+            await _session.CloseAsync();
+            PlayerProgressSession reopened = CloudSession();
+            await reopened.OpenAsync();
+            Assert.That(reopened.Read(_inventory).Coins, Is.EqualTo(50));
+            Assert.That(reopened.DurableCheckpoint.PendingUpload.CopyEnvelope(),
+                Is.EqualTo(Encoding.UTF8.GetBytes("old-envelope")));
+            await ExpectFailure<InvalidOperationException>(reopened.BeginUploadSubmissionAsync(
+                reopened.DurableCheckpoint.PendingUpload));
+            await reopened.CloseAsync();
+        }
+
+        [Test]
+        public async Task AcknowledgeUploadAsync_WhenRuntimeIsDirty_DoesNotAcknowledgeUnsavedGameplay()
+        {
+            _session = CloudSession();
+            await _session.OpenAsync(true);
+            PlayerProgressPendingUpload prepared = await _session.PrepareUploadAsync(_session.DurableCheckpoint,
+                Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"), Encoding.UTF8.GetBytes("old-envelope"));
+            PlayerProgressUploadSubmission submission = await _session.BeginUploadSubmissionAsync(prepared);
+            submission.TryAcquireSend(out _);
+            await _session.CommitAsync(CoinsDraft(99), false);
+            PlayerProgressCloudReference reference = new PlayerProgressCloudReference(prepared.ProfileKey,
+                prepared.CandidateId, prepared.SnapshotId, prepared.ContentHash, "lock-1");
+            await _session.ObserveUploadAsync(prepared.OperationId, reference);
+            await _session.AcknowledgeUploadAsync(submission, prepared.OperationId, reference);
+            Assert.That(_session.IsDirty, Is.True);
+            Assert.That(_session.DurableCheckpoint.IsPending, Is.False);
+            await _session.FlushAsync();
+            Assert.That(_session.DurableCheckpoint.IsPending, Is.True);
+            Assert.That(_session.DurableCheckpoint.PendingUpload, Is.Null);
+            Assert.That(_session.DurableCheckpoint.CloudSnapshotId, Is.EqualTo(prepared.SnapshotId));
+            Assert.That(_session.Read(_inventory).Coins, Is.EqualTo(99));
+        }
+
+        [Test]
+        public async Task BeginUploadSubmissionAsync_WhenOwnerClosesDuringCommit_RevokesSendAndRejectsQueuedWork()
+        {
+            _session = CloudSession();
+            await _session.OpenAsync(true);
+            PlayerProgressPendingUpload prepared = await _session.PrepareUploadAsync(_session.DurableCheckpoint,
+                Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"), Encoding.UTF8.GetBytes("old-envelope"));
+            _storage.WriteGate = NewGate();
+            Task<PlayerProgressUploadSubmission> marking = _session.BeginUploadSubmissionAsync(prepared);
+            Task<PlayerProgressUploadSubmission> queued = _session.BeginUploadSubmissionAsync(prepared);
+            Task closing = _session.CloseAsync();
+            _storage.WriteGate.SetResult(true);
+            PlayerProgressUploadSubmission submission = await marking;
+            await ExpectFailure<ObjectDisposedException>(queued);
+            await closing;
+            Assert.That(submission.TryAcquireSend(out _), Is.False);
+            Assert.That(_session.DurableCheckpoint.PendingUpload.State,
+                Is.EqualTo(PlayerProgressUploadState.MayHaveSubmitted));
+        }
+
+        [Test]
+        public async Task PrepareUploadAsync_WhenQueued_FreezesInputBeforeAwaitingOwnerGate()
+        {
+            _session = CloudSession();
+            await _session.OpenAsync(true);
+            PlayerProgressCheckpoint captured = _session.DurableCheckpoint;
+            _storage.WriteGate = NewGate();
+            Task commit = _session.CommitAsync(CoinsDraft(3), true);
+            byte[] bytes = Encoding.UTF8.GetBytes("frozen");
+            Task<PlayerProgressPendingUpload> preparing = _session.PrepareUploadAsync(captured,
+                Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"), bytes);
+            bytes[0] = 0;
+            _storage.WriteGate.SetResult(true);
+            await commit;
+            PlayerProgressPendingUpload prepared = await preparing;
+            Assert.That(prepared.CopyEnvelope(), Is.EqualTo(Encoding.UTF8.GetBytes("frozen")));
+            Assert.That(_session.Read(_inventory).Coins, Is.EqualTo(3));
+        }
+
+        private PlayerProgressSession CloudSession()
+        {
+            return new PlayerProgressSession(Registry(), _save,
+                new PlayerProgressProfile("test", "ugs", "player", PlayerProgressProfileKind.Player));
+        }
+
         private PlayerProgressSnapshot Replacement(int coins, int keys, int chapter,
             PlayerProgressSection opaque = null)
         {

@@ -11,12 +11,14 @@ namespace UnityArchitect.Systems.PlayerProgress
     /// </summary>
     public sealed class PlayerProgressLocalSession
     {
-        private const int JournalSchema = 1;
+        private const int JournalSchema = 2;
         private readonly IVersionedSaveService _save;
         private readonly int _maximumPayloadBytes;
         private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
         private readonly object _sessionIdentity = new object();
         private PlayerProgressCheckpoint _current;
+        private PlayerProgressPendingUpload _preparedUpload;
+        private PlayerProgressUploadSubmission _submission;
         private bool _isOpened;
         private int _closeRequested;
 
@@ -49,7 +51,17 @@ namespace UnityArchitect.Systems.PlayerProgress
                     return _current == null ? VersionedSaveLoadStatus.NotFound : VersionedSaveLoadStatus.Succeeded;
                 }
                 VersionedSaveLoadResult<JournalDocument> result = await _save.TryLoadAsync<JournalDocument>(
-                    Profile.StorageKey, JournalSchema, cancellationToken).ConfigureAwait(false);
+                    Profile.StorageKey, 1, cancellationToken).ConfigureAwait(false);
+                if (result.Status == VersionedSaveLoadStatus.NewerSchema &&
+                    result.StoredSchemaVersion == JournalSchema)
+                {
+                    result = await _save.TryLoadAsync<JournalDocument>(
+                        Profile.StorageKey, JournalSchema, cancellationToken).ConfigureAwait(false);
+                    if (result.Status == VersionedSaveLoadStatus.NotFound)
+                    {
+                        return VersionedSaveLoadStatus.Corrupted;
+                    }
+                }
                 cancellationToken.ThrowIfCancellationRequested();
                 ThrowIfClosing();
                 if (result.Status == VersionedSaveLoadStatus.NotFound)
@@ -63,7 +75,7 @@ namespace UnityArchitect.Systems.PlayerProgress
                 }
                 try
                 {
-                    PlayerProgressCheckpoint restored = Restore(result.Value);
+                    PlayerProgressCheckpoint restored = Restore(result.Value, result.StoredSchemaVersion);
                     Volatile.Write(ref _current, restored);
                     _isOpened = true;
                     return VersionedSaveLoadStatus.Succeeded;
@@ -87,6 +99,38 @@ namespace UnityArchitect.Systems.PlayerProgress
             }
         }
 
+        /// <summary>Explicit accepted cloud/local import. Caller preserves the previous journal before replacement.</summary>
+        public async Task<PlayerProgressCheckpoint> ImportAsync(PlayerProgressSnapshot snapshot,
+            PlayerProgressCloudReference reference, CancellationToken cancellationToken = default)
+        {
+            ValidateSnapshot(snapshot);
+            if (Profile.Kind != PlayerProgressProfileKind.Player || reference != null &&
+                (reference.ProfileKey != Profile.StorageKey || reference.SnapshotId != snapshot.Id))
+            {
+                throw new ArgumentException("Imported progress must belong to this player profile.");
+            }
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                RequireOpened();
+                cancellationToken.ThrowIfCancellationRequested();
+                if (_current?.PendingUpload != null)
+                {
+                    throw new InvalidOperationException("Resolve the pending upload before replacing this journal.");
+                }
+                long revision = checked((_current?.Revision ?? 0) + 1);
+                PlayerProgressCheckpoint next = new PlayerProgressCheckpoint(_sessionIdentity, revision,
+                    reference == null ? 0 : revision, reference?.WriteLock, reference?.SnapshotId,
+                    snapshot, reference);
+                await PersistAsync(next, cancellationToken).ConfigureAwait(false);
+                return next;
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
         public async Task<PlayerProgressCheckpoint> CheckpointAsync(
             PlayerProgressSnapshot snapshot,
             CancellationToken cancellationToken = default)
@@ -102,7 +146,8 @@ namespace UnityArchitect.Systems.PlayerProgress
                     return _current;
                 }
                 if (_current != null &&
-                    (snapshot.Id == _current.Snapshot.Id || snapshot.Id == _current.CloudSnapshotId))
+                    (snapshot.Id == _current.Snapshot.Id || snapshot.Id == _current.CloudSnapshotId ||
+                        snapshot.Id == _current.PendingUpload?.SnapshotId))
                 {
                     throw new ArgumentException("Changed content requires a new snapshot ID.", nameof(snapshot));
                 }
@@ -112,7 +157,7 @@ namespace UnityArchitect.Systems.PlayerProgress
                     _current?.AcknowledgedRevision ?? 0,
                     _current?.CloudRevision,
                     _current?.CloudSnapshotId,
-                    snapshot);
+                    snapshot, _current?.CloudReference, _current?.PendingUpload);
                 await PersistAsync(next, cancellationToken).ConfigureAwait(false);
                 return next;
             }
@@ -144,7 +189,8 @@ namespace UnityArchitect.Systems.PlayerProgress
             {
                 RequireOpened();
                 cancellationToken.ThrowIfCancellationRequested();
-                if (_current == null || uploaded.Revision > _current.Revision ||
+                if (_current == null || _current.PendingUpload != null || _current.CloudReference != null ||
+                    uploaded.Revision > _current.Revision ||
                     uploaded.Revision <= _current.AcknowledgedRevision ||
                     uploaded.CloudRevision != _current.CloudRevision)
                 {
@@ -163,11 +209,179 @@ namespace UnityArchitect.Systems.PlayerProgress
             }
         }
 
+        /// <summary>
+        /// Persist the exact encoded checkpoint before submission. Caller validates envelope semantics and auth.
+        /// A legacy unresolved baseline, guest or QA profile cannot prepare a cloud upload.
+        /// </summary>
+        public async Task<PlayerProgressPendingUpload> PrepareUploadAsync(PlayerProgressCheckpoint captured,
+            string candidateId, string operationId, byte[] envelope,
+            PlayerProgressCloudReference expectedReference = null, CancellationToken cancellationToken = default)
+        {
+            if (captured == null || !ReferenceEquals(captured.SessionIdentity, _sessionIdentity))
+            {
+                throw new ArgumentException("Upload checkpoint belongs to another session.", nameof(captured));
+            }
+            PlayerProgressPendingUpload upload = new PlayerProgressPendingUpload(Profile.StorageKey,
+                candidateId, operationId, captured.Snapshot.Id, captured.Revision, envelope, expectedReference,
+                PlayerProgressUploadState.Prepared);
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                RequireOpened();
+                cancellationToken.ThrowIfCancellationRequested();
+                if (Profile.Kind != PlayerProgressProfileKind.Player || _current == null ||
+                    _current.PendingUpload != null || _current.IsCloudBaselineUnresolved ||
+                    captured.Revision > _current.Revision || captured.Revision <= _current.AcknowledgedRevision ||
+                    captured.CloudRevision != _current.CloudRevision ||
+                    !SameReference(expectedReference, _current.CloudReference))
+                {
+                    throw new InvalidOperationException("Upload requires an eligible checkpoint and exact cloud base.");
+                }
+                await PersistAsync(WithUpload(upload), cancellationToken).ConfigureAwait(false);
+                _preparedUpload = upload;
+                return upload;
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
+        /// <summary>Persist submission uncertainty before returning one live send capability.</summary>
+        public async Task<PlayerProgressUploadSubmission> BeginUploadSubmissionAsync(
+            PlayerProgressPendingUpload prepared, CancellationToken cancellationToken = default)
+        {
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                RequireOpened();
+                cancellationToken.ThrowIfCancellationRequested();
+                if (prepared == null || !ReferenceEquals(prepared, _preparedUpload) ||
+                    !ReferenceEquals(prepared, _current?.PendingUpload) ||
+                    prepared.State != PlayerProgressUploadState.Prepared)
+                {
+                    throw new InvalidOperationException("Only the original live preparation can start submission.");
+                }
+                PlayerProgressPendingUpload submitted = prepared.WithState(PlayerProgressUploadState.MayHaveSubmitted);
+                await PersistAsync(WithUpload(submitted), cancellationToken).ConfigureAwait(false);
+                _preparedUpload = null;
+                PlayerProgressUploadSubmission submission = new PlayerProgressUploadSubmission(_sessionIdentity, submitted);
+                Volatile.Write(ref _submission, submission);
+                if (Volatile.Read(ref _closeRequested) != 0)
+                {
+                    submission.Revoke();
+                }
+                return submission;
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
+        /// <summary>Record exact payload presence only. This never clears pending state or grants another send.</summary>
+        public async Task<PlayerProgressCheckpoint> ObserveUploadAsync(string operationId,
+            PlayerProgressCloudReference observedReference, CancellationToken cancellationToken = default)
+        {
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                RequireOpened();
+                cancellationToken.ThrowIfCancellationRequested();
+                PlayerProgressPendingUpload upload = RequirePending(operationId, observedReference);
+                if (upload.State == PlayerProgressUploadState.Prepared)
+                {
+                    throw new InvalidOperationException("An unsubmitted intent cannot record a submitted observation.");
+                }
+                if (upload.State == PlayerProgressUploadState.PayloadObserved)
+                {
+                    return _current;
+                }
+                PlayerProgressCheckpoint next = WithUpload(upload.WithState(PlayerProgressUploadState.PayloadObserved));
+                await PersistAsync(next, cancellationToken).ConfigureAwait(false);
+                return next;
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
+        /// <summary>
+        /// Caller must supply a settled, validated provider completion, not a read-back or timeout.
+        /// A failed local commit may retry this method with the same completion, never the network send.
+        /// </summary>
+        public async Task<PlayerProgressCheckpoint> AcknowledgeUploadAsync(PlayerProgressUploadSubmission submission,
+            string operationId, PlayerProgressCloudReference confirmedReference,
+            CancellationToken cancellationToken = default)
+        {
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                RequireOpened();
+                cancellationToken.ThrowIfCancellationRequested();
+                if (submission == null || !ReferenceEquals(submission, _submission) ||
+                    !ReferenceEquals(submission.SessionIdentity, _sessionIdentity) || !submission.WasAcquired)
+                {
+                    throw new InvalidOperationException("Acknowledgment requires this session's acquired submission.");
+                }
+                PlayerProgressPendingUpload upload = RequirePending(operationId, confirmedReference);
+                if (submission.Upload.OperationId != operationId ||
+                    !submission.Upload.MatchesPayload(confirmedReference) ||
+                    !SameReference(upload.ExpectedReference, _current.CloudReference))
+                {
+                    throw new InvalidOperationException("Completion does not match the live operation or cloud base.");
+                }
+                if (submission.ConfirmedReference != null && !submission.ConfirmedReference.Matches(confirmedReference))
+                {
+                    throw new InvalidOperationException("Local acknowledgment retry must retain the exact completion.");
+                }
+                submission.ConfirmedReference = confirmedReference;
+                PlayerProgressCheckpoint next = new PlayerProgressCheckpoint(_sessionIdentity,
+                    _current.Revision, upload.Revision, confirmedReference.WriteLock, upload.SnapshotId,
+                    _current.Snapshot, confirmedReference);
+                await PersistAsync(next, cancellationToken).ConfigureAwait(false);
+                _submission = null;
+                return next;
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
         public async Task CloseAsync()
         {
             Interlocked.Exchange(ref _closeRequested, 1);
+            RevokeUploadSubmission();
             await _gate.WaitAsync().ConfigureAwait(false);
             _gate.Release();
+        }
+
+        internal void RevokeUploadSubmission()
+        {
+            Volatile.Read(ref _submission)?.Revoke();
+        }
+
+        private PlayerProgressPendingUpload RequirePending(string operationId, PlayerProgressCloudReference reference)
+        {
+            PlayerProgressPendingUpload upload = _current?.PendingUpload;
+            if (upload == null || upload.OperationId != operationId || !upload.MatchesPayload(reference))
+            {
+                throw new InvalidOperationException("Observation does not match the pending upload.");
+            }
+            return upload;
+        }
+
+        private PlayerProgressCheckpoint WithUpload(PlayerProgressPendingUpload upload)
+        {
+            return new PlayerProgressCheckpoint(_sessionIdentity, _current.Revision, _current.AcknowledgedRevision,
+                _current.CloudRevision, _current.CloudSnapshotId, _current.Snapshot, _current.CloudReference, upload);
+        }
+
+        private static bool SameReference(PlayerProgressCloudReference left, PlayerProgressCloudReference right)
+        {
+            return left == null ? right == null : left.Matches(right);
         }
 
         private async Task PersistAsync(PlayerProgressCheckpoint next, CancellationToken cancellationToken)
@@ -235,13 +449,18 @@ namespace UnityArchitect.Systems.PlayerProgress
                 CloudRevision = state.CloudRevision,
                 CloudSnapshotId = state.CloudSnapshotId,
                 SnapshotId = state.Snapshot.Id,
-                Sections = sections
+                Sections = sections,
+                CloudReference = CaptureReference(state.CloudReference),
+                PendingUpload = CaptureUpload(state.PendingUpload)
             };
         }
 
-        private PlayerProgressCheckpoint Restore(JournalDocument document)
+        private PlayerProgressCheckpoint Restore(JournalDocument document, int storedSchema)
         {
-            if (document == null || document.ProtocolVersion != JournalSchema ||
+            if (document == null || (storedSchema != 1 && storedSchema != JournalSchema) ||
+                document.ProtocolVersion != storedSchema ||
+                (storedSchema == 1 && ((document.CloudReference != null && document.CloudReference.Length != 0) ||
+                    (document.PendingUpload != null && document.PendingUpload.Length != 0))) ||
                 document.ProfileKey != Profile.StorageKey || document.Revision < 1 ||
                 document.AcknowledgedRevision < 0 || document.AcknowledgedRevision > document.Revision ||
                 document.Sections == null || document.Sections.Length == 0 || document.Sections.Length > 128)
@@ -283,8 +502,119 @@ namespace UnityArchitect.Systems.PlayerProgress
                 sections[index] = new PlayerProgressSection(section.Id, section.SchemaVersion, payload);
             }
             PlayerProgressSnapshot snapshot = new PlayerProgressSnapshot(document.SnapshotId, sections);
+            PlayerProgressCloudReference reference = RestoreReference(document.CloudReference);
+            if (reference != null && (!hasBaseline || reference.ProfileKey != Profile.StorageKey ||
+                reference.WriteLock != document.CloudRevision || reference.SnapshotId != document.CloudSnapshotId))
+            {
+                throw new InvalidOperationException("Cloud reference does not match the journal baseline.");
+            }
+            PlayerProgressPendingUpload upload = RestoreUpload(document.PendingUpload);
+            if (upload != null && (Profile.Kind != PlayerProgressProfileKind.Player ||
+                upload.ProfileKey != Profile.StorageKey || upload.Revision > document.Revision ||
+                upload.Revision <= document.AcknowledgedRevision ||
+                ((upload.Revision == document.Revision) != (upload.SnapshotId == document.SnapshotId)) ||
+                (hasBaseline && reference == null) || !SameReference(upload.ExpectedReference, reference)))
+            {
+                throw new InvalidOperationException("Pending upload does not match the journal checkpoint or baseline.");
+            }
             return new PlayerProgressCheckpoint(_sessionIdentity, document.Revision,
-                document.AcknowledgedRevision, document.CloudRevision, document.CloudSnapshotId, snapshot);
+                document.AcknowledgedRevision, document.CloudRevision, document.CloudSnapshotId, snapshot,
+                reference, upload);
+        }
+
+        private static ReferenceDocument[] CaptureReference(PlayerProgressCloudReference reference)
+        {
+            // Zero-or-one arrays preserve absence with Unity's inline class serializer as well as Newtonsoft.
+            return reference == null ? Array.Empty<ReferenceDocument>() : new[] { new ReferenceDocument
+            {
+                ProfileKey = reference.ProfileKey,
+                CandidateId = reference.CandidateId,
+                SnapshotId = reference.SnapshotId,
+                ContentHash = reference.ContentHash,
+                WriteLock = reference.WriteLock
+            } };
+        }
+
+        private static PlayerProgressCloudReference RestoreReference(ReferenceDocument[] documents)
+        {
+            if (documents == null || documents.Length == 0)
+            {
+                return null;
+            }
+            if (documents.Length != 1 || documents[0] == null)
+            {
+                throw new InvalidOperationException("Expected one cloud reference or none.");
+            }
+            ReferenceDocument document = documents[0];
+            return new PlayerProgressCloudReference(document.ProfileKey, document.CandidateId,
+                document.SnapshotId, document.ContentHash, document.WriteLock);
+        }
+
+        private static UploadDocument[] CaptureUpload(PlayerProgressPendingUpload upload)
+        {
+            return upload == null ? Array.Empty<UploadDocument>() : new[] { new UploadDocument
+            {
+                ProfileKey = upload.ProfileKey,
+                CandidateId = upload.CandidateId,
+                OperationId = upload.OperationId,
+                SnapshotId = upload.SnapshotId,
+                Revision = upload.Revision,
+                Envelope = Convert.ToBase64String(upload.CopyEnvelope()),
+                ContentHash = upload.ContentHash,
+                ExpectedReference = CaptureReference(upload.ExpectedReference),
+                State = (int)upload.State
+            } };
+        }
+
+        private static PlayerProgressPendingUpload RestoreUpload(UploadDocument[] documents)
+        {
+            if (documents == null || documents.Length == 0)
+            {
+                return null;
+            }
+            if (documents.Length != 1 || documents[0] == null)
+            {
+                throw new InvalidOperationException("Expected one pending upload or none.");
+            }
+            UploadDocument document = documents[0];
+            if (string.IsNullOrEmpty(document.Envelope) ||
+                document.Envelope.Length > ((PlayerProgressPendingUpload.MaximumEnvelopeBytes + 2) / 3) * 4)
+            {
+                throw new InvalidOperationException("Invalid or oversized pending upload.");
+            }
+            PlayerProgressPendingUpload upload = new PlayerProgressPendingUpload(document.ProfileKey,
+                document.CandidateId, document.OperationId, document.SnapshotId, document.Revision,
+                Convert.FromBase64String(document.Envelope), RestoreReference(document.ExpectedReference),
+                (PlayerProgressUploadState)document.State);
+            if (upload.ContentHash != document.ContentHash)
+            {
+                throw new InvalidOperationException("Pending upload content hash does not match.");
+            }
+            return upload;
+        }
+
+        [Serializable]
+        private sealed class ReferenceDocument
+        {
+            public string ProfileKey;
+            public string CandidateId;
+            public string SnapshotId;
+            public string ContentHash;
+            public string WriteLock;
+        }
+
+        [Serializable]
+        private sealed class UploadDocument
+        {
+            public string ProfileKey;
+            public string CandidateId;
+            public string OperationId;
+            public string SnapshotId;
+            public long Revision;
+            public string Envelope;
+            public string ContentHash;
+            public ReferenceDocument[] ExpectedReference;
+            public int State;
         }
 
         [Serializable]
@@ -298,6 +628,8 @@ namespace UnityArchitect.Systems.PlayerProgress
             public string CloudSnapshotId;
             public string SnapshotId;
             public SectionDocument[] Sections;
+            public ReferenceDocument[] CloudReference;
+            public UploadDocument[] PendingUpload;
         }
 
         [Serializable]

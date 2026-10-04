@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Debugging;
@@ -123,6 +124,216 @@ namespace Game.PlayerProgress.Tests
             Assert.That(session.IsDirty, Is.False);
         }
 
+        [TestCase(PlayerProgressUploadState.Prepared)]
+        [TestCase(PlayerProgressUploadState.MayHaveSubmitted)]
+        [TestCase(PlayerProgressUploadState.PayloadObserved)]
+        public async Task PendingUpload_WhenUnityFileReopened_PreservesExactBytesAndNewerProgress(
+            PlayerProgressUploadState state)
+        {
+            await _context.UsePlayerProfileAsync();
+            PlayerProgressSession session = _context.Owner.Session;
+            byte[] envelope = Encoding.UTF8.GetBytes("{\"text\":\"Tiến trình 😀\",\"revision\":1}");
+            PlayerProgressPendingUpload prepared = await PrepareAsync(session, envelope);
+            PlayerProgressUploadSubmission submission = null;
+            if (state != PlayerProgressUploadState.Prepared)
+            {
+                submission = await session.BeginUploadSubmissionAsync(prepared);
+                Assert.That(submission.TryAcquireSend(out _), Is.True);
+                if (state == PlayerProgressUploadState.PayloadObserved)
+                {
+                    await session.ObserveUploadAsync(prepared.OperationId, Reference(prepared));
+                }
+            }
+            await _context.SeedAsync(9);
+            Assert.That(_context.ReadProfileFile().Length, Is.GreaterThan(0));
+            await _context.ReopenAsync();
+            PlayerProgressSession restored = _context.Owner.Session;
+            PlayerProgressPendingUpload pending = restored.DurableCheckpoint.PendingUpload;
+            Assert.That(pending, Is.Not.Null);
+            Assert.That(pending.State, Is.EqualTo(state));
+            Assert.That(pending.ProfileKey, Is.EqualTo(prepared.ProfileKey));
+            Assert.That(pending.CandidateId, Is.EqualTo(prepared.CandidateId));
+            Assert.That(pending.OperationId, Is.EqualTo(prepared.OperationId));
+            Assert.That(pending.SnapshotId, Is.EqualTo(prepared.SnapshotId));
+            Assert.That(pending.Revision, Is.EqualTo(prepared.Revision));
+            Assert.That(pending.ContentHash, Is.EqualTo(prepared.ContentHash));
+            Assert.That(pending.CopyEnvelope(), Is.EqualTo(envelope));
+            Assert.That(pending.ExpectedReference, Is.Null);
+            Assert.That(restored.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(9));
+            await ExpectFailure<InvalidOperationException>(restored.BeginUploadSubmissionAsync(pending));
+            await ExpectFailure<InvalidOperationException>(restored.AcknowledgeUploadAsync(submission,
+                prepared.OperationId, Reference(prepared)));
+            await _context.SeedAsync(10);
+            await _context.ReopenAsync();
+            Assert.That(_context.Owner.Session.DurableCheckpoint.PendingUpload.CopyEnvelope(), Is.EqualTo(envelope));
+            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(10));
+        }
+
+        [Test]
+        public async Task PendingUpdate_WhenUnityFileReopened_PreservesCompleteExpectedReference()
+        {
+            await _context.UsePlayerProfileAsync();
+            PlayerProgressSession session = _context.Owner.Session;
+            PlayerProgressPendingUpload first = await PrepareAsync(session, Encoding.UTF8.GetBytes("first"));
+            PlayerProgressUploadSubmission submission = await session.BeginUploadSubmissionAsync(first);
+            Assert.That(submission.TryAcquireSend(out _), Is.True);
+            PlayerProgressCloudReference baseline = Reference(first);
+            // Simulated settled completion exercises local persistence only; no provider request is made.
+            await session.AcknowledgeUploadAsync(submission, first.OperationId, baseline);
+            await _context.SeedAsync(2);
+            PlayerProgressPendingUpload update = await session.PrepareUploadAsync(session.DurableCheckpoint,
+                first.CandidateId, Guid.NewGuid().ToString("N"), Encoding.UTF8.GetBytes("second"), baseline);
+            await session.BeginUploadSubmissionAsync(update);
+            await _context.SeedAsync(3);
+            await _context.ReopenAsync();
+            PlayerProgressCheckpoint restored = _context.Owner.Session.DurableCheckpoint;
+            Assert.That(restored.PendingUpload.IsCreate, Is.False);
+            Assert.That(restored.PendingUpload.State, Is.EqualTo(PlayerProgressUploadState.MayHaveSubmitted));
+            Assert.That(restored.PendingUpload.CopyEnvelope(), Is.EqualTo(Encoding.UTF8.GetBytes("second")));
+            AssertReference(restored.CloudReference, baseline);
+            AssertReference(restored.PendingUpload.ExpectedReference, baseline);
+            Assert.That(restored.AcknowledgedRevision, Is.EqualTo(first.Revision));
+            Assert.That(restored.PendingUpload.Revision, Is.EqualTo(update.Revision));
+            Assert.That(restored.Revision, Is.GreaterThan(update.Revision));
+            await ExpectFailure<InvalidOperationException>(
+                _context.Owner.Session.BeginUploadSubmissionAsync(restored.PendingUpload));
+        }
+
+        [Test]
+        public async Task AcknowledgeUploadAsync_WhenLocalWriteFails_PreservesUnresolvedIntentOnDisk()
+        {
+            await _context.UsePlayerProfileAsync();
+            PlayerProgressSession session = _context.Owner.Session;
+            PlayerProgressPendingUpload upload = await PrepareAsync(session, Encoding.UTF8.GetBytes("pending"));
+            PlayerProgressUploadSubmission submission = await session.BeginUploadSubmissionAsync(upload);
+            Assert.That(submission.TryAcquireSend(out _), Is.True);
+            await _context.SeedAsync(7);
+            byte[] before = _context.ReadProfileFile();
+            _context.Save.FailWrites = true;
+            try
+            {
+                await ExpectFailure<IOException>(session.AcknowledgeUploadAsync(submission,
+                    upload.OperationId, Reference(upload)));
+            }
+            finally
+            {
+                _context.Save.FailWrites = false;
+            }
+            Assert.That(_context.ReadProfileFile(), Is.EqualTo(before));
+            await _context.ReopenAsync();
+            PlayerProgressCheckpoint restored = _context.Owner.Session.DurableCheckpoint;
+            Assert.That(restored.AcknowledgedRevision, Is.Zero);
+            Assert.That(restored.PendingUpload.OperationId, Is.EqualTo(upload.OperationId));
+            Assert.That(restored.PendingUpload.CopyEnvelope(), Is.EqualTo(upload.CopyEnvelope()));
+            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(7));
+            await ExpectFailure<InvalidOperationException>(_context.Owner.Session.AcknowledgeUploadAsync(submission,
+                upload.OperationId, Reference(upload)));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task OpenAsync_WhenSchemaOneUsesUnitySerializer_PreservesHistoryWithoutRewriting(bool acknowledged)
+        {
+            await _context.UsePlayerProfileAsync();
+            PlayerProgressCheckpoint original = _context.Owner.Session.DurableCheckpoint;
+            string profileKey = _context.Owner.Session.Profile.StorageKey;
+            LegacySectionDocument[] sections = new LegacySectionDocument[original.Snapshot.Sections.Count];
+            for (int index = 0; index < sections.Length; index++)
+            {
+                PlayerProgressSection section = original.Snapshot.Sections[index];
+                sections[index] = new LegacySectionDocument
+                {
+                    Id = section.Id, SchemaVersion = section.SchemaVersion,
+                    Payload = Convert.ToBase64String(section.CopyPayload())
+                };
+            }
+            await _context.Owner.ShutdownAsync();
+            await _context.Save.SaveAsync(profileKey, new LegacyJournalDocument
+            {
+                ProtocolVersion = 1, ProfileKey = profileKey, Revision = original.Revision,
+                AcknowledgedRevision = acknowledged ? original.Revision : 0,
+                CloudRevision = acknowledged ? "legacy-lock" : null,
+                CloudSnapshotId = acknowledged ? original.Snapshot.Id : null,
+                SnapshotId = original.Snapshot.Id, Sections = sections
+            }, 1);
+            byte[] before = _context.ReadProfileFile();
+            await _context.ReopenAsync();
+            PlayerProgressCheckpoint restored = _context.Owner.Session.DurableCheckpoint;
+            Assert.That(_context.ReadProfileFile(), Is.EqualTo(before));
+            Assert.That(restored.Snapshot.Id, Is.EqualTo(original.Snapshot.Id));
+            Assert.That(restored.IsCloudBaselineUnresolved, Is.EqualTo(acknowledged));
+            if (acknowledged)
+            {
+                Assert.That(restored.CloudRevision, Is.EqualTo("legacy-lock"));
+            }
+            else
+            {
+                Assert.That(string.IsNullOrEmpty(restored.CloudRevision), Is.True);
+            }
+            Assert.That(restored.CloudReference, Is.Null);
+            Assert.That(restored.PendingUpload, Is.Null);
+            await _context.SeedAsync(8);
+            await _context.ReopenAsync();
+            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(8));
+            Assert.That(_context.Owner.Session.DurableCheckpoint.IsCloudBaselineUnresolved, Is.EqualTo(acknowledged));
+        }
+
+        private static Task<PlayerProgressPendingUpload> PrepareAsync(PlayerProgressSession session, byte[] envelope)
+        {
+            return session.PrepareUploadAsync(session.DurableCheckpoint, Guid.NewGuid().ToString("N"),
+                Guid.NewGuid().ToString("N"), envelope);
+        }
+
+        private static PlayerProgressCloudReference Reference(PlayerProgressPendingUpload upload)
+        {
+            return new PlayerProgressCloudReference(upload.ProfileKey, upload.CandidateId, upload.SnapshotId,
+                upload.ContentHash, "synthetic-lock");
+        }
+
+        private static void AssertReference(PlayerProgressCloudReference actual, PlayerProgressCloudReference expected)
+        {
+            Assert.That(actual, Is.Not.Null);
+            Assert.That(actual.ProfileKey, Is.EqualTo(expected.ProfileKey));
+            Assert.That(actual.CandidateId, Is.EqualTo(expected.CandidateId));
+            Assert.That(actual.SnapshotId, Is.EqualTo(expected.SnapshotId));
+            Assert.That(actual.ContentHash, Is.EqualTo(expected.ContentHash));
+            Assert.That(actual.WriteLock, Is.EqualTo(expected.WriteLock));
+        }
+
+        private static async Task ExpectFailure<TException>(Task task) where TException : Exception
+        {
+            try
+            {
+                await task;
+            }
+            catch (TException)
+            {
+                return;
+            }
+            Assert.Fail("Expected " + typeof(TException).Name);
+        }
+
+        [Serializable]
+        private sealed class LegacyJournalDocument
+        {
+            public int ProtocolVersion;
+            public string ProfileKey;
+            public long Revision;
+            public long AcknowledgedRevision;
+            public string CloudRevision;
+            public string CloudSnapshotId;
+            public string SnapshotId;
+            public LegacySectionDocument[] Sections;
+        }
+
+        [Serializable]
+        private sealed class LegacySectionDocument
+        {
+            public string Id;
+            public int SchemaVersion;
+            public string Payload;
+        }
+
         internal static MissionSnapshot CompletedMission()
         {
             return new MissionSnapshot(8, 8, 7f, false, true, true);
@@ -142,7 +353,8 @@ namespace Game.PlayerProgress.Tests
             internal RecordingSave Save { get; private set; }
             internal ISaveService Legacy { get; private set; }
 
-            internal static async Task<Context> CreateAsync()
+            internal static async Task<Context> CreateAsync(bool rememberSelection = false,
+                Action<GamePlayerProgressCatalog> configure = null)
             {
                 Context context = new Context();
                 context._config = ScriptableObject.CreateInstance<SaveConfig>();
@@ -162,12 +374,20 @@ namespace Game.PlayerProgress.Tests
                     context._application.Services.GetRequiredService<ISaveSerializer>(), 32768);
                 MissionProgressDefinitions.Register(context._catalog);
                 context._catalog.Register(LegacyProgressImportData.Definition, false);
+                configure?.Invoke(context._catalog);
                 context._profile = new PlayerProgressProfile("sandbox", "local", Guid.NewGuid().ToString("N"),
                     PlayerProgressProfileKind.Guest);
                 context.Owner = new GamePlayerProgressService(context._catalog, context.Save, context.Editors);
                 try
                 {
-                    await context.Owner.OpenAsync(context._profile, initializeIfMissing: true);
+                    if (rememberSelection)
+                    {
+                        await context.Owner.OpenStartupAsync(context._profile);
+                    }
+                    else
+                    {
+                        await context.Owner.OpenAsync(context._profile, initializeIfMissing: true);
+                    }
                     context.Save.WriteCount = 0;
                     return context;
                 }
@@ -184,6 +404,13 @@ namespace Game.PlayerProgress.Tests
                 draft.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = sequence });
                 Assert.That((await Owner.CommitAsync(Owner.Session, draft, true)).Success, Is.True);
                 Save.WriteCount = 0;
+            }
+
+            internal async Task RestartAsync()
+            {
+                await Owner.ShutdownAsync();
+                Owner = new GamePlayerProgressService(_catalog, Save, Editors);
+                await Owner.OpenStartupAsync(_profile);
             }
 
             internal async Task ReopenAsync()
@@ -212,6 +439,20 @@ namespace Game.PlayerProgress.Tests
                 }
                 Save.WriteCount = 0;
                 return profile;
+            }
+
+            internal async Task UsePlayerProfileAsync()
+            {
+                PlayerProgressProfile profile = await SeedOtherProfileAsync(1);
+                await Owner.ShutdownAsync();
+                _profile = profile;
+                Owner = new GamePlayerProgressService(_catalog, Save, Editors);
+                await Owner.OpenAsync(_profile);
+            }
+
+            internal byte[] ReadProfileFile()
+            {
+                return File.ReadAllBytes(Path.Combine(_directory, _profile.StorageKey + SaveConfig.FileExtension));
             }
 
             internal async Task DisposeAsync()
@@ -244,12 +485,13 @@ namespace Game.PlayerProgress.Tests
             }
 
             internal bool FailWrites { get; set; }
+            internal string FailKeySuffix { get; set; }
             internal int WriteCount { get; set; }
 
             public async Task SaveAsync<TValue>(string key, TValue value, int schemaVersion,
                 CancellationToken cancellationToken = default)
             {
-                if (FailWrites)
+                if (FailWrites || FailKeySuffix != null && key.EndsWith(FailKeySuffix, StringComparison.Ordinal))
                 {
                     throw new IOException("Expected local storage failure.");
                 }

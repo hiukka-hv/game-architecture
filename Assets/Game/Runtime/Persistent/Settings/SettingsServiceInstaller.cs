@@ -16,7 +16,7 @@ namespace Game.Persistent
         UnitySceneServiceInstaller
     {
         private static readonly IReadOnlyList<Type> ModuleDependencies =
-            new[] { typeof(SaveServiceInstaller) };
+            new[] { typeof(SaveServiceInstaller), typeof(PlayerProgressInstaller) };
 
         [SerializeField]
         private GameSettingsDefaults settingsDefaults;
@@ -39,11 +39,16 @@ namespace Game.Persistent
                 provider => provider.GetRequiredService<
                     GameSettingsSaveSchema>());
 
+            services.AddSingleton<GameSettingsProgressSynchronizer>(provider =>
+                new GameSettingsProgressSynchronizer(
+                    provider.GetRequiredService<GameSettings>(),
+                    provider.GetRequiredService<GamePlayerProgressService>()));
             services.AddSingleton<GameSettingsPersistence>(provider => new GameSettingsPersistence(
                 provider.GetRequiredService<GameSettings>(),
                 provider.GetRequiredService<IVersionedSaveService>(),
                 provider.GetRequiredService<ILogService>(),
-                provider.GetService(typeof(DebugDataEditorRegistry)) as DebugDataEditorRegistry));
+                provider.GetService(typeof(DebugDataEditorRegistry)) as DebugDataEditorRegistry,
+                provider.GetRequiredService<GameSettingsProgressSynchronizer>()));
             services.AddSingleton<IGameSettingsPersistence>(
                 provider => provider.GetRequiredService<
                     GameSettingsPersistence>());

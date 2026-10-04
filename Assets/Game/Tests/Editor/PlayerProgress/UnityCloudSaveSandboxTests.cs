@@ -50,12 +50,19 @@ namespace Game.PlayerProgress.Tests
             Assert.That(SessionState.GetBool(OwnershipKey, false), Is.False,
                 "An earlier probe did not finish cleanup; inspect it before another run.");
 
+            // Inspect presence only; never include Editor credentials in assertion or log output.
+            bool hasEditorAccessToken = !string.IsNullOrEmpty(CloudProjectSettings.accessToken);
+            Assert.That(hasEditorAccessToken, Is.True,
+                "Unity Editor has no Services access token. Sign in to this Editor and verify project access " +
+                "before retrying; no environment request, player sign-in or cloud write was started.");
+
             // Verify the server-side environment exists without changing the Dashboard/Editor selection.
             yield return AwaitOperation(EnvironmentsApi.Instance.RefreshAsync(), "List project environments");
             IReadOnlyCollection<EnvironmentInfo> environments = EnvironmentsApi.Instance.Environments;
             Assert.That(environments, Is.Not.Null,
-                "Unity Services Editor did not provide an environment list. Check Editor sign-in, " +
-                "project access and connectivity before retrying; no player sign-in or cloud write was started.");
+                "Unity Services Editor did not provide an environment list although an Editor access token " +
+                "was present before refresh. Check Services token exchange, project access and connectivity; " +
+                "no player sign-in or cloud write was started.");
             bool found = false;
             foreach (EnvironmentInfo environment in environments)
             {

@@ -27,6 +27,7 @@ namespace Game.Persistent
         private readonly IVersionedSaveService _saveService;
         private readonly ILogService _logging;
         private readonly DebugDataEditorRegistry _debugRegistry;
+        private readonly GameSettingsProgressSynchronizer _profile;
         private IDebugDataEditor _debugEditor;
         private long _debugRevision;
         private bool _debugStopped;
@@ -82,7 +83,8 @@ namespace Game.Persistent
             GameSettings settings,
             IVersionedSaveService saveService,
             ILogService logging,
-            DebugDataEditorRegistry debugRegistry = null)
+            DebugDataEditorRegistry debugRegistry = null,
+            GameSettingsProgressSynchronizer profile = null)
         {
             _settings = settings
                 ?? throw new ArgumentNullException(nameof(settings));
@@ -92,6 +94,7 @@ namespace Game.Persistent
                 ?.ForSource("Settings")
                 ?? throw new ArgumentNullException(nameof(logging));
             _debugRegistry = debugRegistry;
+            _profile = profile;
         }
 
         public UniTask InitializeAsync(
@@ -127,6 +130,20 @@ namespace Game.Persistent
                     ThrowIfDisposed();
                     ValidateOrAssignKey(key);
                     CancelDebounce();
+
+                    if (_profile != null && _profile.TryRestore())
+                    {
+                        lock (_stateGate)
+                        {
+                            _lastLoadStatus = VersionedSaveLoadStatus.Succeeded;
+                            _state = GameSettingsPersistenceState.Ready;
+                            _dirty = false;
+                            _lastError = string.Empty;
+                        }
+                        RegisterDebugData();
+                        NotifyChanged();
+                        return VersionedSaveLoadStatus.Succeeded;
+                    }
 
                     lock (_stateGate)
                     {
@@ -167,6 +184,15 @@ namespace Game.Persistent
                     }
 
                     ApplyLoadResult(result);
+                    if (_profile != null && !CanWrite)
+                    {
+                        _profile.BlockCapture("Game settings require a compatible schema before saving game data.");
+                    }
+                    if (_profile != null && CanWrite)
+                    {
+                        _profile.Activate();
+                        await _profile.SaveAsync(operationSource.Token);
+                    }
 
                     lock (_stateGate)
                     {
@@ -367,11 +393,18 @@ namespace Game.Persistent
 
             try
             {
-                await _saveService.SaveAsync(
-                    key,
-                    data,
-                    GameSettingsSaveSchema.CurrentVersion,
-                    cancellationToken);
+                if (_profile != null)
+                {
+                    await _profile.SaveAsync(cancellationToken);
+                }
+                else
+                {
+                    await _saveService.SaveAsync(
+                        key,
+                        data,
+                        GameSettingsSaveSchema.CurrentVersion,
+                        cancellationToken);
+                }
 
                 lock (_stateGate)
                 {
@@ -402,6 +435,16 @@ namespace Game.Persistent
         private void OnSettingsChanged()
         {
             _debugRevision++;
+            if (_profile?.IsApplying == true)
+            {
+                CancelDebounce();
+                lock (_stateGate)
+                {
+                    _dirty = false;
+                    _revision++;
+                }
+                return;
+            }
             lock (_stateGate)
             {
                 if (_suppressChanges ||
@@ -419,6 +462,7 @@ namespace Game.Persistent
         }
 
         internal DebugDataCapabilities DebugCapabilities => !_disposed && !_debugStopped && LastLoadStatus.HasValue
+            && (_profile == null || _profile.CanEdit)
             ? DebugDataCapabilities.Apply | (CanWrite ? DebugDataCapabilities.Save : DebugDataCapabilities.ReadOnly)
             : DebugDataCapabilities.ReadOnly;
 
@@ -509,7 +553,8 @@ namespace Game.Persistent
 
         private DebugDataSnapshot CreateDebugSnapshot()
         {
-            return new DebugDataSnapshot(this, _debugRevision, new DebugDataDocument(_settings.CreateData()));
+            return new DebugDataSnapshot(this, _debugRevision, new DebugDataDocument(_settings.CreateData()),
+                _profile?.Context ?? this, _profile == null ? "Application settings" : "Active player settings");
         }
 
         private static void ValidateDebugVolume(float value)

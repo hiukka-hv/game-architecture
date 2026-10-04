@@ -1,0 +1,68 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Systems.PlayerProgress;
+using UnityArchitect.Systems.Threading;
+using UnityArchitect.Systems.Save;
+
+namespace Game.Persistent
+{
+    [AddComponentMenu("Game/Persistent Services/Player Account")]
+    [DisallowMultipleComponent]
+    public sealed class PlayerAccountInstaller : UnitySceneServiceInstaller
+    {
+        [SerializeField]
+        private PlayerCloudConfig cloud;
+
+        public override IReadOnlyList<Type> Dependencies => new[] { typeof(PlayerProgressInstaller) };
+
+        protected override void ValidateConfiguration() => cloud?.Validate();
+
+        protected override void ConfigureServices(ServiceCollection services)
+        {
+            PlayerProgressCloudConfig selected = cloud?.SelectedCloud;
+            string hostId = GameLoginProviderSelection.CurrentHostId;
+            IReadOnlyList<PlayerLoginProviderConfig> logins = selected == null
+                ? Array.Empty<PlayerLoginProviderConfig>() : selected.CaptureLogins(hostId);
+            List<GameLoginProviderCatalog.Provider> choices = new List<GameLoginProviderCatalog.Provider>();
+            foreach (PlayerLoginProviderConfig login in logins)
+            {
+                choices.Add(new GameLoginProviderCatalog.Provider(login.ProviderId, login.DisplayName,
+                    new[] { hostId }));
+            }
+            services.AddSingleton<PlayerCloudRuntime>(provider =>
+            {
+                IMainThreadDispatcher dispatcher = provider.GetRequiredService<IMainThreadDispatcher>();
+                return selected == null ? PlayerCloudRuntime.CreateLocalOnly(dispatcher) :
+                    selected.CreateRuntime(hostId, dispatcher);
+            });
+            services.AddSingleton<IPlayerProgressCloudSession>(provider =>
+                provider.GetRequiredService<PlayerCloudRuntime>());
+            services.AddSingleton<GamePlayerCloudProgressService>(provider =>
+            {
+                PlayerCloudRuntime runtime = provider.GetRequiredService<PlayerCloudRuntime>();
+                return new GamePlayerCloudProgressService(runtime, runtime, runtime,
+                    provider.GetRequiredService<GamePlayerProgressService>(),
+                    provider.GetRequiredService<GamePlayerProgressLoadFlow>(),
+                    provider.GetRequiredService<IVersionedSaveService>());
+            });
+            services.AddSingleton<GamePlayerCloudAutoSaveService>(provider => new GamePlayerCloudAutoSaveService(
+                provider.GetRequiredService<GamePlayerCloudProgressService>(), selected?.AutoSave));
+            services.AddSingleton<GamePlayerAccountService>(provider =>
+            {
+                PlayerCloudRuntime runtime = provider.GetRequiredService<PlayerCloudRuntime>();
+                GamePlayerProgressService progress = provider.GetRequiredService<GamePlayerProgressService>();
+                GamePlayerAccountService accounts = new GamePlayerAccountService(runtime, runtime.InitializeAsync,
+                    () => runtime.UnavailableReason, async token => (await progress.SaveAsync(token)).Success,
+                    choices.AsReadOnly(), hostId);
+                accounts.ConfigureProgress(provider.GetRequiredService<GamePlayerCloudProgressService>(),
+                    provider.GetRequiredService<GamePlayerCloudAutoSaveService>());
+                return accounts;
+            });
+            services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
+                provider.GetRequiredService<GamePlayerAccountService>());
+        }
+    }
+}
