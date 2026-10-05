@@ -2652,3 +2652,87 @@ Native visual/interaction checks at 240/280/320/480/680/780 pixels and an Editor
 Profiler pass remain unverified; do not infer visual quality or responsiveness
 from these fixtures. No runtime algorithm, real player save, production config,
 scene, prefab or real cloud data was changed in this Editor slice.
+
+## R6P: conditional update recovery boundary (2026-10-05)
+
+A lost response to an existing-candidate conditional update can now be reconciled
+through the optional IPlayerProgressConditionalUpdateRecoveryOperation capability.
+The trusted adapter must certify its own completed, current read: one exact pending
+operation, profile, candidate, snapshot and envelope hash, the original parent, no
+merge selections, and a write lock different from the expected base. It must also
+guarantee that a delayed write with the old lock cannot replace that observed or a
+later version. Unity's documented write-lock conflict semantics support this design;
+the recovery interpretation is a project inference verified with controlled transport.
+See [Unity write locks](https://docs.unity.com/en-us/cloud-save/concepts/write-locks).
+
+This is a narrow refinement of the conservative unknown-upload policy above.
+Ordinary read-back and ObserveUploadAsync remain non-acknowledging. Unconditional
+initial creation remains excluded: delayed duplicate creation may overwrite a newer
+value. Providers without this optional capability retain normal login/save/load,
+while uncertain submissions remain blocked until another supported recovery exists.
+
+ReconcileConditionalUploadAsync verifies the proof against the journal and persists
+acknowledgement of the frozen upload revision, preserving newer durable and dirty
+local progress. It also supports a reopened journal. This is a historical receipt,
+not permission to overwrite cloud state: subsequent saves still check their baseline.
+Local persistence failure retains Recovery and account-change protection; retry only
+commits the local proof and checks cloud again. No recovery path resends a write.
+The existing account Check action is visible for Unknown so users can request this
+observation. Real UGS delivery, physical UI/device input and OS-kill behavior require
+separate evidence; controlled tests do not close those boundaries.
+
+## R6Q: release live preparation when submission cannot begin
+
+CancelPreparedUploadAsync is available on local and typed sessions. It accepts
+only the exact live preparation still owned by the current journal, while its state
+is Prepared. The same gate serializes cancellation and BeginUploadSubmissionAsync;
+only one may consume that preparation. Clearing the intent is persisted before
+releasing ownership. Failed persistence permits retry and leaves newer local data
+and the existing cloud baseline intact. A copied/restored preparation or one that
+already became MayHaveSubmitted/PayloadObserved cannot use this API.
+
+Game retains preparation ownership between PrepareUploadAsync and successful begin.
+If begin fails or is canceled, it attempts local cleanup independently of the caller's
+canceled token. Cleanup failure keeps Recovery and blocks account changes until
+local retry completes. Primary begin diagnostics are preserved and cleanup failure
+is reported separately as LocalPersistence. Successful cleanup does not acknowledge
+a cloud save; a fresh cloud check precedes another user save. Existing R6O/R6P
+submission and conditional-update recovery retain their separate authority.
+
+This path covers the current live owner only. Restart recovery of a persisted
+Prepared intent, uncertain initial cloud creation, real-provider delivery and
+OS-kill outcomes remain separate checkpoints. No serialized schema changes,
+provider switches, cloud deletions or recovery uploads are introduced.
+
+## R6R: real sandbox save/load acceptance (2026-10-05)
+
+The explicit CloudSave_WhenGameDataRestored_VerifiesWholeSnapshotAndAccountIsolation
+test now uses GamePlayerCloudProgressService, the registered Game settings/progress
+model, production UnityCloudSaveProgressSession and its real HTTP transport against
+the linked project's sandbox. Existing A/B SDK credentials are restored with account
+creation disabled. The fixture exposes the actual SDK subject to the Game coordinator
+through a test authentication bridge; this is not provider login-button evidence.
+
+The run refuses existing production-prefix progress candidates before any write.
+It writes one new candidate on A, updates it using its cloud baseline, then removes
+only its isolated test local directory. A fresh local owner defers cloud loading
+without applying or overwriting data, explicitly accepts restore, and compares every
+registered section's schema and payload. Separate assertions check language, master/
+music/sound volume, quality, vibration, mission sequence and reward balance. B is
+read-only and must not expose A's candidate. Restored A and a subsequent local restart
+retain the accepted progress without another unchanged-cloud prompt. The cloud write
+lock remains unchanged through defer, restore and an unchanged save.
+
+Real run d5571a3dc0554b88832db0b7f25afa93 passed 1/1 with zero compiler diagnostics.
+Source hash: a84e55fb3219c210b4b377c4551b1229675f6fbc00971c9ed5cfa3c30b50932a.
+The candidate remains on sandbox A; no remote cleanup was performed. Its non-secret
+candidate ID is retained in the Editor session under
+UnityArchitect.Tests.CloudSaveAcceptance.Candidate. Do not rerun creation against
+that account expecting an empty namespace or reset it automatically.
+
+The route replacement callback in this real-cloud test is controlled; real Init and
+Settings/EventSystem behavior is checked separately by the existing startup scenario.
+Fresh isolated local installation is not evidence of physically clicking Save
+Manager's Clear All button. Mobile login UI, actual second device, network packet
+loss, OS kill and performance remain separate boundaries. These do not require new
+runtime APIs or further rare-recovery expansion to close the bounded core workflow.

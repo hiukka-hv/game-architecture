@@ -216,6 +216,9 @@ class ProjectFixture:
             encoding="utf-8",
         )
 
+        for name in ASSEMBLY_LAYERS:
+            self.write_assembly(name)
+
         self.manifest_path = (
             self.root
             / "Library/UnityArchitect/Architecture/manifest.json"
@@ -227,6 +230,23 @@ class ProjectFixture:
         if stale:
             newer = self.manifest_path.stat().st_mtime + 2
             os.utime(self.feature, (newer, newer))
+
+    def write_assembly(
+        self,
+        name: str,
+        references: list[str] | None = None,
+        relative_path: str | None = None,
+        **settings: object,
+    ) -> Path:
+        path = self.root / (relative_path or f"Assets/Assemblies/{name}.asmdef")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            json.dumps({"name": name, "references": references or [], **settings}),
+            encoding="utf-8",
+        )
+        guid = hashlib.sha256(name.encode("utf-8")).hexdigest()[:32]
+        path.with_suffix(".asmdef.meta").write_text(f"guid: {guid}\n", encoding="utf-8")
+        return path
 
     def close(self) -> None:
         self._temporary.cleanup()
@@ -1207,6 +1227,25 @@ class CliTests(unittest.TestCase):
         self.assertTrue(envelope["stale"])
         self.assertIn("result", envelope)
 
+    def test_source_graph_success_does_not_bypass_missing_manifest(self) -> None:
+        from architecture_doctor import architecture_doctor, validate_assembly_graph
+
+        project = ProjectFixture()
+        try:
+            profile = load_architecture_profile(project.root, None)
+            graph = validate_assembly_graph(project.root, profile)
+            self.assertEqual(graph["coverageErrors"], [])
+            self.assertEqual(graph["referenceErrors"], [])
+            self.assertEqual(graph["dependencyOrderViolations"], [])
+            self.assertIsNone(graph["assemblyInventory"]["compiledCount"])
+            doctor = architecture_doctor(project.root, project.manifest_path, None, profile, [])
+            self.assertFalse(doctor["ready"])
+            failed = {entry["id"] for entry in doctor["checks"] if entry["status"] == "error"}
+            self.assertTrue({"manifest", "manifest-freshness", "assembly-layer-coverage",
+                             "assembly-reference-integrity", "assembly-dependency-order"} <= failed)
+        finally:
+            project.close()
+
     def test_doctor_reports_missing_editor_assembly_layer(self) -> None:
         project = ProjectFixture()
         project.manifest["assemblies"].append(
@@ -1321,6 +1360,150 @@ class CliTests(unittest.TestCase):
             dependency_order["message"],
         )
 
+    def _doctor_with_fresh_export(self, project: ProjectFixture, compact: bool = False) -> dict:
+        project.manifest_path.write_text(json.dumps(project.manifest), encoding="utf-8")
+        arguments = ("doctor", "--compact") if compact else ("doctor",)
+        completed = project.run_query(*arguments)
+        self.assertIn(completed.returncode, (0, 2), completed.stderr)
+        result = json.loads(completed.stdout)["result"]
+        self.assertEqual(completed.returncode == 0, result["ready"])
+        return result
+
+    def _add_optional_assembly(self, project: ProjectFixture, **settings: object) -> Path:
+        name = "UnityArchitect.Optional.Adapter"
+        profile_path = project.root / ".agents/unity-architecture.json"
+        profile = json.loads(profile_path.read_text(encoding="utf-8"))
+        profile["assemblyLayers"].append(name)
+        profile_path.write_text(json.dumps(profile), encoding="utf-8")
+        return project.write_assembly(name, defineConstraints=["FIXTURE_OPTIONAL_SDK"], **settings)
+
+    def _assert_doctor_error(self, result: dict, identifier: str, text: str) -> None:
+        self.assertFalse(result["ready"])
+        check = next(entry for entry in result["checks"] if entry["id"] == identifier)
+        self.assertEqual(check["status"], "error")
+        self.assertIn(text, check["message"])
+
+    def test_doctor_covers_uncompiled_source_without_claiming_compilation(self) -> None:
+        for compact in (False, True):
+            for root in ("Assets", "Packages/fixture"):
+                with self.subTest(compact=compact, root=root):
+                    project = ProjectFixture()
+                    self.addCleanup(project.close)
+                    self._add_optional_assembly(
+                        project,
+                        references=["UnityArchitect.Core"],
+                        relative_path=f"{root}/Optional.asmdef",
+                    )
+                    result = self._doctor_with_fresh_export(project, compact)
+                    self.assertTrue(result["ready"])
+                    self.assertEqual(result["assemblyInventory"], {
+                        "declaredCount": 6,
+                        "compiledCount": 5,
+                        "declaredNotCompiled": ["UnityArchitect.Optional.Adapter"],
+                        "compiledWithoutDeclaration": [],
+                    })
+
+    def test_doctor_rejects_unmapped_uncompiled_assembly(self) -> None:
+        project = ProjectFixture()
+        self.addCleanup(project.close)
+        project.write_assembly("UnityArchitect.Optional.Unmapped", defineConstraints=["OPTIONAL"])
+        result = self._doctor_with_fresh_export(project, compact=True)
+        self._assert_doctor_error(result, "assembly-layer-coverage", "UnityArchitect.Optional.Unmapped")
+
+    def test_doctor_rejects_removed_declaration_even_when_old_export_contains_it(self) -> None:
+        project = ProjectFixture()
+        self.addCleanup(project.close)
+        (project.root / "Assets/Assemblies/UnityArchitect.Core.asmdef").unlink()
+        result = self._doctor_with_fresh_export(project)
+        self._assert_doctor_error(result, "assembly-layer-coverage", "UnityArchitect.Core")
+        self.assertEqual(result["assemblyInventory"]["compiledWithoutDeclaration"], ["UnityArchitect.Core"])
+
+    def test_doctor_rejects_uncompiled_provider_reverse_dependency(self) -> None:
+        project = ProjectFixture()
+        self.addCleanup(project.close)
+        self._add_optional_assembly(project)
+        project.write_assembly("UnityArchitect.Core", ["UnityArchitect.Optional.Adapter"])
+        result = self._doctor_with_fresh_export(project, compact=True)
+        self._assert_doctor_error(
+            result, "assembly-dependency-order", "UnityArchitect.Core -> UnityArchitect.Optional.Adapter"
+        )
+
+    def test_doctor_rejects_uncompiled_provider_missing_reference(self) -> None:
+        project = ProjectFixture()
+        self.addCleanup(project.close)
+        self._add_optional_assembly(project, references=["UnityArchitect.Removed"])
+        result = self._doctor_with_fresh_export(project)
+        self._assert_doctor_error(
+            result, "assembly-reference-integrity", "UnityArchitect.Optional.Adapter -> UnityArchitect.Removed"
+        )
+
+    def test_doctor_resolves_owned_and_external_guid_references(self) -> None:
+        for name in ("UnityArchitect.Core", "External.Adapter"):
+            with self.subTest(name=name):
+                project = ProjectFixture()
+                self.addCleanup(project.close)
+                project.write_assembly(name)
+                guid = hashlib.sha256(name.encode("utf-8")).hexdigest()[:32]
+                self._add_optional_assembly(project, references=[f"GUID:{guid}"])
+                result = self._doctor_with_fresh_export(project)
+                self.assertTrue(result["ready"])
+                self.assertEqual(result["assemblyInventory"]["declaredCount"], 6)
+
+    def test_doctor_rejects_reverse_dependency_expressed_as_guid(self) -> None:
+        project = ProjectFixture()
+        self.addCleanup(project.close)
+        self._add_optional_assembly(project)
+        guid = hashlib.sha256(b"UnityArchitect.Optional.Adapter").hexdigest()[:32]
+        project.write_assembly("UnityArchitect.Core", [f"GUID:{guid}"])
+        result = self._doctor_with_fresh_export(project)
+        self._assert_doctor_error(
+            result, "assembly-dependency-order", "UnityArchitect.Core -> UnityArchitect.Optional.Adapter"
+        )
+
+    def test_doctor_rejects_unknown_guid_reference(self) -> None:
+        project = ProjectFixture()
+        self.addCleanup(project.close)
+        self._add_optional_assembly(project, references=["GUID:" + "0" * 32])
+        result = self._doctor_with_fresh_export(project, compact=True)
+        self._assert_doctor_error(result, "assembly-reference-integrity", "unresolved assembly reference")
+
+    def test_doctor_rejects_malformed_source_declarations(self) -> None:
+        definitions = (
+            "{broken",
+            "[]",
+            '{}',
+            '{"name": "UnityArchitect.Optional.Adapter", "references": "invalid"}',
+            '{"name": "UnityArchitect.Optional.Adapter", "references": [null]}',
+            '{"name": " UnityArchitect.Optional.Adapter"}',
+            '{"name": "UnityArchitect.Optional.Adapter", "references": [" UnityArchitect.Core"]}',
+        )
+        for definition in definitions:
+            with self.subTest(definition=definition):
+                project = ProjectFixture()
+                self.addCleanup(project.close)
+                path = self._add_optional_assembly(project)
+                path.write_text(definition, encoding="utf-8")
+                result = self._doctor_with_fresh_export(project)
+                self._assert_doctor_error(result, "assembly-layer-coverage", path.name)
+
+    def test_doctor_rejects_duplicate_source_declarations(self) -> None:
+        project = ProjectFixture()
+        self.addCleanup(project.close)
+        self._add_optional_assembly(project)
+        project.write_assembly("UnityArchitect.Optional.Adapter", relative_path="Assets/Duplicate.asmdef")
+        result = self._doctor_with_fresh_export(project)
+        self._assert_doctor_error(result, "assembly-layer-coverage", "Duplicate assembly '")
+
+    def test_doctor_rejects_ambiguous_or_corrupt_assembly_metadata(self) -> None:
+        for meta in ("guid: invalid", "guid: " + hashlib.sha256(b"UnityArchitect.Core").hexdigest()[:32]):
+            with self.subTest(meta=meta):
+                project = ProjectFixture()
+                self.addCleanup(project.close)
+                path = self._add_optional_assembly(project)
+                path.with_suffix(".asmdef.meta").write_text(meta, encoding="utf-8")
+                result = self._doctor_with_fresh_export(project)
+                self._assert_doctor_error(result, "assembly-layer-coverage", path.name)
+
     def test_doctor_reports_stale_manifest(self) -> None:
         project = ProjectFixture(stale=True)
         try:
@@ -1347,6 +1530,8 @@ class CliTests(unittest.TestCase):
         self.assertEqual(completed.returncode, 2, completed.stderr)
         result = json.loads(completed.stdout)["result"]
         self.assertFalse(result["ready"])
+        self.assertIsNone(result["assemblyInventory"]["compiledCount"])
+        self.assertIsNone(result["assemblyInventory"]["declaredNotCompiled"])
 
     def test_scaffold_proposal_never_invents_operations(self) -> None:
         project = ProjectFixture()

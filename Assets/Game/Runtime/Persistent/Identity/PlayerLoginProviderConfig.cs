@@ -37,6 +37,19 @@ namespace Game.Persistent
             }
         }
 
+        internal void Validate(PlayerLoginPlatformCatalog catalog)
+        {
+            if (catalog == null)
+            {
+                throw new ArgumentNullException(nameof(catalog));
+            }
+            Validate();
+            foreach (string host in enabledHosts)
+            {
+                catalog.GetRequired(host);
+            }
+        }
+
         public bool IsEnabledFor(string hostId)
         {
             Validate();

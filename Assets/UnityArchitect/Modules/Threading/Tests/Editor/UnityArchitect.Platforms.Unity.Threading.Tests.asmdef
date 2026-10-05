@@ -1,0 +1,25 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Threading.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Threading.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Systems.Logging",
+    "UnityArchitect.Platforms.Unity.Threading",
+    "UniTask"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

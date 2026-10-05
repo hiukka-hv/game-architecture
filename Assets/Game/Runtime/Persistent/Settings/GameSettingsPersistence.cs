@@ -15,8 +15,7 @@ namespace Game.Persistent
         ISceneServiceLifetime,
         IDisposable
     {
-        private static readonly TimeSpan SaveDebounce =
-            TimeSpan.FromMilliseconds(500);
+        private readonly TimeSpan _saveDebounce;
 
         private readonly object _stateGate = new object();
         private readonly SemaphoreSlim _operationGate =
@@ -84,8 +83,10 @@ namespace Game.Persistent
             IVersionedSaveService saveService,
             ILogService logging,
             DebugDataEditorRegistry debugRegistry = null,
-            GameSettingsProgressSynchronizer profile = null)
+            GameSettingsProgressSynchronizer profile = null,
+            GameSettingsPersistenceConfig config = null)
         {
+            _saveDebounce = (config ?? new GameSettingsPersistenceConfig()).SaveDebounce;
             _settings = settings
                 ?? throw new ArgumentNullException(nameof(settings));
             _saveService = saveService
@@ -630,7 +631,7 @@ namespace Game.Persistent
                     }
 
                     await UniTask.Delay(
-                        SaveDebounce,
+                        _saveDebounce,
                         DelayType.UnscaledDeltaTime,
                         PlayerLoopTiming.Update,
                         _shutdownSource.Token);

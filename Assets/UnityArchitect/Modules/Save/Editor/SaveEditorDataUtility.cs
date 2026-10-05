@@ -3,11 +3,22 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Systems.Save;
 
 namespace UnityArchitect.Platforms.Unity.Save.Editor
 {
     internal static class SaveEditorDataUtility
     {
+        private static readonly string[] ArtifactExtensions =
+        {
+            SaveConfig.BackupExtension,
+            SaveConfig.LegacyBackupExtension,
+            SaveConfig.EditorBackupExtension,
+            SaveConfig.TemporaryExtension,
+            SaveConfig.EditorTemporaryExtension,
+            string.Empty
+        };
+
         public static SaveConfig FindDefaultConfig()
         {
             string[] guids = AssetDatabase.FindAssets("t:SaveConfig");
@@ -35,29 +46,29 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 return Array.Empty<string>();
             }
 
-            var paths = new HashSet<string>(
-                StringComparer.OrdinalIgnoreCase);
-            AddMatchingFiles(
-                paths,
-                directory,
-                "*" + SaveConfig.FileExtension);
-            AddMatchingFiles(
-                paths,
-                directory,
-                "*" + SaveConfig.FileExtension + ".bak");
-            AddMatchingFiles(
-                paths,
-                directory,
-                "*" + SaveConfig.FileExtension + ".tmp");
+            List<string> paths = new List<string>();
+            foreach (string path in Directory.GetFiles(directory))
+            {
+                foreach (string extension in ArtifactExtensions)
+                {
+                    if (path.EndsWith(
+                            SaveConfig.FileExtension + extension,
+                            StringComparison.OrdinalIgnoreCase))
+                    {
+                        paths.Add(path);
+                        break;
+                    }
+                }
+            }
 
-            string[] result = new string[paths.Count];
-            paths.CopyTo(result);
-            Array.Sort(result, StringComparer.OrdinalIgnoreCase);
+            string[] result = paths.ToArray();
+            Array.Sort(result, StringComparer.Ordinal);
             return result;
         }
 
         public static int DeleteSaveFiles(SaveConfig config)
         {
+            EnsureDeletionAllowed();
             string[] paths = FindSaveFiles(config);
             for (int index = 0; index < paths.Length; index++)
             {
@@ -65,6 +76,33 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             }
 
             return paths.Length;
+        }
+
+        public static int DeleteSaveFile(SaveConfig config, string key)
+        {
+            EnsureDeletionAllowed();
+            if (config == null)
+            {
+                throw new ArgumentNullException(nameof(config));
+            }
+
+            config.Validate();
+            SaveKeyValidator.Validate(key);
+            string path = Path.Combine(
+                config.ResolveDirectoryPath(),
+                key + SaveConfig.FileExtension);
+            int deleted = 0;
+            foreach (string extension in ArtifactExtensions)
+            {
+                string artifact = path + extension;
+                if (File.Exists(artifact))
+                {
+                    File.Delete(artifact);
+                    deleted++;
+                }
+            }
+
+            return deleted;
         }
 
         public static void RevealSaveDirectory(SaveConfig config)
@@ -88,18 +126,12 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                    EditorApplication.isUpdating;
         }
 
-        private static void AddMatchingFiles(
-            HashSet<string> paths,
-            string directory,
-            string pattern)
+        private static void EnsureDeletionAllowed()
         {
-            string[] matches = Directory.GetFiles(
-                directory,
-                pattern,
-                SearchOption.TopDirectoryOnly);
-            for (int index = 0; index < matches.Length; index++)
+            if (IsEditorBusy())
             {
-                paths.Add(matches[index]);
+                throw new InvalidOperationException(
+                    "Save deletion is unavailable while the Editor is playing, compiling or updating.");
             }
         }
     }

@@ -23,6 +23,57 @@ namespace Game.PlayerProgress.Tests
         private static readonly Reader.Session CapturedSession = new Reader.Session(
             "project", "environment", "player", "synthetic-token", 7);
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task ReadAsync_WhenRequestsConsumeTime_UsesOneTotalDeadline(bool expires)
+        {
+            FakeTransport transport = new FakeTransport(Page(Metadata(FirstKey)),
+                Page(Item(FirstKey, "\"payload\"")), Page(Metadata(FirstKey)))
+            {
+                ResponseDelay = TimeSpan.FromMilliseconds(expires ? 600 : 30)
+            };
+            Reader.Observation result = await new Reader(transport, new UnityCloudSaveCapacityOptions(),
+                new UnityCloudSaveTimingOptions(1, 30, 10)).ReadAsync(CapturedSession, () => 7);
+            Assert.That(result.State, Is.EqualTo(expires ? Reader.Status.Timeout : Reader.Status.ObservedCandidates));
+            Assert.That(transport.Timeouts.Count, Is.EqualTo(expires ? 2 : 3));
+            Assert.That(transport.Timeouts[0], Is.LessThanOrEqualTo(TimeSpan.FromSeconds(1)));
+            for (int index = 1; index < transport.Timeouts.Count; index++)
+            {
+                Assert.That(transport.Timeouts[index], Is.LessThan(transport.Timeouts[index - 1]));
+            }
+            if (expires)
+            {
+                Assert.That(result.Candidates, Is.Empty);
+            }
+        }
+
+        [Test]
+        public async Task ReadAsync_WhenConfiguredPayloadExceedsLegacyResponse_RetainsCompleteCandidate()
+        {
+            string payload = new string('x', 512 * 1024);
+            FakeTransport transport = new FakeTransport(Page(Metadata(FirstKey)),
+                Page(Item(FirstKey, "\"" + payload + "\"")), Page(Metadata(FirstKey)));
+            Reader.Observation result = await new Reader(transport,
+                new UnityArchitect.Platforms.Unity.PlayerProgress.UnityCloudSaveCapacityOptions())
+                .ReadAsync(CapturedSession, () => 7);
+            Assert.That(result.State, Is.EqualTo(Reader.Status.ObservedCandidates));
+            Assert.That(result.Candidates[0].Payload, Is.EqualTo(payload));
+        }
+
+        [Test]
+        public async Task ReadAsync_WhenAggregateBudgetExceeded_ReturnsNoPartialCandidates()
+        {
+            string metadata = Metadata(FirstKey) + "," + Metadata(SecondKey);
+            FakeTransport transport = new FakeTransport(Page(metadata),
+                Page(Item(FirstKey, "\"" + new string('x', 600) + "\"")),
+                Page(Item(SecondKey, "\"" + new string('x', 600) + "\"")));
+            Reader.Observation result = await new Reader(transport,
+                new UnityArchitect.Platforms.Unity.PlayerProgress.UnityCloudSaveCapacityOptions(
+                    1000, 1000, 2000, 2000, 1000)).ReadAsync(CapturedSession, () => 7);
+            Assert.That(result.State, Is.EqualTo(Reader.Status.LimitExceeded));
+            Assert.That(result.Candidates, Is.Empty);
+        }
+
         [Test]
         public async Task ReadAsync_WhenPagesContainOtherData_LoadsOnlyCapturedCandidateKeys()
         {
@@ -576,20 +627,27 @@ namespace Game.PlayerProgress.Tests
                 _responses = new Queue<string>(responses);
             }
 
+            internal TimeSpan ResponseDelay { get; set; }
+            internal List<TimeSpan> Timeouts { get; } = new List<TimeSpan>();
             internal List<Uri> Uris { get; } = new List<Uri>();
             internal Action OnRequest { get; set; }
             internal Task<Transport.Response> PendingResponse { get; set; }
             internal Transport.Error FailureAfterResponses { get; set; } = Transport.Error.Http;
 
-            public Task<Transport.Response> GetAsync(Uri uri, string accessToken, string environmentId,
+            public async Task<Transport.Response> GetAsync(Uri uri, string accessToken, string environmentId,
                 int maximumBytes, TimeSpan timeout, CancellationToken cancellationToken)
             {
                 Assert.That(accessToken, Is.EqualTo("synthetic-token"));
                 Assert.That(environmentId, Is.EqualTo("environment"));
                 Uris.Add(uri);
                 OnRequest?.Invoke();
-                return PendingResponse ?? Task.FromResult(_responses.Count == 0 ?
-                    new Transport.Response(FailureAfterResponses) : Response(_responses.Dequeue()));
+                Timeouts.Add(timeout);
+                if (ResponseDelay > TimeSpan.Zero)
+                {
+                    await Task.Delay(ResponseDelay, cancellationToken).ConfigureAwait(false);
+                }
+                return await (PendingResponse ?? Task.FromResult(_responses.Count == 0 ?
+                    new Transport.Response(FailureAfterResponses) : Response(_responses.Dequeue()))).ConfigureAwait(false);
             }
         }
 

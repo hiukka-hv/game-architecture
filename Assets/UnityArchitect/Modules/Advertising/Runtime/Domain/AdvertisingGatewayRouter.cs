@@ -63,6 +63,7 @@ namespace UnityArchitect.Systems.Advertising
         private readonly object _sync = new object();
         private readonly RouteState[] _routes;
         private readonly Dictionary<string, RouteState> _routeByPlacementId;
+        private readonly List<Action> _unsubscribeActions = new List<Action>();
         private AdvertisingGatewaySnapshot _current;
         private bool _disposed;
 
@@ -140,14 +141,36 @@ namespace UnityArchitect.Systems.Advertising
                     HandleRevenue(state, value);
                 state.FailureHandler = value =>
                     HandleFailure(state, value);
-                route.Gateway.Changed += state.ChangedHandler;
-                route.Gateway.ImpressionRecorded += state.ImpressionHandler;
-                route.Gateway.ClickRecorded += state.ClickHandler;
-                route.Gateway.RevenuePaid += state.RevenueHandler;
-                route.Gateway.FailureReported += state.FailureHandler;
             }
 
             _current = CreateSnapshotLocked();
+
+            try
+            {
+                foreach (RouteState state in _routes)
+                {
+                    Subscribe(state);
+                }
+            }
+            catch (Exception constructionFailure)
+            {
+                lock (_sync)
+                {
+                    _disposed = true;
+                }
+
+                List<Exception> failures = new List<Exception>();
+                Unsubscribe(failures);
+
+                if (failures.Count > 0)
+                {
+                    failures.Insert(0, constructionFailure);
+                    throw new AggregateException(
+                        "Advertising router construction and subscription rollback failed.", failures);
+                }
+
+                throw;
+            }
         }
 
         public async Task InitializeAsync(
@@ -337,16 +360,56 @@ namespace UnityArchitect.Systems.Advertising
                 _current = AdvertisingGatewaySnapshot.Uninitialized();
             }
 
-            for (int index = 0; index < routes.Length; index++)
+            List<Exception> failures = new List<Exception>();
+            Unsubscribe(failures);
+
+            foreach (RouteState state in routes)
             {
-                RouteState state = routes[index];
-                IAdvertisingGateway gateway = state.Route.Gateway;
-                gateway.Changed -= state.ChangedHandler;
-                gateway.ImpressionRecorded -= state.ImpressionHandler;
-                gateway.ClickRecorded -= state.ClickHandler;
-                gateway.RevenuePaid -= state.RevenueHandler;
-                gateway.FailureReported -= state.FailureHandler;
-                gateway.Dispose();
+                TryCleanup(state.Route.Gateway.Dispose, failures);
+            }
+
+            if (failures.Count > 0)
+            {
+                throw new AggregateException("Advertising router cleanup failed.", failures);
+            }
+        }
+
+        private void Subscribe(RouteState state)
+        {
+            IAdvertisingGateway gateway = state.Route.Gateway;
+
+            // Record each attempt before invoking provider code: an add accessor can attach then throw.
+            _unsubscribeActions.Add(() => gateway.Changed -= state.ChangedHandler);
+            gateway.Changed += state.ChangedHandler;
+            _unsubscribeActions.Add(() => gateway.ImpressionRecorded -= state.ImpressionHandler);
+            gateway.ImpressionRecorded += state.ImpressionHandler;
+            _unsubscribeActions.Add(() => gateway.ClickRecorded -= state.ClickHandler);
+            gateway.ClickRecorded += state.ClickHandler;
+            _unsubscribeActions.Add(() => gateway.RevenuePaid -= state.RevenueHandler);
+            gateway.RevenuePaid += state.RevenueHandler;
+            _unsubscribeActions.Add(() => gateway.FailureReported -= state.FailureHandler);
+            gateway.FailureReported += state.FailureHandler;
+        }
+
+        private void Unsubscribe(List<Exception> failures)
+        {
+            for (int index = _unsubscribeActions.Count - 1; index >= 0; index--)
+            {
+                TryCleanup(_unsubscribeActions[index], failures);
+            }
+
+            _unsubscribeActions.Clear();
+        }
+
+        private static void TryCleanup(Action cleanup, List<Exception> failures)
+        {
+            try
+            {
+                cleanup();
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
             }
         }
 

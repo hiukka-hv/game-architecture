@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Unity.Services.Authentication;
@@ -9,7 +10,7 @@ using UnityArchitect.Systems.Threading;
 namespace UnityArchitect.Platforms.Unity.PlayerProgress
 {
     /// <summary>
-    /// Read-only Unity adapter. Borrows an initialized authentication service and dispatcher, and owns its
+    /// Unity Cloud Save adapter. Borrows an initialized authentication service and dispatcher, and owns its
     /// subscriptions/operations. Composition supplies exact UGS IDs from its initialization context.
     /// Profiles use the environment ID, authority "ugs/" plus project ID, and the authenticated player ID.
     /// This new binding does not migrate existing local or cloud profiles.
@@ -26,19 +27,43 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
 
         public UnityCloudSaveProgressSession(IAuthenticationService authentication,
             IMainThreadDispatcher dispatcher, string projectId, string environmentId, int maximumDecodedBytes)
-            : this(authentication, dispatcher, projectId, environmentId, maximumDecodedBytes,
-                new UnityCloudSaveHttpTransport(dispatcher))
+            : this(authentication, dispatcher, projectId, environmentId,
+                UnityCloudSaveCapacityOptions.Legacy(maximumDecodedBytes))
+        {
+        }
+
+        public UnityCloudSaveProgressSession(IAuthenticationService authentication,
+            IMainThreadDispatcher dispatcher, string projectId, string environmentId,
+            UnityCloudSaveCapacityOptions options)
+            : this(authentication, dispatcher, projectId, environmentId, options, new UnityCloudSaveTimingOptions())
+        {
+        }
+
+        public UnityCloudSaveProgressSession(IAuthenticationService authentication,
+            IMainThreadDispatcher dispatcher, string projectId, string environmentId,
+            UnityCloudSaveCapacityOptions options, UnityCloudSaveTimingOptions timing)
+            : this(authentication, dispatcher, projectId, environmentId, options,
+                new UnityCloudSaveHttpTransport(dispatcher, options, timing: timing), timing)
         {
         }
 
         internal UnityCloudSaveProgressSession(IAuthenticationService authentication,
             IMainThreadDispatcher dispatcher, string projectId, string environmentId, int maximumDecodedBytes,
             ICloudSaveHttpTransport transport)
+            : this(authentication, dispatcher, projectId, environmentId,
+                UnityCloudSaveCapacityOptions.Legacy(maximumDecodedBytes), transport)
+        {
+        }
+
+        internal UnityCloudSaveProgressSession(IAuthenticationService authentication,
+            IMainThreadDispatcher dispatcher, string projectId, string environmentId,
+            UnityCloudSaveCapacityOptions options, ICloudSaveHttpTransport transport,
+            UnityCloudSaveTimingOptions timing = null)
         {
             _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
-            _codec = new UnityCloudSaveEnvelopeCodec(maximumDecodedBytes);
-            _reader = new UnityCloudSaveCandidateReader(transport);
-            _writer = new UnityCloudSaveCandidateWriter(transport as UnityCloudSaveCandidateWriter.ITransport);
+            _codec = new UnityCloudSaveEnvelopeCodec(options);
+            _reader = new UnityCloudSaveCandidateReader(transport, options, timing);
+            _writer = new UnityCloudSaveCandidateWriter(transport as UnityCloudSaveCandidateWriter.ITransport, options);
             _source = new UnityServicesCloudSaveIdentitySource(authentication, dispatcher, projectId, environmentId);
             _owner = new UnityCloudSaveSessionOwner(_source, dispatcher);
         }
@@ -100,7 +125,7 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
             await _dispatcher.InvokeAsync(_source.Dispose).ConfigureAwait(false);
         }
 
-        private sealed class WriteOperation : IPlayerProgressCloudWriteOperation
+        private sealed class WriteOperation : IPlayerProgressCloudWriteOperation, IPlayerProgressCloudCapacitySource
         {
             private readonly UnityCloudSaveSessionOwner.Operation _captured;
             private readonly UnityCloudSaveCandidateWriter _writer;
@@ -120,6 +145,7 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
 
             public PlayerProgressProfile Profile { get; }
             public bool IsCurrent => !_isClosed && _captured.IsCurrent;
+            public PlayerProgressCloudCapacity Capacity => _codec.Capacity;
 
             public byte[] Encode(PlayerProgressSnapshot snapshot, string candidateId, string operationId,
                 PlayerProgressCloudReference expectedReference)
@@ -128,14 +154,22 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                 {
                     throw new InvalidOperationException("Expired or foreign cloud profile.");
                 }
+                Capacity.ValidateSnapshot(snapshot);
                 UnityCloudSaveEnvelopeCodec.Result result = _codec.Encode(Profile, snapshot, candidateId, operationId,
                     expectedReference == null ? Array.Empty<PlayerProgressCloudReference>() :
                         new[] { expectedReference }, Array.Empty<PlayerProgressCloudReference>());
+                if (result.State == UnityCloudSaveEnvelopeCodec.Status.LimitExceeded)
+                {
+                    throw new PlayerProgressCapacityExceededException(
+                        PlayerProgressCapacityKind.CloudEnvelope, Capacity.MaximumEnvelopeBytes);
+                }
                 if (result.State != UnityCloudSaveEnvelopeCodec.Status.Succeeded)
                 {
                     throw new InvalidOperationException("Cloud envelope is not valid or exceeds the size limit.");
                 }
-                return result.Value.CopyBytes();
+                byte[] envelope = result.Value.CopyBytes();
+                _writer.EncodeRequest(envelope, candidateId, expectedReference);
+                return envelope;
             }
 
             public Task<PlayerProgressCloudWriteResult> WriteAsync(PlayerProgressUploadSubmission submission,
@@ -168,7 +202,7 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
             }
         }
 
-        private sealed class ReadOperation : IPlayerProgressCloudReadOperation
+        private sealed class ReadOperation : IPlayerProgressConditionalUpdateRecoveryOperation
         {
             private readonly object _gate = new object();
             private readonly UnityCloudSaveSessionOwner.Operation _captured;
@@ -176,6 +210,7 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
             private readonly UnityCloudSaveEnvelopeCodec _codec;
             private readonly TaskCompletionSource<bool> _closed = new TaskCompletionSource<bool>(
                 TaskCreationOptions.RunContinuationsAsynchronously);
+            private PlayerProgressCloudReadResult _observation;
             private bool _isStarted;
             private bool _isReading;
             private bool _isClosing;
@@ -213,6 +248,59 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                     _isReading = true;
                 }
                 return ReadCoreAsync(cancellationToken);
+            }
+
+            public bool TryVerifyConditionalUpdate(
+                PlayerProgressPendingUpload upload,
+                PlayerProgressCloudReadResult observation,
+                out PlayerProgressConditionalUpdateProof proof)
+            {
+                lock (_gate)
+                {
+                    proof = null;
+                    if (!IsCurrent || _isReading || observation == null ||
+                        !ReferenceEquals(observation, _observation) || upload == null ||
+                        upload.State == PlayerProgressUploadState.Prepared || upload.ExpectedReference == null ||
+                        upload.ProfileKey != Profile.StorageKey ||
+                        observation.Status != PlayerProgressCloudReadStatus.ObservedCandidates ||
+                        observation.Candidates.Count != 1)
+                    {
+                        return false;
+                    }
+                    PlayerProgressCloudCandidate candidate = observation.Candidates[0];
+                    PlayerProgressCloudReference observed = candidate.Reference;
+                    if (candidate.OperationId != upload.OperationId || observed.ProfileKey != upload.ProfileKey ||
+                        observed.CandidateId != upload.CandidateId || observed.SnapshotId != upload.SnapshotId ||
+                        observed.ContentHash != upload.ContentHash ||
+                        observed.WriteLock == upload.ExpectedReference.WriteLock ||
+                        candidate.Parents.Count != 1 || candidate.Selections.Count != 0 ||
+                        !SameReference(candidate.Parents[0], upload.ExpectedReference))
+                    {
+                        return false;
+                    }
+                    UnityCloudSaveEnvelopeCodec.Result frozen = _codec.Decode(Profile,
+                        UnityCloudSaveCandidateReader.CandidatePrefix + upload.CandidateId,
+                        new UTF8Encoding(false, true).GetString(upload.CopyEnvelope()));
+                    if (frozen.State != UnityCloudSaveEnvelopeCodec.Status.Succeeded ||
+                        frozen.Value.OperationId != upload.OperationId ||
+                        frozen.Value.Snapshot.Id != upload.SnapshotId ||
+                        frozen.Value.ContentHash != upload.ContentHash ||
+                        frozen.Value.Parents.Count != 1 || frozen.Value.Selections.Count != 0 ||
+                        !SameReference(frozen.Value.Parents[0], upload.ExpectedReference))
+                    {
+                        return false;
+                    }
+                    proof = new PlayerProgressConditionalUpdateProof(
+                        upload.OperationId, upload.ExpectedReference, observed);
+                    return true;
+                }
+            }
+
+            private static bool SameReference(PlayerProgressCloudReference left, PlayerProgressCloudReference right)
+            {
+                return left != null && right != null && left.ProfileKey == right.ProfileKey &&
+                    left.CandidateId == right.CandidateId && left.SnapshotId == right.SnapshotId &&
+                    left.ContentHash == right.ContentHash && left.WriteLock == right.WriteLock;
             }
 
             public Task CloseAsync()
@@ -264,7 +352,13 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                     {
                         return Failure(PlayerProgressCloudReadStatus.Canceled);
                     }
-                    return new PlayerProgressCloudReadResult(Profile, Map(observation.State), candidates);
+                    PlayerProgressCloudReadResult result =
+                        new PlayerProgressCloudReadResult(Profile, Map(observation.State), candidates);
+                    lock (_gate)
+                    {
+                        _observation = result;
+                    }
+                    return result;
                 }
                 finally
                 {

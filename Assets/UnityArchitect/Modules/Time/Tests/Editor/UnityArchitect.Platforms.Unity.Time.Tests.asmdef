@@ -1,0 +1,24 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Time.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Time.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Time",
+    "UnityArchitect.Platforms.Unity.Time",
+    "UnityArchitect.Platforms.Unity.Lifecycle"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

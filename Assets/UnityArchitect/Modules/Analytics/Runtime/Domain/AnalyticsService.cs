@@ -28,6 +28,8 @@ namespace UnityArchitect.Systems.Analytics
         private readonly SemaphoreSlim _providerGate =
             new SemaphoreSlim(1, 1);
 
+        private readonly List<Action> _unsubscribeActions = new List<Action>();
+
         private AnalyticsServiceSnapshot _current;
         private CancellationTokenSource _collectionLifetime;
         private Task _initializationTask;
@@ -81,34 +83,40 @@ namespace UnityArchitect.Systems.Analytics
             _desiredCollectionEnabled = options.CollectionEnabled;
             _collectionEnabled = options.CollectionEnabled;
 
-            if (_collectionEnabled)
+            try
             {
-                _collectionLifetime =
-                    CancellationTokenSource.CreateLinkedTokenSource(
-                        _lifetime.Token);
-            }
+                LoadInitialUserProperties();
 
-            if (_flushTrigger != null)
+                if (_collectionEnabled)
+                {
+                    _collectionLifetime = CancellationTokenSource.CreateLinkedTokenSource(_lifetime.Token);
+                }
+
+                _current = CreateSnapshotLocked(AnalyticsServiceState.Uninitialized, string.Empty);
+                SubscribeSources();
+            }
+            catch (Exception constructionFailure)
             {
-                _flushTrigger.FlushRequested += HandleFlushRequested;
+                lock (_sync)
+                {
+                    _disposed = true;
+                }
+
+                List<Exception> failures = new List<Exception>();
+                UnsubscribeSources(failures);
+                TryCleanup(() => CancelAndDispose(_collectionLifetime), failures);
+                TryCleanup(() => CancelAndDispose(_lifetime), failures);
+                TryCleanup(_providerGate.Dispose, failures);
+
+                if (failures.Count > 0)
+                {
+                    failures.Insert(0, constructionFailure);
+                    throw new AggregateException(
+                        "Analytics construction and subscription rollback failed.", failures);
+                }
+
+                throw;
             }
-
-            LoadInitialUserProperties();
-
-            if (_userPropertySource != null)
-            {
-                _userPropertySource.Changed += HandleUserPropertyChanged;
-                _userPropertySource.Failed += RecordSourceFailure;
-            }
-
-            if (_eventSource != null)
-            {
-                _eventSource.Requested += HandleEventRequested;
-            }
-
-            _current = CreateSnapshotLocked(
-                AnalyticsServiceState.Uninitialized,
-                string.Empty);
         }
 
         public AnalyticsTrackResult Track(
@@ -231,26 +239,62 @@ namespace UnityArchitect.Systems.Analytics
                     string.Empty);
             }
 
+            List<Exception> failures = new List<Exception>();
+            UnsubscribeSources(failures);
+            TryCleanup(() => CancelAndDispose(collectionLifetime), failures);
+            TryCleanup(() => CancelAndDispose(_lifetime), failures);
+            InvokeSafely(Changed, snapshot);
+
+            if (failures.Count > 0)
+            {
+                throw new AggregateException("Analytics source cleanup failed.", failures);
+            }
+        }
+
+        private void SubscribeSources()
+        {
+            // Record each attempt before invoking source code: an add accessor can attach then throw.
             if (_flushTrigger != null)
             {
-                _flushTrigger.FlushRequested -= HandleFlushRequested;
+                _unsubscribeActions.Add(() => _flushTrigger.FlushRequested -= HandleFlushRequested);
+                _flushTrigger.FlushRequested += HandleFlushRequested;
             }
 
             if (_userPropertySource != null)
             {
-                _userPropertySource.Changed -= HandleUserPropertyChanged;
-                _userPropertySource.Failed -= RecordSourceFailure;
+                _unsubscribeActions.Add(() => _userPropertySource.Changed -= HandleUserPropertyChanged);
+                _userPropertySource.Changed += HandleUserPropertyChanged;
+                _unsubscribeActions.Add(() => _userPropertySource.Failed -= RecordSourceFailure);
+                _userPropertySource.Failed += RecordSourceFailure;
             }
 
             if (_eventSource != null)
             {
-                _eventSource.Requested -= HandleEventRequested;
+                _unsubscribeActions.Add(() => _eventSource.Requested -= HandleEventRequested);
+                _eventSource.Requested += HandleEventRequested;
+            }
+        }
+
+        private void UnsubscribeSources(List<Exception> failures)
+        {
+            for (int index = _unsubscribeActions.Count - 1; index >= 0; index--)
+            {
+                TryCleanup(_unsubscribeActions[index], failures);
             }
 
-            CancelAndDispose(collectionLifetime);
-            _lifetime.Cancel();
-            _lifetime.Dispose();
-            InvokeSafely(Changed, snapshot);
+            _unsubscribeActions.Clear();
+        }
+
+        private static void TryCleanup(Action cleanup, List<Exception> failures)
+        {
+            try
+            {
+                cleanup();
+            }
+            catch (Exception exception)
+            {
+                failures.Add(exception);
+            }
         }
 
         private CancellationTokenSource EnableCollectionLocked()

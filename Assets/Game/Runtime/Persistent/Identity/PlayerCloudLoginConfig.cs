@@ -15,7 +15,12 @@ namespace Game.Persistent
         public PlayerLoginProviderConfig Provider => provider;
         public bool IsEnabledFor(string platform) => Array.IndexOf(platforms, platform) >= 0;
 
-        public void Validate()
+        public void Validate() => ValidateCore(null);
+
+        internal void Validate(PlayerLoginPlatformCatalog catalog) =>
+            ValidateCore(catalog ?? throw new ArgumentNullException(nameof(catalog)));
+
+        private void ValidateCore(PlayerLoginPlatformCatalog catalog)
         {
             if (provider == null || platforms == null)
             {
@@ -27,8 +32,10 @@ namespace Game.Persistent
             {
                 if (!unique.Add(platform) || !provider.SupportsHost(platform))
                 {
-                    throw new InvalidOperationException("The login platform is repeated or unsupported.");
+                    throw new InvalidOperationException(
+                        $"Login '{provider.ProviderId}' repeats or does not support platform '{platform}'.");
                 }
+                catalog?.GetRequired(platform);
             }
         }
     }

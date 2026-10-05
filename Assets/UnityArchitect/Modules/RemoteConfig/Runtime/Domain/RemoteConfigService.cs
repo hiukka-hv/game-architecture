@@ -30,6 +30,7 @@ namespace UnityArchitect.Systems.RemoteConfig
 
         private RemoteConfigSnapshot _current;
         private RemoteConfigSnapshot _baseSnapshot;
+        private RemoteConfigSnapshot _lastNotifiedSnapshot;
         private readonly Dictionary<string, RemoteConfigValue> _overrides =
             new Dictionary<string, RemoteConfigValue>(StringComparer.Ordinal);
 
@@ -87,7 +88,7 @@ namespace UnityArchitect.Systems.RemoteConfig
                             _overrides.Remove(key);
                         }
                     }
-                    await CommitSnapshotAsync(BaseSnapshot, LastError, CancellationToken.None, true);
+                    await CommitSnapshotAsync(BaseSnapshot, _baseSnapshotError, CancellationToken.None, true);
                 }
                 finally
                 {
@@ -96,6 +97,7 @@ namespace UnityArchitect.Systems.RemoteConfig
             }
         }
         private string _lastError;
+        private string _baseSnapshotError;
         private RemoteConfigSnapshot _cachedSnapshot;
         private string _cacheError;
         private bool _cacheLoaded;
@@ -141,6 +143,7 @@ namespace UnityArchitect.Systems.RemoteConfig
                 RemoteConfigOrigin.Defaults,
                 DateTimeOffset.MinValue);
             _baseSnapshot = _current;
+            _lastNotifiedSnapshot = _current;
         }
 
         public async Task<RemoteConfigSnapshot> RefreshAsync(
@@ -377,6 +380,8 @@ namespace UnityArchitect.Systems.RemoteConfig
                 }
 
                 Volatile.Write(ref _baseSnapshot, snapshot);
+                // Overrides retain source diagnostics without retaining a recovered output failure.
+                _baseSnapshotError = error;
                 if (_overrides.Count > 0)
                 {
                     Dictionary<string, RemoteConfigValue> effective =
@@ -387,7 +392,7 @@ namespace UnityArchitect.Systems.RemoteConfig
                     }
                     snapshot = new RemoteConfigSnapshot(effective, snapshot.Origin, snapshot.UpdatedAtUtc);
                 }
-                valuesChanged = !_current.HasSameValues(snapshot);
+                valuesChanged = !_lastNotifiedSnapshot.HasSameValues(snapshot);
                 Volatile.Write(ref _current, snapshot);
                 Volatile.Write(ref _lastError, error);
             }
@@ -415,6 +420,8 @@ namespace UnityArchitect.Systems.RemoteConfig
 
             if (valuesChanged)
             {
+                // A committed snapshot may still be awaiting successful output application.
+                _lastNotifiedSnapshot = snapshot;
                 Changed?.Invoke(snapshot);
             }
             return snapshot;

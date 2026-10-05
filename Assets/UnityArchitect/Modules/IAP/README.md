@@ -46,6 +46,12 @@ and grant failures leave the order pending so it can be reconciled again.
    consuming project's Persistent installer compose
    `new UnityIAPModule(configuration)`.
 
+Server verification is optional on both Editor and player. With **Use Server
+Verification** disabled, product loading, purchase, and restore use the normal store
+flow without a backend verification step. When enabled, a verifier factory is required
+and proof must pass verification before fulfillment; incomplete enabled configuration
+is an error and never silently falls back to unverified fulfillment.
+
 To enable S2S verification, enable **Use Server Verification** and assign an
 existing concrete `UnityIAPServerVerificationFactoryAsset`, or generate an
 editable project factory from the same section. Its safe template returns

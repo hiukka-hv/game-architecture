@@ -6,7 +6,9 @@
     "UnityArchitect.Platforms.Unity.RemoteConfig.Editor",
     "UnityArchitect.Platforms.Unity.Events",
     "UnityArchitect.Systems.Save",
-    "UnityArchitect.Systems.Threading"
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Platforms.Unity.Save.Editor",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

@@ -9,6 +9,38 @@ namespace UnityArchitect.Platforms.Unity.Events.Tests
     public sealed class ScriptableEventChannelTests
     {
         [Test]
+        public void Raise_WhenNested_PreservesOuterAndInnerSubscriberOrder()
+        {
+            VoidEventChannel channel = CreateChannel<VoidEventChannel>();
+            List<string> calls = new List<string>();
+            bool nested = false;
+
+            try
+            {
+                channel.Subscribe(() =>
+                {
+                    calls.Add(nested ? "nested first" : "outer first");
+                    if (!nested)
+                    {
+                        nested = true;
+                        channel.Raise();
+                        nested = false;
+                    }
+                });
+                channel.Subscribe(() => calls.Add(nested ? "nested last" : "outer last"));
+                channel.Raise();
+                Assert.That(calls, Is.EqualTo(new[]
+                {
+                    "outer first", "nested first", "nested last", "outer last"
+                }));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(channel);
+            }
+        }
+
+        [Test]
         public void RaiseUsesPriorityAndStableSubscriptionOrder()
         {
             IntEventChannel channel = CreateChannel<IntEventChannel>();

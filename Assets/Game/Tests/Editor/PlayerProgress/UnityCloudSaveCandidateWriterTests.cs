@@ -49,6 +49,25 @@ namespace Game.PlayerProgress.Tests
         }
 
         [Test]
+        public void EncodeRequest_WhenOuterJsonExceedsBudget_RejectsExactRequestBeforeSend()
+        {
+            byte[] envelope = _submission.Upload.CopyEnvelope();
+            string candidate = _submission.Upload.CandidateId;
+            PlayerProgressCloudReference reference = _submission.Upload.ExpectedReference;
+            int envelopeBudget = envelope.Length;
+            byte[] expected = _writer.EncodeRequest(envelope, candidate, reference);
+            UnityCloudSaveCapacityOptions exact = new UnityCloudSaveCapacityOptions(
+                32768, envelopeBudget, expected.Length, expected.Length, envelopeBudget);
+            Assert.That(new UnityCloudSaveCandidateWriter(_transport, exact).EncodeRequest(envelope,
+                candidate, reference), Is.EqualTo(expected));
+            UnityCloudSaveCapacityOptions smaller = new UnityCloudSaveCapacityOptions(
+                32768, envelopeBudget, expected.Length - 1, expected.Length, envelopeBudget);
+            Assert.Throws<PlayerProgressCapacityExceededException>(() =>
+                new UnityCloudSaveCandidateWriter(_transport, smaller).EncodeRequest(envelope, candidate, reference));
+            Assert.That(_transport.Calls, Is.Zero);
+        }
+
+        [Test]
         public async Task Write_WhenSettled_PreservesExactPayloadAndUsesConditionalLock()
         {
             PlayerProgressCloudWriteResult result = await _writer.WriteAsync(_operation, _submission, default);

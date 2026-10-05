@@ -14,6 +14,7 @@ namespace UnityArchitect.Systems.PlayerProgress
         private const int JournalSchema = 2;
         private readonly IVersionedSaveService _save;
         private readonly int _maximumPayloadBytes;
+        private readonly int _maximumEnvelopeBytes;
         private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
         private readonly object _sessionIdentity = new object();
         private PlayerProgressCheckpoint _current;
@@ -26,6 +27,12 @@ namespace UnityArchitect.Systems.PlayerProgress
             IVersionedSaveService save,
             PlayerProgressProfile profile,
             int maximumPayloadBytes)
+            : this(save, profile, maximumPayloadBytes, PlayerProgressPendingUpload.MaximumEnvelopeBytes)
+        {
+        }
+
+        public PlayerProgressLocalSession(IVersionedSaveService save, PlayerProgressProfile profile,
+            int maximumPayloadBytes, int maximumEnvelopeBytes)
         {
             _save = save ?? throw new ArgumentNullException(nameof(save));
             Profile = profile ?? throw new ArgumentNullException(nameof(profile));
@@ -33,7 +40,12 @@ namespace UnityArchitect.Systems.PlayerProgress
             {
                 throw new ArgumentOutOfRangeException(nameof(maximumPayloadBytes));
             }
+            if (maximumEnvelopeBytes < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(maximumEnvelopeBytes));
+            }
             _maximumPayloadBytes = maximumPayloadBytes;
+            _maximumEnvelopeBytes = maximumEnvelopeBytes;
         }
 
         public PlayerProgressProfile Profile { get; }
@@ -79,6 +91,12 @@ namespace UnityArchitect.Systems.PlayerProgress
                     Volatile.Write(ref _current, restored);
                     _isOpened = true;
                     return VersionedSaveLoadStatus.Succeeded;
+                }
+                catch (PlayerProgressCapacityExceededException)
+                {
+                    // A valid journal may have been written under a larger application budget.
+                    // Preserve it and keep this owner unopened until configuration is corrected.
+                    throw;
                 }
                 catch (ArgumentException)
                 {
@@ -223,7 +241,7 @@ namespace UnityArchitect.Systems.PlayerProgress
             }
             PlayerProgressPendingUpload upload = new PlayerProgressPendingUpload(Profile.StorageKey,
                 candidateId, operationId, captured.Snapshot.Id, captured.Revision, envelope, expectedReference,
-                PlayerProgressUploadState.Prepared);
+                PlayerProgressUploadState.Prepared, _maximumEnvelopeBytes);
             await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
             try
             {
@@ -240,6 +258,37 @@ namespace UnityArchitect.Systems.PlayerProgress
                 await PersistAsync(WithUpload(upload), cancellationToken).ConfigureAwait(false);
                 _preparedUpload = upload;
                 return upload;
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
+        /// <summary>
+        /// Cancel this session's exact live preparation before submission. A failed local commit
+        /// retains ownership for retry. Restored intent alone cannot authorize cancellation.
+        /// </summary>
+        public async Task CancelPreparedUploadAsync(PlayerProgressPendingUpload prepared,
+            CancellationToken cancellationToken = default)
+        {
+            if (prepared == null)
+            {
+                throw new ArgumentNullException(nameof(prepared));
+            }
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                RequireOpened();
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!ReferenceEquals(prepared, _preparedUpload) ||
+                    !ReferenceEquals(prepared, _current?.PendingUpload) ||
+                    prepared.State != PlayerProgressUploadState.Prepared)
+                {
+                    throw new InvalidOperationException("Cancellation requires this session's live preparation.");
+                }
+                await PersistAsync(WithUpload(null), cancellationToken).ConfigureAwait(false);
+                _preparedUpload = null;
             }
             finally
             {
@@ -272,6 +321,84 @@ namespace UnityArchitect.Systems.PlayerProgress
                     submission.Revoke();
                 }
                 return submission;
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
+        /// <summary>
+        /// Cancel only this live session's unacquired send capability. Returns false if sending
+        /// already acquired ownership. A persistence failure retains the revoked capability for
+        /// local retry; restored journal fields never establish permission to cancel a send.
+        /// </summary>
+        public async Task<bool> TryCancelUnsubmittedUploadAsync(
+            PlayerProgressUploadSubmission submission,
+            CancellationToken cancellationToken = default)
+        {
+            if (submission == null)
+            {
+                throw new ArgumentNullException(nameof(submission));
+            }
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                RequireOpened();
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!ReferenceEquals(submission, _submission) ||
+                    !ReferenceEquals(submission.SessionIdentity, _sessionIdentity) ||
+                    _current?.PendingUpload?.OperationId != submission.Upload.OperationId)
+                {
+                    throw new InvalidOperationException("Cancellation requires this session's live submission.");
+                }
+                if (!submission.TryRevokeUnacquired())
+                {
+                    return false;
+                }
+                await PersistAsync(WithUpload(null), cancellationToken).ConfigureAwait(false);
+                _submission = null;
+                return true;
+            }
+            finally
+            {
+                _gate.Release();
+            }
+        }
+
+        /// <summary>
+        /// Reconcile a provider-certified conditional update, including after reopening the journal.
+        /// Only the frozen upload revision is acknowledged; newer checkpoints remain independent.
+        /// A failed local write may retry the same proof without acquiring network send permission.
+        /// </summary>
+        public async Task<PlayerProgressCheckpoint> ReconcileConditionalUploadAsync(
+            PlayerProgressConditionalUpdateProof proof,
+            CancellationToken cancellationToken = default)
+        {
+            if (proof == null)
+            {
+                throw new ArgumentNullException(nameof(proof));
+            }
+            await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+            try
+            {
+                RequireOpened();
+                cancellationToken.ThrowIfCancellationRequested();
+                PlayerProgressPendingUpload upload = RequirePending(proof.OperationId, proof.ObservedReference);
+                if (upload.State == PlayerProgressUploadState.Prepared || upload.ExpectedReference == null ||
+                    !SameReference(upload.ExpectedReference, proof.ExpectedReference) ||
+                    !SameReference(_current.CloudReference, proof.ExpectedReference))
+                {
+                    throw new InvalidOperationException("Proof does not match the pending conditional update base.");
+                }
+                PlayerProgressCheckpoint next = new PlayerProgressCheckpoint(_sessionIdentity,
+                    _current.Revision, upload.Revision, proof.ObservedReference.WriteLock, upload.SnapshotId,
+                    _current.Snapshot, proof.ObservedReference);
+                await PersistAsync(next, cancellationToken).ConfigureAwait(false);
+                _submission?.Revoke();
+                _submission = null;
+                _preparedUpload = null;
+                return next;
             }
             finally
             {
@@ -488,16 +615,21 @@ namespace UnityArchitect.Systems.PlayerProgress
             for (int index = 0; index < sections.Length; index++)
             {
                 SectionDocument section = document.Sections[index];
-                if (section == null || string.IsNullOrEmpty(section.Payload) ||
-                    section.Payload.Length > ((_maximumPayloadBytes + 2L) / 3) * 4)
+                if (section == null || string.IsNullOrEmpty(section.Payload))
                 {
                     throw new InvalidOperationException("Invalid or oversized section.");
+                }
+                if (section.Payload.Length > ((_maximumPayloadBytes + 2L) / 3) * 4)
+                {
+                    throw new PlayerProgressCapacityExceededException(
+                        PlayerProgressCapacityKind.LocalPayload, _maximumPayloadBytes);
                 }
                 byte[] payload = Convert.FromBase64String(section.Payload);
                 bytes += payload.Length;
                 if (bytes > _maximumPayloadBytes)
                 {
-                    throw new InvalidOperationException("Journal exceeds configured payload limit.");
+                    throw new PlayerProgressCapacityExceededException(
+                        PlayerProgressCapacityKind.LocalPayload, _maximumPayloadBytes);
                 }
                 sections[index] = new PlayerProgressSection(section.Id, section.SchemaVersion, payload);
             }
@@ -566,7 +698,7 @@ namespace UnityArchitect.Systems.PlayerProgress
             } };
         }
 
-        private static PlayerProgressPendingUpload RestoreUpload(UploadDocument[] documents)
+        private PlayerProgressPendingUpload RestoreUpload(UploadDocument[] documents)
         {
             if (documents == null || documents.Length == 0)
             {
@@ -577,15 +709,19 @@ namespace UnityArchitect.Systems.PlayerProgress
                 throw new InvalidOperationException("Expected one pending upload or none.");
             }
             UploadDocument document = documents[0];
-            if (string.IsNullOrEmpty(document.Envelope) ||
-                document.Envelope.Length > ((PlayerProgressPendingUpload.MaximumEnvelopeBytes + 2) / 3) * 4)
+            if (string.IsNullOrEmpty(document.Envelope))
             {
-                throw new InvalidOperationException("Invalid or oversized pending upload.");
+                throw new InvalidOperationException("Invalid pending upload.");
+            }
+            if (document.Envelope.Length > ((_maximumEnvelopeBytes + 2L) / 3) * 4)
+            {
+                throw new PlayerProgressCapacityExceededException(
+                    PlayerProgressCapacityKind.PendingEnvelope, _maximumEnvelopeBytes);
             }
             PlayerProgressPendingUpload upload = new PlayerProgressPendingUpload(document.ProfileKey,
                 document.CandidateId, document.OperationId, document.SnapshotId, document.Revision,
                 Convert.FromBase64String(document.Envelope), RestoreReference(document.ExpectedReference),
-                (PlayerProgressUploadState)document.State);
+                (PlayerProgressUploadState)document.State, _maximumEnvelopeBytes);
             if (upload.ContentHash != document.ContentHash)
             {
                 throw new InvalidOperationException("Pending upload content hash does not match.");

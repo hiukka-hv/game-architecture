@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
+using UnityArchitect.Systems.PlayerProgress;
 using UnityArchitect.Systems.Threading;
 using UnityEngine.Networking;
 
@@ -13,11 +14,22 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
         internal const string ServiceHost = "cloud-save.services.api.unity.com";
         private readonly IMainThreadDispatcher _dispatcher;
         private readonly bool _allowLoopbackForTests;
+        private readonly UnityCloudSaveCapacityOptions _options;
+        private readonly UnityCloudSaveTimingOptions _timing;
 
         internal UnityCloudSaveHttpTransport(
             IMainThreadDispatcher dispatcher,
             bool allowLoopbackForTests = false)
+            : this(dispatcher, UnityCloudSaveCapacityOptions.Legacy(1024 * 1024), allowLoopbackForTests)
         {
+        }
+
+        internal UnityCloudSaveHttpTransport(IMainThreadDispatcher dispatcher,
+            UnityCloudSaveCapacityOptions options, bool allowLoopbackForTests = false,
+            UnityCloudSaveTimingOptions timing = null)
+        {
+            _options = options ?? throw new ArgumentNullException(nameof(options));
+            _timing = timing ?? new UnityCloudSaveTimingOptions();
             _dispatcher = dispatcher ?? throw new ArgumentNullException(nameof(dispatcher));
             _allowLoopbackForTests = allowLoopbackForTests;
         }
@@ -29,11 +41,17 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
         public Task<Response> PostAsync(Uri uri, string accessToken, string environmentId, byte[] body,
             CancellationToken cancellationToken)
         {
-            if (body == null || body.Length == 0 || body.Length > 256 * 1024)
+            if (body == null || body.Length == 0)
             {
                 throw new ArgumentException("Invalid cloud upload size.", nameof(body));
             }
-            return SendAsync(uri, accessToken, environmentId, 8192, TimeSpan.FromSeconds(30),
+            if (body.Length > _options.MaximumRequestBytes)
+            {
+                throw new PlayerProgressCapacityExceededException(
+                    PlayerProgressCapacityKind.CloudRequest, _options.MaximumRequestBytes);
+            }
+            return SendAsync(uri, accessToken, environmentId, Math.Min(8192, _options.MaximumResponseBytes),
+                _timing.UploadTimeout,
                 (byte[])body.Clone(), cancellationToken);
         }
 
@@ -44,8 +62,8 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                 uri.Host == ServiceHost && uri.IsDefaultPort && string.IsNullOrEmpty(uri.UserInfo);
             bool isTest = _allowLoopbackForTests && uri != null && uri.IsAbsoluteUri &&
                 uri.Scheme == "http" && uri.Host == "127.0.0.1" && string.IsNullOrEmpty(uri.UserInfo);
-            if ((!isService && !isTest) || maximumBytes < 1 || maximumBytes > 256 * 1024 ||
-                timeout <= TimeSpan.Zero || timeout > TimeSpan.FromMinutes(1) ||
+            if ((!isService && !isTest) || maximumBytes < 1 || maximumBytes > _options.MaximumResponseBytes ||
+                timeout <= TimeSpan.Zero || timeout > TimeSpan.FromSeconds(int.MaxValue) ||
                 !IsHeaderValue(accessToken) || !IsHeaderValue(environmentId))
             {
                 throw new ArgumentException("Invalid Cloud Save request configuration.");
@@ -105,13 +123,26 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                         {
                             request.Abort();
                         }
-                        return request.isDone;
+                        // Abort can finish asynchronously. Dispose in finally without waiting another poll.
+                        return stopped != Error.None || request.isDone;
                     }).ConfigureAwait(false);
                     if (isDone)
                     {
                         break;
                     }
-                    await Task.Delay(10).ConfigureAwait(false);
+                    TimeSpan remaining = timeout - elapsed.Elapsed;
+                    if (remaining > TimeSpan.Zero && stopped == Error.None)
+                    {
+                        TimeSpan delay = remaining < _timing.PollInterval ? remaining : _timing.PollInterval;
+                        try
+                        {
+                            await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+                        {
+                            // Wake the dispatcher loop to abort; do not complete before native cleanup.
+                        }
+                    }
                 }
 
                 return await _dispatcher.InvokeAsync(() =>
@@ -139,21 +170,24 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
             finally
             {
                 // No early cancellation completion: release native ownership before completing the task.
-                await _dispatcher.InvokeAsync(() =>
+                if (request != null || handler != null)
                 {
-                    if (request != null)
+                    await _dispatcher.InvokeAsync(() =>
                     {
-                        if (!request.isDone)
+                        if (request != null)
                         {
-                            request.Abort();
+                            if (stopped == Error.None && !request.isDone)
+                            {
+                                request.Abort();
+                            }
+                            request.Dispose();
                         }
-                        request.Dispose();
-                    }
-                    else
-                    {
-                        handler?.Dispose();
-                    }
-                }).ConfigureAwait(false);
+                        else
+                        {
+                            handler?.Dispose();
+                        }
+                    }).ConfigureAwait(false);
+                }
             }
         }
 

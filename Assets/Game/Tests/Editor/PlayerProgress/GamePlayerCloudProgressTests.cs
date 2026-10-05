@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -9,6 +10,8 @@ using Game.Persistent;
 using NUnit.Framework;
 using UnityArchitect.Platforms.Unity.PlayerProgress;
 using UnityArchitect.Systems.Authentication;
+using UnityArchitect.Systems.Logging;
+using UnityArchitect.Systems.Save;
 using UnityArchitect.Systems.PlayerProgress;
 using State = Game.Persistent.GamePlayerCloudProgressSnapshot.State;
 
@@ -23,6 +26,453 @@ namespace Game.PlayerProgress.Tests
 
         [TearDown]
         public async Task TearDown() => await _fixture.DisposeAsync();
+
+        [TestCase(false, false)]
+        [TestCase(true, false)]
+        [TestCase(false, true)]
+        public async Task Save_WhenBeginFails_ClearsPreparedWithoutSending(bool initial, bool cancel)
+        {
+            PreparationFailure setup = await PreparationFailure.CreateAsync(initial);
+            try
+            {
+                using (CancellationTokenSource source = new CancellationTokenSource())
+                {
+                    setup.Save.AfterPrepare = cancel ? (Action)source.Cancel : null;
+                    setup.Save.Armed = true;
+                    if (initial)
+                    {
+                        await setup.Fixture.Service.ConfirmInitialSaveAsync(setup.Fixture.Routes);
+                    }
+                    else
+                    {
+                        await setup.Fixture.Service.SaveAsync(source.Token);
+                    }
+                }
+                Assert.That(setup.Fixture.Remote.Writes, Is.Zero);
+                Assert.That(setup.Owner.Session.DurableCheckpoint.PendingUpload, Is.Null);
+                Assert.That(setup.Fixture.Service.BlocksAccountChange, Is.False);
+                Assert.That(setup.Fixture.Service.Capture().Status, Is.EqualTo(State.Unavailable));
+                setup.Save.Armed = false;
+                await setup.Fixture.Service.CheckAsync();
+                if (initial)
+                {
+                    await setup.Fixture.Service.ConfirmInitialSaveAsync(setup.Fixture.Routes);
+                }
+                else
+                {
+                    await setup.Fixture.Service.SaveAsync();
+                }
+                Assert.That(setup.Fixture.Remote.Writes, Is.EqualTo(1));
+                Assert.That(setup.Fixture.Service.Capture().Status, Is.EqualTo(State.Ready));
+            }
+            finally
+            {
+                await setup.CloseAsync();
+            }
+        }
+
+        [Test]
+        public async Task Save_WhenPreparedCleanupFails_RetryPreservesNewerDataWithoutSending()
+        {
+            PreparationFailure setup = await PreparationFailure.CreateAsync(false);
+            try
+            {
+                setup.Save.Armed = true;
+                setup.Save.FailCleanup = true;
+                await setup.Fixture.Service.SaveAsync();
+                Assert.That(setup.Fixture.Service.Capture().Status, Is.EqualTo(State.Recovery));
+                Assert.That(setup.Fixture.Service.BlocksAccountChange, Is.True);
+                Assert.That(setup.Owner.Session.DurableCheckpoint.PendingUpload.State,
+                    Is.EqualTo(PlayerProgressUploadState.Prepared));
+                await setup.Fixture.Service.RetryRecoveryAsync();
+                Assert.That(setup.Fixture.Service.Capture().Status, Is.EqualTo(State.Recovery));
+                setup.Save.Armed = false;
+                await setup.SeedAsync(41);
+                await setup.Fixture.Service.RetryRecoveryAsync();
+                Assert.That(setup.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(41));
+                Assert.That(setup.Owner.Session.DurableCheckpoint.PendingUpload, Is.Null);
+                Assert.That(setup.Fixture.Service.BlocksAccountChange, Is.False);
+                Assert.That(setup.Fixture.Remote.Writes, Is.Zero);
+                await setup.Fixture.Service.SaveAsync();
+                Assert.That(setup.Fixture.Remote.Writes, Is.EqualTo(1));
+            }
+            finally
+            {
+                await setup.CloseAsync();
+            }
+        }
+
+        [TestCase("multiple")]
+        [TestCase("different")]
+        [TestCase("empty")]
+        [TestCase("partial")]
+        public async Task Check_WhenRecoveryObservationIsInsufficient_PreservesPending(string scenario)
+        {
+            await _fixture.LoadAsync();
+            await _fixture.Context.SeedAsync(10);
+            _fixture.Remote.LoseCompletion = true;
+            await _fixture.Service.SaveAsync();
+            PlayerProgressPendingUpload pending = _fixture.Context.Owner.Session.DurableCheckpoint.PendingUpload;
+            _fixture.Remote.CanRecoverConditionalUpdates = true;
+            if (scenario == "multiple")
+            {
+                _fixture.Remote.Result = new PlayerProgressCloudReadResult(_fixture.Profile,
+                    PlayerProgressCloudReadStatus.ObservedCandidates,
+                    new[] { _fixture.Remote.Result.Candidates[0], _fixture.CandidateResult().Candidates[0] });
+            }
+            else if (scenario == "different")
+            {
+                _fixture.Remote.Result = _fixture.CandidateResult();
+            }
+            else if (scenario == "empty")
+            {
+                _fixture.Remote.Result = _fixture.Empty();
+            }
+            else
+            {
+                _fixture.Remote.Result = new PlayerProgressCloudReadResult(_fixture.Profile,
+                    PlayerProgressCloudReadStatus.Incomplete, Array.Empty<PlayerProgressCloudCandidate>());
+            }
+            await _fixture.Service.CheckAsync();
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.PendingUpload, Is.SameAs(pending));
+            Assert.That(_fixture.Service.Capture().Status, Is.EqualTo(State.Unknown));
+            Assert.That(_fixture.Service.Capture().CanSave, Is.False);
+            Assert.That(_fixture.Remote.Writes, Is.EqualTo(1));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Check_WhenConditionalCompletionWasLost_PreservesNewerLocalAndRejectsDelayedReplay(bool recreate)
+        {
+            await _fixture.LoadAsync();
+            await _fixture.Context.SeedAsync(10);
+            _fixture.Remote.LoseCompletion = true;
+            await _fixture.Service.SaveAsync();
+            PlayerProgressPendingUpload pending = _fixture.Context.Owner.Session.DurableCheckpoint.PendingUpload;
+            Assert.That(_fixture.Service.Capture().Status, Is.EqualTo(State.Unknown));
+            await _fixture.Context.SeedAsync(11);
+            if (recreate)
+            {
+                await _fixture.Service.CloseAsync();
+                _fixture.RecreateService();
+            }
+            _fixture.Remote.CanRecoverConditionalUpdates = true;
+            int writes = _fixture.Remote.Writes;
+            await _fixture.Service.CheckAsync();
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.PendingUpload, Is.Null);
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.CloudSnapshotId, Is.EqualTo(pending.SnapshotId));
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.IsPending, Is.True);
+            Assert.That(_fixture.Sequence, Is.EqualTo(11));
+            Assert.That(_fixture.Service.Capture().CanSave, Is.True);
+            Assert.That(_fixture.Remote.Writes, Is.EqualTo(writes));
+            Assert.That(_fixture.Remote.TryReplayConditional(pending), Is.False);
+            _fixture.Remote.LoseCompletion = false;
+            await _fixture.Service.SaveAsync();
+            Assert.That(_fixture.Remote.Writes, Is.EqualTo(writes + 1));
+            Assert.That(_fixture.Remote.TryReplayConditional(pending), Is.False);
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.IsPending, Is.False);
+            Assert.That(_fixture.Sequence, Is.EqualTo(11));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Check_WhenCapabilityAbsentOrCreateUncertain_DoesNotClearPending(bool initial)
+        {
+            if (initial)
+            {
+                _fixture.Remote.Result = _fixture.Empty();
+                await _fixture.Service.CheckAsync();
+            }
+            else
+            {
+                await _fixture.LoadAsync();
+            }
+            await _fixture.Context.SeedAsync(10);
+            _fixture.Remote.LoseCompletion = true;
+            if (initial)
+            {
+                await _fixture.Service.ConfirmInitialSaveAsync(_fixture.Routes);
+            }
+            else
+            {
+                await _fixture.Service.SaveAsync();
+            }
+            _fixture.Remote.CanRecoverConditionalUpdates = initial;
+            PlayerProgressPendingUpload pending = _fixture.Context.Owner.Session.DurableCheckpoint.PendingUpload;
+            await _fixture.Service.CheckAsync();
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.PendingUpload, Is.SameAs(pending));
+            Assert.That(_fixture.Service.Capture().CanSave, Is.False);
+            Assert.That(_fixture.Service.Capture().Status, Is.EqualTo(State.Unknown));
+            Assert.That(_fixture.Remote.Writes, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task Check_WhenConditionalPersistenceFails_RetryWritesOnlyLocalAndPreservesChanges()
+        {
+            await _fixture.LoadAsync();
+            await _fixture.Context.SeedAsync(10);
+            _fixture.Remote.LoseCompletion = true;
+            await _fixture.Service.SaveAsync();
+            _fixture.Remote.CanRecoverConditionalUpdates = true;
+            _fixture.Context.Save.FailWrites = true;
+            await _fixture.Service.CheckAsync();
+            Assert.That(_fixture.Service.Capture().Status, Is.EqualTo(State.Recovery));
+            Assert.That(_fixture.Service.BlocksAccountChange, Is.True);
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.PendingUpload, Is.Not.Null);
+            await _fixture.Service.RetryRecoveryAsync();
+            Assert.That(_fixture.Service.Capture().Status, Is.EqualTo(State.Recovery));
+            _fixture.Context.Save.FailWrites = false;
+            await _fixture.Context.SeedAsync(11);
+            await _fixture.Service.RetryRecoveryAsync();
+            Assert.That(_fixture.Service.Capture().CanSave, Is.True);
+            Assert.That(_fixture.Service.BlocksAccountChange, Is.False);
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.PendingUpload, Is.Null);
+            Assert.That(_fixture.Sequence, Is.EqualTo(11));
+            Assert.That(_fixture.Remote.Writes, Is.EqualTo(1));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Check_WhenConditionalReadCanceledOrIdentityChanges_PreservesPending(bool canceled)
+        {
+            await _fixture.LoadAsync();
+            await _fixture.Context.SeedAsync(10);
+            _fixture.Remote.LoseCompletion = true;
+            await _fixture.Service.SaveAsync();
+            _fixture.Remote.CanRecoverConditionalUpdates = true;
+            using (CancellationTokenSource source = new CancellationTokenSource())
+            {
+                _fixture.Remote.BeforeReadCompletion = () =>
+                {
+                    if (canceled)
+                    {
+                        source.Cancel();
+                    }
+                    else
+                    {
+                        _fixture.Authentication.CurrentSession = null;
+                    }
+                };
+                await _fixture.Service.CheckAsync(source.Token);
+            }
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.PendingUpload, Is.Not.Null);
+            Assert.That(_fixture.Service.Capture().CanSave, Is.False);
+            Assert.That(_fixture.Sequence, Is.EqualTo(10));
+            Assert.That(_fixture.Remote.Writes, Is.EqualTo(1));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Save_WhenRejectedBeforeSend_ClearsPendingWithoutLosingNewerLocalData(bool initial)
+        {
+            if (initial)
+            {
+                _fixture.Remote.Result = _fixture.Empty();
+                await _fixture.Service.CheckAsync();
+            }
+            else
+            {
+                await _fixture.LoadAsync();
+            }
+            await _fixture.Context.SeedAsync(10);
+            _fixture.Remote.RejectBeforeSend = true;
+            if (initial)
+            {
+                await _fixture.Service.ConfirmInitialSaveAsync(_fixture.Routes);
+            }
+            else
+            {
+                await _fixture.Service.SaveAsync();
+            }
+            Assert.That(_fixture.Remote.Writes, Is.Zero);
+            Assert.That(_fixture.Remote.LastSubmission.TryAcquireSend(out _), Is.False);
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.PendingUpload, Is.Null);
+            Assert.That(_fixture.Service.Capture().Status, Is.EqualTo(State.Unavailable));
+            Assert.That(_fixture.Service.BlocksAccountChange, Is.False);
+            await _fixture.Context.SeedAsync(11);
+            _fixture.Remote.RejectBeforeSend = false;
+            await _fixture.Service.CheckAsync();
+            if (initial)
+            {
+                Assert.That(_fixture.Service.Capture().Status, Is.EqualTo(State.Empty));
+                await _fixture.Service.ConfirmInitialSaveAsync(_fixture.Routes);
+            }
+            else
+            {
+                Assert.That(_fixture.Service.Capture().CanSave, Is.True);
+                await _fixture.Service.SaveAsync();
+            }
+            Assert.That(_fixture.Remote.Writes, Is.EqualTo(1));
+            Assert.That(_fixture.Sequence, Is.EqualTo(11));
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.IsPending, Is.False);
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Save_WhenWriterThrowsBeforeSend_CleansUpEvenWhenCallerCancels(bool canceled)
+        {
+            await _fixture.LoadAsync();
+            await _fixture.Context.SeedAsync(10);
+            using (CancellationTokenSource source = new CancellationTokenSource())
+            {
+                _fixture.Remote.BeforeSend = () =>
+                {
+                    if (canceled)
+                    {
+                        source.Cancel();
+                        source.Token.ThrowIfCancellationRequested();
+                    }
+                    throw new IOException("Injected pre-send failure.");
+                };
+                await _fixture.Service.SaveAsync(source.Token);
+            }
+            Assert.That(_fixture.Remote.Writes, Is.Zero);
+            Assert.That(_fixture.Remote.LastSubmission.TryAcquireSend(out _), Is.False);
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.PendingUpload, Is.Null);
+            Assert.That(_fixture.Service.Capture().Status, Is.EqualTo(State.Unavailable));
+            Assert.That(_fixture.Sequence, Is.EqualTo(10));
+            _fixture.Remote.BeforeSend = null;
+            await _fixture.Service.CheckAsync();
+            Assert.That(_fixture.Service.Capture().CanSave, Is.True);
+            await _fixture.Service.SaveAsync();
+            Assert.That(_fixture.Remote.Writes, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task Save_WhenUnsubmittedCleanupFails_RecoveryRetriesOnlyLocalAndPreservesNewerData()
+        {
+            await _fixture.LoadAsync();
+            await _fixture.Context.SeedAsync(10);
+            _fixture.Remote.RejectBeforeSend = true;
+            _fixture.Remote.BeforeSend = () => _fixture.Context.Save.FailWrites = true;
+            await _fixture.Service.SaveAsync();
+            Assert.That(_fixture.Service.Capture().Status, Is.EqualTo(State.Recovery));
+            Assert.That(_fixture.Service.BlocksAccountChange, Is.True);
+            Assert.That(_fixture.Remote.LastSubmission.TryAcquireSend(out _), Is.False);
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.PendingUpload, Is.Not.Null);
+            await _fixture.Service.RetryRecoveryAsync();
+            Assert.That(_fixture.Service.Capture().Status, Is.EqualTo(State.Recovery));
+            await _fixture.Service.CheckAsync();
+            Assert.That(_fixture.Service.Capture().Status, Is.EqualTo(State.Recovery));
+            Assert.That(_fixture.Remote.Writes, Is.Zero);
+            _fixture.Context.Save.FailWrites = false;
+            await _fixture.Context.SeedAsync(11);
+            await _fixture.Service.RetryRecoveryAsync();
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.PendingUpload, Is.Null);
+            Assert.That(_fixture.Sequence, Is.EqualTo(11));
+            Assert.That(_fixture.Service.Capture().CanSave, Is.True);
+            Assert.That(_fixture.Service.BlocksAccountChange, Is.False);
+            Assert.That(_fixture.Remote.Writes, Is.Zero);
+            _fixture.Remote.BeforeSend = null;
+            _fixture.Remote.RejectBeforeSend = false;
+            await _fixture.Service.SaveAsync();
+            Assert.That(_fixture.Remote.Writes, Is.EqualTo(1));
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.IsPending, Is.False);
+        }
+
+        [Test]
+        public async Task Save_WhenNewRevisionArrivesDuringBaselineRead_BlocksOnlyRejectedRevision()
+        {
+            await _fixture.LoadAsync();
+            await _fixture.Context.SeedAsync(12);
+            _fixture.Remote.RejectCapacity = true;
+            _fixture.Remote.ReadGate = new TaskCompletionSource<bool>();
+            int reads = _fixture.Remote.Reads;
+            Task saving = _fixture.Service.SaveAsync();
+            try
+            {
+                DateTime deadline = DateTime.UtcNow.AddSeconds(10);
+                while (_fixture.Remote.Reads == reads && DateTime.UtcNow < deadline)
+                {
+                    await Task.Yield();
+                }
+                Assert.That(_fixture.Remote.Reads, Is.GreaterThan(reads));
+                await _fixture.Context.SeedAsync(13);
+            }
+            finally
+            {
+                _fixture.Remote.ReadGate.TrySetResult(true);
+                await saving;
+            }
+            Assert.That(_fixture.Service.Capture().Status, Is.EqualTo(State.UploadLimit));
+            Assert.That(_fixture.Service.Capture().CanSave, Is.True);
+            Assert.That(_fixture.Sequence, Is.EqualTo(13));
+            Assert.That(_fixture.Remote.Writes, Is.Zero);
+            _fixture.Remote.RejectCapacity = false;
+            await _fixture.Service.SaveAsync();
+            Assert.That(_fixture.Remote.Writes, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task Save_WhenCapacityRejected_KeepsLocalAndBaselineThenAllowsNewRevision()
+        {
+            await _fixture.LoadAsync();
+            await _fixture.Context.SeedAsync(12);
+            PlayerProgressCloudReference baseline = _fixture.Context.Owner.Session.DurableCheckpoint.CloudReference;
+            _fixture.Remote.RejectCapacity = true;
+            await _fixture.Service.SaveAsync();
+            Assert.That(_fixture.Service.Capture().Status, Is.EqualTo(State.UploadLimit));
+            Assert.That(_fixture.Service.Capture().MessageKey, Is.EqualTo("ui.cloud.upload_limit"));
+            Assert.That(_fixture.Service.Capture().CanSave, Is.False);
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.PendingUpload, Is.Null);
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.CloudReference, Is.SameAs(baseline));
+            Assert.That(_fixture.Sequence, Is.EqualTo(12));
+            Assert.That(_fixture.Remote.Writes, Is.Zero);
+            await _fixture.Service.SaveAsync();
+            Assert.That(_fixture.Remote.Encodes, Is.EqualTo(1));
+            await _fixture.Context.SeedAsync(13);
+            Assert.That(_fixture.Service.Capture().CanSave, Is.True);
+            _fixture.Remote.RejectCapacity = false;
+            await _fixture.Service.SaveAsync();
+            Assert.That(_fixture.Remote.Writes, Is.EqualTo(1));
+            Assert.That(_fixture.Service.Capture().Status, Is.EqualTo(State.Ready));
+        }
+
+        [Test]
+        public async Task Save_WhenCapacityFailsAfterSend_PreservesUnknownUpload()
+        {
+            await _fixture.LoadAsync();
+            await _fixture.Context.SeedAsync(12);
+            _fixture.Remote.FailCapacityAfterSend = true;
+            await _fixture.Service.SaveAsync();
+            Assert.That(_fixture.Service.Capture().Status, Is.EqualTo(State.Unknown));
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.PendingUpload, Is.Not.Null);
+            await _fixture.Context.SeedAsync(13);
+            Assert.That(_fixture.Service.Capture().CanSave, Is.False);
+            await _fixture.Service.SaveAsync();
+            Assert.That(_fixture.Remote.Writes, Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task Check_WhenCloudReadExceedsCapacity_ChangingLocalCannotUnlockOverwrite()
+        {
+            await _fixture.LoadAsync();
+            _fixture.Remote.Result = new PlayerProgressCloudReadResult(_fixture.Profile,
+                PlayerProgressCloudReadStatus.LimitExceeded, Array.Empty<PlayerProgressCloudCandidate>());
+            await _fixture.Service.CheckAsync();
+            await _fixture.Context.SeedAsync(13);
+            Assert.That(_fixture.Service.Capture().Status, Is.EqualTo(State.ReadLimit));
+            Assert.That(_fixture.Service.Capture().CanSave, Is.False);
+            await _fixture.Service.SaveAsync();
+            Assert.That(_fixture.Remote.Writes, Is.Zero);
+            Assert.That(_fixture.Sequence, Is.EqualTo(13));
+        }
+
+        [Test]
+        public async Task Save_WhenInitialUploadExceedsCapacity_NewRevisionRetriesVerifiedEmptyCloud()
+        {
+            _fixture.Remote.Result = _fixture.Empty();
+            await _fixture.Service.CheckAsync();
+            _fixture.Remote.RejectCapacity = true;
+            await _fixture.Service.ConfirmInitialSaveAsync(_fixture.Routes);
+            Assert.That(_fixture.Service.Capture().Status, Is.EqualTo(State.UploadLimit));
+            Assert.That(_fixture.Context.Owner.Session.DurableCheckpoint.PendingUpload, Is.Null);
+            await _fixture.Context.SeedAsync(14);
+            _fixture.Remote.RejectCapacity = false;
+            await _fixture.Service.SaveAsync();
+            Assert.That(_fixture.Remote.Writes, Is.EqualTo(1));
+            Assert.That(_fixture.Sequence, Is.EqualTo(14));
+        }
 
         [Test]
         public async Task Restart_WhenCloudWasApplied_ReopensAccountLocalAndDoesNotAskForSameCloud()
@@ -382,6 +832,91 @@ namespace Game.PlayerProgress.Tests
             await accounts.ShutdownAsync();
         }
 
+        internal sealed class PreparationFailure
+        {
+            internal Fixture Fixture;
+            internal GamePlayerProgressService Owner;
+            internal PreparationSave Save;
+
+            internal static async Task<PreparationFailure> CreateAsync(bool initial, ILogService logging = null)
+            {
+                PreparationFailure setup = new PreparationFailure();
+                GamePlayerProgressCatalog catalog = null;
+                setup.Fixture = await Fixture.CreateAsync(value => catalog = value);
+                PlayerProgressProfile guest = setup.Fixture.Context.Owner.Session.Profile;
+                await setup.Fixture.Service.CloseAsync();
+                await setup.Fixture.Context.Owner.ShutdownAsync();
+                setup.Save = new PreparationSave(setup.Fixture.Context.Save);
+                setup.Owner = new GamePlayerProgressService(catalog, setup.Save, setup.Fixture.Context.Editors);
+                await setup.Owner.OpenAsync(guest);
+                setup.Fixture.Service = new GamePlayerCloudProgressService(setup.Fixture.Authentication,
+                    setup.Fixture.Remote, setup.Fixture.Remote, setup.Owner,
+                    new GamePlayerProgressLoadFlow(setup.Owner), setup.Save, logging);
+                if (initial)
+                {
+                    setup.Fixture.Remote.Result = setup.Fixture.Empty();
+                    await setup.Fixture.Service.CheckAsync();
+                }
+                else
+                {
+                    await setup.Fixture.LoadAsync();
+                    await setup.SeedAsync(10);
+                }
+                // Begin fault injection only after local flush and any initial route import.
+                setup.Fixture.Remote.BeforeEncode = () =>
+                {
+                    setup.Save.Writes = 0;
+                    setup.Save.Activated = true;
+                };
+                return setup;
+            }
+
+            internal async Task SeedAsync(long value)
+            {
+                PlayerProgressDraft draft = Owner.Session.BeginEdit();
+                draft.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = value });
+                Assert.That((await Owner.CommitAsync(Owner.Session, draft, true)).Success, Is.True);
+            }
+
+            internal async Task CloseAsync()
+            {
+                Save.Armed = false;
+                await Fixture.Service.CloseAsync();
+                await Owner.ShutdownAsync();
+                await Fixture.DisposeAsync();
+            }
+        }
+
+        internal sealed class PreparationSave : IVersionedSaveService
+        {
+            private readonly IVersionedSaveService _inner;
+            internal bool Activated;
+            internal bool Armed;
+            internal bool FailCleanup;
+            internal int Writes;
+            internal Action AfterPrepare;
+
+            internal PreparationSave(IVersionedSaveService inner) => _inner = inner;
+
+            public async Task SaveAsync<TValue>(string key, TValue value, int schemaVersion,
+                CancellationToken cancellationToken = default)
+            {
+                if (Armed && Activated && (++Writes == 2 && AfterPrepare == null || FailCleanup && Writes > 2))
+                {
+                    throw new IOException("Injected preparation transition failure.");
+                }
+                await _inner.SaveAsync(key, value, schemaVersion, cancellationToken);
+                if (Armed && Activated && Writes == 1)
+                {
+                    AfterPrepare?.Invoke();
+                }
+            }
+
+            public Task<VersionedSaveLoadResult<TValue>> TryLoadAsync<TValue>(string key,
+                int targetSchemaVersion, CancellationToken cancellationToken = default)
+                => _inner.TryLoadAsync<TValue>(key, targetSchemaVersion, cancellationToken);
+        }
+
         internal sealed class Fixture
         {
             internal GamePlayerProgressIntegrationTests.Context Context;
@@ -409,10 +944,10 @@ namespace Game.PlayerProgress.Tests
                 return fixture;
             }
 
-            internal void RecreateService()
+            internal void RecreateService(ILogService logging = null)
             {
                 Service = new GamePlayerCloudProgressService(Authentication, Remote, Remote, Context.Owner,
-                    new GamePlayerProgressLoadFlow(Context.Owner), Context.Save);
+                    new GamePlayerProgressLoadFlow(Context.Owner), Context.Save, logging);
             }
 
             internal PlayerProgressCloudReadResult CandidateResult()
@@ -471,43 +1006,136 @@ namespace Game.PlayerProgress.Tests
             internal PlayerProgressCloudReadResult Result;
             internal TaskCompletionSource<bool> ReadGate;
             internal TaskCompletionSource<bool> WriteGate;
+            internal Action BeforeEncode;
+            internal Exception ReadFailure;
+            internal Exception WriteFailure;
+            internal Action BeforeSend;
+            internal bool RejectBeforeSend;
+            internal bool CanRecoverConditionalUpdates;
+            internal bool LoseCompletion;
+            internal PlayerProgressUploadSubmission LastSubmission;
+            internal Exception CloseReadFailure;
+            internal Exception CloseWriteFailure;
+            internal bool CanCaptureRead = true;
+            internal bool CanCaptureWrite = true;
+            internal bool IsReadCurrent = true;
+            internal bool IsWriteCurrent = true;
+            internal Action BeforeReadCompletion;
+            internal int ClosedWrites;
             internal int Writes;
+            internal int Encodes;
+            internal bool RejectCapacity;
+            internal UnityCloudSaveCapacityOptions WireCapacity = UnityCloudSaveCapacityOptions.Legacy(32768);
+            internal bool FailCapacityAfterSend;
             internal int ClosedReads;
+            internal int Reads;
             internal PlayerProgressPendingUpload LastUpload;
             internal Action BeforeCompletion;
             internal PlayerProgressCloudWriteStatus WriteStatus = PlayerProgressCloudWriteStatus.Succeeded;
             internal Remote(PlayerProgressProfile profile) => Profile = profile;
             public bool TryCapture(out IPlayerProgressCloudReadOperation operation)
             {
-                operation = new Read(this);
-                return true;
+                operation = !CanCaptureRead ? null : CanRecoverConditionalUpdates
+                    ? (IPlayerProgressCloudReadOperation)new RecoveryRead(this) : new Read(this);
+                return CanCaptureRead;
             }
             public bool TryCaptureWrite(out IPlayerProgressCloudWriteOperation operation)
             {
-                operation = new Write(this);
-                return true;
+                operation = CanCaptureWrite ? new Write(this) : null;
+                return CanCaptureWrite;
             }
             public Task StopAndDrainAsync() => Task.CompletedTask;
             public void Resume() { }
             public Task CloseAsync() => Task.CompletedTask;
+
+            internal bool TryReplayConditional(PlayerProgressPendingUpload upload)
+            {
+                if (upload.ExpectedReference == null || Result.Candidates.Count != 1 ||
+                    !GamePlayerCloudProgressService.SameReference(
+                        upload.ExpectedReference, Result.Candidates[0].Reference))
+                {
+                    return false;
+                }
+                UnityCloudSaveEnvelopeCodec.Envelope decoded = new UnityCloudSaveEnvelopeCodec(WireCapacity)
+                    .Decode(Profile, "player_progress_candidate_v1_" + upload.CandidateId,
+                        System.Text.Encoding.UTF8.GetString(upload.CopyEnvelope())).Value;
+                PlayerProgressCloudReference reference = new PlayerProgressCloudReference(Profile.StorageKey,
+                    upload.CandidateId, upload.SnapshotId, upload.ContentHash, Guid.NewGuid().ToString("N"));
+                Result = new PlayerProgressCloudReadResult(Profile, PlayerProgressCloudReadStatus.ObservedCandidates,
+                    new[] { new PlayerProgressCloudCandidate(reference, upload.OperationId, decoded.Snapshot,
+                        decoded.Parents, decoded.Selections) });
+                return true;
+            }
+
+            private sealed class RecoveryRead : IPlayerProgressConditionalUpdateRecoveryOperation
+            {
+                private readonly Read _read;
+                private PlayerProgressCloudReadResult _result;
+                internal RecoveryRead(Remote owner)
+                {
+                    _read = new Read(owner);
+                }
+                public PlayerProgressProfile Profile => _read.Profile;
+                public bool IsCurrent => _read.IsCurrent;
+                public async Task<PlayerProgressCloudReadResult> ReadAsync(CancellationToken cancellationToken)
+                {
+                    _result = await _read.ReadAsync(cancellationToken);
+                    return _result;
+                }
+                public Task CloseAsync() => _read.CloseAsync();
+                public bool TryVerifyConditionalUpdate(PlayerProgressPendingUpload upload,
+                    PlayerProgressCloudReadResult observation, out PlayerProgressConditionalUpdateProof proof)
+                {
+                    proof = null;
+                    if (!IsCurrent || !ReferenceEquals(observation, _result) || upload.ExpectedReference == null ||
+                        observation.Status != PlayerProgressCloudReadStatus.ObservedCandidates ||
+                        observation.Candidates.Count != 1)
+                    {
+                        return false;
+                    }
+                    PlayerProgressCloudCandidate candidate = observation.Candidates[0];
+                    if (candidate.OperationId != upload.OperationId ||
+                        candidate.Reference.ContentHash != upload.ContentHash ||
+                        candidate.Reference.SnapshotId != upload.SnapshotId ||
+                        candidate.Reference.WriteLock == upload.ExpectedReference.WriteLock ||
+                        candidate.Parents.Count != 1 || !GamePlayerCloudProgressService.SameReference(
+                            candidate.Parents[0], upload.ExpectedReference))
+                    {
+                        return false;
+                    }
+                    proof = new PlayerProgressConditionalUpdateProof(
+                        upload.OperationId, upload.ExpectedReference, candidate.Reference);
+                    return true;
+                }
+            }
 
             private sealed class Read : IPlayerProgressCloudReadOperation
             {
                 private readonly Remote _owner;
                 internal Read(Remote owner) => _owner = owner;
                 public PlayerProgressProfile Profile => _owner.Profile;
-                public bool IsCurrent => true;
+                public bool IsCurrent => _owner.IsReadCurrent;
                 public async Task<PlayerProgressCloudReadResult> ReadAsync(CancellationToken cancellationToken)
                 {
+                    _owner.Reads++;
                     if (_owner.ReadGate != null)
                     {
                         await _owner.ReadGate.Task;
+                    }
+                    _owner.BeforeReadCompletion?.Invoke();
+                    if (_owner.ReadFailure != null)
+                    {
+                        throw _owner.ReadFailure;
                     }
                     return _owner.Result;
                 }
                 public Task CloseAsync()
                 {
                     _owner.ClosedReads++;
+                    if (_owner.CloseReadFailure != null)
+                    {
+                        throw _owner.CloseReadFailure;
+                    }
                     return Task.CompletedTask;
                 }
             }
@@ -518,11 +1146,18 @@ namespace Game.PlayerProgress.Tests
                 private UnityCloudSaveEnvelopeCodec.Envelope _envelope;
                 internal Write(Remote owner) => _owner = owner;
                 public PlayerProgressProfile Profile => _owner.Profile;
-                public bool IsCurrent => true;
+                public bool IsCurrent => _owner.IsWriteCurrent;
                 public byte[] Encode(PlayerProgressSnapshot snapshot, string candidateId, string operationId,
                     PlayerProgressCloudReference expectedReference)
                 {
-                    _envelope = new UnityCloudSaveEnvelopeCodec(32768).Encode(Profile, snapshot, candidateId,
+                    _owner.BeforeEncode?.Invoke();
+                    _owner.Encodes++;
+                    if (_owner.RejectCapacity)
+                    {
+                        throw new PlayerProgressCapacityExceededException(PlayerProgressCapacityKind.CloudEnvelope, 1);
+                    }
+                    _envelope = new UnityCloudSaveEnvelopeCodec(_owner.WireCapacity).Encode(
+                        Profile, snapshot, candidateId,
                         operationId, expectedReference == null ? Array.Empty<PlayerProgressCloudReference>() :
                             new[] { expectedReference }, Array.Empty<PlayerProgressCloudReference>()).Value;
                     return _envelope.CopyBytes();
@@ -530,9 +1165,23 @@ namespace Game.PlayerProgress.Tests
                 public async Task<PlayerProgressCloudWriteResult> WriteAsync(PlayerProgressUploadSubmission submission,
                     CancellationToken cancellationToken)
                 {
+                    _owner.LastSubmission = submission;
+                    _owner.BeforeSend?.Invoke();
+                    if (_owner.RejectBeforeSend)
+                    {
+                        return new PlayerProgressCloudWriteResult(PlayerProgressCloudWriteStatus.Rejected);
+                    }
                     Assert.That(submission.TryAcquireSend(out PlayerProgressPendingUpload upload), Is.True);
                     _owner.LastUpload = upload;
                     _owner.Writes++;
+                    if (_owner.WriteFailure != null)
+                    {
+                        throw _owner.WriteFailure;
+                    }
+                    if (_owner.FailCapacityAfterSend)
+                    {
+                        throw new PlayerProgressCapacityExceededException(PlayerProgressCapacityKind.CloudRequest, 1);
+                    }
                     if (_owner.WriteGate != null)
                     {
                         await _owner.WriteGate.Task;
@@ -541,6 +1190,18 @@ namespace Game.PlayerProgress.Tests
                     {
                         return new PlayerProgressCloudWriteResult(_owner.WriteStatus);
                     }
+                    if (upload.ExpectedReference != null)
+                    {
+                        if (!_owner.TryReplayConditional(upload))
+                        {
+                            return new PlayerProgressCloudWriteResult(PlayerProgressCloudWriteStatus.Conflict);
+                        }
+                        _owner.BeforeCompletion?.Invoke();
+                        return _owner.LoseCompletion
+                            ? new PlayerProgressCloudWriteResult(PlayerProgressCloudWriteStatus.Unknown)
+                            : new PlayerProgressCloudWriteResult(PlayerProgressCloudWriteStatus.Succeeded,
+                                _owner.Result.Candidates[0].Reference);
+                    }
                     PlayerProgressCloudReference reference = new PlayerProgressCloudReference(Profile.StorageKey,
                         upload.CandidateId, upload.SnapshotId, upload.ContentHash, Guid.NewGuid().ToString("N"));
                     _owner.Result = new PlayerProgressCloudReadResult(Profile,
@@ -548,9 +1209,19 @@ namespace Game.PlayerProgress.Tests
                             reference, upload.OperationId, _envelope.Snapshot,
                             _envelope.Parents, _envelope.Selections) });
                     _owner.BeforeCompletion?.Invoke();
-                    return new PlayerProgressCloudWriteResult(PlayerProgressCloudWriteStatus.Succeeded, reference);
+                    return _owner.LoseCompletion
+                        ? new PlayerProgressCloudWriteResult(PlayerProgressCloudWriteStatus.Unknown)
+                        : new PlayerProgressCloudWriteResult(PlayerProgressCloudWriteStatus.Succeeded, reference);
                 }
-                public Task CloseAsync() => Task.CompletedTask;
+                public Task CloseAsync()
+                {
+                    _owner.ClosedWrites++;
+                    if (_owner.CloseWriteFailure != null)
+                    {
+                        throw _owner.CloseWriteFailure;
+                    }
+                    return Task.CompletedTask;
+                }
             }
         }
 
@@ -559,6 +1230,7 @@ namespace Game.PlayerProgress.Tests
             private Func<CancellationToken, UniTask> _replace;
             internal int Restarts;
             internal bool FailAfterReplace;
+            internal Exception FailureAfterReplace;
             public bool IsRestartPending { get; private set; }
             public async UniTask RestartAsync(Func<CancellationToken, UniTask> prepare,
                 Func<CancellationToken, UniTask> replaceSession, CancellationToken cancellationToken)
@@ -568,6 +1240,10 @@ namespace Game.PlayerProgress.Tests
                 _replace = replaceSession;
                 IsRestartPending = true;
                 await replaceSession(CancellationToken.None);
+                if (FailureAfterReplace != null)
+                {
+                    throw FailureAfterReplace;
+                }
                 if (FailAfterReplace)
                 {
                     FailAfterReplace = false;

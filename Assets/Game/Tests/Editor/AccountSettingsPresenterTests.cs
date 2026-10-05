@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Persistent;
@@ -36,6 +37,51 @@ namespace Game.Tests
                 await _service.ShutdownAsync();
             }
             UnityEngine.Object.DestroyImmediate(_config);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public async Task Cloud_WhenCapacityBlocked_ShowsRecheckAndDisablesSave(bool isUpload)
+        {
+            Game.PlayerProgress.Tests.GamePlayerCloudProgressTests.Fixture fixture =
+                await Game.PlayerProgress.Tests.GamePlayerCloudProgressTests.Fixture.CreateAsync();
+            try
+            {
+                await fixture.LoadAsync();
+                if (isUpload)
+                {
+                    await fixture.Context.SeedAsync(12);
+                    fixture.Remote.RejectCapacity = true;
+                    await fixture.Service.SaveAsync();
+                }
+                else
+                {
+                    fixture.Remote.Result = new UnityArchitect.Systems.PlayerProgress.PlayerProgressCloudReadResult(
+                        fixture.Profile,
+                        UnityArchitect.Systems.PlayerProgress.PlayerProgressCloudReadStatus.LimitExceeded,
+                        Array.Empty<UnityArchitect.Systems.PlayerProgress.PlayerProgressCloudCandidate>());
+                    await fixture.Service.CheckAsync();
+                }
+                _service = new GamePlayerAccountService(fixture.Authentication, () => Task.CompletedTask,
+                    () => string.Empty, token => Task.FromResult(true), _config,
+                    GamePlayerAccountServiceTests.CreateCatalog(), "editor");
+                _service.Start();
+                _presenter = new AccountSettingsPresenter(_view, _service, new Localization(),
+                    fixture.Service, fixture.Routes);
+                _presenter.Initialize();
+                _presenter.Activate();
+                _view.Open();
+                Assert.That(_view.CloudStatus,
+                    Does.Contain(isUpload ? "ui.cloud.upload_limit" : "ui.cloud.read_limit"));
+                Assert.That(_view.VisibleActions["check"], Is.True);
+                Assert.That(_view.EnabledActions["save"], Is.False);
+                Assert.That(_view.ProvidersVisible, Is.False);
+            }
+            finally
+            {
+                _presenter?.Dispose();
+                await fixture.DisposeAsync();
+            }
         }
 
         [Test]
@@ -174,6 +220,45 @@ namespace Game.Tests
             Assert.That(_view.Status, Does.Not.Contain("ui.account.busy"));
         }
 
+        [Test]
+        public async Task CloudUnknown_WhenCheckRequested_RecoversConditionalUploadWithoutSendingAgain()
+        {
+            Game.PlayerProgress.Tests.GamePlayerCloudProgressTests.Fixture fixture =
+                await Game.PlayerProgress.Tests.GamePlayerCloudProgressTests.Fixture.CreateAsync();
+            try
+            {
+                await fixture.LoadAsync();
+                await fixture.Context.SeedAsync(10);
+                fixture.Remote.LoseCompletion = true;
+                await fixture.Service.SaveAsync();
+                fixture.Remote.CanRecoverConditionalUpdates = true;
+                _service = new GamePlayerAccountService(fixture.Authentication, () => Task.CompletedTask,
+                    () => string.Empty, token => Task.FromResult(true), _config,
+                    GamePlayerAccountServiceTests.CreateCatalog(), "editor");
+                _service.Start();
+                _presenter = new AccountSettingsPresenter(_view, _service, new Localization(),
+                    fixture.Service, fixture.Routes);
+                _presenter.Initialize();
+                _presenter.Activate();
+                _view.Open();
+                Assert.That(_view.VisibleActions["check"], Is.True);
+                Assert.That(_view.EnabledActions["save"], Is.False);
+                _view.Cloud("check");
+                await GamePlayerAccountServiceTests.WaitUntil(() => !fixture.Service.IsBusy);
+                _view.Back();
+                _view.Open();
+                Assert.That(_view.EnabledActions["save"], Is.True);
+                Assert.That(_view.VisibleActions["check"], Is.False);
+                Assert.That(fixture.Remote.Writes, Is.EqualTo(1));
+                Assert.That(fixture.Sequence, Is.EqualTo(10));
+            }
+            finally
+            {
+                _presenter?.Dispose();
+                await fixture.DisposeAsync();
+            }
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public async Task CloudDecision_WhenAcceptedOrDeferred_ShowsMatchingSaveAndLoginControls(bool accepted)
@@ -221,13 +306,144 @@ namespace Game.Tests
             }
         }
 
-        private void Create(Func<CancellationToken, Task<bool>> checkpoint = null)
+        [TestCase(0d)]
+        [TestCase(-1d)]
+        [TestCase(0.0001d)]
+        [TestCase(double.NaN)]
+        [TestCase(double.PositiveInfinity)]
+        [TestCase(double.MaxValue)]
+        public void Observation_WhenInvalid_RejectsBeforeStartingLoop(double value)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new AccountObservationConfig(value));
+            AccountObservationConfig config = new AccountObservationConfig();
+            typeof(AccountObservationConfig).GetField("intervalSeconds",
+                BindingFlags.Instance | BindingFlags.NonPublic).SetValue(config, value);
+            Assert.Throws<ArgumentOutOfRangeException>(config.Validate);
+            Assert.Throws<ArgumentOutOfRangeException>(() =>
+                new AccountSettingsPresenter(_view, null, new Localization(), observation: config));
+        }
+
+        [Test]
+        public async Task Observe_WhenSessionExpires_RefreshesAtCapturedCadence()
+        {
+            Assert.That(new AccountObservationConfig().Interval, Is.EqualTo(TimeSpan.FromSeconds(1)));
+            AccountObservationConfig observation = new AccountObservationConfig(0.02);
+            Create(observation: observation);
+            JsonUtility.FromJsonOverwrite("{\"intervalSeconds\":30}", observation);
+            _view.Open();
+            _view.SignIn("test.provider");
+            _authentication.Invalidate();
+            await GamePlayerAccountServiceTests.WaitUntil(() => _view.Status.Contains("ui.account.session_ended"));
+            Assert.That(_view.ProvidersVisible, Is.True);
+            Assert.That(_view.CanSignOut, Is.False);
+        }
+
+        [Test]
+        public async Task Observe_WhenLateCleanupSettles_EnablesLoginAgain()
+        {
+            Create(observation: new AccountObservationConfig(0.02));
+            _authentication.ReturnCleanupPending = true;
+            _view.Open();
+            _view.SignIn("test.provider");
+            Assert.That(_view.Providers["test.provider"], Is.False);
+            _authentication.IsBusy = false;
+            _authentication.ReturnCleanupPending = false;
+            await GamePlayerAccountServiceTests.WaitUntil(() => _view.Providers["test.provider"]);
+            Assert.That(_view.Status, Does.Contain("ui.account.canceled"));
+        }
+
+        [TestCase("back")]
+        [TestCase("deactivate")]
+        [TestCase("dispose")]
+        public async Task Observe_WhenPanelStops_DoesNotWriteAgain(string action)
+        {
+            Create(observation: new AccountObservationConfig(0.01));
+            _view.Open();
+            int initial = _view.Writes;
+            await GamePlayerAccountServiceTests.WaitUntil(() => _view.Writes > initial);
+            if (action == "back")
+            {
+                _view.Back();
+            }
+            else if (action == "deactivate")
+            {
+                _presenter.Deactivate();
+            }
+            else
+            {
+                _presenter.Dispose();
+            }
+            int stopped = _view.Writes;
+            await Task.Delay(60);
+            Assert.That(_view.Writes, Is.EqualTo(stopped));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Command_WhenPreviousPanelCompletes_DoesNotRefreshReopenedPanel(bool fail)
+        {
+            TaskCompletionSource<bool> gate = new TaskCompletionSource<bool>();
+            Create(_ => gate.Task, new AccountObservationConfig(30));
+            _view.Open();
+            _view.SignIn("test.provider");
+            _view.Back();
+            _view.Open();
+            int writes = _view.Writes;
+            _view.SignIn("test.provider");
+            Assert.That(_authentication.SignIns, Is.Zero, "The canceled command must still own its drain.");
+            if (fail)
+            {
+                gate.SetException(new InvalidOperationException("Synthetic checkpoint failure."));
+            }
+            else
+            {
+                gate.SetResult(true);
+            }
+            await GamePlayerAccountServiceTests.WaitUntil(() => typeof(AccountSettingsPresenter)
+                .GetField("_attempt", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_presenter) == null);
+            Assert.That(_view.Writes, Is.EqualTo(writes));
+            Assert.That(_authentication.SignIns, Is.Zero);
+        }
+
+        [Test]
+        public void Binder_WhenObservationSerialized_PassesCadenceToPresenter()
+        {
+            GameObject host = new GameObject("Account observation composition test");
+            host.SetActive(false);
+            try
+            {
+                AccountSettingsView view = host.AddComponent<AccountSettingsView>();
+                AccountSettingsPresenterBinder binder = host.AddComponent<AccountSettingsPresenterBinder>();
+                typeof(AccountSettingsPresenterBinder).GetField("view",
+                    BindingFlags.Instance | BindingFlags.NonPublic).SetValue(binder, view);
+                JsonUtility.FromJsonOverwrite("{\"observation\":{\"intervalSeconds\":0.125}}", binder);
+                _presenter = (AccountSettingsPresenter)typeof(AccountSettingsPresenterBinder)
+                    .GetMethod("CreatePresenter", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(binder, new object[] { new Services() });
+                Assert.That(typeof(AccountSettingsPresenter).GetField("_observationInterval",
+                    BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_presenter),
+                    Is.EqualTo(TimeSpan.FromMilliseconds(125)));
+                _presenter.Dispose();
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(host);
+            }
+        }
+
+        private sealed class Services : IServiceProvider
+        {
+            public object GetService(Type type) => type == typeof(ILocalizationService) ? new Localization() : null;
+        }
+
+        private void Create(Func<CancellationToken, Task<bool>> checkpoint = null,
+            AccountObservationConfig observation = null)
         {
             _service = new GamePlayerAccountService(_authentication, () => Task.CompletedTask, () => string.Empty,
                 checkpoint ?? (token => Task.FromResult(true)), _config,
                 GamePlayerAccountServiceTests.CreateCatalog(), "editor");
             _service.Start();
-            _presenter = new AccountSettingsPresenter(_view, _service, new Localization());
+            _presenter = new AccountSettingsPresenter(_view, _service, new Localization(), observation: observation);
             _presenter.Initialize();
             _presenter.Activate();
         }

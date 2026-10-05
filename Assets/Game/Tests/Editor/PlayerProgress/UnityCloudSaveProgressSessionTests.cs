@@ -34,6 +34,176 @@ namespace Game.PlayerProgress.Tests
             _transport = new ScriptedTransport();
         }
 
+        [TestCase("valid")]
+        [TestCase("create")]
+        [TestCase("same-lock")]
+        [TestCase("operation")]
+        [TestCase("hash")]
+        [TestCase("parent")]
+        [TestCase("selections")]
+        [TestCase("partial")]
+        [TestCase("stale")]
+        [TestCase("canceled")]
+        [TestCase("foreign-observation")]
+        public async Task TryVerifyConditionalUpdate_WhenEvidenceVaries_OnlyCertifiesExactOwnedUpdate(string scenario)
+        {
+            GamePlayerCloudProgressTests.Fixture fixture = await GamePlayerCloudProgressTests.Fixture.CreateAsync();
+            UnityCloudSaveProgressSession cloud = Create(maximumDecodedBytes: 32768);
+            PlayerProgressLocalSession journal = new PlayerProgressLocalSession(fixture.Context.Save, fixture.Profile, 32768);
+            IPlayerProgressCloudReadOperation operation = null;
+            try
+            {
+                await journal.OpenAsync();
+                PlayerProgressCloudReference baseline = scenario == "create"
+                    ? null : fixture.Remote.Result.Candidates[0].Reference;
+                if (baseline != null)
+                {
+                    await journal.ImportAsync(fixture.CloudSnapshot, baseline);
+                }
+                PlayerProgressSnapshot snapshot = new PlayerProgressSnapshot(Guid.NewGuid().ToString("N"),
+                    new[] { new PlayerProgressSection("recovery", 1, new byte[] { 1, 2 }) });
+                await journal.CheckpointAsync(snapshot);
+                string candidateId = baseline?.CandidateId ?? Guid.NewGuid().ToString("N");
+                string operationId = Guid.NewGuid().ToString("N");
+                PlayerProgressCloudReference parent = baseline;
+                if (scenario == "parent")
+                {
+                    parent = new PlayerProgressCloudReference(baseline.ProfileKey, baseline.CandidateId,
+                        baseline.SnapshotId, baseline.ContentHash, "other-base-lock");
+                }
+                UnityCloudSaveEnvelopeCodec codec = new UnityCloudSaveEnvelopeCodec(32768);
+                PlayerProgressCloudReference[] parents = parent == null || scenario == "selections"
+                    ? Array.Empty<PlayerProgressCloudReference>() : new[] { parent };
+                PlayerProgressCloudReference[] selections = scenario == "selections"
+                    ? new[] { parent } : Array.Empty<PlayerProgressCloudReference>();
+                UnityCloudSaveEnvelopeCodec.Envelope frozen = codec.Encode(fixture.Profile, snapshot,
+                    candidateId, operationId, parents, selections).Value;
+                PlayerProgressPendingUpload prepared = await journal.PrepareUploadAsync(journal.Current,
+                    candidateId, operationId, frozen.CopyBytes(), baseline);
+                PlayerProgressUploadSubmission submission = await journal.BeginUploadSubmissionAsync(prepared);
+                submission.TryAcquireSend(out _);
+                PlayerProgressPendingUpload pending = journal.Current.PendingUpload;
+                string payload = frozen.Value;
+                if (scenario == "operation")
+                {
+                    payload = codec.Encode(fixture.Profile, snapshot, candidateId,
+                        Guid.NewGuid().ToString("N"), parents, selections).Value.Value;
+                }
+                else if (scenario == "hash")
+                {
+                    payload = codec.Encode(fixture.Profile,
+                        new PlayerProgressSnapshot(snapshot.Id,
+                            new[] { new PlayerProgressSection("other", 1, new byte[] { 7 }) }),
+                        candidateId, operationId, parents, selections).Value.Value;
+                }
+                string key = "player_progress_candidate_v1_" + candidateId;
+                QueueCandidate(payload, scenario == "partial", key,
+                    scenario == "same-lock" ? baseline.WriteLock : "recovered-version");
+                Assert.That(cloud.TryCapture(out operation), Is.True);
+                PlayerProgressCloudReadResult observed;
+                using (CancellationTokenSource source = new CancellationTokenSource())
+                {
+                    if (scenario == "canceled")
+                    {
+                        source.Cancel();
+                    }
+                    observed = await operation.ReadAsync(source.Token);
+                }
+                if (scenario == "stale")
+                {
+                    _proxy.Raise("SignedOut");
+                }
+                else if (scenario == "foreign-observation")
+                {
+                    observed = new PlayerProgressCloudReadResult(observed.Profile, observed.Status, observed.Candidates);
+                }
+                IPlayerProgressConditionalUpdateRecoveryOperation recovery =
+                    (IPlayerProgressConditionalUpdateRecoveryOperation)operation;
+                bool verified = recovery.TryVerifyConditionalUpdate(pending, observed,
+                    out PlayerProgressConditionalUpdateProof proof);
+                Assert.That(verified, Is.EqualTo(scenario == "valid"));
+                Assert.That(proof != null, Is.EqualTo(verified));
+                if (verified)
+                {
+                    Assert.That(proof.OperationId, Is.EqualTo(pending.OperationId));
+                    await journal.ReconcileConditionalUploadAsync(proof);
+                    Assert.That(journal.Current.PendingUpload, Is.Null);
+                    Assert.That(journal.Current.CloudSnapshotId, Is.EqualTo(snapshot.Id));
+                }
+                else
+                {
+                    Assert.That(journal.Current.PendingUpload, Is.SameAs(pending));
+                }
+                await operation.CloseAsync();
+                Assert.That(recovery.TryVerifyConditionalUpdate(pending, observed, out _), Is.False);
+            }
+            finally
+            {
+                if (operation != null)
+                {
+                    await operation.CloseAsync();
+                }
+                await cloud.CloseAsync();
+                await journal.CloseAsync();
+                await fixture.DisposeAsync();
+            }
+        }
+
+        [Test]
+        public async Task ReadAsync_WhenTimingProvided_SessionPassesCapturedDeadline()
+        {
+            UnityCloudSaveProgressSession session = new UnityCloudSaveProgressSession(
+                _authentication, _dispatcher, "project", "environment", new UnityCloudSaveCapacityOptions(),
+                _transport, new UnityCloudSaveTimingOptions(90, 120, 250));
+            try
+            {
+                _transport.Enqueue(Empty());
+                _transport.Enqueue(Empty());
+                Assert.That(session.TryCapture(out IPlayerProgressCloudReadOperation operation), Is.True);
+                try
+                {
+                    Assert.That((await operation.ReadAsync()).Status, Is.EqualTo(Status.ObservedEmpty));
+                    Assert.That(_transport.LastTimeout.TotalSeconds, Is.GreaterThan(60).And.LessThanOrEqualTo(90));
+                }
+                finally
+                {
+                    await operation.CloseAsync();
+                }
+            }
+            finally
+            {
+                await session.CloseAsync();
+            }
+            Assert.That(_proxy.Subscribers, Is.Zero);
+        }
+
+        [Test]
+        public async Task ReadAsync_WhenOptionsAcceptOneMiB_DecodesCompleteSnapshot()
+        {
+            UnityCloudSaveCapacityOptions options = new UnityCloudSaveCapacityOptions();
+            UnityCloudSaveProgressSession session = new UnityCloudSaveProgressSession(
+                _authentication, _dispatcher, "project", "environment", options, _transport);
+            session.TryCapture(out IPlayerProgressCloudReadOperation operation);
+            byte[] payload = new byte[1024 * 1024];
+            payload[payload.Length - 1] = 91;
+            UnityCloudSaveEnvelopeCodec.Envelope encoded = new UnityCloudSaveEnvelopeCodec(options).Encode(
+                operation.Profile, new PlayerProgressSnapshot(SnapshotId,
+                    new[] { new PlayerProgressSection("game.data", 7, payload) }), CandidateId, OperationId,
+                Array.Empty<PlayerProgressCloudReference>(), Array.Empty<PlayerProgressCloudReference>()).Value;
+            QueueCandidate(encoded.Value);
+            PlayerProgressCloudReadResult result = await operation.ReadAsync();
+            Assert.That(result.Status, Is.EqualTo(Status.ObservedCandidates));
+            Assert.That(result.Candidates[0].Snapshot.Sections[0].CopyPayload(), Is.EqualTo(payload));
+            await operation.CloseAsync();
+            session.TryCaptureWrite(out IPlayerProgressCloudWriteOperation write);
+            Assert.That(((IPlayerProgressCloudCapacitySource)write).Capacity, Is.SameAs(options.Capacity));
+            Assert.That(write.Encode(result.Candidates[0].Snapshot, CandidateId, OperationId, null),
+                Is.EqualTo(encoded.CopyBytes()));
+            await write.CloseAsync();
+            await session.CloseAsync();
+            Assert.That(_proxy.Subscribers, Is.Zero);
+        }
+
         [Test]
         public async Task ReadAsync_WhenValidCandidate_ReturnsDomainSnapshotAndExactReference()
         {
@@ -325,12 +495,14 @@ namespace Game.PlayerProgress.Tests
                 Array.Empty<PlayerProgressCloudReference>()).Value;
         }
 
-        private void QueueCandidate(string payload, bool disappear = false)
+        private void QueueCandidate(string payload, bool disappear = false,
+            string key = Key, string writeLock = "version")
         {
-            string metadata = "{\"results\":[{\"key\":\"" + Key + "\",\"writeLock\":\"version\"}],\"links\":{}}";
+            string metadata = "{\"results\":[{\"key\":" + Quote(key) +
+                ",\"writeLock\":" + Quote(writeLock) + "}],\"links\":{}}";
             _transport.Enqueue(Response(metadata));
-            _transport.Enqueue(Response("{\"results\":[{\"key\":\"" + Key +
-                "\",\"writeLock\":\"version\",\"value\":" + Quote(payload) + "}],\"links\":{}}"));
+            _transport.Enqueue(Response("{\"results\":[{\"key\":" + Quote(key) +
+                ",\"writeLock\":" + Quote(writeLock) + ",\"value\":" + Quote(payload) + "}],\"links\":{}}"));
             _transport.Enqueue(disappear ? Empty() : Response(metadata));
         }
 
@@ -360,6 +532,7 @@ namespace Game.PlayerProgress.Tests
             private readonly Queue<Task<UnityCloudSaveHttpTransport.Response>> _responses =
                 new Queue<Task<UnityCloudSaveHttpTransport.Response>>();
             internal int Calls { get; private set; }
+            internal TimeSpan LastTimeout { get; private set; }
 
             internal void Enqueue(UnityCloudSaveHttpTransport.Response response)
                 => _responses.Enqueue(Task.FromResult(response));
@@ -377,6 +550,7 @@ namespace Game.PlayerProgress.Tests
                 string environmentId, int maximumBytes, TimeSpan timeout, CancellationToken cancellationToken)
             {
                 Calls++;
+                LastTimeout = timeout;
                 return _responses.Dequeue();
             }
         }

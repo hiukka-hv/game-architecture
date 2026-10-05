@@ -17,15 +17,21 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
         private const int MaximumReferences = 32;
         private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(false, true);
         private readonly int _maximumDecodedBytes;
+        private readonly int _maximumEnvelopeBytes;
 
         internal UnityCloudSaveEnvelopeCodec(int maximumDecodedBytes)
+            : this(UnityCloudSaveCapacityOptions.Legacy(maximumDecodedBytes))
         {
-            if (maximumDecodedBytes <= 0)
-            {
-                throw new ArgumentOutOfRangeException(nameof(maximumDecodedBytes));
-            }
-            _maximumDecodedBytes = maximumDecodedBytes;
         }
+
+        internal UnityCloudSaveEnvelopeCodec(UnityCloudSaveCapacityOptions options)
+        {
+            Capacity = (options ?? throw new ArgumentNullException(nameof(options))).Capacity;
+            _maximumDecodedBytes = Capacity.MaximumPayloadBytes;
+            _maximumEnvelopeBytes = Capacity.MaximumEnvelopeBytes;
+        }
+
+        internal PlayerProgressCloudCapacity Capacity { get; }
 
         internal Result Encode(PlayerProgressProfile profile, PlayerProgressSnapshot snapshot,
             string candidateId, string operationId, IReadOnlyList<PlayerProgressCloudReference> parents,
@@ -43,7 +49,7 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                 {
                     decodedBytes += section.PayloadSize;
                 }
-                RequireLimit(decodedBytes <= _maximumDecodedBytes && decodedBytes <= MaximumBytes);
+                RequireLimit(decodedBytes <= _maximumDecodedBytes);
                 HashSet<string> identities = new HashSet<string>(StringComparer.Ordinal);
                 JArray parentValues = EncodeReferences(parents, profile.StorageKey,
                     candidateId, snapshot.Id, identities);
@@ -86,12 +92,12 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
         {
             RequirePlayer(profile);
             Require(value != null);
-            RequireLimit(value.Length <= MaximumBytes);
+            RequireLimit(value.Length <= _maximumEnvelopeBytes);
             int byteCount = StrictUtf8.GetByteCount(value);
-            RequireLimit(byteCount <= MaximumBytes);
+            RequireLimit(byteCount <= _maximumEnvelopeBytes);
             // Match the reader's budget on the REST string value, not only the inner JSON bytes.
             int encodedCount = StrictUtf8.GetByteCount(new JValue(value).ToString(Formatting.None));
-            RequireLimit(encodedCount <= MaximumBytes);
+            RequireLimit(encodedCount <= _maximumEnvelopeBytes);
             new SyntaxGuard(value).Validate();
             JObject root;
             using (JsonTextReader reader = new JsonTextReader(new StringReader(value)))

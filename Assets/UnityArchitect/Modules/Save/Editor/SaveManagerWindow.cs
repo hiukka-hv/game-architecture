@@ -56,6 +56,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
         private readonly GUIContent _slotCountContent =
             new GUIContent("Slots (0)");
         private int _entryVersion;
+        private int _saveFileCount;
 
         private SaveConfig _config;
         private Vector2 _listScroll;
@@ -242,7 +243,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
         {
             using (new EditorGUI.DisabledScope(
                        SaveEditorDataUtility.IsEditorBusy() ||
-                       _entries.Count == 0))
+                       _saveFileCount == 0))
             {
                 if (EditorUiLayout.CompactButton(
                         "Delete All",
@@ -508,6 +509,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
         private void RefreshEntries()
         {
             _entries.Clear();
+            _saveFileCount = 0;
             _slotCountContent.text = "Slots (0)";
             _resolvedDirectory = string.Empty;
             _entryVersion++;
@@ -530,6 +532,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                     return;
                 }
 
+                _saveFileCount = SaveEditorDataUtility.FindSaveFiles(_config).Length;
                 string[] paths = Directory.GetFiles(
                     directory,
                     "*" + SaveConfig.FileExtension,
@@ -549,7 +552,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                         : _entries[0].Path;
                 }
 
-                _status = $"Loaded {_entries.Count} save slot(s).";
+                _status = $"Loaded {_entries.Count} save slot(s), {_saveFileCount} file(s) including recovery artifacts.";
             }
             catch (Exception exception)
             {
@@ -726,70 +729,98 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 return;
             }
 
-            string directory = _config.ResolveDirectoryPath();
-            Directory.CreateDirectory(directory);
-            string destination = Path.Combine(
-                directory,
-                key + SaveConfig.FileExtension);
-
-            if (File.Exists(destination) &&
+            SaveConfig config = _config;
+            string destination = GetImportDestination(config, key);
+            if (HasExistingSave(destination) &&
                 !EditorUtility.DisplayDialog(
                     "Replace Save",
-                    $"Replace existing save '{key}'?",
+                    $"Replace existing save or recovery data for '{key}'?",
                     "Replace",
                     "Cancel"))
             {
                 return;
             }
 
+            string currentDestination = GetImportDestination(_config, key);
+            if (_config != config ||
+                !string.Equals(destination, currentDestination, StringComparison.Ordinal))
+            {
+                throw new InvalidOperationException(
+                    "Save configuration changed during import. Select the source again.");
+            }
+
+            Directory.CreateDirectory(Path.GetDirectoryName(destination));
             CopyAtomic(source, destination);
             _selectedPath = destination;
             RefreshEntries();
             _status = $"Imported '{key}'.";
         }
 
+        private static string GetImportDestination(SaveConfig config, string key)
+        {
+            if (SaveEditorDataUtility.IsEditorBusy())
+            {
+                throw new InvalidOperationException(
+                    "Save import is unavailable while the Editor is playing, compiling or updating.");
+            }
+
+            if (config == null)
+            {
+                throw new InvalidOperationException("Assign a SaveConfig before importing.");
+            }
+
+            config.Validate();
+            SaveKeyValidator.Validate(key);
+            return Path.Combine(config.ResolveDirectoryPath(), key + SaveConfig.FileExtension);
+        }
+
+        private static bool HasExistingSave(string destination)
+        {
+            return File.Exists(destination) ||
+                   File.Exists(destination + SaveConfig.BackupExtension) ||
+                   File.Exists(destination + SaveConfig.EditorBackupExtension) ||
+                   File.Exists(destination + SaveConfig.LegacyBackupExtension);
+        }
+
         private static void CopyAtomic(
             string source,
             string destination)
         {
-            string temporary = destination + ".editor.tmp";
-            string backup = destination + ".editor.backup";
-            DeleteIfExists(temporary);
-            DeleteIfExists(backup);
+            string temporary = destination + SaveConfig.EditorTemporaryExtension;
+            string backup = destination + SaveConfig.EditorBackupExtension;
 
             try
             {
+                // Stage the new bytes before changing any committed or recoverable data.
                 File.Copy(source, temporary, true);
 
                 if (File.Exists(destination))
                 {
+                    DeleteIfExists(backup);
                     File.Move(destination, backup);
                 }
 
                 try
                 {
                     File.Move(temporary, destination);
-                    DeleteIfExists(backup);
                 }
                 catch
                 {
-                    DeleteIfExists(destination);
-                    if (File.Exists(backup))
+                    if (!File.Exists(destination) &&
+                        !Directory.Exists(destination) &&
+                        File.Exists(backup))
                     {
                         File.Move(backup, destination);
                     }
 
                     throw;
                 }
+
+                DeleteIfExists(backup);
             }
             finally
             {
                 DeleteIfExists(temporary);
-
-                if (File.Exists(destination))
-                {
-                    DeleteIfExists(backup);
-                }
             }
         }
 
@@ -820,7 +851,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 return;
             }
 
-            File.Delete(entry.Path);
+            SaveEditorDataUtility.DeleteSaveFile(_config, entry.Key);
             _selectedPath = null;
             RefreshEntries();
             _status = $"Deleted '{entry.Key}'.";

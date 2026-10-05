@@ -1,0 +1,26 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Scheduling.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Scheduling.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Scheduling",
+    "UnityArchitect.Systems.Time",
+    "UnityArchitect.Systems.Logging",
+    "UnityArchitect.Platforms.Unity.Scheduling",
+    "UnityArchitect.Platforms.Unity.Lifecycle"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

@@ -14,10 +14,15 @@ namespace UnityArchitect.Systems.Save
             int toSchemaVersion,
             Func<TValue, TValue> migration)
         {
-            if (fromSchemaVersion < 0)
+            if (fromSchemaVersion < 0 || fromSchemaVersion == int.MaxValue)
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(fromSchemaVersion));
+            }
+
+            if (toSchemaVersion < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(toSchemaVersion));
             }
 
             if (toSchemaVersion != fromSchemaVersion + 1)

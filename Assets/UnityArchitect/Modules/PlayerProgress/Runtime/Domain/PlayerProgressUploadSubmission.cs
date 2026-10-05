@@ -34,6 +34,13 @@ namespace UnityArchitect.Systems.PlayerProgress
         internal bool WasAcquired => Volatile.Read(ref _sendState) == 1;
         internal PlayerProgressCloudReference ConfirmedReference { get; set; }
 
+        // Revocation and send acquisition compete for the same state transition.
+        // A previous revocation remains valid evidence when local persistence is retried.
+        internal bool TryRevokeUnacquired()
+        {
+            return Interlocked.CompareExchange(ref _sendState, 2, 0) != 1;
+        }
+
         internal void Revoke()
         {
             Interlocked.CompareExchange(ref _sendState, 2, 0);

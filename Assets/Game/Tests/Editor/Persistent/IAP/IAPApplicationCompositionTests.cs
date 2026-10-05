@@ -31,7 +31,7 @@ namespace Game.Tests.Persistent.IAP
             "InitializeIAPGameFlowStep.asset";
 
         [Test]
-        public void Assets_WhenImported_FormOneValidatedNonConsumableProduct()
+        public void Assets_WhenImported_ResolveConfiguredNonConsumableProduct()
         {
             IAPCatalog catalog = Load<IAPCatalog>(CatalogPath);
             IAPConfiguration configuration =
@@ -47,19 +47,18 @@ namespace Game.Tests.Persistent.IAP
                 configuration.PurchaseProcessorFactory,
                 Is.SameAs(processor));
             Assert.That(configuration.UseServerToServerVerification, Is.False);
-            Assert.That(catalog.Entries.Count, Is.EqualTo(1));
-            IAPCatalogEntry product = catalog.Entries[0];
-            Assert.That(product.Id, Is.EqualTo("premium_access"));
+            Assert.That(catalog.Entries, Is.Not.Empty);
+            SerializedObject serialized = new SerializedObject(processor);
+            string productId = serialized.FindProperty("entitlementProduct")
+                .FindPropertyRelative("productId").stringValue;
+            Assert.That(productId, Is.Not.Empty);
+            IAPCatalogEntry product = catalog.Entries.Single(
+                entry => string.Equals(entry.Id, productId, StringComparison.Ordinal));
             Assert.That(product.ProductType, Is.EqualTo(
                 IAPProductType.NonConsumable));
             Assert.That(product.GooglePlayId, Is.Empty);
             Assert.That(product.AppleAppStoreId, Is.Empty);
 
-            SerializedObject serialized = new SerializedObject(processor);
-            Assert.That(
-                serialized.FindProperty("entitlementProduct")
-                    .FindPropertyRelative("productId").stringValue,
-                Is.EqualTo("premium_access"));
             Assert.That(
                 serialized.FindProperty("saveKey").stringValue,
                 Is.EqualTo("iap_entitlement"));

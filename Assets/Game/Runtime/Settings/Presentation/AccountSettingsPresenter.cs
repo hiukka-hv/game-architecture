@@ -15,6 +15,7 @@ namespace Game.Settings
         private readonly ILocalizationService _localization;
         private readonly GamePlayerCloudProgressService _cloud;
         private readonly IApplicationRouteRestart _routes;
+        private readonly TimeSpan _observationInterval;
         private CancellationTokenSource _visible;
         private CancellationTokenSource _attempt;
         private bool _isOpen;
@@ -22,8 +23,9 @@ namespace Game.Settings
 
         internal AccountSettingsPresenter(IAccountSettingsView view, GamePlayerAccountService accounts,
             ILocalizationService localization, GamePlayerCloudProgressService cloud = null,
-            IApplicationRouteRestart routes = null) : base(view)
+            IApplicationRouteRestart routes = null, AccountObservationConfig observation = null) : base(view)
         {
+            _observationInterval = (observation ?? new AccountObservationConfig()).Interval;
             _accounts = accounts;
             _cloud = cloud;
             _routes = routes;
@@ -69,10 +71,10 @@ namespace Game.Settings
                 return;
             }
             _isOpen = true;
+            _visible = new CancellationTokenSource();
             View.SetPanelOpen(true);
             View.ClearProviders();
             Refresh();
-            _visible = new CancellationTokenSource();
             _ = ObserveAsync(_visible.Token);
         }
 
@@ -98,7 +100,7 @@ namespace Game.Settings
                 // Only while this panel is visible. SDK expiry/late cleanup have no domain Changed event.
                 while (!token.IsCancellationRequested)
                 {
-                    await Task.Delay(1000, token);
+                    await Task.Delay(_observationInterval, token);
                     if (_isAttached && _isOpen && !token.IsCancellationRequested)
                     {
                         Refresh();
@@ -157,6 +159,7 @@ namespace Game.Settings
             {
                 return;
             }
+            CancellationTokenSource visible = _visible;
             CancellationTokenSource attempt = new CancellationTokenSource();
             _attempt = attempt;
             try
@@ -167,16 +170,19 @@ namespace Game.Settings
             }
             catch (Exception)
             {
-                if (_isAttached && _isOpen && !attempt.IsCancellationRequested)
+                if (_isAttached && _isOpen && ReferenceEquals(_visible, visible) && !attempt.IsCancellationRequested)
                 {
                     View.SetStatus(Text("ui.account.failed"));
                 }
             }
             finally
             {
-                _attempt = null;
+                if (ReferenceEquals(_attempt, attempt))
+                {
+                    _attempt = null;
+                }
                 attempt.Dispose();
-                if (_isAttached && _isOpen)
+                if (_isAttached && _isOpen && ReferenceEquals(_visible, visible))
                 {
                     Refresh();
                 }
@@ -247,7 +253,9 @@ namespace Game.Settings
                 View.SetCloudAction("initial", Text("ui.cloud.initial"), cloud.Status == CloudState.Empty,
                     idle && _routes != null);
                 View.SetCloudAction("check", Text("ui.cloud.check"), authenticated &&
-                    (cloud.Status == CloudState.Unavailable || cloud.Status == CloudState.Conflict), idle);
+                    (cloud.Status == CloudState.Unknown || cloud.Status == CloudState.Unavailable ||
+                     cloud.Status == CloudState.Conflict ||
+                     cloud.Status == CloudState.UploadLimit || cloud.Status == CloudState.ReadLimit), idle);
                 View.SetCloudAction("recover", Text("ui.cloud.retry"), cloud.Status == CloudState.Recovery, idle);
             }
         }

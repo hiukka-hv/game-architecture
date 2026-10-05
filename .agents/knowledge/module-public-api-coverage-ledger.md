@@ -4,7 +4,7 @@ topics: public api, module verification, evidence coverage, device boundaries
 scope: unity architect foundation, reusable modules, and game application shell
 claimState: verified
 confidence: high
-verifiedAt: 2026-10-04
+verifiedAt: 2026-10-05
 evidence: dated current-source records and explicit pending boundaries in this ledger
 freshness: source-bound
 invalidatedBy: changed public source, newer verification evidence, or an approved coverage policy change
@@ -841,6 +841,25 @@ not-applicable APIs. No module status changes from this baseline alone.
 ### Reusable Modules
 
 - **Advertising — Inventory Pending**
+  - Review wave 1 (2026-10-05), touched public members:
+    `AdvertisingGatewayRouter` constructor and `Dispose` keep their signatures.
+    Complete route/snapshot validation precedes subscriptions; failed construction
+    rolls back each attempted add without disposing borrowed gateways. Disposal
+    attempts all event removals and owned gateways before aggregating failures;
+    repeated disposal does not repeat releases. The new router fixture passes
+    30 Unity cases; the existing provider-extension resolver fixture passes one.
+    Faults cover later invalid routes, all five event-add positions on either
+    route (before/after attachment), synchronous callbacks, rollback failures,
+    unsubscribe/Dispose failures and repeated disposal.
+    Request `6538c0c5213c4265a1c192ac81db94f4`, six-file source hash
+    `a41421478ca3cbf3f413d3030ed54283871da0ec3e0937228a556bda4b8b5d16`,
+    passed the combined Advertising/Analytics group 91/91 with zero compiler
+    errors/warnings, failures, skips or inconclusive results; exact NUnit XML and
+    cleared bridge markers were verified. This is domain contract evidence,
+    not real MAX/AdMob teardown or a complete API inventory. A provider that
+    throws without releasing ownership remains a reported provider cleanup
+    failure; no pending-native-ownership API was invented. R1's fresh Doctor
+    coverage issue for conditional AdMob assemblies remains open in ProjectReview.
   - Verified lifecycle slice: `UnityAdvertisingScope` records the component
     whose `Enter` is attempted, rolls it and earlier components back in reverse,
     continues after cleanup errors, preserves error ordering, and supports a
@@ -924,6 +943,21 @@ not-applicable APIs. No module status changes from this baseline alone.
     and performance checkpoints remain. Local contract and Game consumer
     evidence do not promote those behaviors.
 - **Analytics — Evidence Mapping**
+  - Review wave 1 (2026-10-05), touched implementation contract:
+    internal `AnalyticsService` validates initial properties and initializes its
+    snapshot before source subscription. Failed construction rolls back attempted
+    adds and releases its lifetime/semaphore resources without disposing the
+    composition-owned provider. Disposal isolates unsubscribe/cancellation errors
+    and reports them after all cleanup attempts. No public signature changed.
+    `AnalyticsServiceConstructionTests` passes 22 Unity cases for source getter
+    and validation errors, each event-add failure before/after attachment with
+    collection enabled/disabled, rollback errors, synchronous source callbacks,
+    successful initial properties/event delivery, and repeated disposal after
+    an unsubscribe error. The existing contract, lifecycle and service fixtures
+    pass 12, 9 and 17 cases respectively under the same request/source hash as
+    Advertising review wave 1 (91/91 total, zero compiler diagnostics).
+    Domain fault injection and local compilation do not establish Firebase
+    upload, mobile lifecycle, target performance or complete public API coverage.
   - Verified diagnostics contract slice: `IAnalyticsEventObserver.Observe`
     receives the immutable event and final `AnalyticsTrackResult` after queue
     mutation. Observer failure is isolated from event acceptance, pending
@@ -2310,6 +2344,10 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Evidence candidate: Game applies saved quality during startup.
   - Gap: preset validation, apply results, fallback, and platform behavior.
 - **RemoteConfig — Evidence Mapping**
+  - R6I (2026-10-05): the real RemoteConfigConfig.cacheKey consumer persists
+    generated/renamed values and Undo/Redo outcomes through per-asset save,
+    unload and synchronous reimport. Four new isolated-asset cases pass; see
+    the dated consumer record below. Native Inspector/provider gates remain open.
   - Verified (provider-neutral domain/config): typed String, Boolean, Integer,
     Number, and validated compact JSON values preserve their declared schema;
     missing and mismatched typed access fails explicitly. Provider results are
@@ -2407,7 +2445,7 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Gap: the raw legacy Addressables GameObject success/release provider path,
     wider cache and warm-instance APIs, retry/provider failures, and the full
     cancellation timing matrix remain pending.
-- **Save — Inventory Pending**
+- **Save — Evidence Mapping**
   - Evidence candidate: settings persistence uses versioned save.
   - Verified (shared key authoring slice): `[SaveKey]` marks a serialized
     string without module-specific arguments. The Save-owned PropertyDrawer
@@ -2425,7 +2463,19 @@ not-applicable APIs. No module status changes from this baseline alone.
     `db0c7fa4759a9da43b6b948b94a37ff7954fc560dd7880cbab6ede0d2682fea3`.
     Visual focus, generated-value rendering, and multi-Inspector interaction
     remain a manual Editor check.
-  - Gap: storage, migration, crash safety, cancellation, and provider behavior.
+  - Verified (bounded R6A-D slices, 2026-10-05): read/cancellation, recoverable-key
+    inspection, migration bounds/chains, storage shutdown/write-error recovery,
+    service/Unity serializer and envelope corruption workflows. See the dated
+    member mappings below; final focused group passes 173/173.
+  - Inventory reconciled (R6G, 2026-10-05): 88 current entries across 19 public
+    types and three assemblies, each classified in the exact mapping below.
+    R6E-F adds deletion/import method-level regression evidence (207/207 in R6F).
+  - R6H verifies generator behavior and actual drawer mouse/key/Undo workflows
+    in an isolated EditorWindow host (222/222 current-source cases).
+  - Gap: legacy result-constructor semantics, production Inspector/asset-authoring
+    interaction, active native commit/fallback fault
+    injection, power-loss and target-device durability. Historical snapshot
+    counts remain navigation only; inventory completion is not module completion.
 - **Scene — Evidence Mapping**
   - B2 ownership continuation (2026-09-23), focused lifecycle verified:
     `SceneService.ShutdownAsync` now preserves earlier scenes while an unload
@@ -3567,3 +3617,1589 @@ Native visual/interaction checks at 240/280/320/480/680/780 pixels and an Editor
 Profiler pass remain unverified; do not infer visual quality or responsiveness
 from these fixtures. No runtime algorithm, real player save, production config,
 scene, prefab or real cloud data was changed in this Editor slice.
+
+
+### PlayerProgress R7 capacity contracts — Evidence Mapping (2026-10-05)
+
+Project fact; source-bound, high confidence. Scope: the new/changed capacity members
+and their Game/Unity consumers only. Exact approval:
+`4fed58abafe219fe45b8ddf2694f057a5de0a2de26ab9f4187d51d75893df74b`.
+
+Public API delta and observed evidence:
+
+- `PlayerProgressCloudCapacity(int,int)`, MaximumPayloadBytes/MaximumEnvelopeBytes,
+  ValidateSnapshot and ValidateEnvelope: immutable explicit budgets, whole payload
+  checks, exact/over-limit behavior and the larger custom-capacity journal history in
+  GamePlayerProgressCapacityTests plus the Unity session/codec tests. These properties
+  express application limits, not free server quota.
+- `IPlayerProgressCloudCapacitySource.Capacity`: optional captured-operation capability;
+  UnityCloudSaveProgressSessionTests observes the exact options instance, while existing
+  Game cloud flows still work with writers that do not implement the optional interface.
+- `PlayerProgressCapacityKind` (LocalPayload, PendingEnvelope, CloudPayload, CloudEnvelope,
+  CloudRequest) and `PlayerProgressCapacityExceededException(kind,maximumBytes)` with
+  Kind/MaximumBytes: typed rejection before mutation. Journal reduced-budget, oversized
+  pending, actual request preflight and transport tests exercise the relevant owning
+  failures. ArgumentException inheritance retains older upload-error catch compatibility.
+- New `PlayerProgressLocalSession(...,maximumEnvelopeBytes)` and
+  `PlayerProgressSession(...,maximumEnvelopeBytes)` overloads: large frozen bytes and
+  hashes survive prepared/submitted state, owner close/reopen and Unity physical-file
+  serialization. Lowered local budget leaves stored bytes intact and the owner unopened.
+  Legacy overloads and MaximumEnvelopeBytes retain their 128 KiB default; explicit budgets
+  remove that value as a universal backend constraint. Existing schema and ownership
+  regression cases were rerun.
+- `UnityCloudSaveCapacityOptions` constructor, five DefaultMaximum* constants, Capacity,
+  MaximumRequestBytes/MaximumResponseBytes/MaximumReadBytes and the new
+  `UnityCloudSaveProgressSession(...,options)` overload: one immutable instance supplies
+  all wire stages. Tests cover 129 KiB/1 MiB, maximal supported metadata, escaped/UTF-8
+  sizes, actual request boundary, bounded actual UnityWebRequest loopback responses and
+  aggregate reads. Invalid relationships fail before acquisition.
+- `PlayerProgressStorageConfig` defaults, getters and Validate;
+  `UnityPlayerProgressCapacityConfig.Capture`; `UnityPlayerProgressCloudConfig.CaptureCapacity`:
+  serialized configuration validates positive local budgets/related provider limits,
+  captures immutable values, and works with existing assets' absent fields. Tests cover
+  changed Inspector values, invalid capacities and unchanged captured options. Every
+  Game profile creation/reload passes the catalog's local pending budget.
+
+Private consumer evidence: capacity-specific save/read states, manual recheck controls,
+unchanged-revision auto-save suppression, newer revisions arriving during cloud reads,
+unknown-send recovery and full large game/settings restore through simulated Init route
+callbacks. Existing settings application, physical-save serialization, account-switch
+and load-flow fixtures remain in the focused group. Full details and failure history:
+`Documentation/ProjectReview.md`, R7 repair section.
+
+All six affected runtime/Editor/test assemblies compiled. Final Unity request `c3b0b7fa9df34aaf928531410ee5ee93`
+passed 369/369, no skipped/inconclusive cases and zero compiler diagnostics. Source hash:
+`49f073a7d0ae85d4378cc2f5f030d30d4537cdaf9d76ed94a19c841f3b07e511`. NUnit:
+`Library/UnityArchitect/Automation/TestResults/c3b0b7fa9df34aaf928531410ee5ee93.xml`.
+The owning architecture manifest is fresh; authoring, GUID/meta and unchanged-source
+boundaries were checked. This supersedes older fixed-capacity assumptions for explicitly
+configured sessions only; unrelated API ledger states and earlier evidence remain intact.
+
+Invalidation: changed capacity, journal, codec, writer/reader/transport or Game coordinator
+source; serializer/package/Unity version changes; new contradictory user workflow evidence.
+Boundary: no real UGS request, free-quota proof, native authentication, production scene
+interaction, device performance or OS-kill proof. PlayerProgress remains Evidence Mapping;
+this is not a claim of complete member-level verification for the entire module.
+
+
+## PlayerProgress — Game cloud diagnostics evidence (2026-10-05)
+
+Project fact; source-bound, high confidence. Scope: Game-owned cloud coordinator and
+its Logging composition only. Exact approval:
+`8e8efb32a45148246dd50289316fa28527836c3b3fa4638b6f1c770459efe8e4`.
+
+Public API reconciliation: no new/changed public reusable runtime member, provider
+interface, serialized contract or assembly edge. GamePlayerCloudDiagnostic,
+GamePlayerCloudOperation, GamePlayerCloudStage and GamePlayerCloudFailureKind are
+internal Game.Persistent types; LastDiagnostic and the optional injected logging sink
+belong to the existing internal coordinator. PlayerAccountInstaller retains its public
+API and resolves the already registered ILogService. No speculative provider diagnostics
+interface or new logging framework was introduced.
+
+The coordinator retains one immutable primary record per accepted attempt. Its fixed
+fields identify operation, stage, category and available existing result codes. Exception
+classification is allowlisted; no exception object/message/stack/inner exception, player
+identity, secret or payload is retained/logged. Cleanup can report a secondary failure
+without replacing the primary. Disabled/throwing logging does not affect busy release,
+Unknown upload ownership, route Recovery, retry or reset. Cancellation remains distinct;
+shutdown is not mislabeled as authentication failure. Opaque provider statuses remain
+opaque instead of being promoted into an unsupported network/authentication diagnosis.
+
+Evidence: 42 new GamePlayerCloudDiagnosticsTests cases cover injected failures and
+cancellation at local/cloud/identity/reload boundaries, safe logging, diagnostic lifetime,
+physical-save preservation and installer resolution with a replacement ILogService.
+Existing progress/autosave/account/presenter/restore/profile/reload/capacity fixtures ran
+in the same final Unity group: **150/150**, no skipped/inconclusive tests and zero
+compiler diagnostics. Game, Game.Editor and Game.Tests compiled before import.
+Request `336277fec153487d86c8260c4213dd49`; source hash
+`d2d761364857a26f1f932f388b1e93921ee97f8a9d723e3480c90fb8b1546140`.
+NUnit: `Library/UnityArchitect/Automation/TestResults/336277fec153487d86c8260c4213dd49.xml`.
+Authoring, GUID/meta, diff, preservation and fresh Architecture Doctor checks passed.
+The superseded first attempt timed out and had a corrected test-input error; it is not
+used as passing evidence. Full history and repair boundaries: Documentation/ProjectReview.md.
+
+Invalidation: changed coordinator/diagnostic/installer, Logging contract, provider result
+semantics, save/reload ownership, Unity/package version or contrary user workflow evidence.
+Boundary: controlled provider/route faults and isolated test files, no real UGS, native
+login, production screen/scene, device or performance proof. PlayerProgress remains
+Evidence Mapping; earlier unrelated module statuses and evidence are unchanged.
+
+
+## PlayerProgress — Game login platform catalog evidence (2026-10-05)
+
+Project fact; source-bound, high confidence. Scope: Game.Persistent platform metadata,
+cloud selection/composition and its existing Inspector/Manager. Exact approval:
+`614146fcdf45bb2c406a55aef07b39c251ad9c862a890fbe97bcc842a4aa168a`.
+
+Additive public API reconciliation:
+
+- PlayerLoginPlatformDescriptor(id,displayName,playerPlatform), Id, DisplayName,
+  PlayerPlatform and IsEditor: immutable identity and explicit nullable player mapping
+  (null means Editor). PlayerLoginPlatformCatalogTests covers ID/name validation, bounded
+  names, defined player values, rejected Editor-as-player values and captured default/custom
+  identity, display and mapping; PlayerCloudPlatformEditorTests observes the displayed label.
+- PlayerLoginPlatformCatalog(platforms), Platforms and Default: input capture, immutable
+  ordered output, null/missing Editor rejection, duplicate ID and ambiguous mapping rejection.
+  Seven public built-in ID constants preserve persisted identities; default resolution and
+  provider capability regression tests verify their consumers. A custom cloud adds its own
+  descriptor without editing the built-in catalog or Manager.
+- TryGet(id,out platform), GetRequired(id), Resolve(isEditor,playerPlatform): found/missing/null
+  lookups, invalid required IDs, unknown mapping rejection and all six player mappings plus
+  Editor override. No fallback host is invented. New catalog tests exercise these contracts.
+- PlayerProgressCloudConfig.PlatformCatalog: Configure override with a backward-compatible
+  default. Cloud Validate and CaptureLogins use catalog-aware current/legacy validation;
+  missing catalogs and unregistered hosts fail before factory calls. Generic no-argument
+  validation remains supported. Shared providers do not share per-cloud enablement.
+  A real installer composition test proves the cloud's custom Editor mapping reaches runtime
+  creation; the existing optional local-only path and account tests remain in the group.
+
+The catalog-aware provider/entry overloads and selection resolver are internal; no provider
+SDK API, backend schema, assembly dependency or new serialized asset contract was added.
+Unity Player Accounts keeps its existing capability subset. Metadata registration does
+not establish SDK/platform support. Custom cloud implementations must supply a stable
+immutable PlatformCatalog consistently across validation, authoring and runtime creation.
+
+Evidence: **41** new cases across PlayerLoginPlatformCatalogTests and
+PlayerCloudPlatformEditorTests, plus unchanged focused regressions, **138/138** final
+Unity Edit Mode tests across two current-source requests. Zero skipped/inconclusive cases
+and compiler diagnostics; all three
+affected assemblies compiled before import. Request `672f55689e90411cba63b8cdfb4fb6e5`;
+source hash `5292fbd8afb9b50f53e005156170dfafb0e2491343c286f29e1f5be763126cd3`.
+NUnit: `Library/UnityArchitect/Automation/TestResults/672f55689e90411cba63b8cdfb4fb6e5.xml`.
+The 27 selection cases were run separately after discovery reconciliation found an incorrect
+namespace in the initial filter. Supplemental request `024be87a663549c793f9ab407508af62` has the same
+source hash; NUnit: `Library/UnityArchitect/Automation/TestResults/024be87a663549c793f9ab407508af62.xml`. The main result contains 111 distinct
+cases and the supplement 27, with all eight intended fixtures represented.
+
+Actual Manager host evidence: isolated in-memory configurations at widths 340/720, native
+checkbox input, serialized selection, Undo/Redo and removing a selected unsupported row.
+Provider-instance cache checks include serialized array changes and Undo/Redo, entry and
+pending reference changes, invalid/missing capability sources, stable repeated repaint and
+queued-callback disposal. Unknown authored IDs are preserved. Intermediate fixed-frame
+waits were replaced with bounded state/repaint waits; only the final result is passing proof.
+Fresh architecture, authoring, metadata, governance and preservation checks are recorded
+in Documentation/ProjectReview.md. No module ledger status is promoted.
+
+Invalidation: changed catalog/descriptor/installer, cloud/provider validation or Inspector
+source; mapping/support semantics; Unity/package/native Editor event changes; contradictory
+user workflow evidence. Boundary: no production SDK login, player build, custom backend,
+production scene, device or performance validation. PlayerProgress remains Evidence Mapping;
+unrelated prior API evidence and the open R8 credential-exchange boundary remain unchanged.
+
+
+## PlayerProgress — Unity Player Accounts config Inspector evidence (2026-10-05)
+
+Project fact; source-bound, high confidence for the bounded local Editor observations.
+Scope: UnityArchitect.Game.Editor / Game.Editor.UnityPlayerAccountsLoginConfigEditor.
+Exact approval: `ef024e62bda8fd9173686fd6bb631e2a053049ae314d811cd6be881be1bee875`.
+
+Public API reconciliation: the new sealed CustomEditor type and its OnInspectorGUI override
+are Unity Editor entry points. Native PropertyEditor tests cover actual drawing at widths
+340/720, Refresh mouse input, read-only Client ID keyboard input, settings navigation callback
+and repaint without repeated settings reads. Registration tests retain the generic provider
+Inspector for other types. There is no new runtime API, serialized configuration field,
+provider factory, cloud contract, package or assembly dependency.
+
+Private lifecycle coverage includes debounced source changes, Undo/Redo, queued disposal,
+missing/malformed/read-failing configuration, capability failure/recovery and actionable
+navigation failure. Local configured status explicitly excludes remote registration/login
+proof. Default-catalog capabilities are informational; each cloud retains its own enabled
+platforms and authentication environment. The existing installed-SDK reader remains the
+configuration source. Automated navigation substitutes a callback to avoid SDK asset writes.
+
+Evidence: 15 new cases and 30 existing focused regressions, **45/45** final Edit Mode cases,
+zero compiler diagnostics/skips/inconclusive results. Both affected assemblies compiled.
+Request `f75768b8e28e456e8acb3d5e98240652`; source hash
+`814da9a6f43ba0d81f66808170c9b2dd958bd858f30e29495fd9dac2bbd62c41`.
+NUnit: `Library/UnityArchitect/Automation/TestResults/f75768b8e28e456e8acb3d5e98240652.xml`.
+The initial new UI tests were corrected to await repaint after keyboard input. An unchanged
+cloud platform serialized-edit/Undo case failed once and passed on rerun; its intermittent
+failure remains unexplained and is not claimed fixed. See Documentation/ProjectReview.md.
+
+Invalidation: changed Inspector, SDK reader/settings destination, provider capabilities,
+platform catalog, Unity Editor lifecycle or contradictory user workflow evidence. No live
+authentication, remote registration, Play Mode, device or performance proof. No whole-module
+status promotion; capacity work and prior open review items remain deferred.
+
+
+## PlayerProgress — Unity cloud exchange composition evidence (2026-10-05)
+
+Project fact; source-bound, high confidence for local contracts and isolated composition.
+Scope: Game.Persistent exchange configuration/registration and Unity cloud composition.
+Exact approval: `c808d738a9097a7f28a1b19fa31f1170bee4ec9e5a84f702002e422e2eb787c1`.
+
+Public API reconciliation:
+
+- UnityCloudLoginExchangeConfig.Capture: explicit additive extension contract, implemented
+  by an independent fixture without changing the Unity cloud class or Editor. Missing/null
+  registration and thrown capture errors fail closed. Capture is required to avoid side effects
+  and capture configuration inputs; arbitrary consumer delegate purity cannot be enforced.
+- UnityCloudLoginExchangeRegistration constructor, ProviderId, CredentialKind, SupportedHosts
+  and SupportsHost: validated identities, required delegate, nonempty unique host list, immutable
+  captured list with unchanged previous capabilities after config edits. Registration rejects
+  malformed metadata; cloud rejects IDs outside its platform catalog.
+- ExchangeAsync: matching provider/kind, SDK and credential presence, released-credential
+  rejection and non-null operation are checked before accepting exchange execution. Mismatch
+  tests observe zero callback calls. Existing adapter tests retain credential disposal;
+  new composed failure/cancellation tests observe drain and repeated close behavior.
+- UnityPlayerProgressCloudConfig.CaptureExchanges: read-only map, built-in compatibility,
+  additive configs, duplicate/built-in collision rejection and captured host metadata.
+  SupportsLogin and CreateRuntime consume this registration model; unsupported selected
+  execution hosts fail before login factories. Existing public signatures remain compatible.
+
+Evidence: **19** new UnityCloudLoginExchangeTests and **51** focused regressions; **70/70**
+final Edit Mode cases, zero compiler diagnostics/skips/inconclusive cases. Three affected
+assemblies compiled. Request `65ac8aa6a9674602a30ba1c8a8670da9`, source hash
+`d62033ff750f1f875cea817e4d58e998e1d3ad40d1af735c82675b6c54c4ddfb`;
+NUnit: `Library/UnityArchitect/Automation/TestResults/65ac8aa6a9674602a30ba1c8a8670da9.xml`.
+
+Consumer proof executes the production cloud's captured adapter factory against a substitute
+SDK and then the real adapter/exchange, plus the same neutral login against a second cloud.
+Native existing cloud Inspector windows at 340/720 perform reference Delete and Undo/Redo.
+Earlier UI attempts lacked a single-click count; final events exercise native ObjectField
+focus rather than forcing a control ID. See Documentation/ProjectReview.md for setup/evidence.
+
+Invalidation: changed cloud/config/registration or adapter contracts, credential semantics,
+platform catalog, Unity serialization/native Inspector event behavior or contrary user evidence.
+Boundary: real Unity Services initialization, external provider login/exchange, player builds,
+Play Mode, device and performance remain unverified. No Authentication or PlayerProgress
+module status promotion. The previously unexplained intermittent platform test failure is
+retained, not declared repaired by this passing regression group.
+
+
+## PlayerProgress — account timing and observation evidence (2026-10-05)
+
+Project fact; source-bound, high confidence for the scoped configuration and local lifecycle
+observations. Scope: Game.Persistent account composition and Game.Settings account presenter.
+Exact approval: `c4432809997ee2d2b862870d8d92e43f137d7159513eca98d77f4ec4c91596fc`.
+
+Public API reconciliation:
+
+- PlayerAccountTimingConfig constructor, RestoreTimeout, CommandTimeout and Validate:
+  independent configured deadlines with 120-second defaults; nonfinite, nonpositive,
+  sub-millisecond and scheduler-out-of-range input rejected. Corrupted serialized field
+  values fail validation before account operations. Null/absent config retains defaults.
+- AccountObservationConfig constructor, Interval and Validate: one-second default and
+  configurable finite positive timer duration. Invalid constructor/serialized inputs reject
+  presenter creation before any loop. CaptureDuration is shared internal timer validation,
+  not another public policy framework.
+- Existing installer and binder public contracts are unchanged. Their additive serialized
+  Timing/Observation fields flow through real composition/factory calls. Internal service
+  and presenter constructor additions are optional and backward compatible. No package,
+  assembly, authentication event or cloud/save contract changes.
+
+Behavior evidence includes independent configured restore/command cancellation; checkpoint
+and pending SDK drain before release; retry after restore settles; immutable captured values
+across later config edits; visible observation of expiry and late cleanup; stopped observation
+on Back/deactivate/dispose; no prior-panel completion/error refresh after close/reopen.
+The command still owns its pending work after cancellation. The reopened panel has a new
+observation lifetime, whose updates are independent of the old callback.
+
+Verification: **86/86** final Edit Mode cases, including **25** added cases across account
+service/presenter fixtures. Zero compiler diagnostics/skips/inconclusive cases; Game,
+Game.Editor and Game.Tests compiled. Request `ee967739630348408d92c0a432a2dbbf`;
+source hash `ac020f0e7e928778940e8e72e1956659da64120537a0ddb817555d7807f09d74`.
+NUnit: `Library/UnityArchitect/Automation/TestResults/ee967739630348408d92c0a432a2dbbf.xml`.
+See Documentation/ProjectReview.md for scope, composition and operational setup.
+
+Invalidation: changed timing config, service constructor/deadline/cancellation, presenter
+callback or visibility lifecycle, binder/installer composition, timer/runtime behavior or
+contradictory user observation. Boundary: fakes exercise service/presenter behavior, not
+real SDK expiry, production Canvas interaction, Play Mode or device performance. A faster
+configured cadence is not a performance recommendation. R12B/R12C and provider HTTP timing
+remain open; no module status promotion or claim to fix the earlier intermittent Editor test.
+
+
+## Settings — local persistence timing evidence (2026-10-05)
+
+Project fact; source-bound, high confidence for scoped configuration, composition and Edit
+Mode scheduling observations. Scope: Game.Persistent settings configuration and persistence.
+Exact approval: `ea06560e0fe30c8cec07bae676ac234873b0695f7648ca881e78bc623a811913`.
+
+Public API reconciliation: GameSettingsPersistenceConfig constructor, SaveDebounce and
+Validate accept finite nonnegative TimeSpan-representable seconds, preserve the 0.5-second
+default and support zero as a scheduled next-turn save. Constructor and corrupted serialized
+field tests reject invalid values. SettingsServiceInstaller public signatures are unchanged;
+its new serialized Persistence config is captured during composition. GameSettingsPersistence
+is internal; its optional final constructor parameter preserves old callers and null defaults.
+No save schema, key, cloud policy or shared service identity changed.
+
+Fifteen added cases cover supported/default/custom/zero windows, five invalid inputs,
+captured values across edits, coalesced latest data, no inline write, a window longer than
+the former default, immediate SaveNow, shutdown without duplicate write, disposal cancellation,
+failed scheduled save recovery, read-only protection and actual installer composition.
+The installed UniTask loop runs these cases with isolated storage records. The older profile
+and cloud-restoration tests remain regression evidence for whole-checkpoint persistence.
+
+Verification: **46/46** Edit Mode cases, zero compiler diagnostics/skips/inconclusive cases.
+Game, Game.Editor and Game.Tests compiled. Request `3520dc60600542da90aa5a2b99ca95cd`;
+source hash `97a3039baf8575f6e262ebba3ebb34a972a3af741ad6cfd8e1b01314b55e190e`.
+NUnit: `Library/UnityArchitect/Automation/TestResults/3520dc60600542da90aa5a2b99ca95cd.xml`.
+See Documentation/ProjectReview.md and Assets/Game/Runtime/Persistent/README.md.
+
+Invalidation: changed config, installer capture, persistence scheduling/revision/flush logic,
+profile synchronization or UniTask timing behavior; contradictory user workflow evidence.
+Boundary: installed UniTask uses Realtime in Edit Mode, so these tests do not establish player
+unscaled-time behavior, production UI interaction or device performance. No real remote login
+or storage request and no whole-module promotion. Mission retry and provider HTTP timing
+remain open; account timing, cloud auto-save and capacity are separate policy owners.
+
+
+## R12C — Mission commit retry configuration (2026-10-05)
+
+Classification: project fact; bounded integration evidence, no whole-module promotion.
+Topics: mission progress, stale drafts, reward idempotency, composition, retry configuration.
+Scope: Game.Gameplay MissionCommitRetryConfig, GameplaySceneServiceInstaller and both
+mission repositories; claim state verified for the isolated Editor workflows below.
+Confidence: high; freshness is bound to the final source hash and current test fixture.
+
+Public API reconciliation: `MissionCommitRetryConfig(int maxAttempts = 8)` validates a
+positive total-attempt count; `MaxAttempts` also validates serialized input; `Validate()`
+exposes the same validation to composition. Constructor, getter and validation are covered
+by default eight, positive custom/int.MaxValue and zero/negative serialized/constructor
+cases. Optional final repository configuration preserves old callers and null defaults.
+The default Inspector exposes `GameplaySceneServiceInstaller > Commit Retry > Max Attempts`.
+Both factories capture values before resolution; both repositories capture values before
+source config edits. No save identifier/schema or provider contract changed.
+
+Thirteen new integration cases use the real isolated file-backed progress owner. One
+attempt rejects stale data, two attempts reread and persist the latest sequence/balance,
+an already-claimed sequence does not add coins or write again, and canceled waiters cannot
+publish a reward. Tests verify write counts and persisted state after reopening. Existing
+save-failure and earned-reward drain tests retain lifecycle evidence.
+
+Verification: **56/56** tests passed across progress integration (24), complete data/cloud
+restoration (9), rewarded-ad claims (10), mission runtime integration (10) and sessions (3).
+Game, Game.Editor and Game.Tests compiled; no compiler diagnostics, skips or inconclusive
+cases. Request `f5d9e66a33fa496b8029681463a5defe`; source hash
+`b30435d3567929637df6b9621cdb17e12b2c5118ea42ba0fc42105ff315947b6`.
+NUnit: `Library/UnityArchitect/Automation/TestResults/f5d9e66a33fa496b8029681463a5defe.xml`.
+Earlier interrupted/source-mismatched runs are not closure evidence; recovery and fixture
+corrections are recorded in Documentation/ProjectReview.md.
+
+Invalidation: changed retry policy/config validation, installer capture, repository drafts,
+reward sequence validation, progress operation ownership or contradictory user evidence.
+Boundary: isolated Edit Mode/file storage proves this local workflow; no real remote
+login/storage, player UI, device or performance claim. Provider HTTP timing, R2/R5/R6,
+complete API mapping and external gates remain open. Capacity/large saves remain deferred.
+
+
+## R12D — Unity Cloud Save timing API (2026-10-05)
+
+Classification: project fact; scope is the Unity PlayerProgress adapter and Game composition.
+Topics: HTTP timing, cancellation, native cleanup, read deadline, upload uncertainty.
+Claim state: verified for the isolated workflows below; confidence high; freshness source-bound.
+No whole-module status is promoted.
+
+Public API reconciliation:
+
+- UnityCloudSaveTimingOptions constructor and ReadTimeout/UploadTimeout/PollInterval expose
+  immutable, validated positive integer-derived durations. Three public default constants
+  own 30-second read, 30-second upload and 10-ms polling values. Tests cover defaults, custom
+  durations, zero/negative inputs, polling beyond a deadline and native-representable maxima.
+- UnityPlayerProgressTimingConfig.Capture and UnityPlayerProgressCloudConfig.CaptureTiming
+  produce independent validated snapshots; absent/null config retains defaults. CreateRuntime
+  captures before lazy session construction. Its structural capture test inspects the factory
+  snapshot without authenticating; it is not an end-to-end login claim.
+- UnityCloudSaveProgressSession adds the capacity-plus-timing constructor while preserving
+  existing public constructors. A synthetic-auth session proves forwarding a custom read
+  deadline through the real read operation; older constructor cases remain regressions.
+- Reader and native transport behavior is proven through decreasing total read budget,
+  timeout without partial candidates, configured POST expiry, interruptible long polling,
+  GET remaining time shorter than polling, and loopback connection closure before successful
+  test completion. Existing write-uncertainty and owner-drain tests remain applicable.
+
+Final evidence: **155/155** Edit Mode tests, 17 added, no compiler diagnostics/skips/inconclusive
+results. Four affected assemblies compiled: Unity platform PlayerProgress, Game, Game.Editor,
+Game.Tests. Request `70a5d20552a143968d0ee0950e4f0710`; source hash
+`3af90c141805be9b8c45a90dbf10197d1b228244d02d6cb0ba2245f969ea1857`.
+NUnit: `Library/UnityArchitect/Automation/TestResults/70a5d20552a143968d0ee0950e4f0710.xml`.
+The preceding 153/155 result exposed an extra poll after abort and is superseded by the
+unchanged-assertion rerun after the transport fix. See Documentation/ProjectReview.md and
+Assets/UnityArchitect/Modules/PlayerProgress/README.md for setup and recovery boundaries.
+
+Invalidation: changed timing capture/validation, dispatcher wait/abort/disposal, native HTTP
+behavior, deadline traversal, upload reconciliation or contradictory user workflow evidence.
+Limits: loopback and synthetic identity only; no real UGS login/endpoint, device scheduling,
+production Inspector interaction or performance guarantee. Deadlines require the Unity main
+thread to remain available for cleanup. Capacity and large-save policy remain deferred.
+
+
+## R2A policy correction — optional IAP verification (2026-10-05)
+
+The user withdrew the mandatory player-verifier policy. R2A unavailable composition
+is reverted; its new service, enum value and diagnostics API are not retained public
+contracts. Existing optional verification remains: disabled verification uses normal
+store/fulfillment; enabled verification requires an assigned factory and checks proof
+before fulfillment. Earlier verified evidence remains source-bound. Current Unity
+verification is incomplete: request c61053d8436b43a3bd7df36e63c24b44 stalled at the
+existing synchronous cancellation assertion after an unrelated fixed Catalog-count
+assertion failed. Recovery and real store/device checks remain outstanding.
+
+Local correction validation: seven affected assemblies compile with zero diagnostics.
+Source is restored to the pre-R2A optional-verification implementation; candidate tests
+include `Validate_RequiresVerifierOnlyWhenEnabled`,
+`Module_WhenFactoryConfigured_ResolvesOneInjectedProcessor`, and
+`Module_WhenVerificationEnabled_VerifiesBeforeFulfillment`. No fresh Unity pass is
+claimed; stalled-run recovery remains pending and no production asset was changed.
+
+
+### R2 optional-verification recovery evidence (2026-10-05)
+
+Supersedes the pending local-validation status above: request
+`57b6cff17aec43fd8f07283c1e924574`, exact source hash
+`5809b37661cb83fe749cd3a47b1b54e2c572375dda53929490425de2eaa0747c`,
+passed 82/82 Unity Edit Mode tests across 12 fixtures with zero compiler diagnostics,
+failures, skips or inconclusive results. Current source and cleaned request markers
+match this result. Seven affected assemblies also compile separately.
+
+Configuration's enabled-only verifier requirement, module composition with direct
+fulfillment and verification decoration, verification acceptance/rejection/deferment,
+service cancellation/pending/confirmation contracts, Game persistent entitlement
+idempotency, startup and Shop consumers are locally verified by the existing fixtures.
+The two repaired test workflows passed: configured entitlement lookup in a multi-product
+Catalog, and awaited caller cancellation followed by accepted-order fulfillment.
+No public API was added in recovery; no new unavailable-service API remains.
+This does not close whole-module API mapping or real backend/store/device evidence.
+
+
+## R6A — Save read-boundary evidence (2026-10-05)
+
+No public signatures changed. Bounded member mapping:
+
+- `UnityArchitect.Systems.Save.ISaveService.TryLoadAsync<TValue>(string, CancellationToken)`:
+  Contract/Lifecycle evidence for missing data, serializer-null/rejected data,
+  storage failure propagation, pre-cancellation and cancellation after a gated read,
+  no writes/deletes and successful retry.
+- `UnityArchitect.Systems.Save.IVersionedSaveService.TryLoadAsync<TValue>(string, int, CancellationToken)`:
+  the same read/cancellation paths, null envelope classified Corrupted, and raw
+  legacy/envelope-v1/envelope-v2 migration without rewriting stored bytes.
+- Owning-contract evidence: `SaveLoadResult<TValue>.Status` and
+  `VersionedSaveLoadResult<TValue>.Status`, `Value`, `WasMigrated`,
+  `StoredSchemaVersion`, `TargetSchemaVersion` are observed through those workflows.
+- Composition evidence: public `SaveModule.ConfigureServices` supplies both read APIs
+  and `ISaveMigrationRegistry`; a replacement storage/serializer is exercised through
+  the consumer. `SaveAsync` v2 generation and one-step Register are setup/compatibility
+  evidence here, not full write/migration API verification.
+
+`SaveReadContractTests` adds 17 passing cases. Current-source Unity request
+`380f72d706f44260ac551db296cef8f2`, hash
+`4b78f856229f348e0f25dce48eaf953af65bf623724a96b4f101ff4d1a1309d6`,
+passes 96/96 total, including 12 Save key authoring, 58 local PlayerProgress session
+and 9 whole-game restore cases. Ten affected assemblies compile; Unity compiler
+diagnostics are zero; exact source and request-marker cleanup are verified.
+
+Boundary: Save's whole-module status remains Inventory Pending. This maps only the
+approved read outcomes, not every overload/value member, invalid-input case,
+migration registry rule, file-storage crash recovery or device/provider workflow.
+No observed data-loss incident is attributed to the reproduced extension-point bugs.
+
+
+## R6B — Save recovery and migration evidence (2026-10-05)
+
+Bounded member mapping, with no new public signatures:
+
+- `ISaveInspection.ListKeysAsync(CancellationToken)`: real Unity adapter composition
+  verifies missing-directory behavior, sorted/deduplicated destination and backup keys,
+  exclusion of temporary/unrelated files, byte-for-byte read-only listing and
+  cancellation/disposal rejection. SaveDataDebugPageProvider remains the current
+  runtime consumer; these tests do not establish device UI interaction.
+- `ISaveStorage.ReadAsync`, `TryReadAsync`, `ExistsAsync`, `WriteAsync`, `DeleteAsync`,
+  `DeleteAllAsync`: prepared-file recovery precedence, committed backup recovery,
+  uncommitted-temp rejection, replace/reopen, scoped cleanup, pre-cancellation and
+  rejection after repeated disposal through public UnitySaveModule composition.
+- `ISaveMigrationRegistry.Register<TValue>(int, int, Func<TValue,TValue>)`: negative,
+  non-adjacent, overflow, null and duplicate validation; independent value-type
+  registrations; maximum valid transition observed through a real versioned load.
+- `IVersionedSaveService.TryLoadAsync`: ordered migration chain, missing-chain retry,
+  null migration result and newer-schema classification without rewriting stored
+  bytes; result value/version/migration properties have owning-contract evidence.
+
+SaveStorageRecoveryTests adds 17 cases and SaveMigrationContractTests adds 13. Final
+request `8b52510112194857a8425fbf024acc4d`, current source hash
+`81b56e2e7a58a7c9666b4f73f1242e72cef76cc9a17401571020445af621850f`,
+passes 126/126 including the existing R6A and PlayerProgress restore/session regression
+fixtures, with zero compiler diagnostics. Ten affected assemblies compile; exact
+NUnit/source identity and request cleanup are verified. Test storage is isolated and
+removed in teardown; production assets/data and unrelated source are preserved.
+
+Save remains Inventory Pending for complete surface reconciliation. Prepared remnant
+files do not prove interrupted native commit durability, fallback fault recovery,
+concurrent shutdown races, complete registry callback exception policy, or device
+behavior. Do not promote this bounded evidence into whole-module completion.
+
+
+## R6C — Save shutdown/write-error evidence (2026-10-05)
+
+UnityFileSaveStorage's IDisposable ownership now has an atomic winner for repeated
+and concurrent calls, with volatile rejection of subsequent operations. There is
+no public signature change and no synchronous shutdown wait. Before/after temporary
+stress probes used 10,000 dispose pairs: 11 ObjectDisposedException failures before,
+zero after. This is bounded observed evidence, not a complete concurrency proof.
+
+SaveStorageRecoveryTests adds 17 current-source cases. Fourteen gate-controlled
+cases exercise public ISaveInspection.ListKeysAsync and ISaveStorage ReadAsync,
+TryReadAsync, ExistsAsync, WriteAsync, DeleteAsync and DeleteAllAsync while queued;
+caller cancellation and disposal both cancel without file mutation or leaked gate
+ownership. Later operations retry on the live provider, or a reopened provider
+after shutdown. The private gate is controlled only by tests; production has no
+new seam. Two real-filesystem write failures preserve prior bytes and support
+retry/reopen; one 256-instance stress case covers concurrent/repeated disposal.
+
+Final request `6bce8f27c50143cb859accd35193adad`, exact hash
+`c2e6fabbe0a742d8f8f616192f162e3ea8de30394702713c5976b25e7d5bc932`,
+passes 143/143 with zero compiler diagnostics. Storage fixture total is 34, with
+existing migration/read/authoring and PlayerProgress local/restore cases retained.
+Ten affected assemblies compile; current source and cleared markers are verified.
+
+Save remains Inventory Pending for complete member mapping. Native commit/fallback
+fault injection, shutdown inside active native I/O, power-loss and target-device
+durability remain unverified; isolated filesystem obstacle tests cannot close them.
+
+
+## R6D — Save service/serializer/envelope API evidence (2026-10-05)
+
+Tests-only reconciliation; no public API or runtime behavior changed. Current source
+is authoritative: the owning snapshot query returns 77 historical entries but lacks
+ISaveInspection. Do not promote the module from that snapshot or test totals alone.
+
+| Owned member/workflow | Current evidence | Boundary |
+| --- | --- | --- |
+| ISaveService.SaveAsync/LoadAsync/TryLoadAsync | SaveServiceContractTests: supported DTO values, missing required/optional load, invalid keys/null save, cancellation, stored-byte preservation | General provider contracts retain R6A cases; arbitrary serializer types are not promised |
+| ISaveService.ExistsAsync/DeleteAsync/DeleteAllAsync | SaveServiceContractTests: real composed file service and scoped cleanup, invalid keys and cancellation | External filesystem failures retain separate storage boundary |
+| ISaveSerializer.Serialize/Deserialize through UnitySaveModule | SaveServiceContractTests: nested fields/arrays/Unicode, null/empty/malformed inputs and exception classification | Unity JSON-supported DTOs, not every possible generic type |
+| SaveConfig.Validate/ResolveDirectoryPath, DirectoryName/FileExtension | Invalid config fails before service use; isolated configured directory and persisted paths observed through workflows | Persistent asset creation/Undo remain Editor workflow evidence |
+| SaveModule.ConfigureServices, UnitySaveModule constructor/ConfigureServices | Both public services resolve and perform real workflows; null inputs reject | Composition availability alone is not the behavioral proof |
+| IVersionedSaveService.SaveAsync/TryLoadAsync and SaveEnvelopeFormat.Current | SaveEnvelopeContractTests: v2 payload checksum/metadata roundtrip, invalid input preserves prior data, corruption rejects without overwrite | Legacy/raw/v1 and migration evidence remain in R6A-B |
+| SaveLoadResult and VersionedSaveLoadResult passive status/value/error/version/migration properties | Observed through success, not-found, corrupt and migration workflows across R6A-D | Legacy public bool/value constructor has no new direct evidence |
+| ISaveInspection and ISaveStorage lifecycle/operations | R6B-C plus unchanged regression fixtures | Native commit/fallback faults and device durability still pending |
+| SaveKeyAttribute/Generator/Drawer and SaveManagerWindow.Open overloads | Existing key-authoring evidence and 12 current fixture cases; source navigation for Manager | Actual Manager/Inspector interaction is not established by this test slice |
+
+New fixtures: SaveServiceContractTests 20 cases and SaveEnvelopeContractTests 10.
+Final request `b906e5e0f0ac4d9ca367222465f8dc86`, current source hash
+`6617b803a8ccb30d109624086aca251b2eae39766279bf5896bc0f1aa50e5856`,
+passes 173/173 across eight fixtures, zero compiler diagnostics and no skipped or
+inconclusive cases. Test assembly compilation, exact source/NUnit identity and
+request cleanup pass. Data is isolated; no runtime source or production assets changed.
+
+Save remains Inventory Pending until the remaining surface is reconciled; this is
+workflow/member-group evidence, not a replacement for the complete stable-signature
+inventory or production Editor/device gates.
+
+
+## R6E — Editor save deletion evidence (2026-10-05)
+
+Classification: verified project file-processing fix with a separate production
+GUI interaction boundary. Current source supersedes the historical snapshot for
+these additive constants. Save remains Inventory Pending.
+
+| Member/workflow | Evidence | Remaining boundary |
+| --- | --- | --- |
+| SaveConfig.TemporaryExtension / BackupExtension | Runtime storage consumes the shared unchanged suffixes; existing storage recovery cases plus Editor deletion/reopen regression | Device/native durability remains pending |
+| SaveConfig.LegacyBackupExtension | `.save.bak` deletion case preserves existing Editor cleanup compatibility | No new runtime recovery format promised |
+| SaveConfig.EditorTemporaryExtension / EditorBackupExtension | Actual import and cleanup consume the same definitions; each artifact deletion tested | Import/export user interaction is not verified here |
+| Save Manager and toolbar clear-all utility | All recognized artifacts removed, repeated deletion safe, unrelated/nested data preserved; reopening ISaveStorage cannot recover deleted data | Actual confirmation/click workflow and filesystem permission failures remain pending |
+| Save Manager single-slot deletion | Exact validated key and all matching artifact paths; another key remains readable | No multi-file atomic deletion guarantee on I/O failure |
+| SaveManagerWindow refresh state | Production RefreshEntries counts backup-only data for Delete All and returns to zero after cleanup; refresh itself preserves bytes | Snapshot test does not prove GUI input |
+
+SaveEditorDeletionTests adds 15 cases. Final exact-source Unity request
+`76beded189334753acedbf10c01d90db`, source hash
+`313554e6b1832b332a6a0277197b84a70e3597c0bcde3ed211d1451ce54c2081`,
+passes 188/188 across Save, local PlayerProgress and whole-game restore fixtures,
+with zero compiler diagnostics, failures, skips or inconclusive cases. Ten affected
+assemblies compile. Source/NUnit identity and request cleanup match. Isolated file
+processing evidence does not establish a cause for every earlier user report or
+complete the stable-signature inventory. Revalidate if suffix ownership, deletion
+wiring, recovery rules, Editor busy guards or filesystem semantics change.
+
+
+## R6F — Save Manager import transaction evidence (2026-10-05)
+
+Classification: verified project repair at the production transaction/decision
+method boundary. No new public API; Save remains Inventory Pending.
+
+| Workflow | Evidence | Boundary |
+| --- | --- | --- |
+| Import source failure and retry | Production CopyAtomic tested with missing source and directory source, current primary and sole backup; previous bytes survive and retry commits exact replacement bytes | Native chooser, process termination and arbitrary I/O faults are not verified |
+| Commit obstacles and self-import | Destination/backup directory obstacles preserve old data; retry succeeds; same source/destination retains bytes and clears temporary artifacts | No general cross-process atomicity guarantee |
+| Replace confirmation decision | Primary, runtime/Editor/legacy backup are recognized; temporary/unrelated suffixes do not count; detection preserves files | Decision tests plus source wiring, not actual modal interaction |
+| Import preparation | Valid config resolves without creating files/directories; invalid config/key reject; production flow revalidates busy/config/target after dialog | Actual Cancel click and live state changes during dialog remain unverified |
+
+SaveEditorImportTests contributes 19 cases. Unity request
+`9b24d16c1f704db2bbbe98375a975bd6`, current source hash
+`e25a792b6d04ebe5f8827077b1096dc464dc2deb7b0ab30e6519049261c6d8f0`,
+passes 207/207 including unchanged Save deletion/recovery/envelope, PlayerProgress
+local session and whole-game restore regression fixtures. Compiler diagnostics,
+failures, skips and inconclusive counts are zero. Three affected assemblies
+compile. Exact source/NUnit identity and request cleanup pass. Revalidate this
+claim if import ordering, confirmation detection, suffixes, filesystem semantics
+or Editor busy/config guards change. This evidence does not close the remaining
+module inventory or production GUI/device gates.
+
+
+## R6G — Save current public-surface reconciliation (2026-10-05)
+
+**Current status: Evidence Mapping.** This supersedes Inventory Pending in the
+historical R6A-F conclusions only for inventory completeness. It does not promote
+Save to Runtime Verified or close production Editor/device gates.
+
+The bounded owning CompiledApiScanner inspected freshly compiled current-source
+Systems.Save, Platforms.Unity.Save and Save.Editor assemblies: 61 + 17 + 10 =
+88 entries across 19 public types. Entries include declarations, enum values,
+constants, constructors and passive properties; they are not 88 independent
+behaviors. Public members on internal types are excluded. Internal storage,
+serializer, transaction and utility implementations retain evidence through
+public consumers or explicitly labelled Editor method-level tests.
+
+The existing .NET 9 inventory executable was unavailable on this host. During
+read-only diagnosis, the unchanged owning scanner sources ran under Unity's
+.NET 6 runtime with a temporary compatibility extension implementing
+`Order(comparer)` as `OrderBy(value => value, comparer)`. Neither repository tools
+nor global snapshots were rewritten. Imported DLL timestamps were insufficient
+for freshness, so three current-source assemblies were compiled separately for
+this reconciliation. No Unity refresh, test run or compilation was repeated in
+the documentation-only implementation. Historical 77-entry snapshot queries
+remain navigation only; their member count is not this surface's identity.
+
+Identity uses assembly + fully qualified declaring type + kind + exact scanner
+signature below. Scanner notation `!0` denotes a type parameter and `!!0` a method
+parameter. Its `CancellationToken = null` metadata notation denotes the default
+value-type argument, not a nullable cancellation contract. Implicit constructors
+and declaration spelling are retained verbatim; availability is not behavior.
+
+Bounded surface SHA-256: `1d4929dc7d7a94982a72f66b2b93a6ab41cfa9a8c3649ee9c724cd12160a3bad`.
+Source-set SHA-256: `8f39d20a3abbcaa58522d604245d14a3465382097a10e4e8dd6fdb4b47e4a41c`.
+Both hash sorted, newline-joined identities (surface: assembly|type|kind|signature;
+source: project-relative path|file SHA-256, no final newline).
+
+| Assembly | Compiled evidence SHA-256 |
+| --- | --- |
+| `UnityArchitect.Systems.Save` | `0581fc2e49b9636b70d04cc134dbfff37d926f0220868a6398c6cbd83f07fe45` |
+| `UnityArchitect.Platforms.Unity.Save` | `dfb58dd145ff66b48fb650e6a914432c063a75a1c9342d5e92e58ca1e7eb37ae` |
+| `UnityArchitect.Platforms.Unity.Save.Editor` | `03fe7713502e37bd1b26416a772b1b788dc76c402d63f64e16ceb3835c8727c2` |
+
+### Evidence key and limits
+
+- **A:** SaveStorageRecoveryTests (R6B-C): readonly key inspection, recoverable
+  backups, cancellation and disposed/queued storage behavior. Native/device
+  durability remains unverified.
+- **B:** SaveStorageRecoveryTests and SaveServiceContractTests (R6B-D): actual
+  storage read/write/existence/deletion, interrupted-file recovery and bounded
+  write obstacles. Not exhaustive native commit/fallback or power-loss evidence.
+- **C:** SaveServiceContractTests (R6D): real Unity serializer roundtrip and
+  invalid/null/empty input through composition; supported Unity JSON DTOs only.
+- **D:** SaveReadContractTests and SaveServiceContractTests (R6A/D): service
+  success/missing/corruption, cancellation, failure/retry and scoped deletion;
+  returned result properties/factories/enums are owning-contract evidence.
+- **E:** SaveReadContractTests and SaveEnvelopeContractTests (R6A/D): raw/v1/v2
+  loading, checksum/envelope rejection, values and statuses through consumers.
+- **F:** SaveMigrationContractTests (R6B): registration validation, typed chains,
+  missing migration/retry, newer schema and preservation of stored bytes.
+- **G:** SaveKeyPropertyDrawerTests validation projection plus service/storage
+  invalid-key fixtures: invalid names reject before the tested mutations.
+- **H:** SaveServiceContractTests and migration/read fixtures construct modules
+  and use resolved services; dependency properties and implicit SaveModule
+  construction inherit this composition evidence, not standalone accessor tests.
+- **I:** SaveServiceContractTests plus R6E-F deletion/import fixtures cover config
+  validation/path use and shared suffix consumers. ScriptableObject.CreateInstance
+  is the supported tested construction path; new SaveConfig() is not a supported
+  Unity asset-authoring workflow. SaveConfig-specific persistent asset authoring
+  remains pending; R6I verifies the distinct RemoteConfigConfig SaveKey consumer
+  and must not be used to close SaveConfig's Inspector/asset gate.
+- **J:** SaveKeyPropertyDrawerTests covers validation/height/geometry/context
+  helpers. R6H adds actual EditorGUI.PropertyField dispatch to the production
+  drawer, native mouse/key events, Generate, invalid rename rejection, Cancel,
+  Save, Undo/Redo, and multi-target protection in an isolated EditorWindow.
+  SaveKeyAttribute remains a passive marker, exercised through this dispatch.
+  R6I separately verifies persistence of the actual RemoteConfigConfig.cacheKey
+  field through the shared serialized-application path. This is not an end-to-end
+  native Inspector interaction test. Inspector-host integration, caret/selection
+  visual quality, selection-change draft cancellation and live Play Mode
+  transitions remain gaps.
+- **K:** SaveKeyGeneratorTests (R6H) verifies 12 cases: normal/PascalCase/acronym
+  names, digits/separators, Unicode, rejection of unusable names, repeatability
+  and culture independence. This is bounded Contract evidence, not a guarantee
+  of globally unique keys or migration when an asset/key is renamed. R6I also
+  observes a generated key after its real RemoteConfigConfig consumer is saved,
+  unloaded and reimported; changing its display name does not regenerate the key.
+- **L:** SaveEditorDeletionTests and SaveEditorImportTests (R6E-F) verify production
+  refresh/deletion/import methods and decisions. Window creation via
+  ScriptableObject.CreateInstance is observed; native Open/Open(config), config
+  discovery/selection, dialogs, import/export interaction and complete asset
+  authoring remain gaps. A direct EditorWindow constructor is not a supported
+  Unity window workflow. Private transaction tests are not evidence for clicking
+  or canceling native dialogs.
+- **M:** The legacy public SaveLoadResult(bool, value) constructor lacks direct
+  behavioral evidence. Factory/result consumer tests do not establish this
+  compatibility entry; keep it explicitly Not Covered.
+
+### Exact current entry mapping
+
+Each numbered entry appears exactly once. Assembly and fully qualified type are
+provided by the containing group; the signature and kind complete the identity.
+Declaration rows inherit their group's limits, not blanket verification.
+
+#### UnityArchitect.Systems.Save.ISaveInspection
+
+Assembly: `UnityArchitect.Systems.Save`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 1 | type | ``public abstract interface UnityArchitect.Systems.Save.ISaveInspection`` | Declaration; owning workflow classification A | A |
+| 2 | method | ``public abstract System.Threading.Tasks.Task<System.String[]> ListKeysAsync(System.Threading.CancellationToken cancellationToken = null)`` | Contract/lifecycle, bounded | A |
+
+#### UnityArchitect.Systems.Save.ISaveSerializer
+
+Assembly: `UnityArchitect.Systems.Save`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 3 | type | ``public abstract interface UnityArchitect.Systems.Save.ISaveSerializer`` | Declaration; owning workflow classification C | C |
+| 4 | method | ``public abstract System.Byte[] Serialize<TValue>(!!0 value)`` | Unity serialization, bounded | C |
+| 5 | method | ``public abstract !!0 Deserialize<TValue>(System.Byte[] data)`` | Unity serialization, bounded | C |
+
+#### UnityArchitect.Systems.Save.ISaveService
+
+Assembly: `UnityArchitect.Systems.Save`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 6 | type | ``public abstract interface UnityArchitect.Systems.Save.ISaveService`` | Declaration; owning workflow classification D | D |
+| 7 | method | ``public abstract System.Threading.Tasks.Task SaveAsync<TValue>(System.String key, !!0 value, System.Threading.CancellationToken cancellationToken = null)`` | Contract/lifecycle, bounded | D |
+| 8 | method | ``public abstract System.Threading.Tasks.Task<!!0> LoadAsync<TValue>(System.String key, System.Threading.CancellationToken cancellationToken = null)`` | Contract/lifecycle, bounded | D |
+| 9 | method | ``public abstract System.Threading.Tasks.Task<UnityArchitect.Systems.Save.SaveLoadResult<!!0>> TryLoadAsync<TValue>(System.String key, System.Threading.CancellationToken cancellationToken = null)`` | Contract/lifecycle, bounded | D |
+| 10 | method | ``public abstract System.Threading.Tasks.Task<System.Boolean> ExistsAsync(System.String key, System.Threading.CancellationToken cancellationToken = null)`` | Contract/lifecycle, bounded | D |
+| 11 | method | ``public abstract System.Threading.Tasks.Task DeleteAsync(System.String key, System.Threading.CancellationToken cancellationToken = null)`` | Contract/lifecycle, bounded | D |
+| 12 | method | ``public abstract System.Threading.Tasks.Task DeleteAllAsync(System.Threading.CancellationToken cancellationToken = null)`` | Contract/lifecycle, bounded | D |
+
+#### UnityArchitect.Systems.Save.ISaveStorage
+
+Assembly: `UnityArchitect.Systems.Save`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 13 | type | ``public abstract interface UnityArchitect.Systems.Save.ISaveStorage`` | Declaration; owning workflow classification B | B |
+| 14 | method | ``public abstract System.Threading.Tasks.Task WriteAsync(System.String key, System.Byte[] data, System.Threading.CancellationToken cancellationToken = null)`` | Contract/lifecycle, bounded | B |
+| 15 | method | ``public abstract System.Threading.Tasks.Task<System.Byte[]> ReadAsync(System.String key, System.Threading.CancellationToken cancellationToken = null)`` | Contract/lifecycle, bounded | B |
+| 16 | method | ``public abstract System.Threading.Tasks.Task<System.Byte[]> TryReadAsync(System.String key, System.Threading.CancellationToken cancellationToken = null)`` | Contract/lifecycle, bounded | B |
+| 17 | method | ``public abstract System.Threading.Tasks.Task<System.Boolean> ExistsAsync(System.String key, System.Threading.CancellationToken cancellationToken = null)`` | Contract/lifecycle, bounded | B |
+| 18 | method | ``public abstract System.Threading.Tasks.Task DeleteAsync(System.String key, System.Threading.CancellationToken cancellationToken = null)`` | Contract/lifecycle, bounded | B |
+| 19 | method | ``public abstract System.Threading.Tasks.Task DeleteAllAsync(System.Threading.CancellationToken cancellationToken = null)`` | Contract/lifecycle, bounded | B |
+
+#### UnityArchitect.Systems.Save.SaveEnvelopeFormat
+
+Assembly: `UnityArchitect.Systems.Save`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 20 | type | ``public static class UnityArchitect.Systems.Save.SaveEnvelopeFormat`` | Declaration; owning workflow classification E | E |
+| 21 | field | ``public static const System.Int32 Legacy = 1`` | Owning format contract | E |
+| 22 | field | ``public static const System.Int32 Current = 2`` | Owning format contract | E |
+| 23 | method | ``public static System.Boolean IsSupported(System.Int32 formatVersion)`` | Owning format contract | E |
+
+#### UnityArchitect.Systems.Save.VersionedSaveLoadStatus
+
+Assembly: `UnityArchitect.Systems.Save`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 24 | type | ``public sealed enum UnityArchitect.Systems.Save.VersionedSaveLoadStatus`` | Declaration; owning workflow classification E/F | E/F |
+| 25 | enum-value | ``public static const UnityArchitect.Systems.Save.VersionedSaveLoadStatus Succeeded = 0`` | Owning result contract | E/F |
+| 26 | enum-value | ``public static const UnityArchitect.Systems.Save.VersionedSaveLoadStatus NotFound = 1`` | Owning result contract | E/F |
+| 27 | enum-value | ``public static const UnityArchitect.Systems.Save.VersionedSaveLoadStatus Corrupted = 2`` | Owning result contract | E/F |
+| 28 | enum-value | ``public static const UnityArchitect.Systems.Save.VersionedSaveLoadStatus NewerSchema = 3`` | Owning result contract | E/F |
+| 29 | enum-value | ``public static const UnityArchitect.Systems.Save.VersionedSaveLoadStatus MigrationMissing = 4`` | Owning result contract | E/F |
+
+#### UnityArchitect.Systems.Save.VersionedSaveLoadResult&#96;1
+
+Assembly: `UnityArchitect.Systems.Save`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 30 | type | ``public sealed class UnityArchitect.Systems.Save.VersionedSaveLoadResult`1`` | Declaration; owning workflow classification E/F | E/F |
+| 31 | property | ``UnityArchitect.Systems.Save.VersionedSaveLoadStatus Status { public get; }`` | Owning result contract | E/F |
+| 32 | property | ``!0 Value { public get; }`` | Owning result contract | E/F |
+| 33 | property | ``System.Int32 StoredSchemaVersion { public get; }`` | Owning result contract | E/F |
+| 34 | property | ``System.Int32 TargetSchemaVersion { public get; }`` | Owning result contract | E/F |
+| 35 | property | ``System.String Error { public get; }`` | Owning result contract | E/F |
+| 36 | property | ``System.Boolean Success { public get; }`` | Owning result contract | E/F |
+| 37 | property | ``System.Boolean WasMigrated { public get; }`` | Owning result contract | E/F |
+
+#### UnityArchitect.Systems.Save.IVersionedSaveService
+
+Assembly: `UnityArchitect.Systems.Save`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 38 | type | ``public abstract interface UnityArchitect.Systems.Save.IVersionedSaveService`` | Declaration; owning workflow classification E | E |
+| 39 | method | ``public abstract System.Threading.Tasks.Task SaveAsync<TValue>(System.String key, !!0 value, System.Int32 schemaVersion, System.Threading.CancellationToken cancellationToken = null)`` | Contract/lifecycle, bounded | E |
+| 40 | method | ``public abstract System.Threading.Tasks.Task<UnityArchitect.Systems.Save.VersionedSaveLoadResult<!!0>> TryLoadAsync<TValue>(System.String key, System.Int32 targetSchemaVersion, System.Threading.CancellationToken cancellationToken = null)`` | Contract/lifecycle, bounded | E |
+
+#### UnityArchitect.Systems.Save.ISaveMigrationRegistry
+
+Assembly: `UnityArchitect.Systems.Save`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 41 | type | ``public abstract interface UnityArchitect.Systems.Save.ISaveMigrationRegistry`` | Declaration; owning workflow classification F | F |
+| 42 | method | ``public abstract System.Void Register<TValue>(System.Int32 fromSchemaVersion, System.Int32 toSchemaVersion, System.Func<!!0, !!0> migration)`` | Contract, bounded | F |
+
+#### UnityArchitect.Systems.Save.SaveKeyValidator
+
+Assembly: `UnityArchitect.Systems.Save`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 43 | type | ``public static class UnityArchitect.Systems.Save.SaveKeyValidator`` | Declaration; owning workflow classification G | G |
+| 44 | method | ``public static System.Void Validate(System.String key)`` | Contract, bounded | G |
+
+#### UnityArchitect.Systems.Save.SaveLoadStatus
+
+Assembly: `UnityArchitect.Systems.Save`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 45 | type | ``public sealed enum UnityArchitect.Systems.Save.SaveLoadStatus`` | Declaration; owning workflow classification D | D |
+| 46 | enum-value | ``public static const UnityArchitect.Systems.Save.SaveLoadStatus Succeeded = 0`` | Owning result contract | D |
+| 47 | enum-value | ``public static const UnityArchitect.Systems.Save.SaveLoadStatus NotFound = 1`` | Owning result contract | D |
+| 48 | enum-value | ``public static const UnityArchitect.Systems.Save.SaveLoadStatus Corrupted = 2`` | Owning result contract | D |
+
+#### UnityArchitect.Systems.Save.SaveLoadResult&#96;1
+
+Assembly: `UnityArchitect.Systems.Save`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 49 | type | ``public sealed class UnityArchitect.Systems.Save.SaveLoadResult`1`` | Declaration; owning workflow classification D | D |
+| 50 | property | ``UnityArchitect.Systems.Save.SaveLoadStatus Status { public get; }`` | Owning result contract | D |
+| 51 | property | ``System.Boolean Success { public get; }`` | Owning result contract | D |
+| 52 | property | ``!0 Value { public get; }`` | Owning result contract | D |
+| 53 | property | ``System.String Error { public get; }`` | Owning result contract | D |
+| 54 | constructor | ``public ctor(System.Boolean success, !0 value)`` | Not Covered: legacy constructor gap | M |
+| 55 | method | ``public static UnityArchitect.Systems.Save.SaveLoadResult<!0> Succeeded(!0 value)`` | Owning result contract | D |
+| 56 | method | ``public static UnityArchitect.Systems.Save.SaveLoadResult<!0> NotFound()`` | Owning result contract | D |
+| 57 | method | ``public static UnityArchitect.Systems.Save.SaveLoadResult<!0> Corrupted(System.String error = null)`` | Owning result contract | D |
+
+#### UnityArchitect.Systems.Save.SaveModule
+
+Assembly: `UnityArchitect.Systems.Save`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 58 | type | ``public sealed class UnityArchitect.Systems.Save.SaveModule : UnityArchitect.Core.Modules.IModule`` | Declaration; owning workflow classification H | H |
+| 59 | property | `` sealed overrideSystem.Collections.Generic.IReadOnlyList<System.Type> Dependencies { public get; }`` | Composition/owning contract | H |
+| 60 | method | ``public sealed override System.Void ConfigureServices(UnityArchitect.Core.DependencyInjection.ServiceCollection services)`` | Composition/owning contract | H |
+| 61 | constructor | ``public ctor()`` | Composition/owning contract | H |
+
+#### UnityArchitect.Platforms.Unity.Save.SaveConfig
+
+Assembly: `UnityArchitect.Platforms.Unity.Save`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 62 | type | ``public sealed class UnityArchitect.Platforms.Unity.Save.SaveConfig : UnityEngine.ScriptableObject`` | Declaration; owning workflow classification I | I |
+| 63 | field | ``public static const System.String FileExtension = ".save"`` | Unity configuration/owning contract | I |
+| 64 | field | ``public static const System.String TemporaryExtension = ".tmp"`` | Unity configuration/owning contract | I |
+| 65 | field | ``public static const System.String BackupExtension = ".backup"`` | Unity configuration/owning contract | I |
+| 66 | field | ``public static const System.String LegacyBackupExtension = ".bak"`` | Unity configuration/owning contract | I |
+| 67 | field | ``public static const System.String EditorTemporaryExtension = ".editor.tmp"`` | Unity configuration/owning contract | I |
+| 68 | field | ``public static const System.String EditorBackupExtension = ".editor.backup"`` | Unity configuration/owning contract | I |
+| 69 | property | ``System.String DirectoryName { public get; }`` | Unity configuration/owning contract | I |
+| 70 | method | ``public System.Void Validate()`` | Unity configuration/owning contract | I |
+| 71 | method | ``public System.String ResolveDirectoryPath()`` | Unity configuration/owning contract | I |
+| 72 | constructor | ``public ctor()`` | Unity-owned construction; direct ctor not a supported authoring workflow | I |
+
+#### UnityArchitect.Platforms.Unity.Save.SaveKeyAttribute
+
+Assembly: `UnityArchitect.Platforms.Unity.Save`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 73 | type | ``public sealed class UnityArchitect.Platforms.Unity.Save.SaveKeyAttribute : UnityEngine.PropertyAttribute`` | Declaration; owning workflow classification J | J |
+| 74 | constructor | ``public ctor()`` | Passive marker/source review; Editor gap | J |
+
+#### UnityArchitect.Platforms.Unity.Save.UnitySaveModule
+
+Assembly: `UnityArchitect.Platforms.Unity.Save`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 75 | type | ``public sealed class UnityArchitect.Platforms.Unity.Save.UnitySaveModule : UnityArchitect.Core.Modules.IModule`` | Declaration; owning workflow classification H | H |
+| 76 | property | `` sealed overrideSystem.Collections.Generic.IReadOnlyList<System.Type> Dependencies { public get; }`` | Composition/owning contract | H |
+| 77 | constructor | ``public ctor(UnityArchitect.Platforms.Unity.Save.SaveConfig config)`` | Composition/owning contract | H |
+| 78 | method | ``public sealed override System.Void ConfigureServices(UnityArchitect.Core.DependencyInjection.ServiceCollection services)`` | Composition/owning contract | H |
+
+#### UnityArchitect.Platforms.Unity.Save.Editor.SaveKeyGenerator
+
+Assembly: `UnityArchitect.Platforms.Unity.Save.Editor`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 79 | type | ``public static class UnityArchitect.Platforms.Unity.Save.Editor.SaveKeyGenerator`` | Declaration; owning workflow classification K | K |
+| 80 | method | ``public static System.String Generate(System.String assetName)`` | Contract: generator cases (R6H) | K |
+
+#### UnityArchitect.Platforms.Unity.Save.Editor.SaveKeyPropertyDrawer
+
+Assembly: `UnityArchitect.Platforms.Unity.Save.Editor`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 81 | type | ``public sealed class UnityArchitect.Platforms.Unity.Save.Editor.SaveKeyPropertyDrawer : UnityEditor.PropertyDrawer`` | Declaration; owning workflow classification J | J |
+| 82 | method | ``public override System.Void OnGUI(UnityEngine.Rect position, UnityEditor.SerializedProperty property, UnityEngine.GUIContent label)`` | Partial Editor: actual drawer test host (R6H) | J |
+| 83 | method | ``public override System.Single GetPropertyHeight(UnityEditor.SerializedProperty property, UnityEngine.GUIContent label)`` | Partial Editor: actual drawer test host (R6H) | J |
+| 84 | constructor | ``public ctor()`` | Partial Editor: actual drawer test host (R6H) | J |
+
+#### UnityArchitect.Platforms.Unity.Save.Editor.SaveManagerWindow
+
+Assembly: `UnityArchitect.Platforms.Unity.Save.Editor`.
+
+| Entry | Kind | Exact signature | Classification | Evidence |
+| --- | --- | --- | --- | --- |
+| 85 | type | ``public sealed class UnityArchitect.Platforms.Unity.Save.Editor.SaveManagerWindow : UnityEditor.EditorWindow`` | Declaration; owning workflow classification L | L |
+| 86 | method | ``public static System.Void Open()`` | Partial Editor: method-level evidence only | L |
+| 87 | method | ``public static System.Void Open(UnityArchitect.Platforms.Unity.Save.SaveConfig config)`` | Partial Editor: method-level evidence only | L |
+| 88 | constructor | ``public ctor()`` | Unity-owned construction; direct ctor not a supported authoring workflow | L |
+
+### Validation and next checkpoint
+
+All 88 unique identities have one evidence/gap classification. Existing final R6F
+request `9b24d16c1f704db2bbbe98375a975bd6` passed 207/207 with zero compiler
+diagnostics; its source hash is
+`e25a792b6d04ebe5f8827077b1096dc464dc2deb7b0ab30e6519049261c6d8f0`.
+That result remains bounded regression evidence; this documentation change does
+not make it a new whole-surface test run. The older dated fixtures retain their
+specific contracts and limits.
+
+R6H subsequently verifies generation/rename in its actual drawer test host.
+Next select a bounded real consumer workflow for persistent asset/Inspector/window
+authoring gaps, or explicitly defer those host gates
+while continuing another module's review. Do not add accessor-only tests to raise
+counts. Native commit/fallback fault injection, process termination, power-loss
+and target-device durability require their own justified checkpoints. A source,
+signature, consumer or host change invalidates the affected mapping; re-inventory
+only that boundary before claiming freshness. Project-wide R6 and R5 CI remain
+open. Optional IAP verification policy is unchanged.
+
+
+## R6H — Save Key generator and drawer interaction (2026-10-05)
+
+Classification: verified generator contracts and production drawer dispatch in a
+bounded EditorWindow test host. Public signatures and production code are unchanged;
+Save remains Evidence Mapping. R6G's 88-entry identity remains valid; J/K evidence
+labels above now point to this slice rather than their earlier helper-only gaps.
+
+SaveKeyGeneratorTests adds 12 cases for normalization, stable valid output,
+Unicode, unusable names and culture independence. Three Unity coroutine tests in
+SaveKeyPropertyDrawerTests use EditorGUI.PropertyField and the real attributed
+drawer on transient ScriptableObjects. Mouse/key events establish Generate,
+rename draft isolation, invalid Save rejection, Cancel, valid Save and Undo/Redo.
+Multi-target empty/mixed values reject Generate/Rename without altering either
+object. Shared EditorUi geometry locates action rectangles; private drawer state
+is read for coordinates and observations, not assigned to bypass interaction.
+The test assembly adds only an EditorUi dependency. No permanent test window,
+production asset or extra test assembly is introduced.
+
+The first run passed 220/222: two fixture assertions assumed the requested Undo
+record label survived SerializedObject.ApplyModifiedProperties. Unity reports
+`Modified Key in <object name>` instead; both tests stopped before performing
+Undo. The fixture now isolates its Undo group and guards the actual serialized
+property label before Undo. Value restoration assertions remain unchanged.
+No production repair or weakened value assertion was required.
+
+Final request `1dda109dd6cb4089b0ad162fc8dd3c00`, source hash
+`292bd68a99ff6094642737595e0898370a3bd0f31e43e29c6274950e37530852`,
+passes **222/222**, zero compiler diagnostics, failed/skipped/inconclusive cases.
+Exact NUnit/current-source identity and automation marker cleanup are verified.
+The test assembly compiles. Authoring has zero errors/warnings; 2,100 asset GUIDs
+are unique. Window/objects are cleaned up, Selection/focus restored and Undo
+cleanup targets only test-owned objects; no global Undo clearing is used.
+
+Boundaries: Inspector-host interaction, persistent asset creation/reload, actual
+Play Mode busy transitions, caret/selection visual acceptance, complete key
+migration semantics and device/native durability remain unverified. A concurrent
+change was observed in an already-dirty External Dependency Manager project
+settings file during the run; it was preserved without attribution or rollback.
+It is outside this slice's authored changes and cannot be claimed unchanged.
+Revalidate J/K if generator normalization, drawer dispatch/state, shared geometry,
+serialized application, Undo behavior or the Editor host changes.
+
+
+## R6I — Persisted Save Key in the RemoteConfig consumer (2026-10-05)
+
+Classification: verified project persistent-asset integration, bounded to
+RemoteConfigConfig.cacheKey and its public CacheKey/Validate consumer. Save and
+RemoteConfig remain Evidence Mapping. Production sources and public signatures
+are unchanged; the Save 88-entry inventory stays valid.
+
+RemoteConfigSaveKeyAssetTests adds four cases: generated key persistence (including
+stable key after changing the asset object's display name), renamed key persistence,
+and persisted states after Undo and Redo. The fixture uses the production
+SaveKeyGenerator and EditorUiProperty.ApplyStringToTargets path against a real
+RemoteConfigConfig asset. It saves only that asset with SaveAssetIfDirty, clears
+only its own Undo records after history assertions, unloads the object, forces a
+synchronous reimport and checks the reloaded serialized field, public CacheKey,
+Validate result and unchanged asset GUID. It does not substitute a transient
+in-memory object for the disk roundtrip.
+
+The exact disposable SaveKeyWorkflowProbe.asset and its meta live under the
+RemoteConfig test folder only during the run. Setup refuses occupied paths,
+teardown tracks ownership/GUID and deletes only the owned asset. Final filesystem
+checks confirm both paths absent. No global SaveAssets, global Undo clearing,
+production asset modifications, Selection/focus changes or Play Mode transitions
+are performed by this new fixture. Dependencies on Save.Editor and EditorUi are
+added only to the existing RemoteConfig test assembly.
+
+Final request `3e62eaec2f8d4df183ffd508e3ea38e1`, source hash
+`349ced9b22c22b421c170963da166de30df742b82684fe03b62e9c05cefdc1e1`,
+passes **183/183** across Save and RemoteConfig fixtures, with zero compiler
+errors/warnings, failures, skips or inconclusive results. RemoteConfig.Tests
+compiles; exact source/NUnit identity and automation cleanup are verified.
+This is a different focused group from R6H's 222 cases, not a regression in count
+or a new claim that every PlayerProgress/Game fixture was rerun.
+
+Evidence limits: R6H owns drawer input in its test host; R6I owns disk persistence
+through the real consumer field/shared mutation path. Neither establishes native
+Inspector clicks on a persisted asset, asset-file renaming, application restart,
+live Play Mode guards, migration of existing stored saves to a renamed key,
+SaveConfig-specific Inspector authoring or provider/device behavior. Revalidate
+if the consumer field, serialized application, Undo, asset import/storage or
+normalization rules change. No production defect was found in these cases.
+
+
+## R6J — RemoteConfig notification recovery after output failure (2026-10-05)
+
+Classification: verified project contract behavior. Topics: RemoteConfig, Changed,
+output application, retry and session overrides. Scope: RemoteConfigService and
+its existing shared commit path. Claim state: verified; confidence: high for the
+controlled service workflow, with no live provider, UI or device claim.
+
+Current remains committed before runtime output application, preserving cache and
+snapshot semantics. Previously a failed applier left Current updated but emitted
+no Changed event; a successful identical retry compared against Current and lost
+the notification permanently. The service now compares values against the last
+notified snapshot, initialized to defaults, and advances that baseline only after
+successful output application and before dispatch. Failures stay observable;
+repeated unchanged success does not notify again. Returning to the prior notified
+values after an unannounced failed change produces no spurious change event.
+No public signature, subscriber-exception policy or persistence policy changed.
+
+Five new regression cases cover one/repeated apply failures followed by refresh
+recovery, override set/clear recovery, ordering after output application, duplicate
+suppression and return to previously notified values. The original source probe
+changed from zero notifications after successful retry to one. Final Unity request
+`e01abeabf2224220803aafa454ad2f2a`, source hash
+`d85090ce96b4402e6a76e04d5a4aa93c30c3dd58bfafa9281568f2c8b7077d2d`,
+passes **188/188** Save and RemoteConfig cases, including 16 service cases.
+Compiler errors/warnings, failed, skipped and inconclusive counts are zero.
+Ten affected/downstream assemblies compile. Current-source/NUnit identity and
+request/fixture cleanup are verified. Authoring passes with one pre-existing
+multiple-top-level-types warning in the legacy service test file. All 4,118
+outside-scope files retain their baseline hashes; 2,101 asset GUIDs are unique.
+
+Verification date: 2026-10-05. Freshness basis: current production/test source hash,
+controlled before/after probe and exact-source NUnit output. Invalidate this
+conclusion if commit serialization, output application, notification comparison,
+override composition or dispatch ownership changes. Provider SDK integration,
+player-facing output consumers, shutdown races and subscriber exceptions are not
+newly verified by these cases. Save/RemoteConfig remain Evidence Mapping, and
+project-wide R6 and R5 remain open.
+
+
+## R6K — RemoteConfig cancellation and cache boundaries (2026-10-05)
+
+Classification: verified project service-contract evidence. Topics: cancellation,
+refresh serialization, cache persistence and disposal. Scope: existing
+RemoteConfigService, exercised through nine added cases in its owning fixture.
+Claim state: verified; confidence: high within the controlled service host.
+
+Verified outcomes: pre-canceled refresh does not access dependencies; cancellation
+of a waiting refresh preserves the active owner and permits later refresh;
+a provider returning after cancellation cannot save, apply or notify; caller
+cancellation immediately after successful cache persistence still completes
+commit/output application and a fresh service reads the same values. A failed
+cache write accompanied by cancellation leaves defaults and no persisted data.
+Without cancellation, cache write failure leaves remote values usable and reports
+LastError; a subsequent successful refresh clears the error and persists values
+without duplicate Changed notification. Repeated disposal is harmless and later
+refresh, set-override and clear-override calls reject mutation.
+
+The tests use controlled completion gates and in-memory storage; a five-second
+cancellation deadline guards against a hung test, rather than scheduling the
+scenario by sleep. Independent service readers verify storage outcomes. No runtime
+source, public signature, provider SDK or production asset changed.
+
+Validation: affected RemoteConfig.Tests assembly compiles; Unity request
+`73ffe92c67b946e69fd1ff2eb72392a3`, exact test-source hash
+`6c2ea7e7978ba45c2c282407141c091bec508f85340fe5b32d908cec2ab8fb52`, passes **197/197**
+Save/RemoteConfig cases, including 25 service cases. Compiler errors/warnings,
+failures, skips and inconclusive counts are zero. NUnit identity, automation and
+fixture cleanup pass. All 4,119 outside-scope files retain their baseline
+hashes, including runtime source; 2,101 asset GUIDs are unique. Authoring
+passes with the existing multiple-top-level-types warning in the legacy fixture.
+
+Verified at 2026-10-05; freshness basis: exact test-source NUnit identity and
+unchanged runtime-source hashes. Revalidate if refresh serialization, cancellation,
+cache commit/apply ordering, disposal or override guards change. These tests do
+not establish real filesystem durability, process interruption, provider SDK
+cancellation or device lifecycle. No new production defect was found in the
+covered cases. Save/RemoteConfig remain Evidence Mapping; project-wide R6/R5
+remain open.
+
+
+## R6L — RemoteConfig output error recovery through overrides (2026-10-05)
+
+Classification: verified project service-contract behavior. Topics: RemoteConfig,
+LastError, overrides, provider/cache diagnostics and output recovery. Scope:
+RemoteConfigService shared commit path. Claim state: verified; confidence: high
+for controlled service behavior, not native UI or provider/device integration.
+
+The original source probe reproduced a successful override retry with applied
+value 10 and one Changed notification, but LastError still reporting output
+failure. Overrides had passed LastError back into the commit as its source error.
+A separate private base-snapshot error now retains provider/cache diagnostics;
+override commits reuse that diagnostic instead of recycling an output failure.
+A failed applier still exposes its failure; successful reapplication restores
+the base diagnostic or null. A later successful refresh clears resolved source
+errors. No public signature, persistence, notification, cancellation or disposal
+policy changed.
+
+Six new cases cover refresh-output failure recovered through set/clear override,
+and preserved provider/cache errors across both override operations, followed by
+source recovery. Two existing set/clear cases now assert repeated failure remains
+visible and repeated successful retry has no stale LastError. The probe now
+reports the same applied value and notification count with no error.
+
+Ten affected/downstream assemblies compile. Unity request `4e8eb137932449d29a67fbabbaf004b7`,
+current production/test source hash
+`950fa5671fc3b090db14bc2d243ab7b9309c78817e5bdaf4088549ec06615d67`, passes **203/203**
+Save/RemoteConfig cases, including 31 service cases. Compiler errors/warnings,
+failures, skips and inconclusive counts are zero. Exact-source NUnit and automation
+and fixture cleanup are verified. All 4,118 outside-scope files retain their
+baseline hashes; 2,101 asset GUIDs are unique. Authoring passes with the
+pre-existing multiple-top-level-types warning in the legacy test fixture.
+
+Verification date: 2026-10-05. Freshness basis: exact-source NUnit identity and
+before/after source probe. Invalidate if base diagnostic ownership, override
+serialization, commit/application ordering or error publication changes.
+Runtime Debug reads LastError, but physical UI interaction was not tested.
+Provider SDK/device behavior and subscriber exception policy remain separate
+boundaries. Save/RemoteConfig remain Evidence Mapping; project-wide R6/R5 remain
+open.
+
+
+## R6M — Cloud confirmation through the real application route (2026-10-05)
+
+Classification: verified project Play Mode integration. Topics: player progress,
+cloud restore consent, Init route, settings, session ownership and scene lifecycle.
+Scope: the extended ApplicationStartupFlowTests startup scenario. Claim state:
+verified; confidence: high for the controlled-cloud/application-route boundary.
+
+The existing startup UnityTest now installs a transient PlayerCloudConfig and test
+cloud through PlayerAccountInstaller before Persistent services are constructed.
+The real PlayerCloudRuntime, GamePlayerCloudProgressService, shared progress and
+settings services, and IApplicationRouteRestart participate. Authentication and
+cloud transport are controlled test adapters; no real login or UGS write occurs.
+No runtime API, production scene, prefab or configuration asset changed.
+
+After the previous local-load scenarios, the test enters Gameplay and supplies a
+cloud candidate with distinct language/audio settings, mission sequence 12 and
+reward balance 250. CheckAsync leaves the original session/language/data in place
+and exposes AwaitingLoad. ConfirmLoadAsync then exercises the real reload owner,
+replaces the session with the player profile, returns through configured
+InitialRoute, unloads Gameplay and restores the expected settings and game values.
+Shared progress/settings/scene services retain their identities. The old session
+rejects BeginEdit and its old draft cannot commit through the shared owner. Cloud
+state is Ready/save-capable, with no upload during restore. Existing startup,
+local-load, transition, shutdown and scene-unload assertions remain in place.
+
+Validation: UnityArchitect.Game.Tests compiles. Exact startup request
+`41b5e305281c430889f322491c3fa200` at source hash
+`7aac675acf733fccf4380c89378d7538cc8492e6d30a310e1e9977b7b0a42899`
+passes **1/1**, zero compiler errors/warnings, failures, skipped or inconclusive.
+This is an Edit Mode UnityTest which explicitly enters and exits Play Mode;
+the bridge's EditMode label does not mean scene behavior was mocked. Exact NUnit
+identity and cleared automation markers are verified. Test teardown shuts down
+application services, destroys transient configs and restores playModeStartScene;
+existing runner-scene and SessionState restoration assertions pass. The fixture's
+unique isolated save directory remains as evidence under its established policy.
+All 4,119 outside-scope files retain baseline hashes; 2,101 asset GUIDs are unique.
+
+Verified at 2026-10-05. Freshness basis: current test source, successful production
+composition/route assertions and unchanged outside-scope runtime hashes. Invalidate
+if account composition, progress reload ownership, settings synchronization,
+route restart, scene lifetime or fixture isolation changes. This closes the gap
+between controlled cloud confirmation and real route reload for these data types.
+It does not establish physical UI interaction, SDK authentication/transport,
+OS-process restart, all registered data types, faulted real scene transitions,
+or target-device behavior. Those remain separate gates; R5/R6 remain open.
+
+
+## R6N — Account popup cloud controls through EventSystem (2026-10-05)
+
+Classification: verified project Play Mode UI integration. Topics: account popup,
+cloud consent, manual save, route restart, pointer dispatch and test readiness.
+Scope: extended isolated ApplicationStartupFlowTests startup scenario. Claim state:
+verified; confidence: high for the rendered Editor Play Mode host with controlled
+cloud/authentication; physical touch and real SDK transport remain unverified.
+
+The scenario opens Settings and Account through the production Button controls,
+then requests cloud load, chooses Later, requests again, confirms, reopens Account
+and manually saves an edited mission checkpoint. Each click is dispatched in the
+PlayerLoop after EventSystem raycast verifies the top hit belongs to the target;
+it does not invoke Button.onClick or presenter events directly. Test scrolling
+positions controls within the viewport, so this is not a drag/scroll-gesture claim.
+The production presenter, view, cloud runtime and real route owner are composed.
+
+Assertions verify signed-in provider choices are hidden, load confirmation blocks
+save, Later preserves local checkpoint/session with no upload, same-account import
+advances revision and matches the cloud snapshot, and the old popup leaves the
+active route. Reopened controls hide confirmation and enable save. An edited
+mission checkpoint is uploaded exactly once with durable acknowledgement; a later
+unchanged save sends no additional upload. Existing R6M data and route assertions,
+startup/local-load and shutdown assertions remain part of the single scenario.
+
+Initial failures exposed two fixture assumptions, not a confirmed production bug:
+a popup can be active while its opening transition still disables input, and
+same-account cloud import reuses the session object while advancing revision.
+The test now waits for actual interactability and verifies import revision,
+snapshot identity and restored UI state rather than requiring a new object.
+The intermediate timeout/identity assertion are superseded only for this corrected
+scenario. No runtime behavior was changed to satisfy the test.
+
+Validation: Game.Tests compiles; final request
+`90f393ee9f1041a18219c0e54718fad8`, exact test-source hash
+`b0d3f7ef61f27991ee73193dec53618e0ee95f8d58ed61f04ec130d1e6ed90ae`,
+passes **1/1**, zero compiler errors/warnings, failed/skipped/inconclusive results.
+This Edit Mode UnityTest explicitly enters/exits Play Mode. Exact NUnit/source
+identity, automation marker cleanup and fixture restoration pass. The unique
+isolated save directory is retained under the existing fixture evidence policy.
+All 4,119 outside-scope files retain baseline hashes; 2,101 asset GUIDs are unique.
+Authoring, architecture Doctor, governance and diff hygiene pass.
+
+Verified at 2026-10-05; freshness basis: exact-source host result and unchanged
+runtime/prefab/config hashes. Invalidate if popup/presenter binding, serialized
+controls, action semantics, UI navigation, route restart, import ownership or
+fixture isolation changes. This does not verify interactive provider login,
+physical pointer/touch delivery, device layout, real UGS/store services, process
+restart, or performance. R5/R6 remain open; no module completion is claimed.
+
+
+### PlayerProgress unsubmitted upload recovery — Evidence Mapping (2026-10-05)
+
+Classification: verified project contract/lifecycle and controlled Game integration.
+Topics: upload capability, cancellation, cleanup persistence and recovery. Scope:
+R6O; claim state: verified; confidence: high for local controlled behavior.
+
+Added public members in UnityArchitect.Systems.PlayerProgress:
+
+- PlayerProgressLocalSession.TryCancelUnsubmittedUploadAsync(
+  PlayerProgressUploadSubmission, CancellationToken): live ownership validation,
+  atomic send/revoke exclusion, false for acquired sends, cancellation, persistence
+  failure/local retry, preservation of newer checkpoints/cloud baseline, and rejection
+  of null/foreign/restored/completed/closed ownership. Nine new journal cases cover
+  these paths, including observed-but-unsettled acquired uploads.
+- PlayerProgressSession.TryCancelUnsubmittedUploadAsync(
+  PlayerProgressUploadSubmission, CancellationToken): existing owner gate forwards
+  the same operation. Three new cases preserve dirty or durable gameplay across
+  cleanup/close/reopen and reject a closed owner.
+- PlayerProgressUploadSubmission.TryAcquireSend: unchanged public signature;
+  additional race and delayed-acquisition evidence ensures canceled capabilities
+  never grant a send. Revocation remains internal and cannot be reconstructed from
+  persisted journal fields.
+
+GamePlayerCloudProgressService is the consuming proof: pre-send rejection/exception
+and cancellation release safe pending state; persistence failures retain retryable
+Recovery without resubmission; acquired uncertain writes remain blocked. The Game
+fixtures add eight cases including primary/secondary sanitized diagnostics. Existing
+account presenter/service and auto-save cases remain passing. No provider-specific
+branch or new backend is required for this strictly local capability proof.
+
+Evidence: six assemblies compile; final Unity request `95808b0b3d3e4de38921049f7b35845a`,
+source hash `80088dc88b3767b278b136562e8e38713a3599bdad3fce1b84b7b9027e985a4f`, **258/258** passing
+with zero compiler diagnostics and no failed/skipped/inconclusive tests. NUnit:
+`Library/UnityArchitect/Automation/TestResults/95808b0b3d3e4de38921049f7b35845a.xml`.
+Verified at 2026-10-05; freshness basis: exact-source host result. Invalidate after
+ownership, persistence, Game recovery or dependent fixture changes. Keep Evidence
+Mapping: restored/possibly-sent reconciliation, initial preparation without a returned
+submission, real SDK/UI/device behavior and OS-kill outcomes are excluded. Module
+completion and .NET API scanner freshness are not claimed by this slice.
+
+## PlayerProgress — R6P conditional update proof evidence (2026-10-05)
+
+Classification: project fact. Topics: public API, conditional-update recovery,
+provider capability and local persistence. Scope: R6P; claim state: verified;
+confidence: high within controlled integration.
+
+- IPlayerProgressConditionalUpdateRecoveryOperation.TryVerifyConditionalUpdate:
+  optional synchronous certification on its own current completed captured read.
+  UnityCloudSaveProgressSession is the adapter consumer: exact operation/profile/
+  candidate/snapshot/hash, changed lock and parent; reject create, same-lock, wrong
+  operation/hash/parent/selections, partial, stale, canceled and foreign observations.
+  Closed operations cannot certify. Verification does not send a write.
+- PlayerProgressConditionalUpdateProof constructor and OperationId, ExpectedReference,
+  ObservedReference getters: structural checks reject invalid operation ID, null refs,
+  mismatched candidate, unchanged snapshot or lock. Trusted adapters own semantic
+  certification; public construction alone does not establish remote truth.
+- PlayerProgressLocalSession.ReconcileConditionalUploadAsync: pending operation and
+  base matching, prepared/create rejection, null/canceled/repeated/closed handling,
+  persistence failure/retry, cancellation at commit, reopened journal and preservation
+  of newer checkpoints. Historical proof grants no new send capability.
+- PlayerProgressSession.ReconcileConditionalUploadAsync: forwards under the existing
+  owner gate; tests preserve both dirty runtime data and newer durable checkpoints.
+
+GamePlayerCloudProgressService consumes the optional capability without a concrete
+provider branch. Integration covers lost completion, restored journal, unsupported
+provider, unknown creation, insufficient evidence, canceled or stale account reads,
+local persistence retry, delayed stale conditional writes, diagnostics and Check UI.
+No existing public signature or serialized schema was changed.
+
+Six affected assemblies compile. Final Unity request `8dc45d2dd2f34088a1363defe39b7745` passes
+**331/331** Edit Mode cases with zero compiler errors/warnings, failed, skipped or
+inconclusive tests. Exact source hash: `cab6892695fef19a63f7fe45759b32a8e1d177f6c8cd243bfae58d58e70c6d20`.
+NUnit: `Library/UnityArchitect/Automation/TestResults/8dc45d2dd2f34088a1363defe39b7745.xml`.
+
+Freshness basis: current-source controlled Unity host evidence; verified at
+2026-10-05. Invalidate after contract, ownership, persistence, provider lock semantics
+or dependent fixture changes. Status remains Evidence Mapping. Unknown initial
+creation, real provider delivery, physical UI/device behavior and OS-kill outcomes
+are excluded. Full module completion and .NET API scanner freshness are not claimed.
+
+## PlayerProgress — R6Q live preparation cancellation (2026-10-05)
+
+Classification: project fact. Topics: public API, upload preparation, ownership,
+cancellation and recovery. Scope: R6Q; claim state: verified; confidence: high for
+controlled local integration.
+
+- PlayerProgressLocalSession.CancelPreparedUploadAsync(PlayerProgressPendingUpload,
+  CancellationToken): accepts only the exact live Prepared object; serializes with
+  begin; commits cleanup before releasing ownership; preserves newer checkpoint
+  and baseline. Eight cases cover retry, both competing gate orders, pre-entry and
+  commit-time cancellation, null/foreign/restored/closed ownership and repeated use.
+  Winning begin keeps its send capability; winning cancel prevents later begin.
+- PlayerProgressSession.CancelPreparedUploadAsync: forwards under its owner gate.
+  Two cases preserve dirty/durable gameplay, revision and previous cloud reference
+  through cleanup and reopen.
+
+GamePlayerCloudProgressService is the consuming proof. Four new workflow cases cover
+initial/update failed begin, caller cancellation, failed cleanup/local retry, blocked
+account changes, newer local data and subsequent fresh check/user save. A diagnostic
+case confirms primary begin error, secondary cleanup stage and retry clearing status.
+No send occurs during failure recovery. Existing APIs/schema/identifiers remain
+compatible.
+
+Six affected assemblies compile. Final Unity request `20f87a2ecff242e19283b6a9b7b77bb1` passes
+**346/346** Edit Mode cases with zero compiler errors/warnings, failed, skipped or
+inconclusive tests. Exact source hash: `c1f8f1aeec7a9884dfdbf2d7e122ca23a90edb6319ec9b23f6e6588a3ce553ad`.
+NUnit: `Library/UnityArchitect/Automation/TestResults/20f87a2ecff242e19283b6a9b7b77bb1.xml`.
+
+Verified at 2026-10-05; freshness basis: exact-source controlled Unity host result.
+Invalidate after ownership, persistence, cancellation, coordinator or fixture changes.
+Status remains Evidence Mapping. Restored Prepared recovery, unknown initial create,
+real provider/physical UI/device/OS-kill evidence and full module completion are not
+claimed. This slice does not refresh the .NET public API scanner inventory.
+
+## PlayerProgress — R6R real-provider consumer acceptance (2026-10-05)
+
+Classification: project fact. Topics: API consumer evidence, real Unity Cloud Save,
+full snapshots, consent and profile restoration. Scope: existing sandbox A/B,
+production Game coordinator/cloud adapter and isolated local contexts. Claim state:
+verified; confidence: high for executed scenarios. No public API was added/changed.
+
+Production UnityCloudSaveProgressSession captured read/write operations now have
+real-provider consumer evidence for initial creation, conditional update, discovery,
+read-back, drain/close and SDK A/B restore/isolation. Game coordinator Save, initial
+save, Check, Defer, RequestLoad and ConfirmLoad participate. Settings capture and
+registered section payload/schema restoration pass after isolated local removal;
+unchanged saves do not change cloud write locks. Local selected-profile restart
+retains the accepted baseline without an extra prompt. Existing data restore/profile
+switch tests and real Settings/EventSystem/Init test pass as separate evidence.
+
+Real sandbox test: `d5571a3dc0554b88832db0b7f25afa93`, **1/1**, source hash
+`a84e55fb3219c210b4b377c4551b1229675f6fbc00971c9ed5cfa3c30b50932a`.
+Local/application group: `ac8559d343b541eeb8801e2ad35ac3bf`, **22/22**, source hash
+`4e2c9d9709126c189c2e8899ff2bd7a306569e2eacf52a247a05d6688413df76`.
+Both requests report zero compiler errors/warnings, failed/skipped/inconclusive tests;
+exact-source and NUnit identities are verified. Six affected/dependent assemblies
+compile. The external test and the application startup test explicitly enter and
+exit Play Mode even though the Test Runner request uses its EditMode fixture host.
+
+Authentication-to-Game identity and route callbacks are test bridges in the external
+fixture; real provider login UI, combined real-cloud route/UI, Clear All button input,
+actual second device, network-loss injection, OS-kill and performance are not proved.
+The retained candidate prevents an unchanged repeat create probe. Ordinary API
+coverage remains Evidence Mapping; this closes bounded core save/load acceptance,
+not the entire module, all public APIs or .NET scanner freshness.
+
+Verified at 2026-10-05. Freshness basis: exact-source NUnit and real sandbox calls.
+Invalidate after adapter/provider, snapshot registry/serializer, account/profile,
+coordinator, settings or route/UI changes.
+
+## G2 Pooling bounded verification — 2026-10-06
+
+Classification: verified local contract/Unity-host slice, not whole-module closure.
+Scope: public Pooling composition, controlled Resource/dispatcher with real Unity
+GameObjects, and the existing Bootstrap composition/shutdown fixture. No runtime,
+public API, config, scene, prefab, package or data changes were made.
+
+- ObjectPoolTests resolves IObjectPoolFactory through PoolingModule: preload
+  rollback, callback/cleanup failures, independent consumers, foreign/duplicate
+  returns, retained versus active capacity, clear continuation, late return after
+  disposal and invalid factory/capacity rejection.
+- UnityGameObjectPoolServiceTests resolves public scene composition: initialization,
+  active/inactive/fast-path rent, parenting and retention, ownership rejection,
+  policy conflict, partial preload, first-create failure/retry, cancellation before
+  creation commit and during reuse, external destruction, release-fault continuation,
+  shutdown while creation is pending, repeated shutdown and owned-root disposal.
+- Existing BootstrapComposition_WhenBuilt_StopsRoutesBeforeSceneAndPool verifies
+  actual application composition, shutdown ordering, pool-root cleanup and host
+  preservation in its preview-scene host. It uses its existing private diagnostic
+  inspection; the new module tests use public registration/contracts only.
+
+| Contract group | Evidence |
+| --- | --- |
+| PoolingModule.ConfigureServices; IObjectPoolFactory.Create | ObjectPoolTests public composition and two independent consumers |
+| IObjectPool counts/Rent/Return/Clear; IDisposable lifecycle | Domain observable ownership, callback/cleanup and late-return scenarios |
+| AddSceneScopedUnityGameObjectPooling; underlying registration; ISceneServiceLifetime | Unity setup, initialization, pending-creation shutdown and repeated shutdown |
+| PreloadAsync; RentAsync; RentInactiveAsync; TryRent; TryReturn | Capacity/policy, real GameObject activation/parenting, creation and reuse cancellation |
+| ReturnAsync; ClearInactiveAsync; ReleaseAllAsync; counts | Return/external destruction, clear, overflow and aggregate-release scenarios |
+| Application composition/shutdown integration | Existing Bootstrap composition/shutdown fixture |
+
+The mappings are bounded to exercised signatures/conditions; they do not assert
+all overloads, options, busy-state races, constructor/registration failures or every
+worker-thread path are covered. Pooling remains Inventory Pending until its full
+owned surface and remaining evidence are reconciled. Capacity defaults 100/32 remain
+compatible overrideable API defaults; actual Game consumers supply configured values.
+No additional runtime/API or Editor/Debug surface is justified by this result.
+
+Unity request `ec625de1c3834430908847e709a596fe` passed **24/24**, no failed/skipped/inconclusive tests,
+zero compiler errors/warnings; required Pooling/Game test assemblies were discovered.
+Source hash: `8ce1f3875f308633328bc4f51432e052c6c9c329c4f19822a6d9b40d296d00bb`. Exact NUnit XML:
+`Library/UnityArchitect/Automation/TestResults/ec625de1c3834430908847e709a596fe.xml`. The two runtime Pooling assemblies and the new test assembly
+compiled before import with no diagnostics. Normal Unity Test Runner owns the
+Edit Mode host and coroutine lifecycle; this is not a device or Play Mode claim.
+
+Remaining boundaries: full member-level reconciliation, additional justified
+busy-state/worker-thread contracts, real Addressables fault behavior and target-device
+allocation/frame measurements. Do not rerun this unchanged slice or reopen accepted
+save/load merely to increase test counts. Continue G2 with Threading/Scheduling/Time.
+
+Freshness: source-bound exact NUnit/bridge identity, dated 2026-10-06 local time;
+invalidate affected evidence after Pooling contracts/implementation, Resource or
+lifecycle composition changes. Final hygiene and preservation checks are recorded
+in the task evidence pack; no commit/push or external/cloud write was performed.
+
+## G2 Threading/Scheduling/Time bounded verification — 2026-10-06
+
+Classification: verified bounded local contract/Unity-host slice. No runtime,
+public API, scene, prefab, configuration, package or player-data changes. Each
+fixture resolves the actual implementation through public module composition;
+no reflection or friend assembly is used. Existing Game/Play Mode results retain
+their original source/host boundaries and were not rerun in this slice.
+
+| Module | Verified contracts and host | Explicit remaining boundaries |
+| --- | --- | --- |
+| Threading | Public options/module; immediate action/function success/failure; TryPost/Post capacity and post-dispose rejection; pre-cancel action/function; worker-to-main-thread result; FIFO/fault containment; operation budget observed across real UniTask Editor updates; cancellation removes queued capacity; pending invokes fault at disposal; dropped posts and repeated teardown. | Cooperative wall-time budget/device worst-frame behavior; all remaining constructor/registration and race permutations; Player-build/background behavior. |
+| Scheduling | Public options/module and injected lifecycle/log/clock; invalid input rejection; scaled/unscaled pause; one-shot/handle state; repeat coalescing and cancellation; callback budget/fairness; CancelTask/Continue failure policies; cancellation of already collected due work; disposal during callback invalidates remaining due work and removes listener. | Actual device delta/pause/resume and performance; additional thread/cancellation permutations and full owned API mapping. |
+| Time | Public TimeModule IClock and UnityTimeModule IGameClock; wall/Unix observations and monotonic samples; multiple pause owners/desired scale; preserved external zero and observed external positive scale; unchanged notification suppression and failing-subscriber isolation; invalid scale/worker mutation rejection; frame-value observations; fixed-step preservation; repeated cleanup and conditional entry-scale restoration. | OS clock corrections/background-suspend semantics, target-device timing/performance, and remaining full member/registration permutations. |
+
+Current supported Scheduling modes are only Scaled/Unscaled and require Unity
+updates. Earlier realtime wording is classified as unsupported here, not a reason
+to add a speculative scheduler API. Clock/backend features own offline deadlines.
+Queue and callback limits are immutable options; the scoped Game scheduler uses
+its canonical default constant. No new Editor/Debug surface is justified.
+
+Unity normal Test Runner request `d449da453ac94f33b7ac342646ccf7d4` passed **34/34** with no failed,
+skipped or inconclusive tests; zero compiler errors/warnings; all three requested
+module test assemblies discovered. Split: Threading 13, Scheduling
+8, Time 13. Source hash: `9a43fb0355c56c5c1ba455ffe3c0bbd79aeeb40ef4ba535d92d0bcc73e45b0bf`. Exact NUnit result:
+`Library/UnityArchitect/Automation/TestResults/d449da453ac94f33b7ac342646ccf7d4.xml`. Six existing domain/platform assemblies plus three new test
+assemblies compile without diagnostics before Unity import.
+
+The dispatcher uses the actual Editor UniTask pump and real worker tasks with
+bounded coroutine waits; no Unity main-thread synchronous wait is introduced.
+Scheduler time is deliberately controlled, not physical frames. Time tests touch
+real Unity time globals and restore original scale/fixedDeltaTime in finally;
+owned lifecycle and Editor update subscriptions are released. No Play Mode scene,
+provider/account/cloud or device operation ran.
+
+Formal Threading/Scheduling/Time status remains Inventory Pending until complete
+owned API inventory/evidence reconciliation; this result closes only the finite
+contracts listed above. No runtime failure was reproduced. Do not inflate evidence
+with unchanged reruns or trivial accessor tests. G2 next: Events/Lifecycle, then
+Core/Bootstrap/Resource/Scene integration. G3-G7 retain the whole-project plan.
+
+Freshness: current-source NUnit and bridge identity; verified 2026-10-06 local time.
+Invalidate only affected evidence after contract, implementation, lifecycle,
+UniTask/Unity host or composition changes. Final source/authoring/GUID/governance,
+architecture and preservation results are retained in the task evidence pack.
+
+## G2 Events/Lifecycle bounded verification — 2026-10-06
+
+Classification: verified bounded contract and supported-host slice. No runtime,
+public API, Game, scene asset, prefab, configuration, provider or player-data edits.
+Current-source normal Unity Test Runner request `6496b87744e84699a9357672f99120bb` passes **26/26**:
+22 Events Editor cases, three Lifecycle Editor composition cases and one Lifecycle
+UnityTest spanning 15 synchronous host scenarios in one isolated Play Mode session.
+No failed/skipped/inconclusive tests; zero compiler errors/warnings. Source hash:
+`363cccb137e19147d103f64a32192906c14517b1eabfde3164aa4eaea5b725b3`. Exact XML: `Library/UnityArchitect/Automation/TestResults/6496b87744e84699a9357672f99120bb.xml`.
+Five affected platform/Editor/test assemblies compile with zero diagnostics.
+
+Events adds only nested Raise ordering and committed-variable state after a
+subscriber exception, including remaining callback delivery. Existing priority,
+disposable ownership, session reset, references and Editor type-discovery/helper
+coverage passes. Raise is synchronous on the calling thread; no automatic Unity
+main-thread dispatch is promised. Asset creation guards/Undo/serialization were
+inspected; GUI dialog and Undo interaction are not established by helper tests.
+
+Lifecycle resolves its real implementation through public module/DI composition;
+no reflection or friend assembly is introduced. Validation context has no driver,
+main-thread rejection does not attach a driver, and explicitly resolving composition
+validators eagerly creates one runtime driver. Core ApplicationBuilder.Build alone
+does not execute validators: Unity bootstrap owns that resolution.
+
+The supported Play Mode host gate observes duplicate owner rejection with the old
+owner intact; all seven event families isolating/logging callback failures;
+focus/pause/quitting state committed before callbacks and unchanged signals
+suppressed; add/remove snapshot semantics and last-matching delegate removal;
+nested dispatch order; disposal during dispatch allowing the current snapshot to
+finish while disconnecting future callbacks; repeat service disposal; disconnected
+driver reuse without old low-memory callbacks; and actual host destruction disposing
+the service before application shutdown. These are 15 scenarios within one test,
+not 15 separately discovered NUnit cases. Callback delivery is controlled through
+Unity SendMessage; it is not natural PlayerLoop timing or OS-event evidence.
+
+The fixture checks clean loaded scenes before changing state, uses an empty test
+scene, and restores its entry scene setup/returns to Edit Mode in UnityTearDown.
+Its Editor composition hosts live in preview scenes and release those scenes.
+The Unity Test Runner owns outer user-scene restoration, including failure/cancel
+cleanup. The accepted host test asserts restoration and Edit Mode return; clean
+runner completion adds the outer pipeline evidence. No scene asset is saved by
+the fixture and Game bootstrap is not started by its isolated scene.
+
+Earlier harness requests `d4c3368ebd904338bf100beafe57a887` and
+`9b0d37d294c54c06bcfbcffcec51ac41` are superseded, not passing gates. The first
+mis-assumed Build-time validation and unsupported Edit Mode callback dispatch;
+the second exposed that JsonUtility does not preserve SceneSetup properties.
+The final fixture explicitly serializes scene fields and handles the runner's
+untitled scene setup. Both were harness failures, not demonstrated runtime defects.
+The intermediate 25-case Editor pass retains its narrower historical identity.
+
+No new Editor/debug surface is justified. Public priority/description/owner
+composition and concrete runtime asset discovery remain extension boundaries.
+Technical generation/version values and Unity callback names are implementation
+identities; this bounded review found no demonstrated product-policy hardcode.
+Short adoption path: create typed Events assets and own/dispose subscriptions;
+compose Lifecycle with its declared Logging/Threading dependencies and one host,
+then consume IUnityLifecycle with owned teardown.
+
+This finite Events/Lifecycle verification slice is closed. Formal full-module
+statuses remain unchanged until complete public API inventory/evidence reconciliation.
+Existing Events listener PlayMode workflows, physical OS focus/pause/low-memory/quit,
+Editor dialog/Undo interaction and target-device performance remain separate QA
+boundaries. No provider/cloud/device operation occurred. G2 next: Core/Bootstrap,
+Resource and Scene ownership/composition review; G3-G7 retain the project plan.
+
+Freshness: exact current-source NUnit identity, verified 2026-10-06 local time.
+Invalidate only affected evidence after contract, lifecycle, host, Unity/Test
+Framework or composition changes. Final authoring/source/GUID/governance,
+architecture and unrelated-change preservation remain in the task evidence pack.

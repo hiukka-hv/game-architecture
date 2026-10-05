@@ -2,9 +2,11 @@
   "name": "UnityArchitect.Platforms.Unity.Save.Tests",
   "rootNamespace": "UnityArchitect.Platforms.Unity.Save.Tests",
   "references": [
+    "UnityArchitect.Core",
     "UnityArchitect.Systems.Save",
     "UnityArchitect.Platforms.Unity.Save",
-    "UnityArchitect.Platforms.Unity.Save.Editor"
+    "UnityArchitect.Platforms.Unity.Save.Editor",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "optionalUnityReferences": [
     "TestAssemblies"

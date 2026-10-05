@@ -18,6 +18,9 @@ namespace Game.Persistent
 
         public PlayerCloudAutoSaveConfig AutoSave => autoSave;
 
+        /// <summary>Configure one immutable catalog shared by runtime resolution, validation and authoring.</summary>
+        public virtual PlayerLoginPlatformCatalog PlatformCatalog => PlayerLoginPlatformCatalog.Default;
+
         public abstract string CloudId { get; }
         public abstract bool SupportsLogin(string providerId);
         public abstract PlayerCloudRuntime CreateRuntime(string hostId, IMainThreadDispatcher dispatcher);
@@ -25,6 +28,8 @@ namespace Game.Persistent
         public virtual void Validate()
         {
             GameLoginProviderCatalog.ValidateId(CloudId, "Cloud ID");
+            PlayerLoginPlatformCatalog catalog = PlatformCatalog ??
+                throw new InvalidOperationException($"Cloud '{CloudId}' requires a platform catalog.");
             if (autoSave == null || logins == null)
             {
                 throw new InvalidOperationException("Cloud login and auto-save settings are required.");
@@ -39,7 +44,7 @@ namespace Game.Persistent
                     {
                         throw new InvalidOperationException("Cloud login entry is missing.");
                     }
-                    login.Validate();
+                    login.Validate(catalog);
                     if (!configured.Add(login.Provider.ProviderId) || !SupportsLogin(login.Provider.ProviderId))
                     {
                         throw new InvalidOperationException("Cloud login is duplicated or has no credential exchange.");
@@ -58,7 +63,7 @@ namespace Game.Persistent
                 {
                     throw new InvalidOperationException($"Cloud '{CloudId}' has an empty login reference.");
                 }
-                login.Validate();
+                login.Validate(catalog);
                 if (!ids.Add(login.ProviderId))
                 {
                     throw new InvalidOperationException($"Cloud '{CloudId}' repeats login '{login.ProviderId}'.");
@@ -75,6 +80,7 @@ namespace Game.Persistent
         {
             GameLoginProviderCatalog.ValidateId(hostId, "Execution host");
             Validate();
+            PlatformCatalog.GetRequired(hostId);
             List<PlayerLoginProviderConfig> result = new List<PlayerLoginProviderConfig>();
             if (logins.Length > 0)
             {

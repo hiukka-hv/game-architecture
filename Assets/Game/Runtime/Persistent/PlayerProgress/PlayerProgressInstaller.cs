@@ -16,14 +16,21 @@ namespace Game.Persistent
         private static readonly IReadOnlyList<Type> ModuleDependencies =
             new[] { typeof(SaveServiceInstaller), typeof(LocalGuestProfileInstaller) };
 
+        [SerializeField]
+        private PlayerProgressStorageConfig storage = new PlayerProgressStorageConfig();
+
         public override IReadOnlyList<Type> Dependencies => ModuleDependencies;
 
         protected override void ConfigureServices(ServiceCollection services)
         {
+            PlayerProgressStorageConfig config = storage ?? new PlayerProgressStorageConfig();
+            config.Validate();
+            int maximumPayloadBytes = config.MaximumPayloadBytes;
+            int maximumEnvelopeBytes = config.MaximumEnvelopeBytes;
             services.AddSingleton<GamePlayerProgressCatalog>(provider =>
             {
                 GamePlayerProgressCatalog catalog = new GamePlayerProgressCatalog(
-                    provider.GetRequiredService<ISaveSerializer>(), 1024 * 1024);
+                    provider.GetRequiredService<ISaveSerializer>(), maximumPayloadBytes, maximumEnvelopeBytes);
                 MissionProgressDefinitions.Register(catalog);
                 catalog.Register(GameSettingsProgressDefinition.Definition, editable: false);
                 catalog.Register(LegacyProgressImportData.Definition, editable: false);

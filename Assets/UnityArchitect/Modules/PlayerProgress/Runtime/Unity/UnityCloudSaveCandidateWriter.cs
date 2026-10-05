@@ -12,9 +12,18 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
     internal sealed class UnityCloudSaveCandidateWriter
     {
         private readonly ITransport _transport;
+        private readonly UnityCloudSaveCapacityOptions _options;
+        private readonly UnityCloudSaveEnvelopeCodec _codec;
 
         internal UnityCloudSaveCandidateWriter(ITransport transport)
+            : this(transport, UnityCloudSaveCapacityOptions.Legacy(1024 * 1024))
         {
+        }
+
+        internal UnityCloudSaveCandidateWriter(ITransport transport, UnityCloudSaveCapacityOptions options)
+        {
+            _options = options ?? throw new ArgumentNullException(nameof(options));
+            _codec = new UnityCloudSaveEnvelopeCodec(options);
             _transport = transport;
         }
 
@@ -32,7 +41,7 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                 return new PlayerProgressCloudWriteResult(PlayerProgressCloudWriteStatus.Rejected);
             }
             byte[] envelope = intended.CopyEnvelope();
-            UnityCloudSaveEnvelopeCodec.Result decoded = new UnityCloudSaveEnvelopeCodec(1024 * 1024).Decode(
+            UnityCloudSaveEnvelopeCodec.Result decoded = _codec.Decode(
                 profile, UnityCloudSaveCandidateReader.CandidatePrefix + intended.CandidateId,
                 new UTF8Encoding(false, true).GetString(envelope));
             if (decoded.State != UnityCloudSaveEnvelopeCodec.Status.Succeeded ||
@@ -41,16 +50,7 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
             {
                 return new PlayerProgressCloudWriteResult(PlayerProgressCloudWriteStatus.Rejected);
             }
-            JObject body = new JObject
-            {
-                ["key"] = UnityCloudSaveCandidateReader.CandidatePrefix + intended.CandidateId,
-                ["value"] = Encoding.UTF8.GetString(envelope)
-            };
-            if (intended.ExpectedReference != null)
-            {
-                body["writeLock"] = intended.ExpectedReference.WriteLock;
-            }
-            byte[] bytes = Encoding.UTF8.GetBytes(body.ToString(Formatting.None));
+            byte[] bytes = EncodeRequest(envelope, intended.CandidateId, intended.ExpectedReference);
             Uri uri = new Uri("https://" + UnityCloudSaveHttpTransport.ServiceHost +
                 "/v1/data/projects/" + Uri.EscapeDataString(session.ProjectId) +
                 "/players/" + Uri.EscapeDataString(session.Subject) + "/items");
@@ -94,6 +94,28 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
             {
                 return new PlayerProgressCloudWriteResult(PlayerProgressCloudWriteStatus.Unknown);
             }
+        }
+
+        internal byte[] EncodeRequest(byte[] envelope, string candidateId,
+            PlayerProgressCloudReference expectedReference)
+        {
+            _options.Capacity.ValidateEnvelope(envelope);
+            JObject body = new JObject
+            {
+                ["key"] = UnityCloudSaveCandidateReader.CandidatePrefix + candidateId,
+                ["value"] = new UTF8Encoding(false, true).GetString(envelope)
+            };
+            if (expectedReference != null)
+            {
+                body["writeLock"] = expectedReference.WriteLock;
+            }
+            byte[] bytes = Encoding.UTF8.GetBytes(body.ToString(Formatting.None));
+            if (bytes.Length > _options.MaximumRequestBytes)
+            {
+                throw new PlayerProgressCapacityExceededException(
+                    PlayerProgressCapacityKind.CloudRequest, _options.MaximumRequestBytes);
+            }
+            return bytes;
         }
 
         internal interface ITransport

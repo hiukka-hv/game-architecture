@@ -59,6 +59,10 @@ MonoBehaviour:
       value: "Multiple cloud versions found. Cloud saving is blocked; local progress is preserved."
     - key: ui.cloud.unavailable
       value: "Operation could not finish. Local data is preserved. Check cloud again before saving."
+    - key: ui.cloud.upload_limit
+      value: "Saved on this device. The cloud backup is too large and was not updated."
+    - key: ui.cloud.read_limit
+      value: "The cloud backup is too large to check. Cloud saving is blocked; local progress is preserved."
     - key: ui.cloud.unknown
       value: "Cloud write outcome is unknown. Further cloud writes are blocked; local saving remains available."
     - key: ui.cloud.recovery
@@ -349,6 +353,10 @@ MonoBehaviour:
       value: "Có nhiều bản cloud khác nhau. Đã khóa lưu cloud; local được giữ lại."
     - key: ui.cloud.unavailable
       value: "Thao tác chưa hoàn tất. Local được giữ lại. Kiểm tra cloud lại trước khi lưu."
+    - key: ui.cloud.upload_limit
+      value: "Đã lưu trên máy này. Bản sao quá lớn nên chưa được cập nhật lên cloud."
+    - key: ui.cloud.read_limit
+      value: "Bản sao cloud quá lớn để kiểm tra. Đã khóa lưu cloud; tiến trình local được giữ lại."
     - key: ui.cloud.unknown
       value: "Chưa rõ kết quả ghi cloud. Đã khóa ghi cloud tiếp; vẫn có thể lưu trên máy."
     - key: ui.cloud.recovery
@@ -639,6 +647,10 @@ MonoBehaviour:
       value: "Multiple cloud versions found. Cloud saving is blocked; local progress is preserved."
     - key: ui.cloud.unavailable
       value: "Operation could not finish. Local data is preserved. Check cloud again before saving."
+    - key: ui.cloud.upload_limit
+      value: "Saved on this device. The cloud backup is too large and was not updated."
+    - key: ui.cloud.read_limit
+      value: "The cloud backup is too large to check. Cloud saving is blocked; local progress is preserved."
     - key: ui.cloud.unknown
       value: "Cloud write outcome is unknown. Further cloud writes are blocked; local saving remains available."
     - key: ui.cloud.recovery
@@ -929,6 +941,10 @@ MonoBehaviour:
       value: "Multiple cloud versions found. Cloud saving is blocked; local progress is preserved."
     - key: ui.cloud.unavailable
       value: "Operation could not finish. Local data is preserved. Check cloud again before saving."
+    - key: ui.cloud.upload_limit
+      value: "Saved on this device. The cloud backup is too large and was not updated."
+    - key: ui.cloud.read_limit
+      value: "The cloud backup is too large to check. Cloud saving is blocked; local progress is preserved."
     - key: ui.cloud.unknown
       value: "Cloud write outcome is unknown. Further cloud writes are blocked; local saving remains available."
     - key: ui.cloud.recovery
@@ -1221,6 +1237,10 @@ MonoBehaviour:
       value: "Multiple cloud versions found. Cloud saving is blocked; local progress is preserved."
     - key: ui.cloud.unavailable
       value: "Operation could not finish. Local data is preserved. Check cloud again before saving."
+    - key: ui.cloud.upload_limit
+      value: "Saved on this device. The cloud backup is too large and was not updated."
+    - key: ui.cloud.read_limit
+      value: "The cloud backup is too large to check. Cloud saving is blocked; local progress is preserved."
     - key: ui.cloud.unknown
       value: "Cloud write outcome is unknown. Further cloud writes are blocked; local saving remains available."
     - key: ui.cloud.recovery

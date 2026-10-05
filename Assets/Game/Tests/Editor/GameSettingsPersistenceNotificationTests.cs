@@ -7,6 +7,9 @@ using Game.Debugging;
 using Game.Settings;
 using NUnit.Framework;
 using UnityEditor;
+using UnityArchitect.Core.Application;
+using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Core.Modules;
 using UnityEngine;
 using UnityArchitect.Systems.Logging;
 using UnityArchitect.Systems.Save;
@@ -221,6 +224,257 @@ namespace Game.Tests
             }
         }
 
+        [Test]
+        public void Config_WhenDefaultCustomOrZero_CapturesSupportedWindows()
+        {
+            Assert.That(new GameSettingsPersistenceConfig().SaveDebounce, Is.EqualTo(TimeSpan.FromMilliseconds(500)));
+            Assert.That(new GameSettingsPersistenceConfig(0.125).SaveDebounce,
+                Is.EqualTo(TimeSpan.FromMilliseconds(125)));
+            Assert.That(new GameSettingsPersistenceConfig(0).SaveDebounce, Is.EqualTo(TimeSpan.Zero));
+        }
+
+        [TestCase(-1d)]
+        [TestCase(double.NaN)]
+        [TestCase(double.PositiveInfinity)]
+        [TestCase(double.NegativeInfinity)]
+        [TestCase(double.MaxValue)]
+        public void Config_WhenInvalid_RejectsConstructionAndSerializedCorruption(double seconds)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new GameSettingsPersistenceConfig(seconds));
+            GameSettingsPersistenceConfig config = new GameSettingsPersistenceConfig();
+            typeof(GameSettingsPersistenceConfig).GetField("saveDebounceSeconds",
+                BindingFlags.Instance | BindingFlags.NonPublic).SetValue(config, seconds);
+            Assert.Throws<ArgumentOutOfRangeException>(config.Validate);
+            GameSettings settings = CreateSettings();
+            StubVersionedSaveService save = new StubVersionedSaveService();
+            Assert.Throws<ArgumentOutOfRangeException>(() => new GameSettingsPersistence(
+                settings, save, new RecordingLogService(), config: config));
+            Assert.That(save.SaveCount, Is.Zero);
+        }
+
+        [TestCase(0d)]
+        [TestCase(0.02d)]
+        public async Task Debounce_WhenMultipleChanges_WritesLatestSnapshotAfterScheduledTurn(double seconds)
+        {
+            GameSettings settings = CreateSettings();
+            StubVersionedSaveService save = new StubVersionedSaveService();
+            GameSettingsPersistenceConfig config = new GameSettingsPersistenceConfig(seconds);
+            GameSettingsPersistence owner = new GameSettingsPersistence(
+                settings, save, new RecordingLogService(), config: config);
+            try
+            {
+                await owner.InitializeAsync();
+                await owner.LoadAsync("settings");
+                JsonUtility.FromJsonOverwrite("{\"saveDebounceSeconds\":30}", config);
+                settings.SetMasterVolume(0.2f);
+                settings.SetMusicVolume(0.3f);
+                settings.SetMasterVolume(0.4f);
+                Assert.That(save.SaveCount, Is.Zero, "Even zero delay must not perform inline storage I/O.");
+                await WaitUntil(() => !WorkerRunning(owner));
+                Assert.That(save.SaveCount, Is.EqualTo(1));
+                Assert.That(save.LastData.MasterVolume, Is.EqualTo(0.4f));
+                Assert.That(save.LastData.MusicVolume, Is.EqualTo(0.3f));
+                Assert.That(owner.IsDirty, Is.False);
+            }
+            finally
+            {
+                owner.Dispose();
+                await WaitUntil(() => !WorkerRunning(owner));
+            }
+        }
+
+        [Test]
+        public async Task Debounce_WhenLongWindow_RemainsDirtyUntilExplicitSave()
+        {
+            GameSettings settings = CreateSettings();
+            StubVersionedSaveService save = new StubVersionedSaveService();
+            GameSettingsPersistence owner = new GameSettingsPersistence(
+                settings, save, new RecordingLogService(), config: new GameSettingsPersistenceConfig(30));
+            try
+            {
+                await owner.InitializeAsync();
+                await owner.LoadAsync("settings");
+                settings.SetMasterVolume(0.4f);
+                // Exceed the former fixed 500-ms window to detect accidental use of that default.
+                await Task.Delay(650);
+                Assert.That(save.SaveCount, Is.Zero);
+                Assert.That(owner.IsDirty, Is.True);
+                await owner.SaveNowAsync();
+                Assert.That(save.SaveCount, Is.EqualTo(1));
+                Assert.That(owner.IsDirty, Is.False);
+            }
+            finally
+            {
+                owner.Dispose();
+                await WaitUntil(() => !WorkerRunning(owner));
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public async Task Flush_WhenDelayPending_BypassesWindowWithoutDuplicateWrite(bool shutdown)
+        {
+            GameSettings settings = CreateSettings();
+            StubVersionedSaveService save = new StubVersionedSaveService();
+            GameSettingsPersistence owner = new GameSettingsPersistence(
+                settings, save, new RecordingLogService(), config: new GameSettingsPersistenceConfig(0.02));
+            try
+            {
+                await owner.InitializeAsync();
+                await owner.LoadAsync("settings");
+                settings.SetMasterVolume(0.4f);
+                Assert.That(save.SaveCount, Is.Zero);
+                if (shutdown)
+                {
+                    await owner.ShutdownAsync();
+                }
+                else
+                {
+                    await owner.SaveNowAsync();
+                }
+                Assert.That(save.SaveCount, Is.EqualTo(1));
+                await WaitUntil(() => !WorkerRunning(owner));
+                Assert.That(save.SaveCount, Is.EqualTo(1));
+            }
+            finally
+            {
+                owner.Dispose();
+                await WaitUntil(() => !WorkerRunning(owner));
+            }
+        }
+
+        [Test]
+        public async Task Dispose_WhenDelayPending_CancelsWithoutWritingOrRescheduling()
+        {
+            GameSettings settings = CreateSettings();
+            StubVersionedSaveService save = new StubVersionedSaveService();
+            GameSettingsPersistence owner = new GameSettingsPersistence(
+                settings, save, new RecordingLogService(), config: new GameSettingsPersistenceConfig(30));
+            try
+            {
+                await owner.InitializeAsync();
+                await owner.LoadAsync("settings");
+                settings.SetMasterVolume(0.4f);
+                Assert.That(WorkerRunning(owner), Is.True);
+            }
+            finally
+            {
+                owner.Dispose();
+                await WaitUntil(() => !WorkerRunning(owner));
+            }
+            settings.SetMasterVolume(0.2f);
+            Assert.That(WorkerRunning(owner), Is.False);
+            Assert.That(save.SaveCount, Is.Zero);
+        }
+
+        [Test]
+        public async Task Debounce_WhenWriteFails_PreservesDirtyDataForExplicitRecovery()
+        {
+            GameSettings settings = CreateSettings();
+            StubVersionedSaveService save = new StubVersionedSaveService
+            {
+                SaveException = new InvalidOperationException("Synthetic local storage failure.")
+            };
+            GameSettingsPersistence owner = new GameSettingsPersistence(
+                settings, save, new RecordingLogService(), config: new GameSettingsPersistenceConfig(0));
+            try
+            {
+                await owner.InitializeAsync();
+                await owner.LoadAsync("settings");
+                settings.SetMasterVolume(0.4f);
+                await WaitUntil(() => !WorkerRunning(owner));
+                Assert.That(save.SaveAttempts, Is.EqualTo(1));
+                Assert.That(save.SaveCount, Is.Zero);
+                Assert.That(owner.IsDirty, Is.True);
+                Assert.That(owner.LastError, Does.Contain("Synthetic local storage failure"));
+                save.SaveException = null;
+                await owner.SaveNowAsync();
+                Assert.That(save.SaveCount, Is.EqualTo(1));
+                Assert.That(save.LastData.MasterVolume, Is.EqualTo(0.4f));
+                Assert.That(owner.IsDirty, Is.False);
+            }
+            finally
+            {
+                owner.Dispose();
+                await WaitUntil(() => !WorkerRunning(owner));
+            }
+        }
+
+        [Test]
+        public async Task Debounce_WhenDataReadOnly_DoesNotScheduleOrOverwrite()
+        {
+            GameSettings settings = CreateSettings();
+            StubVersionedSaveService save = new StubVersionedSaveService
+            {
+                LoadStatus = VersionedSaveLoadStatus.NewerSchema
+            };
+            GameSettingsPersistence owner = new GameSettingsPersistence(
+                settings, save, new RecordingLogService(), config: new GameSettingsPersistenceConfig(0));
+            try
+            {
+                await owner.InitializeAsync();
+                await owner.LoadAsync("settings");
+                settings.SetMasterVolume(0.4f);
+                Assert.That(WorkerRunning(owner), Is.False);
+                Assert.Throws<InvalidOperationException>(() => owner.SaveNowAsync());
+                await owner.ShutdownAsync();
+                Assert.That(save.SaveAttempts, Is.Zero);
+            }
+            finally
+            {
+                owner.Dispose();
+            }
+        }
+
+        [Test]
+        public async Task Installer_WhenConfigured_CapturesPolicyAndPreservesSharedServiceIdentity()
+        {
+            Game.PlayerProgress.Tests.GamePlayerCloudProgressTests.Fixture fixture =
+                await Game.PlayerProgress.Tests.GamePlayerCloudProgressTests.Fixture.CreateAsync();
+            GameObject host = new GameObject("Settings persistence composition test");
+            try
+            {
+                CreateSettings();
+                SettingsServiceInstaller installer = host.AddComponent<SettingsServiceInstaller>();
+                typeof(SettingsServiceInstaller).GetField("settingsDefaults",
+                    BindingFlags.Instance | BindingFlags.NonPublic).SetValue(installer, _defaults);
+                JsonUtility.FromJsonOverwrite("{\"persistence\":{\"saveDebounceSeconds\":0.125}}", installer);
+                ApplicationBuilder builder = new ApplicationBuilder();
+                builder.Services.AddSingleton<GamePlayerProgressService>(fixture.Context.Owner);
+                builder.Services.AddSingleton<IVersionedSaveService>(fixture.Context.Save);
+                builder.Services.AddSingleton<ILogService>(new RecordingLogService());
+                ((IModule)installer).ConfigureServices(builder.Services);
+                JsonUtility.FromJsonOverwrite("{\"persistence\":{\"saveDebounceSeconds\":30}}", installer);
+                using (IApplication application = builder.Build())
+                {
+                    GameSettingsPersistence owner = application.Services.GetRequiredService<GameSettingsPersistence>();
+                    Assert.That(application.Services.GetRequiredService<IGameSettingsPersistence>(), Is.SameAs(owner));
+                    Assert.That(typeof(GameSettingsPersistence).GetField("_saveDebounce",
+                        BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner),
+                        Is.EqualTo(TimeSpan.FromMilliseconds(125)));
+                    await owner.ShutdownAsync();
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(host);
+                await fixture.DisposeAsync();
+            }
+        }
+
+        private static bool WorkerRunning(GameSettingsPersistence owner) => (bool)typeof(GameSettingsPersistence)
+            .GetField("_debounceWorkerRunning", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(owner);
+
+        private static async Task WaitUntil(Func<bool> ready)
+        {
+            DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+            while (!ready() && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(5);
+            }
+            Assert.That(ready(), Is.True, "The scheduled local settings operation did not settle before the deadline.");
+        }
+
         private GameSettings CreateSettings()
         {
             _defaults = ScriptableObject.CreateInstance<GameSettingsDefaults>();
@@ -245,6 +499,8 @@ namespace Game.Tests
             public Exception SaveException { get; set; }
 
             public int SaveCount { get; private set; }
+            public int SaveAttempts { get; private set; }
+            public GameSettingsData LastData { get; private set; }
 
             public Task SaveAsync<TValue>(
                 string key,
@@ -252,11 +508,13 @@ namespace Game.Tests
                 int schemaVersion,
                 CancellationToken cancellationToken = default)
             {
+                SaveAttempts++;
                 if (SaveException != null)
                 {
                     return Task.FromException(SaveException);
                 }
                 SaveCount++;
+                LastData = value as GameSettingsData;
                 return Task.CompletedTask;
             }
 

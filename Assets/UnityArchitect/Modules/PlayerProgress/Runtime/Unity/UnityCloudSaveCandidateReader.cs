@@ -21,9 +21,19 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
         internal const int MaximumCandidateBytes = 128 * 1024;
         private static readonly UTF8Encoding StrictUtf8 = new UTF8Encoding(false, true);
         private readonly ICloudSaveHttpTransport _transport;
+        private readonly UnityCloudSaveCapacityOptions _options;
+        private readonly UnityCloudSaveTimingOptions _timing;
 
         internal UnityCloudSaveCandidateReader(ICloudSaveHttpTransport transport)
+            : this(transport, UnityCloudSaveCapacityOptions.Legacy(1024 * 1024))
         {
+        }
+
+        internal UnityCloudSaveCandidateReader(ICloudSaveHttpTransport transport,
+            UnityCloudSaveCapacityOptions options, UnityCloudSaveTimingOptions timing = null)
+        {
+            _options = options ?? throw new ArgumentNullException(nameof(options));
+            _timing = timing ?? new UnityCloudSaveTimingOptions();
             _transport = transport ?? throw new ArgumentNullException(nameof(transport));
         }
 
@@ -45,7 +55,7 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                     session, currentGeneration, budget, elapsed, cancellationToken).ConfigureAwait(false);
 
                 List<Candidate> loaded = new List<Candidate>(candidates.Count);
-                int combinedBytes = 0;
+                long combinedBytes = 0;
                 foreach (KeyValuePair<string, string> candidate in candidates)
                 {
                     // One bounded item response at a time; never fetch unrelated player values.
@@ -67,7 +77,7 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                     string encodedValue = value.ToString(Formatting.None);
                     int length = StrictUtf8.GetByteCount(encodedValue);
                     combinedBytes += length;
-                    if (length > MaximumCandidateBytes || combinedBytes > 2 * 1024 * 1024)
+                    if (length > _options.Capacity.MaximumEnvelopeBytes || combinedBytes > _options.MaximumReadBytes)
                     {
                         return new Observation(Status.LimitExceeded);
                     }
@@ -180,7 +190,7 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
             CancellationToken cancellationToken)
         {
             CheckSession(session, currentGeneration, cancellationToken);
-            TimeSpan remaining = TimeSpan.FromSeconds(30) - elapsed.Elapsed;
+            TimeSpan remaining = _timing.ReadTimeout - elapsed.Elapsed;
             if (remaining <= TimeSpan.Zero)
             {
                 throw new ReadFailure(Status.Timeout);
@@ -189,10 +199,10 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                 "/v1/data/projects/" + Uri.EscapeDataString(session.ProjectId) +
                 "/players/" + Uri.EscapeDataString(session.Subject) + "/" + suffix);
             UnityCloudSaveHttpTransport.Response response = await _transport.GetAsync(
-                uri, session.AccessToken, session.EnvironmentId, MaximumResponseBytes, remaining,
+                uri, session.AccessToken, session.EnvironmentId, _options.MaximumResponseBytes, remaining,
                 cancellationToken).ConfigureAwait(false);
             CheckSession(session, currentGeneration, cancellationToken);
-            if (elapsed.Elapsed >= TimeSpan.FromSeconds(30))
+            if (elapsed.Elapsed >= _timing.ReadTimeout)
             {
                 throw new ReadFailure(Status.Timeout);
             }
@@ -217,7 +227,7 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
             {
                 throw new ReadFailure(Status.Incomplete);
             }
-            if (response.Bytes.Length > MaximumResponseBytes)
+            if (response.Bytes.Length > _options.MaximumResponseBytes)
             {
                 throw new ReadFailure(Status.LimitExceeded);
             }

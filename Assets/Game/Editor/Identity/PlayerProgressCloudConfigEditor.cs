@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Game.Persistent;
 using UnityEditor;
 using UnityEngine;
@@ -9,8 +10,6 @@ namespace Game.Editor
     [CustomEditor(typeof(PlayerProgressCloudConfig), true)]
     public sealed class PlayerProgressCloudConfigEditor : UnityEditor.Editor
     {
-        private static readonly string[] PlatformIds = { "editor", "android", "ios", "windows", "macos", "linux" };
-        private static readonly string[] PlatformNames = { "Unity Editor", "Android", "iOS", "Windows", "macOS", "Linux" };
         private static readonly GUIContent AutoSaveLabel = new GUIContent("Auto Save Cloud");
         private static readonly GUIContent IntervalLabel = new GUIContent("Interval (seconds)");
         private static readonly GUIContent PlatformsLabel = new GUIContent("Platform IDs");
@@ -19,7 +18,9 @@ namespace Game.Editor
         private bool _showAdvancedPlatforms;
         private int _selectedLogin;
         private string[] _loginLabels = Array.Empty<string>();
-        private bool[] _supportedPlatforms = new bool[6];
+        private IReadOnlyList<PlayerLoginPlatformDescriptor> _platforms = Array.Empty<PlayerLoginPlatformDescriptor>();
+        private bool[] _supportedPlatforms = Array.Empty<bool>();
+        private string _platformError;
 
         internal bool ShowManagerButton { get; set; } = true;
 
@@ -27,6 +28,7 @@ namespace Game.Editor
         {
             EditorApplication.projectChanged += QueueValidation;
             Undo.undoRedoPerformed += QueueValidation;
+            Undo.postprocessModifications += OnModifications;
             RefreshValidation();
         }
 
@@ -34,6 +36,7 @@ namespace Game.Editor
         {
             EditorApplication.projectChanged -= QueueValidation;
             Undo.undoRedoPerformed -= QueueValidation;
+            Undo.postprocessModifications -= OnModifications;
             EditorApplication.delayCall -= RefreshValidation;
         }
 
@@ -64,7 +67,12 @@ namespace Game.Editor
                     }
                     SerializedProperty entry = logins.GetArrayElementAtIndex(_selectedLogin);
                     SerializedProperty provider = entry.FindPropertyRelative("provider");
+                    EditorGUI.BeginChangeCheck();
                     EditorGUILayout.PropertyField(provider);
+                    if (EditorGUI.EndChangeCheck())
+                    {
+                        RefreshPlatforms();
+                    }
                     if (provider.objectReferenceValue != null && EditorUiLayout.CompactButton("Open login Inspector"))
                     {
                         Selection.activeObject = provider.objectReferenceValue;
@@ -101,7 +109,11 @@ namespace Game.Editor
             {
                 QueueValidation();
             }
-            if (!string.IsNullOrEmpty(_validationError))
+            if (!string.IsNullOrEmpty(_platformError))
+            {
+                EditorGUILayout.HelpBox(_platformError, MessageType.Error);
+            }
+            if (!string.IsNullOrEmpty(_validationError) && _validationError != _platformError)
             {
                 EditorGUILayout.HelpBox(_validationError, MessageType.Error);
             }
@@ -110,13 +122,13 @@ namespace Game.Editor
         private void DrawPlatforms(SerializedProperty property)
         {
             EditorGUILayout.LabelField("Supported login platforms", EditorStyles.wordWrappedLabel);
-            for (int index = 0; index < PlatformIds.Length; index++)
+            for (int index = 0; index < _platforms.Count; index++)
             {
-                int selectedIndex = FindPlatform(property, PlatformIds[index]);
+                int selectedIndex = FindPlatform(property, _platforms[index].Id);
                 bool isSelected = selectedIndex >= 0;
                 using (new EditorGUI.DisabledScope(!_supportedPlatforms[index] && !isSelected))
                 {
-                    bool next = EditorGUILayout.ToggleLeft(PlatformNames[index], isSelected);
+                    bool next = EditorGUILayout.ToggleLeft(_platforms[index].DisplayName, isSelected);
                     if (next == isSelected)
                     {
                         continue;
@@ -124,7 +136,7 @@ namespace Game.Editor
                     if (next)
                     {
                         int addedIndex = property.arraySize++;
-                        property.GetArrayElementAtIndex(addedIndex).stringValue = PlatformIds[index];
+                        property.GetArrayElementAtIndex(addedIndex).stringValue = _platforms[index].Id;
                     }
                     else
                     {
@@ -137,7 +149,8 @@ namespace Game.Editor
             if (_showAdvancedPlatforms)
             {
                 EditorGUILayout.HelpBox(
-                    "Use the checkboxes above for standard platforms. Edit IDs only when adding a custom platform.",
+                    "Use the catalog checkboxes above. Unknown IDs are preserved here for repair. " +
+                    "A custom platform requires an execution mapping in this cloud's PlatformCatalog.",
                     MessageType.Info);
                 EditorGUILayout.PropertyField(property, PlatformsLabel, true);
             }
@@ -196,23 +209,51 @@ namespace Game.Editor
             Repaint();
         }
 
+        private UndoPropertyModification[] OnModifications(UndoPropertyModification[] modifications)
+        {
+            foreach (UndoPropertyModification modification in modifications)
+            {
+                UnityEngine.Object changed = modification.currentValue.target;
+                if (changed == target || changed is PlayerLoginProviderConfig)
+                {
+                    QueueValidation();
+                    break;
+                }
+            }
+            return modifications;
+        }
+
         private void RefreshPlatforms()
         {
-            Array.Clear(_supportedPlatforms, 0, _supportedPlatforms.Length);
-            SerializedProperty logins = serializedObject.FindProperty("logins");
-            if (_selectedLogin >= logins.arraySize)
+            _platformError = null;
+            _platforms = Array.Empty<PlayerLoginPlatformDescriptor>();
+            _supportedPlatforms = Array.Empty<bool>();
+            try
             {
-                return;
+                PlayerLoginPlatformCatalog catalog = ((PlayerProgressCloudConfig)target).PlatformCatalog ??
+                    throw new InvalidOperationException("This cloud requires a platform catalog.");
+                _platforms = catalog.Platforms;
+                _supportedPlatforms = new bool[_platforms.Count];
+                SerializedProperty logins = serializedObject.FindProperty("logins");
+                if (_selectedLogin >= logins.arraySize)
+                {
+                    return;
+                }
+                PlayerLoginProviderConfig provider = logins.GetArrayElementAtIndex(_selectedLogin)
+                    .FindPropertyRelative("provider").objectReferenceValue as PlayerLoginProviderConfig;
+                if (provider == null)
+                {
+                    return;
+                }
+                for (int index = 0; index < _platforms.Count; index++)
+                {
+                    _supportedPlatforms[index] = provider.SupportsHost(_platforms[index].Id);
+                }
             }
-            PlayerLoginProviderConfig provider = logins.GetArrayElementAtIndex(_selectedLogin)
-                .FindPropertyRelative("provider").objectReferenceValue as PlayerLoginProviderConfig;
-            if (provider == null)
+            catch (Exception error)
             {
-                return;
-            }
-            for (int index = 0; index < PlatformIds.Length; index++)
-            {
-                _supportedPlatforms[index] = provider.SupportsHost(PlatformIds[index]);
+                Array.Clear(_supportedPlatforms, 0, _supportedPlatforms.Length);
+                _platformError = error.Message;
             }
         }
     }

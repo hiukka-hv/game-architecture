@@ -119,8 +119,16 @@ namespace UnityArchitect.IAP.Tests
                             cancellation.Token);
                     cancellation.Cancel();
 
-                    Assert.CatchAsync<OperationCanceledException>(
-                        async () => await purchase);
+                    bool cancellationObserved = false;
+                    try
+                    {
+                        await purchase;
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        cancellationObserved = true;
+                    }
+                    Assert.That(cancellationObserved, Is.True);
                 }
 
                 store.PublishPending(CreateOrder());

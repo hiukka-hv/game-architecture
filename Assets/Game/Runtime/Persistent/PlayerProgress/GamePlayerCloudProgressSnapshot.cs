@@ -15,7 +15,9 @@ namespace Game.Persistent
             Conflict,
             Unavailable,
             Unknown,
-            Recovery
+            Recovery,
+            UploadLimit,
+            ReadLimit
         }
 
         internal GamePlayerCloudProgressSnapshot(State status, bool isBusy, bool canSave, string messageKey,

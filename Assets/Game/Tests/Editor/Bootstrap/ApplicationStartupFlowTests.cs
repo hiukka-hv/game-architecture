@@ -11,6 +11,14 @@ using Game.ApplicationRouting;
 using Game.Debugging.Tests;
 using Game.Gameplay;
 using Game.Persistent;
+using Game.Settings;
+using Game.Menu;
+using UnityEngine.EventSystems;
+using UnityEngine.UI;
+using UnityArchitect.Systems.Authentication;
+using UnityArchitect.Systems.Save;
+using UnityArchitect.Systems.Threading;
+using CloudFixture = Game.PlayerProgress.Tests.GamePlayerCloudProgressTests;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -21,6 +29,7 @@ using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Diagnostics;
 using UnityArchitect.Platforms.Unity.Scene;
+using UnityArchitect.Platforms.Unity.PlayerProgress;
 using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Scene;
 using UnityArchitect.Systems.PlayerProgress;
@@ -45,6 +54,8 @@ namespace Game.Bootstrap.Tests
         private const string StartSceneKey = "UnityArchitect.Tests.Startup.StartScene";
         private readonly List<ScriptableObject> _saveConfigs = new List<ScriptableObject>();
         private bool _setupRefused;
+        private bool _useTestCloud;
+        private StartupCloudConfig _testCloud;
         private int _isolatedSaveInstallers;
         private int _maximumLoadedSplashSceneCount;
         private Task<ISceneOperation> _pendingTestLoad;
@@ -231,6 +242,7 @@ namespace Game.Bootstrap.Tests
         public IEnumerator Startup_WhenBootstrapSceneRuns_ReachesMenuAndShutsDownCleanly()
         {
             yield return new EnterPlayMode();
+            _useTestCloud = true;
             InstallStorageIsolation();
             _maximumLoadedSplashSceneCount =
                 CountLoadedScenes(SplashSceneName);
@@ -350,6 +362,9 @@ namespace Game.Bootstrap.Tests
             Assert.That(routeNavigator.CurrentRoute, Is.SameAs(routingConfig.InitialRoute));
             Assert.That(sceneService.IsLoaded(gameplayRoute.Scene.Id), Is.False);
             Assert.That(progress.CanEditData, Is.True);
+
+            yield return VerifyCloudRestore(bootstrap, progress, routeNavigator, sceneService, gameplayRoute);
+            yield return VerifyAccountCloudControls(bootstrap, progress);
 
             Assert.That(
                 sceneService.IsLoaded(PersistentSceneId),
@@ -570,12 +585,390 @@ namespace Game.Bootstrap.Tests
             SceneManager.sceneLoaded += IsolateSceneSave;
         }
 
+        private IEnumerator VerifyCloudRestore(UnityApplicationBootstrap bootstrap,
+            GamePlayerProgressService progress, IApplicationRouteNavigator navigator,
+            ISceneService scenes, ApplicationRoute gameplayRoute)
+        {
+            Assert.That(_testCloud, Is.Not.Null);
+            ISharedServiceProvider shared = bootstrap.Application.Services.GetRequiredService<ISharedServiceProvider>();
+            GameSettings settings = shared.GetRequiredService<GameSettings>();
+            GamePlayerCloudProgressService cloud = shared.GetRequiredService<GamePlayerCloudProgressService>();
+            ISaveSerializer serializer = shared.GetRequiredService<ISaveSerializer>();
+            GameSettingsData expectedSettings = settings.CreateData();
+            expectedSettings.LanguageCode = settings.LanguageCode == "en" ? "vi" : "en";
+            expectedSettings.MasterVolume = 0.21f;
+            expectedSettings.MusicVolume = 0.32f;
+            expectedSettings.SoundVolume = 0.43f;
+            PlayerProgressSnapshot baseline = progress.Session.DurableCheckpoint.Snapshot;
+            List<PlayerProgressSection> sections = new List<PlayerProgressSection>();
+            foreach (PlayerProgressSection section in baseline.Sections)
+            {
+                byte[] payload = null;
+                if (section.Id == MissionProgressDefinitions.Results.Id)
+                {
+                    payload = serializer.Serialize(new MissionResultData { LastSequence = 12 });
+                }
+                else if (section.Id == MissionProgressDefinitions.Rewards.Id)
+                {
+                    payload = serializer.Serialize(new MissionRewardData
+                    {
+                        CoinBalance = 250, LastClaimedSequence = 12
+                    });
+                }
+                else if (section.Id == GameSettingsProgressDefinition.Definition.Id)
+                {
+                    payload = serializer.Serialize(new GameSettingsProgressDefinition
+                    {
+                        HasValue = true, Value = expectedSettings
+                    });
+                }
+                sections.Add(payload == null ? section :
+                    new PlayerProgressSection(section.Id, section.SchemaVersion, payload));
+            }
+            PlayerProgressProfile profile = new PlayerProgressProfile(progress.Session.Profile.EnvironmentId,
+                "test/startup", "cloud-player", PlayerProgressProfileKind.Player);
+            _testCloud.Authentication.CurrentSession = new PlayerAuthenticationSession(
+                profile.Authority, profile.EnvironmentId, profile.SubjectId, "test.provider");
+            _testCloud.Remote = new CloudFixture.Remote(profile);
+            PlayerProgressSnapshot snapshot = new PlayerProgressSnapshot(Guid.NewGuid().ToString("N"), sections);
+            UnityCloudSaveEnvelopeCodec.Envelope envelope = new UnityCloudSaveEnvelopeCodec(32768).Encode(
+                profile, snapshot, Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"),
+                Array.Empty<PlayerProgressCloudReference>(), Array.Empty<PlayerProgressCloudReference>()).Value;
+            PlayerProgressCloudReference reference = new PlayerProgressCloudReference(profile.StorageKey,
+                envelope.CandidateId, envelope.Snapshot.Id, envelope.ContentHash, Guid.NewGuid().ToString("N"));
+            _testCloud.Remote.Result = new PlayerProgressCloudReadResult(profile,
+                PlayerProgressCloudReadStatus.ObservedCandidates, new[]
+                {
+                    new PlayerProgressCloudCandidate(reference, envelope.OperationId, envelope.Snapshot,
+                        envelope.Parents, envelope.Selections)
+                });
+
+            Task enter = navigator.NavigateAsync(gameplayRoute).AsTask();
+            yield return WaitForTask(enter, "gameplay before cloud restore");
+            enter.GetAwaiter().GetResult();
+            int menuHandle = SceneManager.GetSceneByName(MenuSceneName).handle;
+            PlayerProgressSession oldSession = progress.Session;
+            PlayerProgressDraft oldDraft = oldSession.BeginEdit();
+            string oldLanguage = settings.LanguageCode;
+            Task check = cloud.CheckAsync();
+            yield return WaitForTask(check, "cloud restore decision");
+            check.GetAwaiter().GetResult();
+            Assert.That(cloud.Capture().Status, Is.EqualTo(GamePlayerCloudProgressSnapshot.State.AwaitingLoad));
+            Assert.That(progress.Session, Is.SameAs(oldSession));
+            Assert.That(settings.LanguageCode, Is.EqualTo(oldLanguage));
+            Assert.That(progress.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.Zero);
+
+            Task restore = cloud.ConfirmLoadAsync(
+                bootstrap.Application.Services.GetRequiredService<IApplicationRouteRestart>());
+            yield return WaitForTask(restore, "cloud confirmation and real Init route rebuild");
+            restore.GetAwaiter().GetResult();
+            Assert.That(cloud.LastDiagnostic, Is.Null);
+            Assert.That(cloud.Capture().Status, Is.EqualTo(GamePlayerCloudProgressSnapshot.State.Ready));
+            Assert.That(cloud.Capture().CanSave, Is.True);
+            Assert.That(_testCloud.Remote.Writes, Is.Zero);
+            Assert.That(progress.Session, Is.Not.SameAs(oldSession));
+            Assert.That(progress.Session.Profile.StorageKey, Is.EqualTo(profile.StorageKey));
+            Assert.That(progress.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(12));
+            Assert.That(progress.Session.Read(MissionProgressDefinitions.Rewards).CoinBalance, Is.EqualTo(250));
+            Assert.That(settings.LanguageCode, Is.EqualTo(expectedSettings.LanguageCode));
+            Assert.That(settings.MasterVolume, Is.EqualTo(expectedSettings.MasterVolume));
+            Assert.That(settings.MusicVolume, Is.EqualTo(expectedSettings.MusicVolume));
+            Assert.That(settings.SoundVolume, Is.EqualTo(expectedSettings.SoundVolume));
+            Assert.That(navigator.CurrentRoute,
+                Is.SameAs(bootstrap.Application.Services.GetRequiredService<ApplicationRoutingConfig>().InitialRoute));
+            Assert.That(scenes.IsLoaded(gameplayRoute.Scene.Id), Is.False);
+            Assert.That(SceneManager.GetSceneByName(MenuSceneName).handle, Is.Not.EqualTo(menuHandle));
+            Assert.That(shared.GetRequiredService<GamePlayerProgressService>(), Is.SameAs(progress));
+            Assert.That(shared.GetRequiredService<GameSettings>(), Is.SameAs(settings));
+            Assert.That(bootstrap.Application.Services.GetRequiredService<ISceneService>(), Is.SameAs(scenes));
+            Assert.Throws<ObjectDisposedException>(() => oldSession.BeginEdit());
+            Task staleWrite = RejectOldDraftAsync(progress, oldSession, oldDraft);
+            yield return WaitForTask(staleWrite, "stale cloud restore draft rejection");
+            staleWrite.GetAwaiter().GetResult();
+            Assert.That(progress.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(12));
+        }
+
+        private IEnumerator VerifyAccountCloudControls(UnityApplicationBootstrap bootstrap,
+            GamePlayerProgressService progress)
+        {
+            GamePlayerCloudProgressService cloud = bootstrap.Application.Services
+                .GetRequiredService<ISharedServiceProvider>().GetRequiredService<GamePlayerCloudProgressService>();
+            yield return OpenAccountPopup();
+            AccountSettingsView view = FindActiveView<AccountSettingsView>();
+            Assert.That(ReferenceComponent<Transform>(view, "providerRoot").gameObject.activeSelf, Is.False);
+            Assert.That(CloudButton(view, "save").interactable, Is.True);
+            PlayerProgressSession before = progress.Session;
+            string snapshotId = before.DurableCheckpoint.Snapshot.Id;
+            yield return ClickAccountButton(CloudButton(view, "load"));
+            yield return WaitForUi(() => ConfirmationVisible(view) && CloudButton(view, "later").interactable,
+                "cloud confirmation controls");
+            Assert.That(CloudButton(view, "save").interactable, Is.False);
+            yield return ClickAccountButton(CloudButton(view, "later"));
+            yield return WaitForUi(() => !cloud.IsBusy && !ConfirmationVisible(view), "deferred cloud state");
+            Assert.That(cloud.Capture().Status, Is.EqualTo(GamePlayerCloudProgressSnapshot.State.Deferred));
+            Assert.That(progress.Session, Is.SameAs(before));
+            Assert.That(progress.Session.DurableCheckpoint.Snapshot.Id, Is.EqualTo(snapshotId));
+            Assert.That(CloudButton(view, "save").interactable, Is.False);
+            Assert.That(_testCloud.Remote.Writes, Is.Zero);
+
+            yield return ClickAccountButton(CloudButton(view, "load"));
+            yield return WaitForUi(() => ConfirmationVisible(view) && CloudButton(view, "confirm").interactable,
+                "reopened cloud confirmation");
+            int readsBeforeConfirmation = _testCloud.Remote.Reads;
+            long revisionBeforeConfirmation = progress.Session.Revision;
+            yield return ClickAccountButton(CloudButton(view, "confirm"));
+            yield return WaitForUi(() => _testCloud.Remote.Reads > readsBeforeConfirmation && !cloud.IsBusy,
+                "pointer confirmation completion");
+            Assert.That(cloud.LastDiagnostic, Is.Null,
+                $"Cloud confirmation ended in {cloud.Capture().Status}; diagnostic=" +
+                $"{cloud.LastDiagnostic?.Kind}/{cloud.LastDiagnostic?.Stage}.");
+            Assert.That(progress.IsOpen, Is.True);
+            Assert.That(progress.Session.Revision, Is.GreaterThan(revisionBeforeConfirmation),
+                "Same-account cloud import must advance the session revision.");
+            Assert.That(progress.Session.DurableCheckpoint.Snapshot.Id,
+                Is.EqualTo(_testCloud.Remote.Result.Candidates[0].Snapshot.Id));
+            Assert.That(cloud.Capture().Status, Is.EqualTo(GamePlayerCloudProgressSnapshot.State.Ready));
+            Assert.That(view == null || !view.gameObject.activeInHierarchy, Is.True,
+                "The old popup must leave the active route.");
+            Assert.That(progress.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(12));
+            Assert.That(progress.Session.Read(MissionProgressDefinitions.Rewards).CoinBalance, Is.EqualTo(250));
+            yield return OpenAccountPopup();
+            view = FindActiveView<AccountSettingsView>();
+            yield return WaitForUi(() => CloudButton(view, "save").interactable, "restored save control");
+            Assert.That(ConfirmationVisible(view), Is.False);
+            Assert.That(ReferenceComponent<Transform>(view, "providerRoot").gameObject.activeSelf, Is.False);
+            PlayerProgressSession current = progress.Session;
+            PlayerProgressDraft draft = current.BeginEdit();
+            draft.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = 13 });
+            Task<PlayerProgressCommitResult> edit = progress.CommitAsync(current, draft, false);
+            yield return WaitForTask(edit, "test data edit before manual cloud save");
+            Assert.That(edit.GetAwaiter().GetResult().Success, Is.True);
+            yield return ClickAccountButton(CloudButton(view, "save"));
+            yield return WaitForUi(() => _testCloud.Remote.Writes == 1 && !cloud.IsBusy &&
+                CloudButton(view, "save").interactable, "manual save acknowledgement");
+            Assert.That(progress.Session.DurableCheckpoint.PendingUpload, Is.Null);
+            Assert.That(progress.Session.DurableCheckpoint.IsPending, Is.False);
+            Assert.That(_testCloud.Remote.LastUpload.SnapshotId,
+                Is.EqualTo(progress.Session.DurableCheckpoint.Snapshot.Id));
+            Assert.That(_testCloud.Remote.Result.Candidates[0].Snapshot.Id,
+                Is.EqualTo(progress.Session.DurableCheckpoint.Snapshot.Id));
+            yield return ClickAccountButton(CloudButton(view, "save"));
+            yield return WaitForUi(() => !cloud.IsBusy && CloudButton(view, "save").interactable,
+                "unchanged manual save");
+            Assert.That(_testCloud.Remote.Writes, Is.EqualTo(1));
+        }
+
+        private IEnumerator OpenAccountPopup()
+        {
+            MenuView menu = FindActiveView<MenuView>();
+            yield return ClickAccountButton(ReferenceComponent<Component>(menu, "settingsButton")
+                .GetComponent<Button>());
+            yield return WaitForUi(() => FindActiveView<AccountSettingsView>(false) != null, "Settings popup");
+            AccountSettingsView view = FindActiveView<AccountSettingsView>();
+            Button open = ReferenceComponent<Component>(view, "openButton").GetComponent<Button>();
+            yield return WaitForUi(() => open.gameObject.activeInHierarchy && open.IsInteractable(),
+                "Settings opening transition");
+            yield return ClickAccountButton(open);
+            yield return WaitForUi(() => ReferenceObject(view, "accountPanel").activeInHierarchy,
+                "Account panel");
+        }
+
+        private static T FindActiveView<T>(bool required = true) where T : Component
+        {
+            T result = null;
+            foreach (T candidate in Resources.FindObjectsOfTypeAll<T>())
+            {
+                if (!candidate.gameObject.scene.IsValid() || !candidate.gameObject.activeInHierarchy)
+                {
+                    continue;
+                }
+                Assert.That(result, Is.Null, "Only one active view is expected.");
+                result = candidate;
+            }
+            if (required)
+            {
+                Assert.That(result, Is.Not.Null, typeof(T).Name + " is missing.");
+            }
+            return result;
+        }
+
+        private static T ReferenceComponent<T>(UnityEngine.Object owner, string field) where T : Component
+        {
+            SerializedObject serialized = new SerializedObject(owner);
+            T value = serialized.FindProperty(field).objectReferenceValue as T;
+            Assert.That(value, Is.Not.Null, field);
+            return value;
+        }
+
+        private static GameObject ReferenceObject(UnityEngine.Object owner, string field)
+        {
+            SerializedObject serialized = new SerializedObject(owner);
+            GameObject value = serialized.FindProperty(field).objectReferenceValue as GameObject;
+            Assert.That(value, Is.Not.Null, field);
+            return value;
+        }
+
+        private static bool ConfirmationVisible(AccountSettingsView view)
+        {
+            return ReferenceObject(view, "confirmationPanel").activeInHierarchy;
+        }
+
+        private static Button CloudButton(AccountSettingsView view, string action)
+        {
+            string field = action == "confirm" || action == "later"
+                ? "confirmationActionRoot" : "cloudActionRoot";
+            Transform root = ReferenceComponent<Transform>(view, field);
+            Transform child = root.Find("Action_" + action);
+            Assert.That(child, Is.Not.Null, action);
+            Button button = child.GetComponent<Button>();
+            Assert.That(button, Is.Not.Null, action);
+            return button;
+        }
+
+        private IEnumerator WaitForUi(Func<bool> ready, string operation)
+        {
+            float deadline = Time.realtimeSinceStartup + OperationTimeoutSeconds;
+            while (!ready() && Time.realtimeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+            Assert.That(ready(), Is.True, "Timed out: " + operation);
+        }
+
+        private IEnumerator ClickAccountButton(Button button)
+        {
+            Task click = ClickAccountButtonAsync(button).AsTask();
+            yield return WaitForTask(click, "account pointer input");
+            click.GetAwaiter().GetResult();
+        }
+
+        private static async UniTask ClickAccountButtonAsync(Button button)
+        {
+            await UniTask.Yield(PlayerLoopTiming.Update);
+            Assert.That(button, Is.Not.Null);
+            Assert.That(button.gameObject.activeInHierarchy && button.IsInteractable(), Is.True, button.name);
+            Canvas.ForceUpdateCanvases();
+            RectTransform rect = (RectTransform)button.transform;
+            ScrollRect scroll = button.GetComponentInParent<ScrollRect>();
+            if (scroll != null && scroll.vertical)
+            {
+                Vector3 center = scroll.viewport.InverseTransformPoint(rect.TransformPoint(rect.rect.center));
+                float offset = scroll.viewport.rect.center.y - center.y;
+                float range = Mathf.Max(0f, scroll.content.rect.height - scroll.viewport.rect.height);
+                Vector2 position = scroll.content.anchoredPosition;
+                position.y = Mathf.Clamp(position.y + offset, 0f, range);
+                scroll.StopMovement();
+                scroll.content.anchoredPosition = position;
+                Canvas.ForceUpdateCanvases();
+            }
+            Canvas canvas = button.GetComponentInParent<Canvas>();
+            Camera camera = canvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : canvas.worldCamera;
+            Vector2 screen = RectTransformUtility.WorldToScreenPoint(camera, rect.TransformPoint(rect.rect.center));
+            EventSystem eventSystem = FindActiveView<EventSystem>();
+            PointerEventData pointer = new PointerEventData(eventSystem)
+            {
+                button = PointerEventData.InputButton.Left, eligibleForClick = true,
+                position = screen, pressPosition = screen
+            };
+            List<RaycastResult> hits = new List<RaycastResult>();
+            eventSystem.RaycastAll(pointer, hits);
+            Assert.That(hits.Count, Is.GreaterThan(0), button.name + " cannot be raycast.");
+            RaycastResult hit = hits[0];
+            Assert.That(hit.gameObject.transform == button.transform ||
+                hit.gameObject.transform.IsChildOf(button.transform), Is.True,
+                button.name + " is occluded by " + hit.gameObject.name);
+            pointer.pointerCurrentRaycast = hit;
+            pointer.pointerPressRaycast = hit;
+            pointer.pointerEnter = hit.gameObject;
+            ExecuteEvents.ExecuteHierarchy(hit.gameObject, pointer, ExecuteEvents.pointerDownHandler);
+            ExecuteEvents.ExecuteHierarchy(hit.gameObject, pointer, ExecuteEvents.pointerUpHandler);
+            ExecuteEvents.ExecuteHierarchy(hit.gameObject, pointer, ExecuteEvents.pointerClickHandler);
+            await UniTask.Yield(PlayerLoopTiming.Update);
+        }
+
+        private static async Task RejectOldDraftAsync(GamePlayerProgressService progress,
+            PlayerProgressSession oldSession, PlayerProgressDraft draft)
+        {
+            try
+            {
+                await progress.CommitAsync(oldSession, draft, true);
+                Assert.Fail("A previous session must not write into restored cloud progress.");
+            }
+            catch (InvalidOperationException)
+            {
+            }
+        }
+
+        private sealed class StartupCloudConfig : PlayerProgressCloudConfig
+        {
+            internal readonly StartupAuthentication Authentication = new StartupAuthentication();
+            internal CloudFixture.Remote Remote;
+            public override string CloudId => "test.startup";
+            public override bool SupportsLogin(string providerId) => providerId == "test.provider";
+            public override PlayerCloudRuntime CreateRuntime(string hostId, IMainThreadDispatcher dispatcher)
+            {
+                return new PlayerCloudRuntime(CloudId, Authentication, () => Task.CompletedTask,
+                    () => null, session => Remote ?? throw new InvalidOperationException("Test cloud is not ready."),
+                    dispatcher);
+            }
+        }
+
+        private sealed class StartupAuthentication : IPlayerAuthenticationService,
+            IPlayerAuthenticationSessionRestorer
+        {
+            public IReadOnlyList<string> ProviderIds => Array.Empty<string>();
+            public PlayerAuthenticationSession CurrentSession { get; set; }
+            public bool IsBusy => false;
+            public bool RequiresRecovery => false;
+            public Task<PlayerAuthenticationResult> RestoreSessionAsync(CancellationToken cancellationToken = default)
+            {
+                return Task.FromResult(new PlayerAuthenticationResult(PlayerAuthenticationOutcome.NoSavedSession));
+            }
+            public Task<PlayerAuthenticationResult> SignInAsync(string providerId,
+                CancellationToken cancellationToken = default)
+            {
+                throw new InvalidOperationException("Interactive login is outside this test.");
+            }
+            public Task<PlayerAuthenticationResult> SignOutAsync(CancellationToken cancellationToken = default)
+            {
+                CurrentSession = null;
+                return Task.FromResult(new PlayerAuthenticationResult(PlayerAuthenticationOutcome.SignedOut));
+            }
+            public Task CloseAsync()
+            {
+                CurrentSession = null;
+                return Task.CompletedTask;
+            }
+        }
+
         private void IsolateSceneSave(Scene scene, LoadSceneMode mode)
         {
             // UnitySceneOperation awaits activation before building the scene service scope.
             // sceneLoaded runs in activation, before that continuation and Save construction.
             foreach (GameObject root in scene.GetRootGameObjects())
             {
+                if (_useTestCloud)
+                {
+                    foreach (PlayerAccountInstaller accounts in root.GetComponentsInChildren<PlayerAccountInstaller>(true))
+                    {
+                        FieldInfo cloudField = typeof(PlayerAccountInstaller).GetField("cloud",
+                            BindingFlags.Instance | BindingFlags.NonPublic);
+                        Assert.That(cloudField, Is.Not.Null);
+                        cloudField.SetValue(accounts, null);
+                        UnitySceneRoot owner = accounts.GetComponentInParent<UnitySceneRoot>();
+                        Assert.That(owner == null || !owner.IsInitialized, Is.True);
+                        Assert.That(_testCloud, Is.Null, "Only one account installer may own the test cloud.");
+                        _testCloud = ScriptableObject.CreateInstance<StartupCloudConfig>();
+                        _saveConfigs.Add(_testCloud);
+                        PlayerCloudConfig selected = ScriptableObject.CreateInstance<PlayerCloudConfig>();
+                        _saveConfigs.Add(selected);
+                        SerializedObject serialized = new SerializedObject(selected);
+                        serialized.FindProperty("selectedCloud").objectReferenceValue = _testCloud;
+                        serialized.ApplyModifiedPropertiesWithoutUndo();
+                        selected.Validate();
+                        cloudField.SetValue(accounts, selected);
+                    }
+                }
                 foreach (SaveServiceInstaller installer in root.GetComponentsInChildren<SaveServiceInstaller>(true))
                 {
                     FieldInfo field = typeof(SaveServiceInstaller).GetField("saveConfig",

@@ -78,18 +78,19 @@ namespace UnityArchitect.Systems.Save
             CancellationToken cancellationToken = default)
         {
             SaveKeyValidator.Validate(key);
+            cancellationToken.ThrowIfCancellationRequested();
 
             byte[] data =
                 await _storage.TryReadAsync(
                     key,
                     cancellationToken);
 
+            cancellationToken.ThrowIfCancellationRequested();
+
             if (data == null)
             {
                 return SaveLoadResult<TValue>.NotFound();
             }
-
-            cancellationToken.ThrowIfCancellationRequested();
 
             TValue value;
 

@@ -100,6 +100,19 @@ runtime identifiers, formatting, tests, and file placement.
   changed paths. Treat it as mechanical evidence, not a substitute for Codex's
   architecture and semantic naming review.
 
+## Project-Wide Design Rules
+
+Apply to all project-owned code; review legacy modules in bounded slices.
+
+- Use English in code, comments and Editor UI; localize player-facing text.
+- Configure variable content, timing, environments and provider/platform choices.
+  Keep technical constants under one owner; preserve persisted identifiers.
+- Complete APIs for supported workflows, including applicable failure, recovery,
+  cancellation and lifecycle paths. Avoid stubs, silent no-ops and speculative APIs.
+- Extend through narrow contracts and explicit composition. Share capability
+  definitions across runtime, Editor and validation; prove replacement with a
+  consumer. Follow the existing API verification and genre extension rules.
+
 ## Working Loop
 
 For the active Foundation verification sequence, read

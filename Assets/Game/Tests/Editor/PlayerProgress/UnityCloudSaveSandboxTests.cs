@@ -4,6 +4,14 @@ using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Debugging.Tests;
+using Game.Gameplay;
+using Game.Persistent;
+using Game.Settings;
+using UnityArchitect.Platforms.Unity.PlayerProgress;
+using UnityArchitect.Systems.Authentication;
+using UnityArchitect.Systems.PlayerProgress;
+using UnityArchitect.Systems.Threading;
+using CloudState = Game.Persistent.GamePlayerCloudProgressSnapshot.State;
 using NUnit.Framework;
 using Unity.Services.Authentication;
 using Unity.Services.CloudSave;
@@ -121,6 +129,301 @@ namespace Game.PlayerProgress.Tests
             _playerA = _authentication.PlayerId;
             Assert.That(_authentication.IsAuthorized, Is.True);
             yield return AwaitOperation(VerifyCandidatesAsync(), "Cloud Save candidate probe");
+        }
+
+        [UnityTest]
+        [Explicit("Real sandbox Game save/load acceptance; retains this run's new candidate on account A.")]
+        public IEnumerator CloudSave_WhenGameDataRestored_VerifiesWholeSnapshotAndAccountIsolation()
+        {
+            yield return new EnterPlayMode();
+            Assert.That(Application.cloudProjectId, Is.EqualTo(ProjectId));
+            Assert.That(UnityServices.State, Is.EqualTo(ServicesInitializationState.Uninitialized));
+            yield return AwaitOperation(UnityServices.InitializeAsync(new InitializationOptions()
+                .SetEnvironmentName(EnvironmentName).SetProfile(ProfileA)), "Initialize acceptance sandbox");
+            _authentication = AuthenticationService.Instance;
+            Assert.That(_authentication.SessionTokenExists, Is.True, "Restore only: missing test A credentials.");
+            yield return AwaitOperation(_authentication.SignInAnonymouslyAsync(
+                new SignInOptions { CreateAccount = false }), "Restore acceptance A");
+            _playerA = _authentication.PlayerId;
+            yield return AwaitOperation(VerifyGameAcceptanceAsync(), "Game save/load acceptance");
+        }
+
+        private async Task VerifyGameAcceptanceAsync()
+        {
+            await EnvironmentsApi.Instance.RefreshAsync();
+            string environmentId = null;
+            foreach (EnvironmentInfo environment in EnvironmentsApi.Instance.Environments)
+            {
+                if (environment.Name == EnvironmentName)
+                {
+                    environmentId = environment.Id.ToString();
+                }
+            }
+            Assert.That(environmentId, Is.Not.Null);
+            AcceptanceDispatcher dispatcher = new AcceptanceDispatcher();
+            UnityCloudSaveProgressSession cloud = new UnityCloudSaveProgressSession(_authentication,
+                dispatcher, ProjectId, environmentId, new UnityCloudSaveCapacityOptions());
+            AcceptanceLocal local = null;
+            try
+            {
+                PlayerProgressCloudReadResult initial = await ReadAcceptanceAsync(cloud);
+                Assert.That(initial.Status, Is.EqualTo(PlayerProgressCloudReadStatus.ObservedEmpty),
+                    "Refusing existing progress candidates; no reset or overwrite is authorized.");
+                local = await AcceptanceLocal.CreateAsync(cloud, Identity(environmentId));
+                await local.Service.CheckAsync();
+                Assert.That(local.Service.Capture().Status, Is.EqualTo(CloudState.Empty));
+                await local.SetDataAsync(12, 250, "vi");
+                EnsureActive();
+                await local.Service.ConfirmInitialSaveAsync(local.Routes);
+                PlayerProgressCheckpoint attempted = local.Context.Owner.Session.DurableCheckpoint;
+                string ownedCandidate = attempted.PendingUpload?.CandidateId ?? attempted.CloudReference?.CandidateId;
+                if (ownedCandidate != null)
+                {
+                    SessionState.SetString("UnityArchitect.Tests.CloudSaveAcceptance.Candidate", ownedCandidate);
+                }
+                Assert.That(local.Service.Capture().Status, Is.EqualTo(CloudState.Ready),
+                    "Initial save did not settle; do not retry creation.");
+                PlayerProgressCloudReference first = local.Context.Owner.Session.DurableCheckpoint.CloudReference;
+                Assert.That(first, Is.Not.Null);
+                // Retain only non-secret ownership metadata; do not log player IDs or payloads.
+                SessionState.SetString("UnityArchitect.Tests.CloudSaveAcceptance.Candidate", first.CandidateId);
+                await local.SetDataAsync(19, 410, "ja");
+                EnsureActive();
+                await local.Service.SaveAsync();
+                Assert.That(local.Service.Capture().Status, Is.EqualTo(CloudState.Ready));
+                PlayerProgressSnapshot expected = local.Context.Owner.Session.DurableCheckpoint.Snapshot;
+                PlayerProgressCloudReference saved = local.Context.Owner.Session.DurableCheckpoint.CloudReference;
+                Assert.That(saved.CandidateId, Is.EqualTo(first.CandidateId));
+                Assert.That(saved.WriteLock, Is.Not.EqualTo(first.WriteLock));
+                await local.CloseAsync();
+                local = null;
+                await cloud.CloseAsync();
+
+                EnsureActive();
+                _authentication.SignOut();
+                _authentication.SwitchProfile(ProfileB);
+                Assert.That(_authentication.SessionTokenExists, Is.True, "Restore only: missing test B credentials.");
+                await _authentication.SignInAnonymouslyAsync(new SignInOptions { CreateAccount = false });
+                Assert.That(_authentication.PlayerId != _playerA, Is.True);
+                cloud = new UnityCloudSaveProgressSession(_authentication, dispatcher,
+                    ProjectId, environmentId, new UnityCloudSaveCapacityOptions());
+                PlayerProgressCloudReadResult other = await ReadAcceptanceAsync(cloud);
+                Assert.That(other.Status == PlayerProgressCloudReadStatus.ObservedEmpty ||
+                    other.Status == PlayerProgressCloudReadStatus.ObservedCandidates, Is.True);
+                foreach (PlayerProgressCloudCandidate candidate in other.Candidates)
+                {
+                    Assert.That(candidate.Reference.CandidateId == saved.CandidateId, Is.False,
+                        "B must not expose A's candidate.");
+                }
+                await cloud.CloseAsync();
+                EnsureActive();
+                _authentication.SignOut();
+                _authentication.SwitchProfile(ProfileA);
+                await _authentication.SignInAnonymouslyAsync(new SignInOptions { CreateAccount = false });
+                Assert.That(_authentication.PlayerId == _playerA, Is.True);
+                cloud = new UnityCloudSaveProgressSession(_authentication, dispatcher,
+                    ProjectId, environmentId, new UnityCloudSaveCapacityOptions());
+                // A fresh Context has a separate directory; old Context disposal removed only its test files.
+                local = await AcceptanceLocal.CreateAsync(cloud, Identity(environmentId));
+                await local.Service.CheckAsync();
+                Assert.That(local.Service.Capture().Status, Is.EqualTo(CloudState.AwaitingLoad));
+                Assert.That(local.Settings.LanguageCode, Is.EqualTo("en"));
+                await local.Service.DeferAsync();
+                EnsureActive();
+                await local.Service.SaveAsync();
+                Assert.That(local.Service.Capture().Status, Is.EqualTo(CloudState.Deferred));
+                Assert.That(local.Settings.LanguageCode, Is.EqualTo("en"));
+                await local.Service.RequestLoadAsync();
+                await local.Service.ConfirmLoadAsync(local.Routes);
+                Assert.That(local.Service.Capture().Status, Is.EqualTo(CloudState.Ready));
+                PlayerProgressSnapshot restored = local.Context.Owner.Session.DurableCheckpoint.Snapshot;
+                AssertSnapshot(expected, restored);
+                Assert.That(local.Settings.LanguageCode, Is.EqualTo("ja"));
+                Assert.That(local.Settings.MasterVolume, Is.EqualTo(0.21f));
+                Assert.That(local.Settings.MusicVolume, Is.EqualTo(0.32f));
+                Assert.That(local.Settings.SoundVolume, Is.EqualTo(0.43f));
+                Assert.That(local.Settings.QualityPresetId, Is.EqualTo("high"));
+                Assert.That(local.Settings.VibrationEnabled, Is.True);
+                Assert.That(local.Context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence,
+                    Is.EqualTo(19));
+                Assert.That(local.Context.Owner.Session.Read(MissionProgressDefinitions.Rewards).CoinBalance,
+                    Is.EqualTo(410));
+                EnsureActive();
+                await local.Service.SaveAsync();
+                PlayerProgressCloudReadResult final = await ReadAcceptanceAsync(cloud);
+                Assert.That(final.Status, Is.EqualTo(PlayerProgressCloudReadStatus.ObservedCandidates));
+                Assert.That(final.Candidates.Count, Is.EqualTo(1));
+                Assert.That(final.Candidates[0].Reference.CandidateId, Is.EqualTo(saved.CandidateId));
+                Assert.That(final.Candidates[0].Reference.ContentHash, Is.EqualTo(saved.ContentHash));
+                Assert.That(final.Candidates[0].Reference.WriteLock, Is.EqualTo(saved.WriteLock),
+                    "Restore, defer and unchanged save must not write cloud.");
+                local.Synchronizer.Dispose();
+                await local.Service.CloseAsync();
+                await local.Context.RestartAsync();
+                local.Reconnect(cloud, Identity(environmentId));
+                await local.Service.CheckAsync();
+                Assert.That(local.Service.Capture().Status, Is.EqualTo(CloudState.Ready),
+                    "An accepted unchanged cloud snapshot must not prompt again after local restart.");
+                AssertSnapshot(expected, local.Context.Owner.Session.DurableCheckpoint.Snapshot);
+                Debug.Log("[CloudSaveAcceptance] PASS: initial/update save, full data restore, consent, " +
+                    "A/B isolation, auth restore and local restart. Route/UI verified separately.");
+            }
+            finally
+            {
+                if (local != null)
+                {
+                    await local.CloseAsync();
+                }
+                await cloud.CloseAsync();
+            }
+        }
+
+        private static void AssertSnapshot(PlayerProgressSnapshot expected, PlayerProgressSnapshot actual)
+        {
+            Assert.That(actual.Sections.Count, Is.EqualTo(expected.Sections.Count));
+            foreach (PlayerProgressSection section in expected.Sections)
+            {
+                PlayerProgressSection match = null;
+                foreach (PlayerProgressSection candidate in actual.Sections)
+                {
+                    if (candidate.Id == section.Id)
+                    {
+                        match = candidate;
+                        break;
+                    }
+                }
+                Assert.That(match, Is.Not.Null, "Missing registered section.");
+                Assert.That(match.SchemaVersion, Is.EqualTo(section.SchemaVersion));
+                Assert.That(match.CopyPayload(), Is.EqualTo(section.CopyPayload()));
+            }
+        }
+
+        private PlayerAuthenticationSession Identity(string environmentId)
+            => new PlayerAuthenticationSession("ugs/" + ProjectId, environmentId,
+                _authentication.PlayerId, "sandbox.restore");
+
+        private async Task<PlayerProgressCloudReadResult> ReadAcceptanceAsync(UnityCloudSaveProgressSession cloud)
+        {
+            EnsureActive();
+            Assert.That(cloud.TryCapture(out IPlayerProgressCloudReadOperation read), Is.True);
+            try
+            {
+                return await read.ReadAsync();
+            }
+            finally
+            {
+                await read.CloseAsync();
+            }
+        }
+
+        private sealed class AcceptanceLocal
+        {
+            internal GamePlayerProgressIntegrationTests.Context Context;
+            internal GameSettings Settings;
+            internal GameSettingsProgressSynchronizer Synchronizer;
+            internal GamePlayerCloudProgressService Service;
+            internal readonly GamePlayerCloudProgressTests.Routes Routes = new GamePlayerCloudProgressTests.Routes();
+            private GameSettingsDefaults _defaults;
+
+            internal static async Task<AcceptanceLocal> CreateAsync(UnityCloudSaveProgressSession cloud,
+                PlayerAuthenticationSession identity)
+            {
+                AcceptanceLocal local = new AcceptanceLocal();
+                local._defaults = ScriptableObject.CreateInstance<GameSettingsDefaults>();
+                SerializedObject serialized = new SerializedObject(local._defaults);
+                serialized.FindProperty("languageCode").stringValue = "en";
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                local.Context = await GamePlayerProgressIntegrationTests.Context.CreateAsync(true,
+                    catalog => catalog.Register(GameSettingsProgressDefinition.Definition, false));
+                local.Settings = new GameSettings(local._defaults);
+                local.Reconnect(cloud, identity);
+                return local;
+            }
+
+            internal void Reconnect(UnityCloudSaveProgressSession cloud, PlayerAuthenticationSession identity)
+            {
+                // Authentication is actually restored by the SDK; the test bridge exposes that captured subject.
+                GamePlayerCloudProgressTests.Authentication authentication =
+                    new GamePlayerCloudProgressTests.Authentication { CurrentSession = identity };
+                Synchronizer = new GameSettingsProgressSynchronizer(Settings, Context.Owner);
+                Synchronizer.Activate();
+                Service = new GamePlayerCloudProgressService(authentication, cloud, cloud, Context.Owner,
+                    new GamePlayerProgressLoadFlow(Context.Owner), Context.Save);
+            }
+
+            internal async Task SetDataAsync(long sequence, int coins, string language)
+            {
+                Settings.SetLanguageCode(language);
+                Settings.SetMasterVolume(0.21f);
+                Settings.SetMusicVolume(0.32f);
+                Settings.SetSoundVolume(0.43f);
+                Settings.SetQualityPresetId("high");
+                Settings.SetVibrationEnabled(true);
+                PlayerProgressDraft draft = Context.Owner.Session.BeginEdit();
+                draft.Set(MissionProgressDefinitions.Results, new MissionResultData { LastSequence = sequence });
+                draft.Set(MissionProgressDefinitions.Rewards,
+                    new MissionRewardData { CoinBalance = coins, LastClaimedSequence = sequence });
+                Assert.That((await Context.Owner.CommitAsync(Context.Owner.Session, draft, false)).Success, Is.True);
+            }
+
+            internal async Task CloseAsync()
+            {
+                Synchronizer?.Dispose();
+                if (Service != null)
+                {
+                    await Service.CloseAsync();
+                }
+                if (Context != null)
+                {
+                    await Context.DisposeAsync();
+                }
+                UnityEngine.Object.DestroyImmediate(_defaults);
+            }
+        }
+
+        private sealed class AcceptanceDispatcher : IMainThreadDispatcher
+        {
+            private readonly SynchronizationContext _context = SynchronizationContext.Current;
+            private readonly int _thread = Thread.CurrentThread.ManagedThreadId;
+            public bool IsMainThread => Thread.CurrentThread.ManagedThreadId == _thread;
+            public bool TryPost(Action action)
+            {
+                _context.Post(_ => action(), null);
+                return true;
+            }
+            public void Post(Action action) => TryPost(action);
+            public Task InvokeAsync(Action action, CancellationToken cancellationToken = default)
+                => InvokeAsync(() => { action(); return true; }, cancellationToken);
+            public Task<TValue> InvokeAsync<TValue>(Func<TValue> function,
+                CancellationToken cancellationToken = default)
+            {
+                TaskCompletionSource<TValue> result = new TaskCompletionSource<TValue>();
+                void Run()
+                {
+                    try
+                    {
+                        cancellationToken.ThrowIfCancellationRequested();
+                        result.TrySetResult(function());
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        result.TrySetCanceled();
+                    }
+                    catch (Exception exception)
+                    {
+                        result.TrySetException(exception);
+                    }
+                }
+                if (IsMainThread)
+                {
+                    Run();
+                }
+                else
+                {
+                    _context.Post(_ => Run(), null);
+                }
+                return result.Task;
+            }
         }
 
         private async Task VerifyCandidatesAsync()

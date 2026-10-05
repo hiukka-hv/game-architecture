@@ -21,17 +21,23 @@ namespace Game.Persistent
         [SerializeField]
         private GameSettingsDefaults settingsDefaults;
 
+        [SerializeField]
+        private GameSettingsPersistenceConfig persistence = new GameSettingsPersistenceConfig();
+
         public override IReadOnlyList<Type> Dependencies =>
             ModuleDependencies;
 
         protected override void ValidateConfiguration()
         {
             Require(settingsDefaults, nameof(settingsDefaults)).Validate();
+            (persistence ?? new GameSettingsPersistenceConfig()).Validate();
         }
 
         protected override void ConfigureServices(
             ServiceCollection services)
         {
+            GameSettingsPersistenceConfig source = persistence ?? new GameSettingsPersistenceConfig();
+            GameSettingsPersistenceConfig captured = new GameSettingsPersistenceConfig(source.SaveDebounce.TotalSeconds);
             services.AddSingleton(settingsDefaults);
             services.AddSingleton(new GameSettings(settingsDefaults));
             services.AddSingleton<GameSettingsSaveSchema>();
@@ -48,7 +54,7 @@ namespace Game.Persistent
                 provider.GetRequiredService<IVersionedSaveService>(),
                 provider.GetRequiredService<ILogService>(),
                 provider.GetService(typeof(DebugDataEditorRegistry)) as DebugDataEditorRegistry,
-                provider.GetRequiredService<GameSettingsProgressSynchronizer>()));
+                provider.GetRequiredService<GameSettingsProgressSynchronizer>(), captured));
             services.AddSingleton<IGameSettingsPersistence>(
                 provider => provider.GetRequiredService<
                     GameSettingsPersistence>());

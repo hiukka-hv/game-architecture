@@ -12,6 +12,7 @@ namespace UnityArchitect.Systems.PlayerProgress
     public sealed class PlayerProgressSession
     {
         private readonly PlayerProgressRegistry _registry;
+        private readonly int _maximumEnvelopeBytes;
         private readonly PlayerProgressLocalSession _journal;
         private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
         private readonly object _identity = new object();
@@ -20,10 +21,18 @@ namespace UnityArchitect.Systems.PlayerProgress
 
         public PlayerProgressSession(PlayerProgressRegistry registry, IVersionedSaveService save,
             PlayerProgressProfile profile)
+            : this(registry, save, profile, PlayerProgressPendingUpload.MaximumEnvelopeBytes)
+        {
+        }
+
+        public PlayerProgressSession(PlayerProgressRegistry registry, IVersionedSaveService save,
+            PlayerProgressProfile profile, int maximumEnvelopeBytes)
         {
             _registry = registry ?? throw new ArgumentNullException(nameof(registry));
+            _journal = new PlayerProgressLocalSession(
+                save, profile, registry.MaximumPayloadBytes, maximumEnvelopeBytes);
             _registry.Seal();
-            _journal = new PlayerProgressLocalSession(save, profile, registry.MaximumPayloadBytes);
+            _maximumEnvelopeBytes = maximumEnvelopeBytes;
         }
 
         public PlayerProgressProfile Profile => _journal.Profile;
@@ -226,9 +235,19 @@ namespace UnityArchitect.Systems.PlayerProgress
             string candidateId, string operationId, byte[] envelope,
             PlayerProgressCloudReference expectedReference = null, CancellationToken cancellationToken = default)
         {
-            byte[] frozenEnvelope = PlayerProgressPendingUpload.CopyEnvelope(envelope);
+            byte[] frozenEnvelope = PlayerProgressPendingUpload.CopyEnvelope(envelope, _maximumEnvelopeBytes);
             return WithJournalAsync(() => _journal.PrepareUploadAsync(captured, candidateId, operationId,
                 frozenEnvelope, expectedReference, cancellationToken), cancellationToken);
+        }
+
+        public Task CancelPreparedUploadAsync(PlayerProgressPendingUpload prepared,
+            CancellationToken cancellationToken = default)
+        {
+            return WithJournalAsync(async () =>
+            {
+                await _journal.CancelPreparedUploadAsync(prepared, cancellationToken).ConfigureAwait(false);
+                return true;
+            }, cancellationToken);
         }
 
         public Task<PlayerProgressUploadSubmission> BeginUploadSubmissionAsync(PlayerProgressPendingUpload prepared,
@@ -236,6 +255,25 @@ namespace UnityArchitect.Systems.PlayerProgress
         {
             return WithJournalAsync(() => _journal.BeginUploadSubmissionAsync(prepared, cancellationToken),
                 cancellationToken);
+        }
+
+        /// <summary>Release an unacquired live upload without replacing newer runtime or durable data.</summary>
+        public Task<bool> TryCancelUnsubmittedUploadAsync(
+            PlayerProgressUploadSubmission submission,
+            CancellationToken cancellationToken = default)
+        {
+            return WithJournalAsync(
+                () => _journal.TryCancelUnsubmittedUploadAsync(submission, cancellationToken),
+                cancellationToken);
+        }
+
+        /// <summary>Apply provider-certified conditional evidence without replacing current gameplay data.</summary>
+        public Task<PlayerProgressCheckpoint> ReconcileConditionalUploadAsync(
+            PlayerProgressConditionalUpdateProof proof,
+            CancellationToken cancellationToken = default)
+        {
+            return WithJournalAsync(
+                () => _journal.ReconcileConditionalUploadAsync(proof, cancellationToken), cancellationToken);
         }
 
         public Task<PlayerProgressCheckpoint> ObserveUploadAsync(string operationId,

@@ -8,6 +8,30 @@ namespace UnityArchitect.Platforms.Unity.Events.Tests
     public sealed class ScriptableVariableTests
     {
         [Test]
+        public void SetValue_WhenNotificationFails_CommitsValueAndAttemptsRemainingSubscribers()
+        {
+            IntVariable variable = CreateIntVariable(3);
+            int observed = 0;
+
+            try
+            {
+                variable.SubscribeChanged(value =>
+                    throw new System.InvalidOperationException("controlled notification"));
+                variable.SubscribeChanged(value => observed = value);
+                System.AggregateException failure = Assert.Throws<System.AggregateException>(
+                    () => variable.SetValue(8));
+                Assert.That(failure.InnerExceptions.Count, Is.EqualTo(1));
+                Assert.That(variable.Value, Is.EqualTo(8));
+                Assert.That(observed, Is.EqualTo(8));
+                Assert.That(variable.SetValue(8), Is.False);
+            }
+            finally
+            {
+                Object.DestroyImmediate(variable);
+            }
+        }
+
+        [Test]
         public void ChangedRaisesOnlyWhenRuntimeValueChanges()
         {
             IntVariable variable = CreateIntVariable(3);

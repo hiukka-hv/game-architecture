@@ -37,8 +37,9 @@ storage migration risk of a key rename explicit while retaining Undo support.
 ## Versioning and migration
 
 Register one-step migrations through `ISaveMigrationRegistry` before loading a
-payload that may require them. Each migration advances exactly one schema
-version. `IVersionedSaveService.TryLoadAsync` distinguishes success, missing
+payload that may require them. Each migration advances exactly one nonnegative schema
+version. A migration cannot start at `int.MaxValue`; the transition from
+`int.MaxValue - 1` to `int.MaxValue` remains valid. `IVersionedSaveService.TryLoadAsync` distinguishes success, missing
 data, corruption, newer schemas, and missing migrations without silently
 overwriting the stored file.
 
@@ -73,6 +74,12 @@ remnants under the same gate:
 - when the destination is missing and a backup exists, the backup is restored;
 - a temporary file without a destination or backup is uncommitted and removed.
 
+`ISaveInspection.ListKeysAsync` includes both committed destination keys and keys
+with a recoverable backup. Results are unique and sorted with ordinal comparison;
+uncommitted temporary files and unrelated files are excluded. Listing never moves,
+deletes or rewrites files. The existing read, write and existence paths own recovery
+when the caller subsequently accesses a key.
+
 This protects the last recoverable value during managed replacement failures.
 Filesystem durability after power loss remains platform dependent and must be
 validated on target devices.
@@ -85,9 +92,20 @@ instead of reporting cancellation for state that already changed. `DeleteAll`
 therefore checks cancellation before deletion and then finishes the selected
 save-file set.
 
+Both `TryLoadAsync` APIs check cancellation before calling storage and immediately
+after its read completes, including when the key is missing. A canceled read does
+not become a `NotFound` result. Read failures do not write default data or migrate
+the stored file automatically. If a replacement serializer returns a null versioned
+envelope, the load reports `Corrupted` instead of dereferencing the missing object.
+Storage failures still propagate; they are not reclassified as missing or corrupt data.
+
 The Unity storage adapter cancels queued work during disposal and rejects new
-operations afterward. Application shutdown should flush owning persistence
-services before the Persistent scope is disposed.
+operations afterward. Concurrent or repeated disposal has one atomic lifetime
+owner, so the cancellation source is released once. Disposal signals shutdown;
+it does not synchronously wait for an active file commit or block Unity's main
+thread. The semaphore remains valid for operations that still need to release it.
+Application shutdown should flush owning persistence services before the Persistent
+scope is disposed.
 
 ## Tooling and performance
 

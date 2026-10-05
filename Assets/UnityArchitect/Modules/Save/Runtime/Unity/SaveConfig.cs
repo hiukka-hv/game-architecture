@@ -11,6 +11,11 @@ namespace UnityArchitect.Platforms.Unity.Save
     {
         private const string DefaultDirectoryName = "Saves";
         public const string FileExtension = ".save";
+        public const string TemporaryExtension = ".tmp";
+        public const string BackupExtension = ".backup";
+        public const string LegacyBackupExtension = ".bak";
+        public const string EditorTemporaryExtension = ".editor.tmp";
+        public const string EditorBackupExtension = ".editor.backup";
 
         [SerializeField]
         [Tooltip("Directory name under Application.persistentDataPath where saves are stored.")]

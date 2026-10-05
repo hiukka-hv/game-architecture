@@ -10,11 +10,14 @@ namespace Game.Gameplay
     {
         private readonly GamePlayerProgressService _progress;
         private readonly PlayerProgressSession _session;
+        private readonly int _maxAttempts;
 
-        public MissionResultRepository(GamePlayerProgressService progress)
+        public MissionResultRepository(GamePlayerProgressService progress,
+            MissionCommitRetryConfig retry = null)
         {
             _progress = progress ?? throw new ArgumentNullException(nameof(progress));
             _session = progress.Session;
+            _maxAttempts = (retry ?? new MissionCommitRetryConfig()).MaxAttempts;
         }
 
         internal async Task<MissionResult> RecordAsync(MissionSnapshot snapshot,
@@ -26,7 +29,7 @@ namespace Game.Gameplay
             }
             using (GamePlayerProgressService.Operation operation = _progress.AcquireOperation(_session))
             {
-                for (int attempt = 0; attempt < 8; attempt++)
+                for (int attempt = 0; attempt < _maxAttempts; attempt++)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     PlayerProgressDraft draft = _session.BeginEdit();

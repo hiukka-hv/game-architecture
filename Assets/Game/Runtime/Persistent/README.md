@@ -86,6 +86,15 @@ settings changes, debounces writable saves, and flushes before the scene scope
 is disposed. A newer or unmigratable settings save is read-only for the entire
 session so an older client cannot overwrite it.
 
+Configure its local save window through **SettingsServiceInstaller > Persistence >
+Save Debounce Seconds**. The default is 0.5 seconds; zero schedules the next update
+instead of writing inline during a settings change. The installer and service
+capture this configuration, so later asset edits do not change an active owner.
+Nonfinite, negative or unrepresentable durations are rejected. This policy is
+independent of cloud auto-save and account deadlines. Save Now and shutdown flush
+without waiting for the window. A failed save remains dirty for explicit recovery;
+disposal cancels pending scheduling without treating unsaved data as persisted.
+
 Remote Config loads its cache through Save and keeps local defaults valid when
 no provider is assigned. Fetch ordering, retry, timeout, and continue behavior
 remain explicit in `RefreshRemoteConfigGameFlowStep`; the installer does not start

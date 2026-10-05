@@ -1,0 +1,25 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Lifecycle.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Lifecycle.Tests",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.Systems.Logging",
+    "UnityArchitect.Systems.Threading",
+    "UnityArchitect.Platforms.Unity.Bootstrap",
+    "UnityArchitect.Platforms.Unity.Lifecycle"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

@@ -27,6 +27,65 @@ namespace Game.PlayerProgress.Tests
             System.Array.Empty<PlayerProgressCloudReference>();
         private readonly Codec _codec = new Codec(100000);
 
+        [TestCase(129 * 1024)]
+        [TestCase(1024 * 1024)]
+        public void Encode_WhenConfiguredForFullLocalCapacity_RoundTripsAllSectionBytes(int size)
+        {
+            Codec codec = new Codec(new UnityArchitect.Platforms.Unity.PlayerProgress.UnityCloudSaveCapacityOptions());
+            byte[] payload = new byte[size];
+            for (int index = 0; index < payload.Length; index++)
+            {
+                payload[index] = (byte)(index % 251);
+            }
+            PlayerProgressSnapshot snapshot = new PlayerProgressSnapshot(SnapshotId,
+                new[] { new PlayerProgressSection("game.data", 3, payload) });
+            Codec.Envelope encoded = Success(codec.Encode(Profile, snapshot, CandidateId, OperationId,
+                NoReferences, NoReferences));
+            Codec.Envelope restored = Success(codec.Decode(
+                Profile, Reader.CandidatePrefix + CandidateId, encoded.Value));
+            Assert.That(restored.Snapshot.Sections[0].Id, Is.EqualTo("game.data"));
+            Assert.That(restored.Snapshot.Sections[0].SchemaVersion, Is.EqualTo(3));
+            Assert.That(restored.Snapshot.Sections[0].CopyPayload(), Is.EqualTo(payload));
+            Assert.That(restored.ContentHash, Is.EqualTo(encoded.ContentHash));
+        }
+
+        [Test]
+        public void Encode_WhenFullPayloadHasMaximumMetadata_DefaultBudgetsContainEscapedEnvelope()
+        {
+            Codec codec = new Codec(new UnityArchitect.Platforms.Unity.PlayerProgress.UnityCloudSaveCapacityOptions());
+            List<PlayerProgressSection> sections = new List<PlayerProgressSection>();
+            for (int index = 0; index < 128; index++)
+            {
+                sections.Add(new PlayerProgressSection(index.ToString("D3") + new string('界', 125),
+                    int.MaxValue, new byte[8192]));
+            }
+            List<PlayerProgressCloudReference> parents = new List<PlayerProgressCloudReference>();
+            for (int index = 1; index <= 32; index++)
+            {
+                parents.Add(new PlayerProgressCloudReference(Profile.StorageKey, index.ToString("x32"),
+                    (index + 32).ToString("x32"), new string('a', 64), new string('\u0001', 4096)));
+            }
+            Codec.Envelope encoded = Success(codec.Encode(Profile, new PlayerProgressSnapshot(SnapshotId, sections),
+                CandidateId, OperationId, parents, NoReferences));
+            Assert.That(encoded.Snapshot.Sections.Count, Is.EqualTo(128));
+            Assert.That(encoded.Parents.Count, Is.EqualTo(32));
+            Assert.That(encoded.EncodedByteCount, Is.LessThanOrEqualTo(3 * 1024 * 1024));
+            Assert.That(new UnityArchitect.Platforms.Unity.PlayerProgress.UnityCloudSaveCandidateWriter(null,
+                new UnityArchitect.Platforms.Unity.PlayerProgress.UnityCloudSaveCapacityOptions()).EncodeRequest(
+                    encoded.CopyBytes(), CandidateId, parents[0]).Length, Is.LessThanOrEqualTo(4 * 1024 * 1024));
+        }
+
+        [Test]
+        public void Encode_WhenPayloadExceedsConfiguredLimit_RejectsBeforeProducingEnvelope()
+        {
+            Codec codec = new Codec(new UnityArchitect.Platforms.Unity.PlayerProgress.UnityCloudSaveCapacityOptions());
+            Codec.Result result = codec.Encode(Profile, new PlayerProgressSnapshot(SnapshotId,
+                new[] { new PlayerProgressSection("game.data", 1, new byte[1024 * 1024 + 1]) }),
+                CandidateId, OperationId, NoReferences, NoReferences);
+            Assert.That(result.State, Is.EqualTo(Codec.Status.LimitExceeded));
+            Assert.That(result.Value, Is.Null);
+        }
+
         [Test]
         public void Encode_WhenInputOrderDiffers_ProducesSameOrderedEnvelope()
         {

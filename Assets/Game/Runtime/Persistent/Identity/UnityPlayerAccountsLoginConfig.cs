@@ -11,8 +11,10 @@ namespace Game.Persistent
     {
         public override string ProviderId => "unity.player.accounts";
         public override string DisplayName => "Unity Player Accounts";
-        public override bool SupportsHost(string hostId) => hostId == "editor" || hostId == "android" ||
-            hostId == "ios" || hostId == "windows" || hostId == "macos" || hostId == "linux";
+        public override bool SupportsHost(string hostId) => hostId == PlayerLoginPlatformCatalog.EditorId ||
+            hostId == PlayerLoginPlatformCatalog.AndroidId || hostId == PlayerLoginPlatformCatalog.IosId ||
+            hostId == PlayerLoginPlatformCatalog.WindowsId || hostId == PlayerLoginPlatformCatalog.MacosId ||
+            hostId == PlayerLoginPlatformCatalog.LinuxId;
         public override string GetUnavailableReason() =>
             string.IsNullOrWhiteSpace(UnityPlayerAccountsLoginProvider.GetConfiguredClientId())
                 ? "Configure Unity Player Accounts in Services > Authentication, " +

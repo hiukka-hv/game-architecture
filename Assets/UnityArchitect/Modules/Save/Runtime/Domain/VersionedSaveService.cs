@@ -65,9 +65,12 @@ namespace UnityArchitect.Systems.Save
             CancellationToken cancellationToken = default)
         {
             ValidateKeyAndVersion(key, targetSchemaVersion);
+            cancellationToken.ThrowIfCancellationRequested();
 
             byte[] storedData =
                 await _storage.TryReadAsync(key, cancellationToken);
+
+            cancellationToken.ThrowIfCancellationRequested();
 
             if (storedData == null)
             {
@@ -80,8 +83,6 @@ namespace UnityArchitect.Systems.Save
 
             try
             {
-                cancellationToken.ThrowIfCancellationRequested();
-
                 int storedSchemaVersion;
                 byte[] payload = Unpack(
                     storedData,
@@ -171,6 +172,12 @@ namespace UnityArchitect.Systems.Save
         {
             SaveEnvelope envelope =
                 _serializer.Deserialize<SaveEnvelope>(storedData);
+
+            if (envelope == null)
+            {
+                throw new InvalidOperationException(
+                    "Serializer returned a null save envelope.");
+            }
 
             if (envelope.FormatVersion == 0 &&
                 string.IsNullOrEmpty(envelope.Payload))

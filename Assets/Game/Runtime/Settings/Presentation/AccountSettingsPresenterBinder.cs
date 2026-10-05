@@ -14,6 +14,9 @@ namespace Game.Settings
         [SerializeField]
         private AccountSettingsView view;
 
+        [SerializeField]
+        private AccountObservationConfig observation = new AccountObservationConfig();
+
         protected override IPresenter CreatePresenter(IServiceProvider serviceProvider)
         {
             if (view == null)
@@ -24,7 +27,7 @@ namespace Game.Settings
                 serviceProvider.GetService(typeof(GamePlayerAccountService)) as GamePlayerAccountService,
                 serviceProvider.GetRequiredService<ILocalizationService>(),
                 serviceProvider.GetService(typeof(GamePlayerCloudProgressService)) as GamePlayerCloudProgressService,
-                serviceProvider.GetService(typeof(IApplicationRouteRestart)) as IApplicationRouteRestart);
+                serviceProvider.GetService(typeof(IApplicationRouteRestart)) as IApplicationRouteRestart, observation);
         }
     }
 }

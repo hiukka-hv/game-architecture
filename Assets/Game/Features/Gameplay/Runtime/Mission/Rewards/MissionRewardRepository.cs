@@ -10,11 +10,14 @@ namespace Game.Gameplay
     {
         private readonly GamePlayerProgressService _progress;
         private readonly PlayerProgressSession _session;
+        private readonly int _maxAttempts;
 
-        public MissionRewardRepository(GamePlayerProgressService progress)
+        public MissionRewardRepository(GamePlayerProgressService progress,
+            MissionCommitRetryConfig retry = null)
         {
             _progress = progress ?? throw new ArgumentNullException(nameof(progress));
             _session = progress.Session;
+            _maxAttempts = (retry ?? new MissionCommitRetryConfig()).MaxAttempts;
         }
 
         internal event Action Changed
@@ -42,7 +45,7 @@ namespace Game.Gameplay
             {
                 throw new ArgumentOutOfRangeException(nameof(sequence), "Reward and sequence must be positive.");
             }
-            for (int attempt = 0; attempt < 8; attempt++)
+            for (int attempt = 0; attempt < _maxAttempts; attempt++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 PlayerProgressDraft draft = _session.BeginEdit();

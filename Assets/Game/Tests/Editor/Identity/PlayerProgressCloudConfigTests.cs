@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.Persistent;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.Authentication;
+using UnityArchitect.Platforms.Unity.PlayerProgress;
 using UnityArchitect.Systems.Authentication;
 using UnityArchitect.Systems.PlayerProgress;
 using UnityArchitect.Systems.Threading;
@@ -24,6 +27,95 @@ namespace Game.Tests
                 UnityEngine.Object.DestroyImmediate(asset);
             }
             _assets.Clear();
+        }
+
+        [Test]
+        public async Task UnityTiming_WhenRuntimeCreated_CapturesPolicyBeforeLazySessionCreation()
+        {
+            UnityPlayerProgressCloudConfig config = Asset<UnityPlayerProgressCloudConfig>();
+            SerializedObject serialized = new SerializedObject(config);
+            serialized.FindProperty("authentication").objectReferenceValue = Asset<UnityPlayerAuthenticationConfig>();
+            serialized.FindProperty("timing").FindPropertyRelative("readTimeoutSeconds").intValue = 90;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            PlayerCloudRuntime runtime = config.CreateRuntime("editor", new Dispatcher());
+            try
+            {
+                JsonUtility.FromJsonOverwrite("{\"timing\":{\"readTimeoutSeconds\":1}}", config);
+                Delegate factory = (Delegate)typeof(PlayerCloudRuntime).GetField("_createProgress",
+                    BindingFlags.Instance | BindingFlags.NonPublic).GetValue(runtime);
+                UnityCloudSaveTimingOptions captured = null;
+                foreach (FieldInfo field in factory.Target.GetType().GetFields(
+                    BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic))
+                {
+                    if (field.FieldType == typeof(UnityCloudSaveTimingOptions))
+                    {
+                        captured = (UnityCloudSaveTimingOptions)field.GetValue(factory.Target);
+                    }
+                }
+                Assert.That(captured, Is.Not.Null, "The lazy session factory must own an immutable timing snapshot.");
+                Assert.That(captured.ReadTimeout, Is.EqualTo(TimeSpan.FromSeconds(90)));
+                Assert.That(config.CaptureTiming().ReadTimeout, Is.EqualTo(TimeSpan.FromSeconds(1)));
+                typeof(UnityPlayerProgressCloudConfig).GetField("timing",
+                    BindingFlags.Instance | BindingFlags.NonPublic).SetValue(config, null);
+                Assert.That(config.CaptureTiming().ReadTimeout, Is.EqualTo(TimeSpan.FromSeconds(30)));
+            }
+            finally
+            {
+                await runtime.CloseAsync();
+            }
+        }
+
+        [TestCase(0, 30, 10)]
+        [TestCase(30, 0, 10)]
+        [TestCase(30, 30, 0)]
+        [TestCase(-1, 30, 10)]
+        [TestCase(30, -1, 10)]
+        [TestCase(30, 30, -1)]
+        [TestCase(1, 30, 1001)]
+        [TestCase(30, 1, 1001)]
+        public void UnityTiming_WhenInvalid_RejectsBeforeRuntimeCreation(int read, int upload, int poll)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new UnityCloudSaveTimingOptions(read, upload, poll));
+            UnityPlayerProgressCloudConfig config = Asset<UnityPlayerProgressCloudConfig>();
+            JsonUtility.FromJsonOverwrite("{\"timing\":{\"readTimeoutSeconds\":" + read +
+                ",\"uploadTimeoutSeconds\":" + upload + ",\"pollIntervalMilliseconds\":" + poll + "}}", config);
+            Assert.Throws<ArgumentOutOfRangeException>(() => config.CaptureTiming());
+            Assert.Throws<ArgumentOutOfRangeException>(() => config.CreateRuntime("editor", new Dispatcher()));
+        }
+
+        [Test]
+        public void UnityTiming_WhenCustomized_CapturesIndependentValidatedValues()
+        {
+            UnityPlayerProgressCloudConfig config = Asset<UnityPlayerProgressCloudConfig>();
+            UnityCloudSaveTimingOptions defaults = config.CaptureTiming();
+            Assert.That(defaults.ReadTimeout, Is.EqualTo(TimeSpan.FromSeconds(30)));
+            Assert.That(defaults.UploadTimeout, Is.EqualTo(TimeSpan.FromSeconds(30)));
+            Assert.That(defaults.PollInterval, Is.EqualTo(TimeSpan.FromMilliseconds(10)));
+            JsonUtility.FromJsonOverwrite(
+                "{\"timing\":{\"readTimeoutSeconds\":90,\"uploadTimeoutSeconds\":120," +
+                "\"pollIntervalMilliseconds\":250}}", config);
+            UnityCloudSaveTimingOptions captured = config.CaptureTiming();
+            JsonUtility.FromJsonOverwrite("{\"timing\":{\"readTimeoutSeconds\":1}}", config);
+            Assert.That(captured.ReadTimeout, Is.EqualTo(TimeSpan.FromSeconds(90)));
+            Assert.That(captured.UploadTimeout, Is.EqualTo(TimeSpan.FromSeconds(120)));
+            Assert.That(captured.PollInterval, Is.EqualTo(TimeSpan.FromMilliseconds(250)));
+            Assert.That(config.CaptureTiming().ReadTimeout, Is.EqualTo(TimeSpan.FromSeconds(1)));
+            UnityCloudSaveTimingOptions large = new UnityCloudSaveTimingOptions(int.MaxValue, int.MaxValue, int.MaxValue);
+            Assert.That(large.ReadTimeout, Is.EqualTo(TimeSpan.FromSeconds(int.MaxValue)));
+        }
+
+        [Test]
+        public void UnityCapacity_WhenConfigIsAbsentOrCustomized_UsesStableValidatedSnapshot()
+        {
+            UnityPlayerProgressCloudConfig config = Asset<UnityPlayerProgressCloudConfig>();
+            Assert.That(config.CaptureCapacity().Capacity.MaximumPayloadBytes, Is.EqualTo(1024 * 1024));
+            SerializedObject serialized = new SerializedObject(config);
+            serialized.FindProperty("capacity").FindPropertyRelative("maximumPayloadBytes").intValue = 2097152;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            Assert.That(config.CaptureCapacity().Capacity.MaximumPayloadBytes, Is.EqualTo(2097152));
+            serialized.FindProperty("capacity").FindPropertyRelative("maximumRequestBytes").intValue = 1;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            Assert.Throws<ArgumentException>(() => config.CaptureCapacity());
         }
 
         [Test]
@@ -277,9 +369,22 @@ namespace Game.Tests
         {
             internal string Id = "test.login";
             internal int Creations;
+            internal int SupportChecks;
+            internal bool ThrowOnSupport;
+            [SerializeField]
+            private string[] supportedHosts = { "editor", "android" };
+            internal string[] SupportedHosts { get => supportedHosts; set => supportedHosts = value; }
             public override string ProviderId => Id;
             public override string DisplayName => "Test login";
-            public override bool SupportsHost(string hostId) => hostId == "editor" || hostId == "android";
+            public override bool SupportsHost(string hostId)
+            {
+                SupportChecks++;
+                if (ThrowOnSupport)
+                {
+                    throw new InvalidOperationException("Synthetic capability failure.");
+                }
+                return Array.IndexOf(SupportedHosts, hostId) >= 0;
+            }
             public override string GetUnavailableReason() => string.Empty;
             public override IPlayerLoginProvider CreateProvider(IMainThreadDispatcher dispatcher)
             {
@@ -291,6 +396,8 @@ namespace Game.Tests
         public sealed class TestCloudConfig : PlayerProgressCloudConfig
         {
             internal string Id;
+            internal PlayerLoginPlatformCatalog Catalog = PlayerLoginPlatformCatalog.Default;
+            public override PlayerLoginPlatformCatalog PlatformCatalog => Catalog;
             internal string SupportedId = "test.login";
             internal Authentication Authentication;
             internal Reader Reader;
@@ -386,7 +493,7 @@ namespace Game.Tests
             }
         }
 
-        private sealed class Dispatcher : IMainThreadDispatcher
+        internal sealed class Dispatcher : IMainThreadDispatcher
         {
             public bool IsMainThread => true;
             public bool TryPost(Action action) { action(); return true; }

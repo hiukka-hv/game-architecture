@@ -15,11 +15,22 @@ namespace Game.Persistent
             _editors = new List<Func<GamePlayerProgressService, PlayerProgressSession, IDebugDataEditor>>();
 
         public GamePlayerProgressCatalog(ISaveSerializer serializer, int maximumPayloadBytes)
+            : this(serializer, maximumPayloadBytes, PlayerProgressStorageConfig.DefaultMaximumEnvelopeBytes)
         {
+        }
+
+        public GamePlayerProgressCatalog(ISaveSerializer serializer, int maximumPayloadBytes, int maximumEnvelopeBytes)
+        {
+            if (maximumEnvelopeBytes < 1)
+            {
+                throw new ArgumentOutOfRangeException(nameof(maximumEnvelopeBytes));
+            }
+            MaximumEnvelopeBytes = maximumEnvelopeBytes;
             Registry = new PlayerProgressRegistry(serializer, maximumPayloadBytes, Validate);
         }
 
         internal PlayerProgressRegistry Registry { get; }
+        internal int MaximumEnvelopeBytes { get; }
 
         public void Register<TData>(PlayerProgressDataDefinition<TData> definition, bool editable = true)
             where TData : class

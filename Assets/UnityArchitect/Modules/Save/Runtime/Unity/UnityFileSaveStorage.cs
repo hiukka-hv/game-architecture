@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -11,14 +12,11 @@ namespace UnityArchitect.Platforms.Unity.Save
         ISaveInspection,
         IDisposable
     {
-        private const string TemporaryExtension = ".tmp";
-        private const string BackupExtension = ".backup";
-
         private readonly string _directoryPath;
         private readonly SemaphoreSlim _gate;
         private readonly CancellationTokenSource _shutdownSource;
 
-        private volatile bool _disposed;
+        private int _disposed;
 
         public Task<string[]> ListKeysAsync(CancellationToken cancellationToken = default)
         {
@@ -29,13 +27,23 @@ namespace UnityArchitect.Platforms.Unity.Save
                 {
                     return Array.Empty<string>();
                 }
-                string[] files = Directory.GetFiles(_directoryPath, "*" + SaveConfig.FileExtension);
-                for (int index = 0; index < files.Length; index++)
+                SortedSet<string> keys = new SortedSet<string>(StringComparer.Ordinal);
+                foreach (string file in Directory.GetFiles(_directoryPath, "*" + SaveConfig.FileExtension))
                 {
-                    files[index] = Path.GetFileNameWithoutExtension(files[index]);
+                    token.ThrowIfCancellationRequested();
+                    keys.Add(Path.GetFileNameWithoutExtension(file));
                 }
-                Array.Sort(files, StringComparer.Ordinal);
-                return files;
+                string backupSuffix = SaveConfig.FileExtension + SaveConfig.BackupExtension;
+                foreach (string file in Directory.GetFiles(_directoryPath, "*" + backupSuffix))
+                {
+                    token.ThrowIfCancellationRequested();
+                    string name = Path.GetFileName(file);
+                    keys.Add(name.Substring(0, name.Length - backupSuffix.Length));
+                }
+                token.ThrowIfCancellationRequested();
+                string[] result = new string[keys.Count];
+                keys.CopyTo(result);
+                return result;
             }, token), cancellationToken);
         }
 
@@ -227,7 +235,7 @@ namespace UnityArchitect.Platforms.Unity.Save
 
         private void ThrowIfDisposed()
         {
-            if (_disposed)
+            if (Volatile.Read(ref _disposed) != 0)
             {
                 throw new ObjectDisposedException(
                     nameof(UnityFileSaveStorage));
@@ -236,14 +244,19 @@ namespace UnityArchitect.Platforms.Unity.Save
 
         public void Dispose()
         {
-            if (_disposed)
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
             {
                 return;
             }
 
-            _disposed = true;
-            _shutdownSource.Cancel();
-            _shutdownSource.Dispose();
+            try
+            {
+                _shutdownSource.Cancel();
+            }
+            finally
+            {
+                _shutdownSource.Dispose();
+            }
         }
 
         private void WriteFile(
@@ -260,10 +273,10 @@ namespace UnityArchitect.Platforms.Unity.Save
                 GetFilePath(key);
 
             string temporaryPath =
-                filePath + TemporaryExtension;
+                filePath + SaveConfig.TemporaryExtension;
 
             string backupPath =
-                filePath + BackupExtension;
+                filePath + SaveConfig.BackupExtension;
 
             RecoverInterruptedWrite(filePath);
             DeleteIfExists(temporaryPath);
@@ -335,8 +348,8 @@ namespace UnityArchitect.Platforms.Unity.Save
                 GetFilePath(key);
 
             DeleteIfExists(filePath);
-            DeleteIfExists(filePath + TemporaryExtension);
-            DeleteIfExists(filePath + BackupExtension);
+            DeleteIfExists(filePath + SaveConfig.TemporaryExtension);
+            DeleteIfExists(filePath + SaveConfig.BackupExtension);
         }
 
         private void DeleteAllFiles(
@@ -440,10 +453,10 @@ namespace UnityArchitect.Platforms.Unity.Save
                        SaveConfig.FileExtension,
                        StringComparison.OrdinalIgnoreCase) ||
                    filePath.EndsWith(
-                       SaveConfig.FileExtension + TemporaryExtension,
+                       SaveConfig.FileExtension + SaveConfig.TemporaryExtension,
                        StringComparison.OrdinalIgnoreCase) ||
                    filePath.EndsWith(
-                       SaveConfig.FileExtension + BackupExtension,
+                       SaveConfig.FileExtension + SaveConfig.BackupExtension,
                        StringComparison.OrdinalIgnoreCase);
         }
 
@@ -451,10 +464,10 @@ namespace UnityArchitect.Platforms.Unity.Save
             string destinationPath)
         {
             string temporaryPath =
-                destinationPath + TemporaryExtension;
+                destinationPath + SaveConfig.TemporaryExtension;
 
             string backupPath =
-                destinationPath + BackupExtension;
+                destinationPath + SaveConfig.BackupExtension;
 
             if (File.Exists(destinationPath))
             {

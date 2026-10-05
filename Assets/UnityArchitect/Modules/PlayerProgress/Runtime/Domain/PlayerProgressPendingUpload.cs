@@ -12,10 +12,11 @@ namespace UnityArchitect.Systems.PlayerProgress
     {
         public const int MaximumEnvelopeBytes = 128 * 1024;
         private readonly byte[] _envelope;
+        private readonly int _maximumEnvelopeBytes;
 
         internal PlayerProgressPendingUpload(string profileKey, string candidateId, string operationId,
             string snapshotId, long revision, byte[] envelope, PlayerProgressCloudReference expectedReference,
-            PlayerProgressUploadState state)
+            PlayerProgressUploadState state, int maximumEnvelopeBytes = MaximumEnvelopeBytes)
         {
             PlayerProgressCloudReference.RequireId(candidateId, nameof(candidateId));
             PlayerProgressCloudReference.RequireId(operationId, nameof(operationId));
@@ -29,7 +30,8 @@ namespace UnityArchitect.Systems.PlayerProgress
             {
                 throw new ArgumentException("Update reference belongs to another profile, candidate or snapshot.");
             }
-            _envelope = CopyEnvelope(envelope);
+            _envelope = CopyEnvelope(envelope, maximumEnvelopeBytes);
+            _maximumEnvelopeBytes = maximumEnvelopeBytes;
             // Strict UTF-8 keeps the hash tied to bytes that the eventual text transport can preserve.
             new UTF8Encoding(false, true).GetCharCount(_envelope);
             using (SHA256 hash = SHA256.Create())
@@ -69,7 +71,7 @@ namespace UnityArchitect.Systems.PlayerProgress
         internal PlayerProgressPendingUpload WithState(PlayerProgressUploadState state)
         {
             return new PlayerProgressPendingUpload(ProfileKey, CandidateId, OperationId, SnapshotId, Revision,
-                _envelope, ExpectedReference, state);
+                _envelope, ExpectedReference, state, _maximumEnvelopeBytes);
         }
 
         internal bool MatchesPayload(PlayerProgressCloudReference reference)
@@ -78,11 +80,20 @@ namespace UnityArchitect.Systems.PlayerProgress
                 SnapshotId == reference.SnapshotId && ContentHash == reference.ContentHash;
         }
 
-        internal static byte[] CopyEnvelope(byte[] envelope)
+        internal static byte[] CopyEnvelope(byte[] envelope, int maximumEnvelopeBytes = MaximumEnvelopeBytes)
         {
-            if (envelope == null || envelope.Length == 0 || envelope.Length > MaximumEnvelopeBytes)
+            if (maximumEnvelopeBytes < 1)
             {
-                throw new ArgumentException("Upload envelope must contain 1 to 131072 bytes.", nameof(envelope));
+                throw new ArgumentOutOfRangeException(nameof(maximumEnvelopeBytes));
+            }
+            if (envelope == null || envelope.Length == 0)
+            {
+                throw new ArgumentException("Upload envelope must not be empty.", nameof(envelope));
+            }
+            if (envelope.Length > maximumEnvelopeBytes)
+            {
+                throw new PlayerProgressCapacityExceededException(
+                    PlayerProgressCapacityKind.PendingEnvelope, maximumEnvelopeBytes);
             }
             return (byte[])envelope.Clone();
         }

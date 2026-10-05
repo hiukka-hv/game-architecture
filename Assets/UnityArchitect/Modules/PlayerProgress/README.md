@@ -390,3 +390,26 @@ The Game integration asks before applying, saves a unique local backup and resta
 the configured InitialRoute. Later preserves local play and blocks cloud writes.
 Auto-save uses the same guarded coordinator and defaults off. New-provider
 implementations must supply both read and write lifetimes before exposing saving.
+
+### Unity Cloud Save timing
+
+`UnityCloudSaveTimingOptions` captures the read deadline, upload deadline and request
+poll interval. Existing session constructors retain defaults of 30 seconds for an
+entire read, 30 seconds for one upload, and 10 milliseconds between observations.
+The session overload accepting capacity and timing options supports explicit composition.
+In Game, edit **Unity Player Progress Cloud Config > Timing**. The config captures
+immutable options when its runtime is created; later edits apply to newly created runtimes.
+Missing timing configuration uses the same defaults.
+
+Timeout fields use positive integer seconds; polling uses positive integer milliseconds
+and cannot exceed either deadline. Integer representability follows the underlying native
+request and delay APIs; there is no separate one-minute product cap. A read shares one
+budget across discovery, payload downloads and final metadata confirmation. Increasing
+page count does not restart that budget. Polling waits are bounded by remaining time,
+and caller cancellation wakes them so the dispatcher can abort and dispose native resources.
+The dispatcher must stay alive until operations have drained. A deadline initiates cleanup;
+it cannot guarantee completion while the Unity main thread is blocked.
+
+These fields do not control login deadlines, local save debounce or cloud auto-save.
+A timed-out/canceled upload may have reached the server. Preserve the pending upload and
+use the existing reconciliation workflow; never blindly resubmit it as a new upload.

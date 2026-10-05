@@ -19,6 +19,8 @@ namespace Game.Persistent
         private readonly IReadOnlyList<GameLoginProviderCatalog.Provider> _configuredProviders;
         private readonly GameLoginProviderCatalog _catalog;
         private readonly string _hostId;
+        private readonly TimeSpan _restoreTimeout;
+        private readonly TimeSpan _commandTimeout;
         private readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
         private Task _startup;
         private Task _operation;
@@ -50,7 +52,8 @@ namespace Game.Persistent
 
         internal GamePlayerAccountService(IPlayerAuthenticationService authentication, Func<Task> start,
             Func<string> unavailableReason, Func<CancellationToken, Task<bool>> checkpoint,
-            GameLoginProviderConfig config, GameLoginProviderCatalog catalog, string hostId)
+            GameLoginProviderConfig config, GameLoginProviderCatalog catalog, string hostId,
+            PlayerAccountTimingConfig timing = null)
         {
             _authentication = authentication ?? throw new ArgumentNullException(nameof(authentication));
             _start = start ?? throw new ArgumentNullException(nameof(start));
@@ -59,13 +62,18 @@ namespace Game.Persistent
             _config = config;
             _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
             _hostId = hostId;
+            PlayerAccountTimingConfig policy = timing ?? new PlayerAccountTimingConfig();
+            policy.Validate();
+            _restoreTimeout = policy.RestoreTimeout;
+            _commandTimeout = policy.CommandTimeout;
         }
 
         internal GamePlayerAccountService(IPlayerAuthenticationService authentication, Func<Task> start,
             Func<string> unavailableReason, Func<CancellationToken, Task<bool>> checkpoint,
-            IReadOnlyList<GameLoginProviderCatalog.Provider> providers, string hostId)
+            IReadOnlyList<GameLoginProviderCatalog.Provider> providers, string hostId,
+            PlayerAccountTimingConfig timing = null)
             : this(authentication, start, unavailableReason, checkpoint, null,
-                new GameLoginProviderCatalog(providers), hostId)
+                new GameLoginProviderCatalog(providers), hostId, timing)
         {
             _configuredProviders = new List<GameLoginProviderCatalog.Provider>(providers).AsReadOnly();
         }
@@ -210,7 +218,7 @@ namespace Game.Persistent
                 token, _lifetime.Token))
             {
                 _activeAttempt = attempt;
-                attempt.CancelAfter(TimeSpan.FromMinutes(2));
+                attempt.CancelAfter(_restoreTimeout);
                 try
                 {
                     PlayerAuthenticationResult result = await restorer.RestoreSessionAsync(attempt.Token);
@@ -263,7 +271,7 @@ namespace Game.Persistent
                 token, _lifetime.Token))
             {
                 _activeAttempt = attempt;
-                attempt.CancelAfter(TimeSpan.FromMinutes(2));
+                attempt.CancelAfter(_commandTimeout);
                 try
                 {
                     attempt.Token.ThrowIfCancellationRequested();

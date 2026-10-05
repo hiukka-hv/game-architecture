@@ -103,7 +103,8 @@ namespace Game.Persistent
                     }
                     return;
                 }
-                PlayerProgressSession candidate = new PlayerProgressSession(_catalog.Registry, _save, profile);
+                PlayerProgressSession candidate = new PlayerProgressSession(
+                    _catalog.Registry, _save, profile, _catalog.MaximumEnvelopeBytes);
                 try
                 {
                     PlayerProgressCommitResult opened = await candidate.OpenAsync(
@@ -274,7 +275,8 @@ namespace Game.Persistent
                     if (targetProfile != null)
                     {
                         // Staged owner is not registered or exposed until old route consumers leave.
-                        reload.TargetSession = new PlayerProgressSession(_catalog.Registry, _save, targetProfile);
+                        reload.TargetSession = new PlayerProgressSession(
+                            _catalog.Registry, _save, targetProfile, _catalog.MaximumEnvelopeBytes);
                         PlayerProgressCommitResult opened = await reload.TargetSession.OpenAsync(
                             cancellationToken: cancellationToken);
                         if (!opened.Success)
@@ -374,7 +376,8 @@ namespace Game.Persistent
                     }
                     else
                     {
-                        reload.TargetSession = new PlayerProgressSession(_catalog.Registry, _save, profile);
+                        reload.TargetSession = new PlayerProgressSession(
+                            _catalog.Registry, _save, profile, _catalog.MaximumEnvelopeBytes);
                         PlayerProgressCommitResult opened = await reload.TargetSession.OpenAsync(
                             cancellationToken: cancellationToken);
                         if (!opened.Success && opened.Status != PlayerProgressCommitStatus.NotFound)
@@ -485,7 +488,7 @@ namespace Game.Persistent
                 // Once the replacement is durable, complete the local handoff despite late caller cancellation.
                 await reload.Original.CloseAsync();
                 PlayerProgressSession next = new PlayerProgressSession(_catalog.Registry, _save,
-                    reload.Original.Profile);
+                    reload.Original.Profile, _catalog.MaximumEnvelopeBytes);
                 _session = next;
                 try
                 {

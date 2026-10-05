@@ -70,30 +70,16 @@ namespace Game.Persistent
 
         internal static string CurrentHostId => ResolveHost(Application.isEditor, Application.platform);
 
-        internal static string ResolveHost(bool isEditor, RuntimePlatform platform)
+        internal static string ResolveHost(bool isEditor, RuntimePlatform platform) =>
+            ResolveHost(isEditor, platform, PlayerLoginPlatformCatalog.Default);
+
+        internal static string ResolveHost(bool isEditor, RuntimePlatform platform, PlayerLoginPlatformCatalog catalog)
         {
-            if (isEditor)
+            if (catalog == null)
             {
-                return "editor";
+                throw new ArgumentNullException(nameof(catalog));
             }
-            switch (platform)
-            {
-                case RuntimePlatform.Android:
-                    return "android";
-                case RuntimePlatform.IPhonePlayer:
-                    return "ios";
-                case RuntimePlatform.WindowsPlayer:
-                    return "windows";
-                case RuntimePlatform.OSXPlayer:
-                    return "macos";
-                case RuntimePlatform.LinuxPlayer:
-                    return "linux";
-                case RuntimePlatform.WebGLPlayer:
-                    return "webgl";
-                default:
-                    throw new NotSupportedException(
-                        $"Execution platform '{platform}' needs an explicit login host mapping.");
-            }
+            return catalog.Resolve(isEditor, platform).Id;
         }
 
         internal enum State

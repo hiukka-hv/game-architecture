@@ -11,16 +11,26 @@ namespace Game.Gameplay
     public sealed class GameplaySceneServiceInstaller :
         UnitySceneServiceInstaller
     {
+        [SerializeField]
+        private MissionCommitRetryConfig commitRetry = new MissionCommitRetryConfig();
+
+        protected override void ValidateConfiguration()
+        {
+            (commitRetry ?? new MissionCommitRetryConfig()).Validate();
+        }
+
         protected override void ConfigureServices(
             ServiceCollection services)
         {
+            MissionCommitRetryConfig captured = new MissionCommitRetryConfig(
+                (commitRetry ?? new MissionCommitRetryConfig()).MaxAttempts);
             services.AddSingleton<MissionResultRepository>(
                 serviceProvider => new MissionResultRepository(
-                    serviceProvider.GetRequiredService<GamePlayerProgressService>()));
+                    serviceProvider.GetRequiredService<GamePlayerProgressService>(), captured));
             services.AddSingleton<MissionRewardRepository>(
                 serviceProvider => new MissionRewardRepository(
                     serviceProvider.GetRequiredService<
-                        GamePlayerProgressService>()));
+                        GamePlayerProgressService>(), captured));
             services.AddSingleton<MissionRewardedAdClaimService>(
                 serviceProvider =>
                 {

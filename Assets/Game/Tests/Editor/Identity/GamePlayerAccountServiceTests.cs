@@ -1,6 +1,13 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
+using UnityArchitect.Core.Application;
+using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Core.Modules;
+using UnityArchitect.Systems.Threading;
+using UnityArchitect.Systems.Save;
+using UnityArchitect.Systems.Logging;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
@@ -241,14 +248,14 @@ namespace Game.Tests
         }
 
         private GamePlayerAccountService Create(Func<CancellationToken, Task<bool>> checkpoint = null,
-            Func<Task> start = null, Func<string> reason = null) =>
+            Func<Task> start = null, Func<string> reason = null, PlayerAccountTimingConfig timing = null) =>
             new GamePlayerAccountService(_authentication, start ?? (() => Task.CompletedTask),
                 reason ?? (() => string.Empty), checkpoint ?? (token =>
                 {
                     _checkpoints++;
                     Assert.That(_authentication.SignIns + _authentication.SignOuts, Is.EqualTo(_checkpoints - 1));
                     return Task.FromResult(true);
-                }), _config, CreateCatalog(), "editor");
+                }), _config, CreateCatalog(), "editor", timing);
 
         [Test]
         public async Task Start_WhenSavedSessionRestores_ShowsIdentityWithoutInteractiveLogin()
@@ -317,6 +324,179 @@ namespace Game.Tests
             Assert.That(_authentication.Closes, Is.EqualTo(1));
         }
 
+        [Test]
+        public void Timing_WhenDefaultsOrCustom_PreservesIndependentValidatedDurations()
+        {
+            PlayerAccountTimingConfig defaults = new PlayerAccountTimingConfig();
+            Assert.That(defaults.RestoreTimeout, Is.EqualTo(TimeSpan.FromSeconds(120)));
+            Assert.That(defaults.CommandTimeout, Is.EqualTo(TimeSpan.FromSeconds(120)));
+            PlayerAccountTimingConfig custom = new PlayerAccountTimingConfig(3, 7);
+            Assert.That(custom.RestoreTimeout, Is.EqualTo(TimeSpan.FromSeconds(3)));
+            Assert.That(custom.CommandTimeout, Is.EqualTo(TimeSpan.FromSeconds(7)));
+        }
+
+        [TestCase(0d)]
+        [TestCase(-1d)]
+        [TestCase(0.0001d)]
+        [TestCase(double.NaN)]
+        [TestCase(double.PositiveInfinity)]
+        [TestCase(double.MaxValue)]
+        public void Timing_WhenInvalid_RejectsConstructorAndSerializedConfiguration(double value)
+        {
+            Assert.Throws<ArgumentOutOfRangeException>(() => new PlayerAccountTimingConfig(value, 1));
+            Assert.Throws<ArgumentOutOfRangeException>(() => new PlayerAccountTimingConfig(1, value));
+            PlayerAccountTimingConfig config = new PlayerAccountTimingConfig();
+            typeof(PlayerAccountTimingConfig).GetField("commandTimeoutSeconds",
+                BindingFlags.Instance | BindingFlags.NonPublic).SetValue(config, value);
+            Assert.Throws<ArgumentOutOfRangeException>(config.Validate);
+            Assert.Throws<ArgumentOutOfRangeException>(() => Create(timing: config));
+        }
+
+        [Test]
+        public async Task Command_WhenDeadlineExpiresDuringCheckpoint_CancelsBeforeProvider()
+        {
+            TaskCompletionSource<bool> checkpoint = new TaskCompletionSource<bool>();
+            CancellationToken captured = default;
+            PlayerAccountTimingConfig timing = new PlayerAccountTimingConfig(30, 0.02);
+            GamePlayerAccountService service = Create(token => { captured = token; return checkpoint.Task; },
+                timing: timing);
+            service.Start();
+            Task command = service.SignInAsync("test.provider", default);
+            try
+            {
+                await WaitUntil(() => captured.IsCancellationRequested);
+                Assert.That(command.IsCompleted, Is.False, "Cancellation cannot abandon checkpoint ownership.");
+                await service.SignInAsync("test.provider", default);
+                Assert.That(_authentication.SignIns, Is.Zero);
+            }
+            finally
+            {
+                checkpoint.TrySetResult(true);
+                await command;
+                await service.ShutdownAsync();
+            }
+            Assert.That(_authentication.SignIns, Is.Zero);
+        }
+
+        [Test]
+        public async Task Restore_WhenDeadlineExpires_WaitsForDrainAndAllowsRetry()
+        {
+            _authentication.RestoreGate = new TaskCompletionSource<bool>();
+            GamePlayerAccountService service = Create(timing: new PlayerAccountTimingConfig(0.02, 30));
+            service.Start();
+            try
+            {
+                await WaitUntil(() => _authentication.RestoreToken.IsCancellationRequested);
+                Assert.That(service.Capture().IsRestoring, Is.True);
+                Assert.That(service.Capture().IsBusy, Is.True);
+                await service.SignInAsync("test.provider", default);
+                Assert.That(_authentication.SignIns, Is.Zero);
+                _authentication.RestoreGate.SetResult(true);
+                await WaitUntil(() => !service.Capture().IsBusy);
+                Assert.That(service.Capture().CanRetryRestore, Is.True);
+                _authentication.RestoreGate = null;
+                await service.RetryRestoreAsync(default);
+                Assert.That(_authentication.Restores, Is.EqualTo(2));
+            }
+            finally
+            {
+                _authentication.RestoreGate?.TrySetResult(true);
+                await service.ShutdownAsync();
+            }
+        }
+
+        [Test]
+        public async Task Command_WhenSdkPending_TimeoutKeepsOwnershipAndCapturedPolicy()
+        {
+            PlayerAccountTimingConfig timing = new PlayerAccountTimingConfig(30, 0.02);
+            GamePlayerAccountService service = Create(timing: timing);
+            JsonUtility.FromJsonOverwrite("{\"commandTimeoutSeconds\":30}", timing);
+            _authentication.SignInGate = new TaskCompletionSource<bool>();
+            service.Start();
+            Task command = service.SignInAsync("test.provider", default);
+            Task shutdown = null;
+            try
+            {
+                await WaitUntil(() => _authentication.SignInToken.IsCancellationRequested);
+                shutdown = service.ShutdownAsync().AsTask();
+                Assert.That(shutdown.IsCompleted, Is.False);
+                Assert.That(_authentication.Closes, Is.Zero);
+            }
+            finally
+            {
+                _authentication.SignInGate.TrySetResult(true);
+                await command;
+                if (shutdown != null)
+                {
+                    await shutdown;
+                }
+                else
+                {
+                    await service.ShutdownAsync();
+                }
+            }
+            Assert.That(_authentication.Closes, Is.EqualTo(1));
+            Assert.That(service.Capture().Session, Is.Null);
+        }
+
+        [Test]
+        public async Task Installer_WhenTimingSerialized_PassesCapturedPolicyToAccountService()
+        {
+            Game.PlayerProgress.Tests.GamePlayerCloudProgressTests.Fixture fixture =
+                await Game.PlayerProgress.Tests.GamePlayerCloudProgressTests.Fixture.CreateAsync();
+            GameObject host = new GameObject("Account timing composition test");
+            try
+            {
+                PlayerAccountInstaller installer = host.AddComponent<PlayerAccountInstaller>();
+                JsonUtility.FromJsonOverwrite(
+                    "{\"timing\":{\"restoreTimeoutSeconds\":3,\"commandTimeoutSeconds\":7}}", installer);
+                ApplicationBuilder builder = new ApplicationBuilder();
+                builder.Services.AddSingleton<IMainThreadDispatcher>(new PlayerProgressCloudConfigTests.Dispatcher());
+                builder.Services.AddSingleton<GamePlayerProgressService>(fixture.Context.Owner);
+                builder.Services.AddSingleton<GamePlayerProgressLoadFlow>(
+                    new GamePlayerProgressLoadFlow(fixture.Context.Owner));
+                builder.Services.AddSingleton<IVersionedSaveService>(fixture.Context.Save);
+                builder.Services.AddSingleton<ILogService>(new TestLog());
+                ((IModule)installer).ConfigureServices(builder.Services);
+                JsonUtility.FromJsonOverwrite(
+                    "{\"timing\":{\"restoreTimeoutSeconds\":30,\"commandTimeoutSeconds\":70}}", installer);
+                using (IApplication application = builder.Build())
+                {
+                    GamePlayerAccountService service = application.Services.GetRequiredService<GamePlayerAccountService>();
+                    Assert.That(typeof(GamePlayerAccountService).GetField("_restoreTimeout",
+                        BindingFlags.Instance | BindingFlags.NonPublic).GetValue(service),
+                        Is.EqualTo(TimeSpan.FromSeconds(3)));
+                    Assert.That(typeof(GamePlayerAccountService).GetField("_commandTimeout",
+                        BindingFlags.Instance | BindingFlags.NonPublic).GetValue(service),
+                        Is.EqualTo(TimeSpan.FromSeconds(7)));
+                    await service.ShutdownAsync();
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(host);
+                await fixture.DisposeAsync();
+            }
+        }
+
+        internal static async Task WaitUntil(Func<bool> ready)
+        {
+            DateTime deadline = DateTime.UtcNow.AddSeconds(5);
+            while (!ready() && DateTime.UtcNow < deadline)
+            {
+                await Task.Delay(5);
+            }
+            Assert.That(ready(), Is.True, "The expected account transition did not settle before the deadline.");
+        }
+
+        private sealed class TestLog : ILogService
+        {
+            public ILogService ForSource(string source) => this;
+            public bool IsEnabled(LogLevel level) => false;
+            public void Log(LogLevel level, string message) { }
+            public void Log(LogLevel level, string message, Exception exception) { }
+        }
+
         internal static GameLoginProviderConfig CreateConfig()
         {
             GameLoginProviderConfig config = ScriptableObject.CreateInstance<GameLoginProviderConfig>();
@@ -339,12 +519,20 @@ namespace Game.Tests
             internal PlayerAuthenticationOutcome RestoreOutcome = PlayerAuthenticationOutcome.NoSavedSession;
             internal TaskCompletionSource<bool> RestoreGate;
             internal int Restores;
+            internal CancellationToken RestoreToken;
+            internal CancellationToken SignInToken;
+            internal TaskCompletionSource<bool> SignInGate;
             public async Task<PlayerAuthenticationResult> RestoreSessionAsync(CancellationToken token = default)
             {
                 Restores++;
+                RestoreToken = token;
                 if (RestoreGate != null)
                 {
                     await RestoreGate.Task;
+                }
+                if (token.IsCancellationRequested)
+                {
+                    return new PlayerAuthenticationResult(PlayerAuthenticationOutcome.Canceled);
                 }
                 if (RestoreOutcome == PlayerAuthenticationOutcome.SignedIn)
                 {
@@ -359,21 +547,29 @@ namespace Game.Tests
             internal string Subject = "A";
             internal bool RejectWithSignOut;
             internal bool ReturnCleanupPending;
-            public Task<PlayerAuthenticationResult> SignInAsync(string id, CancellationToken token = default)
+            public async Task<PlayerAuthenticationResult> SignInAsync(string id, CancellationToken token = default)
             {
                 SignIns++;
+                SignInToken = token;
+                if (SignInGate != null)
+                {
+                    await SignInGate.Task;
+                }
+                if (token.IsCancellationRequested)
+                {
+                    return new PlayerAuthenticationResult(PlayerAuthenticationOutcome.Canceled);
+                }
                 if (ReturnCleanupPending)
                 {
                     IsBusy = true;
-                    return Task.FromResult(new PlayerAuthenticationResult(PlayerAuthenticationOutcome.CleanupPending));
+                    return new PlayerAuthenticationResult(PlayerAuthenticationOutcome.CleanupPending);
                 }
                 if (RejectWithSignOut)
                 {
-                    return Task.FromResult(new PlayerAuthenticationResult(PlayerAuthenticationOutcome.RequiresSignOut));
+                    return new PlayerAuthenticationResult(PlayerAuthenticationOutcome.RequiresSignOut);
                 }
                 CurrentSession = new PlayerAuthenticationSession("test", "sandbox", Subject, id);
-                return Task.FromResult(new PlayerAuthenticationResult(PlayerAuthenticationOutcome.SignedIn,
-                    CurrentSession));
+                return new PlayerAuthenticationResult(PlayerAuthenticationOutcome.SignedIn, CurrentSession);
             }
             public Task<PlayerAuthenticationResult> SignOutAsync(CancellationToken token = default)
             {

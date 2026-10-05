@@ -50,6 +50,28 @@ namespace Game.Identity.Tests
         }
 
         [Test]
+        public async Task PendingUpload_WhenLargerThanLegacyLimit_ReopensFromRealUnitySaveFiles()
+        {
+            IVersionedSaveService save = _application.Services.GetRequiredService<IVersionedSaveService>();
+            PlayerProgressProfile profile = new PlayerProgressProfile("test", "custom", "player",
+                PlayerProgressProfileKind.Player);
+            PlayerProgressLocalSession journal = new PlayerProgressLocalSession(save, profile, 1024, 256 * 1024);
+            await journal.OpenAsync();
+            PlayerProgressCheckpoint checkpoint = await journal.CheckpointAsync(new PlayerProgressSnapshot(
+                Guid.NewGuid().ToString("N"), new[] { new PlayerProgressSection("data", 1, new byte[] { 7 }) }));
+            byte[] bytes = System.Text.Encoding.UTF8.GetBytes(new string('x', 200 * 1024));
+            PlayerProgressPendingUpload pending = await journal.PrepareUploadAsync(checkpoint,
+                Guid.NewGuid().ToString("N"), Guid.NewGuid().ToString("N"), bytes);
+            await journal.BeginUploadSubmissionAsync(pending);
+            await journal.CloseAsync();
+            journal = new PlayerProgressLocalSession(save, profile, 1024, 256 * 1024);
+            Assert.That(await journal.OpenAsync(), Is.EqualTo(VersionedSaveLoadStatus.Succeeded));
+            Assert.That(journal.Current.PendingUpload.CopyEnvelope(), Is.EqualTo(bytes));
+            Assert.That(journal.Current.PendingUpload.ContentHash, Is.EqualTo(pending.ContentHash));
+            await journal.CloseAsync();
+        }
+
+        [Test]
         public async Task Session_WhenSavedWithUnitySerializer_ReopensTheJournalAndFeatureData()
         {
             ISaveSerializer serializer = _application.Services.GetRequiredService<ISaveSerializer>();
