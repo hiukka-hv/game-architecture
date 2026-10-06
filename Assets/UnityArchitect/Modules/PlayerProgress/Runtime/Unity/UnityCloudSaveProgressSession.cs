@@ -202,7 +202,7 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
             }
         }
 
-        private sealed class ReadOperation : IPlayerProgressConditionalUpdateRecoveryOperation
+        internal sealed class ReadOperation : IPlayerProgressConditionalUpdateRecoveryOperation
         {
             private readonly object _gate = new object();
             private readonly UnityCloudSaveSessionOwner.Operation _captured;
@@ -330,19 +330,12 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                     {
                         return Failure(PlayerProgressCloudReadStatus.Canceled);
                     }
-                    List<PlayerProgressCloudCandidate> candidates = new List<PlayerProgressCloudCandidate>();
+                    List<UnityCloudSaveProgressSnapshotDecoder.Entry> entries =
+                        new List<UnityCloudSaveProgressSnapshotDecoder.Entry>();
                     foreach (UnityCloudSaveCandidateReader.Candidate item in observation.Candidates)
                     {
-                        UnityCloudSaveEnvelopeCodec.Result decoded = _codec.Decode(Profile, item.Key, item.Payload);
-                        if (decoded.State != UnityCloudSaveEnvelopeCodec.Status.Succeeded)
-                        {
-                            return Failure(Map(decoded.State));
-                        }
-                        UnityCloudSaveEnvelopeCodec.Envelope value = decoded.Value;
-                        PlayerProgressCloudReference reference = new PlayerProgressCloudReference(value.ProfileKey,
-                            value.CandidateId, value.Snapshot.Id, value.ContentHash, item.WriteLock);
-                        candidates.Add(new PlayerProgressCloudCandidate(reference, value.OperationId,
-                            value.Snapshot, value.Parents, value.Selections));
+                        entries.Add(new UnityCloudSaveProgressSnapshotDecoder.Entry(
+                            item.Key, item.WriteLock, item.Payload));
                     }
                     if (!IsCurrent)
                     {
@@ -353,7 +346,10 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                         return Failure(PlayerProgressCloudReadStatus.Canceled);
                     }
                     PlayerProgressCloudReadResult result =
-                        new PlayerProgressCloudReadResult(Profile, Map(observation.State), candidates);
+                        observation.State == UnityCloudSaveCandidateReader.Status.ObservedEmpty ||
+                        observation.State == UnityCloudSaveCandidateReader.Status.ObservedCandidates
+                            ? new UnityCloudSaveProgressSnapshotDecoder(_codec).Decode(Profile, entries)
+                            : Failure(Map(observation.State));
                     lock (_gate)
                     {
                         _observation = result;
@@ -407,20 +403,6 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
                 }
             }
 
-            private static PlayerProgressCloudReadStatus Map(UnityCloudSaveEnvelopeCodec.Status status)
-            {
-                switch (status)
-                {
-                    case UnityCloudSaveEnvelopeCodec.Status.IdentityMismatch:
-                        return PlayerProgressCloudReadStatus.IdentityMismatch;
-                    case UnityCloudSaveEnvelopeCodec.Status.UnsupportedVersion:
-                        return PlayerProgressCloudReadStatus.UnsupportedVersion;
-                    case UnityCloudSaveEnvelopeCodec.Status.LimitExceeded:
-                        return PlayerProgressCloudReadStatus.LimitExceeded;
-                    default:
-                        return PlayerProgressCloudReadStatus.InvalidData;
-                }
-            }
         }
     }
 }

@@ -2,7 +2,10 @@ using System;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using Game.ApplicationRouting;
 using Game.Configuration;
+using UnityEngine;
 using Game.Gameplay;
 using Game.Persistent;
 using Game.PlayerProgress.Tests;
@@ -32,6 +35,12 @@ namespace Game.Debugging.Tests
         [TearDown]
         public async Task TearDown()
         {
+            await _services.Lookup.ShutdownAsync();
+            await _services.Qa.ShutdownAsync();
+            if (_services.Routes != null)
+            {
+                UnityEngine.Object.DestroyImmediate(_services.Routes.CurrentRoute);
+            }
             await _context.DisposeAsync();
         }
 
@@ -116,6 +125,43 @@ namespace Game.Debugging.Tests
             Assert.That(Find(_page, "Save local").VisibleWhen(), Is.True);
         }
 
+        [Test]
+        public async Task PlayerLookup_WhenAlternateCloud_RequiresSelectionAndRestoresOriginalViaInit()
+        {
+            await _context.SeedAsync(9);
+            PlayerProgressSnapshot source = _context.Owner.Session.DurableCheckpoint.Snapshot;
+            await _context.SeedAsync(3);
+            _services.EnableLookup(source);
+            ((DebugTextField)Find(_page, "Player ID")).SetValue("remote-player");
+            await ((DebugButton)Find(_page, "Fetch player data")).ExecuteAsync();
+            Assert.That(Find(_page, "Use player copy").VisibleWhen(), Is.False);
+            await ExpectFailure<InvalidOperationException>(
+                ((DebugButton)Find(_page, "Use player copy")).ExecuteAsync());
+            DebugChoice choice = (DebugChoice)Find(_page, "Player snapshot");
+            Assert.That(choice.Options().Count, Is.EqualTo(2));
+            choice.Select(1);
+            Assert.That(Find(_page, "Use player copy").VisibleWhen(), Is.True);
+            await ((DebugButton)Find(_page, "Use player copy")).ExecuteAsync();
+            Assert.That(_context.Owner.Session.Profile.Kind, Is.EqualTo(PlayerProgressProfileKind.QaCopy));
+            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(9));
+            Assert.That(_services.Routes.Restarts, Is.EqualTo(1));
+            await ((DebugButton)Find(_page, "Exit player copy")).ExecuteAsync();
+            Assert.That(_context.Owner.Session.Read(MissionProgressDefinitions.Results).LastSequence, Is.EqualTo(3));
+            Assert.That(_services.Routes.Restarts, Is.EqualTo(2));
+            ((DebugTextField)Find(_page, "Player ID")).SetValue("changed");
+            Assert.That(Find(_page, "Use player copy").VisibleWhen(), Is.False);
+            Assert.That(choice.Selected(), Is.Zero);
+        }
+
+        [Test]
+        public async Task PlayerLookup_WhenDiagnosticsDisabled_HidesAndRejectsActions()
+        {
+            _services.Options = new GameRuntimeOptions(GameRuntimeMode.Production, true, true);
+            Assert.That(Find(_page, "Player ID").VisibleWhen(), Is.False);
+            await ExpectFailure<InvalidOperationException>(
+                ((DebugButton)Find(_page, "Fetch player data")).ExecuteAsync());
+        }
+
         private static DebugControl Find(DebugPage page, string label)
         {
             foreach (DebugControl control in page.Controls)
@@ -147,9 +193,22 @@ namespace Game.Debugging.Tests
             internal GameRuntimeOptions Options =
                 new GameRuntimeOptions(GameRuntimeMode.Sandbox, true, true);
 
+            internal readonly GamePlayerProgressQaLookupService Lookup = new GamePlayerProgressQaLookupService();
+            internal readonly GamePlayerProgressLoadFlow Flow;
+            internal readonly GamePlayerProgressQaSessionService Qa;
+            internal Routes Routes;
+
+            internal void EnableLookup(PlayerProgressSnapshot snapshot)
+            {
+                Routes = new Routes();
+                Lookup.Configure(new AlternateProvider(snapshot));
+            }
+
             internal PageServices(GamePlayerProgressIntegrationTests.Context context)
             {
                 _context = context;
+                Flow = new GamePlayerProgressLoadFlow(context.Owner);
+                Qa = new GamePlayerProgressQaSessionService(context.Owner, Flow);
             }
 
             public object GetService(Type serviceType)
@@ -162,8 +221,69 @@ namespace Game.Debugging.Tests
                 {
                     return _context.Owner;
                 }
+                if (serviceType == typeof(GamePlayerProgressQaLookupService))
+                {
+                    return Lookup;
+                }
+                if (serviceType == typeof(GamePlayerProgressQaSessionService))
+                {
+                    return Qa;
+                }
+                if (serviceType == typeof(GamePlayerProgressLoadFlow))
+                {
+                    return Flow;
+                }
+                if (serviceType == typeof(IApplicationRouteRestart) || serviceType == typeof(IApplicationRouteNavigator))
+                {
+                    return Routes;
+                }
                 return null;
             }
+        }
+
+        private sealed class AlternateProvider : IPlayerProgressQaLookupProvider
+        {
+            private readonly PlayerProgressSnapshot _snapshot;
+            internal AlternateProvider(PlayerProgressSnapshot snapshot)
+            {
+                _snapshot = snapshot;
+            }
+            public string ContextId => "custom-cloud-caller";
+            public string UnavailableReason => string.Empty;
+            public Task CloseAsync() => Task.CompletedTask;
+            public Task<PlayerProgressCloudReadResult> FetchAsync(string playerId, CancellationToken cancellationToken)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                PlayerProgressProfile source = new PlayerProgressProfile("test", "custom", playerId,
+                    PlayerProgressProfileKind.Player);
+                PlayerProgressCloudReference reference = new PlayerProgressCloudReference(source.StorageKey,
+                    new string('a', 32), _snapshot.Id, new string('b', 64), "lock");
+                return Task.FromResult(new PlayerProgressCloudReadResult(source,
+                    PlayerProgressCloudReadStatus.ObservedCandidates, new[]
+                    {
+                        new PlayerProgressCloudCandidate(reference, new string('c', 32), _snapshot,
+                            Array.Empty<PlayerProgressCloudReference>(), Array.Empty<PlayerProgressCloudReference>())
+                    }));
+            }
+        }
+
+        private sealed class Routes : IApplicationRouteRestart, IApplicationRouteNavigator
+        {
+            internal int Restarts;
+            public ApplicationRoute CurrentRoute { get; } = ScriptableObject.CreateInstance<ApplicationRoute>();
+            public bool IsNavigating => false;
+            public bool IsRestartPending { get; private set; }
+            public UniTask NavigateAsync(ApplicationRoute targetRoute, CancellationToken cancellationToken = default)
+                => throw new InvalidOperationException("QA must restart through Init, not navigate to Menu.");
+            public async UniTask RestartAsync(Func<CancellationToken, UniTask> prepare,
+                Func<CancellationToken, UniTask> replaceSession, CancellationToken cancellationToken = default)
+            {
+                await prepare(cancellationToken);
+                await replaceSession(cancellationToken);
+                Restarts++;
+            }
+            public UniTask RetryRestartAsync(CancellationToken cancellationToken = default)
+                => UniTask.CompletedTask;
         }
     }
 }

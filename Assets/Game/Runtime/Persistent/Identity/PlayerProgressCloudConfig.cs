@@ -25,6 +25,10 @@ namespace Game.Persistent
         public abstract bool SupportsLogin(string providerId);
         public abstract PlayerCloudRuntime CreateRuntime(string hostId, IMainThreadDispatcher dispatcher);
 
+        /// <summary>Optional cross-player read adapter; absence preserves ordinary account and progress behavior.</summary>
+        public virtual IPlayerProgressQaLookupProvider CreateQaLookupProvider(PlayerCloudRuntime runtime,
+            IMainThreadDispatcher dispatcher) => null;
+
         public virtual void Validate()
         {
             GameLoginProviderCatalog.ValidateId(CloudId, "Cloud ID");

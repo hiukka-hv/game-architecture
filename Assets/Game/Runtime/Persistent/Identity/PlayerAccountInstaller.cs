@@ -70,6 +70,12 @@ namespace Game.Persistent
                 GamePlayerAccountService accounts = new GamePlayerAccountService(runtime, runtime.InitializeAsync,
                     () => runtime.UnavailableReason, async token => (await progress.SaveAsync(token)).Success,
                     choices.AsReadOnly(), hostId, capturedTiming);
+                IPlayerProgressQaLookupProvider lookup = selected?.CreateQaLookupProvider(runtime,
+                    provider.GetRequiredService<IMainThreadDispatcher>());
+                if (lookup != null)
+                {
+                    provider.GetRequiredService<GamePlayerProgressQaLookupService>().Configure(lookup);
+                }
                 accounts.ConfigureProgress(provider.GetRequiredService<GamePlayerCloudProgressService>(),
                     provider.GetRequiredService<GamePlayerCloudAutoSaveService>());
                 return accounts;

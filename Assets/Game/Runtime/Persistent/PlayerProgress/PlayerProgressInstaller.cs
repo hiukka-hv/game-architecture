@@ -47,6 +47,15 @@ namespace Game.Persistent
                 provider.GetRequiredService<GamePlayerProgressService>());
             services.AddSingleton<GamePlayerProgressLoadFlow>(provider => new GamePlayerProgressLoadFlow(
                 provider.GetRequiredService<GamePlayerProgressService>()));
+            services.AddSingleton<GamePlayerProgressQaSessionService>(provider => new GamePlayerProgressQaSessionService(
+                provider.GetRequiredService<GamePlayerProgressService>(),
+                provider.GetRequiredService<GamePlayerProgressLoadFlow>()));
+            services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
+                provider.GetRequiredService<GamePlayerProgressQaSessionService>());
+            services.AddSingleton<GamePlayerProgressQaLookupService>(provider =>
+                new GamePlayerProgressQaLookupService());
+            services.AddSingletonToCollection<ISceneServiceLifetime>(provider =>
+                provider.GetRequiredService<GamePlayerProgressQaLookupService>());
             services.AddSingleton<MissionLegacyProgressImporter>(provider => new MissionLegacyProgressImporter(
                 provider.GetRequiredService<GamePlayerProgressService>(),
                 provider.GetRequiredService<ISaveService>(),

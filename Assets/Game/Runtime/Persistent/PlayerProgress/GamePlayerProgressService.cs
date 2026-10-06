@@ -72,6 +72,14 @@ namespace Game.Persistent
         private Task RememberSelectionAsync(PlayerProgressProfile profile)
         {
             // Direct diagnostic/test owners may deliberately open a profile without selecting startup ownership.
+            return _startupGuest == null ? Task.CompletedTask :
+                profile.Kind == PlayerProgressProfileKind.QaCopy
+                    ? _selection.WriteQaAsync(_startupGuest, profile, _reload.Original.Profile)
+                    : _selection.WriteAsync(_startupGuest, profile);
+        }
+
+        internal Task RememberStartupProfileAsync(PlayerProgressProfile profile)
+        {
             return _startupGuest == null ? Task.CompletedTask : _selection.WriteAsync(_startupGuest, profile);
         }
 
@@ -337,6 +345,26 @@ namespace Game.Persistent
             {
                 throw new ArgumentException("An authenticated progress profile is required.");
             }
+            return await PrepareSnapshotReloadAsync(profile, snapshot, reference, expectedSession,
+                expectedRevision, cancellationToken);
+        }
+
+        internal Task<Reload> PrepareQaReloadAsync(PlayerProgressProfile profile, PlayerProgressSnapshot snapshot,
+            CancellationToken cancellationToken)
+        {
+            if (profile == null || profile.Kind != PlayerProgressProfileKind.QaCopy ||
+                profile.EnvironmentId != Session.Profile.EnvironmentId ||
+                profile.StorageKey == Session.Profile.StorageKey)
+            {
+                throw new ArgumentException("A distinct local QA copy in the current environment is required.");
+            }
+            return PrepareSnapshotReloadAsync(profile, snapshot, null, Session, Session.Revision, cancellationToken);
+        }
+
+        private async Task<Reload> PrepareSnapshotReloadAsync(PlayerProgressProfile profile,
+            PlayerProgressSnapshot snapshot, PlayerProgressCloudReference reference,
+            PlayerProgressSession expectedSession, long expectedRevision, CancellationToken cancellationToken)
+        {
             PlayerProgressPreparationResult prepared = Session.PrepareImport(snapshot, cancellationToken);
             if (!prepared.Success)
             {
@@ -440,8 +468,25 @@ namespace Game.Persistent
                 {
                     if (!reload.IsImportDurable)
                     {
-                        PlayerProgressCommitResult imported = await reload.TargetSession.ImportAsync(
-                            reload.Candidate, reload.CloudReference, cancellationToken);
+                        PlayerProgressCommitResult imported;
+                        if (reload.TargetSession.Profile.Kind == PlayerProgressProfileKind.QaCopy)
+                        {
+                            // QA is a new local checkpoint, not an authenticated cloud import.
+                            PlayerProgressCommitResult opened = await reload.TargetSession.OpenAsync(
+                                initializeIfMissing: true, cancellationToken: cancellationToken);
+                            if (!opened.Success)
+                            {
+                                throw new InvalidOperationException("QA local profile could not be opened.");
+                            }
+                            PlayerProgressDraft draft = reload.TargetSession.BeginEdit();
+                            draft.ReplaceWith(reload.Candidate);
+                            imported = await reload.TargetSession.CommitAsync(draft, true, cancellationToken);
+                        }
+                        else
+                        {
+                            imported = await reload.TargetSession.ImportAsync(
+                                reload.Candidate, reload.CloudReference, cancellationToken);
+                        }
                         if (!imported.Success)
                         {
                             throw new InvalidOperationException("Cloud progress import rejected: " + imported.Status);

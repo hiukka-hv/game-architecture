@@ -104,3 +104,36 @@ Local Notifications also keeps initialization passive: composing Persistent
 does not request operating-system permission or schedule content. Features own
 those decisions, while the service persists only its logical-to-native ID
 registry so cancellation cannot affect notifications from other SDKs.
+
+### Editor Player ID QA copies
+
+Open Tools > Unity Architect > Player Progress > Player Progress Manager. Choose
+an explicit cloud configuration, configure its Editor lookup adapter, enter a
+Player ID and fetch. Select a snapshot explicitly. In Play Mode, connect the
+Bootstrap-owned game and use the local-copy action to reload through Init. Exit
+QA restores the previous local profile; retry resumes an interrupted route.
+
+The copy uses its own local namespace and never signs in as the lookup subject.
+QA adds no game-feature restrictions. Lookup access is provider-owned and
+Editor-only. Unity requires a project-authorized short-lived read bearer token,
+kept masked in memory; use the adapter's documentation button for access setup.
+New clouds supply `IPlayerProgressEditorLookupProvider`; they reuse the dialog and
+QA lifecycle. Configuring a runtime login does not grant administrative lookup.
+
+## Runtime dialog player lookup
+
+Modules > Player Progress now includes Player ID, Fetch player data, explicit
+snapshot choice, Use player copy, Exit player copy and recovery retry. The
+provider-neutral service invalidates results after ID or cloud-caller changes,
+cancels obsolete reads and drains ownership before shutdown. Apply uses the
+existing distinct QA namespace and Init route owner; normal account ownership
+and original local progress remain intact. Ordinary game features have no new
+QA restrictions.
+
+Unity Cloud Config owns optional QA Lookup > Script Name. Blank leaves normal
+login/save/load unchanged. Device cross-player reads require deploying the
+readonly Cloud Code gateway and configuring its server-owned protected caller
+grant. No privileged credential is embedded in the build. See
+`Tools/UnityArchitect.PlayerProgressQa/README.md` for server capacity policy,
+deployment and device acceptance. Local compilation/tests do not close deployed
+cloud access or physical device keyboard/network/Init acceptance gates.

@@ -61,7 +61,8 @@
         "UnityArchitect.Platforms.Unity.Authentication",
         "Unity.Services.Authentication",
         "Unity.Services.Authentication.PlayerAccounts",
-        "UnityArchitect.Platforms.Unity.PlayerProgress"
+        "UnityArchitect.Platforms.Unity.PlayerProgress",
+        "Unity.Newtonsoft.Json"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

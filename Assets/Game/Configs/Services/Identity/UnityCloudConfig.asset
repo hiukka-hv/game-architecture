@@ -20,4 +20,17 @@ MonoBehaviour:
   autoSave:
     isEnabled: 1
     intervalSeconds: 60
+  exchanges: []
   authentication: {fileID: 11400000, guid: 4c27e856444b4936af4bfa1198fc0fd2, type: 2}
+  capacity:
+    maximumPayloadBytes: 1048576
+    maximumEnvelopeBytes: 3145728
+    maximumRequestBytes: 4194304
+    maximumResponseBytes: 4194304
+    maximumReadBytes: 8388608
+  timing:
+    readTimeoutSeconds: 30
+    uploadTimeoutSeconds: 30
+    pollIntervalMilliseconds: 10
+  qaLookup:
+    scriptName: 

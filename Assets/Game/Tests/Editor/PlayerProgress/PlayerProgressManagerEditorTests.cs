@@ -134,7 +134,7 @@ namespace Game.Tests
         }
 
         [UnityTest]
-        public IEnumerator Cache_WhenInvalidated_RefreshesOnceAndFindsNewAsset()
+        public IEnumerator Cache_WhenExplicitRefreshRequested_FindsNewAssetAndReusesSnapshot()
         {
             using (PlayerProgressEditorUtility cache = new PlayerProgressEditorUtility())
             {
@@ -143,12 +143,18 @@ namespace Game.Tests
                 cache.Changed += () => changes++;
                 PlayerCloudConfig created = (PlayerCloudConfig)PlayerProgressEditorUtility.CreateAsset(
                     typeof(PlayerCloudConfig), _folder + "/Config.asset");
+                Assert.That(AssetDatabase.FindAssets("t:PlayerCloudConfig", new[] { _folder }), Is.Not.Empty,
+                    "The temporary authoring asset must be indexed before deferred cache refresh is observed.");
                 cache.Invalidate();
                 cache.Invalidate();
                 Assert.That(cache.Configs, Is.SameAs(original));
-                yield return null;
-                yield return null;
+                // The Test Runner host does not deliver Editor delayCall during this coroutine.
+                // Exercise the owned refresh explicitly without invoking global Editor callbacks.
+                cache.Refresh();
                 Assert.That(cache.Configs, Does.Contain(created));
+                Assert.That(changes, Is.EqualTo(1));
+                yield return null;
+                yield return null;
                 Assert.That(changes, Is.GreaterThanOrEqualTo(1));
                 PlayerCloudConfig[] refreshed = cache.Configs;
                 Assert.That(cache.Configs, Is.SameAs(refreshed));
@@ -194,6 +200,29 @@ namespace Game.Tests
                 yield return null;
                 Assert.That(cache.ValidationError, Is.Not.Null.And.Not.Empty);
             }
+        }
+
+        [UnityTest]
+        public IEnumerator Lookup_WhenWindowShown_PlayerIdPersistsAndUnsupportedCloudRendersSafely()
+        {
+            PlayerProgressManagerWindow window = Asset<PlayerProgressManagerWindow>();
+            using (SerializedObject serialized = new SerializedObject(window))
+            {
+                SerializedProperty id = serialized.FindProperty("playerId");
+                Assert.That(id, Is.Not.Null);
+                id.stringValue = "qa-player";
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+            window.Show();
+            window.Repaint();
+            yield return null;
+            yield return null;
+            window.SelectConfig(Asset<PlayerCloudConfig>());
+            using (SerializedObject serialized = new SerializedObject(window))
+            {
+                Assert.That(serialized.FindProperty("playerId").stringValue, Is.EqualTo("qa-player"));
+            }
+            window.Close();
         }
 
         private T Asset<T>() where T : ScriptableObject

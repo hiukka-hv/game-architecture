@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using Game.ApplicationRouting;
@@ -15,6 +16,9 @@ namespace Game.Debugging
         private readonly DebugServiceAccessor _services;
         private string _message = string.Empty;
         private bool _isBusy;
+        private PlayerProgressCloudReadResult _selectedObservation;
+        private int _candidateIndex;
+        private IReadOnlyList<string> _candidateLabels = new[] { "Choose a snapshot" };
 
         public PlayerProgressDebugPageProvider(DebugServiceAccessor services)
         {
@@ -46,9 +50,145 @@ namespace Game.Debugging
                 .Value("Legacy import", () =>
                     "Imports old mission saves into this untouched guest. Original files are retained.")
                 .When(() => !_isBusy && CanImportLegacy())
+                .TextField("Player ID", () => Lookup?.PlayerId ?? string.Empty, SetLookupPlayerId,
+                    "Source player to copy for QA")
+                .When(CanUseLookup)
+                .Value("QA lookup", () => Lookup == null ? "Unavailable" :
+                    string.IsNullOrEmpty(Lookup.UnavailableReason) ? Lookup.Message : Lookup.UnavailableReason)
+                .When(CanUseLookup)
+                .Control(new DebugButton("Fetch player data", token => ExecuteAsync(FetchPlayerAsync, token)))
+                .When(() => CanUseLookup() && !_isBusy && Lookup != null && !Lookup.IsBusy &&
+                    string.IsNullOrEmpty(Lookup.UnavailableReason))
+                .Control(new DebugButton("Cancel lookup", token =>
+                {
+                    token.ThrowIfCancellationRequested();
+                    Lookup.Cancel();
+                    return System.Threading.Tasks.Task.CompletedTask;
+                }))
+                .When(() => Lookup != null && Lookup.IsBusy)
+                .Control(new DebugChoice("Player snapshot", CandidateLabels, () => _candidateIndex,
+                    index => SelectCandidate(index)))
+                .When(() => CanUseLookup() && HasCandidates())
+                .Value("QA copy behavior", () =>
+                    "Copies all saved sections locally and reloads through Init. Exit restores the previous profile.")
+                .When(() => CanUseLookup() && HasCandidates())
+                .Control(new DebugButton("Use player copy", token => ExecuteAsync(ApplyPlayerAsync, token), true))
+                .When(() => CanUseLookup() && !_isBusy && CanLoadProgress() &&
+                    HasCandidates() && _candidateIndex > 0 && Qa != null && !Qa.IsActive && !Qa.HasPendingReload)
+                .Value("QA source", () => Qa?.SourceProfile == null ? "No QA copy" :
+                    Qa.SourceProfile.SubjectId + " / " + Qa.SourceSnapshotId)
+                .When(() => Qa != null && (Qa.IsActive || Qa.HasPendingReload))
+                .Control(new DebugButton("Exit player copy", token => ExecuteAsync(ExitPlayerAsync, token), true))
+                .When(() => CanUseLookup() && !_isBusy && Qa != null && Qa.IsActive &&
+                    !Qa.IsBusy && !Qa.HasPendingReload && CanLoadProgress())
+                .Control(new DebugButton("Retry player copy", token => ExecuteAsync(RetryPlayerAsync, token)))
+                .When(() => CanUseLookup() && !_isBusy && Qa != null && !Qa.IsBusy && Qa.HasPendingReload)
                 .Value("Result", () => _message)
                 .When(() => !string.IsNullOrEmpty(_message))
                 .Build();
+        }
+
+        private GamePlayerProgressQaLookupService Lookup =>
+            _services.TryGetShared<GamePlayerProgressQaLookupService>();
+        private GamePlayerProgressQaSessionService Qa =>
+            _services.TryGetShared<GamePlayerProgressQaSessionService>();
+
+        private bool CanUseLookup()
+            => _services.TryGetApplication<GameRuntimeOptions>()?.IsDiagnosticsEnabled == true;
+
+        private void SetLookupPlayerId(string playerId)
+        {
+            if (!CanUseLookup() || Lookup == null)
+            {
+                throw new InvalidOperationException("QA lookup requires Diagnostics and its service.");
+            }
+            Lookup.SetPlayerId(playerId);
+            RefreshCandidates();
+        }
+
+        private bool HasCandidates()
+        {
+            RefreshCandidates();
+            return _selectedObservation?.Status == PlayerProgressCloudReadStatus.ObservedCandidates;
+        }
+
+        private IReadOnlyList<string> CandidateLabels()
+        {
+            RefreshCandidates();
+            return _candidateLabels;
+        }
+
+        private void RefreshCandidates()
+        {
+            PlayerProgressCloudReadResult result = Lookup?.Result;
+            if (ReferenceEquals(result, _selectedObservation))
+            {
+                return;
+            }
+            _selectedObservation = result;
+            _candidateIndex = 0;
+            List<string> labels = new List<string> { "Choose a snapshot" };
+            if (result?.Status == PlayerProgressCloudReadStatus.ObservedCandidates)
+            {
+                foreach (PlayerProgressCloudCandidate candidate in result.Candidates)
+                {
+                    labels.Add(candidate.Snapshot.Id + " / " + candidate.Snapshot.Sections.Count + " sections");
+                }
+            }
+            _candidateLabels = labels.AsReadOnly();
+        }
+
+        private void SelectCandidate(int index)
+        {
+            RefreshCandidates();
+            if (index < 0 || index >= _candidateLabels.Count)
+            {
+                throw new ArgumentOutOfRangeException(nameof(index));
+            }
+            _candidateIndex = index;
+        }
+
+        private async Task FetchPlayerAsync(CancellationToken token)
+        {
+            if (!CanUseLookup() || Lookup == null)
+            {
+                throw new InvalidOperationException("QA lookup requires Diagnostics and its service.");
+            }
+            await Lookup.FetchAsync(token);
+            RefreshCandidates();
+            _message = Lookup.Message;
+        }
+
+        private async Task ApplyPlayerAsync(CancellationToken token)
+        {
+            if (!CanUseLookup() || !CanLoadProgress() || !HasCandidates() || _candidateIndex <= 0 || Qa == null)
+            {
+                throw new InvalidOperationException("Fetch and explicitly choose a player snapshot before applying.");
+            }
+            PlayerProgressCloudReadResult result = _selectedObservation;
+            PlayerProgressSnapshot snapshot = result.Candidates[_candidateIndex - 1].Snapshot;
+            await Qa.EnterAsync(_services.GetApplication<IApplicationRouteRestart>(), result.Profile, snapshot, token);
+            _message = "Player copy loaded locally through Init.";
+        }
+
+        private async Task ExitPlayerAsync(CancellationToken token)
+        {
+            if (!CanUseLookup() || !CanLoadProgress() || Qa == null)
+            {
+                throw new InvalidOperationException("QA exit requires a ready route and Diagnostics.");
+            }
+            await Qa.ExitAsync(_services.GetApplication<IApplicationRouteRestart>(), token);
+            _message = "Previous player profile restored through Init.";
+        }
+
+        private async Task RetryPlayerAsync(CancellationToken token)
+        {
+            if (!CanUseLookup() || Qa == null || !Qa.HasPendingReload)
+            {
+                throw new InvalidOperationException("There is no QA transition to retry.");
+            }
+            await Qa.RetryAsync(token);
+            _message = "Player copy transition recovered.";
         }
 
         private string ProfileLabel()

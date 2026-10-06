@@ -33,6 +33,47 @@ are defined by the
 
 ## Campaign 0A Inventory Baseline
 
+### Editor Player ID lookup and QA copy — Evidence Mapping (2026-10-06)
+
+- **Scope:** Game-owned Editor lookup boundary and local QA transitions; source-bound
+  project fact. No new authentication policy or blanket QA feature restrictions.
+- **Public surface:** `UnityArchitect.Game.Editor` / `Game.Editor.IPlayerProgressEditorLookupProvider`:
+  `Supports(PlayerProgressCloudConfig)`, `ContextId`, `UnavailableReason`,
+  `DrawSettings(PlayerProgressCloudConfig)`,
+  `FetchAsync(PlayerProgressCloudConfig,string,IMainThreadDispatcher,CancellationToken)` and
+  inherited `IDisposable.Dispose`. Concrete `UnityPlayerProgressEditorLookupProvider`
+  has its public constructor and implements that surface. Registry/controller and
+  Game QA service remain internal. The Manager retains its existing public `Open()`.
+- **Public platform surface:** `UnityArchitect.Platforms.Unity.PlayerProgress` /
+  `UnityCloudSaveProgressLookupSession` public constructor with dispatcher, project,
+  environment, subject, bearer token, capacity and timing; `TryCapture(out
+  IPlayerProgressCloudReadOperation)`, `StopAndDrainAsync()`, `Resume()`, `CloseAsync()`.
+  The existing progress session only exposes its nested reader internally, with no
+  changed public signature or writer authorization.
+- **Evidence mapping:** `PlayerProgressEditorLookupTests` exercises another provider
+  through the same registry/controller: full multi-section snapshot, input validation,
+  access failure, wrong identity, late canceled response, disposal and ambiguity.
+  `UnityCloudSaveProgressSessionTests` adds read-only arbitrary-subject simulation,
+  whole-envelope retrieval, no authentication subscription/writer and stop/drain/resume.
+  `GamePlayerProgressQaSessionTests` uses real local files and controlled route callbacks
+  for original preservation, QA edits/exit, startup receipt recovery, canceled prepare,
+  backup failure, Init failure/retry and account change. Manager Editor tests render
+  the Player ID field in the actual window; this does not prove button interaction.
+- **Current-source local evidence:** the six focused Game Editor fixtures passed
+  112/112 through Unity Test Runner, with no skipped/inconclusive tests and zero
+  compiler errors/warnings. Four affected assemblies also compiled sequentially.
+  Request `439576fb23854fd8bac6261b31cb194f` binds source hash
+  `5f259fa1543ec20425991e51455f70138977e90e9df293399f0cb2c7d745abd1`.
+  Exact-path authoring validation reports zero errors/warnings; source checks pass.
+  The cache test explicitly invokes its owning refresh: the runner did not deliver
+  its queued delayCall during the observed coroutine. This is cache-data evidence,
+  not proof of that deferred callback in the interactive Editor.
+- **Pending:** concrete environment/token UI discovery, real authorized Unity fetch,
+  actual production game Init/click workflow and device evidence remain separate
+  manual/external gates.
+  No promotion of the complete PlayerProgress module follows this bounded slice.
+
+
 ### Game login-provider configuration — Evidence Mapping (2026-10-03)
 
 - **Scope/type:** Game application-shell configuration, project fact; no new reusable
@@ -5203,3 +5244,56 @@ Freshness: exact current-source NUnit identity, verified 2026-10-06 local time.
 Invalidate only affected evidence after contract, lifecycle, host, Unity/Test
 Framework or composition changes. Final authoring/source/GUID/governance,
 architecture and unrelated-change preservation remain in the task evidence pack.
+
+## Runtime QA lookup public API slice — 2026-10-06
+
+Scope: provider-neutral Game composition, Unity Cloud Code read adapter and
+shared platform snapshot decoder. Contracts: `IPlayerProgressQaLookupProvider`
+ContextId/UnavailableReason/FetchAsync/CloseAsync;
+`PlayerProgressCloudConfig.CreateQaLookupProvider` optional factory, Unity
+override; `UnityPlayerProgressQaLookupConfig` ScriptName/IsConfigured/Validate;
+`UnityCloudCodeProgressQaLookupProvider` constructor/context/fetch/draining close;
+`UnityCloudSaveProgressSnapshotDecoder` constructor/Decode and immutable Entry.
+
+Evidence owners: GamePlayerProgressQaLookupTests (invalid input, identity, late
+reply, cancellation and shutdown); UnityCloudCodeProgressQaLookupProviderTests
+(wire identity/status, own-caller invocation and invalidated reply);
+UnityCloudSaveProgressSnapshotDecoderTests (complete sections/schema and atomic
+rejection); PlayerProgressDebugPageProviderTests (alternate provider, explicit
+choice, local copy and previous-profile restore through restart); cloud-config
+tests (optional capability and routing validation); existing QA session and
+ordinary Cloud Save session regressions. Gateway node tests prove authorization
+before cross-player reads, complete pagination, bounded observations and no
+partial result. Fresh execution results are recorded in the task evidence pack.
+
+Claim boundary: these are local contract checks; deployment, actual sandbox
+lookup and Android/iOS dialog interaction remain unverified. No full-module
+completion or device-performance claim is made. Invalidate this slice after
+protocol, cloud identity, provider lifecycle, composition or Init ownership
+changes.
+
+Fresh local evidence for this slice: 166/166 Edit Mode cases, token
+`32377300042d4c89bbd146627ab9911a`, current-source hash
+`f309c9f7b6edc06c7556ce9b0710efdbc6b328f184cdfc64f50e71e198edc823`,
+zero compiler errors/warnings; eight gateway node cases passed. This execution
+closes the named local contract gates only. Deployment and device gates remain
+open.
+
+Provider boundary clarification: the common lookup contract does not require
+login, endpoint or transport. Providers own prerequisites, opaque invalidation
+context, ID resolution and complete observation validation. The Unity Cloud
+Code dependency is confined to its adapter/config. Existing serialized fields
+and public method signatures are preserved. The generic lookup regression group
+adds no-login/no-context consumers, pre-canceled request preservation, sanitized
+provider failures and repeated shutdown with exactly one provider close.
+The earlier 166-case result remains historical evidence; affected generic
+lookup/dialog/QA fixtures are reverified on the corrected source below.
+
+Provider-boundary review verification: 29/29 focused lookup, runtime-dialog
+and QA session cases passed; 0 skipped/inconclusive and 0 compiler
+errors/warnings. Token `21ee3ed1bc8248a897904ac205deda4b`; current-source hash
+`5fc13d963229d6e7bf38bd77315a0617ff477dfdac9792ba5dcf86290ad37f4f`.
+Four affected/downstream assemblies compiled. This supersedes the earlier
+evidence for the changed generic lookup lifecycle; unchanged provider and
+decoder checks retain their narrower historical evidence. Actual cloud/device
+acceptance remains open.

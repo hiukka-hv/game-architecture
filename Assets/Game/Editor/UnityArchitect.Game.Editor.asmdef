@@ -23,7 +23,12 @@
         "Unity.TextMeshPro",
         "UnityEngine.UI",
         "UnityArchitect.Platforms.Unity.Authentication",
-        "Unity.Services.Core.Environments.Editor"
+        "Unity.Services.Core.Environments.Editor",
+        "UnityArchitect.Systems.PlayerProgress",
+        "UnityArchitect.Platforms.Unity.PlayerProgress",
+        "UnityArchitect.Systems.Threading",
+        "UnityArchitect.Platforms.Unity.Threading",
+        "UnityArchitect.Platforms.Unity.Logging"
     ],
     "includePlatforms": [
         "Editor"

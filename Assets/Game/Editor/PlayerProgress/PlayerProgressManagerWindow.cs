@@ -1,4 +1,14 @@
 using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Game.ApplicationRouting;
+using UnityArchitect.Core.Application;
+using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Platforms.Unity.Bootstrap;
+using UnityArchitect.Platforms.Unity.Logging;
+using UnityArchitect.Platforms.Unity.Threading;
+using UnityArchitect.Systems.PlayerProgress;
+using UnityArchitect.Systems.Threading;
 using Game.Persistent;
 using UnityEditor;
 using UnityEngine;
@@ -16,6 +26,19 @@ namespace Game.Editor
         private UnityEditor.Editor _cloudEditor;
         private Vector2 _scroll;
         private string _creationError;
+        [SerializeField] private string playerId;
+        private IApplication _lookupApplication;
+        private PlayerProgressEditorLookupRegistry _lookupRegistry;
+        private PlayerProgressEditorLookupController _lookup;
+        private PlayerProgressCloudReadResult _displayedResult;
+        private string[] _candidateLabels = Array.Empty<string>();
+        private int _candidateIndex;
+        private UnityApplicationBootstrap _runtimeBootstrap;
+        private GamePlayerProgressQaSessionService _qa;
+        private IApplicationRouteRestart _routes;
+        private CancellationTokenSource _runtimeCancellation;
+        private Task _runtimePending = Task.CompletedTask;
+        private string _lookupError;
 
         [MenuItem("Tools/Unity Architect/Player Progress/Player Progress Manager")]
         public static void Open()
@@ -38,11 +61,31 @@ namespace Game.Editor
             minSize = new Vector2(240f, 300f);
             _cache = new PlayerProgressEditorUtility();
             _cache.Changed += OnCacheChanged;
+            ApplicationBuilder builder = new ApplicationBuilder();
+            new UnityLoggingModule().ConfigureServices(builder.Services);
+            new UnityMainThreadModule().ConfigureServices(builder.Services);
+            _lookupApplication = builder.Build();
+            _lookupRegistry = new PlayerProgressEditorLookupRegistry();
+            _lookup = new PlayerProgressEditorLookupController(
+                _lookupApplication.Services.GetRequiredService<IMainThreadDispatcher>());
+            _runtimeCancellation = new CancellationTokenSource();
+            EditorApplication.update += OnEditorUpdate;
+            EditorApplication.playModeStateChanged += OnPlayModeChanged;
             RebuildSelection();
         }
 
         private void OnDisable()
         {
+            EditorApplication.update -= OnEditorUpdate;
+            EditorApplication.playModeStateChanged -= OnPlayModeChanged;
+            _runtimeCancellation?.Cancel();
+            _lookup?.Dispose();
+            _ = ReleaseLookupAsync(_lookup?.Pending ?? Task.CompletedTask, _runtimePending,
+                _lookupRegistry, _lookupApplication, _runtimeCancellation);
+            _lookup = null;
+            _lookupRegistry = null;
+            _lookupApplication = null;
+            _runtimeCancellation = null;
             _cache?.Dispose();
             _cache = null;
             _serializedConfig?.Dispose();
@@ -103,6 +146,7 @@ namespace Game.Editor
                 }
             }
             EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            DrawPlayerLookup();
             EditorUiLayout.DrawSectionHeader("Validation and runtime setup");
             if (!string.IsNullOrEmpty(_cache.ValidationError))
             {
@@ -242,6 +286,7 @@ namespace Game.Editor
                 }
             }
             _cache?.SelectCloud(cloud);
+            _lookup?.Invalidate();
         }
 
         private void OnCacheChanged()
@@ -252,6 +297,248 @@ namespace Game.Editor
                 RebuildSelection();
             }
             Repaint();
+        }
+
+        private void DrawPlayerLookup()
+        {
+            EditorUiLayout.DrawSectionHeader("Player lookup and QA copy");
+            playerId = EditorGUILayout.TextField("Player ID", playerId);
+            IPlayerProgressEditorLookupProvider provider;
+            try
+            {
+                provider = _lookupRegistry.Resolve(cloud);
+            }
+            catch (Exception error)
+            {
+                EditorGUILayout.HelpBox(error.Message, MessageType.Error);
+                return;
+            }
+            using (new EditorGUI.DisabledScope(_lookup.IsBusy))
+            {
+                provider?.DrawSettings(cloud);
+            }
+            _lookup.SelectContext((cloud == null ? "none" : cloud.GetInstanceID().ToString()) +
+                "/" + playerId + "/" + provider?.ContextId);
+            string unavailable = provider == null ? "This cloud has no Editor lookup adapter." :
+                provider.UnavailableReason;
+            if (!string.IsNullOrEmpty(unavailable))
+            {
+                EditorGUILayout.HelpBox(unavailable, MessageType.Info);
+            }
+            using (new EditorGUI.DisabledScope(_lookup.IsBusy || !string.IsNullOrEmpty(unavailable) ||
+                EditorApplication.isCompiling || EditorApplication.isUpdating))
+            {
+                if (GUILayout.Button("Fetch player snapshots"))
+                {
+                    FetchPlayer(provider);
+                }
+            }
+            if (_lookup.IsBusy && GUILayout.Button("Cancel lookup"))
+            {
+                _lookup.Invalidate();
+            }
+            if (!string.IsNullOrEmpty(_lookup.Error))
+            {
+                EditorGUILayout.HelpBox(_lookup.Error, MessageType.Error);
+            }
+            CaptureCandidateLabels();
+            PlayerProgressCloudCandidate candidate = null;
+            if (_displayedResult != null)
+            {
+                EditorGUILayout.LabelField("Lookup status", _displayedResult.Status.ToString());
+                if (_candidateLabels.Length > 0)
+                {
+                    _candidateIndex = EditorGUILayout.Popup("Snapshot", _candidateIndex, _candidateLabels);
+                    if (_candidateIndex > 0)
+                    {
+                        candidate = _displayedResult.Candidates[_candidateIndex - 1];
+                    }
+                }
+                if (candidate != null)
+                {
+                    EditorGUILayout.LabelField("Snapshot ID", candidate.Snapshot.Id);
+                    EditorGUILayout.LabelField("Sections", candidate.Snapshot.Sections.Count.ToString());
+                    foreach (PlayerProgressSection section in candidate.Snapshot.Sections)
+                    {
+                        EditorGUILayout.LabelField(section.Id,
+                            "Schema " + section.SchemaVersion + ", " + section.PayloadSize + " bytes");
+                    }
+                }
+            }
+            EditorGUILayout.HelpBox("Fetch reads the complete snapshot. Use a local copy in Play Mode to " +
+                "restart through Init. QA changes stay in a separate local profile; entering an ID does not " +
+                "sign in as that player. Game features remain available.", MessageType.Info);
+            using (new EditorGUI.DisabledScope(!EditorApplication.isPlaying || !_runtimePending.IsCompleted))
+            {
+                if (GUILayout.Button("Connect running game"))
+                {
+                    ConnectRunningGame();
+                }
+            }
+            bool connected = EditorApplication.isPlaying && _runtimeBootstrap != null && _qa != null;
+            if (connected)
+            {
+                EditorGUILayout.LabelField("QA state", _qa.HasPendingReload ? "Recovery required" :
+                    _qa.IsActive ? "Local QA copy active" : "Normal game profile");
+                if ((_qa.IsActive || _qa.HasPendingReload) && _qa.SourceProfile != null)
+                {
+                    EditorGUILayout.LabelField("Source Player ID", _qa.SourceProfile.SubjectId);
+                }
+            }
+            using (new EditorGUI.DisabledScope(!connected || _qa.IsBusy || _qa.HasPendingReload ||
+                _qa.IsActive || candidate == null || !_runtimePending.IsCompleted || _lookup.IsBusy))
+            {
+                if (GUILayout.Button("Use local copy and restart Init"))
+                {
+                    RunQaAction(() => _qa.EnterAsync(_routes, _displayedResult.Profile, candidate.Snapshot,
+                        _runtimeCancellation.Token));
+                }
+            }
+            using (new EditorGUI.DisabledScope(!connected || _qa.IsBusy || !_qa.IsActive ||
+                _qa.HasPendingReload || !_runtimePending.IsCompleted))
+            {
+                if (GUILayout.Button("Exit QA and restore previous profile"))
+                {
+                    RunQaAction(() => _qa.ExitAsync(_routes, _runtimeCancellation.Token));
+                }
+            }
+            using (new EditorGUI.DisabledScope(!connected || _qa.IsBusy || !_qa.HasPendingReload ||
+                !_runtimePending.IsCompleted))
+            {
+                if (GUILayout.Button("Retry QA transition"))
+                {
+                    RunQaAction(() => _qa.RetryAsync(_runtimeCancellation.Token));
+                }
+            }
+            if (!string.IsNullOrEmpty(_lookupError))
+            {
+                EditorGUILayout.HelpBox(_lookupError, MessageType.Error);
+            }
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+        }
+
+        private void CaptureCandidateLabels()
+        {
+            if (ReferenceEquals(_displayedResult, _lookup.Result))
+            {
+                return;
+            }
+            _displayedResult = _lookup.Result;
+            _candidateIndex = 0;
+            _candidateLabels = _displayedResult == null || _displayedResult.Candidates.Count == 0 ?
+                Array.Empty<string>() : new string[_displayedResult.Candidates.Count + 1];
+            if (_candidateLabels.Length > 0)
+            {
+                _candidateLabels[0] = "Choose a snapshot";
+            }
+            for (int index = 1; index < _candidateLabels.Length; index++)
+            {
+                _candidateLabels[index] = _displayedResult.Candidates[index - 1].Reference.CandidateId;
+            }
+        }
+
+        private async void FetchPlayer(IPlayerProgressEditorLookupProvider provider)
+        {
+            try
+            {
+                _lookupError = null;
+                await _lookup.FetchAsync(provider, cloud, playerId);
+            }
+            catch (Exception error)
+            {
+                _lookupError = error.Message;
+            }
+            if (this != null)
+            {
+                Repaint();
+            }
+        }
+
+        private void ConnectRunningGame()
+        {
+            _qa = null;
+            _routes = null;
+            _runtimeBootstrap = null;
+            try
+            {
+                UnityApplicationBootstrap[] hosts = UnityEngine.Object.FindObjectsByType<UnityApplicationBootstrap>(
+                    FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+                if (hosts.Length != 1 || hosts[0].Application == null)
+                {
+                    throw new InvalidOperationException("Start the game from Bootstrap and wait for startup.");
+                }
+                IServiceProvider services = hosts[0].Application.Services;
+                _qa = services.GetRequiredService<ISharedServiceProvider>()
+                    .GetRequiredService<GamePlayerProgressQaSessionService>();
+                _routes = services.GetRequiredService<IApplicationRouteRestart>();
+                _runtimeBootstrap = hosts[0];
+                _lookupError = null;
+            }
+            catch (Exception error)
+            {
+                _lookupError = error.Message;
+            }
+        }
+
+        private async void RunQaAction(Func<Task> action)
+        {
+            try
+            {
+                _lookupError = null;
+                _runtimePending = action();
+                await _runtimePending;
+            }
+            catch (Exception)
+            {
+                _lookupError = "QA transition failed or was canceled. Check game diagnostics; " +
+                    "retry recovery when available before loading another copy.";
+            }
+            if (this != null)
+            {
+                Repaint();
+            }
+        }
+
+        private void OnEditorUpdate()
+        {
+            if (_lookup != null && (_lookup.IsBusy || !_runtimePending.IsCompleted ||
+                (EditorApplication.isPlaying && _runtimeBootstrap != null)))
+            {
+                Repaint();
+            }
+        }
+
+        private void OnPlayModeChanged(PlayModeStateChange state)
+        {
+            _qa = null;
+            _routes = null;
+            _runtimeBootstrap = null;
+            Repaint();
+        }
+
+        private static async Task ReleaseLookupAsync(Task lookup, Task runtime,
+            PlayerProgressEditorLookupRegistry registry, IApplication application, CancellationTokenSource cancellation)
+        {
+            try
+            {
+                await Task.WhenAll(lookup, runtime);
+            }
+            catch (Exception)
+            {
+                // Owning controllers report operation failures; disposal still releases Editor resources.
+            }
+            finally
+            {
+                try
+                {
+                    registry?.Dispose();
+                }
+                finally
+                {
+                    application?.Dispose();
+                    cancellation?.Dispose();
+                }
+            }
         }
 
         private void DestroyCloudEditor()

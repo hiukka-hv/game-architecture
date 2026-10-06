@@ -30,6 +30,18 @@ namespace Game.Persistent
         [SerializeField]
         private UnityPlayerProgressTimingConfig timing = new UnityPlayerProgressTimingConfig();
 
+        [SerializeField]
+        private UnityPlayerProgressQaLookupConfig qaLookup = new UnityPlayerProgressQaLookupConfig();
+
+        public override IPlayerProgressQaLookupProvider CreateQaLookupProvider(PlayerCloudRuntime runtime,
+            IMainThreadDispatcher dispatcher)
+        {
+            qaLookup?.Validate();
+            return qaLookup == null || !qaLookup.IsConfigured ? null :
+                new UnityCloudCodeProgressQaLookupProvider(runtime, dispatcher,
+                    qaLookup.ScriptName, CaptureCapacity(), CaptureTiming());
+        }
+
         public UnityCloudSaveTimingOptions CaptureTiming()
             => (timing ?? new UnityPlayerProgressTimingConfig()).Capture();
 

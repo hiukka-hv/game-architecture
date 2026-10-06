@@ -482,6 +482,60 @@ namespace Game.PlayerProgress.Tests
             Assert.That(_proxy.Subscribers, Is.Zero);
         }
 
+        [Test]
+        public async Task Lookup_WhenAuthorizedForAnotherPlayer_ReadsWholeSnapshotWithoutAuthenticationOrWriter()
+        {
+            IPlayerProgressCloudSession session = new UnityCloudSaveProgressLookupSession(_dispatcher,
+                "project", "environment", "other-player", "controlled-bearer",
+                new UnityCloudSaveCapacityOptions(), new UnityCloudSaveTimingOptions(), _transport);
+            try
+            {
+                Assert.That(session is IPlayerProgressCloudWriter, Is.False);
+                Assert.That(session.TryCapture(out IPlayerProgressCloudReadOperation operation), Is.True);
+                try
+                {
+                    Assert.That(operation.Profile.SubjectId, Is.EqualTo("other-player"));
+                    UnityCloudSaveEnvelopeCodec.Envelope encoded = Encode(operation.Profile);
+                    QueueCandidate(encoded.Value);
+                    PlayerProgressCloudReadResult result = await operation.ReadAsync();
+                    Assert.That(result.Status, Is.EqualTo(Status.ObservedCandidates));
+                    Assert.That(result.Candidates[0].Snapshot.Sections[0].CopyPayload(),
+                        Is.EqualTo(new byte[] { 1, 2 }));
+                    Assert.That(_transport.LastPlayerPath, Does.Contain("/players/other-player/"));
+                    Assert.That(_transport.LastToken, Is.EqualTo("controlled-bearer"));
+                    Assert.That(_proxy.Subscribers, Is.Zero);
+                }
+                finally
+                {
+                    await operation.CloseAsync();
+                }
+            }
+            finally
+            {
+                await session.CloseAsync();
+            }
+            await session.CloseAsync();
+            Assert.That(session.TryCapture(out _), Is.False);
+        }
+
+        [Test]
+        public async Task Lookup_WhenStopped_DrainsCapturedOperationsAndResumesExplicitly()
+        {
+            IPlayerProgressCloudSession session = new UnityCloudSaveProgressLookupSession(_dispatcher,
+                "project", "environment", "other-player", "controlled-bearer",
+                new UnityCloudSaveCapacityOptions(), new UnityCloudSaveTimingOptions(), _transport);
+            session.TryCapture(out IPlayerProgressCloudReadOperation operation);
+            Task stopping = session.StopAndDrainAsync();
+            Assert.That(stopping.IsCompleted, Is.False);
+            Assert.That(session.TryCapture(out _), Is.False);
+            await operation.CloseAsync();
+            await stopping;
+            session.Resume();
+            Assert.That(session.TryCapture(out operation), Is.True);
+            await operation.CloseAsync();
+            await session.CloseAsync();
+        }
+
         private UnityCloudSaveProgressSession Create(string project = "project", string environment = "environment",
             int maximumDecodedBytes = 1000) => new UnityCloudSaveProgressSession(
                 _authentication, _dispatcher, project, environment, maximumDecodedBytes, _transport);
@@ -533,6 +587,8 @@ namespace Game.PlayerProgress.Tests
                 new Queue<Task<UnityCloudSaveHttpTransport.Response>>();
             internal int Calls { get; private set; }
             internal TimeSpan LastTimeout { get; private set; }
+            internal string LastPlayerPath { get; private set; }
+            internal string LastToken { get; private set; }
 
             internal void Enqueue(UnityCloudSaveHttpTransport.Response response)
                 => _responses.Enqueue(Task.FromResult(response));
@@ -550,6 +606,8 @@ namespace Game.PlayerProgress.Tests
                 string environmentId, int maximumBytes, TimeSpan timeout, CancellationToken cancellationToken)
             {
                 Calls++;
+                LastPlayerPath = uri.AbsolutePath;
+                LastToken = accessToken;
                 LastTimeout = timeout;
                 return _responses.Dequeue();
             }

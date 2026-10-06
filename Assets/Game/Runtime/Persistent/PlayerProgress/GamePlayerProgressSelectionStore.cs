@@ -40,6 +40,18 @@ namespace Game.Persistent
             {
                 throw new InvalidOperationException("The selected local progress identity is invalid.");
             }
+            if (profile.Kind == PlayerProgressProfileKind.QaCopy)
+            {
+                // A QA copy is deliberately transient across app restart; retain its local checkpoint separately.
+                profile = new PlayerProgressProfile(selection.PreviousEnvironment, selection.PreviousAuthority,
+                    selection.PreviousSubject, selection.PreviousKind);
+                if (profile.Kind == PlayerProgressProfileKind.QaCopy ||
+                    profile.StorageKey != selection.PreviousProfileKey ||
+                    profile.Kind == PlayerProgressProfileKind.Guest && profile.StorageKey != guest.StorageKey)
+                {
+                    throw new InvalidOperationException("The QA return profile is invalid. Restore its local receipt.");
+                }
+            }
             return profile;
         }
 
@@ -47,7 +59,8 @@ namespace Game.Persistent
             CancellationToken cancellationToken = default)
         {
             string key = Key(guest);
-            if (profile == null || profile.Kind == PlayerProgressProfileKind.Guest &&
+            if (profile == null || profile.Kind == PlayerProgressProfileKind.QaCopy ||
+                profile.Kind == PlayerProgressProfileKind.Guest &&
                 profile.StorageKey != guest.StorageKey)
             {
                 throw new ArgumentException("The selected profile must belong to this local context.", nameof(profile));
@@ -63,6 +76,32 @@ namespace Game.Persistent
             }, 1, cancellationToken);
         }
 
+        internal Task WriteQaAsync(PlayerProgressProfile guest, PlayerProgressProfile copy,
+            PlayerProgressProfile previous, CancellationToken cancellationToken = default)
+        {
+            string key = Key(guest);
+            if (copy == null || copy.Kind != PlayerProgressProfileKind.QaCopy || previous == null ||
+                previous.Kind == PlayerProgressProfileKind.QaCopy || copy.EnvironmentId != previous.EnvironmentId ||
+                previous.Kind == PlayerProgressProfileKind.Guest && previous.StorageKey != guest.StorageKey)
+            {
+                throw new ArgumentException("A QA copy requires its exact prior local profile.");
+            }
+            return _save.SaveAsync(key, new Selection
+            {
+                Scope = guest.StorageKey,
+                Environment = copy.EnvironmentId,
+                Authority = copy.Authority,
+                Subject = copy.SubjectId,
+                Kind = copy.Kind,
+                ProfileKey = copy.StorageKey,
+                PreviousEnvironment = previous.EnvironmentId,
+                PreviousAuthority = previous.Authority,
+                PreviousSubject = previous.SubjectId,
+                PreviousKind = previous.Kind,
+                PreviousProfileKey = previous.StorageKey
+            }, 1, cancellationToken);
+        }
+
         private static string Key(PlayerProgressProfile guest)
         {
             if (guest == null || guest.Kind != PlayerProgressProfileKind.Guest)
@@ -75,6 +114,11 @@ namespace Game.Persistent
         [Serializable]
         private sealed class Selection
         {
+            public string PreviousEnvironment;
+            public string PreviousAuthority;
+            public string PreviousSubject;
+            public PlayerProgressProfileKind PreviousKind;
+            public string PreviousProfileKey;
             public string Scope;
             public string Environment;
             public string Authority;

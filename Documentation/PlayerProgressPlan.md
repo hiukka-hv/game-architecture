@@ -595,7 +595,7 @@ player access. Do not place administrative credentials in a client build.
 Existing Save local / Load local / legacy import debug controls are transitional
 implementation, not the target authentication or progress UI. Their migration is
 pending the corresponding game progress UI. No new login controls are added there.
-A future explicitly approved QA import/apply action is separate from lookup:
+The approved Editor QA import/apply action is separate from lookup:
 
 QA flow: authorized retrieval or file import -> bounded/sanitized validation ->
 preserve original -> migrate working copy -> checkpoint current profile -> enter
@@ -611,10 +611,10 @@ are off by default; an explicit test destination is required to enable remote
 testing. Never reuse the origin account's revision as the destination baseline.
 The normal signed-in cloud snapshot must not overwrite the active QA copy.
 
-Also block production side effects through capability boundaries (rewards,
-leaderboards, achievements, purchase fulfillment and analytics as appropriate).
-If the selected integration cannot establish isolation, refuse the corresponding
-QA action; a UI badge or a client Sandbox flag is not a security boundary.
+The October 6 user decision supersedes the earlier blanket QA feature-blocking
+proposal: do not add QA restrictions to purchases, ads, analytics, login or other
+game features. Profile/account ownership checks still apply. A local QA copy is
+not a grant of remote write or source-account impersonation.
 Backend authorization/audit controls arbitrary-player retrieval. No admin/service
 account secret in SOs, client builds, logs, exports or repository files. Production
 player edits are outside scope even though the dialog can read authorized copies.
@@ -2736,3 +2736,114 @@ Fresh isolated local installation is not evidence of physically clicking Save
 Manager's Clear All button. Mobile login UI, actual second device, network packet
 loss, OS kill and performance remain separate boundaries. These do not require new
 runtime APIs or further rare-recovery expansion to close the bounded core workflow.
+
+## Editor Player ID lookup and local QA copy (2026-10-06)
+
+The Player Progress Manager now separates cloud configuration, provider-owned
+lookup access, observed snapshots and runtime QA actions. Enter a Player ID and
+fetch snapshots. Explicitly choose a candidate before applying it; absence or
+failure never becomes usable empty progress. Changing ID, config, environment or
+credentials invalidates the preview; canceled and late requests cannot revive it.
+Lookup cleanup drains before another request or Editor-owned resources close.
+
+`IPlayerProgressEditorLookupProvider` is an Editor-only adapter contract. A cached
+registry discovers public concrete parameterless adapters and rejects multiple
+matches. A future cloud implements that contract without editing the Manager or
+QA flow. The existing Unity cloud adapter is concrete; an alternate controlled
+provider exercises the shared consumer in tests, not a claim of deployed backend
+support.
+
+Unity lookup requires the linked project, a discovered environment and an
+authorized short-lived bearer read token. This token stays masked in memory; it
+is not saved to an asset, EditorPrefs, a file or a client build. Provision read
+access externally using the provider documentation. Player ID alone cannot read
+another player's protected cloud data. The read-only session reuses candidate
+pagination, provider budgets, complete envelope verification and decoding; it
+does not use the game's authentication session and exposes no writer capability.
+
+In Play Mode, start the game from Bootstrap, connect the running game, fetch and
+choose a snapshot, then use **Use local copy and restart Init**. The normal progress
+owner validates the whole snapshot before staging, preserves current progress and
+creates a distinct `QaCopy` profile with a new snapshot ID. The existing route
+restart owns teardown, apply and Init entry. Source Player ID and snapshot ID stay
+in transient QA provenance. **Exit QA and restore previous profile** uses the same
+route. A failed committed route offers **Retry QA transition**. Startup receipts
+retain the exact previous profile so restarting the app does not resume a QA copy;
+shutdown also restores startup intent. An account switch cannot cause QA exit to
+replace the newly selected account.
+
+Verification boundary: local compilation and focused controlled-provider, real
+local-file, ownership, cancellation and route-callback tests establish their
+bounded contracts. The live arbitrary-player Unity request needs configured
+read access. The production game route, real UI button interaction and target
+device remain separate acceptance observations; helper tests cannot establish
+those outcomes.
+
+Current-source local verification passed 112/112 tests across the lookup controller,
+QA service, progress integration, local load flow, Unity cloud session and Manager
+Editor fixtures; no skipped/inconclusive results and zero compiler errors/warnings.
+The four affected assemblies compiled sequentially. Request `439576fb23854fd8bac6261b31cb194f`
+binds source hash `5f259fa1543ec20425991e51455f70138977e90e9df293399f0cb2c7d745abd1`.
+
+QA staging uses the local checkpoint path for `QaCopy`, preserving the existing
+cloud-import rule that only authenticated player profiles may use that path.
+Settings and mission progress round-trip together; account navigation abandons
+obsolete QA return intent before another copy is entered. The cache authoring test
+uses its explicit refresh because the runner did not deliver the queued Editor
+callback in that coroutine. Actual deferred UI refresh remains an interactive
+Editor observation, not a claim established by that helper.
+
+## Runtime dialog player lookup
+
+Modules > Player Progress now includes Player ID, Fetch player data, explicit
+snapshot choice, Use player copy, Exit player copy and recovery retry. The
+provider-neutral service invalidates results after ID or cloud-caller changes,
+cancels obsolete reads and drains ownership before shutdown. Apply uses the
+existing distinct QA namespace and Init route owner; normal account ownership
+and original local progress remain intact. Ordinary game features have no new
+QA restrictions.
+
+Unity Cloud Config owns optional QA Lookup > Script Name. Blank leaves normal
+login/save/load unchanged. Device cross-player reads require deploying the
+readonly Cloud Code gateway and configuring its server-owned protected caller
+grant. No privileged credential is embedded in the build. See
+`Tools/UnityArchitect.PlayerProgressQa/README.md` for server capacity policy,
+deployment and device acceptance. Local compilation/tests do not close deployed
+cloud access or physical device keyboard/network/Init acceptance gates.
+
+Runtime-dialog local verification: 166/166 focused Edit Mode tests passed,
+0 skipped/inconclusive and 0 compiler errors/warnings. Current source token
+`32377300042d4c89bbd146627ab9911a`, hash
+`f309c9f7b6edc06c7556ce9b0710efdbc6b328f184cdfc64f50e71e198edc823`.
+Eight gateway node tests passed. Four affected/downstream assemblies compiled
+sequentially. The first 165/166 run was superseded after its assertion assumed
+section ordering instead of selecting by section ID. Deployment/device gates
+above remain open.
+
+### Provider ownership clarification
+
+The runtime dialog accepts a Player ID and delegates to the selected cloud's
+`IPlayerProgressQaLookupProvider`. The common service does not require a login,
+endpoint, Unity SDK or a particular transport; `UnavailableReason` and opaque
+`ContextId` belong to the provider. Each provider resolves its own identifier,
+checks access, loads and validates complete data, and returns the common cloud
+observation. The common UI owns selection and local QA apply/exit via Init.
+
+Cloud Code is the current Unity adapter implementation only. It is not a
+project-wide requirement or a prerequisite for another cloud provider. Cloud
+specific configuration stays on the owning cloud config. No backend deployment
+is performed by this local review.
+
+Review corrections: generic failures no longer instruct every provider to check
+an endpoint; pre-canceled requests do not call the provider or discard an
+existing result; repeated shutdown shares one drain/close operation. Regression
+cases include providers needing no login and no authentication context.
+
+Provider-boundary review verification: 29/29 focused lookup, runtime-dialog
+and QA session cases passed; 0 skipped/inconclusive and 0 compiler
+errors/warnings. Token `21ee3ed1bc8248a897904ac205deda4b`; current-source hash
+`5fc13d963229d6e7bf38bd77315a0617ff477dfdac9792ba5dcf86290ad37f4f`.
+Four affected/downstream assemblies compiled. This supersedes the earlier
+evidence for the changed generic lookup lifecycle; unchanged provider and
+decoder checks retain their narrower historical evidence. Actual cloud/device
+acceptance remains open.

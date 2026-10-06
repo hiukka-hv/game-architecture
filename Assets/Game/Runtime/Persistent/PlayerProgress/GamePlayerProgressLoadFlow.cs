@@ -47,6 +47,13 @@ namespace Game.Persistent
                 expectedSession, expectedRevision, token), cancellationToken);
         }
 
+        internal Task LoadQaCopyAsync(IApplicationRouteRestart routes, PlayerProgressProfile profile,
+            PlayerProgressSnapshot snapshot, CancellationToken cancellationToken = default)
+        {
+            return RunAsync(routes, token => _progress.PrepareQaReloadAsync(profile, snapshot, token),
+                cancellationToken);
+        }
+
         private async Task RunAsync(IApplicationRouteRestart routes,
             Func<CancellationToken, Task<GamePlayerProgressService.Reload>> prepare,
             CancellationToken cancellationToken = default)

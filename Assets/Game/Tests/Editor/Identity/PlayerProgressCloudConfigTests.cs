@@ -30,6 +30,58 @@ namespace Game.Tests
         }
 
         [Test]
+        public void QaLookup_WhenNotConfigured_PreservesOptionalCloudCapability()
+        {
+            UnityPlayerProgressCloudConfig config = Asset<UnityPlayerProgressCloudConfig>();
+            Assert.That(config.CreateQaLookupProvider(null, new Dispatcher()), Is.Null);
+            JsonUtility.FromJsonOverwrite("{\"qaLookup\":null}", config);
+            Assert.That(config.CreateQaLookupProvider(null, new Dispatcher()), Is.Null);
+        }
+
+        [Test]
+        public void QaLookup_WhenScriptNameInvalid_RejectsRoutingConfiguration()
+        {
+            UnityPlayerProgressCloudConfig config = Asset<UnityPlayerProgressCloudConfig>();
+            JsonUtility.FromJsonOverwrite("{\"qaLookup\":{\"scriptName\":\" ../invalid \"}}", config);
+            Assert.Throws<InvalidOperationException>(() => config.CreateQaLookupProvider(null, new Dispatcher()));
+        }
+
+        [TestCase(50, true)]
+        [TestCase(51, false)]
+        public void QaLookup_WhenScriptNameAtServiceBoundary_UsesUnityLimit(int length, bool isValid)
+        {
+            UnityPlayerProgressQaLookupConfig config = new UnityPlayerProgressQaLookupConfig();
+            JsonUtility.FromJsonOverwrite("{\"scriptName\":\"" + new string('a', length) + "\"}", config);
+            if (isValid)
+            {
+                Assert.DoesNotThrow(config.Validate);
+            }
+            else
+            {
+                Assert.Throws<InvalidOperationException>(config.Validate);
+            }
+        }
+
+        [TestCase("lookup-name_01")]
+        [TestCase("Lookup")]
+        public void QaLookup_WhenScriptNameUsesSupportedCharacters_AcceptsRouting(string name)
+        {
+            UnityPlayerProgressQaLookupConfig config = new UnityPlayerProgressQaLookupConfig();
+            JsonUtility.FromJsonOverwrite("{\"scriptName\":\"" + name + "\"}", config);
+            Assert.DoesNotThrow(config.Validate);
+        }
+
+        [TestCase("lookup/name")]
+        [TestCase("lookup.name")]
+        [TestCase("đata")]
+        public void QaLookup_WhenScriptNameUsesUnsupportedCharacters_RejectsBeforeProviderCreation(string name)
+        {
+            UnityPlayerProgressQaLookupConfig config = new UnityPlayerProgressQaLookupConfig();
+            JsonUtility.FromJsonOverwrite("{\"scriptName\":\"" + name + "\"}", config);
+            Assert.Throws<InvalidOperationException>(config.Validate);
+        }
+
+        [Test]
         public async Task UnityTiming_WhenRuntimeCreated_CapturesPolicyBeforeLazySessionCreation()
         {
             UnityPlayerProgressCloudConfig config = Asset<UnityPlayerProgressCloudConfig>();
