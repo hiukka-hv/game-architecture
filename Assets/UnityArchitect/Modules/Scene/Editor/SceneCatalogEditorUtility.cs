@@ -25,26 +25,49 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 HandleAddressablesModification;
         }
 
+        internal static event Action ActiveSelectionChanged;
+
+        internal static string ActiveSelectionKey =>
+            "UnityArchitect.Scene.ActiveConfig." + Hash128.Compute(Application.dataPath).ToString();
+
+        internal static void SetActiveConfig(SceneCatalog config)
+        {
+            string guid = config == null ? string.Empty :
+                AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(config));
+            if (config != null && string.IsNullOrEmpty(guid))
+            {
+                throw new ArgumentException("Select a saved configuration asset.", nameof(config));
+            }
+            EditorPrefs.SetString(ActiveSelectionKey, guid);
+            InvalidateCaches();
+            ActiveSelectionChanged?.Invoke();
+        }
+
         public static SceneCatalog FindDefaultCatalog()
         {
             if (_defaultCatalogResolved)
             {
                 return _defaultCatalog;
             }
-
-            string[] guids = AssetDatabase.FindAssets("t:SceneCatalog");
-            if (guids.Length == 0)
+            if (EditorPrefs.HasKey(ActiveSelectionKey))
             {
+                string guid = EditorPrefs.GetString(ActiveSelectionKey, string.Empty);
+                _defaultCatalog = string.IsNullOrEmpty(guid) ? null :
+                    AssetDatabase.LoadAssetAtPath<SceneCatalog>(AssetDatabase.GUIDToAssetPath(guid));
                 _defaultCatalogResolved = true;
-                _defaultCatalog = null;
-                return null;
+                return _defaultCatalog;
             }
-
-            Array.Sort(guids, StringComparer.Ordinal);
-            _defaultCatalog = AssetDatabase.LoadAssetAtPath<SceneCatalog>(
-                AssetDatabase.GUIDToAssetPath(guids[0]));
+            string[] guids = AssetDatabase.FindAssets("t:SceneCatalog");
+            SceneCatalog config = guids.Length == 1
+                ? AssetDatabase.LoadAssetAtPath<SceneCatalog>(AssetDatabase.GUIDToAssetPath(guids[0]))
+                : null;
+            if (config != null)
+            {
+                SetActiveConfig(config);
+            }
+            _defaultCatalog = config;
             _defaultCatalogResolved = true;
-            return _defaultCatalog;
+            return config;
         }
 
         public static SceneCatalog CreateCatalogAsset()
@@ -100,8 +123,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 catalog,
                 "Create Scene Catalog");
             AssetDatabase.SaveAssets();
-            _defaultCatalog = catalog;
-            _defaultCatalogResolved = true;
+            SetActiveConfig(catalog);
             Selection.activeObject = catalog;
             EditorGUIUtility.PingObject(catalog);
             return catalog;

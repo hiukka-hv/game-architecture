@@ -26,7 +26,7 @@ namespace Game.Editor
         {
             if (!_defaultsResolved)
             {
-                _defaults = FindFirstAsset<GameSettingsDefaults>(
+                _defaults = FindUniqueAsset<GameSettingsDefaults>(
                     "t:GameSettingsDefaults");
                 _defaultsResolved = true;
             }
@@ -38,7 +38,7 @@ namespace Game.Editor
         {
             if (!_localizationResolved)
             {
-                _localization = FindFirstAsset<LocalizationConfig>(
+                _localization = FindUniqueAsset<LocalizationConfig>(
                     "t:LocalizationConfig");
                 _localizationResolved = true;
             }
@@ -50,7 +50,7 @@ namespace Game.Editor
         {
             if (!_qualityResolved)
             {
-                _quality = FindFirstAsset<QualityConfig>("t:QualityConfig");
+                _quality = FindUniqueAsset<QualityConfig>("t:QualityConfig");
                 _qualityResolved = true;
             }
 
@@ -193,6 +193,11 @@ namespace Game.Editor
             GameSettingsData data,
             string undoName)
         {
+            if (!CanEdit)
+            {
+                throw new InvalidOperationException("Settings authoring is currently read-only.");
+            }
+
             if (defaults == null)
             {
                 throw new ArgumentNullException(nameof(defaults));
@@ -217,7 +222,7 @@ namespace Game.Editor
                     data.QualityPresetId);
 
             Undo.RecordObject(defaults, undoName);
-            SerializedObject serialized = new SerializedObject(defaults);
+            using SerializedObject serialized = new SerializedObject(defaults);
             serialized.FindProperty("masterVolume").floatValue = master;
             serialized.FindProperty("musicVolume").floatValue = music;
             serialized.FindProperty("soundVolume").floatValue = sound;
@@ -229,18 +234,207 @@ namespace Game.Editor
             EditorUtility.SetDirty(defaults);
         }
 
-        private static TAsset FindFirstAsset<TAsset>(string filter)
+        internal static TAsset FindUniqueAsset<TAsset>(string filter)
             where TAsset : UnityEngine.Object
         {
             string[] guids = AssetDatabase.FindAssets(filter);
-            if (guids.Length == 0)
+            if (guids.Length != 1)
             {
                 return null;
             }
 
-            Array.Sort(guids, StringComparer.Ordinal);
             return AssetDatabase.LoadAssetAtPath<TAsset>(
                 AssetDatabase.GUIDToAssetPath(guids[0]));
+        }
+
+        internal static bool CanEdit =>
+            !EditorApplication.isPlayingOrWillChangePlaymode &&
+            !EditorApplication.isCompiling &&
+            !EditorApplication.isUpdating;
+
+        internal static void DrawSelector(
+            SerializedProperty property,
+            string label,
+            string[] options,
+            string error,
+            Action<string> validate)
+        {
+            string stored = property.stringValue;
+            int selected = Array.FindIndex(options, value =>
+                string.Equals(value, stored, StringComparison.Ordinal));
+            using (new EditorGUI.DisabledScope(!CanEdit || options.Length <= 1))
+            {
+                EditorGUI.BeginChangeCheck();
+                int next = EditorGUILayout.Popup(label, Math.Max(0, selected), options);
+                if (EditorGUI.EndChangeCheck() && next > 0)
+                {
+                    try
+                    {
+                        ApplySelection(property, options[next], validate);
+                    }
+                    catch (Exception exception)
+                    {
+                        UnityEngine.Debug.LogWarning(exception.Message);
+                    }
+                }
+            }
+
+            if (selected <= 0)
+            {
+                EditorGUILayout.HelpBox(
+                    string.IsNullOrEmpty(stored)
+                        ? $"{label} is empty. Select a value from the assigned config."
+                        : $"Stored {label}: '{stored}'. Select a valid value to repair it.",
+                    MessageType.Warning);
+            }
+            if (!string.IsNullOrEmpty(error))
+            {
+                EditorGUILayout.HelpBox(error, MessageType.Warning);
+            }
+        }
+
+        internal static void ApplySelection(
+            SerializedProperty property,
+            string value,
+            Action<string> validate)
+        {
+            if (!CanEdit)
+            {
+                throw new InvalidOperationException("Settings authoring is currently read-only.");
+            }
+            validate(value);
+            property.stringValue = value;
+        }
+
+        // The owning window/Inspector disposes this event-driven snapshot.
+        internal sealed class SelectionSnapshot : IDisposable
+        {
+            private GameSettingsDefaults _defaults;
+            private LocalizationConfig _localization;
+            private QualityConfig _quality;
+            private int _defaultsVersion;
+            private int _localizationVersion;
+            private int _qualityVersion;
+            private bool _pending;
+            private bool _disposed;
+
+            internal string[] Locales { get; private set; } = new[] { "Select a locale…" };
+            internal string[] Presets { get; private set; } = new[] { "Select a quality preset…" };
+            internal string LocaleError { get; private set; }
+            internal string QualityError { get; private set; }
+            internal string ValidationError { get; private set; }
+            internal event Action Changed;
+
+            internal SelectionSnapshot()
+            {
+                EditorApplication.projectChanged += Invalidate;
+                EditorApplication.update += CheckDirty;
+                Undo.undoRedoPerformed += Invalidate;
+            }
+
+            internal void Select(
+                GameSettingsDefaults defaults,
+                LocalizationConfig localization,
+                QualityConfig quality)
+            {
+                Locales = new[] { "Loading locales…" };
+                Presets = new[] { "Loading quality presets…" };
+                LocaleError = null;
+                QualityError = null;
+                ValidationError = "Configuration validation is pending.";
+                _defaults = defaults;
+                _localization = localization;
+                _quality = quality;
+                Invalidate();
+            }
+
+            internal void Invalidate()
+            {
+                if (_pending || _disposed)
+                {
+                    return;
+                }
+                _pending = true;
+                EditorApplication.delayCall += Refresh;
+            }
+
+            internal void Refresh()
+            {
+                EditorApplication.delayCall -= Refresh;
+                _pending = false;
+                if (_disposed)
+                {
+                    return;
+                }
+                Locales = ReadOptions(() => GetLocales(_localization),
+                    "Select a locale…", "Assign a LocalizationConfig with valid locale tables.",
+                    out string localeError);
+                Presets = ReadOptions(() => GetQualityPresetIds(_quality),
+                    "Select a quality preset…", "Assign a QualityConfig with valid presets.",
+                    out string qualityError);
+                LocaleError = localeError;
+                QualityError = qualityError;
+                try
+                {
+                    Validate(_defaults, _localization, _quality);
+                    ValidationError = null;
+                }
+                catch (Exception exception)
+                {
+                    ValidationError = exception.Message;
+                }
+                _defaultsVersion = Version(_defaults);
+                _localizationVersion = Version(_localization);
+                _qualityVersion = Version(_quality);
+                Changed?.Invoke();
+            }
+
+            public void Dispose()
+            {
+                _disposed = true;
+                EditorApplication.projectChanged -= Invalidate;
+                EditorApplication.update -= CheckDirty;
+                EditorApplication.delayCall -= Refresh;
+                Undo.undoRedoPerformed -= Invalidate;
+                Changed = null;
+            }
+
+            private void CheckDirty()
+            {
+                if (_defaultsVersion != Version(_defaults) ||
+                    _localizationVersion != Version(_localization) ||
+                    _qualityVersion != Version(_quality))
+                {
+                    Invalidate();
+                }
+            }
+
+            private static int Version(UnityEngine.Object asset)
+            {
+                return asset == null ? 0 : EditorUtility.GetDirtyCount(asset);
+            }
+
+            private static string[] ReadOptions(
+                Func<string[]> read,
+                string prompt,
+                string emptyMessage,
+                out string error)
+            {
+                try
+                {
+                    string[] values = read();
+                    string[] result = new string[values.Length + 1];
+                    result[0] = prompt;
+                    Array.Copy(values, 0, result, 1, values.Length);
+                    error = values.Length == 0 ? emptyMessage : null;
+                    return result;
+                }
+                catch (Exception exception)
+                {
+                    error = exception.Message;
+                    return new[] { prompt };
+                }
+            }
         }
     }
 }

@@ -9,7 +9,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 {
     public sealed class AdvertisingManagerWindow : EditorWindow
     {
+        [SerializeField]
         private AdvertisingConfiguration _configuration;
+        [SerializeField]
+        private bool _selectionInitialized;
+        [SerializeField]
         private AdvertisingCatalog _catalog;
         private UnityAdvertisingProviderFactoryAsset _providerToAdd;
         private int _providerIndex;
@@ -31,6 +35,11 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
             if (catalog != null)
             {
+                if (window._configuration != null && window._configuration.Catalog != catalog)
+                {
+                    window._configuration = null;
+                }
+                window._selectionInitialized = true;
                 window._catalog = catalog;
                 window._providerIndex = 0;
             }
@@ -44,18 +53,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         {
             minSize = EditorUiMetrics.DefaultManagerMinSize;
             EditorApplication.projectChanged += HandleProjectChanged;
-            if (_configuration == null)
+            if (!_selectionInitialized)
             {
-                _configuration = FindFirstAsset<AdvertisingConfiguration>();
-            }
-
-            if (_configuration != null)
-            {
-                _catalog = _configuration.Catalog;
-            }
-            else if (_catalog == null)
-            {
-                _catalog = FindFirstAsset<AdvertisingCatalog>();
+                _selectionInitialized = true;
+                if (_configuration == null)
+                {
+                    _configuration = FindFirstAsset<AdvertisingConfiguration>();
+                }
+                _catalog = _configuration != null ? _configuration.Catalog : _catalog;
             }
         }
 
@@ -797,7 +802,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         {
             string[] guids = AssetDatabase.FindAssets($"t:{typeof(T).Name}");
 
-            if (guids.Length == 0)
+            if (guids.Length != 1)
             {
                 return null;
             }

@@ -112,6 +112,50 @@ namespace UnityArchitect.Platforms.Unity.Save.Tests
         }
 
         [Test]
+        public void ActiveSelection_PreservesGuidAcrossRenameAndDoesNotFallbackAfterDeleteOrClear()
+        {
+            Type utility = typeof(SaveManagerWindow).Assembly.GetType(
+                "UnityArchitect.Platforms.Unity.Save.Editor.SaveEditorDataUtility", true);
+            var flags = BindingFlags.Static | BindingFlags.NonPublic;
+            string key = (string)utility.GetProperty("ActiveSelectionKey", flags).GetValue(null);
+            bool hadKey = EditorPrefs.HasKey(key);
+            string previous = EditorPrefs.GetString(key, string.Empty);
+            var set = utility.GetMethod("SetActiveConfig", flags);
+            var resolve = utility.GetMethod("FindDefaultConfig", BindingFlags.Static | BindingFlags.Public);
+            string firstPath = AssetDatabase.GenerateUniqueAssetPath("Assets/SaveSelectionFirst.asset");
+            string secondPath = AssetDatabase.GenerateUniqueAssetPath("Assets/SaveSelectionSecond.asset");
+            string movedPath = AssetDatabase.GenerateUniqueAssetPath("Assets/SaveSelectionMoved.asset");
+            SaveConfig first = ScriptableObject.CreateInstance<SaveConfig>();
+            SaveConfig second = ScriptableObject.CreateInstance<SaveConfig>();
+            try
+            {
+                AssetDatabase.CreateAsset(first, firstPath);
+                AssetDatabase.CreateAsset(second, secondPath);
+                EditorPrefs.DeleteKey(key);
+                Assert.That(resolve.Invoke(null, null), Is.Null);
+                set.Invoke(null, new object[] { first });
+                Assert.That(resolve.Invoke(null, null), Is.SameAs(first));
+                Assert.That(AssetDatabase.MoveAsset(firstPath, movedPath), Is.Empty);
+                Assert.That(resolve.Invoke(null, null), Is.SameAs(first));
+                AssetDatabase.DeleteAsset(movedPath);
+                Assert.That(resolve.Invoke(null, null), Is.Null);
+                set.Invoke(null, new object[] { second });
+                Assert.That(resolve.Invoke(null, null), Is.SameAs(second));
+                set.Invoke(null, new object[] { null });
+                Assert.That(resolve.Invoke(null, null), Is.Null);
+                Assert.That(EditorPrefs.HasKey(key), Is.True);
+            }
+            finally
+            {
+                if (hadKey) EditorPrefs.SetString(key, previous);
+                else EditorPrefs.DeleteKey(key);
+                AssetDatabase.DeleteAsset(firstPath);
+                AssetDatabase.DeleteAsset(secondPath);
+                AssetDatabase.DeleteAsset(movedPath);
+            }
+        }
+
+        [Test]
         public void Delete_WhenDirectoryMissing_IsIdempotent()
         {
             Directory.Delete(_directory);

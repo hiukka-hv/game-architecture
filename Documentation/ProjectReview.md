@@ -3365,3 +3365,318 @@ stamp were regenerated; full export drift check passed. Diff hygiene passed;
 request/active/refresh markers are absent. No new Unity assets or GUIDs were
 introduced. This closes the approved implementation/documentation slice, while
 native authoring, provider and measured device-performance exclusions remain.
+
+
+## Settings and Startup Editor workflow review (2026-10-11)
+
+Approved scope: `8906820ca591bb983fe029ad48b9830bb3469b7c4777af021d795ac9f22280d5`.
+Settings Manager, defaults Inspector and Startup Settings now resolve only unique
+configuration assets, preserve explicit owner selection, and explain ambiguity.
+Locale/quality repair uses owner-scoped choices while preserving invalid IDs.
+Repaint consumes cached choices and Inspector validation; callbacks are disposed
+with the owning surface. Settings mutations and startup authoring share the idle
+Editor guard. No runtime config schema, player data or provider behavior changed.
+
+Acceptance: an invalid ID can be repaired from its owner and undone; a changed
+or invalid owner cannot commit a stale choice; multiple configs cannot cause an
+arbitrary automatic selection; stored Editor choices survive serialization.
+Automated results and production interaction boundaries are recorded below.
+
+Validation: Game.Editor and Game.Tests compile locally without diagnostics.
+Current-source Unity request `ca7d8726b18046d58f169fedc9357edf` passed 11/11
+SettingsEditorWorkflowTests, with zero compiler errors/warnings, failures,
+skips or inconclusive cases. Source hash:
+`f7d08a243bf89ab67d96838492a68c230ee87f7028427756acc821e51b0babcd`.
+The first request failed because the fixture used EditorJsonUtility to populate
+plain serialized fields and requested the non-test Game.Editor assembly in test
+discovery. The corrected fixture uses JsonUtility and the test assembly only;
+no product assertion was weakened. Temporary test assets were removed.
+
+The tests establish selector/catalog rejection, cache reuse and disposal,
+Undo/Redo, unique-owner discovery and window serialization. They do not simulate
+a complete domain reload, click through the production windows, enter Play Mode,
+exercise import/reset dialogs, or profile repaint performance. Play/compile/import
+locking is implemented and source-reviewed; live interaction remains pending.
+The wider tool-layout review and generated documentation export remain separate
+from this exact eight-file implementation scope. No commit or push was performed.
+
+
+## Editor owner selection review — package 1 (2026-10-11)
+
+Approved scope: `6a78fc8375f306ce216f32f84b16e3a83daf133727a7a386acae72443b05875b`.
+IAP, Advertising and Privacy Managers now auto-select only unique owners and retain
+cleared/deleted selections through serialized window state. Localization preserves
+missing/empty active GUID choices instead of falling back to another config.
+Privacy Use lists explicit provider assets and revalidates owner/type/asset/state
+before assigning with Undo. Scene Catalog and Save Manager share project-scoped
+GUID selections with Scenes/Data; moving an asset preserves its selection, and
+missing assets do not select another owner. Scene labels handle suffix/reserved-name
+collisions. Initial UI routes use the existing owner-revalidated picker, preserve
+ambiguous IDs and disable duplicate choices. Installer authoring has the busy guard.
+No runtime schema, persisted game identifier, save payload or public signature changed.
+
+Validation: all 14 affected Editor/test assemblies compiled locally. Unity request
+`0253b70aefc64c8e8139c7b2fa1855f3`, source hash
+`242cb6d7b40598d0b95aee5cabe50da19bb3b6703920a74bf296efeb0b6b56e9`,
+passed 80/81 tests with zero compiler diagnostics. The Privacy fixture attempted to
+persist a test-only provider without a matching MonoScript asset. It now uses the
+existing AppOwned provider; no product assertion was relaxed. Focused repair request
+`30d9abe2457d49a6b5ea9846e792e368`, source hash
+`af76419050d31bba66819a8e5d356b87e4b5a092c76b76b6bd97a508327ac8ab`,
+passed Privacy 9/9 without compiler diagnostics. Together these establish 81 distinct
+passing cases (72 unchanged non-Privacy cases plus 9 current Privacy cases).
+Temporary assets were removed. Save deletion tests use temporary directories;
+no real player data or cloud data was cleared.
+
+Automated evidence covers owner ambiguity/deletion/clear, GUID persistence and move,
+provider revalidation and Undo, route duplicate rejection and Undo, scene label
+collisions and existing Save cancellation/directory-change regressions. It does not
+prove native menu clicking, full domain-reload interaction, narrow-window layout,
+Play Mode/import interaction or repaint performance. Those remain the production
+workflow acceptance boundary. Packages 2 (repaint/state work) and 3 (native UX) and
+generated documentation exports are still outside this slice.
+
+Authoring diagnostics match pre-existing file organization: one filename/primary-type
+error in LocalizationConfigEditorUtility and seven multiple-top-level-type warnings.
+No new authoring diagnostic was introduced; splitting legacy files is a separate
+migration. New test meta identity and diff hygiene are checked separately. No commit
+or push was performed.
+
+
+## Editor repaint review — package 2A (2026-10-12)
+
+Approved scope: `ea34462bf451f53695e9d5a4a721689da2a2106470b80abdce20c791b6f230e8`.
+LocalizationConfigEditor now renders cached locale/key coverage and error strings.
+ViewRootEditor renders cached binder validation, including overflow text, instead
+of traversing the hierarchy for each GUI event. UnityLocalizationScopeEditor renders
+a cached owned-text count. Deferred callbacks coalesce invalidations; pending work
+is labelled updating rather than presenting the old snapshot as current. Closing
+an Inspector cancels its callbacks and subscriptions; reopening rebuilds its state.
+
+Invalidation is tied to selected-asset dirty versions, project/Undo events and,
+for hierarchy Inspectors, hierarchy/component/prefab and Play Mode transition
+events. ViewRoot additionally filters relevant object-property events. Explicit
+Validate actions refresh before reporting; Localization Scope has Refresh Count.
+No public signature, runtime ownership, serialized identity, scene or config asset
+was changed. Added literals are Editor messages and test timeout bounds, not new
+product policy or manually entered references.
+
+Verification: all five affected Editor/test assemblies compile without diagnostics.
+Initial request `38b0f945299c47338eeb2d04fddfcc88`, source hash
+`14bc62b9d72b750ba0366cfe4709753194bbad67e732f77519387389e1bdc8e7`,
+passed 26/28. It includes the three unchanged LocalizationOwnerSelectionTests cases.
+The Scope Undo fixture initially combined add and delete into one Undo group;
+isolating the operations corrected that fixture. Reparent/create/destroy/scene
+object-change events were also added to the hierarchy invalidation path.
+
+The follow-up and diagnostic runs exposed a separate evidence boundary: direct
+Transform.SetParent without Undo did not schedule a refresh in this Edit Mode test
+host, although direct validation saw the updated hierarchy. The final fixture
+therefore distinguishes notification-driven authoring from explicit recovery:
+Undo.SetTransformParent must refresh automatically; unnotified scripted edits are
+verified through the explicit Validate refresh path. The earlier automatic-refresh
+expectation for all script mutations is not claimed as passed. Scripts bypassing
+Unity dirty/change notifications require Validate/Refresh Count or reopening the
+Inspector. No per-frame deep scan was added to conceal that limitation.
+
+Final request `01adafbd74694e9daaf9949aaaa1e288`, source hash
+`31ba6ddc64218793e7b2df37b47e433dce3baf1d5dcc356ee79dfbec7868bd9c`,
+passed 25/25 ViewRootEditorTests and UnityLocalizedTextTests with zero compiler
+errors/warnings, failures, skips or inconclusive results. Combined with the three
+unchanged Localization cases, all 28 distinct cases have passing evidence for the
+stated contracts. Tests exercise reuse, coalescing, error recovery, nested ownership,
+component removal, notified reparenting, Undo and disabled/reopened Inspector state.
+They do not prove native IMGUI responsiveness, complete reload or Play Mode behavior.
+
+Exact-path authoring and diff hygiene checks are recorded at handoff. Existing
+metadata is retained; no new assets or assemblies were introduced. Quality preset
+snapshot work, Startup scene-reference work, native width/interaction/Profiler checks
+and generated documentation export remain separate. No commit or push was performed.
+
+
+## IAP Products authoring layout — bounded slice (2026-10-12)
+
+Approved scope: `f5c19a66d6056df41993db3b32be7e99025b056f04dd1432578063a813c1b184`.
+Products now has a compact searchable list, selected details, independent scrolling
+and a bounded stacked list on narrow layouts. Creation is above the list; removal
+belongs to selected details. Store Mapping and Offline Fallback are foldouts.
+Configuration issues are separately expandable and scroll within a bounded region;
+the Products tab omits the redundant setup summary. Existing native property controls
+and their stable control names remain in use.
+
+Rows cache runtime entry validation and duplicate product/store-ID checks. Search
+also covers fallback titles. Stable drawing does not rediscover catalogs or rebuild
+row validation. Unique IDs retain selection across reorder; local ID editing owns
+the current row. Externally changed/missing/ambiguous identity clears selection.
+Undo of an ID rename deliberately requires reselection rather than guessing that the
+same array index is still the same product. Delete never selects its neighbor, and
+Undo restores data without silently selecting a row. Catalog switching/clearing and
+window disposal release serialized state. Confirmation rechecks owner, selection,
+busy state and the serialized catalog snapshot before deleting.
+
+No runtime API, purchase/fulfillment/verification semantics, serialized schema,
+product/store identifier, provider registry or assembly dependency changed. UI sizes
+and labels are local Editor presentation constants. Product IDs create content;
+external store IDs have no local authoritative catalog and remain validated manual
+input. Asset owners remain typed references. There are no new manually entered
+cross-config references or duplicate provider choice lists.
+
+Initial request `85e2170f79ce4d5b9c65e4d6fb190544`, source hash
+`4151d9c96d398e3f8a538ea93d383c90fd074e7babd507997124cc0441d2cc42`,
+passed 26/26 IAPEditorWorkflowTests with zero compiler diagnostics. After the
+bounded configuration-issue layout adjustment, final request
+`5dbb647202f640ceb15d823c2d10a214`, source hash
+`bef4c133340fac9f7651e238adb497fe809bd499fe6e46834e7f479307f4bb3e`,
+also passed 26/26 with zero failures, skips, inconclusive results or compiler
+diagnostics. Both affected assemblies compiled before the final import. Automation
+request/active markers are cleared. Exact-path authoring passed with zero errors
+and the existing multiple-top-level-type warning in IAPManagerWindow; no new type
+was added. Diff hygiene passed, existing metas were retained, and unrelated dirty
+paths were preserved.
+
+Production-window interaction is not closed by these tests. Mouse/caret/scroll,
+modal UI, width matrix 240/280/320/480/680/780, Play/import locking and Profiler
+measurements remain separate native acceptance. Quality/Startup work, generated
+exports and legacy file splitting remain deferred. No commit or push was performed.
+
+
+### IAP layout correction after user acceptance feedback (2026-10-12)
+
+The user rejected the earlier visual interpretation: the required reference was
+specifically Localization Manager's Keys tab. The prior state-test passes remain
+valid within their contracts but did not prove that visual requirement. The same
+approved six-file scope is continued as a correction, without new permissions.
+
+Source comparison found a material mismatch: IAP stacked below 720 px while Keys
+uses 640 px, so the default 680 px Manager displayed different layouts. IAP now uses
+the same 640 px transition and 260 px list width. The list has search, new-ID input
+and Add; Add preserves the existing IAP creation dialog, prefilled with the entered
+ID. The selected pane is titled Selected Product. Its ID and Rename/Remove actions
+stay above the scrolling fields, following Keys. Rename has Save/Cancel, identity
+validation, same-catalog uniqueness, serialized Undo and stale-snapshot rejection.
+The pane shows an explicit empty selection within its frame. Runtime behavior,
+store mapping and existing serialized identities are unchanged by this UI correction.
+
+The rename workflow tests now call the actual Begin/Commit operations and cover
+Cancel, malformed/empty/duplicate ID, external reorder and selection changes. Native
+visual/input acceptance remains open; no claim of a pixel-identical UI or measured
+performance is made. The narrower stacked-list height remains bounded to preserve
+space for product detail. Final correction evidence follows below.
+
+Correction request `0b47ac01d96d460db1a18d443a12cc4d`, source hash
+`a0fe7ef8f895f03052b840d1831b8503733399fc82d1c258474790945bcc48a3`,
+passed 27/27 IAPEditorWorkflowTests with zero compiler diagnostics, failures, skips
+or inconclusive results. Both affected assemblies compiled before import. Authoring
+checks report zero errors and the existing IAPManagerWindow multiple-top-level-type
+warning; diff hygiene passes. No new assets, assemblies, commit or push.
+
+
+## Quality Editor selectors — bounded slice (2026-10-12)
+
+Scope: `e522ba5451c3af5c82c4c74e9d7fa25d5b7520a781a234bcc6137a1913c1cea4`.
+The prior Inspector rebuilt preset lists on each draw and unconditionally assigned
+the selected Unity level name, which could change stored casing without an explicit
+user selection. Both selectors now use cached snapshots and only commit on a changed
+popup selection. Matching is trimmed, case-insensitive, consistent with runtime
+lookup. Missing, blank and ambiguous values remain stored; ambiguous candidates are
+excluded. Commit rechecks current candidate membership/uniqueness and the previous
+stored value. New presets require an explicit Unity level selection.
+
+Snapshots refresh on dirty versions, local serialized edits, Undo and project events.
+An enabled-Inspector-only 0.5-second poll detects Unity quality-name changes outside
+Inspector repaint; Validate refreshes synchronously. Disable cleans subscriptions and
+snapshots. Stale validation messages are invalidated. Play/compile/import lock asset
+editing. This is an allocation/work reduction design, not measured native performance.
+
+The new Editor-only Quality test assembly references the owning runtime and Editor
+assemblies; runtime dependencies, APIs, schemas, actual config assets and Project
+Settings are unchanged. Existing module API status is retained. Added choices use
+their authoritative config/Unity sources; polling cadence is an Editor implementation
+constant and no provider list or gameplay policy was introduced.
+
+Local Editor and test compilation passed; authoring reported zero errors/warnings.
+New test/folder/assembly metadata has unique GUIDs. Final Unity evidence follows.
+Native Inspector interaction, target player availability, IAP visual acceptance,
+Startup scene-reference work and generated documentation export remain deferred.
+No commit or push was performed.
+
+Unity request `7c87d7d871494cacb4e9a4e7207f498c`, source hash
+`54352c65bf6220eaac6ae30a963deb9fedc1634375ea063ba6296e0b21e11885`,
+passed 9/9 QualityConfigEditorTests with zero compiler errors/warnings, failures,
+skips or inconclusive results. The new test assembly was discovered after import.
+Automation request/active markers are cleared. Exact-path authoring passed with zero
+errors/warnings, new GUIDs are unique, and diff hygiene passed. These are serialized
+state/lifecycle checks; native Inspector interaction and performance remain separate.
+
+
+## Startup scene reference — bounded slice (2026-10-12)
+
+Scope: `c9ad214382ed1990b91015a6a9d554ee27a553b531a0f1dbc2bb32498b5f7e3d`.
+StartupSettingsWindow no longer embeds an application Bootstrap scene path. A typed,
+serialized Bootstrap Scene picker owns this window's authoring target. Path resolution
+uses AssetDatabase on that reference for both Validate and Apply. Empty, cleared,
+deleted and unsaved references fail explicitly; discovery does not choose a replacement
+scene by name. Selection supports Undo; Undo/project changes invalidate status. Runtime
+routes, scene assets, configuration assets, ProjectSettings and assembly dependencies
+are unchanged. The scene must be assigned explicitly on first use of this workflow.
+
+The existing loaded-scene reuse, dirty-scene rejection for Apply and temporary-scene
+cleanup behavior is retained. The tests do not execute production Apply or change
+ProjectSettings. SettingsEditorWorkflowTests uses temporary copied scenes, moves them
+(including across folders), checks current-path resolution and deletion failure, verifies
+Undo and serialized window restore, and removes the copies afterward. Existing tests
+remain in the Game test assembly; no new public API or source/meta file was introduced.
+
+Both Game.Editor and Game.Tests compiled with zero diagnostics before the focused Unity
+request. Authoring reported zero errors/warnings. Final Unity evidence follows. Native
+Startup picker/Apply interaction, IAP/Quality visual acceptance and generated exports
+remain separate. No commit or push was performed.
+
+Final request `34d1e4f1f233404a9fbfc21b21fa1dfe`, source hash
+`f9cd4845c6667101ef98cb18d9d0c827c2f20a423a68ebcd7e34ecc496b79934`,
+passed 14/14 SettingsEditorWorkflowTests with zero compiler errors/warnings, failures,
+skips or inconclusive results. Automation markers and temporary scene copies are
+cleared. Exact-path authoring and diff hygiene pass; existing metadata is preserved.
+This closes the bounded selection-state tests, not native visual/Apply acceptance.
+
+
+## Native Editor acceptance and documentation refresh — in progress (2026-10-12)
+
+Scope: `f97dca26e7a7084cc8d0e40bc2c64ba44840245838b300e553f32cc42cd6ee07`.
+Native observation confirmed the owning game-architecture Unity 6000.3.25f1 Editor.
+IAP Manager opened with the Products/Selected Product two-column layout. Selecting
+premium_access displayed its detail fields; Rename displayed Save/Cancel and accepted
+a temporary ID draft. A concurrent user window change interrupted the subsequent
+Cancel action; cancellation and the full width/scroll matrix are NOT marked verified.
+The on-disk catalog retains its original IDs; no draft string or asset diff is present.
+Quality and Startup native interaction remain pending. No production asset write,
+Play Mode, save/remove product or ProjectSettings change was performed.
+
+Documentation source checking confirms stale generated output. Architecture Doctor
+also found missing assemblyLayers registration for the newly introduced
+UnityArchitect.Platforms.Unity.Quality.Editor.Tests. The earlier 9/9 test result remains
+valid, but architecture integration of the Quality slice is reopened until this
+registration is corrected. A one-line patch was prepared for separate exact approval
+because .agents/unity-architecture.json is outside this slice. Do not export stale
+or invalid evidence or report the documentation refresh complete before correction.
+
+
+### Approved integration correction and export continuation (2026-10-12)
+
+The approved one-line profile correction registers
+UnityArchitect.Platforms.Unity.Quality.Editor.Tests. A fresh manifest exported from
+the owning Editor passes Architecture Doctor 9/9 with zero errors or warnings.
+The registration blocker above is resolved; the earlier focused test evidence is
+unchanged. API inventory and evidence candidates were regenerated for 99 assemblies,
+887 types and 4,398 APIs. Candidate mappings are navigation, not workflow verification.
+
+Native control repeatedly rejected actions after reporting a changed Unity window
+state. IAP Cancel, the width/scroll matrix, Quality Inspector and Startup picker
+acceptance therefore remain open. No additional native acceptance is inferred from
+compilation or fixture results. The documentation export is refreshed against these
+explicit boundaries; its generated-content and source-input checks are the export
+gate. No production content edits, Play Mode, commit or push are part of this slice.
+
+Export verification passed: 55 generated documents, no new output paths; full
+documentation comparison, source-input freshness, API snapshot/evidence-map checks
+and diff hygiene passed. This closes the documentation gate only.

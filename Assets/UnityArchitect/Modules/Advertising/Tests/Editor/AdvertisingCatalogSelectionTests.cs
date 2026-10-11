@@ -46,6 +46,40 @@ namespace UnityArchitect.Systems.Advertising.Tests
         }
 
         [Test]
+        public void ManagerSelection_DoesNotChooseAmongMultipleOwnersOrRecoverAfterClear()
+        {
+            string firstPath = AssetDatabase.GenerateUniqueAssetPath("Assets/OwnerSelectionFirst.asset");
+            string secondPath = AssetDatabase.GenerateUniqueAssetPath("Assets/OwnerSelectionSecond.asset");
+            AdvertisingConfiguration first = ScriptableObject.CreateInstance<AdvertisingConfiguration>();
+            AdvertisingConfiguration second = ScriptableObject.CreateInstance<AdvertisingConfiguration>();
+            AdvertisingManagerWindow window = null;
+            try
+            {
+                AssetDatabase.CreateAsset(first, firstPath);
+                AssetDatabase.CreateAsset(second, secondPath);
+                window = ScriptableObject.CreateInstance<AdvertisingManagerWindow>();
+                var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                var selection = typeof(AdvertisingManagerWindow).GetField("_configuration", flags);
+                Assert.That(selection.GetValue(window), Is.Null);
+                selection.SetValue(window, first);
+                AssetDatabase.DeleteAsset(firstPath);
+                typeof(AdvertisingManagerWindow).GetMethod("OnDisable", flags).Invoke(window, null);
+                typeof(AdvertisingManagerWindow).GetMethod("OnEnable", flags).Invoke(window, null);
+                Assert.That((UnityEngine.Object)selection.GetValue(window) == null, Is.True);
+                selection.SetValue(window, null);
+                typeof(AdvertisingManagerWindow).GetMethod("OnDisable", flags).Invoke(window, null);
+                typeof(AdvertisingManagerWindow).GetMethod("OnEnable", flags).Invoke(window, null);
+                Assert.That(selection.GetValue(window), Is.Null);
+            }
+            finally
+            {
+                if (window != null) UnityEngine.Object.DestroyImmediate(window);
+                AssetDatabase.DeleteAsset(firstPath);
+                AssetDatabase.DeleteAsset(secondPath);
+            }
+        }
+
+        [Test]
         public void Selection_WhenValid_SupportsUndo()
         {
             Assert.That(Select(new EditorUiSelectionSnapshot(_target), Context()), Is.True);

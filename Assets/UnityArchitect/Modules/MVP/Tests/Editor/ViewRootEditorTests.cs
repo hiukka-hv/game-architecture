@@ -4,6 +4,7 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityArchitect.Platforms.Unity.MVP.Editor;
 
 namespace UnityArchitect.Platforms.Unity.MVP.Tests
@@ -25,6 +26,94 @@ namespace UnityArchitect.Platforms.Unity.MVP.Tests
 
             _objects.Clear();
             Undo.ClearAll();
+        }
+
+        [UnityTest]
+        public IEnumerator ValidationSnapshot_WhenHierarchyOrUndoChanges_TracksCurrentOwnership()
+        {
+            ViewRoot root = CreateViewRoot("Snapshot Root");
+            GameObject child = CreateObject("Child", root.transform);
+            child.AddComponent<TestBinder>();
+            UnityEditor.Editor editor = CreateEditor(root);
+            yield return null;
+            InvokeSnapshot(editor, "RefreshSnapshot");
+            object first = ReadSnapshot(editor);
+            Assert.That((ICollection)first, Has.Count.EqualTo(1));
+            for (int index = 0; index < 10; index++)
+            {
+                InvokeSnapshot(editor, "CheckSourceVersion");
+                InvokeSnapshot(editor, "RefreshSnapshot");
+                Assert.That(ReadSnapshot(editor), Is.SameAs(first));
+            }
+
+            InvokeCollectBinders(editor, root);
+            InvokeSnapshot(editor, "RefreshSnapshot");
+            Assert.That((ICollection)ReadSnapshot(editor), Is.Empty);
+            Undo.FlushUndoRecordObjects();
+            Undo.PerformUndo();
+            InvokeSnapshot(editor, "RefreshSnapshot");
+            Assert.That((ICollection)ReadSnapshot(editor), Has.Count.EqualTo(1));
+
+            ViewRoot nested = Undo.AddComponent<ViewRoot>(child);
+            yield return null;
+            yield return null;
+            InvokeSnapshot(editor, "RefreshSnapshot");
+            Assert.That((ICollection)ReadSnapshot(editor), Is.Empty);
+            Undo.DestroyObjectImmediate(nested);
+            yield return null;
+            yield return null;
+            InvokeSnapshot(editor, "RefreshSnapshot");
+            Assert.That((ICollection)ReadSnapshot(editor), Has.Count.EqualTo(1));
+
+            GameObject outside = CreateObject("Outside", null);
+            child.transform.SetParent(outside.transform);
+            Assert.That(child.transform.IsChildOf(root.transform), Is.False);
+            // A script that bypasses Unity's undoable change stream can request
+            // the same explicit refresh used by Validate View Root.
+            InvokeSnapshot(editor, "QueueRefresh");
+            InvokeSnapshot(editor, "RefreshSnapshot");
+            Assert.That((ICollection)ReadSnapshot(editor), Is.Empty);
+            Undo.IncrementCurrentGroup();
+            Undo.SetTransformParent(child.transform, root.transform, "Restore Test Binder");
+            double deadline = EditorApplication.timeSinceStartup + 3d;
+            while (((ICollection)ReadSnapshot(editor)).Count != 1 &&
+                   EditorApplication.timeSinceStartup < deadline)
+            {
+                yield return null;
+            }
+            Assert.That((ICollection)ReadSnapshot(editor), Has.Count.EqualTo(1));
+            Undo.PerformUndo();
+            InvokeSnapshot(editor, "RefreshSnapshot");
+            Assert.That((ICollection)ReadSnapshot(editor), Is.Empty);
+        }
+
+        [Test]
+        public void ValidationSnapshot_WhenDisabled_DropsQueuedWorkAndCanReopen()
+        {
+            ViewRoot root = CreateViewRoot("Root");
+            UnityEditor.Editor editor = CreateEditor(root);
+            InvokeSnapshot(editor, "OnDisable");
+            InvokeSnapshot(editor, "QueueRefresh");
+            InvokeSnapshot(editor, "RefreshSnapshot");
+            Assert.That(ReadSnapshot(editor), Is.Null);
+            Assert.That(EditorApplication.delayCall == null ||
+                System.Array.TrueForAll(EditorApplication.delayCall.GetInvocationList(),
+                    callback => !ReferenceEquals(callback.Target, editor)), Is.True);
+            InvokeSnapshot(editor, "OnEnable");
+            InvokeSnapshot(editor, "RefreshSnapshot");
+            Assert.That((ICollection)ReadSnapshot(editor), Is.Empty);
+        }
+
+        private static void InvokeSnapshot(UnityEditor.Editor editor, string method)
+        {
+            typeof(ViewRootEditor).GetMethod(method,
+                BindingFlags.Instance | BindingFlags.NonPublic).Invoke(editor, null);
+        }
+
+        private static object ReadSnapshot(UnityEditor.Editor editor)
+        {
+            return typeof(ViewRootEditor).GetField("_messages",
+                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(editor);
         }
 
         [TestCase(false, false, false, true)]

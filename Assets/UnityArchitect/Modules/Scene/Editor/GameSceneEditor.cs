@@ -93,6 +93,13 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             SceneCatalog catalog =
                 SceneCatalogEditorUtility.FindDefaultCatalog();
 
+            if (catalog == null)
+            {
+                EditorGUILayout.HelpBox(
+                    "Select a catalog in Scene Catalog to author registration. The Scenes menu uses the same selection.",
+                    MessageType.Info);
+            }
+
             EditorUiLayout.DrawSectionHeader("Scene Actions");
             using (new EditorGUI.DisabledScope(!resolved ||
                        EditorApplication.isPlayingOrWillChangePlaymode))

@@ -5,8 +5,8 @@ document_type: "evidence-pack"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-10-11T15:45:17.6959450Z"
-project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
+last_verified_at: "2026-10-11T17:43:14.1110060Z"
+project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/knowledge/foundation-public-api-inventory.json"
@@ -20,11 +20,11 @@ This bounded pack may be sent to the dedicated ChatGPT project chat. It contains
 ## Snapshot identity
 
 - Unity `6000.3.25f1`, build target `Android`.
-- Project fingerprint `17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba`.
-- API surface fingerprint `490dc9630bb0cc48f332ea7a7bdf97cf035b515014fa1288030600a9e64e1cc6`.
-- Candidate-map fingerprint `c1c25f350ebddd39faf65451374a529f33bd59549a3af89d625e5a54366fd54b`.
-- Manifest: 137 assemblies, 88 composition modules, 1230 indexed types, 6 scenes, 15 startup phases, 0 manifest validation issues.
-- Public API: 4381 entries across 34 owners. API presence and candidate references are not behavioral proof.
+- Project fingerprint `030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6`.
+- API surface fingerprint `f49505a6314bc73a65c1ffa604e879fc10628f31c3071462108750e8290fa309`.
+- Candidate-map fingerprint `499166105828828cd08b98303b5feb9717a8239859f883ad7bd6ab624af235ed`.
+- Manifest: 138 assemblies, 88 composition modules, 1233 indexed types, 6 scenes, 15 startup phases, 0 manifest validation issues.
+- Public API: 4398 entries across 34 owners. API presence and candidate references are not behavioral proof.
 
 ## Architecture invariants
 
@@ -41,7 +41,7 @@ This bounded pack may be sent to the dedicated ChatGPT project chat. It contains
 |---|---|---:|
 | Advertising | Inventory Pending | 736 |
 | Analytics | Evidence Mapping | 157 |
-| ApplicationShell | Evidence Mapping | 630 |
+| ApplicationShell | Evidence Mapping | 641 |
 | Audio | Inventory Pending | 99 |
 | Authentication | Not classified | 97 |
 | Bootstrap | Evidence Mapping | 27 |
@@ -50,7 +50,7 @@ This bounded pack may be sent to the dedicated ChatGPT project chat. It contains
 | Events | Inventory Pending | 103 |
 | GameFlow | Integration Complete / Device Pending | 164 |
 | Haptics | Inventory Pending | 49 |
-| IAP | Evidence Mapping | 183 |
+| IAP | Evidence Mapping | 187 |
 | Input | Evidence Mapping | 66 |
 | Lifecycle | Inventory Pending | 5 |
 | LocalNotifications | Inventory Pending | 208 |
@@ -62,7 +62,7 @@ This bounded pack may be sent to the dedicated ChatGPT project chat. It contains
 | PlayerProgress | Not classified | 253 |
 | Pooling | Inventory Pending | 15 |
 | Presentation | Evidence Mapping | 235 |
-| Privacy | Inventory Pending | 161 |
+| Privacy | Inventory Pending | 157 |
 | Quality | Inventory Pending | 38 |
 | RemoteConfig | Evidence Mapping | 124 |
 | Resource | Evidence Mapping | 44 |
@@ -72,7 +72,7 @@ This bounded pack may be sent to the dedicated ChatGPT project chat. It contains
 | Threading | Inventory Pending | 15 |
 | Time | Inventory Pending | 9 |
 | Transition | Evidence Mapping | 52 |
-| UINavigation | Inventory Pending | 177 |
+| UINavigation | Inventory Pending | 183 |
 
 ## Scenes
 
@@ -107,14 +107,14 @@ This bounded pack may be sent to the dedicated ChatGPT project chat. It contains
 
 ## Tool surfaces
 
-- 16 literal Editor menu commands were found in current source.
+- 23 literal Editor menu commands were found in current source.
 - 14 Game-owned Runtime Debug page providers were found.
 - 37 package specifications are present.
 - Deterministic tools cover architecture queries, filesystem Unity automation, public API inventory, package export and this documentation export.
 
 ## Explicit limits
 
-- Candidate map: 803 fresh-reference, 724 stale-reference, 239 owning-contract review, 1761 provider/device pending, 854 missing.
+- Candidate map: 1127 fresh-reference, 144 stale-reference, 497 owning-contract review, 1737 provider/device pending, 893 missing.
 - Semantic verification decisions are curated only in the coverage ledger.
 - Device performance, visual quality, physical input and provider-console behavior remain pending unless explicitly recorded in that ledger.
 - Ask Codex for a new verified Evidence Pack whenever the working tree changes materially.

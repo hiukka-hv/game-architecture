@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Inventory Pending"
-last_verified_at: "2026-10-11T15:45:17.6959450Z"
-project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
+last_verified_at: "2026-10-11T17:43:14.1110060Z"
+project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -67,11 +67,11 @@ Package specifications that include this owner's source:
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 0 | Fresh reference candidate |
+| `fresh-reference-candidate` | 4 | Fresh reference candidate |
 | `missing` | 21 | No compiled-reference candidate |
-| `passive-owning-contract-review` | 0 | Owning-contract review candidate |
+| `passive-owning-contract-review` | 7 | Owning-contract review candidate |
 | `provider-pending` | 52 | Provider/device review pending |
-| `stale-reference-candidate` | 18 | Stale reference candidate |
+| `stale-reference-candidate` | 14 | Stale reference candidate |
 
 Lifecycle-related types found by name (review candidates, not proof):
 
@@ -150,10 +150,10 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:84caf1ee426f2a4a1b33cda6be054e3ab0dd399c7047c60f5e657940c6e2438c` | `UnityArchitect.Platforms.Unity.Audio.Editor` | `UnityArchitect.Platforms.Unity.Audio.Editor.ExistingAudioEntryPolicy` | type | public | `public enum UnityArchitect.Platforms.Unity.Audio.Editor.ExistingAudioEntryPolicy` | `Assets/UnityArchitect/Modules/Audio/Editor/AudioAddressableEditorUtility.cs` | `provider-pending` |
 | `api:f9c4f3d8dc2125aa6dc00bbfdf3c508cd0af5ea067dccf258fbf09b1d3fd29c6` | `UnityArchitect.Platforms.Unity.Audio.Editor` | `UnityArchitect.Platforms.Unity.Audio.Editor.UnityAudioHostEditor` | method | public | `public override void OnInspectorGUI()` | `Assets/UnityArchitect/Modules/Audio/Editor/AudioManagerWindow.cs` | `provider-pending` |
 | `api:14c05a49faa300aabc5d941ef2c7e17a812b3ff3643a49507077e14a87a0865a` | `UnityArchitect.Platforms.Unity.Audio.Editor` | `UnityArchitect.Platforms.Unity.Audio.Editor.UnityAudioHostEditor` | type | public | `public sealed class UnityArchitect.Platforms.Unity.Audio.Editor.UnityAudioHostEditor : UnityEditor.Editor` | `Assets/UnityArchitect/Modules/Audio/Editor/AudioManagerWindow.cs` | `provider-pending` |
-| `api:60418b169df1548243030e4e8ab54d9216e32a464f11e9da1dfdc172b3bf024c` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.AudioChannel` | enum-value | public | `public static const UnityArchitect.Systems.Audio.AudioChannel Master = 0` | `` | `stale-passive-owning-contract-review` |
-| `api:45b72d84474a366945993a87a6918b59b99d1fd3babe7e8d1610279119ac9c47` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.AudioChannel` | enum-value | public | `public static const UnityArchitect.Systems.Audio.AudioChannel Music = 1` | `` | `stale-passive-owning-contract-review` |
-| `api:36e9f2995ff4dff98479d7cca7cc28669d638c78bab48f1e3a34560ccf6605b5` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.AudioChannel` | enum-value | public | `public static const UnityArchitect.Systems.Audio.AudioChannel Sfx = 2` | `` | `stale-passive-owning-contract-review` |
-| `api:32ed96ff5f5808c1b75817800bfeddaca7b1213b46bd06536183c3b3966723f9` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.AudioChannel` | type | public | `public sealed enum UnityArchitect.Systems.Audio.AudioChannel` | `` | `stale-reference-candidate` |
+| `api:60418b169df1548243030e4e8ab54d9216e32a464f11e9da1dfdc172b3bf024c` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.AudioChannel` | enum-value | public | `public static const UnityArchitect.Systems.Audio.AudioChannel Master = 0` | `` | `passive-owning-contract-review` |
+| `api:45b72d84474a366945993a87a6918b59b99d1fd3babe7e8d1610279119ac9c47` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.AudioChannel` | enum-value | public | `public static const UnityArchitect.Systems.Audio.AudioChannel Music = 1` | `` | `passive-owning-contract-review` |
+| `api:36e9f2995ff4dff98479d7cca7cc28669d638c78bab48f1e3a34560ccf6605b5` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.AudioChannel` | enum-value | public | `public static const UnityArchitect.Systems.Audio.AudioChannel Sfx = 2` | `` | `passive-owning-contract-review` |
+| `api:32ed96ff5f5808c1b75817800bfeddaca7b1213b46bd06536183c3b3966723f9` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.AudioChannel` | type | public | `public sealed enum UnityArchitect.Systems.Audio.AudioChannel` | `` | `fresh-reference-candidate` |
 | `api:ceda86869cdbe9b759ae8736ecac994a853a205d3f945250da1d3808d8bc856e` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.AudioModule` | constructor | public | `public ctor()` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/AudioModule.cs` | `missing` |
 | `api:e193d8041a3467be5450f1293d29e40e8aa7e1b5f8363cef9943afbc86fa87b8` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.AudioModule` | method | public | `public sealed override System.Void ConfigureServices(UnityArchitect.Core.DependencyInjection.ServiceCollection services)` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/AudioModule.cs` | `missing` |
 | `api:9f45380fc7260ad66195b43ea786b206fb064447471387baea080f6ae3f92e8c` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.AudioModule` | property | public | ` sealed overrideSystem.Collections.Generic.IReadOnlyList&lt;System.Type&gt; Dependencies { public get; }` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/AudioModule.cs` | `missing` |
@@ -175,15 +175,15 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:3b291b7aaa53dda479ea9a6adf07d24ad73e081f70f24d0fbb308db0b1a072fc` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.IAudioService` | method | public | `public abstract System.Threading.Tasks.Task StopMusicAsync(System.Single fadeDuration = 0, System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/IAudioService.cs` | `missing` |
 | `api:4c587a19c6867b5c61d00742f40ab65fd30bfa716723a1a17706515d8dee1708` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.IAudioService` | method | public | `public abstract System.Void SetMuted(UnityArchitect.Systems.Audio.AudioChannel channel, System.Boolean muted)` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/IAudioService.cs` | `missing` |
 | `api:4d8c722eae74655a04edfc37af6b5bdab47136db5cff2e5ce4add01706bf419f` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.IAudioService` | method | public | `public abstract System.Void SetVolume(UnityArchitect.Systems.Audio.AudioChannel channel, System.Single volume)` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/IAudioService.cs` | `stale-reference-candidate` |
-| `api:0abfa264b521583d6735041e8aaf74c80593d517c3cb7c85b4d8cc414cb6be19` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.IAudioService` | type | public | `public abstract interface UnityArchitect.Systems.Audio.IAudioService` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/IAudioService.cs` | `stale-reference-candidate` |
+| `api:0abfa264b521583d6735041e8aaf74c80593d517c3cb7c85b4d8cc414cb6be19` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.IAudioService` | type | public | `public abstract interface UnityArchitect.Systems.Audio.IAudioService` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/IAudioService.cs` | `fresh-reference-candidate` |
 | `api:a278338cc96c901784dac22adc062d544e65d7724d2cdbcf6ba0a5694c578325` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.MusicPlayOptions` | constructor | public | `public ctor(System.Single volume = 1, System.Single fadeDuration = 0, System.Boolean loop = true)` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/MusicPlayOptions.cs` | `missing` |
-| `api:8b9a100b1c28ccced56025838eaaa8ba58a2828555f500f8766cb6455215aca5` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.MusicPlayOptions` | property | public | `System.Boolean Loop { public get; }` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/MusicPlayOptions.cs` | `stale-passive-owning-contract-review` |
-| `api:03721c6fde91b77f091b12f18e74df937361f3eff0d76537b6e47287134bc05e` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.MusicPlayOptions` | property | public | `System.Single FadeDuration { public get; }` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/MusicPlayOptions.cs` | `stale-passive-owning-contract-review` |
-| `api:c911baf659d32263287042f8e6aee1c40cfc370501787ca802f92badb50d5ce7` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.MusicPlayOptions` | property | public | `System.Single Volume { public get; }` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/MusicPlayOptions.cs` | `stale-passive-owning-contract-review` |
-| `api:6d852244ee26211f2277cb7a17f55e195b643455361a3b75a2af243fff0b6e78` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.MusicPlayOptions` | type | public | `public sealed class UnityArchitect.Systems.Audio.MusicPlayOptions` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/MusicPlayOptions.cs` | `stale-reference-candidate` |
+| `api:8b9a100b1c28ccced56025838eaaa8ba58a2828555f500f8766cb6455215aca5` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.MusicPlayOptions` | property | public | `System.Boolean Loop { public get; }` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/MusicPlayOptions.cs` | `passive-owning-contract-review` |
+| `api:03721c6fde91b77f091b12f18e74df937361f3eff0d76537b6e47287134bc05e` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.MusicPlayOptions` | property | public | `System.Single FadeDuration { public get; }` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/MusicPlayOptions.cs` | `passive-owning-contract-review` |
+| `api:c911baf659d32263287042f8e6aee1c40cfc370501787ca802f92badb50d5ce7` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.MusicPlayOptions` | property | public | `System.Single Volume { public get; }` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/MusicPlayOptions.cs` | `passive-owning-contract-review` |
+| `api:6d852244ee26211f2277cb7a17f55e195b643455361a3b75a2af243fff0b6e78` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.MusicPlayOptions` | type | public | `public sealed class UnityArchitect.Systems.Audio.MusicPlayOptions` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/MusicPlayOptions.cs` | `fresh-reference-candidate` |
 | `api:dcec28410c7219a474009e986d05bf61913637a0174464c8e8762bd77e46c575` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.SfxPlayOptions` | constructor | public | `public ctor(System.Single volume = 1)` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/SfxPlayOptions.cs` | `missing` |
-| `api:00049b364e9b28472f5bccc3fe1f84b2c38b99a857b87591206a56ecd1f9b344` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.SfxPlayOptions` | property | public | `System.Single Volume { public get; }` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/SfxPlayOptions.cs` | `stale-passive-owning-contract-review` |
-| `api:c0adc5d413000b0b55138962b9378713bf9ea87eca94a508f93043ccdfe6981c` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.SfxPlayOptions` | type | public | `public sealed class UnityArchitect.Systems.Audio.SfxPlayOptions` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/SfxPlayOptions.cs` | `stale-reference-candidate` |
+| `api:00049b364e9b28472f5bccc3fe1f84b2c38b99a857b87591206a56ecd1f9b344` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.SfxPlayOptions` | property | public | `System.Single Volume { public get; }` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/SfxPlayOptions.cs` | `passive-owning-contract-review` |
+| `api:c0adc5d413000b0b55138962b9378713bf9ea87eca94a508f93043ccdfe6981c` | `UnityArchitect.Systems.Audio` | `UnityArchitect.Systems.Audio.SfxPlayOptions` | type | public | `public sealed class UnityArchitect.Systems.Audio.SfxPlayOptions` | `Assets/UnityArchitect/Modules/Audio/Runtime/Domain/SfxPlayOptions.cs` | `fresh-reference-candidate` |
 
 ## Deferred work
 

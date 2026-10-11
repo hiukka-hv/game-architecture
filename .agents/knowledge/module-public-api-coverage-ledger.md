@@ -4,7 +4,7 @@ topics: public api, module verification, evidence coverage, device boundaries
 scope: unity architect foundation, reusable modules, and game application shell
 claimState: verified
 confidence: high
-verifiedAt: 2026-10-11
+verifiedAt: 2026-10-12
 evidence: dated current-source records and explicit pending boundaries in this ledger
 freshness: source-bound
 invalidatedBy: changed public source, newer verification evidence, or an approved coverage policy change
@@ -5652,3 +5652,162 @@ two runs cover 45 distinct cases. Request/active markers cleared. Existing scene
 composition also built successfully with the new fields' default initializers.
 This is automated composition evidence, not native Inspector interaction or
 measured target-device frame performance.
+
+
+## Editor owner selection — bounded API reconciliation (2026-10-11)
+
+Status: **Evidence Mapping** for native Editor workflows; existing module runtime
+statuses are unchanged. Public signatures and serialized runtime identities remain
+compatible. Behavioral scope and evidence:
+
+| Owner / affected entry point | Current contract and automated evidence | Remaining boundary |
+| --- | --- | --- |
+| Privacy `FindFirstAsset<T>`, `FindFirstProviderAsset(Type)`; Manager | Unique-only discovery; exact provider choice, stale rejection and Undo in `PrivacyManagerEditorUtilityTests` | Native Use menu interaction |
+| Localization `FindFirstConfig`, `GetActiveConfig`, `SetActiveConfig` | Unique discovery; explicit empty/missing GUID stays unassigned in `LocalizationOwnerSelectionTests` | Full Manager reload and unsaved-document interaction |
+| Scene `FindDefaultCatalog`, `CreateCatalogAsset`; Catalog window/menu consumers | Shared GUID owner; missing/cleared selection, rename and label collisions in `SceneAuthoringTests` | Native scene opening/registration and modal cancellation |
+| Save `SaveManagerWindow.Open` overloads and internal Data helpers | Shared GUID owner, missing/clear/rename; existing deletion safety in `SaveEditorDeletionTests` | Native confirmation and filesystem permission failures |
+| IAP Manager `Open` consumers | Unique initial owner and preserved missing/clear state in `IAPEditorWorkflowTests`; catalog navigation rejects ambiguous owners | Native catalog navigation dialog |
+| Advertising Manager `Open` consumers | Unique initial owner and preserved missing/clear state in `AdvertisingCatalogSelectionTests` | Native catalog adoption interaction |
+| UINavigation installer `OnInspectorGUI` | Duplicate initial routes preserve stored ID and cannot commit; explicit clearing and Undo in `UINavigationRouteEditorUtilityTests` | Native picker and Play/compile/import locking |
+
+All 14 affected assemblies compile. Request `0253b70aefc64c8e8139c7b2fa1855f3`
+verified 72 non-Privacy cases; its initial Privacy asset fixture failed because it
+lacked a matching MonoScript. After using the existing AppOwned provider asset,
+request `30d9abe2457d49a6b5ea9846e792e368` verified Privacy 9/9. Both imports had
+zero compiler diagnostics. Source hashes and failure correction are recorded in
+`Documentation/ProjectReview.md`. These are 81 distinct passing cases, not proof
+of full module completion or measured UI performance. Generated API snapshot/export
+refresh and legacy file-splitting diagnostics remain outside the approved slice.
+
+
+## Editor repaint snapshots — bounded evidence (2026-10-12)
+
+Status: **Evidence Mapping**. Public signatures and module runtime statuses are
+unchanged; native Inspector responsiveness remains unverified.
+
+| Affected Editor entry point | Verified contract | Boundary |
+| --- | --- | --- |
+| LocalizationConfigEditor.OnInspectorGUI | Cached summary/error data; dirty/Undo refresh, coalescing, repair and disable/reopen lifecycle in LocalizationOwnerSelectionTests | Scripts without dirty/change notification require Validate; actual IMGUI cost not measured |
+| ViewRootEditor.OnInspectorGUI | Cached validation; collect/Undo, nested ownership, component changes and notified reparenting in ViewRootEditorTests | Non-notifying script edits require explicit Validate; no automatic-refresh claim for arbitrary direct SetParent |
+| UnityLocalizationScopeEditor.OnInspectorGUI | Cached count including inactive texts and excluding nested scope ownership; component removal/Undo and cleanup in UnityLocalizedTextTests | Non-notifying edits require Refresh Count; runtime binding registration unchanged |
+
+All five affected assemblies compile without diagnostics. Initial request
+`38b0f945299c47338eeb2d04fddfcc88` passed the three unchanged Localization cases;
+final request `01adafbd74694e9daaf9949aaaa1e288` passed 25/25 MVP and UGUI
+Localization cases at source hash `31ba6ddc64218793e7b2df37b47e433dce3baf1d5dcc356ee79dfbec7868bd9c`.
+There are 28 distinct passing cases for the bounded contracts. The initial failures,
+Undo fixture repair and unnotified-edit evidence boundary are retained in
+Documentation/ProjectReview.md. This evidence does not establish zero total IMGUI
+allocation, measured latency, native layout quality, full domain reload, Play Mode
+transitions or full module completion.
+
+
+## IAP Products Editor — bounded authoring evidence (2026-10-12)
+
+Status: **Evidence Mapping** for native Editor workflow. Runtime module status and
+public API signatures are unchanged. The existing IAPManagerWindow.Open consumers
+now use a searchable master/detail product editor with independent scrolling and
+cached row validation. Internal selection/removal helpers have an actual Manager
+consumer; no runtime extension API was added.
+
+IAPEditorWorkflowTests cover snapshot reuse, search preserving selection, reorder,
+local rename, safe reselection after Undo changes an ID, duplicate/missing IDs,
+confirmed/canceled/stale removal, deletion Undo, catalog replacement and repeated
+disposal. Row warnings reuse runtime entry validation and identify duplicated store
+IDs. Source tests cannot establish native layout, focus/caret, scrolling, modal UI,
+Play/import interaction or measured repaint cost. Evidence tokens/source hashes and
+remaining native acceptance are recorded in Documentation/ProjectReview.md.
+
+Final request `5dbb647202f640ceb15d823c2d10a214` passed 26/26 at source hash
+`bef4c133340fac9f7651e238adb497fe809bd499fe6e46834e7f479307f4bb3e`,
+with zero compiler diagnostics, failed, skipped or inconclusive tests. Both affected
+assemblies compile. This is bounded authoring-state evidence, not full module or
+native interaction completion.
+
+User feedback reopened IAP visual acceptance: the earlier layout was not equivalent
+to Localization Keys. The correction aligns the 640 px split, 260 px list, Add input
+and fixed Selected Product header/actions. Rename uses tested Save/Cancel and rejects
+invalid, duplicate and stale identities. Runtime/public API signatures are unchanged;
+native visual acceptance remains open. See ProjectReview's dated correction evidence.
+
+Correction request `0b47ac01d96d460db1a18d443a12cc4d`, source hash
+`a0fe7ef8f895f03052b840d1831b8503733399fc82d1c258474790945bcc48a3`,
+passed 27/27 IAPEditorWorkflowTests with zero compiler diagnostics, failures, skips
+or inconclusive results. Both affected assemblies compiled before import. Authoring
+checks report zero errors and the existing IAPManagerWindow multiple-top-level-type
+warning; diff hygiene passes. No new assets, assemblies, commit or push.
+
+
+## Quality Editor selectors — bounded evidence (2026-10-12)
+
+Status: **Evidence Mapping** for native Editor workflow; runtime API/status unchanged.
+QualityConfigEditor.OnInspectorGUI now consumes cached owner-scoped preset/Unity-name
+choices and commits only explicit selection. Private snapshots have the production
+Inspector consumer; no speculative public API was added. QualityConfigEditorTests
+covers matching, missing/ambiguous IDs, preserved casing, stale choice rejection,
+serialized Undo, cache reuse/invalidation and disable/re-enable state. The new
+Editor-only test boundary does not change runtime assembly dependencies.
+
+Editor/test compilation and authoring pass. Native UI interaction, measured repaint
+cost and target-build quality availability remain unverified by these tests. Current
+source/test evidence is recorded in ProjectReview's dated Quality slice.
+
+Unity request `7c87d7d871494cacb4e9a4e7207f498c`, source hash
+`54352c65bf6220eaac6ae30a963deb9fedc1634375ea063ba6296e0b21e11885`,
+passed 9/9 QualityConfigEditorTests with zero compiler errors/warnings, failures,
+skips or inconclusive results. The new test assembly was discovered after import.
+Automation request/active markers are cleared. Exact-path authoring passed with zero
+errors/warnings, new GUIDs are unique, and diff hygiene passed. These are serialized
+state/lifecycle checks; native Inspector interaction and performance remain separate.
+
+
+## Startup Editor scene reference — bounded evidence (2026-10-12)
+
+Status: **Evidence Mapping** for native Editor workflow; runtime/public APIs unchanged.
+StartupSettingsWindow.Open now presents an explicit serialized SceneAsset owner for
+Validate/Apply instead of a fixed path. SettingsEditorWorkflowTests covers missing and
+cleared selection, no discovery fallback, rename/move/current path, deleted asset,
+Undo and restored window serialization using temporary scene copies. Production Apply,
+loaded-scene/visual interaction and actual PlayerSettings writes are not executed by
+this fixture. Existing ownership/cleanup implementation is preserved, not newly proven
+by selection tests. Game.Editor/Game.Tests compile; final source-matched evidence is
+recorded in ProjectReview's Startup slice.
+
+Final request `34d1e4f1f233404a9fbfc21b21fa1dfe`, source hash
+`f9cd4845c6667101ef98cb18d9d0c827c2f20a423a68ebcd7e34ecc496b79934`,
+passed 14/14 SettingsEditorWorkflowTests with zero compiler errors/warnings, failures,
+skips or inconclusive results. Automation markers and temporary scene copies are
+cleared. Exact-path authoring and diff hygiene pass; existing metadata is preserved.
+This closes the bounded selection-state tests, not native visual/Apply acceptance.
+
+
+### Quality integration and native acceptance correction (2026-10-12)
+
+The Quality selector fixture remains 9/9 passed, but Architecture Doctor reopened
+integration: its new Editor test assembly lacks assemblyLayers registration in the
+architecture profile. Correct that metadata and refresh owning evidence before
+claiming architecture/export readiness. Native IAP observation confirms two-column
+Products layout, selecting a product and entering a Rename draft only. A concurrent
+window change interrupted Cancel, so cancellation and broader UI acceptance remain
+pending. Quality/Startup native gates and generated documentation refresh remain open.
+
+
+### Approved integration correction and export continuation (2026-10-12)
+
+The approved one-line profile correction registers
+UnityArchitect.Platforms.Unity.Quality.Editor.Tests. A fresh manifest exported from
+the owning Editor passes Architecture Doctor 9/9 with zero errors or warnings.
+The registration blocker above is resolved; the earlier focused test evidence is
+unchanged. API inventory and evidence candidates were regenerated for 99 assemblies,
+887 types and 4,398 APIs. Candidate mappings are navigation, not workflow verification.
+
+Native control repeatedly rejected actions after reporting a changed Unity window
+state. IAP Cancel, the width/scroll matrix, Quality Inspector and Startup picker
+acceptance therefore remain open. No additional native acceptance is inferred from
+compilation or fixture results. The documentation export is refreshed against these
+explicit boundaries; its generated-content and source-input checks are the export
+gate. No production content edits, Play Mode, commit or push are part of this slice.
+
+Export verification passed: 55 generated documents, no new output paths; full
+documentation comparison, source-input freshness, API snapshot/evidence-map checks
+and diff hygiene passed. This closes the documentation gate only.

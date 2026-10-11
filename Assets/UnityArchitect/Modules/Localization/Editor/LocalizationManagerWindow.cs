@@ -263,8 +263,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 ? config
                 : window._config != null
                     ? window._config
-                    : LocalizationConfigEditorUtility.GetActiveConfig()
-                      ?? LocalizationConfigEditorUtility.FindFirstConfig();
+                    : LocalizationConfigEditorUtility.GetActiveConfig();
             if (requested != window._config)
             {
                 if (!window.CanLeaveCurrentDocument())
@@ -375,8 +374,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             if (_config == null)
             {
                 SelectConfig(
-                    LocalizationConfigEditorUtility.GetActiveConfig()
-                    ?? LocalizationConfigEditorUtility.FindFirstConfig());
+                    LocalizationConfigEditorUtility.GetActiveConfig());
             }
         }
 

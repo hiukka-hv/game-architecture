@@ -83,6 +83,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 GetWindow<SaveManagerWindow>();
             window.titleContent = new GUIContent("Save Manager");
             window.minSize = EditorUiMetrics.DefaultManagerMinSize;
+            SaveEditorDataUtility.SetActiveConfig(config);
             window._config = config;
             window._selectedPath = null;
             window.RefreshEntries();
@@ -93,10 +94,23 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
         {
             titleContent = new GUIContent("Save Manager");
             minSize = EditorUiMetrics.DefaultManagerMinSize;
-            _config = _config != null
-                ? _config
-                : SaveEditorDataUtility.FindDefaultConfig();
+            SaveEditorDataUtility.ActiveSelectionChanged += RefreshActiveConfig;
+            EditorApplication.projectChanged += RefreshActiveConfig;
+            RefreshActiveConfig();
+        }
+
+        private void OnDisable()
+        {
+            SaveEditorDataUtility.ActiveSelectionChanged -= RefreshActiveConfig;
+            EditorApplication.projectChanged -= RefreshActiveConfig;
+        }
+
+        private void RefreshActiveConfig()
+        {
+            _config = SaveEditorDataUtility.FindDefaultConfig();
+            _selectedPath = null;
             RefreshEntries();
+            Repaint();
         }
 
         private void OnGUI()
@@ -113,6 +127,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                     false);
             if (nextConfig != _config)
             {
+                SaveEditorDataUtility.SetActiveConfig(nextConfig);
                 _config = nextConfig;
                 _selectedPath = null;
                 RefreshEntries();
@@ -321,6 +336,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 "Create Save Config");
             AssetDatabase.SaveAssets();
 
+            SaveEditorDataUtility.SetActiveConfig(config);
             _config = config;
             _selectedPath = null;
             RefreshEntries();

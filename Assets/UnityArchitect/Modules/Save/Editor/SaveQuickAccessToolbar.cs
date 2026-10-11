@@ -1,150 +1,53 @@
-#if UNITY_6000_3_OR_NEWER
 using UnityEditor;
-using UnityEditor.Toolbars;
 using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Save.Editor
 {
     internal static class SaveQuickAccessToolbar
     {
-        private const string ElementId = "Unity Architect/Data";
+        [MenuItem("Data/Open Save Folder", false, 0)]
+        private static void OpenFolder() => WithConfig("Open Save Folder",
+            config => SaveEditorDataUtility.RevealSaveDirectory(config));
 
-        [MainToolbarElement(
-            ElementId,
-            defaultDockPosition = MainToolbarDockPosition.Left,
-            defaultDockIndex = 21)]
-        private static MainToolbarDropdown CreateControl()
-        {
-            return new MainToolbarDropdown(
-                new MainToolbarContent(
-                    "Data",
-                    null,
-                    "Inspect or clear local Editor data."),
-                ShowMenu);
-        }
+        [MenuItem("Data/Open Save Manager", false, 1)]
+        private static void OpenManager() => SaveManagerWindow.Open();
 
-        private static void ShowMenu(Rect rect)
+        [MenuItem("Data/Clear Save Files...", false, 100)]
+        private static void ClearFiles() => WithConfig("Clear Save Files",
+            config => ClearSavesWithConfirmation(config, config.ResolveDirectoryPath(), GetSaveCount(config)));
+
+        [MenuItem("Data/Clear PlayerPrefs...", false, 101)]
+        private static void ClearPrefs() => RunAction("Clear PlayerPrefs", ClearPlayerPrefsWithConfirmation);
+
+        [MenuItem("Data/Clear All Local Data...", false, 102)]
+        private static void ClearAll() => WithConfig("Clear All Local Data",
+            config => ClearAllWithConfirmation(config, config.ResolveDirectoryPath(), GetSaveCount(config)));
+
+        [MenuItem("Data/Clear Save Files...", true)]
+        [MenuItem("Data/Clear PlayerPrefs...", true)]
+        [MenuItem("Data/Clear All Local Data...", true)]
+        private static bool CanClear() => !SaveEditorDataUtility.IsEditorBusy();
+
+        private static void WithConfig(string title, System.Action<SaveConfig> action)
         {
-            var menu = new GenericMenu();
-            SaveConfig config =
-                SaveEditorDataUtility.FindDefaultConfig();
-            bool editorBusy = SaveEditorDataUtility.IsEditorBusy();
-            int saveCount = GetSaveCount(config);
-            string directory = config == null ? null : config.ResolveDirectoryPath();
-            if (config == null)
+            RunAction(title, () =>
             {
-                foreach (SaveConfig candidate in SaveEditorDataUtility.FindConfigs())
+                SaveConfig config = SaveEditorDataUtility.FindDefaultConfig();
+                if (config == null)
                 {
-                    SaveConfig selected = candidate;
-                    menu.AddItem(new GUIContent("Choose Save Config/" + AssetDatabase.GetAssetPath(selected)),
-                        false, () => SaveManagerWindow.Open(selected));
+                    EditorUtility.DisplayDialog(title,
+                        "Select a Save Config in Save Manager. The Data menu uses that selection.", "OK");
+                    SaveManagerWindow.Open();
+                    return;
                 }
-            }
 
-            menu.AddItem(
-                new GUIContent("Open Save Manager"),
-                false,
-                () => SaveManagerWindow.Open(config));
-
-            if (config == null)
-            {
-                menu.AddDisabledItem(
-                    new GUIContent("Reveal Save Folder"));
-            }
-            else
-            {
-                menu.AddItem(
-                    new GUIContent("Reveal Save Folder"),
-                    false,
-                    () => RunAction(
-                        "Reveal Save Folder",
-                        () => SaveEditorDataUtility.RevealSaveDirectory(
-                            config)));
-            }
-
-            menu.AddSeparator(string.Empty);
-            AddClearSavesItem(menu, config, directory, saveCount, editorBusy);
-            AddClearPlayerPrefsItem(menu, editorBusy);
-            AddClearAllItem(menu, config, directory, saveCount, editorBusy);
-            menu.DropDown(rect);
-        }
-
-        private static void AddClearSavesItem(
-            GenericMenu menu,
-            SaveConfig config,
-            string directory,
-            int saveCount,
-            bool editorBusy)
-        {
-            var label = new GUIContent(
-                $"Clear Saves... ({saveCount})");
-            if (config == null || saveCount == 0 || editorBusy)
-            {
-                menu.AddDisabledItem(label);
-                return;
-            }
-
-            menu.AddItem(
-                label,
-                false,
-                () => RunAction(
-                    "Clear Local Saves",
-                    () => ClearSavesWithConfirmation(
-                        config, directory,
-                        saveCount)));
-        }
-
-        private static void AddClearPlayerPrefsItem(
-            GenericMenu menu,
-            bool editorBusy)
-        {
-            var label = new GUIContent("Clear PlayerPrefs...");
-            if (editorBusy)
-            {
-                menu.AddDisabledItem(label);
-                return;
-            }
-
-            menu.AddItem(
-                label,
-                false,
-                () => RunAction(
-                    "Clear PlayerPrefs",
-                    ClearPlayerPrefsWithConfirmation));
-        }
-
-        private static void AddClearAllItem(
-            GenericMenu menu,
-            SaveConfig config,
-            string directory,
-            int saveCount,
-            bool editorBusy)
-        {
-            var label = new GUIContent("Clear All Local Data...");
-            if (editorBusy || config == null)
-            {
-                menu.AddDisabledItem(label);
-                return;
-            }
-
-            menu.AddItem(
-                label,
-                false,
-                () => RunAction(
-                    "Clear All Local Data",
-                    () => ClearAllWithConfirmation(config, directory, saveCount)));
+                action(config);
+            });
         }
 
         private static int GetSaveCount(SaveConfig config)
         {
-            try
-            {
-                return SaveEditorDataUtility.FindSaveFiles(config).Length;
-            }
-            catch
-            {
-                return 0;
-            }
+            return SaveEditorDataUtility.FindSaveFiles(config).Length;
         }
 
         private static void ClearSavesWithConfirmation(SaveConfig config, string directory, int saveCount)
@@ -203,4 +106,3 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
         }
     }
 }
-#endif

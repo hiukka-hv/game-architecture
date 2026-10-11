@@ -1,6 +1,7 @@
 using System;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 {
@@ -26,77 +27,75 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         public override void OnInspectorGUI()
         {
-            serializedObject.Update();
+            using (EditorUiProperty.AuthoringBusyScope())
+            {
+                serializedObject.Update();
 
-            EditorGUILayout.HelpBox(
-                "Resident screens under the same UnitySceneRoot are " +
-                "discovered automatically. Use Additional Targets only " +
-                "for compatible scene-local screens outside that root.",
-                MessageType.Info);
-            EditorGUILayout.PropertyField(
-                _targets,
-                new GUIContent(
-                    "Additional Targets",
-                    "Optional scene-local resident screens not owned by " +
-                    "the installer's UnitySceneRoot."),
-                true);
-            DrawInitialScreenRoute();
-            EditorGUILayout.PropertyField(_catalogs, true);
-            EditorGUILayout.PropertyField(_popupRoot);
-            EditorGUILayout.PropertyField(_popupBaseSortingOrder);
-            DrawPropertiesExcluding(
-                serializedObject,
-                "m_Script",
-                "initialScreenRoute",
-                "popupBaseSortingOrder",
-                "targets",
-                "catalogs",
-                "popupRoot");
-            serializedObject.ApplyModifiedProperties();
+                EditorGUILayout.HelpBox(
+                    "Resident screens under the same UnitySceneRoot are " +
+                    "discovered automatically. Use Additional Targets only " +
+                    "for compatible scene-local screens outside that root.",
+                    MessageType.Info);
+                EditorGUILayout.PropertyField(
+                    _targets,
+                    new GUIContent(
+                        "Additional Targets",
+                        "Optional scene-local resident screens not owned by " +
+                        "the installer's UnitySceneRoot."),
+                    true);
+                DrawInitialScreenRoute();
+                EditorGUILayout.PropertyField(_catalogs, true);
+                EditorGUILayout.PropertyField(_popupRoot);
+                EditorGUILayout.PropertyField(_popupBaseSortingOrder);
+                DrawPropertiesExcluding(
+                    serializedObject,
+                    "m_Script",
+                    "initialScreenRoute",
+                    "popupBaseSortingOrder",
+                    "targets",
+                    "catalogs",
+                    "popupRoot");
+                serializedObject.ApplyModifiedProperties();
+            }
         }
 
         private void DrawInitialScreenRoute()
         {
-            UINavigationRouteEditorUtility.ScreenOption[] options =
-                UINavigationRouteEditorUtility.GetAssignedScreenOptions(
-                    _targets);
-            int currentIndex =
-                UINavigationRouteEditorUtility.FindRouteIndex(
-                    options,
-                    _initialScreenRoute.stringValue);
-            bool missing =
-                !string.IsNullOrEmpty(_initialScreenRoute.stringValue) &&
-                currentIndex < 0;
-            GUIContent[] labels =
-                UINavigationRouteEditorUtility.BuildLabels(
-                    options,
-                    _initialScreenRoute.stringValue,
-                    missing);
-            int displayedIndex = missing
-                ? labels.Length - 1
-                : currentIndex + 1;
-            int nextIndex = EditorGUILayout.Popup(
-                new GUIContent("Initial Screen Route"),
-                displayedIndex,
-                labels);
-
-            if (nextIndex <= 0)
+            var options = UINavigationRouteEditorUtility.GetAssignedScreenOptions(_targets);
+            string route = _initialScreenRoute.stringValue;
+            int count = UINavigationRouteEditorUtility.CountRouteMatches(options, route);
+            string label = string.IsNullOrEmpty(route) ? "<None>" :
+                count == 0 ? $"<Missing: {route}>" : count > 1 ? $"<Ambiguous: {route}>" : route;
+            using (new EditorGUILayout.HorizontalScope())
             {
-                _initialScreenRoute.stringValue = string.Empty;
+                EditorGUILayout.PrefixLabel("Initial Screen Route");
+                if (GUILayout.Button(label, EditorStyles.popup))
+                {
+                    serializedObject.ApplyModifiedProperties();
+                    PopupWindow.Show(GUILayoutUtility.GetLastRect(), new UINavigationRoutePicker(
+                        "Initial Screen Route",
+                        UINavigationRouteEditorUtility.GetInitialRouteOptions(options),
+                        route,
+                        new UnityEngine.Object[] { target },
+                        _initialScreenRoute.propertyPath,
+                        () =>
+                        {
+                            if (this == null || target == null)
+                            {
+                                return Array.Empty<UINavigationRoutePicker.Option>();
+                            }
+                            serializedObject.Update();
+                            return UINavigationRouteEditorUtility.GetInitialRouteOptions(
+                                UINavigationRouteEditorUtility.GetAssignedScreenOptions(_targets));
+                        },
+                        () => this != null && target != null));
+                }
             }
-            else if (nextIndex <= options.Length)
-            {
-                _initialScreenRoute.stringValue =
-                    options[nextIndex - 1].Route;
-            }
-
-            if (missing)
+            if (!string.IsNullOrEmpty(route) && count != 1)
             {
                 EditorGUILayout.HelpBox(
-                    $"Initial screen route " +
-                    $"'{_initialScreenRoute.stringValue}' is not owned by " +
-                    "an automatically discovered screen or Additional " +
-                    "Target.",
+                    count > 1 ? "Multiple screens own this route. Repair the duplicate IDs before selecting it." :
+                    "The initial route is not owned by this installer. Select a current route or clear it explicitly.",
                     MessageType.Warning);
             }
         }

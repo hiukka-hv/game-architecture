@@ -250,3 +250,44 @@ reuse the same ID without creating a duplicate within the selected catalog.
 Missing IDs remain stored. Repair an invalid catalog in IAP Manager. If a target,
 collection order or configuration changes while the picker is open, reopen it
 before selecting. Selection validates all targets before writing and supports Undo.
+
+
+### Editor owner selection
+
+The Manager automatically selects a configuration only when there is one candidate. An explicitly cleared or deleted selection stays unassigned across window serialization; refresh does not switch to another owner. Opening a catalog requires one matching configuration. Select the intended configuration explicitly when several owners exist.
+
+
+### Product authoring layout
+
+In IAP Manager, select **Products** and assign its Catalog. The layout follows
+Localization Manager's **Keys** tab: a 260 px list on the left and **Selected Product**
+on the right at widths of 640 px or more. Enter a new ID beside **Add** to open the
+existing product creation dialog with that ID, then select a row to edit. Search matches the
+Product ID, store IDs, fallback title and summary; filtering never switches the
+selected product. The detail pane groups Product, Store Mapping and Offline
+Fallback. Store IDs are external identities and may be entered manually; blank
+store IDs resolve to the Product ID. Product ID defines new content, not a reference
+to another catalog. Existing asset references remain typed selectors.
+
+The selected ID and **Rename / Remove** actions stay above the detail scroll area.
+Rename uses **Save / Cancel**; Save rejects empty, malformed or duplicate IDs and
+stale catalog state. Other product fields retain serialized immediate editing.
+The list and details have independent scrolling. Below the wide-layout threshold,
+the list stacks above the details with a bounded height. Configuration Issues can
+be expanded separately. Row warnings use cached entry validation and duplicate
+identity checks; they do not discover catalogs during each repaint. Cross-catalog
+and configuration validation remains in the Manager's Validate workflow.
+
+Selection follows a unique Product ID across reordering. Local ID edits retain the
+selected row. If external edits or Undo remove/change the selected identity or make
+it ambiguous, selection clears with an explanation; select the intended row again.
+Removing a product leaves details unselected, including after Undo restores it.
+Changing/clearing the Catalog also clears selection. Removal supports Undo, Cancel,
+and rejects a stale catalog or selection after confirmation. Scripts changing
+serialized data must use Unity dirty/change notifications; reopen the Manager after
+unnotified script edits.
+
+Focused Edit Mode tests cover these authoring-state contracts and snapshot reuse.
+Actual mouse/caret behavior, scrolling and layout at widths 240/280/320/480/680/780
+still require native Editor acceptance; compilation and state tests do not establish
+visual quality or measured repaint performance.

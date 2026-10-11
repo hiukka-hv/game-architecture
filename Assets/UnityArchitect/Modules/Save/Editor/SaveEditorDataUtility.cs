@@ -19,9 +19,37 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             string.Empty
         };
 
+        internal static event Action ActiveSelectionChanged;
+
+        internal static string ActiveSelectionKey =>
+            "UnityArchitect.Save.ActiveConfig." + Hash128.Compute(Application.dataPath).ToString();
+
+        internal static void SetActiveConfig(SaveConfig config)
+        {
+            string guid = config == null ? string.Empty :
+                AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(config));
+            if (config != null && string.IsNullOrEmpty(guid))
+            {
+                throw new ArgumentException("Select a saved configuration asset.", nameof(config));
+            }
+            EditorPrefs.SetString(ActiveSelectionKey, guid);
+            ActiveSelectionChanged?.Invoke();
+        }
+
         public static SaveConfig FindDefaultConfig()
         {
-            return ResolveDefaultConfig(FindConfigs());
+            if (EditorPrefs.HasKey(ActiveSelectionKey))
+            {
+                string guid = EditorPrefs.GetString(ActiveSelectionKey, string.Empty);
+                return string.IsNullOrEmpty(guid) ? null :
+                    AssetDatabase.LoadAssetAtPath<SaveConfig>(AssetDatabase.GUIDToAssetPath(guid));
+            }
+            SaveConfig config = ResolveDefaultConfig(FindConfigs());
+            if (config != null)
+            {
+                SetActiveConfig(config);
+            }
+            return config;
         }
 
         public static SaveConfig ResolveDefaultConfig(SaveConfig[] configs)

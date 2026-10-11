@@ -1,160 +1,172 @@
-#if UNITY_6000_3_OR_NEWER
 using System;
+using System.Collections.Generic;
+using System.Reflection;
 using UnityEditor;
-using UnityEditor.Toolbars;
+using UnityEditor.SceneManagement;
 using UnityEngine;
-using UnityEngine.SceneManagement;
+using UnityArchitect.Platforms.Unity.EditorUi;
 
 namespace UnityArchitect.Platforms.Unity.Scene.Editor
 {
+    [InitializeOnLoad]
     internal static class SceneQuickAccessToolbar
     {
-        private const string ElementId = "Unity Architect/Scenes";
+        private static readonly List<string> RegisteredPaths = new List<string>();
+        private static readonly Action<string, string, bool, int, Action, Func<bool>> AddItem;
+        private static readonly Action<string> RemoveItem;
 
-        [MainToolbarElement(
-            ElementId,
-            defaultDockPosition = MainToolbarDockPosition.Left,
-            defaultDockIndex = 20)]
-        private static MainToolbarDropdown CreateControl()
+        static SceneQuickAccessToolbar()
         {
-            return new MainToolbarDropdown(
-                new MainToolbarContent(
-                    "Scenes",
-                    null,
-                    "Open a scene from the default Scene Catalog."),
-                ShowMenu);
+            // Unity 6.3 exposes dynamic native menus only through internal APIs.
+            MethodInfo add = typeof(Menu).GetMethod("AddMenuItem",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            MethodInfo remove = typeof(Menu).GetMethod("RemoveMenuItem",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            if (add == null || remove == null)
+            {
+                Debug.LogWarning("Dynamic Scenes menu is unavailable. Use Scenes/Open Scene Catalog.");
+                return;
+            }
+
+            AddItem = (Action<string, string, bool, int, Action, Func<bool>>)Delegate.CreateDelegate(
+                typeof(Action<string, string, bool, int, Action, Func<bool>>), add);
+            RemoveItem = (Action<string>)Delegate.CreateDelegate(typeof(Action<string>), remove);
+            EditorApplication.projectChanged += QueueRefresh;
+            SceneCatalogEditorUtility.ActiveSelectionChanged += QueueRefresh;
+            Undo.undoRedoPerformed += QueueRefresh;
+            Undo.postprocessModifications += OnModified;
+            QueueRefresh();
         }
 
-        private static void ShowMenu(Rect rect)
+        [MenuItem("Scenes/Play or Stop", false, 0)]
+        private static void TogglePlay()
         {
-            var menu = new GenericMenu();
-            SceneCatalog catalog =
-                SceneCatalogEditorUtility.FindDefaultCatalog();
+            EditorApplication.ExecuteMenuItem("Edit/Play");
+        }
 
-            if (catalog == null)
-            {
-                menu.AddDisabledItem(
-                    new GUIContent("No Scene Catalog found"));
-            }
-            else if (catalog.Scenes.Count == 0)
-            {
-                menu.AddDisabledItem(
-                    new GUIContent("Scene Catalog is empty"));
-            }
-            else
-            {
-                string activePath = SceneManager.GetActiveScene().path;
-                bool editorBusy = IsEditorBusy();
+        [MenuItem("Scenes/Play or Stop", true)]
+        private static bool CanTogglePlay()
+        {
+            Menu.SetChecked("Scenes/Play or Stop", EditorApplication.isPlaying);
+            return !EditorApplication.isCompiling && !EditorApplication.isUpdating;
+        }
 
-                for (int index = 0;
-                     index < catalog.Scenes.Count;
-                     index++)
+        [MenuItem("Scenes/Open Scene Catalog", false, 2000)]
+        private static void OpenCatalog()
+        {
+            SceneCatalogWindow.Open();
+        }
+
+        private static UndoPropertyModification[] OnModified(UndoPropertyModification[] changes)
+        {
+            for (int index = 0; index < changes.Length; index++)
+            {
+                UnityEngine.Object target = changes[index].currentValue.target;
+                if (target is SceneCatalog || target is GameScene)
                 {
-                    GameScene scene = catalog.Scenes[index];
-                    string label = GetSceneLabel(scene, index);
-                    bool active = TryGetScenePath(
-                        scene,
-                        out string scenePath) &&
-                        string.Equals(
-                            scenePath,
-                            activePath,
-                            StringComparison.OrdinalIgnoreCase);
-
-                    if (scene == null || editorBusy)
-                    {
-                        menu.AddDisabledItem(
-                            new GUIContent(label),
-                            active);
-                        continue;
-                    }
-
-                    GameScene capturedScene = scene;
-                    menu.AddItem(
-                        new GUIContent(label),
-                        active,
-                        () => SceneCatalogEditorUtility.OpenScene(
-                            capturedScene));
+                    QueueRefresh();
+                    break;
                 }
             }
 
-            menu.AddSeparator(string.Empty);
+            return changes;
+        }
+
+        private static void QueueRefresh()
+        {
+            EditorApplication.delayCall -= Refresh;
+            EditorApplication.delayCall += Refresh;
+        }
+
+        private static void Refresh()
+        {
+            if (EditorApplication.isCompiling || EditorApplication.isUpdating)
+            {
+                QueueRefresh();
+                return;
+            }
+
+            foreach (string path in RegisteredPaths)
+            {
+                RemoveItem(path);
+            }
+
+            RegisteredPaths.Clear();
+            SceneCatalog catalog = SceneCatalogEditorUtility.FindDefaultCatalog();
             if (catalog == null)
             {
-                menu.AddItem(
-                    new GUIContent("Create Scene Catalog..."),
-                    false,
-                    CreateCatalog);
+                return;
             }
-            else
+
+            for (int index = 0; index < catalog.Scenes.Count; index++)
             {
-                menu.AddItem(
-                    new GUIContent("Select Scene Catalog"),
-                    false,
-                    () => SelectCatalog(catalog));
-            }
+                GameScene scene = catalog.Scenes[index];
+                if (scene == null)
+                {
+                    continue;
+                }
 
-            menu.DropDown(rect);
+                string path = GetUniqueMenuPath(scene.name, RegisteredPaths);
+
+                AddItem(path, string.Empty, false, 100 + index,
+                    () => OpenScene(catalog, scene),
+                    () => !IsBusy() && catalog != null && scene != null);
+                RegisteredPaths.Add(path);
+            }
         }
 
-        private static string GetSceneLabel(
-            GameScene scene,
-            int index)
+        internal static string GetUniqueMenuPath(string name, ICollection<string> existing)
         {
-            if (scene == null)
+            string prefix = "Scenes/" + name.Replace('/', ' ').Replace('\\', ' ');
+            string path = prefix;
+            int suffix = 2;
+            while (existing.Contains(path) || path == "Scenes/Play or Stop" ||
+                   path == "Scenes/Open Scene Catalog")
             {
-                return $"Missing Scene ({index + 1})";
+                path = prefix + " (" + suffix++ + ")";
             }
-
-            string label = string.IsNullOrWhiteSpace(scene.name)
-                ? scene.Id
-                : scene.name;
-            return string.IsNullOrWhiteSpace(label)
-                ? $"Unnamed Scene ({index + 1})"
-                : label;
+            return path;
         }
 
-        private static bool TryGetScenePath(
-            GameScene scene,
-            out string scenePath)
-        {
-            scenePath = null;
-            return scene != null &&
-                   SceneCatalogEditorUtility.TryResolveScene(
-                       scene,
-                       out SceneAsset _,
-                       out scenePath,
-                       out string _,
-                       out string _);
-        }
+        private static bool IsBusy() => EditorApplication.isPlayingOrWillChangePlaymode ||
+            EditorApplication.isCompiling || EditorApplication.isUpdating;
 
-        private static bool IsEditorBusy()
+        private static void OpenScene(SceneCatalog catalog, GameScene scene)
         {
-            return EditorApplication.isPlayingOrWillChangePlaymode ||
-                   EditorApplication.isCompiling ||
-                   EditorApplication.isUpdating;
-        }
-
-        private static void SelectCatalog(SceneCatalog catalog)
-        {
-            Selection.activeObject = catalog;
-            EditorGUIUtility.PingObject(catalog);
-        }
-
-        private static void CreateCatalog()
-        {
-            try
+            if (IsBusy() || catalog == null || scene == null ||
+                SceneCatalogEditorUtility.FindDefaultCatalog() != catalog)
             {
-                SceneCatalogEditorUtility.CreateCatalogAsset();
+                return;
             }
-            catch (Exception exception)
+
+            bool found = false;
+            foreach (GameScene candidate in catalog.Scenes)
             {
-                Debug.LogException(exception);
-                EditorUtility.DisplayDialog(
-                    "Create Scene Catalog",
-                    exception.Message,
-                    "OK");
+                found |= candidate == scene;
             }
+
+            if (!found || !SceneCatalogEditorUtility.TryResolveScene(scene,
+                    out SceneAsset _, out string path, out string _, out string error))
+            {
+                Debug.LogWarning("Scene selection changed or no longer resolves. Reopen the Scenes menu.");
+                QueueRefresh();
+                return;
+            }
+
+            var snapshot = new EditorUiSelectionSnapshot(catalog, scene);
+            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo() || !snapshot.IsCurrent())
+            {
+                return;
+            }
+
+            if (SceneCatalogEditorUtility.FindDefaultCatalog() != catalog ||
+                !SceneCatalogEditorUtility.TryResolveScene(scene,
+                    out SceneAsset _, out string currentPath, out string _, out string _) || path != currentPath)
+            {
+                return;
+            }
+
+            EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
         }
     }
 }
-#endif

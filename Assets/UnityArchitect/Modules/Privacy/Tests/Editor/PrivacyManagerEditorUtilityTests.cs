@@ -4,6 +4,7 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Systems.Privacy;
+using UnityArchitect.Platforms.Unity.Privacy.AppOwned;
 
 namespace UnityArchitect.Platforms.Unity.Privacy.Editor.Tests
 {
@@ -34,6 +35,80 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor.Tests
 
             _created.Clear();
             PrivacyManagerEditorUtility.InvalidateProjectStateCache();
+        }
+
+        [Test]
+        public void ProviderChoice_RevalidatesOwnerAndSupportsUndo()
+        {
+            PrivacyConfiguration owner = Track(ScriptableObject.CreateInstance<PrivacyConfiguration>());
+            AppOwnedPrivacyConsentProviderFactoryAsset first = Track(ScriptableObject.CreateInstance<AppOwnedPrivacyConsentProviderFactoryAsset>());
+            AppOwnedPrivacyConsentProviderFactoryAsset second = Track(ScriptableObject.CreateInstance<AppOwnedPrivacyConsentProviderFactoryAsset>());
+            string firstPath = AssetDatabase.GenerateUniqueAssetPath("Assets/PrivacyProviderFirst.asset");
+            string secondPath = AssetDatabase.GenerateUniqueAssetPath("Assets/PrivacyProviderSecond.asset");
+            _createdAssetPaths.Add(firstPath);
+            _createdAssetPaths.Add(secondPath);
+            AssetDatabase.CreateAsset(first, firstPath);
+            AssetDatabase.CreateAsset(second, secondPath);
+            Assert.That(PrivacyManagerEditorUtility.FindFirstProviderAsset(typeof(AppOwnedPrivacyConsentProviderFactoryAsset)), Is.Null);
+            PrivacyManagerWindow window = ScriptableObject.CreateInstance<PrivacyManagerWindow>();
+            try
+            {
+                var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                typeof(PrivacyManagerWindow).GetField("_configuration", flags).SetValue(window, owner);
+                typeof(PrivacyManagerWindow).GetField("_providerOptions", flags).SetValue(window,
+                    new[] { new PrivacyManagerEditorUtility.ProviderOption(typeof(AppOwnedPrivacyConsentProviderFactoryAsset), "Test") });
+                typeof(PrivacyManagerWindow).GetField("_providerTypeIndex", flags).SetValue(window, 0);
+                var apply = typeof(PrivacyManagerWindow).GetMethod("TryAssignProvider", flags);
+                var snapshot = new UnityArchitect.Platforms.Unity.EditorUi.EditorUiSelectionSnapshot(owner);
+                Assert.That(apply.Invoke(window, new object[] { owner, typeof(AppOwnedPrivacyConsentProviderFactoryAsset), second, snapshot }), Is.True);
+                Assert.That(owner.ProviderFactory, Is.SameAs(second));
+                Assert.That(apply.Invoke(window, new object[] { owner, typeof(AppOwnedPrivacyConsentProviderFactoryAsset), first, snapshot }), Is.False);
+                Undo.FlushUndoRecordObjects();
+                Undo.PerformUndo();
+                Assert.That(owner.ProviderFactory, Is.Null);
+                snapshot = new UnityArchitect.Platforms.Unity.EditorUi.EditorUiSelectionSnapshot(owner);
+                AssetDatabase.DeleteAsset(secondPath);
+                Assert.That(apply.Invoke(window, new object[] { owner, typeof(AppOwnedPrivacyConsentProviderFactoryAsset), second, snapshot }), Is.False);
+            }
+            finally
+            {
+                Undo.ClearUndo(owner);
+                UnityEngine.Object.DestroyImmediate(window);
+            }
+        }
+
+        [Test]
+        public void ManagerSelection_DoesNotChooseAmongMultipleOwnersOrRecoverAfterClear()
+        {
+            string firstPath = AssetDatabase.GenerateUniqueAssetPath("Assets/OwnerSelectionFirst.asset");
+            string secondPath = AssetDatabase.GenerateUniqueAssetPath("Assets/OwnerSelectionSecond.asset");
+            PrivacyConfiguration first = ScriptableObject.CreateInstance<PrivacyConfiguration>();
+            PrivacyConfiguration second = ScriptableObject.CreateInstance<PrivacyConfiguration>();
+            PrivacyManagerWindow window = null;
+            try
+            {
+                AssetDatabase.CreateAsset(first, firstPath);
+                AssetDatabase.CreateAsset(second, secondPath);
+                window = ScriptableObject.CreateInstance<PrivacyManagerWindow>();
+                var flags = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+                var selection = typeof(PrivacyManagerWindow).GetField("_configuration", flags);
+                Assert.That(selection.GetValue(window), Is.Null);
+                selection.SetValue(window, first);
+                AssetDatabase.DeleteAsset(firstPath);
+                typeof(PrivacyManagerWindow).GetMethod("OnDisable", flags).Invoke(window, null);
+                typeof(PrivacyManagerWindow).GetMethod("OnEnable", flags).Invoke(window, null);
+                Assert.That((UnityEngine.Object)selection.GetValue(window) == null, Is.True);
+                selection.SetValue(window, null);
+                typeof(PrivacyManagerWindow).GetMethod("OnDisable", flags).Invoke(window, null);
+                typeof(PrivacyManagerWindow).GetMethod("OnEnable", flags).Invoke(window, null);
+                Assert.That(selection.GetValue(window), Is.Null);
+            }
+            finally
+            {
+                if (window != null) UnityEngine.Object.DestroyImmediate(window);
+                AssetDatabase.DeleteAsset(firstPath);
+                AssetDatabase.DeleteAsset(secondPath);
+            }
         }
 
         [Test]

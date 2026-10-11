@@ -64,11 +64,17 @@ play catalog scenes. Catalog play starts through Bootstrap so application
 services and GameFlow remain valid even when authoring a Splash, Loading, Menu,
 or gameplay scene directly.
 
-On Unity 6.3 or newer, the main toolbar also exposes one compact **Scenes**
-dropdown. It dynamically lists the default SceneCatalog, marks the active
-scene, and opens the selected entry through the same modified-scene safety
-check. Unity's normal Play button remains unchanged; the existing Catalog
-play-through-Bootstrap coordinator still owns Play Mode startup.
+The top-level **Scenes** menu sits alongside Tools. Its scene entries come from
+the default SceneCatalog; selecting an entry immediately opens it after Unity's
+modified-scene confirmation. **Play or Stop** executes Unity's normal Edit > Play
+command, preserving the existing play-through-Bootstrap preference and coordinator.
+It does not introduce a route override to the selected scene. **Open Scene Catalog**
+opens the full authoring window. The previous main-toolbar dropdown is removed.
+
+Dynamic native scene entries use a small Unity 6.3 internal Menu API adapter,
+refreshed after project/config/Undo changes rather than during menu validation.
+A Unity upgrade requires compatibility verification; if the methods are absent,
+the tool reports the limitation and the static Scene Catalog command remains.
 
 When no `SceneCatalog` asset exists, use the window's **Create...** button to
 choose its project folder and filename. The operation is Undo-aware, selects
@@ -122,3 +128,8 @@ selection commits only if the target is unchanged and the address still uniquely
 resolves to the same SceneAsset shown when the picker opened. A removed, renamed
 or reassigned address leaves the stored value intact and shows a message to reopen
 the picker. An accepted selection supports Undo.
+
+
+### Editor owner selection
+
+The Catalog field and the native Scenes menu share one project-scoped GUID selection. Select the catalog once in Scene Catalog; rename/move retains its identity. A deleted or explicitly cleared selection stays unassigned until repaired. Initial discovery selects only a unique catalog. GameScene registration uses this same owner. Dynamic menu labels remain unique even when scene names contain suffixes, separators or reserved menu names; asset IDs and addresses do not change.

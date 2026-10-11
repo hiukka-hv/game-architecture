@@ -55,3 +55,25 @@ Missing or ambiguous selections remain visible until explicitly replaced.
 Unity Quality Level choices come from Project Settings > Quality; an unavailable
 list preserves the stored name rather than clearing it during Inspector drawing.
 Reordering choices does not rename the stored identity. Changes support Undo.
+
+
+The Inspector caches preset and level choices. Asset dirty versions, local edits,
+Undo and project changes invalidate the snapshots. While this Inspector is enabled,
+a 0.5-second Editor maintenance poll detects changes to Unity's quality-level names;
+it does not run in the player. Validate reads the latest names immediately. Closing
+the Inspector unsubscribes its callbacks. Scripts that bypass Unity dirty/change
+notifications require explicit Validate or reopening the Inspector.
+
+Identity matching trims surrounding whitespace and ignores case, consistent with
+the runtime configuration lookup. Drawing never normalizes the stored text. Names
+that collide under that matching rule are excluded from selectable choices and an
+existing ambiguous value remains visible. A popup commit rechecks the source so a
+removed, renamed or newly ambiguous choice cannot overwrite the stored reference.
+A newly added preset leaves its Unity Quality Level empty until explicitly selected.
+Editing is disabled during Play transitions, compilation and asset import. Previous
+validation results are cleared when their inputs change.
+
+`QualityConfigEditorTests` covers cached state and serialized edits, including Undo
+and missing/ambiguous identities. Native Inspector mouse/keyboard interaction and
+measured repaint cost remain separate verification; target-build quality availability
+still requires player validation.

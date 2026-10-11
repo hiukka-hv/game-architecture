@@ -116,7 +116,8 @@ imports. Mutating operations are disabled during Play Mode. Runtime Debug does
 not expose raw save probes; Settings Debug owns the recurring settings
 persistence workflow and Service Health owns availability checks.
 
-On Unity 6.3 or newer, the main toolbar exposes one compact **Data** dropdown.
+The top-level **Data** menu sits alongside Tools; the previous main-toolbar
+dropdown is removed.
 It opens Save Manager, reveals the chosen save folder, or clears saves,
 PlayerPrefs, or both. Destructive actions are disabled while the Editor is busy
 and always require confirmation. Save cleanup is scoped to the configured save
@@ -131,9 +132,9 @@ split large domains only when measurements justify it.
 ### Choosing the destructive-operation scope
 
 Editor tools auto-select a SaveConfig only when exactly one exists. With multiple
-configs, use Data > Choose Save Config to open the intended asset in Save Manager,
-or assign its typed Save Config field there. The window retains its serialized
-selection across Editor reloads. The toolbar does not infer the runtime installer's
+configs, use Data > Open Save Manager and assign its typed Save Config field.
+Run config-specific operations from that window. The window retains its serialized
+selection across Editor reloads. The menu does not infer the runtime installer's
 config from asset ordering. Clear All requires an unambiguous config; Clear
 PlayerPrefs remains a separate project-wide command.
 
@@ -143,3 +144,8 @@ import, a destroyed config or a changed directory. Save Manager also rejects a
 changed selection. Canceling preserves data. Clear All validates before either
 save-file deletion or PlayerPrefs deletion starts; it is not a transactional
 rollback across filesystem failures and PlayerPrefs.
+
+
+### Editor owner selection
+
+Save Manager and the native Data menu share one project-scoped GUID selection. Select Save Config in the Manager; Data actions then use that exact config. Rename/move retains the selection; deletion or clearing does not fall back to another config. Initial discovery selects only a unique config. Directory enumeration errors abort the action rather than presenting a misleading zero file count. Confirmation and idle-Editor checks still apply; selection preferences never modify player saves.

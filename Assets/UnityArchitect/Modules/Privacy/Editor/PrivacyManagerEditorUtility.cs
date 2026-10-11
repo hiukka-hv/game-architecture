@@ -466,7 +466,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
         {
             string[] guids = AssetDatabase.FindAssets($"t:{typeof(T).Name}");
 
-            if (guids.Length == 0)
+            if (guids.Length != 1)
             {
                 return null;
             }
@@ -479,25 +479,30 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
         public static UnityPrivacyConsentProviderFactoryAsset
             FindFirstProviderAsset(Type providerType)
         {
+            UnityPrivacyConsentProviderFactoryAsset[] providers = FindProviderAssets(providerType);
+            return providers.Length == 1 ? providers[0] : null;
+        }
+
+        internal static UnityPrivacyConsentProviderFactoryAsset[] FindProviderAssets(Type providerType)
+        {
             if (providerType == null ||
-                !typeof(UnityPrivacyConsentProviderFactoryAsset)
-                    .IsAssignableFrom(providerType))
+                !typeof(UnityPrivacyConsentProviderFactoryAsset).IsAssignableFrom(providerType))
             {
-                return null;
+                return Array.Empty<UnityPrivacyConsentProviderFactoryAsset>();
             }
-
-            string[] guids = AssetDatabase.FindAssets(
-                $"t:{providerType.Name}");
-
-            if (guids.Length == 0)
-            {
-                return null;
-            }
-
+            string[] guids = AssetDatabase.FindAssets($"t:{providerType.Name}");
             Array.Sort(guids, StringComparer.Ordinal);
-            return AssetDatabase.LoadAssetAtPath<
-                UnityPrivacyConsentProviderFactoryAsset>(
-                AssetDatabase.GUIDToAssetPath(guids[0]));
+            var providers = new List<UnityPrivacyConsentProviderFactoryAsset>();
+            foreach (string guid in guids)
+            {
+                var provider = AssetDatabase.LoadAssetAtPath<UnityPrivacyConsentProviderFactoryAsset>(
+                    AssetDatabase.GUIDToAssetPath(guid));
+                if (provider != null && providerType.IsInstanceOfType(provider))
+                {
+                    providers.Add(provider);
+                }
+            }
+            return providers.ToArray();
         }
 
         private static void ValidateCoverage(

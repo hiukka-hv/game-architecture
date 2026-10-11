@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Evidence Mapping"
-last_verified_at: "2026-10-11T15:45:17.6959450Z"
-project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
+last_verified_at: "2026-10-11T17:43:14.1110060Z"
+project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -65,11 +65,11 @@ Package specifications that include this owner's source:
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 4 | Fresh reference candidate |
+| `fresh-reference-candidate` | 5 | Fresh reference candidate |
 | `missing` | 5 | No compiled-reference candidate |
 | `passive-owning-contract-review` | 0 | Owning-contract review candidate |
 | `provider-pending` | 57 | Provider/device review pending |
-| `stale-reference-candidate` | 1 | Stale reference candidate |
+| `stale-reference-candidate` | 0 | Stale reference candidate |
 
 Lifecycle-related types found by name (review candidates, not proof):
 
@@ -106,7 +106,7 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:9981e84c6c4510d3ddec2bd7b1db9cf672e4717ea73ed7f70669211ce26a0153` | `UnityArchitect.Platforms.Unity.Save.Editor` | `UnityArchitect.Platforms.Unity.Save.Editor.SaveKeyPropertyDrawer` | method | public | `public override System.Void OnGUI(UnityEngine.Rect position, UnityEditor.SerializedProperty property, UnityEngine.GUIContent label)` | `Assets/UnityArchitect/Modules/Save/Editor/SaveKeyPropertyDrawer.cs` | `missing` |
 | `api:20948c2fa2371df3dc3cbb82f8b886181aff1d3b2f3211a99d3c50be9f82c7b6` | `UnityArchitect.Platforms.Unity.Save.Editor` | `UnityArchitect.Platforms.Unity.Save.Editor.SaveKeyPropertyDrawer` | type | public | `public sealed class UnityArchitect.Platforms.Unity.Save.Editor.SaveKeyPropertyDrawer : UnityEditor.PropertyDrawer` | `Assets/UnityArchitect/Modules/Save/Editor/SaveKeyPropertyDrawer.cs` | `fresh-reference-candidate` |
 | `api:978f79b93ac382304bf4d641a1448dc123af689b4ecdf9d80ae9697b8d42e3bc` | `UnityArchitect.Platforms.Unity.Save.Editor` | `UnityArchitect.Platforms.Unity.Save.Editor.SaveManagerWindow` | constructor | public | `public ctor()` | `Assets/UnityArchitect/Modules/Save/Editor/SaveManagerWindow.cs` | `missing` |
-| `api:f8b9d2122c63f5ce20b5b651515e7543ade2fa475b85b2d421a56655b043e269` | `UnityArchitect.Platforms.Unity.Save.Editor` | `UnityArchitect.Platforms.Unity.Save.Editor.SaveManagerWindow` | method | public | `public static System.Void Open()` | `Assets/UnityArchitect/Modules/Save/Editor/SaveManagerWindow.cs` | `stale-reference-candidate` |
+| `api:f8b9d2122c63f5ce20b5b651515e7543ade2fa475b85b2d421a56655b043e269` | `UnityArchitect.Platforms.Unity.Save.Editor` | `UnityArchitect.Platforms.Unity.Save.Editor.SaveManagerWindow` | method | public | `public static System.Void Open()` | `Assets/UnityArchitect/Modules/Save/Editor/SaveManagerWindow.cs` | `fresh-reference-candidate` |
 | `api:5f7d46c4e965543c6398aaa2380736cdaa7774316d7481df9819fdcd75ce1d7a` | `UnityArchitect.Platforms.Unity.Save.Editor` | `UnityArchitect.Platforms.Unity.Save.Editor.SaveManagerWindow` | method | public | `public static System.Void Open(UnityArchitect.Platforms.Unity.Save.SaveConfig config)` | `Assets/UnityArchitect/Modules/Save/Editor/SaveManagerWindow.cs` | `missing` |
 | `api:ec1edd6f899b2d73e0e8496893f67191fdf7e1e39c742c2412683cee7c2ae8b1` | `UnityArchitect.Platforms.Unity.Save.Editor` | `UnityArchitect.Platforms.Unity.Save.Editor.SaveManagerWindow` | type | public | `public sealed class UnityArchitect.Platforms.Unity.Save.Editor.SaveManagerWindow : UnityEditor.EditorWindow` | `Assets/UnityArchitect/Modules/Save/Editor/SaveManagerWindow.cs` | `fresh-reference-candidate` |
 | `api:b9d28a242d99ad7026e40807cd30a75b8d6b596e355c85f049d88bd1c80ff8a3` | `UnityArchitect.Systems.Save` | `UnityArchitect.Systems.Save.ISaveInspection` | type | public | `public interface UnityArchitect.Systems.Save.ISaveInspection` | `Assets/UnityArchitect/Modules/Save/Runtime/Domain/ISaveInspection.cs` | `provider-pending` |

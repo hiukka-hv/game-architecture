@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Evidence Mapping"
-last_verified_at: "2026-10-11T15:45:17.6959450Z"
-project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
+last_verified_at: "2026-10-11T17:43:14.1110060Z"
+project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -63,11 +63,11 @@ Package specifications that include this owner's source:
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 23 | Fresh reference candidate |
+| `fresh-reference-candidate` | 26 | Fresh reference candidate |
 | `missing` | 14 | No compiled-reference candidate |
 | `passive-owning-contract-review` | 2 | Owning-contract review candidate |
 | `provider-pending` | 0 | Provider/device review pending |
-| `stale-reference-candidate` | 9 | Stale reference candidate |
+| `stale-reference-candidate` | 6 | Stale reference candidate |
 
 Lifecycle-related types found by name (review candidates, not proof):
 
@@ -93,9 +93,9 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:83560afb44a7c34db016dae0a03ba4157b06179c61866bf2ec555dad2060f6d3` | `UnityArchitect.Platforms.Unity.Transition` | `UnityArchitect.Platforms.Unity.Transition.ITransitionService` | type | public | `public abstract interface UnityArchitect.Platforms.Unity.Transition.ITransitionService` | `Assets/UnityArchitect/Modules/Transition/Runtime/Unity/ITransitionService.cs` | `fresh-reference-candidate` |
 | `api:d9766bc27c6088b055e93fae6663ad156b103d631b5d37eaa4a6e8a70d998fa3` | `UnityArchitect.Platforms.Unity.Transition` | `UnityArchitect.Platforms.Unity.Transition.TransitionConfig` | constructor | public | `public ctor()` | `Assets/UnityArchitect/Modules/Transition/Runtime/Unity/TransitionConfig.cs` | `missing` |
 | `api:6637af5aeedad8263f6b2a07b34386ecfb588d9cb1fd622d15e12a76f1091481` | `UnityArchitect.Platforms.Unity.Transition` | `UnityArchitect.Platforms.Unity.Transition.TransitionConfig` | method | public | `public System.Void Validate()` | `Assets/UnityArchitect/Modules/Transition/Runtime/Unity/TransitionConfig.cs` | `fresh-reference-candidate` |
-| `api:dd25d61af0e0d265525a8d8f1b4c8df576f2ac11d336b1b18373a16d4935ed10` | `UnityArchitect.Platforms.Unity.Transition` | `UnityArchitect.Platforms.Unity.Transition.TransitionConfig` | property | public | `System.Boolean StartCovered { public get; }` | `Assets/UnityArchitect/Modules/Transition/Runtime/Unity/TransitionConfig.cs` | `stale-reference-candidate` |
-| `api:eace2199ab16f48efa71c35d31fa96a1a0d4b7212c2a99a9ad01a1b6d6fbfb6b` | `UnityArchitect.Platforms.Unity.Transition` | `UnityArchitect.Platforms.Unity.Transition.TransitionConfig` | property | public | `System.Single CoverDuration { public get; }` | `Assets/UnityArchitect/Modules/Transition/Runtime/Unity/TransitionConfig.cs` | `stale-reference-candidate` |
-| `api:f8fdaff1e575acef61bcd0711414d110e0b22defd9e2b6bc394ff9c16a894707` | `UnityArchitect.Platforms.Unity.Transition` | `UnityArchitect.Platforms.Unity.Transition.TransitionConfig` | property | public | `System.Single RevealDuration { public get; }` | `Assets/UnityArchitect/Modules/Transition/Runtime/Unity/TransitionConfig.cs` | `stale-reference-candidate` |
+| `api:dd25d61af0e0d265525a8d8f1b4c8df576f2ac11d336b1b18373a16d4935ed10` | `UnityArchitect.Platforms.Unity.Transition` | `UnityArchitect.Platforms.Unity.Transition.TransitionConfig` | property | public | `System.Boolean StartCovered { public get; }` | `Assets/UnityArchitect/Modules/Transition/Runtime/Unity/TransitionConfig.cs` | `fresh-reference-candidate` |
+| `api:eace2199ab16f48efa71c35d31fa96a1a0d4b7212c2a99a9ad01a1b6d6fbfb6b` | `UnityArchitect.Platforms.Unity.Transition` | `UnityArchitect.Platforms.Unity.Transition.TransitionConfig` | property | public | `System.Single CoverDuration { public get; }` | `Assets/UnityArchitect/Modules/Transition/Runtime/Unity/TransitionConfig.cs` | `fresh-reference-candidate` |
+| `api:f8fdaff1e575acef61bcd0711414d110e0b22defd9e2b6bc394ff9c16a894707` | `UnityArchitect.Platforms.Unity.Transition` | `UnityArchitect.Platforms.Unity.Transition.TransitionConfig` | property | public | `System.Single RevealDuration { public get; }` | `Assets/UnityArchitect/Modules/Transition/Runtime/Unity/TransitionConfig.cs` | `fresh-reference-candidate` |
 | `api:163cb56d633b60be533eaa917830f337a201d2330405823b63120df66715bd87` | `UnityArchitect.Platforms.Unity.Transition` | `UnityArchitect.Platforms.Unity.Transition.TransitionConfig` | type | public | `public sealed class UnityArchitect.Platforms.Unity.Transition.TransitionConfig : UnityEngine.ScriptableObject` | `Assets/UnityArchitect/Modules/Transition/Runtime/Unity/TransitionConfig.cs` | `fresh-reference-candidate` |
 | `api:ea9ba32613b0a7ce0c0b9a21cd84cb77f5e3f30295dcd1492657363b03a69feb` | `UnityArchitect.Platforms.Unity.Transition` | `UnityArchitect.Platforms.Unity.Transition.UnityCanvasGroupFadeTransitionVisual` | constructor | public | `public ctor()` | `Assets/UnityArchitect/Modules/Transition/Runtime/Unity/UnityCanvasGroupFadeTransitionVisual.cs` | `missing` |
 | `api:0c9642967fc68d570398b31b022c27a66a68f0ee9f2de015681359875ad3913d` | `UnityArchitect.Platforms.Unity.Transition` | `UnityArchitect.Platforms.Unity.Transition.UnityCanvasGroupFadeTransitionVisual` | method | public | `public override Cysharp.Threading.Tasks.UniTask CoverAsync(System.Single duration, System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/Transition/Runtime/Unity/UnityCanvasGroupFadeTransitionVisual.cs` | `missing` |

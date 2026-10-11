@@ -5,8 +5,8 @@ document_type: "module-index"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-10-11T15:45:17.6959450Z"
-project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
+last_verified_at: "2026-10-11T17:43:14.1110060Z"
+project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/module-public-api-coverage-ledger.md"
@@ -17,7 +17,7 @@ source_scope:
 |---|---|---|---:|
 | [Advertising](Advertising.md) | Provider-neutral advertising contracts, placement policy, lifecycle-safe presentation ownership, Unity catalog authoring, and validation tooling. | Inventory Pending | 736 |
 | [Analytics](Analytics.md) | Provider-neutral analytics contracts, immutable typed requests, Variable-backed User Properties, bounded pre-initialization queueing, lifecycle-aware delivery, and Unity composition. | Evidence Mapping | 157 |
-| [ApplicationShell](ApplicationShell.md) | This directory is the editable layer for the current game. | Evidence Mapping | 630 |
+| [ApplicationShell](ApplicationShell.md) | This directory is the editable layer for the current game. | Evidence Mapping | 641 |
 | [Audio](Audio.md) | Engine-independent audio contracts, lifecycle-safe Addressable music and SFX playback, pooled Unity sources, and focused audio authoring tools for Unity Architect projects. | Inventory Pending | 99 |
 | [Authentication](Authentication.md) | Provider-neutral account commands with a Unity Authentication implementation and Unity Player Accounts (UPA) adapter. This module is independent of PlayerProgress, Cloud Save and Game. Game owns provider visibility/order per platform, local progress preservation, cloud draining, account transitions and load decisions. | Not classified | 97 |
 | [Bootstrap](Bootstrap.md) | Unity application bootstrap, installer composition, scene consumer initialization, and initial-scene release ownership for Unity Architect projects. | Evidence Mapping | 27 |
@@ -26,7 +26,7 @@ source_scope:
 | [Events](Events.md) | Authoring-friendly ScriptableObject event channels, runtime variables, constant-or-variable references, and inspectable ownership-safe subscriptions. | Inventory Pending | 103 |
 | [GameFlow](GameFlow.md) | GameFlow is a configured application-startup system. It executes ordered or parallel phases with explicit conditions, scopes, cancellation, retries, timeouts, progress, diagnostics, and failure policy. Scene steps delegate ownership to the Scene package instead of loading Unity scenes directly. | Integration Complete / Device Pending | 164 |
 | [Haptics](Haptics.md) | Semantic haptics contracts, enable and rate-limit policy, and a main-thread-safe Unity mobile vibration provider for Unity Architect projects. | Inventory Pending | 49 |
-| [IAP](IAP.md) | Provider-neutral purchase contracts, Unity IAP v5 adapter, explicit idempotent fulfillment, bounded lifecycle handling, and focused configuration authoring. | Evidence Mapping | 183 |
+| [IAP](IAP.md) | Provider-neutral purchase contracts, Unity IAP v5 adapter, explicit idempotent fulfillment, bounded lifecycle handling, and focused configuration authoring. | Evidence Mapping | 187 |
 | [Input](Input.md) | Engine-independent input maps, typed actions, reference-counted ownership and suspension, and an isolated Unity Input System adapter for Unity Architect projects. | Evidence Mapping | 66 |
 | [Lifecycle](Lifecycle.md) | Unity application callbacks, thread-safe lifecycle subscriptions, low-memory signaling, and deterministic shutdown for Unity Architect projects. | Inventory Pending | 5 |
 | [LocalNotifications](LocalNotifications.md) | Provider-neutral local notification ownership and data-driven scheduling with Android/iOS Unity adapters, explicit permission lifecycle, and focused setup tooling. | Inventory Pending | 208 |
@@ -38,7 +38,7 @@ source_scope:
 | [PlayerProgress](PlayerProgress.md) | PlayerProgress owns typed local sessions, durable checkpoints and pending upload journals. Game integrates guest startup, account switching, whole-game cloud save/load (including settings), route-init restoration and provider-owned QA lookup. Authentication and cloud transports remain separate adapters; the domain journal itself performs no network requests. Implementation does not imply that all providers, platforms or recovery paths have completed acceptance; consult the Game guide and dated verification records for those boundaries. | Not classified | 253 |
 | [Pooling](Pooling.md) | Engine-independent object pools and ownership-safe Addressables GameObject pooling with explicit scene or application lifecycle integration for Unity Architect projects. | Inventory Pending | 15 |
 | [Presentation](Presentation.md) | UI button and value-control contracts plus a shared Unity scope lifecycle without a concrete rendering dependency. | Evidence Mapping | 235 |
-| [Privacy](Privacy.md) | Provider-neutral privacy consent contracts, fail-closed policy, lifecycle-safe operation ownership, and Unity catalog composition. | Inventory Pending | 161 |
+| [Privacy](Privacy.md) | Provider-neutral privacy consent contracts, fail-closed policy, lifecycle-safe operation ownership, and Unity catalog composition. | Inventory Pending | 157 |
 | [Quality](Quality.md) | Stable quality preset contracts, Unity quality-level and frame-rate application, and focused configuration authoring for Unity Architect projects. | Inventory Pending | 38 |
 | [RemoteConfig](RemoteConfig.md) | Provider-neutral typed Remote Config snapshots, JSON, platform provider-key mapping, optional cache fallback, optional Scriptable Variable outputs, Unity composition, and cached Editor authoring. | Evidence Mapping | 124 |
 | [Resource](Resource.md) | Engine-independent resource ownership contracts, Addressables-backed Unity loading and instantiation, explicit handle cleanup, and leak diagnostics for Unity Architect projects. | Evidence Mapping | 44 |
@@ -48,4 +48,4 @@ source_scope:
 | [Threading](Threading.md) | Bounded worker-to-main-thread dispatch, cancellation-safe async invocation, backpressure, and configurable PlayerLoop budgets for Unity Architect projects. | Inventory Pending | 15 |
 | [Time](Time.md) | Wall-clock and monotonic time, Unity frame timing, time-scale control, and ownership-safe pause handles for Unity Architect projects. | Inventory Pending | 9 |
 | [Transition](Transition.md) | Persistent startup and scene-handoff cover with serialized, cancellation-safe transitions and guided Unity setup. | Evidence Mapping | 52 |
-| [UINavigation](UINavigation.md) | The Create Popup workflow supports three explicit ownership models: | Inventory Pending | 177 |
+| [UINavigation](UINavigation.md) | The Create Popup workflow supports three explicit ownership models: | Inventory Pending | 183 |

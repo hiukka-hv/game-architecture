@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Evidence Mapping"
-last_verified_at: "2026-10-11T15:45:17.6959450Z"
-project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
+last_verified_at: "2026-10-11T17:43:14.1110060Z"
+project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -77,11 +77,11 @@ Package specifications that include this owner's source:
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 44 | Fresh reference candidate |
+| `fresh-reference-candidate` | 47 | Fresh reference candidate |
 | `missing` | 42 | No compiled-reference candidate |
 | `passive-owning-contract-review` | 16 | Owning-contract review candidate |
 | `provider-pending` | 6 | Provider/device review pending |
-| `stale-reference-candidate` | 16 | Stale reference candidate |
+| `stale-reference-candidate` | 13 | Stale reference candidate |
 
 Lifecycle-related types found by name (review candidates, not proof):
 
@@ -114,9 +114,9 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:d2ef465195b1fd60b9051893b0289ef2b483191f35e3f5e7dd13c87bafb21935` | `UnityArchitect.Platforms.Unity.RemoteConfig` | `UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry` | method | public | `public sealed override System.Void OnBeforeSerialize()` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs` | `missing` |
 | `api:fa2111e6c3c21cc0f3754230314780bd7c54f11dafe4ef3a6d18502308c847e6` | `UnityArchitect.Platforms.Unity.RemoteConfig` | `UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry` | property | public | `System.Boolean WritesToVariable { public get; }` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs` | `fresh-reference-candidate` |
 | `api:9f8e67b6626c98d018af6bb68c693188e80b6faa9911f74c48705f6a43fd97be` | `UnityArchitect.Platforms.Unity.RemoteConfig` | `UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry` | property | public | `System.String Description { public get; }` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs` | `passive-owning-contract-review` |
-| `api:a1d1a97b1c3a74225901a5a38c77e27269d15d24b055a146416818d9e21264a8` | `UnityArchitect.Platforms.Unity.RemoteConfig` | `UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry` | property | public | `System.String Key { public get; }` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs` | `stale-reference-candidate` |
+| `api:a1d1a97b1c3a74225901a5a38c77e27269d15d24b055a146416818d9e21264a8` | `UnityArchitect.Platforms.Unity.RemoteConfig` | `UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry` | property | public | `System.String Key { public get; }` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs` | `fresh-reference-candidate` |
 | `api:62cd83f78420ffe4efba85b6ac97255d24dba5c3a4778462ca6b15ea0e3fb49c` | `UnityArchitect.Platforms.Unity.RemoteConfig` | `UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry` | property | public | `UnityArchitect.Platforms.Unity.Events.ScriptableVariableBase OutputVariable { public get; }` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs` | `fresh-reference-candidate` |
-| `api:6acf33b2265b1789b994bb9bea8257781c5edbe3f6faa662e45d2bf4ee7a5b1d` | `UnityArchitect.Platforms.Unity.RemoteConfig` | `UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry` | property | public | `UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType Type { public get; }` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs` | `stale-reference-candidate` |
+| `api:6acf33b2265b1789b994bb9bea8257781c5edbe3f6faa662e45d2bf4ee7a5b1d` | `UnityArchitect.Platforms.Unity.RemoteConfig` | `UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry` | property | public | `UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType Type { public get; }` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs` | `fresh-reference-candidate` |
 | `api:d423f6072adec70f66740b8d3379a0c201890512beac316933db13fea9f59716` | `UnityArchitect.Platforms.Unity.RemoteConfig` | `UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry` | type | public | `public sealed class UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigEntry : UnityEngine.ISerializationCallbackReceiver` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigEntry.cs` | `fresh-reference-candidate` |
 | `api:fb1c47368262db8644d4540f9843d2926e995237403c6150647617844410ceb2` | `UnityArchitect.Platforms.Unity.RemoteConfig` | `UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigKeyAttribute` | constructor | public | `public ctor()` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigKeyAttribute.cs` | `missing` |
 | `api:030a99ca3c222461fe51dccee4bef4522d3052f73088bf37911898851d95933f` | `UnityArchitect.Platforms.Unity.RemoteConfig` | `UnityArchitect.Platforms.Unity.RemoteConfig.RemoteConfigKeyAttribute` | constructor | public | `public ctor(UnityArchitect.Systems.RemoteConfig.RemoteConfigValueType requiredType)` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigKeyAttribute.cs` | `missing` |
@@ -156,7 +156,7 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:e46e2a3bf7ba06d2adae6cd56796c7748787d837c5a4deea7dc7cdcc0f8bef64` | `UnityArchitect.Systems.RemoteConfig` | `UnityArchitect.Systems.RemoteConfig.IRemoteConfigService` | property | public | ` abstractSystem.Boolean HasRemoteSource { public get; }` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs` | `stale-reference-candidate` |
 | `api:94afababc25e79aed4c679edbbcdfcc4341ab78d80e6dbe884c2ff0c9ccce0ec` | `UnityArchitect.Systems.RemoteConfig` | `UnityArchitect.Systems.RemoteConfig.IRemoteConfigService` | property | public | ` abstractSystem.String LastError { public get; }` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs` | `stale-reference-candidate` |
 | `api:8cb060f3730faced519e7c985fc484f4071d9a4c5e6abc41d91a9de2449d2b11` | `UnityArchitect.Systems.RemoteConfig` | `UnityArchitect.Systems.RemoteConfig.IRemoteConfigService` | property | public | ` abstractUnityArchitect.Systems.RemoteConfig.RemoteConfigSnapshot Current { public get; }` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs` | `stale-reference-candidate` |
-| `api:d7324989b1338922884e0ece0ef25bb520e8549013cd3fe73cbda6e46de48d82` | `UnityArchitect.Systems.RemoteConfig` | `UnityArchitect.Systems.RemoteConfig.IRemoteConfigService` | type | public | `public abstract interface UnityArchitect.Systems.RemoteConfig.IRemoteConfigService` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs` | `stale-reference-candidate` |
+| `api:d7324989b1338922884e0ece0ef25bb520e8549013cd3fe73cbda6e46de48d82` | `UnityArchitect.Systems.RemoteConfig` | `UnityArchitect.Systems.RemoteConfig.IRemoteConfigService` | type | public | `public abstract interface UnityArchitect.Systems.RemoteConfig.IRemoteConfigService` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigService.cs` | `fresh-reference-candidate` |
 | `api:f9c13ee0775aef9e285f74810110d0ee7b0fbe62a2de92809f5f9c5e9ee54528` | `UnityArchitect.Systems.RemoteConfig` | `UnityArchitect.Systems.RemoteConfig.IRemoteConfigSnapshotApplier` | method | public | `public abstract System.Threading.Tasks.Task ApplyAsync(UnityArchitect.Systems.RemoteConfig.RemoteConfigSnapshot snapshot, System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigSnapshotApplier.cs` | `fresh-reference-candidate` |
 | `api:730f06254a8329e23c542ad9835ee066b9d6534faa605687e61edf751b91c2df` | `UnityArchitect.Systems.RemoteConfig` | `UnityArchitect.Systems.RemoteConfig.IRemoteConfigSnapshotApplier` | type | public | `public abstract interface UnityArchitect.Systems.RemoteConfig.IRemoteConfigSnapshotApplier` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigSnapshotApplier.cs` | `fresh-reference-candidate` |
 | `api:09029c9f11a332a5af5bca785f8118db6bb3338e248a3e83e804616fb8a48331` | `UnityArchitect.Systems.RemoteConfig` | `UnityArchitect.Systems.RemoteConfig.IRemoteConfigSource` | method | public | `public abstract System.Threading.Tasks.Task&lt;UnityArchitect.Systems.RemoteConfig.RemoteConfigPayload&gt; FetchAsync(System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Domain/IRemoteConfigSource.cs` | `fresh-reference-candidate` |

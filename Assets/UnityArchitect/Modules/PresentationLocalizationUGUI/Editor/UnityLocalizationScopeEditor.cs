@@ -6,8 +6,77 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
     [CustomEditor(typeof(UnityLocalizationScope))]
     internal sealed class UnityLocalizationScopeEditor : UnityEditor.Editor
     {
-        public override void OnInspectorGUI()
+        private OwnedTextSnapshot _snapshot;
+        private bool _isEnabled;
+        private bool _refreshPending;
+
+        private void OnEnable()
         {
+            _isEnabled = true;
+            EditorApplication.hierarchyChanged += QueueRefresh;
+            EditorApplication.projectChanged += QueueRefresh;
+            EditorApplication.playModeStateChanged += HandlePlayModeChanged;
+            ObjectChangeEvents.changesPublished += HandleObjectChanges;
+            Undo.undoRedoPerformed += QueueRefresh;
+            QueueRefresh();
+        }
+
+        private void OnDisable()
+        {
+            _isEnabled = false;
+            EditorApplication.hierarchyChanged -= QueueRefresh;
+            EditorApplication.projectChanged -= QueueRefresh;
+            EditorApplication.playModeStateChanged -= HandlePlayModeChanged;
+            ObjectChangeEvents.changesPublished -= HandleObjectChanges;
+            Undo.undoRedoPerformed -= QueueRefresh;
+            EditorApplication.delayCall -= RefreshSnapshot;
+            _refreshPending = false;
+            _snapshot = null;
+        }
+
+        private void HandlePlayModeChanged(PlayModeStateChange state)
+        {
+            QueueRefresh();
+        }
+
+        private void HandleObjectChanges(ref ObjectChangeEventStream stream)
+        {
+            for (int index = 0; index < stream.length; index++)
+            {
+                ObjectChangeKind kind = stream.GetEventType(index);
+                if (kind == ObjectChangeKind.ChangeGameObjectStructure ||
+                    kind == ObjectChangeKind.ChangeGameObjectStructureHierarchy ||
+                    kind == ObjectChangeKind.UpdatePrefabInstances ||
+                    kind == ObjectChangeKind.ChangeGameObjectParent ||
+                    kind == ObjectChangeKind.CreateGameObjectHierarchy ||
+                    kind == ObjectChangeKind.DestroyGameObjectHierarchy ||
+                    kind == ObjectChangeKind.ChangeScene)
+                {
+                    QueueRefresh();
+                    return;
+                }
+            }
+        }
+
+        private void QueueRefresh()
+        {
+            if (!_isEnabled || _refreshPending)
+            {
+                return;
+            }
+            _refreshPending = true;
+            EditorApplication.delayCall += RefreshSnapshot;
+            Repaint();
+        }
+
+        private void RefreshSnapshot()
+        {
+            EditorApplication.delayCall -= RefreshSnapshot;
+            if (!_isEnabled || !_refreshPending || target == null)
+            {
+                return;
+            }
+            _refreshPending = false;
             UnityLocalizationScope scope =
                 (UnityLocalizationScope)target;
             UnityLocalizedText[] discovered =
@@ -26,7 +95,20 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 }
             }
 
-            EditorGUILayout.LabelField("Owned Localized Texts", ownedCount.ToString());
+            _snapshot = new OwnedTextSnapshot(ownedCount);
+            Repaint();
+        }
+
+        public override void OnInspectorGUI()
+        {
+            UnityLocalizationScope scope = (UnityLocalizationScope)target;
+            EditorGUILayout.LabelField("Owned Localized Texts",
+                _refreshPending || _snapshot == null ? "Updating…" : _snapshot.Count);
+            if (GUILayout.Button("Refresh Count"))
+            {
+                QueueRefresh();
+                RefreshSnapshot();
+            }
             if (EditorApplication.isPlaying)
             {
                 EditorGUILayout.LabelField(
@@ -41,6 +123,16 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 "localized texts, including inactive children. Nested UI " +
                 "and localization scopes retain independent ownership.",
                 MessageType.Info);
+        }
+
+        private sealed class OwnedTextSnapshot
+        {
+            public string Count { get; }
+
+            public OwnedTextSnapshot(int count)
+            {
+                Count = count.ToString();
+            }
         }
     }
 }

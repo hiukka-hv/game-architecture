@@ -29,12 +29,14 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             minSize = new Vector2(620f, 380f);
             EditorApplication.projectChanged -= HandleProjectChanged;
             EditorApplication.projectChanged += HandleProjectChanged;
+            SceneCatalogEditorUtility.ActiveSelectionChanged += RefreshAfterProjectChanged;
             RefreshCatalogState();
         }
 
         private void OnDisable()
         {
             EditorApplication.projectChanged -= HandleProjectChanged;
+            SceneCatalogEditorUtility.ActiveSelectionChanged -= RefreshAfterProjectChanged;
             EditorApplication.delayCall -= RefreshAfterProjectChanged;
         }
 
@@ -63,10 +65,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             SceneCatalog existing =
                 SceneCatalogEditorUtility.FindDefaultCatalog();
             _catalogAssetExists = existing != null;
-            if (_catalog == null)
-            {
-                _catalog = existing;
-            }
+            _catalog = existing;
         }
 
         private void OnGUI()
@@ -80,11 +79,15 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             EditorUiLayout.DrawSectionHeader("Catalog");
             using (new EditorGUILayout.HorizontalScope())
             {
-                _catalog = (SceneCatalog)EditorGUILayout.ObjectField(
+                SceneCatalog nextCatalog = (SceneCatalog)EditorGUILayout.ObjectField(
                     "Catalog",
                     _catalog,
                     typeof(SceneCatalog),
                     false);
+                if (nextCatalog != _catalog)
+                {
+                    SceneCatalogEditorUtility.SetActiveConfig(nextCatalog);
+                }
 
                 if (_catalog != null)
                 {

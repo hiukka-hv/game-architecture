@@ -116,3 +116,18 @@ Binder-list editing and **Collect Binders From Hierarchy** are disabled while
 entering/running Play Mode, compiling or importing. Collection rechecks that
 boundary before modifying the root. Validation remains available; successful
 collection preserves serialized Undo and prefab overrides.
+
+
+### Inspector validation refresh
+
+ViewRoot caches its binder validation report outside the Inspector drawing path.
+Binder edits, collection, hierarchy/component changes, Undo/Redo and Play Mode
+transitions invalidate the report and coalesce into one deferred refresh. The
+Inspector shows updating while work is pending. Validate View Root explicitly
+refreshes before displaying the report. Nested roots retain their own binders;
+closing the Inspector removes subscriptions and pending callbacks. This does not
+change runtime presenter ownership or ordering.
+
+For scripts that bypass Unity change notifications or dirty tracking, use
+**Validate View Root** to request a fresh snapshot explicitly. Automatic invalidation
+covers the subscribed Editor authoring events; it is not a per-frame deep scan.

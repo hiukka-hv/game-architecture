@@ -1,10 +1,12 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityArchitect.Platforms.Unity.Localization.Editor;
 using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Platforms.Unity.Presentation;
@@ -24,6 +26,77 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
         private TMP_FontAsset _defaultFont;
         private TMP_FontAsset _vietnameseFont;
         private LocalizedFontProfile _fontProfile;
+
+        [UnityTest]
+        public IEnumerator ScopeInspector_WhenOwnershipChanges_RefreshesAndIgnoresNestedScope()
+        {
+            UnityEditor.Editor editor = UnityEditor.Editor.CreateEditor(_scope);
+            try
+            {
+                yield return null;
+                InvokeScopeInspector(editor, "RefreshSnapshot");
+                object first = ReadScopeSnapshot(editor);
+                Assert.That(ScopeSnapshotCount(first), Is.EqualTo("1"));
+                for (int index = 0; index < 10; index++)
+                {
+                    InvokeScopeInspector(editor, "RefreshSnapshot");
+                    Assert.That(ReadScopeSnapshot(editor), Is.SameAs(first));
+                }
+
+                _localizedText.gameObject.SetActive(false);
+                Undo.IncrementCurrentGroup();
+                UnityLocalizationScope nested = Undo.AddComponent<UnityLocalizationScope>(
+                    _localizedText.gameObject);
+                yield return null;
+                yield return null;
+                InvokeScopeInspector(editor, "RefreshSnapshot");
+                Assert.That(ScopeSnapshotCount(ReadScopeSnapshot(editor)), Is.EqualTo("0"));
+                Undo.IncrementCurrentGroup();
+                Undo.DestroyObjectImmediate(nested);
+                yield return null;
+                yield return null;
+                InvokeScopeInspector(editor, "RefreshSnapshot");
+                Assert.That(ScopeSnapshotCount(ReadScopeSnapshot(editor)), Is.EqualTo("1"));
+                Undo.PerformUndo();
+                Assert.That(_localizedText.GetComponent<UnityLocalizationScope>(), Is.Not.Null);
+                InvokeScopeInspector(editor, "RefreshSnapshot");
+                Assert.That(ScopeSnapshotCount(ReadScopeSnapshot(editor)), Is.EqualTo("0"));
+
+                InvokeScopeInspector(editor, "QueueRefresh");
+                InvokeScopeInspector(editor, "OnDisable");
+                InvokeScopeInspector(editor, "QueueRefresh");
+                InvokeScopeInspector(editor, "RefreshSnapshot");
+                Assert.That(ReadScopeSnapshot(editor), Is.Null);
+                Assert.That(EditorApplication.delayCall == null ||
+                    Array.TrueForAll(EditorApplication.delayCall.GetInvocationList(),
+                        callback => !ReferenceEquals(callback.Target, editor)), Is.True);
+                InvokeScopeInspector(editor, "OnEnable");
+                InvokeScopeInspector(editor, "RefreshSnapshot");
+                Assert.That(ScopeSnapshotCount(ReadScopeSnapshot(editor)), Is.EqualTo("0"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(editor);
+                Undo.ClearUndo(_localizedText.gameObject);
+            }
+        }
+
+        private static void InvokeScopeInspector(UnityEditor.Editor editor, string method)
+        {
+            editor.GetType().GetMethod(method,
+                BindingFlags.Instance | BindingFlags.NonPublic).Invoke(editor, null);
+        }
+
+        private static object ReadScopeSnapshot(UnityEditor.Editor editor)
+        {
+            return editor.GetType().GetField("_snapshot",
+                BindingFlags.Instance | BindingFlags.NonPublic).GetValue(editor);
+        }
+
+        private static string ScopeSnapshotCount(object snapshot)
+        {
+            return (string)snapshot.GetType().GetProperty("Count").GetValue(snapshot);
+        }
 
         [TestCase(false, false, false, true)]
         [TestCase(true, false, false, false)]

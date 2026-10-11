@@ -1,0 +1,22 @@
+{
+  "name": "UnityArchitect.Platforms.Unity.Quality.Editor.Tests",
+  "rootNamespace": "UnityArchitect.Platforms.Unity.Quality.Tests",
+  "references": [
+    "UnityArchitect.Platforms.Unity.Quality",
+    "UnityArchitect.Platforms.Unity.Quality.Editor"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [],
+  "versionDefines": [],
+  "noEngineReferences": false,
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ]
+}

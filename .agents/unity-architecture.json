@@ -111,6 +111,7 @@
     "UnityArchitect.Platforms.Unity.Optimization.Editor",
     "UnityArchitect.Platforms.Unity.Optimization.Editor.Tests",
     "UnityArchitect.Platforms.Unity.Quality.Editor",
+    "UnityArchitect.Platforms.Unity.Quality.Editor.Tests",
     "UnityArchitect.Platforms.Unity.Transition.Editor",
     "UnityArchitect.Platforms.Unity.Transition.Tests",
     "UnityArchitect.Platforms.Unity.Events.PlayModeTests",

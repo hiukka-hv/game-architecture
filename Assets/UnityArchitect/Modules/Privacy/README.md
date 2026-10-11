@@ -105,3 +105,8 @@ Compilation validates contracts and assembly direction only. Region behavior,
 age gating, CMP presentation, persistence, policy-version invalidation,
 revocation, offline behavior, store requirements, and target-device frame time
 require validation with the concrete project provider.
+
+
+### Editor owner selection
+
+The Manager automatically selects only one unambiguous configuration and preserves cleared or missing selections. For an existing provider, choose Available Type, then Use, then the exact asset name and path. The delayed choice revalidates the owner, provider type, asset and serialized state before assignment, and supports Undo. The compatibility helpers FindFirstAsset and FindFirstProviderAsset now return null for ambiguity; their signatures remain unchanged.

@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Inventory Pending"
-last_verified_at: "2026-10-11T15:45:17.6959450Z"
-project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
+last_verified_at: "2026-10-11T17:43:14.1110060Z"
+project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -67,8 +67,8 @@ Package specifications that include this owner's source:
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 0 | Fresh reference candidate |
-| `missing` | 3 | No compiled-reference candidate |
+| `fresh-reference-candidate` | 1 | Fresh reference candidate |
+| `missing` | 2 | No compiled-reference candidate |
 | `passive-owning-contract-review` | 0 | Owning-contract review candidate |
 | `provider-pending` | 35 | Provider/device review pending |
 | `stale-reference-candidate` | 0 | Stale reference candidate |
@@ -102,7 +102,7 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:a10819be90554ea0bc3a6b83949c6a7d28004074015b89c0f2f8b37dfe36f85f` | `UnityArchitect.Platforms.Unity.Quality` | `UnityArchitect.Platforms.Unity.Quality.UnityQualityServiceCollectionExtensions` | type | public | `public static class UnityArchitect.Platforms.Unity.Quality.UnityQualityServiceCollectionExtensions` | `Assets/UnityArchitect/Modules/Quality/Runtime/Unity/UnityQualityServiceCollectionExtensions.cs` | `provider-pending` |
 | `api:87d9cf7af12284a6d776ec83234b84795db0ac4f6e203f5aac0b191aa0466e13` | `UnityArchitect.Platforms.Unity.Quality.Editor` | `UnityArchitect.Platforms.Unity.Quality.Editor.QualityConfigEditor` | constructor | public | `public ctor()` | `Assets/UnityArchitect/Modules/Quality/Editor/QualityConfigEditor.cs` | `missing` |
 | `api:3f5e9f65f65163f764df7b6f74914312716680bce203761b757e82b229b1760e` | `UnityArchitect.Platforms.Unity.Quality.Editor` | `UnityArchitect.Platforms.Unity.Quality.Editor.QualityConfigEditor` | method | public | `public override System.Void OnInspectorGUI()` | `Assets/UnityArchitect/Modules/Quality/Editor/QualityConfigEditor.cs` | `missing` |
-| `api:801ac6ba2450389a112dadfc1563f6e9dd41cb1e308335b2ee9fd2a8d46b3e49` | `UnityArchitect.Platforms.Unity.Quality.Editor` | `UnityArchitect.Platforms.Unity.Quality.Editor.QualityConfigEditor` | type | public | `public sealed class UnityArchitect.Platforms.Unity.Quality.Editor.QualityConfigEditor : UnityEditor.Editor` | `Assets/UnityArchitect/Modules/Quality/Editor/QualityConfigEditor.cs` | `missing` |
+| `api:801ac6ba2450389a112dadfc1563f6e9dd41cb1e308335b2ee9fd2a8d46b3e49` | `UnityArchitect.Platforms.Unity.Quality.Editor` | `UnityArchitect.Platforms.Unity.Quality.Editor.QualityConfigEditor` | type | public | `public sealed class UnityArchitect.Platforms.Unity.Quality.Editor.QualityConfigEditor : UnityEditor.Editor` | `Assets/UnityArchitect/Modules/Quality/Editor/QualityConfigEditor.cs` | `fresh-reference-candidate` |
 | `api:269152108390ff389f7b288e80458013135c3bb5908dad9763558fcfcc3d8fe4` | `UnityArchitect.Systems.Quality` | `UnityArchitect.Systems.Quality.IQualityProvider` | type | public | `public interface UnityArchitect.Systems.Quality.IQualityProvider` | `Assets/UnityArchitect/Modules/Quality/Runtime/Domain/IQualityProvider.cs` | `provider-pending` |
 | `api:2a58fe481d53ac3df3540e8b9b854ab637aacb3af7dbcf721fe2783ab5c6a3a0` | `UnityArchitect.Systems.Quality` | `UnityArchitect.Systems.Quality.IQualityService` | type | public | `public interface UnityArchitect.Systems.Quality.IQualityService` | `Assets/UnityArchitect/Modules/Quality/Runtime/Domain/IQualityService.cs` | `provider-pending` |
 | `api:bbe5e197e1be3603076a9975716b39eaa0f139bea3e2f11a60c5cd329935345c` | `UnityArchitect.Systems.Quality` | `UnityArchitect.Systems.Quality.QualityApplyResult` | enum-value | public | `public Applied = 0` | `Assets/UnityArchitect/Modules/Quality/Runtime/Domain/QualityTypes.cs` | `provider-pending` |

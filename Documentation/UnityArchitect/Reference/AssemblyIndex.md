@@ -5,8 +5,8 @@ document_type: "reference"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-10-11T15:45:17.6959450Z"
-project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
+last_verified_at: "2026-10-11T17:43:14.1110060Z"
+project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/knowledge/foundation-public-api-inventory.json"
@@ -22,7 +22,7 @@ source_scope:
 | `UnityArchitect.Game` | ApplicationShell | Runtime | 267 | 61 |
 | `UnityArchitect.Game.Editor` | ApplicationShell | Editor | 29 | 30 |
 | `UnityArchitect.Game.Mobile` | ApplicationShell | Runtime | 3 | 9 |
-| `UnityArchitect.Game.Tests` | Not in public API scope | Editor | 99 | 63 |
+| `UnityArchitect.Game.Tests` | Not in public API scope | Editor | 100 | 63 |
 | `UnityArchitect.GameFlow` | GameFlow | Runtime | 15 | 7 |
 | `UnityArchitect.GameFlow.Editor` | GameFlow | Editor | 4 | 6 |
 | `UnityArchitect.GameFlow.Tests` | Not in public API scope | Editor | 10 | 11 |
@@ -91,6 +91,7 @@ source_scope:
 | `UnityArchitect.Platforms.Unity.Privacy.Tests` | Not in public API scope | Editor | 5 | 9 |
 | `UnityArchitect.Platforms.Unity.Quality` | Quality | Runtime | 4 | 6 |
 | `UnityArchitect.Platforms.Unity.Quality.Editor` | Quality | Editor | 1 | 6 |
+| `UnityArchitect.Platforms.Unity.Quality.Editor.Tests` | Not in public API scope | Editor | 1 | 6 |
 | `UnityArchitect.Platforms.Unity.RemoteConfig` | RemoteConfig | Runtime | 7 | 9 |
 | `UnityArchitect.Platforms.Unity.RemoteConfig.Editor` | RemoteConfig | Editor | 3 | 8 |
 | `UnityArchitect.Platforms.Unity.RemoteConfig.Firebase` | RemoteConfig | Runtime | 2 | 6 |
@@ -117,7 +118,7 @@ source_scope:
 | `UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor` | Presentation | Editor | 1 | 6 |
 | `UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization` | Presentation | Runtime | 3 | 7 |
 | `UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization.Editor` | Presentation | Editor | 6 | 10 |
-| `UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization.Tests` | Not in public API scope | Editor | 3 | 14 |
+| `UnityArchitect.Platforms.Unity.UGUI.Presentation.Localization.Tests` | Not in public API scope | Editor | 4 | 14 |
 | `UnityArchitect.Platforms.Unity.UINavigation` | UINavigation | Runtime | 18 | 10 |
 | `UnityArchitect.Platforms.Unity.UINavigation.Editor` | UINavigation | Editor | 19 | 10 |
 | `UnityArchitect.Platforms.Unity.UINavigation.Tests` | Not in public API scope | Editor | 6 | 16 |

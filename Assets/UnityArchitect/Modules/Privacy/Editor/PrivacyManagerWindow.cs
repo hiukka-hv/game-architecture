@@ -7,7 +7,10 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
 {
     public sealed class PrivacyManagerWindow : EditorWindow
     {
+        [SerializeField]
         private PrivacyConfiguration _configuration;
+        [SerializeField]
+        private bool _selectionInitialized;
         private PrivacyConsentCatalog _catalog;
         private UnityPrivacyConsentProviderFactoryAsset _provider;
         private UnityPrivacyConsentProviderFactoryAsset _settingsProvider;
@@ -19,8 +22,8 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
             _providerOptions =
                 Array.Empty<PrivacyManagerEditorUtility.ProviderOption>();
         private string[] _providerOptionNames = Array.Empty<string>();
-        private UnityPrivacyConsentProviderFactoryAsset
-            _existingProviderForSelectedType;
+        private UnityPrivacyConsentProviderFactoryAsset[] _existingProviders =
+            Array.Empty<UnityPrivacyConsentProviderFactoryAsset>();
 
         [MenuItem("Tools/Unity Architect/Privacy/Manager")]
         public static void Open()
@@ -36,13 +39,15 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
         {
             minSize = EditorUiMetrics.DefaultManagerMinSize;
             EditorApplication.projectChanged += HandleProjectChanged;
-            PrivacyConfiguration[] active =
-                PrivacyManagerEditorUtility.GetActiveConfigurations();
-            _configuration = active.Length == 1
-                ? active[0]
-                : _configuration ??
-                  PrivacyManagerEditorUtility.FindFirstAsset<
-                      PrivacyConfiguration>();
+            Undo.undoRedoPerformed += HandleProjectChanged;
+            if (!_selectionInitialized)
+            {
+                _selectionInitialized = true;
+                if (_configuration == null)
+                {
+                    _configuration = PrivacyManagerEditorUtility.FindFirstAsset<PrivacyConfiguration>();
+                }
+            }
             SyncSelectedAssets();
             RefreshProviderDiscovery();
         }
@@ -50,6 +55,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
         private void OnDisable()
         {
             EditorApplication.projectChanged -= HandleProjectChanged;
+            Undo.undoRedoPerformed -= HandleProjectChanged;
 
             if (_providerEditor != null)
             {
@@ -138,7 +144,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
                 return;
             }
 
-            var serialized = new SerializedObject(_configuration);
+            using var serialized = new SerializedObject(_configuration);
             serialized.Update();
             SerializedProperty enabled = serialized.FindProperty(
                 "consentFlowEnabled");
@@ -346,21 +352,14 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
                     RefreshExistingProviderForSelectedType();
                 }
 
-                if (_existingProviderForSelectedType != null)
+                if (_existingProviders.Length > 0)
                 {
                     if (EditorUiLayout.CompactButton(
                             "Use",
                             EditorUiMetrics.StandardActionWidth,
-                            "Use the existing provider of this type."))
+                            "Choose an existing provider asset by name and path."))
                     {
-                        _provider = _existingProviderForSelectedType;
-                        AssignConfigurationReference(
-                            "providerFactory",
-                            _provider,
-                            "Select Privacy Provider");
-                        ResetProviderEditor();
-                        Selection.activeObject =
-                            _existingProviderForSelectedType;
+                        ShowProviderMenu();
                     }
                 }
                 else if (EditorUiLayout.CompactButton(
@@ -545,7 +544,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
                 "providerFactory",
                 provider,
                 "Assign Privacy Provider");
-            _existingProviderForSelectedType = provider;
+            RefreshExistingProviderForSelectedType();
             ResetProviderEditor();
             Selection.activeObject = provider;
         }
@@ -580,11 +579,45 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
 
         private void RefreshExistingProviderForSelectedType()
         {
-            _existingProviderForSelectedType =
-                _providerOptions.Length == 0
-                    ? null
-                    : PrivacyManagerEditorUtility.FindFirstProviderAsset(
-                        _providerOptions[_providerTypeIndex].Type);
+            _existingProviders = _providerOptions.Length == 0
+                ? Array.Empty<UnityPrivacyConsentProviderFactoryAsset>()
+                : PrivacyManagerEditorUtility.FindProviderAssets(_providerOptions[_providerTypeIndex].Type);
+        }
+
+        private void ShowProviderMenu()
+        {
+            PrivacyConfiguration owner = _configuration;
+            Type providerType = _providerOptions[_providerTypeIndex].Type;
+            EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(owner);
+            GenericMenu menu = new GenericMenu();
+            foreach (UnityPrivacyConsentProviderFactoryAsset provider in _existingProviders)
+            {
+                string path = AssetDatabase.GetAssetPath(provider);
+                menu.AddItem(new GUIContent(provider.name + " — " + path.Replace('/', '∕')),
+                    owner != null && owner.ProviderFactory == provider,
+                    () => TryAssignProvider(owner, providerType, provider, snapshot));
+            }
+            menu.ShowAsContext();
+        }
+
+        private bool TryAssignProvider(
+            PrivacyConfiguration owner,
+            Type providerType,
+            UnityPrivacyConsentProviderFactoryAsset provider,
+            EditorUiSelectionSnapshot snapshot)
+        {
+            if (this == null || owner == null || owner != _configuration ||
+                !snapshot.IsCurrent() || provider == null ||
+                _providerOptions.Length == 0 || _providerTypeIndex >= _providerOptions.Length ||
+                _providerOptions[_providerTypeIndex].Type != providerType ||
+                Array.IndexOf(PrivacyManagerEditorUtility.FindProviderAssets(providerType), provider) < 0)
+            {
+                return false;
+            }
+            AssignConfigurationReference("providerFactory", provider, "Select Privacy Provider");
+            ResetProviderEditor();
+            Selection.activeObject = provider;
+            return true;
         }
 
         private void ResetProviderEditor()
@@ -626,12 +659,13 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
             UnityEngine.Object value,
             string undoName)
         {
-            if (_configuration == null)
+            if (_configuration == null || EditorApplication.isPlayingOrWillChangePlaymode ||
+                EditorApplication.isCompiling || EditorApplication.isUpdating)
             {
                 return;
             }
 
-            var serialized = new SerializedObject(_configuration);
+            using var serialized = new SerializedObject(_configuration);
             Undo.RegisterCompleteObjectUndo(_configuration, undoName);
             serialized.Update();
             SerializedProperty property =

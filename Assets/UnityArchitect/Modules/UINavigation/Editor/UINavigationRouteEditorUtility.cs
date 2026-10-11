@@ -288,6 +288,18 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             return matches;
         }
 
+        internal static UINavigationRoutePicker.Option[] GetInitialRouteOptions(ScreenOption[] screens)
+        {
+            var options = new UINavigationRoutePicker.Option[screens.Length];
+            for (int index = 0; index < screens.Length; index++)
+            {
+                ScreenOption screen = screens[index];
+                options[index] = new UINavigationRoutePicker.Option(
+                    screen.Route, screen.Label, screen.Label, CountRouteMatches(screens, screen.Route));
+            }
+            return options;
+        }
+
         public static GUIContent[] BuildLabels(
             ScreenOption[] options,
             string currentRoute,

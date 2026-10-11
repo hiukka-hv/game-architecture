@@ -11,10 +11,137 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
         private const int MaximumInlineMessages = 6;
 
         private SerializedProperty _binders;
+        private IReadOnlyList<ValidationMessage> _messages;
+        private string _overflowMessage;
+        private bool _isEnabled;
+        private bool _refreshPending;
+        private int _sourceVersion;
 
         private void OnEnable()
         {
             _binders = serializedObject.FindProperty("binders");
+            _isEnabled = true;
+            EditorApplication.hierarchyChanged += QueueRefresh;
+            EditorApplication.projectChanged += QueueRefresh;
+            EditorApplication.playModeStateChanged += HandlePlayModeChanged;
+            EditorApplication.update += CheckSourceVersion;
+            ObjectChangeEvents.changesPublished += HandleObjectChanges;
+            Undo.undoRedoPerformed += QueueRefresh;
+            QueueRefresh();
+        }
+
+        private void OnDisable()
+        {
+            _isEnabled = false;
+            EditorApplication.hierarchyChanged -= QueueRefresh;
+            EditorApplication.projectChanged -= QueueRefresh;
+            EditorApplication.playModeStateChanged -= HandlePlayModeChanged;
+            EditorApplication.update -= CheckSourceVersion;
+            ObjectChangeEvents.changesPublished -= HandleObjectChanges;
+            Undo.undoRedoPerformed -= QueueRefresh;
+            EditorApplication.delayCall -= RefreshSnapshot;
+            _refreshPending = false;
+            _messages = null;
+        }
+
+        private void HandlePlayModeChanged(PlayModeStateChange state)
+        {
+            QueueRefresh();
+        }
+
+        private void CheckSourceVersion()
+        {
+            if (_isEnabled && target != null &&
+                _sourceVersion != EditorUtility.GetDirtyCount(target))
+            {
+                QueueRefresh();
+            }
+        }
+
+        private void HandleObjectChanges(ref ObjectChangeEventStream stream)
+        {
+            for (int index = 0; index < stream.length; index++)
+            {
+                ObjectChangeKind kind = stream.GetEventType(index);
+                if (kind == ObjectChangeKind.ChangeGameObjectOrComponentProperties)
+                {
+                    stream.GetChangeGameObjectOrComponentPropertiesEvent(index,
+                        out ChangeGameObjectOrComponentPropertiesEventArgs change);
+                    if (IsRelevantObject(change.instanceId))
+                    {
+                        QueueRefresh();
+                        return;
+                    }
+                }
+                else if (kind == ObjectChangeKind.ChangeGameObjectStructure ||
+                         kind == ObjectChangeKind.ChangeGameObjectStructureHierarchy ||
+                         kind == ObjectChangeKind.UpdatePrefabInstances ||
+                    kind == ObjectChangeKind.ChangeGameObjectParent ||
+                    kind == ObjectChangeKind.CreateGameObjectHierarchy ||
+                    kind == ObjectChangeKind.DestroyGameObjectHierarchy ||
+                    kind == ObjectChangeKind.ChangeScene)
+                {
+                    QueueRefresh();
+                    return;
+                }
+            }
+        }
+
+        private bool IsRelevantObject(int instanceId)
+        {
+            Object changed = EditorUtility.EntityIdToObject((EntityId)instanceId);
+            ViewRoot root = target as ViewRoot;
+            if (root == null || changed == null)
+            {
+                return false;
+            }
+            Transform transform = changed is GameObject gameObject ? gameObject.transform :
+                changed is Component component ? component.transform : null;
+            if (transform != null && transform.IsChildOf(root.transform))
+            {
+                return true;
+            }
+            // Assigned binders can be outside the root and still affect its error report.
+            serializedObject.Update();
+            for (int index = 0; index < _binders.arraySize; index++)
+            {
+                PresenterBinder binder = _binders.GetArrayElementAtIndex(index)
+                    .objectReferenceValue as PresenterBinder;
+                if (binder != null && (binder == changed || binder.gameObject == changed))
+                {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        private void QueueRefresh()
+        {
+            if (!_isEnabled || _refreshPending)
+            {
+                return;
+            }
+            _refreshPending = true;
+            EditorApplication.delayCall += RefreshSnapshot;
+            Repaint();
+        }
+
+        private void RefreshSnapshot()
+        {
+            EditorApplication.delayCall -= RefreshSnapshot;
+            if (!_isEnabled || !_refreshPending || target == null)
+            {
+                return;
+            }
+            _refreshPending = false;
+            serializedObject.Update();
+            _messages = Validate((ViewRoot)target, _binders);
+            _overflowMessage = _messages.Count > MaximumInlineMessages
+                ? $"{_messages.Count - MaximumInlineMessages} additional issue(s). " +
+                  "Use Validate View Root to inspect the full report."
+                : null;
+            _sourceVersion = EditorUtility.GetDirtyCount(target);
+            Repaint();
         }
 
         public override void OnInspectorGUI()
@@ -35,14 +162,21 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
 
             if (!IsAuthoringBusy())
             {
-                serializedObject.ApplyModifiedProperties();
+                if (serializedObject.ApplyModifiedProperties())
+                {
+                    QueueRefresh();
+                }
             }
 
             ViewRoot viewRoot = (ViewRoot)target;
-            List<ValidationMessage> messages =
-                Validate(viewRoot, _binders);
-
-            DrawValidation(messages);
+            if (_refreshPending || _messages == null)
+            {
+                EditorGUILayout.HelpBox("Updating ViewRoot validation…", MessageType.Info);
+            }
+            else
+            {
+                DrawValidation(_messages, _overflowMessage);
+            }
 
             EditorGUILayout.Space(6f);
             EditorUiLayout.DrawSectionHeader("View Root Actions");
@@ -72,7 +206,9 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
                     "Validate View Root",
                     actionWidth))
             {
-                ShowValidationDialog(viewRoot, messages);
+                QueueRefresh();
+                RefreshSnapshot();
+                ShowValidationDialog(viewRoot, _messages);
             }
         }
 
@@ -111,6 +247,7 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
             PrefabUtility.RecordPrefabInstancePropertyModifications(
                 viewRoot);
             EditorUtility.SetDirty(viewRoot);
+            QueueRefresh();
         }
 
         private static bool IsAuthoringBusy() => !CanAuthor(
@@ -251,7 +388,8 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
         }
 
         private static void DrawValidation(
-            IReadOnlyList<ValidationMessage> messages)
+            IReadOnlyList<ValidationMessage> messages,
+            string overflowMessage)
         {
             if (messages.Count == 0)
             {
@@ -277,8 +415,7 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
             if (messages.Count > visibleCount)
             {
                 EditorGUILayout.HelpBox(
-                    $"{messages.Count - visibleCount} additional issue(s). " +
-                    "Use Validate View Root to inspect the full report.",
+                    overflowMessage,
                     MessageType.Warning);
             }
         }

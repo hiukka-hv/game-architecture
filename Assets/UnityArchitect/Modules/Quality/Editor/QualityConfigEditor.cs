@@ -9,7 +9,16 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
     [CustomEditor(typeof(QualityConfig))]
     public sealed class QualityConfigEditor : UnityEditor.Editor
     {
+        private const double QualityNamesPollSeconds = 0.5d;
         private SerializedProperty _defaultPresetId;
+        private string[] _qualityNames = Array.Empty<string>();
+        private ChoiceSnapshot _defaultChoices;
+        private ChoiceSnapshot[] _levelChoices = Array.Empty<ChoiceSnapshot>();
+        private bool _snapshotDirty = true;
+        private bool _isEnabled;
+        private int _dirtyCount;
+        private double _nextQualityPoll;
+
         private SerializedProperty _presets;
         private string _validationMessage;
         private MessageType _validationMessageType;
@@ -19,11 +28,100 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
             _defaultPresetId = serializedObject.FindProperty(
                 "defaultPresetId");
             _presets = serializedObject.FindProperty("presets");
+            _isEnabled = true;
+            EditorApplication.projectChanged += InvalidateSnapshot;
+            Undo.undoRedoPerformed += InvalidateSnapshot;
+            EditorApplication.update += PollQualityNames;
+            UpdateQualityNames(QualitySettings.names);
+            _snapshotDirty = true;
+        }
+
+        private void OnDisable()
+        {
+            _isEnabled = false;
+            EditorApplication.projectChanged -= InvalidateSnapshot;
+            Undo.undoRedoPerformed -= InvalidateSnapshot;
+            EditorApplication.update -= PollQualityNames;
+            _defaultChoices = null;
+            _levelChoices = Array.Empty<ChoiceSnapshot>();
+        }
+
+        private void InvalidateSnapshot()
+        {
+            _snapshotDirty = true;
+            _validationMessage = null;
+            Repaint();
+        }
+
+        private void PollQualityNames()
+        {
+            if (!_isEnabled || EditorApplication.timeSinceStartup < _nextQualityPoll)
+            {
+                return;
+            }
+
+            _nextQualityPoll = EditorApplication.timeSinceStartup + QualityNamesPollSeconds;
+            UpdateQualityNames(QualitySettings.names);
+        }
+
+        private void UpdateQualityNames(string[] names)
+        {
+            bool unchanged = names.Length == _qualityNames.Length;
+            for (int index = 0; unchanged && index < names.Length; index++)
+            {
+                unchanged = string.Equals(names[index], _qualityNames[index], StringComparison.Ordinal);
+            }
+
+            if (unchanged)
+            {
+                return;
+            }
+
+            _qualityNames = (string[])names.Clone();
+            InvalidateSnapshot();
+        }
+
+        private void EnsureSnapshots()
+        {
+            if (_dirtyCount != EditorUtility.GetDirtyCount(target))
+            {
+                _snapshotDirty = true;
+                _validationMessage = null;
+            }
+
+            if (!_snapshotDirty)
+            {
+                return;
+            }
+
+            _defaultChoices = new ChoiceSnapshot(_defaultPresetId.stringValue, GetPresetIds());
+            _levelChoices = new ChoiceSnapshot[_presets.arraySize];
+            for (int index = 0; index < _presets.arraySize; index++)
+            {
+                string stored = _presets.GetArrayElementAtIndex(index)
+                    .FindPropertyRelative("qualityLevelName").stringValue;
+                _levelChoices[index] = new ChoiceSnapshot(stored, _qualityNames);
+            }
+
+            _dirtyCount = EditorUtility.GetDirtyCount(target);
+            _snapshotDirty = false;
+        }
+
+        private string[] GetPresetIds()
+        {
+            string[] ids = new string[_presets.arraySize];
+            for (int index = 0; index < ids.Length; index++)
+            {
+                ids[index] = _presets.GetArrayElementAtIndex(index).FindPropertyRelative("id").stringValue;
+            }
+
+            return ids;
         }
 
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
+            EnsureSnapshots();
 
             EditorUiLayout.DrawSectionHeader("Quality Configuration");
             EditorGUILayout.HelpBox(
@@ -33,14 +131,18 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
                 MessageType.Info);
 
             using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode))
+                       EditorApplication.isPlayingOrWillChangePlaymode ||
+                       EditorApplication.isCompiling || EditorApplication.isUpdating))
             {
                 DrawDefaultPreset();
                 EditorGUILayout.Space(6f);
                 DrawPresets();
             }
 
-            serializedObject.ApplyModifiedProperties();
+            if (serializedObject.ApplyModifiedProperties())
+            {
+                InvalidateSnapshot();
+            }
 
             if (!string.IsNullOrEmpty(_validationMessage))
             {
@@ -59,53 +161,71 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
 
         private void DrawDefaultPreset()
         {
-            Dictionary<string, int> counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-            for (int index = 0; index < _presets.arraySize; index++)
+            DrawChoice("Default Preset", _defaultPresetId, _defaultChoices, true);
+        }
+
+        private void DrawChoice(
+            string label,
+            SerializedProperty property,
+            ChoiceSnapshot snapshot,
+            bool isDefault)
+        {
+            using (new EditorGUI.DisabledScope(snapshot.Values.Length == 0))
             {
-                string id = _presets.GetArrayElementAtIndex(index).FindPropertyRelative("id").stringValue;
-                counts.TryGetValue(id, out int count);
-                counts[id] = count + 1;
-            }
-            List<string> choices = new List<string>();
-            for (int index = 0; index < _presets.arraySize; index++)
-            {
-                string id = _presets.GetArrayElementAtIndex(index).FindPropertyRelative("id").stringValue;
-                if (!string.IsNullOrWhiteSpace(id) && counts[id] == 1)
+                EditorGUI.BeginChangeCheck();
+                int chosen = EditorGUILayout.Popup(label, snapshot.SelectedIndex, snapshot.Labels);
+                if (EditorGUI.EndChangeCheck())
                 {
-                    choices.Add(id);
+                    // Recheck the owner at the commit boundary, including changes during a popup.
+                    string[] current = isDefault ? GetPresetIds() : QualitySettings.names;
+                    ApplyChoice(property, snapshot, chosen, current);
+                    InvalidateSnapshot();
                 }
             }
-            int selected = choices.FindIndex(id => string.Equals(
-                id, _defaultPresetId.stringValue, StringComparison.OrdinalIgnoreCase));
-            if (selected < 0)
+
+            if (!snapshot.HasUniqueSelection)
             {
-                string current = _defaultPresetId.stringValue;
-                string label = string.IsNullOrWhiteSpace(current) ? "None" :
-                    counts.TryGetValue(current, out int count) && count > 1
-                        ? "Ambiguous: " + current : "Missing: " + current;
-                choices.Insert(0, label);
-                using (new EditorGUI.DisabledScope(choices.Count == 1))
+                EditorGUILayout.HelpBox(
+                    "Stored value is preserved. Choose a non-empty, unique entry from the owning configuration.",
+                    MessageType.Warning);
+            }
+        }
+
+        private static bool ApplyChoice(
+            SerializedProperty property,
+            ChoiceSnapshot snapshot,
+            int selected,
+            string[] source)
+        {
+            int valueIndex = selected - snapshot.PlaceholderCount;
+            if (selected == snapshot.SelectedIndex || valueIndex < 0 ||
+                valueIndex >= snapshot.Values.Length ||
+                !string.Equals(property.stringValue, snapshot.StoredValue, StringComparison.Ordinal))
+            {
+                return false;
+            }
+
+            string value = snapshot.Values[valueIndex];
+            int matches = 0;
+            foreach (string candidate in source)
+            {
+                if (string.Equals(candidate?.Trim(), value.Trim(), StringComparison.OrdinalIgnoreCase))
                 {
-                    int next = EditorGUILayout.Popup("Default Preset", 0, choices.ToArray());
-                    if (next > 0)
-                    {
-                        _defaultPresetId.stringValue = choices[next];
-                    }
+                    matches++;
                 }
-                EditorGUILayout.HelpBox("Choose a preset with a non-empty, unique ID.", MessageType.Warning);
-                return;
             }
-            int chosen = EditorGUILayout.Popup("Default Preset", selected, choices.ToArray());
-            if (chosen != selected)
+
+            if (matches != 1 || Array.IndexOf(source, value) < 0)
             {
-                _defaultPresetId.stringValue = choices[chosen];
+                return false;
             }
+
+            property.stringValue = value;
+            return true;
         }
 
         private void DrawPresets()
         {
-            string[] qualityNames = QualitySettings.names;
-
             EditorUiLayout.DrawSectionHeader("Presets");
             for (int index = 0; index < _presets.arraySize; index++)
             {
@@ -134,9 +254,8 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
                         }
                     }
 
-                    DrawQualityLevelPopup(
-                        qualityLevelName,
-                        qualityNames);
+                    DrawChoice(
+                        "Unity Quality Level", qualityLevelName, _levelChoices[index], false);
                     targetFrameRate.intValue = EditorGUILayout.IntField(
                         "Target Frame Rate",
                         targetFrameRate.intValue);
@@ -156,72 +275,11 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
                 preset.FindPropertyRelative("id").stringValue =
                     CreateUniquePresetId();
                 preset.FindPropertyRelative("qualityLevelName").stringValue =
-                    qualityNames.Length > 0 ? qualityNames[0] : string.Empty;
+                    string.Empty;
                 preset.FindPropertyRelative("targetFrameRate").intValue = -1;
                 preset.FindPropertyRelative("applyExpensiveChanges")
                     .boolValue = true;
             }
-        }
-
-        private static void DrawQualityLevelPopup(
-            SerializedProperty qualityLevelName,
-            string[] qualityNames)
-        {
-            if (qualityNames.Length == 0)
-            {
-                using (new EditorGUI.DisabledScope(true))
-                {
-                    EditorGUILayout.Popup(
-                        "Unity Quality Level",
-                        0,
-                        new[] { "None" });
-                }
-
-                EditorGUILayout.HelpBox(
-                    "Unity Quality Levels are unavailable. Stored value is preserved: " +
-                    qualityLevelName.stringValue, MessageType.Warning);
-                return;
-            }
-
-            int currentIndex = Array.FindIndex(
-                qualityNames,
-                item => string.Equals(
-                    item,
-                    qualityLevelName.stringValue,
-                    StringComparison.OrdinalIgnoreCase));
-
-            if (currentIndex < 0)
-            {
-                string missing = string.IsNullOrWhiteSpace(
-                    qualityLevelName.stringValue)
-                    ? "None"
-                    : $"Missing: {qualityLevelName.stringValue}";
-                string[] choices = new string[qualityNames.Length + 1];
-                choices[0] = missing;
-                Array.Copy(
-                    qualityNames,
-                    0,
-                    choices,
-                    1,
-                    qualityNames.Length);
-                int selection = EditorGUILayout.Popup(
-                    "Unity Quality Level",
-                    0,
-                    choices);
-                if (selection > 0)
-                {
-                    qualityLevelName.stringValue =
-                        qualityNames[selection - 1];
-                }
-
-                return;
-            }
-
-            int nextIndex = EditorGUILayout.Popup(
-                "Unity Quality Level",
-                currentIndex,
-                qualityNames);
-            qualityLevelName.stringValue = qualityNames[nextIndex];
         }
 
         private string CreateUniquePresetId()
@@ -248,7 +306,7 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
                     .FindPropertyRelative("id")
                     .stringValue;
                 if (string.Equals(
-                        id,
+                        id?.Trim(),
                         candidate,
                         StringComparison.OrdinalIgnoreCase))
                 {
@@ -263,25 +321,19 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
         {
             try
             {
+                UpdateQualityNames(QualitySettings.names);
+                serializedObject.Update();
+                _snapshotDirty = true;
+                EnsureSnapshots();
                 QualityConfig config = (QualityConfig)target;
                 config.Validate();
-                string[] qualityNames = QualitySettings.names;
-
                 for (int index = 0; index < config.Presets.Count; index++)
                 {
-                    UnityQualityPresetConfig preset = config.Presets[index];
-                    bool exists = Array.Exists(
-                        qualityNames,
-                        item => string.Equals(
-                            item,
-                            preset.QualityLevelName,
-                            StringComparison.OrdinalIgnoreCase));
-                    if (!exists)
+                    if (!_levelChoices[index].HasUniqueSelection)
                     {
                         throw new InvalidOperationException(
-                            $"Quality preset '{preset.Id}' references " +
-                            $"missing Unity quality level " +
-                            $"'{preset.QualityLevelName}'.");
+                            $"Quality preset '{config.Presets[index].Id}' references a missing or ambiguous " +
+                            $"Unity quality level '{config.Presets[index].QualityLevelName}'.");
                     }
                 }
 
@@ -293,6 +345,63 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
             {
                 _validationMessage = exception.Message;
                 _validationMessageType = MessageType.Error;
+            }
+        }
+
+        private sealed class ChoiceSnapshot
+        {
+            public readonly string StoredValue;
+            public readonly string[] Values;
+            public readonly string[] Labels;
+            public readonly int SelectedIndex;
+            public readonly int PlaceholderCount;
+            public bool HasUniqueSelection => PlaceholderCount == 0;
+
+            public ChoiceSnapshot(string storedValue, string[] source)
+            {
+                StoredValue = storedValue;
+                Dictionary<string, int> counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+                foreach (string value in source)
+                {
+                    if (string.IsNullOrWhiteSpace(value))
+                    {
+                        continue;
+                    }
+
+                    string key = value.Trim();
+                    counts.TryGetValue(key, out int count);
+                    counts[key] = count + 1;
+                }
+
+                List<string> values = new List<string>();
+                int selected = -1;
+                foreach (string value in source)
+                {
+                    if (string.IsNullOrWhiteSpace(value) || counts[value.Trim()] != 1)
+                    {
+                        continue;
+                    }
+
+                    if (string.Equals(value.Trim(), storedValue?.Trim(), StringComparison.OrdinalIgnoreCase))
+                    {
+                        selected = values.Count;
+                    }
+
+                    values.Add(value);
+                }
+
+                Values = values.ToArray();
+                PlaceholderCount = selected < 0 ? 1 : 0;
+                SelectedIndex = selected < 0 ? 0 : selected;
+                Labels = new string[Values.Length + PlaceholderCount];
+                if (PlaceholderCount != 0)
+                {
+                    Labels[0] = string.IsNullOrWhiteSpace(storedValue) ? "None" :
+                        counts.TryGetValue(storedValue.Trim(), out int count) && count > 1
+                            ? "Ambiguous: " + storedValue : "Missing: " + storedValue;
+                }
+
+                Array.Copy(Values, 0, Labels, PlaceholderCount, Values.Length);
             }
         }
     }

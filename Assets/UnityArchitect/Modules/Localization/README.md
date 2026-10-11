@@ -129,3 +129,22 @@ current key membership and every target before writing. Changed config/table
 data or a reordered target collection requires reopening the picker; an invalid
 selection leaves stored values intact. Valid selection supports Undo. This
 authoring context does not infer the consumer's runtime service scope.
+
+
+### Editor owner selection
+
+The active configuration is stored by GUID in project-scoped Editor preferences. A missing or explicitly cleared selection stays unassigned; select another config explicitly to repair it. FindFirstConfig retains its public signature but returns a config only when discovery is unambiguous. The Manager does not bypass the active selection with a first-asset fallback.
+
+
+### Inspector summary refresh
+
+The Localization Config Inspector caches locale coverage, key counts and error
+messages. Stable drawing reuses that snapshot. Selected-asset dirty versions,
+project changes and Undo/Redo schedule one deferred refresh; pending work is shown
+as updating. Validate Localization explicitly refreshes before validating. Closing
+the Inspector removes its subscriptions and cancels pending work. This changes
+Editor computation only; locale IDs, values and runtime tables are unchanged.
+
+For scripts that bypass Unity change notifications or dirty tracking, use
+**Validate Localization** to request a fresh snapshot explicitly. Automatic invalidation
+covers the subscribed Editor authoring events; it is not a per-frame deep scan.

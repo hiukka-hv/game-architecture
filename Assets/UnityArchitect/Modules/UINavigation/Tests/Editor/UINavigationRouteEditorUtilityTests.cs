@@ -11,6 +11,38 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
     public sealed class UINavigationRouteEditorUtilityTests
     {
         [Test]
+        public void InitialRoute_DuplicateOwnersCannotBeCommittedAndExistingValueIsPreserved()
+        {
+            UnityUINavigationInstaller installer = CreateInstaller();
+            CreateScreen("First", "shared", _sceneRootObject.transform);
+            UnityUINavigationScreen second = CreateScreen("Second", "shared", _sceneRootObject.transform);
+            InvalidateCacheMethod.Invoke(null, null);
+            RefreshCacheMethod.Invoke(null, null);
+            using (var owner = new SerializedObject(installer))
+            {
+                owner.FindProperty("initialScreenRoute").stringValue = "shared";
+                owner.ApplyModifiedPropertiesWithoutUndo();
+                Func<UINavigationRoutePicker.Option[]> resolve = () =>
+                    UINavigationRouteEditorUtility.GetInitialRouteOptions(
+                        UINavigationRouteEditorUtility.GetAssignedScreenOptions(owner.FindProperty("targets")));
+                var options = resolve();
+                Assert.That(options, Has.Length.EqualTo(2));
+                Assert.That(options[0].MatchCount, Is.EqualTo(2));
+                var picker = new UINavigationRoutePicker("Initial", options, "shared",
+                    new UnityEngine.Object[] { installer }, "initialScreenRoute", resolve);
+                Assert.That(picker.TryApply("shared"), Is.False);
+                owner.Update();
+                Assert.That(owner.FindProperty("initialScreenRoute").stringValue, Is.EqualTo("shared"));
+                Assert.That(picker.TryApply(string.Empty), Is.True);
+                Undo.FlushUndoRecordObjects();
+                Undo.PerformUndo();
+                owner.Update();
+                Assert.That(owner.FindProperty("initialScreenRoute").stringValue, Is.EqualTo("shared"));
+                Undo.ClearUndo(installer);
+            }
+        }
+
+        [Test]
         public void RouteSelection_RevalidatesSourceAndPreservesChangedTarget()
         {
             GameScene target = ScriptableObject.CreateInstance<GameScene>();

@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Integration Complete / Device Pending"
-last_verified_at: "2026-10-11T15:45:17.6959450Z"
-project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
+last_verified_at: "2026-10-11T17:43:14.1110060Z"
+project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -66,11 +66,11 @@ Package specifications that include this owner's source:
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 109 | Fresh reference candidate |
+| `fresh-reference-candidate` | 113 | Fresh reference candidate |
 | `missing` | 20 | No compiled-reference candidate |
 | `passive-owning-contract-review` | 25 | Owning-contract review candidate |
 | `provider-pending` | 0 | Provider/device review pending |
-| `stale-reference-candidate` | 10 | Stale reference candidate |
+| `stale-reference-candidate` | 6 | Stale reference candidate |
 
 Lifecycle-related types found by name (review candidates, not proof):
 
@@ -152,9 +152,9 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:d85c9a87282d8a659964309866d41046a603cda9e6f642bbfe9bf5822b55fd04` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowPhase` | method | public | `public System.Void Validate(System.Int32 phaseIndex)` | `` | `missing` |
 | `api:87ab35ce79a246ecda438a13cd4026cc37f87f1dcf1e3b539fc12f1d9b443db5` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowPhase` | property | public | `System.Collections.Generic.IReadOnlyList&lt;UnityArchitect.GameFlow.GameFlowStep&gt; Steps { public get; }` | `` | `fresh-reference-candidate` |
 | `api:2dbbae682b89147df02bced43a1cba767e6d10ab2843cedd53e7b01e478396ea` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowPhase` | property | public | `System.String Name { public get; }` | `` | `fresh-reference-candidate` |
-| `api:524b39131e5bcf0a5fafa4107a8298d0073ab18ba18d104c316a9b7d165993ca` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowPhase` | property | public | `UnityArchitect.GameFlow.GameFlowCondition Condition { public get; }` | `` | `stale-reference-candidate` |
-| `api:249ab9a903dd0cec7b929b2c6bb0ea8c8123addb0b27689dd0e43763d71b1646` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowPhase` | property | public | `UnityArchitect.GameFlow.GameFlowExecutionMode ExecutionMode { public get; }` | `` | `stale-reference-candidate` |
-| `api:2bfca2bdb65baad8ca218c790b38509774f0c68265dd2ae418d309568f488942` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowPhase` | property | public | `UnityArchitect.GameFlow.GameFlowPhaseScope Scope { public get; }` | `` | `stale-reference-candidate` |
+| `api:524b39131e5bcf0a5fafa4107a8298d0073ab18ba18d104c316a9b7d165993ca` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowPhase` | property | public | `UnityArchitect.GameFlow.GameFlowCondition Condition { public get; }` | `` | `fresh-reference-candidate` |
+| `api:249ab9a903dd0cec7b929b2c6bb0ea8c8123addb0b27689dd0e43763d71b1646` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowPhase` | property | public | `UnityArchitect.GameFlow.GameFlowExecutionMode ExecutionMode { public get; }` | `` | `fresh-reference-candidate` |
+| `api:2bfca2bdb65baad8ca218c790b38509774f0c68265dd2ae418d309568f488942` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowPhase` | property | public | `UnityArchitect.GameFlow.GameFlowPhaseScope Scope { public get; }` | `` | `fresh-reference-candidate` |
 | `api:d88e5de897d8dde556563856ff544081ad675834322b402e2fab870e7e1c92a7` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowPhase` | type | public | `public sealed class UnityArchitect.GameFlow.GameFlowPhase` | `` | `fresh-reference-candidate` |
 | `api:af9b7c36b531f700b5bd30954cfef4db2a7ff210bbfab5edac6d87bf3b958164` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowPhaseScope` | constructor | protected | `protected ctor()` | `Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/GameFlowPhaseScope.cs` | `fresh-reference-candidate` |
 | `api:f534bc8d7120c0e22515780907078bc202e4dfa46f291a9f5f14554ec9d0b2fa` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowPhaseScope` | method | protected | `protected !!0 Require&lt;TReference&gt;(!!0 reference, System.String fieldName) where TReference : UnityEngine.Object` | `Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/GameFlowPhaseScope.cs` | `fresh-reference-candidate` |
@@ -196,7 +196,7 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:cbb65595ba99c4eae0f72e6ba58afcf606dd4851d0c397f5172f7a971a736791` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowRunner` | type | public | `public sealed class UnityArchitect.GameFlow.GameFlowRunner : UnityEngine.MonoBehaviour, UnityArchitect.Platforms.Unity.Bootstrap.IUnityApplicationConsumer, UnityArchitect.Platforms.Unity.Bootstrap.IUnityApplicationStartConsumer` | `Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/GameFlowRunner.cs` | `fresh-reference-candidate` |
 | `api:5a96dcef767c0da119b6b3c2b37e29348fcbe58e6dba4e2a00e86014d31d39d5` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowStep` | constructor | protected | `protected ctor()` | `Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/GameFlowStep.cs` | `fresh-reference-candidate` |
 | `api:1c3075c525cd701b2b60d621df566cd896a7d92f43d07e2be5968f7ff5831780` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowStep` | method | protected | `protected !!0 Require&lt;TReference&gt;(!!0 reference, System.String fieldName) where TReference : UnityEngine.Object` | `Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/GameFlowStep.cs` | `stale-reference-candidate` |
-| `api:500295e25f6c39367757d586a49f9e4c5e4d6c095e4968a7c953ac0472e704af` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowStep` | method | public | `public abstract Cysharp.Threading.Tasks.UniTask ExecuteAsync(UnityArchitect.GameFlow.GameFlowContext context, System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/GameFlowStep.cs` | `stale-reference-candidate` |
+| `api:500295e25f6c39367757d586a49f9e4c5e4d6c095e4968a7c953ac0472e704af` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowStep` | method | public | `public abstract Cysharp.Threading.Tasks.UniTask ExecuteAsync(UnityArchitect.GameFlow.GameFlowContext context, System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/GameFlowStep.cs` | `fresh-reference-candidate` |
 | `api:d6d8ec4969908f441795bbf2aaa48d106ecdf477418a8dd57b21241d9a419a74` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowStep` | method | public | `public virtual System.Void Validate()` | `Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/GameFlowStep.cs` | `fresh-reference-candidate` |
 | `api:ee7dec4a4eb5c659a756cf6769e5bf6f302d0d8b0440b08440edd38ff637d67c` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowStep` | type | public | `public abstract class UnityArchitect.GameFlow.GameFlowStep : UnityEngine.ScriptableObject` | `Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/GameFlowStep.cs` | `fresh-reference-candidate` |
 | `api:0392082af4dc79c0a41394392f5276d4c14678ac70094b2a6cf68e7df1adae77` | `UnityArchitect.GameFlow` | `UnityArchitect.GameFlow.GameFlowStepDiagnostic` | property | public | `System.Int32 Attempt { public get; }` | `` | `stale-reference-candidate` |

@@ -5,8 +5,8 @@ document_type: "overview"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "current-manifest-snapshot"
-last_verified_at: "2026-10-11T15:45:17.6959450Z"
-project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
+last_verified_at: "2026-10-11T17:43:14.1110060Z"
+project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/unity-architecture.json"
@@ -20,19 +20,19 @@ Unity Architect là reusable, production-oriented Unity architecture. Source đ�
 
 | Metric | Value |
 |---|---:|
-| Assemblies | 137 |
+| Assemblies | 138 |
 | Composition modules | 88 |
-| Indexed types | 1230 |
+| Indexed types | 1233 |
 | Scene catalog entries | 6 |
 | GameFlow phases | 15 |
-| Manifest validation records | 231 |
-| Public API entries | 4381 |
+| Manifest validation records | 232 |
+| Public API entries | 4398 |
 
 
 - Unity: `6000.3.25f1`
 - Active build target: `Android`
-- Manifest fingerprint: `17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba`
-- API surface fingerprint: `490dc9630bb0cc48f332ea7a7bdf97cf035b515014fa1288030600a9e64e1cc6`
+- Manifest fingerprint: `030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6`
+- API surface fingerprint: `f49505a6314bc73a65c1ffa604e879fc10628f31c3071462108750e8290fa309`
 
 ## Architectural direction
 

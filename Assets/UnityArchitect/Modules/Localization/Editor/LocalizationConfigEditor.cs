@@ -11,6 +11,64 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
     [CustomEditor(typeof(LocalizationConfig))]
     public sealed class LocalizationConfigEditor : UnityEditor.Editor
     {
+        private SummarySnapshot _summary;
+        private int _sourceVersion;
+        private bool _isEnabled;
+        private bool _refreshPending;
+
+        private void OnEnable()
+        {
+            _isEnabled = true;
+            EditorApplication.projectChanged += QueueRefresh;
+            EditorApplication.update += CheckSourceVersion;
+            Undo.undoRedoPerformed += QueueRefresh;
+            QueueRefresh();
+        }
+
+        private void OnDisable()
+        {
+            _isEnabled = false;
+            EditorApplication.projectChanged -= QueueRefresh;
+            EditorApplication.update -= CheckSourceVersion;
+            Undo.undoRedoPerformed -= QueueRefresh;
+            EditorApplication.delayCall -= RefreshSnapshot;
+            _refreshPending = false;
+            _summary = null;
+        }
+
+        private void CheckSourceVersion()
+        {
+            if (_isEnabled && target != null &&
+                _sourceVersion != EditorUtility.GetDirtyCount(target))
+            {
+                QueueRefresh();
+            }
+        }
+
+        private void QueueRefresh()
+        {
+            if (!_isEnabled || _refreshPending)
+            {
+                return;
+            }
+            _refreshPending = true;
+            EditorApplication.delayCall += RefreshSnapshot;
+            Repaint();
+        }
+
+        private void RefreshSnapshot()
+        {
+            EditorApplication.delayCall -= RefreshSnapshot;
+            if (!_isEnabled || !_refreshPending || target == null)
+            {
+                return;
+            }
+            _refreshPending = false;
+            _summary = BuildSummary((LocalizationConfig)target);
+            _sourceVersion = EditorUtility.GetDirtyCount(target);
+            Repaint();
+        }
+
         public override void OnInspectorGUI()
         {
             EditorUiLayout.DrawSectionHeader("Localization Overview");
@@ -52,64 +110,67 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void DrawSummary()
         {
+            if (_refreshPending || _summary == null)
+            {
+                EditorGUILayout.HelpBox("Updating localization summary…", MessageType.Info);
+                return;
+            }
+            if (_summary.Error != null)
+            {
+                EditorGUILayout.HelpBox(_summary.Error, MessageType.Error);
+                return;
+            }
+            using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+            {
+                EditorGUILayout.LabelField("Configuration", EditorUiStyles.SectionTitle);
+                EditorGUILayout.LabelField("Default Locale", _summary.DefaultLocale);
+                EditorGUILayout.LabelField("Fallback Locale", _summary.FallbackLocale);
+                EditorGUILayout.LabelField("Coverage", _summary.Coverage);
+                for (int index = 0; index < _summary.Locales.Length; index++)
+                {
+                    EditorGUILayout.LabelField(_summary.Locales[index], _summary.Counts[index]);
+                }
+            }
+        }
+
+        private static SummarySnapshot BuildSummary(LocalizationConfig config)
+        {
             try
             {
-                LocalizationConfig config = (LocalizationConfig)target;
-                IReadOnlyList<LocalizationTable> tables =
-                    config.CreateTables();
-                HashSet<string> allKeys =
-                    new HashSet<string>(StringComparer.Ordinal);
-
-                for (int tableIndex = 0;
-                     tableIndex < tables.Count;
-                     tableIndex++)
+                IReadOnlyList<LocalizationTable> tables = config.CreateTables();
+                HashSet<string> allKeys = new HashSet<string>(StringComparer.Ordinal);
+                for (int index = 0; index < tables.Count; index++)
                 {
-                    foreach (string key in tables[tableIndex].Entries.Keys)
+                    foreach (string key in tables[index].Entries.Keys)
                     {
                         allKeys.Add(key);
                     }
                 }
-
-                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                string[] locales = new string[tables.Count];
+                string[] counts = new string[tables.Count];
+                for (int index = 0; index < tables.Count; index++)
                 {
-                    EditorGUILayout.LabelField(
-                        "Configuration",
-                        EditorUiStyles.SectionTitle);
-                    EditorGUILayout.LabelField(
-                        "Default Locale",
-                        config.DefaultLocale);
-                    EditorGUILayout.LabelField(
-                        "Fallback Locale",
-                        config.FallbackLocale);
-                    EditorGUILayout.LabelField(
-                        "Coverage",
-                        $"{tables.Count} locales · {allKeys.Count} keys");
-
-                    for (int tableIndex = 0;
-                         tableIndex < tables.Count;
-                         tableIndex++)
-                    {
-                        LocalizationTable table = tables[tableIndex];
-                        int missing = allKeys.Count - table.Entries.Count;
-                        EditorGUILayout.LabelField(
-                            table.Locale,
-                            missing == 0
-                                ? $"{table.Entries.Count}/{allKeys.Count}"
-                                : $"{table.Entries.Count}/{allKeys.Count} · " +
-                                  $"{missing} using fallback");
-                    }
+                    LocalizationTable table = tables[index];
+                    int missing = allKeys.Count - table.Entries.Count;
+                    locales[index] = table.Locale;
+                    counts[index] = missing == 0
+                        ? $"{table.Entries.Count}/{allKeys.Count}"
+                        : $"{table.Entries.Count}/{allKeys.Count} · {missing} using fallback";
                 }
+                return new SummarySnapshot(config.DefaultLocale, config.FallbackLocale,
+                    $"{tables.Count} locales · {allKeys.Count} keys", locales, counts, null);
             }
             catch (Exception exception)
             {
-                EditorGUILayout.HelpBox(
-                    exception.Message,
-                    MessageType.Error);
+                return new SummarySnapshot(null, null, null,
+                    Array.Empty<string>(), Array.Empty<string>(), exception.Message);
             }
         }
 
         private void ValidateConfig()
         {
+            QueueRefresh();
+            RefreshSnapshot();
             try
             {
                 ((LocalizationConfig)target).Validate();
@@ -124,6 +185,27 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     "Localization Validation",
                     exception.Message,
                     "OK");
+            }
+        }
+
+        private sealed class SummarySnapshot
+        {
+            public string DefaultLocale { get; }
+            public string FallbackLocale { get; }
+            public string Coverage { get; }
+            public string[] Locales { get; }
+            public string[] Counts { get; }
+            public string Error { get; }
+
+            public SummarySnapshot(string defaultLocale, string fallbackLocale,
+                string coverage, string[] locales, string[] counts, string error)
+            {
+                DefaultLocale = defaultLocale;
+                FallbackLocale = fallbackLocale;
+                Coverage = coverage;
+                Locales = locales;
+                Counts = counts;
+                Error = error;
             }
         }
     }

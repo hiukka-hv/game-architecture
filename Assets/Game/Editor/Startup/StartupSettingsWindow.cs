@@ -13,12 +13,20 @@ namespace Game.Editor
 {
     public sealed class StartupSettingsWindow : EditorWindow
     {
-        private const string BootstrapScenePath =
-            "Assets/Game/Scenes/Application/Bootstrap.unity";
+        private static readonly GUIContent BootstrapSceneContent = new GUIContent(
+            "Bootstrap Scene", "Select the scene that owns the startup transition overlay.");
 
-        private SplashConfig _splashConfig;
-        private LoadingConfig _loadingConfig;
-        private TransitionConfig _transitionConfig;
+        [SerializeField]
+        private SceneAsset bootstrapScene;
+
+        [SerializeField]
+        private SplashConfig splashConfig;
+        [SerializeField]
+        private LoadingConfig loadingConfig;
+        [SerializeField]
+        private TransitionConfig transitionConfig;
+        [SerializeField]
+        private bool selectionInitialized;
         private SerializedObject _serializedSplash;
         private SerializedObject _serializedLoading;
         private SerializedObject _serializedTransition;
@@ -46,9 +54,27 @@ namespace Game.Editor
             minSize = EditorUiMetrics.DefaultManagerMinSize;
             _startupBackgroundColor =
                 PlayerSettings.SplashScreen.backgroundColor;
-            DiscoverMissingConfigs();
+            if (!selectionInitialized)
+            {
+                DiscoverMissingConfigs();
+                selectionInitialized = true;
+            }
             RecreateSerializedObjects();
             RefreshBrandingPreview();
+            Undo.undoRedoPerformed += OnSelectionUndoRedo;
+            EditorApplication.projectChanged += OnSelectionUndoRedo;
+        }
+
+        private void OnDisable()
+        {
+            Undo.undoRedoPerformed -= OnSelectionUndoRedo;
+            EditorApplication.projectChanged -= OnSelectionUndoRedo;
+            _serializedSplash?.Dispose();
+            _serializedLoading?.Dispose();
+            _serializedTransition?.Dispose();
+            _serializedSplash = null;
+            _serializedLoading = null;
+            _serializedTransition = null;
         }
 
         private void OnFocus()
@@ -85,13 +111,11 @@ namespace Game.Editor
                 EditorGUILayout.BeginScrollView(_scrollPosition);
             DrawConfigSelectors();
 
-            bool playing =
-                EditorApplication.isPlayingOrWillChangePlaymode;
+            bool playing = !SettingsEditorUtility.CanEdit;
             if (playing)
             {
                 EditorGUILayout.HelpBox(
-                    "Asset editing is disabled while entering or running " +
-                    "Play Mode.",
+                    "Asset editing is disabled during Play Mode, compilation and import.",
                     MessageType.Warning);
             }
 
@@ -120,33 +144,53 @@ namespace Game.Editor
         private void DrawConfigSelectors()
         {
             EditorUiLayout.DrawSectionHeader("Configuration");
+            EditorGUILayout.HelpBox(
+                "Find selects only unique configs. If multiple configs exist, " +
+                "choose the assets used by this application explicitly.", MessageType.Info);
+
+            SceneAsset nextBootstrapScene = (SceneAsset)EditorGUILayout.ObjectField(
+                BootstrapSceneContent,
+                bootstrapScene,
+                typeof(SceneAsset),
+                false);
+            if (nextBootstrapScene != bootstrapScene)
+            {
+                SelectBootstrapScene(nextBootstrapScene);
+            }
+
+            if (bootstrapScene == null)
+            {
+                EditorGUILayout.HelpBox(
+                    "Assign Bootstrap Scene before validating or applying the visual handoff. " +
+                    "Find does not guess a scene from its name.", MessageType.Warning);
+            }
 
             SplashConfig nextSplash =
                 (SplashConfig)EditorGUILayout.ObjectField(
                     "Splash Config",
-                    _splashConfig,
+                    splashConfig,
                     typeof(SplashConfig),
                     false);
             LoadingConfig nextLoading =
                 (LoadingConfig)EditorGUILayout.ObjectField(
                     "Loading Config",
-                    _loadingConfig,
+                    loadingConfig,
                     typeof(LoadingConfig),
                     false);
             TransitionConfig nextTransition =
                 (TransitionConfig)EditorGUILayout.ObjectField(
                     "Transition Config",
-                    _transitionConfig,
+                    transitionConfig,
                     typeof(TransitionConfig),
                     false);
 
-            if (nextSplash != _splashConfig ||
-                nextLoading != _loadingConfig ||
-                nextTransition != _transitionConfig)
+            if (nextSplash != splashConfig ||
+                nextLoading != loadingConfig ||
+                nextTransition != transitionConfig)
             {
-                _splashConfig = nextSplash;
-                _loadingConfig = nextLoading;
-                _transitionConfig = nextTransition;
+                splashConfig = nextSplash;
+                loadingConfig = nextLoading;
+                transitionConfig = nextTransition;
                 RecreateSerializedObjects();
                 SetPendingStatus();
             }
@@ -181,7 +225,7 @@ namespace Game.Editor
             {
                 ApplyChanges(
                     _serializedSplash,
-                    _splashConfig,
+                    splashConfig,
                     "Edit Splash Startup Settings");
             }
 
@@ -229,7 +273,7 @@ namespace Game.Editor
             {
                 ApplyChanges(
                     _serializedLoading,
-                    _loadingConfig,
+                    loadingConfig,
                     "Edit Loading Startup Settings");
             }
         }
@@ -270,7 +314,7 @@ namespace Game.Editor
             {
                 ApplyChanges(
                     _serializedTransition,
-                    _transitionConfig,
+                    transitionConfig,
                     "Edit Transition Startup Settings");
             }
         }
@@ -302,9 +346,9 @@ namespace Game.Editor
             EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             EditorUiLayout.DrawSectionHeader("Combined Timing");
 
-            if (_splashConfig == null ||
-                _loadingConfig == null ||
-                _transitionConfig == null)
+            if (splashConfig == null ||
+                loadingConfig == null ||
+                transitionConfig == null)
             {
                 EditorGUILayout.HelpBox(
                     "Assign all configs to calculate the startup timing.",
@@ -312,19 +356,19 @@ namespace Game.Editor
                 return;
             }
 
-            float splashDuration = _splashConfig.Enabled
-                ? _splashConfig.MinimumDisplayDuration
+            float splashDuration = splashConfig.Enabled
+                ? splashConfig.MinimumDisplayDuration
                 : 0f;
             float loadingDuration =
-                _loadingConfig.MinimumDisplayDuration;
+                loadingConfig.MinimumDisplayDuration;
             float total = splashDuration + loadingDuration;
 
             EditorGUILayout.HelpBox(
                 $"Splash: {splashDuration:0.###}s · " +
                 $"Loading: {loadingDuration:0.###}s · " +
                 $"Minimum visible hold: {total:0.###}s · " +
-                $"Transition: {_transitionConfig.CoverDuration:0.###}s / " +
-                $"{_transitionConfig.RevealDuration:0.###}s",
+                $"Transition: {transitionConfig.CoverDuration:0.###}s / " +
+                $"{transitionConfig.RevealDuration:0.###}s",
                 MessageType.None);
         }
 
@@ -357,31 +401,37 @@ namespace Game.Editor
 
         private void ValidateStartup()
         {
+            if (!SettingsEditorUtility.CanEdit)
+            {
+                _status = "Validate startup while Unity is idle; validation inspects Bootstrap.";
+                _statusType = MessageType.Info;
+                return;
+            }
             try
             {
-                if (_splashConfig == null)
+                if (splashConfig == null)
                 {
                     throw new InvalidOperationException(
                         "SplashConfig is not assigned.");
                 }
 
-                if (_loadingConfig == null)
+                if (loadingConfig == null)
                 {
                     throw new InvalidOperationException(
                         "LoadingConfig is not assigned.");
                 }
 
-                if (_transitionConfig == null)
+                if (transitionConfig == null)
                 {
                     throw new InvalidOperationException(
                         "TransitionConfig is not assigned.");
                 }
 
-                _splashConfig.Validate();
-                _loadingConfig.Validate();
-                _transitionConfig.Validate();
+                splashConfig.Validate();
+                loadingConfig.Validate();
+                transitionConfig.Validate();
 
-                if (!_transitionConfig.StartCovered)
+                if (!transitionConfig.StartCovered)
                 {
                     throw new InvalidOperationException(
                         "TransitionConfig must start covered to protect the " +
@@ -415,38 +465,45 @@ namespace Game.Editor
 
         private void DiscoverMissingConfigs()
         {
-            if (_splashConfig == null)
+            if (splashConfig == null)
             {
-                _splashConfig = FindFirstAsset<SplashConfig>();
+                splashConfig = SettingsEditorUtility.FindUniqueAsset<SplashConfig>("t:SplashConfig");
             }
 
-            if (_loadingConfig == null)
+            if (loadingConfig == null)
             {
-                _loadingConfig = FindFirstAsset<LoadingConfig>();
+                loadingConfig = SettingsEditorUtility.FindUniqueAsset<LoadingConfig>("t:LoadingConfig");
             }
 
-            if (_transitionConfig == null)
+            if (transitionConfig == null)
             {
-                _transitionConfig =
-                    FindFirstAsset<TransitionConfig>();
+                transitionConfig =
+                    SettingsEditorUtility.FindUniqueAsset<TransitionConfig>("t:TransitionConfig");
             }
         }
 
         private void RecreateSerializedObjects()
         {
-            _serializedSplash = _splashConfig == null
+            _serializedSplash?.Dispose();
+            _serializedLoading?.Dispose();
+            _serializedTransition?.Dispose();
+            _serializedSplash = splashConfig == null
                 ? null
-                : new SerializedObject(_splashConfig);
-            _serializedLoading = _loadingConfig == null
+                : new SerializedObject(splashConfig);
+            _serializedLoading = loadingConfig == null
                 ? null
-                : new SerializedObject(_loadingConfig);
-            _serializedTransition = _transitionConfig == null
+                : new SerializedObject(loadingConfig);
+            _serializedTransition = transitionConfig == null
                 ? null
-                : new SerializedObject(_transitionConfig);
+                : new SerializedObject(transitionConfig);
         }
 
         private void ApplyVisualHandoff()
         {
+            if (!SettingsEditorUtility.CanEdit)
+            {
+                return;
+            }
             Scene scene = default;
             bool openedTemporarily = false;
 
@@ -503,7 +560,7 @@ namespace Game.Editor
             }
         }
 
-        private static Color ReadTransitionOverlayColor()
+        private Color ReadTransitionOverlayColor()
         {
             Scene scene = default;
             bool openedTemporarily = false;
@@ -525,29 +582,57 @@ namespace Game.Editor
             }
         }
 
-        private static Scene OpenBootstrapScene(
+        private Scene OpenBootstrapScene(
             out bool openedTemporarily)
         {
-            Scene scene = SceneManager.GetSceneByPath(
-                BootstrapScenePath);
-
+            string path = ResolveBootstrapScenePath();
+            Scene scene = SceneManager.GetSceneByPath(path);
             if (scene.IsValid() && scene.isLoaded)
             {
                 openedTemporarily = false;
                 return scene;
             }
 
-            if (!AssetDatabase.LoadAssetAtPath<SceneAsset>(
-                    BootstrapScenePath))
-            {
-                throw new InvalidOperationException(
-                    $"Bootstrap scene was not found at '{BootstrapScenePath}'.");
-            }
-
             openedTemporarily = true;
             return EditorSceneManager.OpenScene(
-                BootstrapScenePath,
+                path,
                 OpenSceneMode.Additive);
+        }
+
+        private void SelectBootstrapScene(SceneAsset scene)
+        {
+            if (!SettingsEditorUtility.CanEdit || bootstrapScene == scene)
+            {
+                return;
+            }
+
+            Undo.RecordObject(this, "Select Startup Bootstrap Scene");
+            bootstrapScene = scene;
+            SetPendingStatus();
+        }
+
+        private string ResolveBootstrapScenePath()
+        {
+            if (bootstrapScene == null)
+            {
+                throw new InvalidOperationException(
+                    "Bootstrap Scene is not assigned or its asset is missing. Select the intended scene.");
+            }
+
+            string path = AssetDatabase.GetAssetPath(bootstrapScene);
+            if (string.IsNullOrEmpty(path) ||
+                AssetDatabase.LoadAssetAtPath<SceneAsset>(path) != bootstrapScene)
+            {
+                throw new InvalidOperationException("The selected Bootstrap Scene is not a saved scene asset.");
+            }
+
+            return path;
+        }
+
+        private void OnSelectionUndoRedo()
+        {
+            SetPendingStatus();
+            Repaint();
         }
 
         private static Image FindRequiredTransitionOverlay(
@@ -615,6 +700,11 @@ namespace Game.Editor
             UnityEngine.Object target,
             string undoName)
         {
+            if (!SettingsEditorUtility.CanEdit)
+            {
+                serialized.Update();
+                return;
+            }
             Undo.RecordObject(target, undoName);
             serialized.ApplyModifiedProperties();
             EditorUtility.SetDirty(target);
@@ -623,23 +713,9 @@ namespace Game.Editor
 
         private void SetPendingStatus()
         {
-            _status = "Configuration changed. Validate both assets.";
+            _status = "Startup selection or configuration changed. Validate startup.";
             _statusType = MessageType.Info;
         }
 
-        private static TAsset FindFirstAsset<TAsset>()
-            where TAsset : UnityEngine.Object
-        {
-            string[] guids =
-                AssetDatabase.FindAssets($"t:{typeof(TAsset).Name}");
-            if (guids.Length == 0)
-            {
-                return null;
-            }
-
-            Array.Sort(guids, StringComparer.Ordinal);
-            string path = AssetDatabase.GUIDToAssetPath(guids[0]);
-            return AssetDatabase.LoadAssetAtPath<TAsset>(path);
-        }
     }
 }

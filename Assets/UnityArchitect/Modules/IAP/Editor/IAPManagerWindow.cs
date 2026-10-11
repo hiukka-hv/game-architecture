@@ -65,12 +65,17 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
         private IAPConfiguration[] _configurations =
             Array.Empty<IAPConfiguration>();
+        [SerializeField]
         private IAPConfiguration _configuration;
+        [SerializeField]
+        private bool _selectionInitialized;
         private SerializedObject _serializedConfiguration;
         private readonly IAPProductListGUI _productList =
             new IAPProductListGUI();
         private List<string> _validationMessages = new List<string>();
         private Vector2 _scroll;
+        private Vector2 _validationScroll;
+        private bool _showProductValidation;
         private ManagerTab _selectedTab;
         private double _refreshDueTime;
 
@@ -114,6 +119,9 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             EditorApplication.projectChanged -= OnProjectChanged;
             EditorApplication.update -= RefreshWhenDue;
             Undo.undoRedoPerformed -= OnUndoRedo;
+            _serializedConfiguration?.Dispose();
+            _serializedConfiguration = null;
+            _productList.Dispose();
         }
 
         private void OnGUI()
@@ -149,9 +157,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                     MessageType.Info);
             }
 
-            bool usePageScroll = _selectedTab != ManagerTab.Products ||
-                                 EditorGUIUtility.currentViewWidth <
-                                 IAPProductListGUI.WideLayoutThreshold;
+            bool usePageScroll = _selectedTab != ManagerTab.Products;
             if (usePageScroll)
             {
                 _scroll = EditorGUILayout.BeginScrollView(_scroll);
@@ -269,7 +275,10 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 _serializedConfiguration.FindProperty(
                     "serverVerification");
 
-            DrawSetupSummary(catalog, processor, useVerification, verification);
+            if (_selectedTab != ManagerTab.Products)
+            {
+                DrawSetupSummary(catalog, processor, useVerification, verification);
+            }
 
             switch (_selectedTab)
             {
@@ -295,7 +304,22 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 RefreshValidation();
             }
 
-            DrawValidationMessages();
+            if (_selectedTab == ManagerTab.Products && _validationMessages.Count > 0)
+            {
+                _showProductValidation = EditorGUILayout.Foldout(
+                    _showProductValidation, "Configuration Issues", true);
+                if (_showProductValidation)
+                {
+                    _validationScroll = EditorGUILayout.BeginScrollView(
+                        _validationScroll, GUILayout.MaxHeight(96f));
+                    DrawValidationMessages();
+                    EditorGUILayout.EndScrollView();
+                }
+            }
+            else
+            {
+                DrawValidationMessages();
+            }
         }
 
         private static void DrawSetupSummary(
@@ -363,12 +387,10 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
         private void DrawProductsSection(SerializedProperty catalog)
         {
+            _productList.Bind(catalog.objectReferenceValue as IAPCatalog);
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
-                EditorUiLayout.DrawSectionHeader(
-                    "Product Catalog",
-                    "Stable app IDs map to optional store IDs. Blank store " +
-                    "IDs use the Product ID.");
+                EditorUiLayout.DrawSectionHeader("Product Catalog");
 
                 if (EditorGUIUtility.currentViewWidth >=
                     CompactLayoutThreshold)
@@ -796,17 +818,15 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                     StringComparison.OrdinalIgnoreCase));
             _configurations = configurations.ToArray();
 
-            if (_configuration == null ||
-                Array.IndexOf(_configurations, _configuration) < 0)
+            if (!_selectionInitialized)
             {
-                SelectConfiguration(
-                    _configurations.Length == 0
-                        ? null
-                        : _configurations[0]);
+                SelectConfiguration(_configuration != null
+                    ? _configuration
+                    : _configurations.Length == 1 ? _configurations[0] : null);
             }
             else
             {
-                RefreshValidation();
+                SelectConfiguration(_configuration);
             }
 
             Repaint();
@@ -815,7 +835,9 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         private void SelectConfiguration(
             IAPConfiguration configuration)
         {
+            _selectionInitialized = true;
             _configuration = configuration;
+            _serializedConfiguration?.Dispose();
             _serializedConfiguration = configuration == null
                 ? null
                 : new SerializedObject(configuration);
@@ -829,21 +851,26 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 return;
             }
 
-            for (int index = 0; index < _configurations.Length; index++)
+            IAPConfiguration match = null;
+            int matches = 0;
+            foreach (IAPConfiguration configuration in _configurations)
             {
-                IAPConfiguration configuration = _configurations[index];
-
-                if (configuration != null &&
-                    configuration.Catalog == catalog)
+                if (configuration != null && configuration.Catalog == catalog)
                 {
-                    SelectConfiguration(configuration);
-                    return;
+                    match = configuration;
+                    matches++;
                 }
             }
+            if (matches == 1)
+            {
+                SelectConfiguration(match);
+                return;
+            }
+            SelectConfiguration(null);
 
             EditorUtility.DisplayDialog(
                 "IAP Catalog",
-                "This Catalog is not assigned to an IAP Configuration. " +
+                "This Catalog does not have one unambiguous IAP Configuration. " +
                 "Assign it from the Products tab to edit it in context.",
                 "OK");
         }

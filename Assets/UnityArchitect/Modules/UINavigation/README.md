@@ -291,3 +291,8 @@ uniqueness again. Changing context or sources while the picker is open rejects
 the write, including clearing a field. Reopen and select from current choices.
 Accepted changes support Undo. This authoring context is an explicit user choice,
 not proof that a particular runtime consumer resolves that installer.
+
+
+### Editor owner selection
+
+Initial Screen Route uses the owner-scoped route picker. Missing and ambiguous stored routes remain visible without rewriting the serialized ID. Duplicate route choices are disabled; repair their owners or explicitly select a unique route. The picker revalidates current owners before committing and supports Undo. Installer authoring is disabled during Play Mode, compilation and import.

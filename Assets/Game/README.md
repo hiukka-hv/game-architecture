@@ -124,6 +124,12 @@ applies one opaque color to the Unity Splash and Bootstrap transition overlay;
 validation requires the transition to start covered and both colors to match.
 Keep the platform-native Android/iOS launch screen visually aligned with this
 color when configuring a device build.
+Startup Settings selects a config automatically only when exactly one asset of
+that type exists. Choose each owner explicitly when several exist; Find never
+picks the first match. Open-window selections survive domain reload, including
+an explicitly cleared selection. Asset writes are disabled during Play Mode,
+compilation and import. Validation that inspects Bootstrap requires an idle Editor.
+
 
 ## Application routing
 
@@ -394,6 +400,18 @@ selection, and can import or export a defaults preset. Runtime mutations stay
 in the Runtime Debug Hub: the Settings page exposes every value, available
 languages, reset-to-defaults, and persistence save/flush state on device.
 
+Settings Manager and the defaults Inspector use the selected LocalizationConfig
+and QualityConfig as the source for their pickers and validation. These Editor
+selections do not change runtime installer references. Only a unique asset is
+automatically selected; ambiguous owners require an explicit typed selection.
+Missing or empty IDs remain visible and unchanged until a valid choice is made.
+Invalid/empty configs show an actionable message and cannot supply choices.
+The selection is checked against the current config before applying with Undo.
+Locale/preset lists and Inspector validation refresh outside repaint after owner
+changes, asset changes, dirty-count changes and Undo/Redo. All defaults edits,
+import and reset are read-only during Play Mode, compilation and import.
+
+
 `GameSettings.Apply` validates a complete snapshot before publishing it, so an
 invalid value cannot leave partially applied state. Detailed change flags let
 audio and localization synchronizers update only the affected channels while
@@ -613,3 +631,24 @@ registration. Existing components without these serialized fields retain default
 Changes apply when the application is rebuilt; they do not retune a running game.
 Persistent's `SchedulerServiceInstaller` remains a separate scoped scheduler with
 its own budget. Keep consumer service scope explicit when choosing which to tune.
+
+
+### Startup Settings scene selection
+
+In `Tools > Unity Architect > Startup > Startup Settings`, assign **Bootstrap Scene**
+to the scene that owns the startup transition overlay before using Validate or Apply.
+This is an Editor-window authoring selection, not a runtime launch-scene assignment.
+The selection is serialized with the window and supports Undo. Asset renames and moves
+are resolved through the selected SceneAsset's current path. A cleared or deleted
+selection stays unassigned; Find discovers configuration assets but does not guess a
+Bootstrap scene by name. Existing windows require this explicit scene selection on
+first use after the path-based workflow is replaced.
+
+Validate reads the overlay from that scene. Apply retains the existing safety rules:
+an already loaded dirty scene is rejected, an already loaded scene remains loaded,
+and a scene opened temporarily is closed afterward. Apply continues to save the
+selected scene and update the Unity splash background when invoked by the user.
+No build scene, runtime route or startup configuration is selected automatically.
+The focused Editor tests exercise selection, serialization, rename/move, deletion and
+Undo using temporary copied scene assets; they do not run Apply on production scenes
+or prove native picker/visual-handoff interaction.

@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityArchitect.Platforms.Unity.Optimization.Editor::UnityArchitect.Platforms.Unity.Optimization.Editor.OptimizationProjectConfig
   importAutomationEnabled: 0
   importPolicyVersion: 1
-  importMode: 0
+  importMode: 1
   defaultProfileId: balanced
   profiles:
   - managedFields: 127

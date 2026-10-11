@@ -108,3 +108,17 @@ Font/key authoring and Reuse/Create actions are disabled while entering/running
 Play Mode, compiling or importing. Read-only status and navigation remain
 available. The runtime profile still falls back to Default Font for an unknown
 locale; Editor warnings do not change that compatibility behavior.
+
+
+### Localization Scope Inspector refresh
+
+Owned Localized Texts is a cached hierarchy count, including inactive text objects
+and excluding texts whose nearest localization scope is nested. Hierarchy,
+component/prefab, project, Undo/Redo and Play Mode transition events schedule one
+deferred recount. Pending work is shown as updating. Closing the Inspector cancels
+its callback and subscriptions. Runtime State remains a direct read of the live
+scope; the cache does not alter runtime binding registration.
+
+For scripts that bypass Unity change notifications or dirty tracking, use
+**Refresh Count** to request a fresh snapshot explicitly. Automatic invalidation
+covers the subscribed Editor authoring events; it is not a per-frame deep scan.

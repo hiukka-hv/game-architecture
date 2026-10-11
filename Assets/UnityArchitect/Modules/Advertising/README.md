@@ -238,3 +238,8 @@ The picker preserves stored missing IDs and rechecks catalog membership and all
 serialized targets before writing. If its context changed, reopen the picker.
 Valid selections support Undo. Provider setup and placement runtime validation
 remain separate responsibilities of the Advertising Configuration.
+
+
+### Editor owner selection
+
+The Manager automatically selects a configuration only when there is one candidate. A cleared or deleted selection stays unassigned across window serialization. Opening a specific catalog clears an unrelated configuration selection instead of silently showing that owner's catalog. Choose the intended owner in the Configuration field.

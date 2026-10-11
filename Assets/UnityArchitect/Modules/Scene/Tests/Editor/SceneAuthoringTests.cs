@@ -31,6 +31,66 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
         }
 
         [Test]
+        public void NativeMenuLabels_RemainUniqueAfterSuffixAndReservedNameCollisions()
+        {
+            var paths = new System.Collections.Generic.List<string>();
+            foreach (string name in new[] { "Foo (3)", "Foo", "Foo", "Foo", "Play or Stop", "Open Scene Catalog", "a/b", "a\\b" })
+            {
+                string path = SceneQuickAccessToolbar.GetUniqueMenuPath(name, paths);
+                Assert.That(paths, Does.Not.Contain(path));
+                Assert.That(path, Is.Not.EqualTo("Scenes/Play or Stop"));
+                Assert.That(path, Is.Not.EqualTo("Scenes/Open Scene Catalog"));
+                paths.Add(path);
+            }
+        }
+
+        [Test]
+        public void ActiveSelection_PreservesGuidAcrossRenameAndDoesNotFallbackAfterDeleteOrClear()
+        {
+            Type utility = typeof(SceneCatalogWindow).Assembly.GetType(
+                "UnityArchitect.Platforms.Unity.Scene.Editor.SceneCatalogEditorUtility", true);
+            var flags = BindingFlags.Static | BindingFlags.NonPublic;
+            string key = (string)utility.GetProperty("ActiveSelectionKey", flags).GetValue(null);
+            bool hadKey = EditorPrefs.HasKey(key);
+            string previous = EditorPrefs.GetString(key, string.Empty);
+            var set = utility.GetMethod("SetActiveConfig", flags);
+            var resolve = utility.GetMethod("FindDefaultCatalog", BindingFlags.Static | BindingFlags.Public);
+            string firstPath = AssetDatabase.GenerateUniqueAssetPath("Assets/SceneSelectionFirst.asset");
+            string secondPath = AssetDatabase.GenerateUniqueAssetPath("Assets/SceneSelectionSecond.asset");
+            string movedPath = AssetDatabase.GenerateUniqueAssetPath("Assets/SceneSelectionMoved.asset");
+            SceneCatalog first = ScriptableObject.CreateInstance<SceneCatalog>();
+            SceneCatalog second = ScriptableObject.CreateInstance<SceneCatalog>();
+            try
+            {
+                AssetDatabase.CreateAsset(first, firstPath);
+                AssetDatabase.CreateAsset(second, secondPath);
+                EditorPrefs.DeleteKey(key);
+                SceneCatalogEditorUtility.InvalidateCaches();
+                Assert.That(resolve.Invoke(null, null), Is.Null);
+                set.Invoke(null, new object[] { first });
+                Assert.That(resolve.Invoke(null, null), Is.SameAs(first));
+                Assert.That(AssetDatabase.MoveAsset(firstPath, movedPath), Is.Empty);
+                Assert.That(resolve.Invoke(null, null), Is.SameAs(first));
+                AssetDatabase.DeleteAsset(movedPath);
+                Assert.That(resolve.Invoke(null, null), Is.Null);
+                set.Invoke(null, new object[] { second });
+                Assert.That(resolve.Invoke(null, null), Is.SameAs(second));
+                set.Invoke(null, new object[] { null });
+                Assert.That(resolve.Invoke(null, null), Is.Null);
+                Assert.That(EditorPrefs.HasKey(key), Is.True);
+            }
+            finally
+            {
+                if (hadKey) EditorPrefs.SetString(key, previous);
+                else EditorPrefs.DeleteKey(key);
+                AssetDatabase.DeleteAsset(firstPath);
+                AssetDatabase.DeleteAsset(secondPath);
+                AssetDatabase.DeleteAsset(movedPath);
+                SceneCatalogEditorUtility.InvalidateCaches();
+            }
+        }
+
+        [Test]
         public void AddressSelection_WhenValid_SupportsUndoAndRejectsStaleOwner()
         {
             _menu = CreateGameScene("Test", "old/address", false);

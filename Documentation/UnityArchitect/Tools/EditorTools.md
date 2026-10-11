@@ -5,8 +5,8 @@ document_type: "tool-index"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-10-11T15:45:17.6959450Z"
-project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
+last_verified_at: "2026-10-11T17:43:14.1110060Z"
+project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
 ---
@@ -16,6 +16,13 @@ This index contains literal project-authored `MenuItem` paths discoverable from 
 
 | Menu path | Source |
 |---|---|
+| `Data/Clear All Local Data...` | `Assets/UnityArchitect/Modules/Save/Editor/SaveQuickAccessToolbar.cs` |
+| `Data/Clear PlayerPrefs...` | `Assets/UnityArchitect/Modules/Save/Editor/SaveQuickAccessToolbar.cs` |
+| `Data/Clear Save Files...` | `Assets/UnityArchitect/Modules/Save/Editor/SaveQuickAccessToolbar.cs` |
+| `Data/Open Save Folder` | `Assets/UnityArchitect/Modules/Save/Editor/SaveQuickAccessToolbar.cs` |
+| `Data/Open Save Manager` | `Assets/UnityArchitect/Modules/Save/Editor/SaveQuickAccessToolbar.cs` |
+| `Scenes/Open Scene Catalog` | `Assets/UnityArchitect/Modules/Scene/Editor/SceneQuickAccessToolbar.cs` |
+| `Scenes/Play or Stop` | `Assets/UnityArchitect/Modules/Scene/Editor/SceneQuickAccessToolbar.cs` |
 | `Tools/Unity Architect/Advertising/Manager` | `Assets/UnityArchitect/Modules/Advertising/Editor/AdvertisingManagerWindow.cs` |
 | `Tools/Unity Architect/Architecture Dashboard` | `Assets/Game/Editor/Architecture/ArchitectureDashboardWindow.cs` |
 | `Tools/Unity Architect/Architecture/Export Manifest` | `Assets/Game/Editor/Architecture/ArchitectureManifestExporter.cs` |

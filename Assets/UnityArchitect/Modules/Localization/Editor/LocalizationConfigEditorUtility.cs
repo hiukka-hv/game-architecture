@@ -243,7 +243,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 "t:LocalizationConfig");
             Array.Sort(guids, StringComparer.Ordinal);
 
-            _firstConfig = guids.Length == 0
+            _firstConfig = guids.Length != 1
                 ? null
                 : AssetDatabase.LoadAssetAtPath<LocalizationConfig>(
                     AssetDatabase.GUIDToAssetPath(guids[0]));
@@ -262,17 +262,13 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             string activeGuid = EditorPrefs.GetString(
                 GetActiveConfigPreferenceKey(),
                 string.Empty);
-            if (!string.IsNullOrEmpty(activeGuid))
+            if (EditorPrefs.HasKey(GetActiveConfigPreferenceKey()))
             {
-                LocalizationConfig active =
+                _activeConfig = string.IsNullOrEmpty(activeGuid) ? null :
                     AssetDatabase.LoadAssetAtPath<LocalizationConfig>(
                         AssetDatabase.GUIDToAssetPath(activeGuid));
-                if (active != null)
-                {
-                    _activeConfig = active;
-                    _activeConfigResolved = true;
-                    return _activeConfig;
-                }
+                _activeConfigResolved = true;
+                return _activeConfig;
             }
 
             string[] guids = AssetDatabase.FindAssets(
@@ -331,9 +327,9 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             string key = GetActiveConfigPreferenceKey();
             if (config == null)
             {
-                EditorPrefs.DeleteKey(key);
+                EditorPrefs.SetString(key, string.Empty);
                 _activeConfig = null;
-                _activeConfigResolved = false;
+                _activeConfigResolved = true;
                 return;
             }
 
