@@ -47,6 +47,12 @@ namespace Game.Editor
                 PlayerProgressManagerWindow.Open((PlayerProgressCloudConfig)target);
                 GUIUtility.ExitGUI();
             }
+            PlayerProgressLookupConfig lookup = ((PlayerProgressCloudConfig)target).LookupProvider;
+            if (lookup != null && EditorUiLayout.CompactButton("Open Lookup Setup"))
+            {
+                Selection.activeObject = lookup;
+                GUIUtility.ExitGUI();
+            }
             serializedObject.Update();
             if (!PlayerProgressEditorUtility.CanEdit)
             {

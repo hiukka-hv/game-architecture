@@ -39,11 +39,16 @@ namespace Game.Tests
         }
 
         [Test]
-        public void QaLookup_WhenScriptNameInvalid_RejectsRoutingConfiguration()
+        public void QaLookup_WhenLegacySerializedDataExists_DoesNotEnableLookup()
         {
             UnityPlayerProgressCloudConfig config = Asset<UnityPlayerProgressCloudConfig>();
-            JsonUtility.FromJsonOverwrite("{\"qaLookup\":{\"scriptName\":\" ../invalid \"}}", config);
-            Assert.Throws<InvalidOperationException>(() => config.CreateQaLookupProvider(null, new Dispatcher()));
+            JsonUtility.FromJsonOverwrite("{\"qaLookup\":{\"scriptName\":\"lookup\"}}", config);
+            using (SerializedObject serialized = new SerializedObject(config))
+            {
+                Assert.That(serialized.FindProperty("qaLookup"), Is.Null);
+                Assert.That(serialized.FindProperty("lookupProvider"), Is.Not.Null);
+            }
+            Assert.That(config.CreateQaLookupProvider(null, new Dispatcher()), Is.Null);
         }
 
         [TestCase(50, true)]
@@ -80,6 +85,110 @@ namespace Game.Tests
             JsonUtility.FromJsonOverwrite("{\"scriptName\":\"" + name + "\"}", config);
             Assert.Throws<InvalidOperationException>(config.Validate);
         }
+
+        [Test]
+        public void LookupProvider_WhenAssignedThroughSerialization_SupportsUndo()
+        {
+            TestCloudConfig cloud = Cloud("test.cloud");
+            TestLookupConfig lookup = Asset<TestLookupConfig>();
+            Undo.IncrementCurrentGroup();
+            SerializedObject serialized = new SerializedObject(cloud);
+            serialized.FindProperty("lookupProvider").objectReferenceValue = lookup;
+            serialized.ApplyModifiedProperties();
+            Undo.FlushUndoRecordObjects();
+            Assert.That(cloud.LookupProvider, Is.SameAs(lookup));
+            Undo.PerformUndo();
+            Assert.That(cloud.LookupProvider, Is.Null);
+            Undo.ClearUndo(cloud);
+        }
+
+        [Test]
+        public async Task LookupProvider_WhenSharedAcrossClouds_CreatesIndependentRuntimeProviders()
+        {
+            TestLookupConfig lookup = Asset<TestLookupConfig>();
+            TestCloudConfig first = Cloud("first.cloud");
+            TestCloudConfig second = Cloud("second.cloud");
+            SetLookup(first, lookup);
+            SetLookup(second, lookup);
+            first.Validate();
+            second.Validate();
+            IPlayerProgressQaLookupProvider one = first.CreateQaLookupProvider(null, new Dispatcher());
+            IPlayerProgressQaLookupProvider two = second.CreateQaLookupProvider(null, new Dispatcher());
+            Assert.That(two, Is.Not.SameAs(one));
+            Assert.That(one.ContextId, Is.EqualTo(first.CloudId));
+            Assert.That(two.ContextId, Is.EqualTo(second.CloudId));
+            await one.FetchAsync("player-one", CancellationToken.None);
+            Assert.That(((LookupProvider)one).LastPlayerId, Is.EqualTo("player-one"));
+            Assert.That(((LookupProvider)two).LastPlayerId, Is.Null);
+            await one.CloseAsync();
+            await two.CloseAsync();
+        }
+
+        [Test]
+        public async Task LookupProvider_WhenAssetRemoved_DisablesLookupWithoutLegacyFallback()
+        {
+            UnityPlayerProgressCloudConfig cloud = Asset<UnityPlayerProgressCloudConfig>();
+            JsonUtility.FromJsonOverwrite("{\"qaLookup\":{\"scriptName\":\" ../invalid \"}}", cloud);
+            TestLookupConfig lookup = Asset<TestLookupConfig>();
+            SetLookup(cloud, lookup);
+            IPlayerProgressQaLookupProvider provider = cloud.CreateQaLookupProvider(null, new Dispatcher());
+            Assert.That(provider, Is.TypeOf<LookupProvider>());
+            await provider.CloseAsync();
+            SetLookup(cloud, null);
+            Assert.That(cloud.CreateQaLookupProvider(null, new Dispatcher()), Is.Null);
+        }
+
+        [TestCase("")]
+        [TestCase("../invalid")]
+        public void LookupProvider_WhenUnityAssetInvalid_RejectsConfiguration(string script)
+        {
+            UnityCloudCodeProgressLookupConfig lookup = Asset<UnityCloudCodeProgressLookupConfig>();
+            JsonUtility.FromJsonOverwrite("{\"moduleName\":\"" + script + "\"}", lookup);
+            UnityPlayerProgressCloudConfig cloud = Asset<UnityPlayerProgressCloudConfig>();
+            SetLookup(cloud, lookup);
+            Assert.Throws<InvalidOperationException>(() => cloud.CreateQaLookupProvider(null, new Dispatcher()));
+        }
+
+        [Test]
+        public void LookupProvider_WhenUnityAssetUsesOtherCloud_RejectsBeforeRuntimeCreation()
+        {
+            UnityCloudCodeProgressLookupConfig lookup = Asset<UnityCloudCodeProgressLookupConfig>();
+            JsonUtility.FromJsonOverwrite("{\"moduleName\":\"lookup\"}", lookup);
+            TestCloudConfig cloud = Cloud("other.cloud");
+            SetLookup(cloud, lookup);
+            Assert.Throws<InvalidOperationException>(cloud.Validate);
+            Assert.Throws<InvalidOperationException>(() => lookup.CreateProvider(cloud, null, new Dispatcher()));
+            Assert.Throws<ArgumentNullException>(() => lookup.Validate(null));
+        }
+
+        [Test]
+        public async Task LookupProvider_WhenUnityAssetConfigured_CreatesIndependentAdapters()
+        {
+            UnityCloudCodeProgressLookupConfig lookup = Asset<UnityCloudCodeProgressLookupConfig>();
+            JsonUtility.FromJsonOverwrite("{\"moduleName\":\"lookup\"}", lookup);
+            UnityPlayerProgressCloudConfig cloud = Asset<UnityPlayerProgressCloudConfig>();
+            SetLookup(cloud, lookup);
+            PlayerCloudRuntime runtime = PlayerCloudRuntime.CreateLocalOnly(new Dispatcher());
+            IPlayerProgressQaLookupProvider first = cloud.CreateQaLookupProvider(runtime, new Dispatcher());
+            IPlayerProgressQaLookupProvider second = cloud.CreateQaLookupProvider(runtime, new Dispatcher());
+            Assert.That(lookup.ModuleName, Is.EqualTo("lookup"));
+            Assert.That(first, Is.TypeOf<UnityCloudCodeProgressQaLookupProvider>());
+            Assert.That(second, Is.Not.SameAs(first));
+            await first.CloseAsync();
+            await second.CloseAsync();
+            await runtime.CloseAsync();
+        }
+
+        [Test]
+        public void LookupProvider_WhenConfiguredFactoryReturnsNull_RejectsBrokenComposition()
+        {
+            TestCloudConfig cloud = Cloud("test.cloud");
+            TestLookupConfig lookup = Asset<TestLookupConfig>();
+            lookup.ReturnNull = true;
+            SetLookup(cloud, lookup);
+            Assert.Throws<InvalidOperationException>(() => cloud.CreateQaLookupProvider(null, new Dispatcher()));
+        }
+
 
         [Test]
         public async Task UnityTiming_WhenRuntimeCreated_CapturesPolicyBeforeLazySessionCreation()
@@ -415,6 +524,57 @@ namespace Game.Tests
             SerializedObject serialized = new SerializedObject(selection);
             serialized.FindProperty("selectedCloud").objectReferenceValue = cloud;
             serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        private static void SetLookup(PlayerProgressCloudConfig cloud, PlayerProgressLookupConfig lookup)
+        {
+            SerializedObject serialized = new SerializedObject(cloud);
+            serialized.FindProperty("lookupProvider").objectReferenceValue = lookup;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+        }
+
+        public sealed class TestLookupConfig : PlayerProgressLookupConfig
+        {
+            internal bool ReturnNull;
+
+            public override void Validate(PlayerProgressCloudConfig cloud)
+            {
+                if (cloud == null)
+                {
+                    throw new ArgumentNullException(nameof(cloud));
+                }
+            }
+
+            public override IPlayerProgressQaLookupProvider CreateProvider(PlayerProgressCloudConfig cloud,
+                PlayerCloudRuntime runtime, IMainThreadDispatcher dispatcher)
+            {
+                Validate(cloud);
+                return ReturnNull ? null : new LookupProvider(cloud.CloudId);
+            }
+        }
+
+        private sealed class LookupProvider : IPlayerProgressQaLookupProvider
+        {
+            public LookupProvider(string contextId)
+            {
+                ContextId = contextId;
+            }
+
+            public string ContextId { get; }
+            public string UnavailableReason => string.Empty;
+            public string LastPlayerId { get; private set; }
+
+            public Task<PlayerProgressCloudReadResult> FetchAsync(string playerId, CancellationToken cancellationToken)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                LastPlayerId = playerId;
+                PlayerProgressProfile profile = new PlayerProgressProfile("test", ContextId, playerId,
+                    PlayerProgressProfileKind.Player);
+                return Task.FromResult(new PlayerProgressCloudReadResult(profile,
+                    PlayerProgressCloudReadStatus.ObservedEmpty, Array.Empty<PlayerProgressCloudCandidate>()));
+            }
+
+            public Task CloseAsync() => Task.CompletedTask;
         }
 
         public sealed class TestLoginConfig : PlayerLoginProviderConfig

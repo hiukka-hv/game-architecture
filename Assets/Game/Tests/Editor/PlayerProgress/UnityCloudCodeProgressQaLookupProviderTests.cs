@@ -75,6 +75,32 @@ namespace Game.PlayerProgress.Tests
                 UnityCloudSaveProgressSnapshotDecoderTests.Options, new UnityCloudSaveTimingOptions()));
         }
 
+        [Test]
+        public async Task FetchAsync_WhenModuleConfigured_UsesModuleEndpointAndPlayerIdParameter()
+        {
+            PlayerAuthenticationSession session = new PlayerAuthenticationSession(
+                "ugs/project", "sandbox", "caller", "test.login");
+            UnityCloudCodeProgressQaLookupProvider provider = new UnityCloudCodeProgressQaLookupProvider(
+                () => session, () => "caller-token", new Dispatcher(), "PlayerProgressQa",
+                UnityCloudSaveProgressSnapshotDecoderTests.Options, new UnityCloudSaveTimingOptions(),
+                (uri, token, body, cancellation) =>
+                {
+                    Assert.That(uri.AbsolutePath,
+                        Is.EqualTo("/v1/projects/project/modules/PlayerProgressQa/Lookup"));
+                    Assert.That(Encoding.UTF8.GetString(body), Is.EqualTo("{\"params\":{\"playerId\":\"source\"}}"));
+                    return Task.FromResult(Response("sandbox", "source", "Observed"));
+                }, "Lookup");
+            try
+            {
+                Assert.That((await provider.FetchAsync("source", CancellationToken.None)).Status,
+                    Is.EqualTo(PlayerProgressCloudReadStatus.ObservedEmpty));
+            }
+            finally
+            {
+                await provider.CloseAsync();
+            }
+        }
+
         private static byte[] Response(string environment, string player, string status)
             => Encoding.UTF8.GetBytes("{\"output\":{\"version\":1,\"projectId\":\"project\"," +
                 "\"environmentId\":\"" + environment + "\",\"playerId\":\"" + player + "\",\"status\":\"" +

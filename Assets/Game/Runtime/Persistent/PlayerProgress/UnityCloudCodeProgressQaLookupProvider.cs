@@ -26,6 +26,7 @@ namespace Game.Persistent
         private readonly Func<string> _token;
         private readonly Func<Uri, string, byte[], CancellationToken, Task<byte[]>> _send;
         private readonly string _scriptName;
+        private readonly string _functionName;
         private readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
         private Task _pending = Task.CompletedTask;
         private bool _isClosing;
@@ -51,10 +52,27 @@ namespace Game.Persistent
             }
         }
 
+        public UnityCloudCodeProgressQaLookupProvider(PlayerCloudRuntime runtime,
+            IMainThreadDispatcher dispatcher, string moduleName, string functionName,
+            UnityCloudSaveCapacityOptions options, UnityCloudSaveTimingOptions timing)
+            : this(() => runtime.CurrentSession, () =>
+            {
+                PlayerAuthenticationSession session = runtime.CurrentSession;
+                IAuthenticationService authentication = AuthenticationService.Instance;
+                return session != null && authentication.IsSignedIn && authentication.PlayerId == session.SubjectId
+                    ? authentication.AccessToken : null;
+            }, dispatcher, moduleName, options, timing, null, functionName)
+        {
+            if (runtime == null)
+            {
+                throw new ArgumentNullException(nameof(runtime));
+            }
+        }
+
         internal UnityCloudCodeProgressQaLookupProvider(Func<PlayerAuthenticationSession> session,
             Func<string> token, IMainThreadDispatcher dispatcher, string scriptName,
             UnityCloudSaveCapacityOptions options, UnityCloudSaveTimingOptions timing,
-            Func<Uri, string, byte[], CancellationToken, Task<byte[]>> send = null)
+            Func<Uri, string, byte[], CancellationToken, Task<byte[]>> send = null, string functionName = null)
         {
             _session = session ?? throw new ArgumentNullException(nameof(session));
             _token = token ?? throw new ArgumentNullException(nameof(token));
@@ -62,7 +80,12 @@ namespace Game.Persistent
             _options = options ?? throw new ArgumentNullException(nameof(options));
             _timing = timing ?? throw new ArgumentNullException(nameof(timing));
             UnityPlayerProgressQaLookupConfig.ValidateScriptName(scriptName);
+            if (functionName != null)
+            {
+                UnityCloudCodeProgressLookupConfig.ValidateRoute(scriptName, functionName);
+            }
             _scriptName = scriptName;
+            _functionName = functionName;
             _send = send ?? ((uri, bearer, body, ct) => SendAsync(uri, bearer, string.Empty,
                 _options.MaximumResponseBytes, _timing.ReadTimeout, body, ct));
         }
@@ -133,8 +156,10 @@ namespace Game.Persistent
                 try
                 {
                     Uri uri = new Uri("https://" + ServiceHost + "/v1/projects/" +
-                        Uri.EscapeDataString(source.Authority.Substring("ugs/".Length)) + "/scripts/" +
-                        Uri.EscapeDataString(_scriptName));
+                        Uri.EscapeDataString(source.Authority.Substring("ugs/".Length)) +
+                        (_functionName == null ? "/scripts/" : "/modules/") +
+                        Uri.EscapeDataString(_scriptName) +
+                        (_functionName == null ? string.Empty : "/" + Uri.EscapeDataString(_functionName)));
                     byte[] body = Encoding.UTF8.GetBytes(new JObject
                     {
                         ["params"] = new JObject { ["playerId"] = source.SubjectId }

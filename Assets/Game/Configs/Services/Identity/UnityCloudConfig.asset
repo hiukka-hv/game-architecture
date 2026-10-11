@@ -20,6 +20,7 @@ MonoBehaviour:
   autoSave:
     isEnabled: 1
     intervalSeconds: 60
+  lookupProvider: {fileID: 11400000, guid: a423f7b935e34edeaa002b1d8791f229, type: 2}
   exchanges: []
   authentication: {fileID: 11400000, guid: 4c27e856444b4936af4bfa1198fc0fd2, type: 2}
   capacity:
@@ -32,5 +33,3 @@ MonoBehaviour:
     readTimeoutSeconds: 30
     uploadTimeoutSeconds: 30
     pollIntervalMilliseconds: 10
-  qaLookup:
-    scriptName: 

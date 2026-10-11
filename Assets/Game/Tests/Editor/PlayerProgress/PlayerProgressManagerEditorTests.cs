@@ -203,26 +203,36 @@ namespace Game.Tests
         }
 
         [UnityTest]
-        public IEnumerator Lookup_WhenWindowShown_PlayerIdPersistsAndUnsupportedCloudRendersSafely()
+        public IEnumerator Configuration_WhenWindowShown_CloudSelectionRendersWithoutLookup()
         {
             PlayerProgressManagerWindow window = Asset<PlayerProgressManagerWindow>();
-            using (SerializedObject serialized = new SerializedObject(window))
-            {
-                SerializedProperty id = serialized.FindProperty("playerId");
-                Assert.That(id, Is.Not.Null);
-                id.stringValue = "qa-player";
-                serialized.ApplyModifiedPropertiesWithoutUndo();
-            }
             window.Show();
             window.Repaint();
             yield return null;
             yield return null;
-            window.SelectConfig(Asset<PlayerCloudConfig>());
+            PlayerCloudConfig selected = Asset<PlayerCloudConfig>();
+            window.SelectConfig(selected);
+            Assert.That(window.SelectedConfig, Is.SameAs(selected));
             using (SerializedObject serialized = new SerializedObject(window))
             {
-                Assert.That(serialized.FindProperty("playerId").stringValue, Is.EqualTo("qa-player"));
+                Assert.That(serialized.FindProperty("playerId"), Is.Null);
             }
             window.Close();
+        }
+
+        [Test]
+        public void ProjectConfiguration_WhenLoaded_ReferencesValidUnityLookupAsset()
+        {
+            UnityPlayerProgressCloudConfig cloud = AssetDatabase.LoadAssetAtPath<UnityPlayerProgressCloudConfig>(
+                "Assets/Game/Configs/Services/Identity/UnityCloudConfig.asset");
+            UnityCloudCodeProgressLookupConfig lookup =
+                AssetDatabase.LoadAssetAtPath<UnityCloudCodeProgressLookupConfig>(
+                    "Assets/Game/Configs/Services/Identity/UnityCloudCodeLookupConfig.asset");
+            Assert.That(cloud, Is.Not.Null);
+            Assert.That(lookup, Is.Not.Null);
+            Assert.That(cloud.LookupProvider, Is.SameAs(lookup));
+            Assert.That(File.Exists("Tools/UnityArchitect.PlayerProgressQa/Module/" + lookup.ModuleName + ".csproj"), Is.True);
+            Assert.DoesNotThrow(() => lookup.Validate(cloud));
         }
 
         private T Asset<T>() where T : ScriptableObject

@@ -2739,6 +2739,12 @@ runtime APIs or further rare-recovery expansion to close the bounded core workfl
 
 ## Editor Player ID lookup and local QA copy (2026-10-06)
 
+> Historical evidence, superseded on 2026-10-10: the Game Editor lookup
+> interface, registry, controller, Unity adapter and their dedicated tests were
+> removed. The Manager now authors configuration only. Runtime QA lookup/copy
+> remains in the game dialog; the reusable platform read-only session is retained.
+
+
 The Player Progress Manager now separates cloud configuration, provider-owned
 lookup access, observed snapshots and runtime QA actions. Enter a Player ID and
 fetch snapshots. Explicitly choose a candidate before applying it; absence or
@@ -2803,8 +2809,22 @@ existing distinct QA namespace and Init route owner; normal account ownership
 and original local progress remain intact. Ordinary game features have no new
 QA restrictions.
 
-Unity Cloud Config owns optional QA Lookup > Script Name. Blank leaves normal
-login/save/load unchanged. Device cross-player reads require deploying the
+Each cloud config exposes an optional Lookup Provider asset reference. Create a
+Unity asset through Create > Game > Cloud > Lookup > Unity Cloud Code, configure
+Script Name, then drag it into the cloud's Lookup Provider field. The asset is the only lookup configuration source.
+Removing it disables lookup while normal login/save/load remains available.
+Unity Cloud Config has no inline Script Name field or legacy fallback.
+
+To add another implementation, derive a configuration asset from
+PlayerProgressLookupConfig, validate the owning cloud and return a fresh
+IPlayerProgressQaLookupProvider from CreateProvider. The asset stores settings;
+the provider owns requests, credentials and shutdown. The existing dialog,
+complete snapshot selection, local QA copy and Init flow need no provider-specific
+changes. The default serialized Inspector supports object selection and Undo.
+Unity Cloud Code assets accept Unity cloud configs and capture their capacity
+and timing settings. Other assets define their own compatibility and access.
+
+For the Unity Cloud Code implementation, device cross-player reads require deploying the
 readonly Cloud Code gateway and configuring its server-owned protected caller
 grant. No privileged credential is embedded in the build. See
 `Tools/UnityArchitect.PlayerProgressQa/README.md` for server capacity policy,
@@ -2847,3 +2867,111 @@ Four affected/downstream assemblies compiled. This supersedes the earlier
 evidence for the changed generic lookup lifecycle; unchanged provider and
 decoder checks retain their narrower historical evidence. Actual cloud/device
 acceptance remains open.
+
+### Lookup asset composition verification — 2026-10-10
+
+Added optional cloud-owned PlayerProgressLookupConfig assets and the concrete
+UnityCloudCodeProgressLookupConfig. Existing runtime interface, dialog and QA
+apply/Init path remain unchanged. Explicit asset selection takes precedence;
+legacy inline Unity routing was retained at that point and has since been removed.
+
+Sequential Game, Game.Editor and Game.Tests compilation passed. Unity ran 72/72
+focused configuration, lookup, dialog and QA session tests with zero compiler
+errors/warnings. Request e9c48749bcd54d0cb88951e8dfe2987e binds Assets source hash
+8be67a2f1b9e55c30d687d7367118b2c3eb5f98b16eac99ab22f4b629e45720e.
+Serialized assignment and Undo are tested; physical Inspector drag/drop,
+deployed Cloud Code and device interaction remain distinct acceptance gates.
+
+## Editor lookup removal and Unity asset assignment — 2026-10-10
+
+Removed the Game Editor lookup contract, registry, controller, Unity adapter and
+dedicated tests. PlayerProgressManagerWindow retains configuration authoring and
+its existing Open API. Runtime lookup, complete snapshot selection and QA
+apply/exit through Init remain unchanged.
+
+UnityCloudConfig now references UnityCloudCodeLookupConfig with editable
+ScriptName PlayerProgressLookup, matching the repository gateway source.
+This establishes local composition, not Cloud Code deployment or caller grants.
+
+Sequential Game, Game.Editor and Game.Tests compilation passed. Unity Edit Mode
+verification passed 92/92 tests, zero compiler errors/warnings, skipped or
+inconclusive results. The Manager fixture verifies window rendering without the
+Player ID field and the imported project asset reference; existing config,
+runtime lookup, dialog and QA session fixtures cover their bounded contracts.
+Request 5699599f90db40c384f68957165ca2ee binds Assets source hash
+50b635ecc864ba844235378b7544f80bf23edc19ac4d0cff17a822c9a68a0740.
+Deployed cloud access and device interaction remain unverified.
+
+## Legacy inline Unity lookup removal — 2026-10-10
+
+UnityPlayerProgressCloudConfig no longer serializes qaLookup or overrides the
+lookup factory. Lookup Provider is the only routing selection; Script Name lives
+in UnityCloudCodeLookupConfig. Removing the asset disables lookup with no legacy
+fallback. Previously serialized inline values are ignored. The project asset
+already references its concrete lookup config and its obsolete inline block was
+removed. The existing standalone validation type remains for API compatibility.
+
+Three affected assemblies compiled. Configuration and Manager Editor fixtures
+passed 62/62 Unity tests with zero compiler errors/warnings. Coverage includes
+absence of the serialized field, ignored old serialized data, assigned asset
+composition and removal without fallback. Token bdafdea8008540be86fc0eb5e650f901,
+Assets source hash 49a5beceae355518264b2e6c9ba16cb2279f84636322e95598af513fde18578e.
+This supersedes earlier fallback statements; no cloud deployment was performed.
+
+## C# lookup module and Editor deployment — 2026-10-11
+
+The selected UnityCloudCodeLookupConfig now routes to module PlayerProgressQa,
+function Lookup. This supersedes earlier Script Name setup instructions. The
+legacy direct JS provider constructor and JS source remain compatible rollback
+surfaces; there is no implicit script fallback in the selected config.
+The new module/function constructor is covered by an exact REST path and playerId
+parameter test, alongside existing session-change/cancellation and decode tests.
+
+The provider-owned Inspector exposes machine-local tool paths, explicit cloud
+selection, local build, confirmed deployment and specification read-back. Build
+artifacts stay outside the repository, UGS receives explicit project/environment
+arguments, and no reconcile operation or credential asset is introduced. New
+controlled deployment tests cover build-only versus deploy, packaging cleanup,
+build failure, operation reentry/cancellation, endpoint validation and arguments.
+
+Game, Game.Editor and Game.Tests compiled sequentially. Focused Unity Edit Mode
+verification passed 90/90 tests, zero compiler errors/warnings/skips/inconclusive.
+Token dd93b1b52fea455895f1de3e432d1fc1; Assets source hash
+e9c3500e1e3111e88afd1f987c0782382c2a6cfedd6352d78a0a337098be299b.
+The Inspector was exercised in the test host, not by manual deployment clicks.
+
+Completion remains open: the server .NET 9 project and its transport/policy tests
+are authored but have not been built/run because the required SDK and UGS CLI
+are absent. Their separate tool-install permission remains pending. Real process
+cancellation/child cleanup, CLI output compatibility, archive publishing, live
+caller authorization, complete cloud lookup and device QA import must still be
+verified. No cloud deployment or QA grant was performed. These local results do
+not establish end-to-end setup or mark the new server workflow complete.
+
+## Automatic Cloud Code tool setup — 2026-10-11
+
+The user approved installing missing tools and automatic path discovery.
+The lookup Inspector now offers Detect Installed Tools and Install Missing Tools.
+The internal tool setup owner checks configured paths, its user-local installation
+and PATH; compatible versions are reused. Downloads come from official .NET 9
+and UGS CLI 2.0 release metadata with SHA-512/SHA-256 verification. Installation
+uses staging and validates the executable before directory promotion; incompatible
+existing managed directories are preserved. Credentials remain outside assets.
+
+The actual setup implementation ran on this macOS ARM64 host: .NET SDK 9.0.318
+and UGS CLI 2.0.0 installed successfully and a second invocation reused them.
+The production build/packaging service ran with real executables in a separate
+local harness: linux-x64 ReadyToRun publish and CCM packaging succeeded. A retained
+verification archive was 930039 bytes. No login, deploy or grant was performed.
+CLI 2.0 help confirms Unity Hub login support; Inspector guidance includes it.
+
+Three Unity assemblies compiled. Focused setup/deployment tests passed 21/21,
+zero compiler errors/warnings, skipped or inconclusive cases. Token
+7698487a56c84ff7b5951d9089823cca; Assets source hash
+9d06fd402cf4481582b3eed95685ad103257afec78193e65f4d10dcf1e61e11c.
+Server module tests passed 19/19 on .NET 9 with no compiler warnings. Authoring
+validation and GUID/diff checks passed without findings. These results supersede
+the previous missing-SDK and unbuilt-server checkpoints. They do not establish
+manual Inspector installation interaction, Windows/Linux installation, deployment
+cancellation/child cleanup, CLI remote response compatibility, actual cloud access
+or complete device lookup. Live deployment and caller authorization remain open.

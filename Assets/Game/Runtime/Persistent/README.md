@@ -105,20 +105,16 @@ does not request operating-system permission or schedule content. Features own
 those decisions, while the service persists only its logical-to-native ID
 registry so cancellation cannot affect notifications from other SDKs.
 
-### Editor Player ID QA copies
+### Player Progress configuration
 
-Open Tools > Unity Architect > Player Progress > Player Progress Manager. Choose
-an explicit cloud configuration, configure its Editor lookup adapter, enter a
-Player ID and fetch. Select a snapshot explicitly. In Play Mode, connect the
-Bootstrap-owned game and use the local-copy action to reload through Init. Exit
-QA restores the previous local profile; retry resumes an interrupted route.
+Tools > Unity Architect > Player Progress > Player Progress Manager authors cloud
+and login configuration only. Player lookup and QA copy actions are available
+in the game's Modules > Player Progress dialog, including when playing in Editor.
 
-The copy uses its own local namespace and never signs in as the lookup subject.
-QA adds no game-feature restrictions. Lookup access is provider-owned and
-Editor-only. Unity requires a project-authorized short-lived read bearer token,
-kept masked in memory; use the adapter's documentation button for access setup.
-New clouds supply `IPlayerProgressEditorLookupProvider`; they reuse the dialog and
-QA lifecycle. Configuring a runtime login does not grant administrative lookup.
+The project UnityCloudConfig references UnityCloudCodeLookupConfig, configured
+with Module Name PlayerProgressQa and Function Name Lookup. The Inspector can
+build and deploy the C# module explicitly. Assigning the asset alone does not
+deploy anything or grant QA access.
 
 ## Runtime dialog player lookup
 
@@ -130,10 +126,46 @@ existing distinct QA namespace and Init route owner; normal account ownership
 and original local progress remain intact. Ordinary game features have no new
 QA restrictions.
 
-Unity Cloud Config owns optional QA Lookup > Script Name. Blank leaves normal
-login/save/load unchanged. Device cross-player reads require deploying the
+Each cloud config exposes an optional Lookup Provider asset reference. Create a
+Unity asset through Create > Game > Cloud > Lookup > Unity Cloud Code, configure
+Module Name and Function Name, then drag it into the cloud's Lookup Provider
+field. The asset is the only lookup configuration source.
+Removing it disables lookup while normal login/save/load remains available.
+Unity Cloud Config has no inline Script Name field or legacy fallback.
+
+To add another implementation, derive a configuration asset from
+PlayerProgressLookupConfig, validate the owning cloud and return a fresh
+IPlayerProgressQaLookupProvider from CreateProvider. The asset stores settings;
+the provider owns requests, credentials and shutdown. The existing dialog,
+complete snapshot selection, local QA copy and Init flow need no provider-specific
+changes. The default serialized Inspector supports object selection and Undo.
+Unity Cloud Code assets accept Unity cloud configs and capture their capacity
+and timing settings. Other assets define their own compatibility and access.
+
+For the Unity Cloud Code implementation, device cross-player reads require deploying the
 readonly Cloud Code gateway and configuring its server-owned protected caller
 grant. No privileged credential is embedded in the build. See
 `Tools/UnityArchitect.PlayerProgressQa/README.md` for server capacity policy,
 deployment and device acceptance. Local compilation/tests do not close deployed
 cloud access or physical device keyboard/network/Init acceptance gates.
+
+### Unity Cloud Code lookup setup Inspector
+
+Select UnityCloudCodeLookupConfig, or use Open Lookup Setup on its cloud config.
+The Inspector edits Module Name and Function Name with Undo, lists every referencing cloud with its
+configured environment, shows the linked Unity project ID, and validates local
+lookup settings. Refresh Local Setup rebuilds cached ownership/validation.
+Missing assignment, authentication, project link and incompatible clouds are
+actionable local errors. Authoring is disabled during Play Mode/import/compile.
+
+Install Missing Tools prepares verified .NET SDK/UGS CLI downloads and fills
+machine-local executable paths. Detect Installed Tools reuses existing tools.
+Check Tools and Build performs an isolated local .NET build and package check.
+Build and Deploy Module confirms the chosen cloud's project/environment, invokes
+UGS CLI with explicit target arguments, and reads back the endpoint specification.
+Set machine-local .NET SDK and UGS CLI executable paths first; authenticate the
+CLI in a terminal. Credentials and server-owned QA grants never enter the asset.
+Cancellation after deployment starts reports an uncertain remote outcome; check
+the target module before retrying. A successful endpoint check still requires
+an authorized caller and an in-game player lookup test. See the server setup guide
+for policy limits, full snapshot behavior and device acceptance.

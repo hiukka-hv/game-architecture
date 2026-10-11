@@ -16,7 +16,11 @@ namespace Game.Persistent
         [SerializeField]
         private PlayerCloudAutoSaveConfig autoSave = new PlayerCloudAutoSaveConfig();
 
+        [SerializeField, Tooltip("Optional player lookup asset. The selected provider owns access and routing.")]
+        private PlayerProgressLookupConfig lookupProvider;
+
         public PlayerCloudAutoSaveConfig AutoSave => autoSave;
+        public PlayerProgressLookupConfig LookupProvider => lookupProvider;
 
         /// <summary>Configure one immutable catalog shared by runtime resolution, validation and authoring.</summary>
         public virtual PlayerLoginPlatformCatalog PlatformCatalog => PlayerLoginPlatformCatalog.Default;
@@ -27,7 +31,16 @@ namespace Game.Persistent
 
         /// <summary>Optional cross-player read adapter; absence preserves ordinary account and progress behavior.</summary>
         public virtual IPlayerProgressQaLookupProvider CreateQaLookupProvider(PlayerCloudRuntime runtime,
-            IMainThreadDispatcher dispatcher) => null;
+            IMainThreadDispatcher dispatcher)
+        {
+            if (lookupProvider == null)
+            {
+                return null;
+            }
+            lookupProvider.Validate(this);
+            return lookupProvider.CreateProvider(this, runtime, dispatcher) ??
+                throw new InvalidOperationException("The selected lookup asset returned no provider.");
+        }
 
         public virtual void Validate()
         {
@@ -39,6 +52,7 @@ namespace Game.Persistent
                 throw new InvalidOperationException("Cloud login and auto-save settings are required.");
             }
             autoSave.Validate();
+            lookupProvider?.Validate(this);
             if (logins.Length > 0)
             {
                 HashSet<string> configured = new HashSet<string>(StringComparer.Ordinal);
