@@ -16,7 +16,16 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             "UnityArchitect.Optimization.ActiveConfig";
 
         [SerializeField]
+        [HideInInspector]
         private bool importAutomationEnabled;
+
+        [SerializeField, HideInInspector]
+        private int importPolicyVersion;
+
+        [SerializeField]
+        [Tooltip("New Assets Only preserves assets with existing meta files. Enforce Policy reapplies managed fields.")]
+        private OptimizationModels.ImportAutomationMode importMode;
+
 
         [SerializeField]
         private string defaultProfileId =
@@ -34,7 +43,14 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         private List<OptimizationModels.OptimizationSizeBudget> sizeBudgets =
             new List<OptimizationModels.OptimizationSizeBudget>();
 
-        public bool ApplyRulesOnImport => importAutomationEnabled;
+        public OptimizationModels.ImportAutomationMode ImportMode => importMode;
+        public bool ApplyRulesOnImport => importMode != OptimizationModels.ImportAutomationMode.Disabled;
+
+        internal bool ShouldApplyImport(bool importSettingsMissing)
+        {
+            return importMode == OptimizationModels.ImportAutomationMode.EnforcePolicy ||
+                   (importMode == OptimizationModels.ImportAutomationMode.NewAssetsOnly && importSettingsMissing);
+        }
         public string DefaultProfileId => defaultProfileId;
         public IReadOnlyList<OptimizationModels.OptimizationProfile>
             Profiles => profiles;
@@ -45,6 +61,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         {
             EnsureDefaults();
             error = string.Empty;
+            if (!Enum.IsDefined(typeof(OptimizationModels.ImportAutomationMode), importMode))
+            {
+                error = "Unsupported import automation mode.";
+                return false;
+            }
             var profileIds = new HashSet<string>(
                 StringComparer.OrdinalIgnoreCase);
 
@@ -52,7 +73,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             {
                 OptimizationModels.OptimizationProfile profile =
                     profiles[index];
-                if (profile == null || !profile.TryValidate(out string profileError))
+                string profileError = "Profile is missing.";
+                if (profile == null || !profile.TryValidate(out profileError))
                 {
                     error = $"Optimization profile at index {index} is " +
                             "invalid: " +
@@ -118,8 +140,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             {
                 OptimizationModels.OptimizationSizeBudget budget =
                     sizeBudgets[index];
+                string budgetError = "Budget is missing.";
                 if (budget == null ||
-                    !budget.TryValidate(out string budgetError))
+                    !budget.TryValidate(out budgetError))
                 {
                     error = $"Optimization size budget at index {index} is " +
                             "invalid: " +
@@ -143,6 +166,15 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         internal void EnsureDefaults()
         {
             bool changed = false;
+            if (importPolicyVersion == 0)
+            {
+                importMode = importAutomationEnabled
+                    ? OptimizationModels.ImportAutomationMode.EnforcePolicy
+                    : OptimizationModels.ImportAutomationMode.Disabled;
+                importAutomationEnabled = false;
+                importPolicyVersion = 1;
+                changed = true;
+            }
             if (profiles == null)
             {
                 profiles = new List<OptimizationModels.OptimizationProfile>();

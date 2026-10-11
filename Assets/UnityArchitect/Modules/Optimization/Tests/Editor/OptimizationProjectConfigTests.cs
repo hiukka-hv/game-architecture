@@ -6,6 +6,37 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
 {
     public sealed class OptimizationProjectConfigTests
     {
+        [TestCase("textureCompression", OptimizationModels.ManagedImportFields.TextureCompression)]
+        [TestCase("audioCompressionFormat", OptimizationModels.ManagedImportFields.AudioCompressionFormat)]
+        [TestCase("audioSampleRateSetting", OptimizationModels.ManagedImportFields.AudioSampleRate)]
+        [TestCase("audioLoadType", OptimizationModels.ManagedImportFields.AudioLoadType)]
+        public void Validation_OnlyRejectsInvalidEnumsWhenManaged(
+            string field, OptimizationModels.ManagedImportFields managed)
+        {
+            var config = ScriptableObject.CreateInstance<OptimizationProjectConfig>();
+            try
+            {
+                config.EnsureDefaults();
+                var serialized = new SerializedObject(config);
+                var profile = serialized.FindProperty("profiles").GetArrayElementAtIndex(0);
+                profile.FindPropertyRelative(field).intValue = int.MaxValue;
+                profile.FindPropertyRelative("textureFormat").intValue = int.MaxValue;
+                profile.FindPropertyRelative("streamingThresholdSeconds").floatValue = -1f;
+                profile.FindPropertyRelative("managedFields").intValue = 0;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                Assert.That(config.TryValidate(out string error), Is.True, error);
+                serialized.Update();
+                profile.FindPropertyRelative("managedFields").intValue = (int)managed;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                Assert.That(config.TryValidate(out error), Is.False);
+                Assert.That(error, Does.Contain("managed field"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
         [Test]
         public void EnsureDefaults_WhenConfigIsNew_CreatesBuiltInProfiles()
         {

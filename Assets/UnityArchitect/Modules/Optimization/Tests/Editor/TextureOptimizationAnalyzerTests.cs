@@ -1,11 +1,43 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEngine;
+using UnityEngine.Experimental.Rendering;
 
 namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
 {
     public sealed class TextureOptimizationAnalyzerTests
     {
+        [Test]
+        public void Observations_ReportCostsWithoutAddingConflictingChanges()
+        {
+            var record = new OptimizationAssetSnapshot.AssetRecord(
+                "Assets/Test", "test", OptimizationModels.AssetKind.Texture, 0L)
+            {
+                IsReadable = true, TextureCompression = TextureImporterCompression.Uncompressed
+            };
+            var findings = new List<OptimizationModels.OptimizationFinding>();
+            new TextureOptimizationAnalyzer().AnalyzeObservations(record, findings);
+            Assert.That(findings.Count, Is.EqualTo(2));
+            Assert.That(findings.TrueForAll(item => item.Proposal == null), Is.True);
+            Assert.That(findings.TrueForAll(item => item.EstimatedSavingsBytes == 0), Is.True);
+        }
+
+        [Test]
+        public void EstimatePayload_WhenFormatAndMipsDiffer_UsesActualLayout()
+        {
+            Assert.That(TextureSizeEstimator.EstimatePayloadBytes(
+                4, 4, false, GraphicsFormat.R8G8B8A8_UNorm), Is.EqualTo(64L));
+            Assert.That(TextureSizeEstimator.EstimatePayloadBytes(
+                4, 4, true, GraphicsFormat.R8G8B8A8_UNorm), Is.EqualTo(84L));
+            Assert.That(TextureSizeEstimator.EstimatePayloadBytes(
+                4, 4, false, GraphicsFormat.RGBA_DXT1_UNorm), Is.EqualTo(8L));
+            Assert.That(TextureSizeEstimator.EstimatePayloadBytes(
+                4, 4, false, GraphicsFormat.RGBA_DXT5_UNorm), Is.EqualTo(16L));
+            Assert.That(TextureSizeEstimator.EstimatePayloadBytes(
+                4, 4, false, GraphicsFormat.None), Is.Zero);
+        }
+
         [Test]
         public void Analyze_WhenTextureIsLargeAndUncompressed_RequiresReview()
         {
@@ -15,6 +47,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
                 OptimizationModels.AssetKind.Texture,
                 1024L)
             {
+                ImportedGraphicsFormat = GraphicsFormat.R8G8B8A8_UNorm,
                 Width = 4096,
                 Height = 4096,
                 MaxTextureSize = 4096,

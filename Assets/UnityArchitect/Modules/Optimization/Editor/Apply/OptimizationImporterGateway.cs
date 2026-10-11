@@ -934,66 +934,6 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
         }
 
-        internal static void ApplyProfileToDefaults(
-            TextureImporter importer,
-            OptimizationModels.OptimizationProfile profile)
-        {
-            if (importer == null)
-            {
-                throw new ArgumentNullException(nameof(importer));
-            }
-
-            if (profile == null)
-            {
-                throw new ArgumentNullException(nameof(profile));
-            }
-
-            if (!profile.TryValidate(out string error))
-            {
-                throw new ArgumentException(error, nameof(profile));
-            }
-
-            importer.maxTextureSize = profile.MaxTextureSize;
-            importer.textureCompression = profile.TextureCompression;
-            importer.compressionQuality =
-                profile.TextureCompressionQuality;
-        }
-
-        internal static void ApplyProfileToDefaults(
-            AudioImporter importer,
-            OptimizationModels.OptimizationProfile profile)
-        {
-            if (importer == null)
-            {
-                throw new ArgumentNullException(nameof(importer));
-            }
-
-            if (profile == null)
-            {
-                throw new ArgumentNullException(nameof(profile));
-            }
-
-            if (!profile.TryValidate(out string error))
-            {
-                throw new ArgumentException(error, nameof(profile));
-            }
-
-            AudioImporterSampleSettings settings =
-                importer.defaultSampleSettings;
-            settings.loadType = profile.AudioLoadType;
-            settings.compressionFormat = profile.AudioCompressionFormat;
-            settings.quality = profile.AudioQuality;
-            settings.sampleRateSetting = profile.AudioSampleRateSetting;
-            if (settings.sampleRateSetting ==
-                AudioSampleRateSetting.OverrideSampleRate)
-            {
-                settings.sampleRateOverride =
-                    (uint)Math.Max(1, profile.AudioSampleRateOverride);
-            }
-
-            importer.defaultSampleSettings = settings;
-        }
-
         private static bool TryReadTextureProperty(
             TextureImporter importer,
             OptimizationModels.ImporterProperty property,

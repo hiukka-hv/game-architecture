@@ -16,12 +16,5 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 sizeof(short));
         }
 
-        public static long EstimateCompressedBytes(
-            long sourceBytes,
-            float quality)
-        {
-            double ratio = Math.Max(0.1d, Math.Min(1d, quality));
-            return (long)Math.Ceiling(Math.Max(0L, sourceBytes) * ratio);
-        }
     }
 }

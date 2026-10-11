@@ -5,6 +5,42 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 {
     internal sealed class TextureOptimizationAnalyzer
     {
+        internal void AnalyzeObservations(
+            OptimizationAssetSnapshot.AssetRecord record,
+            List<OptimizationModels.OptimizationFinding> findings)
+        {
+            if (record == null || findings == null ||
+                record.AssetKind != OptimizationModels.AssetKind.Texture)
+            {
+                return;
+            }
+
+            if (record.IsReadable)
+            {
+                findings.Add(new OptimizationModels.OptimizationFinding(
+                    "texture.read-write", record.AssetPath, record.AssetKind,
+                    OptimizationModels.FindingSeverity.Information,
+                    OptimizationModels.ChangeSafety.ManualAction,
+                    OptimizationModels.EvidenceKind.Calculated,
+                    "Read/Write keeps a CPU copy",
+                    "Review scripts that read texture pixels before disabling Read/Write. Profile compliance alone does not remove this memory cost.",
+                    0L, 0L));
+            }
+
+            if (record.TextureCompression == TextureImporterCompression.Uncompressed)
+            {
+                findings.Add(new OptimizationModels.OptimizationFinding(
+                    "texture.uncompressed", record.AssetPath, record.AssetKind,
+                    OptimizationModels.FindingSeverity.Information,
+                    OptimizationModels.ChangeSafety.ManualAction,
+                    OptimizationModels.EvidenceKind.Calculated,
+                    "Texture defaults disable compression",
+                    "Review alpha, visual quality and target GPU support before choosing compression. Platform overrides may differ.",
+                    0L, 0L));
+            }
+
+        }
+
         public void Analyze(
             OptimizationAssetSnapshot.AssetRecord record,
             OptimizationModels.OptimizationProfile profile,
@@ -25,17 +61,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 return;
             }
 
-            long currentBytes = TextureSizeEstimator.EstimateImportedBytes(
-                record.Width,
-                record.Height,
-                record.HasMipMaps,
-                record.TextureCompression !=
-                    TextureImporterCompression.Uncompressed);
+            long currentBytes = TextureSizeEstimator.EstimateImportedBytes(record);
             long targetBytes = TextureSizeEstimator.EstimateWithMaxSize(
-                record,
-                profile.MaxTextureSize,
-                record.TextureCompression !=
-                    TextureImporterCompression.Uncompressed);
+                record, profile.MaxTextureSize);
 
             if (record.IsReadable)
             {
@@ -89,11 +117,6 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     TextureImporterCompression.Uncompressed &&
                 profile.TextureCompression != record.TextureCompression)
             {
-                long compressedBytes =
-                    TextureSizeEstimator.EstimateWithMaxSize(
-                        record,
-                        record.MaxTextureSize,
-                        true);
                 findings.Add(new OptimizationModels.OptimizationFinding(
                     "texture.compression",
                     record.AssetPath,
@@ -103,9 +126,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     OptimizationModels.EvidenceKind.Estimated,
                     "Texture compression is disabled",
                     "The selected profile uses Unity target compression. " +
-                    "Inspect visual artifacts on representative devices.",
-                    currentBytes,
-                    compressedBytes,
+                    "Reimport and rebuild to measure size; inspect visual artifacts on devices.",
+                    0L,
+                    0L,
                     new OptimizationModels.OptimizationChangeProposal(
                         OptimizationModels.ImporterProperty
                             .TextureCompression,

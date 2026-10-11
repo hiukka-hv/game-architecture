@@ -205,6 +205,28 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
         }
 
+        internal static bool TryCompareBuilds(
+            BuildMeasurement baseline, BuildMeasurement current,
+            out long savedBytes, out string reason)
+        {
+            savedBytes = 0L;
+            reason = string.Empty;
+            if (baseline == null || current == null || !baseline.IsAvailable ||
+                !current.IsAvailable || !current.MatchesTarget ||
+                baseline.Target != current.Target)
+            {
+                reason = "Capture a baseline and rebuild the same target before comparing.";
+                return false;
+            }
+            if (current.BuildEndedAtUtc <= baseline.BuildEndedAtUtc)
+            {
+                reason = "A newer successful build is required. Analyze again after rebuilding.";
+                return false;
+            }
+            savedBytes = baseline.TotalBytes - current.TotalBytes;
+            return true;
+        }
+
         private readonly List<AssetEntry> _assets;
 
         public OptimizationSizeSnapshot(

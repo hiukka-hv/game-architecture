@@ -10,7 +10,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 {
     internal sealed class OptimizationAssetPostprocessor : AssetPostprocessor
     {
-        private const uint ProcessorVersion = 3;
+        private const uint ProcessorVersion = 4;
         private const string SuppressionDirectory =
             "Library/UnityArchitect/Optimization/ImportSuppression";
         private static readonly TimeSpan SuppressionLifetime =
@@ -37,7 +37,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             OptimizationProjectConfig config = GetActiveConfig();
             RegisterDependencies(config);
             if (IsSuppressed(assetPath) || config == null ||
-                !config.ApplyRulesOnImport)
+                !config.ShouldApplyImport(assetImporter.importSettingsMissing))
             {
                 return;
             }
@@ -83,7 +83,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     return;
                 }
 
-                OptimizationImporterGateway.ApplyProfileToDefaults(
+                OptimizationImportPolicy.Apply(
                     importer,
                     profile);
             }
@@ -100,7 +100,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             OptimizationProjectConfig config = GetActiveConfig();
             RegisterDependencies(config);
             if (IsSuppressed(assetPath) || config == null ||
-                !config.ApplyRulesOnImport)
+                !config.ShouldApplyImport(assetImporter.importSettingsMissing))
             {
                 return;
             }
@@ -146,7 +146,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     return;
                 }
 
-                OptimizationImporterGateway.ApplyProfileToDefaults(
+                OptimizationImportPolicy.Apply(
                     importer,
                     profile);
             }

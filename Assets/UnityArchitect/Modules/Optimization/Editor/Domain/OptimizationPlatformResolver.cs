@@ -58,21 +58,21 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         internal static string GetImporterPlatformName(
             BuildTargetGroup group)
         {
-            switch (group.ToString())
+            switch (group)
             {
-                case "Android":
+                case BuildTargetGroup.Android:
                     return "Android";
-                case "iOS":
+                case BuildTargetGroup.iOS:
                     return "iPhone";
-                case "WebGL":
+                case BuildTargetGroup.WebGL:
                     return "WebGL";
-                case "Standalone":
+                case BuildTargetGroup.Standalone:
                     return "Standalone";
-                case "WSA":
+                case BuildTargetGroup.WSA:
                     return "Windows Store Apps";
-                case "Switch":
+                case BuildTargetGroup.Switch:
                     return "Nintendo Switch";
-                case "tvOS":
+                case BuildTargetGroup.tvOS:
                     return "tvOS";
                 default:
                     return string.Empty;

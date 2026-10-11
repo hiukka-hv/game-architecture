@@ -887,6 +887,39 @@ not-applicable APIs. No module status changes from this baseline alone.
 
 ### Reusable Modules
 
+- **Optimization — Evidence Mapping**
+  - Import-policy slice (2026-10-11), assembly
+    `UnityArchitect.Platforms.Unity.Optimization.Editor`: new public
+    `OptimizationModels.ImportAutomationMode`, `ManagedImportFields`,
+    `OptimizationProjectConfig.ImportMode`, and profile `ManagedFields` /
+    `TextureReadable` are owning-contract data for the Editor import policy.
+    Existing `ApplyRulesOnImport` remains a compatibility getter. Legacy enabled
+    configs migrate to Enforce Policy; disabled configs remain Disabled.
+  - Consumers: `OptimizationAssetPostprocessor` and `OptimizationAuditService`
+    share `OptimizationImportPolicy`; the Optimizer window previews default
+    importer field differences before reviewed apply. Existing platform overrides
+    are outside this policy and remain unchanged. A checked field means Set Value;
+    an unchecked field means Keep Existing. Exclusions outrank inclusion rules.
+  - Evidence mapping: `OptimizationAssetPostprocessorTests` covers legacy-mode
+    migration; `OptimizationApplyRestoreIntegrationTests` covers first import,
+    mode-specific reimport, unmanaged fields, preview parity and platform override
+    preservation; `AudioOptimizationAnalyzerTests` covers explicit Load Type;
+    `OptimizationRuleResolverTests` covers exclusion precedence.
+  - Gate: 76/76 focused Unity Edit Mode cases passed on 2026-10-11 with zero
+    compiler diagnostics, skipped or inconclusive tests. Request
+    `677e6bd9282b44c78256c7f518564413` bound source hash
+    `4cf66c85e2037fe21538bcd853fee7c1209e82dae89931f373cc2055cdcd2216`.
+    Legacy migration also passed reimport of an actual old-format config asset.
+    Managed enum validation ignores unchecked fields and hidden legacy settings.
+    Advisory observations are included by the audit without creating plan changes.
+    A real EditorWindow event test covers 53 changes across two pages, Select All,
+    Clear Selection, paired sample-rate toggles, stale controls and config invalidation.
+    Apply/Restore is verified by asset integration tests, not window dialog clicks.
+    Native UI automation timed out; visual/mouse interaction remains unverified.
+    This bounded slice does not reconcile every legacy Optimization public member
+    or establish multi-machine import parity, build-size benefit or device performance.
+
+
 - **Advertising — Inventory Pending**
   - Review wave 1 (2026-10-05), touched public members:
     `AdvertisingGatewayRouter` constructor and `Dispose` keep their signatures.

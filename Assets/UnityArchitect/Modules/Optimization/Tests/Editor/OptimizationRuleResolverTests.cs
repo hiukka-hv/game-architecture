@@ -92,6 +92,26 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
             }
         }
 
+        [Test]
+        public void Resolve_WhenParentExcluded_KeepsMoreSpecificAssetExcluded()
+        {
+            OptimizationProjectConfig config = CreateConfig();
+            try
+            {
+                AddRule(config, "Assets/Art", OptimizationModels.AssetKind.Texture,
+                    OptimizationDefaultProfiles.BalancedId, true);
+                AddRule(config, "Assets/Art/Hero", OptimizationModels.AssetKind.Texture,
+                    OptimizationDefaultProfiles.SizeFocusedId, false);
+                Assert.That(new OptimizationRuleResolver().Resolve(config,
+                    "Assets/Art/Hero/Icon.png", OptimizationModels.AssetKind.Texture, out string reason), Is.Null);
+                Assert.That(reason, Does.Contain("Excluded"));
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
         private static OptimizationProjectConfig CreateConfig()
         {
             OptimizationProjectConfig config =

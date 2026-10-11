@@ -1,16 +1,40 @@
 using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
 {
-    [NonParallelizable]
     public sealed class OptimizationAssetPostprocessorTests
     {
+        [TestCase(false, OptimizationModels.ImportAutomationMode.Disabled)]
+        [TestCase(true, OptimizationModels.ImportAutomationMode.EnforcePolicy)]
+        public void Config_WhenLegacyBooleanLoaded_MigratesWithoutChangingIntent(
+            bool enabled, OptimizationModels.ImportAutomationMode expected)
+        {
+            OptimizationProjectConfig config = ScriptableObject.CreateInstance<OptimizationProjectConfig>();
+            try
+            {
+                SerializedObject serialized = new SerializedObject(config);
+                serialized.FindProperty("importPolicyVersion").intValue = 0;
+                serialized.FindProperty("importAutomationEnabled").boolValue = enabled;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                config.EnsureDefaults();
+                Assert.That(config.ImportMode, Is.EqualTo(expected));
+                config.EnsureDefaults();
+                Assert.That(config.ImportMode, Is.EqualTo(expected));
+            }
+            finally
+            {
+                Object.DestroyImmediate(config);
+            }
+        }
+
         [Test]
         public void GetVersion_WhenCreated_IsPositive()
         {
             var processor = new OptimizationAssetPostprocessor();
 
-            Assert.That(processor.GetVersion(), Is.EqualTo(3u));
+            Assert.That(processor.GetVersion(), Is.EqualTo(4u));
         }
 
         [TestCase("Assets/Art/Hero.png", true)]

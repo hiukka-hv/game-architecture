@@ -10,10 +10,10 @@ product limits.
 
 1. Open `Tools > Unity Architect > Optimizer`.
 2. Create or select an `OptimizationProjectConfig`.
-3. Choose the default profile. Import automation is disabled by default; enable
-   it only after reviewing the affected texture and audio policy, then save the
-   config asset before analysis.
-4. Select **Analyze Project**. Analysis is explicit and snapshot-driven; the
+3. Choose the default profile. Import Mode starts Disabled. Choose New Assets Only for initial defaults,
+   or Enforce Policy for reimport enforcement, after reviewing the managed fields.
+   Save the config asset before analysis.
+4. Select **Analyze / Preview Policy**. Analysis is explicit and snapshot-driven; the
    window never scans the project during repaint.
 5. Open **Size Intelligence** to compare calculated source bytes, measured
    Editor native memory, estimated imported size, and measured packed/build
@@ -29,9 +29,55 @@ product limits.
    **Review Required** by default. Select only reviewed field differences and
    use **Apply Approved**; the tool creates the same restore point and runs
    the same preflight and verification as Safe apply. Override Sample Rate
-   policy and its Hz value are selected as one paired decision. Manual Action
+   policy and its Hz value are selected together when both change; an already
+   matching Hz value is protected by the importer fingerprint. Manual Action
    items remain manual.
 8. Use Change History to restore the latest importer snapshot if required.
+
+## Verify an optimization
+
+1. Build the intended target with unchanged build settings and detailed reports.
+2. Analyze Project, then choose **Use This Build as Baseline** in Size Intelligence.
+   The baseline belongs to the open window and is cleared when the window/domain reloads.
+3. Review individual importer changes, apply them and inspect visual/audio quality.
+4. Rebuild the same target and Analyze again. The tool requires a newer successful
+   report and shows both reductions and increases in total build output. Keep build
+   settings and unrelated content identical; the delta alone cannot attribute causality.
+5. Verify loading, memory and frame time on representative devices. Restore the
+   change history if the quality or runtime tradeoff is unacceptable.
+
+Analysis displays cancellable progress between assets; cancellation publishes no
+partial snapshot and changes no importers. Individual Unity asset loads remain
+synchronous. Findings and plan rows are paginated to bound the rendered list.
+
+## Import policy
+
+- **Disabled**: Analyze previews existing assets; only Apply Approved mutates them.
+- **New Assets Only**: apply defaults only while `AssetImporter.importSettingsMissing`
+  is true. Assets supplied with `.meta` files, reimports, and Library rebuilds keep
+  their existing settings. Removing a `.meta` also removes that identity/settings.
+- **Enforce Policy**: apply managed fields on each import, including config-triggered
+  reimports. Review exclusions and affected assets before enabling this mode.
+
+Each profile has **Managed Fields**: checked means Set Value; unchecked means Keep
+Existing. Sample Rate manages its policy and Hz together. Existing profiles retain
+legacy managed fields; Read/Write is opt-in. Load Type is an explicit profile value
+for both short and long audio. Use separate path rules for music and effects.
+The old recommendation-only duration threshold and concrete target format are
+retained for serialized compatibility but hidden from the default-policy Inspector.
+
+Analyze and import both use `OptimizationImportPolicy`. Analyze previews default
+importer settings even when a platform override exists. It never writes assets;
+its findings explain the resolved path rule or default profile. Apply Approved
+uses the existing fingerprint, restore and verification transaction. Automatic
+import does not create change-history restore points; version-control importer
+settings before enabling enforcement. Platform overrides remain unchanged.
+Exclusion rules win even over a more specific non-exclusion rule.
+
+Legacy `importAutomationEnabled` assets migrate once: false becomes Disabled and
+true becomes Enforce Policy. Save migrated configs before analysis/import automation.
+The legacy public `ApplyRulesOnImport` getter remains compatible and reports whether
+an automatic mode is enabled.
 
 ## Default policy
 
@@ -42,8 +88,7 @@ texture compression quality, audio quality, and audio sample-rate policy.
 Concrete texture formats remain target-specific editable data: analysis can
 offer one only for an importer that already has a target override, and only
 when Unity validates that format for the captured target and texture type.
-The default import hook remains inactive after a config is selected until
-automation is explicitly enabled. Automatic import writes default importer
+The import hook remains inactive with Import Mode Disabled. Automatic import writes default importer
 settings only; it never creates or changes a platform override, and never
 selects a platform from a developer's local active build target.
 
@@ -74,8 +119,11 @@ presented as interchangeable:
 - Source file bytes are **Calculated** from files in the project snapshot.
 - Editor native memory is **Measured** with Unity's profiler API. A zero result
   is shown as unavailable, and Editor memory is never claimed as device memory.
-- Imported texture and audio size fallbacks are **Estimated** from captured
-  importer and asset data.
+- Texture payload is **Estimated** using Unity graphics-format mip sizes from
+  the imported Editor texture. The subtotal covers known texture formats only.
+  CPU copies, driver overhead, encoded build size and device memory are separate.
+- Encoded audio size and size changes from codec/quality changes remain
+  unavailable until measured in a detailed build; quality is not a byte budget.
 - Per-asset pre-compression packed contribution and total build output are
   **Measured** from a successful Player BuildReport. Packed contribution is
   available only when every packed container exposes asset contents. Unity's
@@ -166,3 +214,22 @@ This module is a configured Editor workflow with no external package
 dependency and no runtime registration. Importer changes are local project
 authoring changes. Platform store settings, native SDK setup, runtime profiling,
 and device validation remain explicit manual boundaries.
+
+### Policy changes and optimization findings
+
+Analysis labels policy differences separately from advisory optimization findings.
+Policy changes affect only checked Managed Fields in default import settings;
+matching a profile is not evidence of reduced memory or build size. Advisory
+findings also flag readable/uncompressed textures and PCM/decompressed audio
+when no policy change is required. They never add conflicting plan changes.
+Review the asset's role and platform overrides, then measure the result before
+changing a profile. No byte savings are inferred from these observations.
+
+Only managed fields are validated for import values. Hidden legacy texture
+format and streaming threshold values do not block default import policy.
+Enforce Policy may reimport matching existing assets after config saves and
+has no automatic restore history. Use version control, or keep automation
+Disabled and use Analyze / Apply Approved for an explicit restore point.
+Plan Select All selects review changes across every page. Clear Selection
+clears all pages; sample-rate policy and Hz stay paired. Stale plans cannot
+be approved and config edits discard their selections.

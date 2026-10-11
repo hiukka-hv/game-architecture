@@ -8,6 +8,46 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
     public sealed class AudioOptimizationAnalyzerTests
     {
         [Test]
+        public void Observations_ReportCostsWithoutAddingConflictingChanges()
+        {
+            var record = new OptimizationAssetSnapshot.AssetRecord(
+                "Assets/Test", "test", OptimizationModels.AssetKind.Audio, 0L)
+            {
+                AudioCompressionFormat = AudioCompressionFormat.PCM, AudioLoadType = AudioClipLoadType.DecompressOnLoad
+            };
+            var findings = new List<OptimizationModels.OptimizationFinding>();
+            new AudioOptimizationAnalyzer().AnalyzeObservations(record, findings);
+            Assert.That(findings.Count, Is.EqualTo(2));
+            Assert.That(findings.TrueForAll(item => item.Proposal == null), Is.True);
+            Assert.That(findings.TrueForAll(item => item.EstimatedSavingsBytes == 0), Is.True);
+        }
+
+        [TestCase(0.1f)]
+        [TestCase(120f)]
+        public void EvaluatePolicy_WhenLoadTypeManaged_DoesNotDependOnClipDuration(float duration)
+        {
+            OptimizationAssetSnapshot.AssetRecord record = new OptimizationAssetSnapshot.AssetRecord(
+                "Assets/Audio/Test.wav", "guid", OptimizationModels.AssetKind.Audio, 0L)
+            {
+                AudioLengthSeconds = duration,
+                AudioLoadType = AudioClipLoadType.DecompressOnLoad
+            };
+            IReadOnlyList<OptimizationModels.OptimizationFinding> changes = OptimizationImportPolicy.Evaluate(
+                record, OptimizationDefaultProfiles.Create()[0]);
+            bool found = false;
+            foreach (OptimizationModels.OptimizationFinding finding in changes)
+            {
+                if (finding.Proposal.Property == OptimizationModels.ImporterProperty.AudioLoadType)
+                {
+                    found = true;
+                    Assert.That(finding.Proposal.DesiredValue.IntegerValue,
+                        Is.EqualTo((int)AudioClipLoadType.CompressedInMemory));
+                }
+            }
+            Assert.That(found, Is.True);
+        }
+
+        [Test]
         public void Analyze_WhenLongPcmDecompressesOnLoad_RequiresReview()
         {
             var record = new OptimizationAssetSnapshot.AssetRecord(

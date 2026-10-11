@@ -5,10 +5,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 {
     internal sealed class OptimizationAuditService
     {
+        private readonly TextureOptimizationAnalyzer _textureAnalyzer = new TextureOptimizationAnalyzer();
+        private readonly AudioOptimizationAnalyzer _audioAnalyzer = new AudioOptimizationAnalyzer();
         private readonly OptimizationInventoryService _inventoryService;
         private readonly OptimizationRuleResolver _ruleResolver;
-        private readonly TextureOptimizationAnalyzer _textureAnalyzer;
-        private readonly AudioOptimizationAnalyzer _audioAnalyzer;
         private readonly OptimizationSizeIntelligenceService
             _sizeIntelligenceService;
 
@@ -20,14 +20,13 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 throw new ArgumentNullException(nameof(inventoryService));
             _ruleResolver = ruleResolver ??
                 throw new ArgumentNullException(nameof(ruleResolver));
-            _textureAnalyzer = new TextureOptimizationAnalyzer();
-            _audioAnalyzer = new AudioOptimizationAnalyzer();
             _sizeIntelligenceService =
                 new OptimizationSizeIntelligenceService();
         }
 
         public OptimizationModels.AnalysisResult Analyze(
-            OptimizationProjectConfig config)
+            OptimizationProjectConfig config,
+            Func<string, float, bool> shouldCancel = null)
         {
             if (config == null)
             {
@@ -49,7 +48,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     "Optimization config is invalid: " + configError);
             }
 
-            OptimizationAssetSnapshot snapshot = _inventoryService.Capture();
+            OptimizationAssetSnapshot snapshot = _inventoryService.Capture(shouldCancel, true);
             if (snapshot.Platform == null ||
                 !snapshot.Platform.IsSupported)
             {
@@ -68,18 +67,16 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     _ruleResolver.Resolve(
                         config,
                         record.AssetPath,
-                        record.AssetKind);
+                        record.AssetKind, out string policySource);
                 if (profile == null)
                 {
                     continue;
                 }
 
-                _textureAnalyzer.Analyze(
-                    record,
-                    profile,
-                    snapshot.Platform,
-                    findings);
-                _audioAnalyzer.Analyze(record, profile, findings);
+                record.PolicySource = policySource;
+                findings.AddRange(OptimizationImportPolicy.Evaluate(record, profile));
+                _textureAnalyzer.AnalyzeObservations(record, findings);
+                _audioAnalyzer.AnalyzeObservations(record, findings);
             }
 
             OptimizationSizeSnapshot sizeSnapshot =

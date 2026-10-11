@@ -157,25 +157,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             switch (record.AssetKind)
             {
                 case OptimizationModels.AssetKind.Texture:
-                    return TextureSizeEstimator.EstimateImportedBytes(
-                        record.Width,
-                        record.Height,
-                        record.HasMipMaps,
-                        record.TextureCompression !=
-                        UnityEditor.TextureImporterCompression.Uncompressed);
+                    return TextureSizeEstimator.EstimateImportedBytes(record);
                 case OptimizationModels.AssetKind.Audio:
-                    long decoded = AudioSizeEstimator.EstimateDecodedBytes(
-                        record.AudioLengthSeconds,
-                        record.AudioChannels,
-                        record.AudioFrequency);
-                    return record.AudioLoadType ==
-                               AudioClipLoadType.DecompressOnLoad ||
-                           record.AudioCompressionFormat ==
-                               AudioCompressionFormat.PCM
-                        ? decoded
-                        : AudioSizeEstimator.EstimateCompressedBytes(
-                            record.SourceBytes,
-                            record.AudioQuality);
+                    // Codec output cannot be inferred from source file bytes or quality.
+                    return 0L;
                 default:
                     return 0L;
             }

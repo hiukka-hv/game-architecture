@@ -179,6 +179,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     change.DesiredValue != null &&
                     (AudioSampleRateSetting)change.DesiredValue.IntegerValue ==
                         AudioSampleRateSetting.OverrideSampleRate &&
+                    ContainsApprovedSampleRateProperty(
+                        planChanges,
+                        change,
+                        OptimizationModels.ImporterProperty
+                            .AudioSampleRateOverride) &&
                     !ContainsApprovedSampleRateProperty(
                         approvedChanges,
                         change,

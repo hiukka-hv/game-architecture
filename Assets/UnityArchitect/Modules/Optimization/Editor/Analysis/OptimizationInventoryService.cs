@@ -18,13 +18,14 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 throw new ArgumentNullException(nameof(platformResolver));
         }
 
-        public OptimizationAssetSnapshot Capture()
+        public OptimizationAssetSnapshot Capture(
+            Func<string, float, bool> shouldCancel = null, bool useDefaultSettings = false)
         {
             var assets = new List<OptimizationAssetSnapshot.AssetRecord>();
             OptimizationModels.PlatformDescriptor platform =
                 _platformResolver.ResolveActive();
-            CaptureTextures(assets, platform);
-            CaptureAudio(assets, platform);
+            CaptureTextures(assets, platform, shouldCancel, useDefaultSettings);
+            CaptureAudio(assets, platform, shouldCancel, useDefaultSettings);
             assets.Sort((left, right) => string.Compare(
                 left.AssetPath,
                 right.AssetPath,
@@ -39,12 +40,17 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
         private static void CaptureTextures(
             List<OptimizationAssetSnapshot.AssetRecord> assets,
-            OptimizationModels.PlatformDescriptor platform)
+            OptimizationModels.PlatformDescriptor platform,
+            Func<string, float, bool> shouldCancel, bool useDefaultSettings)
         {
             string[] guids = AssetDatabase.FindAssets("t:Texture2D");
             for (int index = 0; index < guids.Length; index++)
             {
                 string path = AssetDatabase.GUIDToAssetPath(guids[index]);
+                if (shouldCancel?.Invoke(path, index / (float)Math.Max(1, guids.Length)) == true)
+                {
+                    throw new OperationCanceledException("Asset analysis cancelled.");
+                }
                 if (!IsProjectAsset(path))
                 {
                     continue;
@@ -59,7 +65,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     continue;
                 }
 
-                bool canReadOverride = platform.IsSupported &&
+                bool canReadOverride = !useDefaultSettings && platform.IsSupported &&
                     !string.IsNullOrEmpty(platform.ImporterPlatformName);
                 TextureImporterPlatformSettings platformSettings =
                     canReadOverride
@@ -75,6 +81,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     GetFileSize(path))
                 {
                     NativeMemoryBytes = GetNativeMemorySize(texture),
+                    ImportedGraphicsFormat = texture.graphicsFormat,
                     StateFingerprint = GetStateFingerprint(path),
                     SettingScope = usesOverride
                         ? OptimizationModels.ImporterSettingScope
@@ -104,12 +111,17 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
         private static void CaptureAudio(
             List<OptimizationAssetSnapshot.AssetRecord> assets,
-            OptimizationModels.PlatformDescriptor platform)
+            OptimizationModels.PlatformDescriptor platform,
+            Func<string, float, bool> shouldCancel, bool useDefaultSettings)
         {
             string[] guids = AssetDatabase.FindAssets("t:AudioClip");
             for (int index = 0; index < guids.Length; index++)
             {
                 string path = AssetDatabase.GUIDToAssetPath(guids[index]);
+                if (shouldCancel?.Invoke(path, index / (float)Math.Max(1, guids.Length)) == true)
+                {
+                    throw new OperationCanceledException("Asset analysis cancelled.");
+                }
                 if (!IsProjectAsset(path))
                 {
                     continue;
@@ -123,7 +135,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     continue;
                 }
 
-                bool usesOverride = platform.IsSupported &&
+                bool usesOverride = !useDefaultSettings && platform.IsSupported &&
                     platform.Group != BuildTargetGroup.Unknown &&
                     importer.ContainsSampleSettingsOverride(platform.Group);
                 AudioImporterSampleSettings settings =

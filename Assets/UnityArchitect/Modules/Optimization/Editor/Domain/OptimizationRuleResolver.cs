@@ -9,6 +9,14 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             string assetPath,
             OptimizationModels.AssetKind assetKind)
         {
+            return Resolve(config, assetPath, assetKind, out _);
+        }
+
+        internal OptimizationModels.OptimizationProfile Resolve(
+            OptimizationProjectConfig config, string assetPath,
+            OptimizationModels.AssetKind assetKind, out string reason)
+        {
+            reason = "No matching configuration.";
             if (config == null || string.IsNullOrWhiteSpace(assetPath))
             {
                 return null;
@@ -26,6 +34,11 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     continue;
                 }
 
+                if (rule.IsExcluded)
+                {
+                    reason = "Excluded by " + rule.PathPrefix;
+                    return null;
+                }
                 int length = Normalize(rule.PathPrefix).Length;
                 if (length > bestLength ||
                     (length == bestLength && rule.IsExcluded))
@@ -37,11 +50,13 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 
             if (bestRule != null)
             {
+                reason = "Path rule: " + bestRule.PathPrefix;
                 return bestRule.IsExcluded
                     ? null
                     : config.FindProfile(bestRule.ProfileId);
             }
 
+            reason = "Default profile fallback.";
             return config.FindProfile(config.DefaultProfileId);
         }
 

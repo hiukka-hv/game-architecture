@@ -9,6 +9,44 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
     public sealed class OptimizationSizeIntelligenceServiceTests
     {
         [Test]
+        public void TryCompareBuilds_WhenReportIsOldOrDifferentTarget_Rejects()
+        {
+            OptimizationSizeSnapshot.BuildMeasurement baseline = CreateBuild(true, true, null);
+            Assert.That(OptimizationSizeSnapshot.TryCompareBuilds(
+                baseline, baseline, out long ignored, out string reason), Is.False);
+            Assert.That(reason, Does.Contain("newer"));
+            Assert.That(OptimizationSizeSnapshot.TryCompareBuilds(
+                baseline, CreateBuild(false, true, null), out ignored, out reason), Is.False);
+        }
+
+        [TestCase(700L, 300L)]
+        [TestCase(1200L, -200L)]
+        public void TryCompareBuilds_WhenNewerSameTarget_ReportsSignedDifference(
+            long currentBytes, long expectedSavedBytes)
+        {
+            OptimizationSizeSnapshot.BuildMeasurement baseline = CreateBuild(true, true, null);
+            OptimizationSizeSnapshot.BuildMeasurement current = new OptimizationSizeSnapshot.BuildMeasurement(
+                true, true, true, baseline.Target, baseline.Group,
+                baseline.BuildEndedAtUtc.AddMinutes(1), currentBytes,
+                "Build/Example", "Test", "Test", null);
+            Assert.That(OptimizationSizeSnapshot.TryCompareBuilds(
+                baseline, current, out long saved, out string reason), Is.True, reason);
+            Assert.That(saved, Is.EqualTo(expectedSavedBytes));
+        }
+
+        [Test]
+        public void Analyze_WhenAudioHasNoBuild_DoesNotInventEncodedSize()
+        {
+            OptimizationAssetSnapshot snapshot = CreateSnapshot(CreateAudio("Assets/Music.ogg", 1000L, 0L));
+            OptimizationSizeSnapshot result = new OptimizationSizeIntelligenceService().Analyze(
+                snapshot, OptimizationSizeSnapshot.BuildMeasurement.Unavailable(
+                    snapshot.Platform.Target, snapshot.Platform.Group, "No build"),
+                OptimizationSizeSnapshot.Budget.Unconfigured(snapshot.Platform.Id), null);
+            Assert.That(result.Assets[0].EstimatedImportedBytes, Is.Zero);
+            Assert.That(result.Assets[0].HasPackedMeasurement, Is.False);
+        }
+
+        [Test]
         public void Analyze_RanksPackedMeasurementBeforeNativeAndEstimate()
         {
             OptimizationAssetSnapshot snapshot = CreateSnapshot(

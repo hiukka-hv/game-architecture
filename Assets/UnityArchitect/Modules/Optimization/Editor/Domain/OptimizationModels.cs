@@ -7,6 +7,30 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 {
     public static class OptimizationModels
     {
+        public enum ImportAutomationMode
+        {
+            Disabled,
+            NewAssetsOnly,
+            EnforcePolicy
+        }
+
+        [Flags]
+        public enum ManagedImportFields
+        {
+            None = 0,
+            TextureMaxSize = 1,
+            TextureCompression = 2,
+            TextureCompressionQuality = 4,
+            AudioLoadType = 8,
+            AudioCompressionFormat = 16,
+            AudioQuality = 32,
+            AudioSampleRate = 64,
+            TextureReadable = 128,
+            LegacyDefaults = TextureMaxSize | TextureCompression | TextureCompressionQuality |
+                             AudioLoadType | AudioCompressionFormat | AudioQuality | AudioSampleRate,
+            All = LegacyDefaults | TextureReadable
+        }
+
         public enum AssetKind
         {
             Unknown,
@@ -84,6 +108,13 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         public sealed class OptimizationProfile
         {
             [SerializeField]
+            [Tooltip("Checked fields use the configured value. Unchecked fields keep existing importer settings.")]
+            private ManagedImportFields managedFields = ManagedImportFields.LegacyDefaults;
+
+            [SerializeField]
+            private bool textureReadable;
+
+            [SerializeField]
             private string id = "balanced";
 
             [SerializeField]
@@ -101,6 +132,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 TextureImporterCompression.Compressed;
 
             [SerializeField]
+            [HideInInspector]
             private TextureImporterFormat textureFormat =
                 TextureImporterFormat.Automatic;
 
@@ -124,7 +156,13 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 AudioClipLoadType.CompressedInMemory;
 
             [SerializeField]
+            [HideInInspector]
             private float streamingThresholdSeconds = 10f;
+
+            public ManagedImportFields ManagedFields => managedFields;
+            public bool TextureReadable => textureReadable;
+
+            internal bool Manages(ManagedImportFields field) => (managedFields & field) != 0;
 
             public string Id => id;
             public string DisplayName => displayName;
@@ -147,65 +185,57 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             internal bool TryValidate(out string error)
             {
                 error = string.Empty;
+                if ((managedFields & ~ManagedImportFields.All) != 0)
+                {
+                    error = "Profile contains unsupported managed import fields.";
+                    return false;
+                }
                 if (string.IsNullOrWhiteSpace(id))
                 {
                     error = "Profile ID is required.";
                     return false;
                 }
 
-                if (maxTextureSize <= 0 ||
-                    !Mathf.IsPowerOfTwo(maxTextureSize))
+                if (Manages(ManagedImportFields.TextureMaxSize) &&
+                    (maxTextureSize <= 0 || !Mathf.IsPowerOfTwo(maxTextureSize)))
                 {
                     error = "Texture max size must be a positive power of two.";
                     return false;
                 }
 
-                if (textureCompressionQuality < 0 ||
-                    textureCompressionQuality > 100)
+                if (Manages(ManagedImportFields.TextureCompressionQuality) &&
+                    (textureCompressionQuality < 0 || textureCompressionQuality > 100))
                 {
                     error = "Texture compression quality must be 0 to 100.";
                     return false;
                 }
 
-                if (!Enum.IsDefined(
-                        typeof(TextureImporterCompression),
-                        textureCompression) ||
-                    !Enum.IsDefined(
-                        typeof(TextureImporterFormat),
-                        textureFormat) ||
-                    !Enum.IsDefined(
-                        typeof(AudioCompressionFormat),
-                        audioCompressionFormat) ||
-                    !Enum.IsDefined(
-                        typeof(AudioSampleRateSetting),
-                        audioSampleRateSetting) ||
-                    !Enum.IsDefined(typeof(AudioClipLoadType), audioLoadType))
+                if ((Manages(ManagedImportFields.TextureCompression) &&
+                     !Enum.IsDefined(typeof(TextureImporterCompression), textureCompression)) ||
+                    (Manages(ManagedImportFields.AudioCompressionFormat) &&
+                     !Enum.IsDefined(typeof(AudioCompressionFormat), audioCompressionFormat)) ||
+                    (Manages(ManagedImportFields.AudioSampleRate) &&
+                     !Enum.IsDefined(typeof(AudioSampleRateSetting), audioSampleRateSetting)) ||
+                    (Manages(ManagedImportFields.AudioLoadType) &&
+                     !Enum.IsDefined(typeof(AudioClipLoadType), audioLoadType)))
                 {
-                    error = "Profile contains an unsupported importer enum.";
+                    error = "A managed field contains an unsupported importer enum.";
                     return false;
                 }
 
-                if (float.IsNaN(audioQuality) ||
-                    float.IsInfinity(audioQuality) ||
-                    audioQuality < 0f || audioQuality > 1f)
+                if (Manages(ManagedImportFields.AudioQuality) &&
+                    (float.IsNaN(audioQuality) || float.IsInfinity(audioQuality) ||
+                     audioQuality < 0f || audioQuality > 1f))
                 {
                     error = "Audio quality must be between zero and one.";
                     return false;
                 }
 
-                if (audioSampleRateSetting ==
-                        AudioSampleRateSetting.OverrideSampleRate &&
+                if (Manages(ManagedImportFields.AudioSampleRate) &&
+                    audioSampleRateSetting == AudioSampleRateSetting.OverrideSampleRate &&
                     audioSampleRateOverride <= 0)
                 {
                     error = "Audio sample-rate override must be positive.";
-                    return false;
-                }
-
-                if (float.IsNaN(streamingThresholdSeconds) ||
-                    float.IsInfinity(streamingThresholdSeconds) ||
-                    streamingThresholdSeconds < 0f)
-                {
-                    error = "Streaming threshold cannot be negative.";
                     return false;
                 }
 

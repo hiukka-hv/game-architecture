@@ -45,6 +45,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
         private bool _isBusy;
         private bool _isSnapshotStale;
         private bool _refreshScheduled;
+        private const int RowsPerPage = 50;
+        private int _findingPage;
+        private int _planPage;
+        private OptimizationSizeSnapshot.BuildMeasurement _buildBaseline;
         private string _sizeSearchText = string.Empty;
 
         [MenuItem("Tools/Unity Architect/Optimizer")]
@@ -167,6 +171,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     change.newValue as OptimizationProjectConfig));
             configHost?.Add(_configField);
 
+            _analyzeButton.text = "Analyze / Preview Policy";
             _analyzeButton.clicked += AnalyzeProject;
             _applyButton.clicked += ApplySafeChanges;
             _applyApprovedButton.clicked += ApplyApprovedReviewChanges;
@@ -245,7 +250,20 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 "Analyzing project assets...",
                 () =>
                 {
-                    _analysis = _auditService.Analyze(_config);
+                    OptimizationModels.AnalysisResult analysis;
+                    try
+                    {
+                        analysis = _auditService.Analyze(_config,
+                            (path, progress) => EditorUtility.DisplayCancelableProgressBar(
+                                "Analyzing assets", path, progress));
+                    }
+                    finally
+                    {
+                        EditorUtility.ClearProgressBar();
+                    }
+                    _analysis = analysis;
+                    _findingPage = 0;
+                    _planPage = 0;
                     _plan = _planBuilder.Build(_analysis);
                     _approvedReviewChangeKeys.Clear();
                     _isSnapshotStale = false;
@@ -539,7 +557,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             AddSummaryCard(
                 cards,
                 FormatBytes(size.EstimatedImportedBytes),
-                "Imported size · Estimated");
+                "Texture payload subtotal · Estimated");
             bool hasPackedDetails = size.Build.IsAvailable &&
                                     size.Build.MatchesTarget &&
                                     size.Build.HasPackedAssetDetails;
@@ -574,6 +592,12 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 _content.Add(report);
             }
 
+            _content.Add(new HelpBox(
+                "Texture payload uses the imported Editor graphics format and mip levels; " +
+                "it excludes CPU copies, driver overhead and build compression. Audio encoded size " +
+                "requires a detailed build. The subtotal covers textures with a known format only.",
+                HelpBoxMessageType.Info));
+            DrawBuildComparison(size.Build);
             DrawBudgetStatus(size);
             var search = new TextField("Filter assets");
             search.SetValueWithoutNotify(_sizeSearchText);
@@ -587,6 +611,38 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     DrawSizeAssetRows(rows, size);
                 });
             DrawSizeAssetRows(rows, size);
+        }
+
+        private void DrawBuildComparison(OptimizationSizeSnapshot.BuildMeasurement current)
+        {
+            Button capture = new Button(() =>
+            {
+                _buildBaseline = current;
+                DrawPage();
+            }) { text = "Use This Build as Baseline" };
+            capture.SetEnabled(current.IsAvailable && current.MatchesTarget && !_isSnapshotStale);
+            _content.Add(capture);
+            if (_buildBaseline == null)
+            {
+                _content.Add(new Label("Capture a baseline, apply reviewed changes, rebuild, then Analyze again."));
+                return;
+            }
+            string text;
+            if (OptimizationSizeSnapshot.TryCompareBuilds(
+                    _buildBaseline, current, out long savedBytes, out string reason))
+            {
+                text = $"Baseline {_buildBaseline.BuildEndedAtUtc:u}: " +
+                       FormatBytes(_buildBaseline.TotalBytes) + " → " + FormatBytes(current.TotalBytes) +
+                       (savedBytes >= 0L ? " · Reduced by " : " · Increased by ") +
+                       FormatBytes(Math.Abs(savedBytes)) +
+                       ". Use identical build settings and content for a controlled comparison. " +
+                       "This measures build output only; check quality, memory and loading separately.";
+            }
+            else
+            {
+                text = reason;
+            }
+            _content.Add(new HelpBox(text, HelpBoxMessageType.Info));
         }
 
         private void DrawBudgetStatus(OptimizationSizeSnapshot size)
@@ -766,7 +822,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                         ? FormatBytes(entry.NativeMemoryBytes) +
                           " (Measured)"
                         : "Unavailable") +
-                    " · Imported: " +
+                    " · Texture payload: " +
                     (entry.EstimatedImportedBytes > 0L
                         ? FormatBytes(entry.EstimatedImportedBytes) +
                           " (Estimated)"
@@ -811,7 +867,15 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 return;
             }
 
-            for (int index = 0; index < _analysis.Findings.Count; index++)
+            _content.Add(new HelpBox(
+                "Policy Changes align managed default fields with the config; they do not imply savings. " +
+                "Optimization Findings highlight costs to review, including on assets already matching policy. " +
+                "They do not add automatic changes. Measure the outcome on your target platform.",
+                HelpBoxMessageType.Info));
+            _findingPage = DrawPagination(_analysis.Findings.Count, _findingPage,
+                page => { _findingPage = page; DrawPage(); });
+            for (int index = _findingPage * RowsPerPage;
+                 index < Math.Min(_analysis.Findings.Count, (_findingPage + 1) * RowsPerPage); index++)
             {
                 AddFinding(_analysis.Findings[index]);
             }
@@ -839,10 +903,49 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 "paired decision.",
                 HelpBoxMessageType.Info));
 
-            for (int index = 0; index < _plan.Changes.Count; index++)
+            VisualElement selectionActions = new VisualElement();
+            selectionActions.AddToClassList("finding-actions");
+            Button selectAll = new Button(() => SetAllReviewChangesApproved(true))
+            {
+                text = "Select All",
+                tooltip = "Select every Review Required change across all pages. Does not apply changes."
+            };
+            selectAll.SetEnabled(!IsEditorBusy() && !_isSnapshotStale);
+            selectionActions.Add(selectAll);
+            Button clearSelection = new Button(() => SetAllReviewChangesApproved(false))
+            {
+                text = "Clear Selection"
+            };
+            clearSelection.SetEnabled(!IsEditorBusy() && _approvedReviewChangeKeys.Count > 0);
+            selectionActions.Add(clearSelection);
+            selectionActions.Add(new Label($"{_approvedReviewChangeKeys.Count} selected across all pages"));
+            _content.Add(selectionActions);
+
+            _planPage = DrawPagination(_plan.Changes.Count, _planPage,
+                page => { _planPage = page; DrawPage(); });
+            for (int index = _planPage * RowsPerPage;
+                 index < Math.Min(_plan.Changes.Count, (_planPage + 1) * RowsPerPage); index++)
             {
                 AddPlanChange(_plan.Changes[index]);
             }
+        }
+
+        private int DrawPagination(int count, int page, Action<int> select)
+        {
+            int lastPage = Math.Max(0, (count - 1) / RowsPerPage);
+            page = Math.Max(0, Math.Min(page, lastPage));
+            int selected = page;
+            VisualElement navigation = new VisualElement();
+            navigation.AddToClassList("finding-actions");
+            Button previous = new Button(() => select(selected - 1)) { text = "Previous" };
+            previous.SetEnabled(page > 0);
+            navigation.Add(previous);
+            navigation.Add(new Label($"Page {page + 1}/{lastPage + 1} · {count} items"));
+            Button next = new Button(() => select(selected + 1)) { text = "Next" };
+            next.SetEnabled(page < lastPage);
+            navigation.Add(next);
+            _content.Add(navigation);
+            return page;
         }
 
         private void DrawProfiles()
@@ -863,6 +966,20 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 "pre-compression packed contribution.",
                 HelpBoxMessageType.Info);
             _content.Add(help);
+            _content.Add(new HelpBox(
+                "Import Mode: " + _config.ImportMode + ". Checked Managed Fields = Set Value; " +
+                "unchecked = Keep Existing. New Assets Only applies when no import settings/meta exist. " +
+                "Enforce Policy reapplies managed fields on reimport. Analyze previews existing assets " +
+                "without changing them; Apply Approved creates a restore point. Platform overrides stay unchanged. " +
+                "Load Type is an explicit per-profile choice; use path rules for music versus short effects.",
+                HelpBoxMessageType.Info));
+
+            _content.Add(new HelpBox(
+                "Enforce Policy can reimport existing matching assets when this config is saved, " +
+                "and overwrite their managed default fields. Automatic imports do not create restore history. " +
+                "Use version control for recovery. For a preview and restore point, keep Import Mode Disabled, " +
+                "save the config, Analyze, then Apply Approved. New Assets Only preserves existing meta settings.",
+                HelpBoxMessageType.Warning));
 
             OptimizationModels.PlatformDescriptor platform =
                 _platformResolver.ResolveActive();
@@ -1076,6 +1193,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     value = _approvedReviewChangeKeys.Contains(
                         change.SelectionKey)
                 };
+                approval.SetEnabled(!IsEditorBusy() && !_isSnapshotStale);
                 approval.RegisterValueChangedCallback(
                     value => SetReviewChangeApproval(
                         change,
@@ -1097,7 +1215,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     ? "safe"
                     : "review");
 
-            Label title = new Label(finding.Title);
+            string category = finding.RuleId.StartsWith("import.policy.", StringComparison.Ordinal)
+                ? "Policy Change" : "Optimization Finding";
+            Label title = new Label(category + ": " + finding.Title);
             title.AddToClassList("finding-title");
             row.Add(title);
             row.Add(new Label(finding.Details));
@@ -1120,7 +1240,9 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             }
             else
             {
-                sizeText = FormatBytes(finding.EstimatedSavingsBytes) +
+                sizeText = finding.CurrentBytes <= 0L && finding.EstimatedBytes <= 0L
+                    ? "Size impact unavailable; reimport and rebuild to measure"
+                    : FormatBytes(finding.EstimatedSavingsBytes) +
                            " potential";
             }
 
@@ -1194,6 +1316,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             {
                 action();
             }
+            catch (OperationCanceledException)
+            {
+                SetStatus("Analysis cancelled. No importer was changed.");
+            }
             catch (Exception exception)
             {
                 Debug.LogException(exception);
@@ -1236,6 +1362,7 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             RefreshActions();
             if (_isSnapshotStale)
             {
+                DrawPage();
                 SetStatus(
                     "Project assets changed. Run Analyze Project to refresh " +
                     "the snapshot before applying changes.");
@@ -1347,11 +1474,32 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
             return count;
         }
 
+        private void SetAllReviewChangesApproved(bool isApproved)
+        {
+            if (_plan == null || IsEditorBusy() || (isApproved && _isSnapshotStale))
+            {
+                return;
+            }
+            _approvedReviewChangeKeys.Clear();
+            if (isApproved)
+            {
+                foreach (OptimizationModels.OptimizationPlanChange change in _plan.Changes)
+                {
+                    if (change.Safety == OptimizationModels.ChangeSafety.ReviewRequired)
+                    {
+                        _approvedReviewChangeKeys.Add(change.SelectionKey);
+                    }
+                }
+            }
+            RefreshActions();
+            DrawPage();
+        }
+
         private void SetReviewChangeApproval(
             OptimizationModels.OptimizationPlanChange change,
             bool isApproved)
         {
-            if (_plan == null || change == null || change.Safety !=
+            if (IsEditorBusy() || _isSnapshotStale || _plan == null || change == null || change.Safety !=
                 OptimizationModels.ChangeSafety.ReviewRequired)
             {
                 return;

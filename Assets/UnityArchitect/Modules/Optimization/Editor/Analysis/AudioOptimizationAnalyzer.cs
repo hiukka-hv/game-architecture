@@ -6,6 +6,42 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
 {
     internal sealed class AudioOptimizationAnalyzer
     {
+        internal void AnalyzeObservations(
+            OptimizationAssetSnapshot.AssetRecord record,
+            List<OptimizationModels.OptimizationFinding> findings)
+        {
+            if (record == null || findings == null ||
+                record.AssetKind != OptimizationModels.AssetKind.Audio)
+            {
+                return;
+            }
+
+            if (record.AudioCompressionFormat == AudioCompressionFormat.PCM)
+            {
+                findings.Add(new OptimizationModels.OptimizationFinding(
+                    "audio.pcm", record.AssetPath, record.AssetKind,
+                    OptimizationModels.FindingSeverity.Information,
+                    OptimizationModels.ChangeSafety.ManualAction,
+                    OptimizationModels.EvidenceKind.Calculated,
+                    "Audio defaults use PCM",
+                    "Review whether compression suits this clip. Measure build size and audition quality and playback latency.",
+                    0L, 0L));
+            }
+
+            if (record.AudioLoadType == AudioClipLoadType.DecompressOnLoad)
+            {
+                findings.Add(new OptimizationModels.OptimizationFinding(
+                    "audio.decompress", record.AssetPath, record.AssetKind,
+                    OptimizationModels.FindingSeverity.Information,
+                    OptimizationModels.ChangeSafety.ManualAction,
+                    OptimizationModels.EvidenceKind.Calculated,
+                    "Audio defaults decompress on load",
+                    "The decoded clip occupies memory while loaded. Review clip duration and concurrent voices before choosing Compressed In Memory or Streaming; measure CPU, I/O and latency on device.",
+                    0L, 0L));
+            }
+
+        }
+
         public void Analyze(
             OptimizationAssetSnapshot.AssetRecord record,
             OptimizationModels.OptimizationProfile profile,
@@ -17,13 +53,6 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                 return;
             }
 
-            long decodedBytes = AudioSizeEstimator.EstimateDecodedBytes(
-                record.AudioLengthSeconds,
-                record.AudioChannels,
-                record.AudioFrequency);
-            long compressedBytes = AudioSizeEstimator.EstimateCompressedBytes(
-                record.SourceBytes,
-                profile.AudioQuality);
 
             if (record.AudioCompressionFormat ==
                     AudioCompressionFormat.PCM &&
@@ -38,10 +67,10 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     OptimizationModels.ChangeSafety.ReviewRequired,
                     OptimizationModels.EvidenceKind.Estimated,
                     "Audio is stored as PCM",
-                    "Vorbis can reduce size, but latency and quality must be " +
+                    "Compression changes require rebuilding to measure size; latency and quality must be " +
                     "auditioned for this clip's role.",
-                    decodedBytes,
-                    compressedBytes,
+                    0L,
+                    0L,
                     new OptimizationModels.OptimizationChangeProposal(
                         OptimizationModels.ImporterProperty
                             .AudioCompressionFormat,
@@ -69,8 +98,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     "Long audio decompresses on load",
                     "Review Streaming or Compressed In Memory for long " +
                     "content; validate playback latency and I/O on device.",
-                    decodedBytes,
-                    compressedBytes,
+                    0L,
+                    0L,
                     new OptimizationModels.OptimizationChangeProposal(
                         OptimizationModels.ImporterProperty.AudioLoadType,
                         record.SettingScope,
@@ -92,8 +121,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                     "Audio quality exceeds profile",
                     $"Current quality is {record.AudioQuality:0.00}; " +
                     $"profile quality is {profile.AudioQuality:0.00}.",
-                    record.SourceBytes,
-                    compressedBytes,
+                    0L,
+                    0L,
                     new OptimizationModels.OptimizationChangeProposal(
                         OptimizationModels.ImporterProperty.AudioQuality,
                         record.SettingScope,
@@ -132,8 +161,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                         $"Current setting is {record.AudioSampleRateSetting}; " +
                         $"profile setting is {profile.AudioSampleRateSetting}. " +
                         "Review audible detail before applying.",
-                        decodedBytes,
-                        compressedBytes,
+                        0L,
+                        0L,
                         new OptimizationModels.OptimizationChangeProposal(
                             OptimizationModels.ImporterProperty
                                 .AudioSampleRateSetting,
@@ -163,8 +192,8 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor
                         $"{record.AudioSampleRateOverride} Hz; profile " +
                         $"override is {profile.AudioSampleRateOverride} Hz. " +
                         "Review audible detail before applying.",
-                        decodedBytes,
-                        compressedBytes,
+                        0L,
+                        0L,
                         new OptimizationModels.OptimizationChangeProposal(
                             OptimizationModels.ImporterProperty
                                 .AudioSampleRateOverride,
