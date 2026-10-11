@@ -4,7 +4,7 @@ namespace Game.Server.PlayerProgress
 {
     public sealed class PlayerProgressLookupPolicy
     {
-        public const string PolicyKey = "player.progress.qa.lookup";
+        public const string PolicyKey = "player_progress_qa_lookup";
         public const int MaximumResponseBytes = 2 * 1024 * 1024;
         public const int MaximumExecutionMilliseconds = 15000;
         public const int PolicyResponseBytes = 65536;

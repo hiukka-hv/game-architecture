@@ -1,5 +1,5 @@
 'use strict';
-const PolicyKey = 'player.progress.qa.lookup';
+const PolicyKey = 'player_progress_qa_lookup';
 const CandidatePrefix = 'player_progress_candidate_v1_';
 const CandidatePattern = /^player_progress_candidate_v1_[a-f0-9]{32}$/;
 const PolicyTimeoutMilliseconds = 5000;

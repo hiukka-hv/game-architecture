@@ -10,6 +10,13 @@ namespace Game.Server.Tests
         private const string Key = "player_progress_candidate_v1_0123456789abcdef0123456789abcdef";
 
         [Test]
+        public void PolicyKey_WhenUsedWithCloudSave_UsesSupportedCharacters()
+        {
+            Assert.That(PlayerProgressLookupPolicy.PolicyKey,
+                Does.Match("^[A-Za-z0-9_-]{1,255}$"));
+        }
+
+        [Test]
         public async Task Lookup_WhenStable_ReturnsCompleteOpaqueSnapshotWithWireIdentity()
         {
             string payload = "{\"settings\":{\"language\":\"ja\"},\"gameplay\":{\"level\":47}}";
@@ -190,7 +197,7 @@ namespace Game.Server.Tests
         };
 
         private static JObject Policy() => JObject.Parse("""
-            {"results":[{"key":"player.progress.qa.lookup","value":{
+            {"results":[{"key":"player_progress_qa_lookup","value":{
             "enabled":true,"projectId":"project","environmentId":"sandbox",
             "limits":{"pages":10,"keys":100,"candidates":16,"envelopeBytes":2048,
             "readBytes":100000,"responseBytes":10000,"timeoutMs":10000}}}]}

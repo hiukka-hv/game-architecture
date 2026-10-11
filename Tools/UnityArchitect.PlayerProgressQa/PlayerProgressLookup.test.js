@@ -12,7 +12,7 @@ function fixture(change = {}) {
     const handler = createHandler(async (url) => {
         calls.push(url);
         if (url.includes('/protected/')) return { results: change.denied ? [] : [{
-            key: 'player.progress.qa.lookup', value: { enabled: true, projectId: 'project',
+            key: 'player_progress_qa_lookup', value: { enabled: true, projectId: 'project',
                 environmentId: change.foreign ? 'foreign' : 'sandbox', limits } }] };
         if (url.includes('/keys')) {
             if (url.includes('?after=')) return { results: [{ key, writeLock: 'lock' }], links: {} };
@@ -72,7 +72,7 @@ test('invalid IDs and missing trusted context do not issue reads', async () => {
 });
 test('provider failure does not expose credentials or partial observations', async () => {
     const handler = createHandler(async (url) => {
-        if (url.includes('/protected/')) return { results: [{ key: 'player.progress.qa.lookup', value: {
+        if (url.includes('/protected/')) return { results: [{ key: 'player_progress_qa_lookup', value: {
             enabled: true, projectId: 'project', environmentId: 'sandbox', limits: {
                 pages: 8, keys: 100, candidates: 16, envelopeBytes: 1024,
                 readBytes: 10000, responseBytes: 4096, timeoutMs: 1000
@@ -88,7 +88,7 @@ test('provider failure does not expose credentials or partial observations', asy
 test('deadline is bounded across both discovery passes', async () => {
     let clock = 0;
     const handler = createHandler(async (url) => {
-        if (url.includes('/protected/')) return { results: [{ key: 'player.progress.qa.lookup', value: {
+        if (url.includes('/protected/')) return { results: [{ key: 'player_progress_qa_lookup', value: {
             enabled: true, projectId: 'project', environmentId: 'sandbox', limits: {
                 pages: 8, keys: 100, candidates: 16, envelopeBytes: 1024,
                 readBytes: 10000, responseBytes: 4096, timeoutMs: 1

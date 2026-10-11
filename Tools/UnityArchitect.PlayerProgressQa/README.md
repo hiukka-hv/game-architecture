@@ -33,7 +33,7 @@ packaging, deployment and endpoint read-back; QA caller grants remain server-own
    The selected module is `PlayerProgressQa`, function `Lookup`. The confirmation
    shows the captured project, environment and module before any remote change.
 2. Use trusted server tooling or Dashboard to create the **Protected Player
-   Data** item `player.progress.qa.lookup` on the QA caller account. The gateway
+   Data** item `player_progress_qa_lookup` on the QA caller account. The gateway
    rejects absent, disabled, malformed or wrong-environment policies before
    reading any source player. Clients must not be granted protected-data writes.
 3. Set the policy value as an object with `enabled: true`, the exact `projectId`
@@ -76,6 +76,33 @@ performance. Those require a configured sandbox and device run.
 Protocol version 1 response: `{ version, projectId, environmentId, playerId,
 status, entries }`; status `Observed` permits entries `{ key, writeLock, payload }`.
 Failures carry an empty entry list. Cloud Code wraps the result in `output`.
+
+## Opt-in Editor runtime acceptance
+
+`Game.PlayerProgress.Tests.PlayerProgressQaRestoreSandboxTests` exercises the real
+Bootstrap, selected cloud, dialog action contracts, QA copy and Init route. It
+requires an already authenticated QA caller, a local backup, and an independent
+snapshot baseline. It does not create an account or call cloud save. Run it only
+in an authorized sandbox after clearing local progress; the cloud save action
+must remain unavailable while the new local profile awaits a cloud decision.
+
+Create the machine-local `UserSettings/PlayerProgressQaRestore.json` with
+`Authorized: true`, `ProjectId`, `EnvironmentId` (the environment UUID),
+`CallerPlayerId`, `SourcePlayerId`, `BootstrapPath`, `BackupPath` and `BaselinePath`.
+The baseline JSON uses `SnapshotId` and `Sections`; each section contains `Id`,
+`SchemaVersion` and `PayloadBase64`. Capture that baseline independently from
+Cloud Save before the test. Keep credentials out of both files and remove the
+opt-in configuration after the run.
+
+Run the exact explicit test
+`Game.PlayerProgress.Tests.PlayerProgressQaRestoreSandboxTests.Lookup_WhenExistingPlayerAuthorized_RestoresAllSectionsThroughInitAndReturns`
+with Unity Test Runner (the filesystem bridge's `unity-test-runner` backend is
+supported). The test compares every section, live settings, scene replacement,
+QA cloud-save unavailability and return to the previous profile. It preserves
+the local QA copy and the existing backup, exits Play Mode and restores the
+previous play-mode startup scene. Independently compare the cloud envelope and
+write lock after the run. This is runtime/provider evidence; it does not certify
+mouse/touch interaction, rendering or device networking.
 
 ## Build and deployment behavior
 
