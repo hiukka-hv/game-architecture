@@ -107,6 +107,13 @@ Apply to all project-owned code; review legacy modules in bounded slices.
 - Use English in code, comments and Editor UI; localize player-facing text.
 - Configure variable content, timing, environments and provider/platform choices.
   Keep technical constants under one owner; preserve persisted identifiers.
+- Review hard-coded values and manually entered references in every affected module.
+  Product policy belongs in configuration; technical constants have one owner.
+  Existing catalog/config identities use an owner-scoped selector, and Unity assets
+  use typed references where appropriate. Do not duplicate provider/platform lists
+  in Editor code. Preserve missing or ambiguous IDs for explicit repair rather than
+  silently replacing them. Follow the configuration/reference rules in the canonical
+  authoring and Editor standards; audit legacy surfaces in bounded slices.
 - Complete APIs for supported workflows, including applicable failure, recovery,
   cancellation and lifecycle paths. Avoid stubs, silent no-ops and speculative APIs.
 - Extend through narrow contracts and explicit composition. Share capability
@@ -367,6 +374,9 @@ Before handing off:
 - changed public API surfaces are reconciled with the public API coverage
   ledger and have proportionate contract, lifecycle, integration, Editor, or
   device evidence;
+- hard-coded policy values and manual reference fields were classified; available
+  config/catalog choices, dependent selectors, invalid identities, compatibility,
+  and provider/platform extension paths were reviewed;
 - documentation and learned knowledge match the implemented behavior;
 - the final report distinguishes verified results from work intentionally
   deferred.

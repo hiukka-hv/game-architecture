@@ -233,3 +233,18 @@ Disabled and use Analyze / Apply Approved for an explicit restore point.
 Plan Select All selects review changes across every page. Clear Selection
 clears all pages; sample-rate policy and Hz stay paired. Stale plans cannot
 be approved and config edits discard their selections.
+
+### Configuration selectors
+
+Default Profile and each non-excluded path rule select from the same config's
+Profiles list. Labels include the display name and stored ID. Missing IDs remain
+visible; empty and duplicate IDs cannot be selected. Excluded rules retain their
+profile reference but disable selection because it is not used.
+
+Budget Platform offers `*` and installed build targets supported by the existing
+platform resolver. Advanced: Platform ID allows an exact BuildTarget identity
+for another machine's target without clearing existing values. Platform budget
+IDs are build-target identities, not login-provider platform IDs.
+
+Selection uses serialized changes with Undo. If the config changes while a menu
+is open, its stale selection is ignored; reopen the menu against the current list.

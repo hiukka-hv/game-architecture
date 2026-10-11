@@ -90,6 +90,12 @@ Before completion, confirm that:
 - dependency direction and assembly ownership remain valid;
 - the change does not rely on hierarchy, Inspector, registration, or callback
   order unless that order is an explicit contract;
+- hard-coded values are classified under the authoring standard's Configuration
+  Values and References rules; policy values have an owner and technical constants
+  are not exposed as arbitrary settings;
+- references to existing config/catalog entries use scoped selectors where possible;
+  missing/duplicate IDs, parent changes and provider/platform extension do not rely
+  on duplicated lists, silent fallback or manual retyping;
 - invalid input is rejected before observable mutation;
 - cancellation and failure cannot leak or double-release ownership;
 - optional configuration preserves a useful compatible default where safe;

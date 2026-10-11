@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.EditorUi;
@@ -58,73 +59,47 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
 
         private void DrawDefaultPreset()
         {
-            int count = _presets.arraySize;
-            if (count == 0)
+            Dictionary<string, int> counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            for (int index = 0; index < _presets.arraySize; index++)
             {
-                using (new EditorGUI.DisabledScope(true))
+                string id = _presets.GetArrayElementAtIndex(index).FindPropertyRelative("id").stringValue;
+                counts.TryGetValue(id, out int count);
+                counts[id] = count + 1;
+            }
+            List<string> choices = new List<string>();
+            for (int index = 0; index < _presets.arraySize; index++)
+            {
+                string id = _presets.GetArrayElementAtIndex(index).FindPropertyRelative("id").stringValue;
+                if (!string.IsNullOrWhiteSpace(id) && counts[id] == 1)
                 {
-                    EditorGUILayout.Popup(
-                        "Default Preset",
-                        0,
-                        new[] { "None" });
+                    choices.Add(id);
                 }
-
+            }
+            int selected = choices.FindIndex(id => string.Equals(
+                id, _defaultPresetId.stringValue, StringComparison.OrdinalIgnoreCase));
+            if (selected < 0)
+            {
+                string current = _defaultPresetId.stringValue;
+                string label = string.IsNullOrWhiteSpace(current) ? "None" :
+                    counts.TryGetValue(current, out int count) && count > 1
+                        ? "Ambiguous: " + current : "Missing: " + current;
+                choices.Insert(0, label);
+                using (new EditorGUI.DisabledScope(choices.Count == 1))
+                {
+                    int next = EditorGUILayout.Popup("Default Preset", 0, choices.ToArray());
+                    if (next > 0)
+                    {
+                        _defaultPresetId.stringValue = choices[next];
+                    }
+                }
+                EditorGUILayout.HelpBox("Choose a preset with a non-empty, unique ID.", MessageType.Warning);
                 return;
             }
-
-            string[] ids = new string[count];
-            string[] labels = new string[count];
-            int selectedIndex = -1;
-
-            for (int index = 0; index < count; index++)
+            int chosen = EditorGUILayout.Popup("Default Preset", selected, choices.ToArray());
+            if (chosen != selected)
             {
-                string id = _presets
-                    .GetArrayElementAtIndex(index)
-                    .FindPropertyRelative("id")
-                    .stringValue;
-                ids[index] = id;
-                labels[index] = string.IsNullOrWhiteSpace(id)
-                    ? "(Empty ID)"
-                    : id;
-
-                if (string.Equals(
-                        id,
-                        _defaultPresetId.stringValue,
-                        StringComparison.OrdinalIgnoreCase))
-                {
-                    selectedIndex = index;
-                }
+                _defaultPresetId.stringValue = choices[chosen];
             }
-
-            if (selectedIndex < 0)
-            {
-                string missing = string.IsNullOrWhiteSpace(
-                    _defaultPresetId.stringValue)
-                    ? "None"
-                    : $"Missing: {_defaultPresetId.stringValue}";
-                string[] choices = new string[count + 1];
-                choices[0] = missing;
-                Array.Copy(labels, 0, choices, 1, count);
-                int selected = EditorGUILayout.Popup(
-                    "Default Preset",
-                    0,
-                    choices);
-                if (selected > 0)
-                {
-                    _defaultPresetId.stringValue = ids[selected - 1];
-                }
-
-                return;
-            }
-
-            int nextIndex = EditorGUILayout.Popup(
-                "Default Preset",
-                selectedIndex,
-                labels);
-            _defaultPresetId.stringValue = _presets
-                .GetArrayElementAtIndex(nextIndex)
-                .FindPropertyRelative("id")
-                .stringValue;
         }
 
         private void DrawPresets()
@@ -202,7 +177,9 @@ namespace UnityArchitect.Platforms.Unity.Quality.Editor
                         new[] { "None" });
                 }
 
-                qualityLevelName.stringValue = string.Empty;
+                EditorGUILayout.HelpBox(
+                    "Unity Quality Levels are unavailable. Stored value is preserved: " +
+                    qualityLevelName.stringValue, MessageType.Warning);
                 return;
             }
 

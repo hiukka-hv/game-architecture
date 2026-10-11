@@ -2357,3 +2357,128 @@ Freshness: exact current-source NUnit identity, verified 2026-10-06 local time.
 Invalidate only affected evidence after contract, lifecycle, host, Unity/Test
 Framework or composition changes. Final authoring/source/GUID/governance,
 architecture and unrelated-change preservation remain in the task evidence pack.
+
+
+## Documentation and configuration authoring audit — 2026-10-11
+
+Classification: source-bound investigation and proposed repair sequence. The user
+approved reviewing documentation, hard-coded policy and selectable configuration
+references together, and retaining the rules in the canonical authoring standards.
+This section records findings, not approval to migrate every affected module.
+Earlier review baselines and test results retain their original scope.
+
+Evidence: current module/config/Editor source, all 32 module README headings,
+central documentation metadata, documentation exporter check and its five passing
+unit tests. No new Unity import, runtime/provider/device test or UI interaction was
+performed for this audit. Invalidate individual findings when their named source,
+authoring surface, catalog ownership or documentation generation changes.
+
+### Coverage and confirmed findings
+
+The structural documentation survey includes 32 module directories (all have a
+README) and 52 central documentation pages. The detailed configuration review so
+far covers Optimization, Quality, Authentication, PlayerProgress timing/capacity,
+Privacy's app-owned provider, and representative localization and IAP surfaces.
+It is not a completed semantic review of every field or API in every module.
+
+| ID | Priority | Confirmed source finding | Proposed repair and acceptance |
+| --- | --- | --- | --- |
+| DC1 | P1 | All 52 central pages retain the 2026-08-29 snapshot; exporter `--check` stops because the architecture manifest is older than authored C# source. | Refresh owning evidence through its authorized workflow, then export/check. Do not edit generated pages individually or claim current API coverage from old counts. |
+| DC2 | P1 | Root README has no usable onboarding navigation; central module index lacks Authentication, PlayerProgress and Optimization. | Add a short entry path and update generator coverage. A reader must reach current setup and limitations without searching source folders. |
+| DC3 | P1 | PlayerProgressPlan's opening status says later phases are not started, while later sections record account/cloud integration, whole-game checkpoints and QA deployment. Game README still describes the old independent Settings persistence. Framework README says the Scene adapter depends on MVP, absent from the current Scene asmdef. | Reconcile current summaries and ownership with current composition; label historical decisions. Preserve evidence without presenting superseded instructions as current setup. |
+| DC4 | P2 | NewProjectSetup is a generic seven-step outline; source-check CI runs exporter unit tests but not actual generated-document drift checking. | Separate running this project from adopting packages, name setup actions and expected outcomes, and separate source-only checks from fresh Unity-evidence checks. |
+| CF1 | P2 | OptimizationPathRule.profileId remains a plain string in OptimizationModels.cs. OptimizationProjectConfigEditor customizes only defaultProfileId and draws pathRules normally. | Reuse profile choices from the same config for each non-excluded rule. Preserve IDs; disable duplicate/empty options; verify config switching, deletion, Undo and excluded rules. |
+| CF2 | P2 | OptimizationSizeBudget.platformId remains a plain string even though the window has Add Current Target Budget. | Offer the existing supported platform identities plus wildcard with an explicit advanced/manual path where needed. Preserve existing IDs; do not confuse build-target IDs with provider platform IDs. |
+| CF3 | P2 | QualityConfigEditor.DrawQualityLevelPopup assigns an empty string when QualitySettings.names is empty, during drawing. Its preset popup also offers blank/duplicate preset IDs. | Preserve the stored level and show an unavailable state; exclude invalid/ambiguous choices. Verify repaint without mutation, missing levels, duplicate IDs and Undo. No production reproduction of an empty Unity level list is claimed. |
+| CF4 | P2 | AppOwnedPrivacyConsentProviderFactoryAsset.purposeId is a raw string, while Validate already checks it against the supplied PrivacyConsentCatalog. PrivacyManagerWindow embeds the provider's ordinary Inspector. | Supply catalog-scoped choices through the manager context; a standalone provider must expose an explicit catalog context or a documented unresolved state. Do not guess from all project catalogs or convert the persisted ID without migration. |
+
+### Findings deliberately not classified as defects
+
+- UnityPlayerAuthenticationConfig.environmentName already has a Game-owned
+  environment dropdown and explicit refresh action. The literal default
+  `sandbox` alone does not establish a hard-code defect. Package adoption of this
+  Game-owned Editor remains a separate portability review.
+- Quality default preset and Unity level selection already use dropdowns; CF3
+  concerns invalid-state behavior rather than absence of a selector.
+- Analytics consent and notification localization keys carry LocalizationKey
+  attributes. A private string field alone does not mean manual entry.
+- PlayerProgress read/upload/poll timing and account restore/command deadlines
+  are configurable; their named defaults are intentional fallback values.
+- UnityIAPModule's legacy constructor retains timing defaults, while the current
+  IAPConfiguration constructor accepts configured timing. Do not flag the default
+  literals as missing configuration without checking the actual consumer.
+- External client IDs, store IDs and ad-unit IDs do not necessarily have a local
+  authoritative catalog. Keep documented, validated manual entry when discovery
+  is unavailable. Never fabricate dropdown choices or silently change identity.
+- Notification scheduling minimums and serialized protocol/key identifiers need
+  semantic classification before any numeric/string replacement.
+
+### Bounded repair order and completion gates
+
+1. Authoring slice: CF1-CF3, preserving config serialization and unrelated import
+   behavior. Verify actual Inspector/Optimizer selection, invalid states and Undo;
+   no asset reimport policy changes are implied by selector work.
+2. Catalog-context slice: CF4 and remaining reference candidates. Establish the
+   owner before drawing choices. Review IAP/Advertising/Privacy, Scene/routes,
+   UINavigation, Localization and RemoteConfig consumers, then remaining modules.
+3. Documentation slice: DC1-DC4, current-status reconciliation, onboarding and
+   task-oriented guides. Generated inventories remain reference material, not
+   the sole usage guide.
+4. Enforcement slice: add proportionate checks that can run locally. Fresh
+   compiled manifests and provider/device evidence remain separate gates; a
+   passing generator unit test does not establish documentation freshness.
+
+For each subsequent finding retain file/field, value category, owning source,
+failure risk, compatibility decision and acceptance observation. Do not declare
+all-project compliance until the remaining module surfaces have been reviewed.
+No runtime code or asset was changed by this audit checkpoint.
+
+
+### CF1-CF3 implementation checkpoint — 2026-10-11
+
+Implemented the approved bounded authoring slice. Optimization's rule profile
+selector shares the owning config's profile list, disables excluded-rule selection
+and rejects empty/duplicate choices. Budget choices use ResolveSupported plus the
+wildcard, retaining advanced manual BuildTarget IDs for other machines. Menu
+callbacks reject a changed config snapshot. Quality excludes empty/duplicate
+preset choices and preserves its stored level when Unity's list is unavailable.
+No runtime policy, serialized ID or user config asset was migrated.
+
+Both affected Editor assemblies compiled with isolated compiler outputs. Unity
+import reported zero compiler errors/warnings. Request
+`64b78e9c07cc452084f57ec8c468d1d4`, source hash
+`105ec2e8e2fdb87fae993064fd3e855613c362c07aa7351d25144bcb17877830`,
+executed 76 Optimization tests: all passed, none skipped/inconclusive. The outer
+request was failed because Quality.Editor was incorrectly included as a requested
+test assembly; it is a production Editor assembly with no tests. This discovery
+configuration failure is separate from the fresh passing NUnit result and clean
+compilation. Do not rerun unchanged tests just to replace that record.
+
+Native UI opened Optimizer and Profiles & Rules, confirming the embedded custom
+Inspector renders. Test Runner post-build cleanup returned to the main window
+before rule/budget interaction was verified. Selection commit, Undo, invalid-state
+and Quality Inspector interaction remain pending; the existing 76 tests are
+regression evidence, not new selector interaction evidence. CF1-CF3 are implemented,
+not fully interaction-accepted. CF4 and DC1-DC4 remain open.
+
+
+### CF1-CF3 selection verification follow-up — 2026-10-11
+
+Request `dd6b0f83cd174ada8b78a94de65113f2` passed 15/15 focused
+OptimizationProjectConfigTests, zero compiler diagnostics, skipped or inconclusive
+cases, bound to source hash
+`6a0d8e3c537844c034b8cdc0be39d58ec5e33cdda26ad68fbca7c22bf3f417bc`.
+The added parameterized fixture creates an isolated config and its production
+custom Editor. Both default and rule-profile callbacks commit the selected ID,
+Undo restores the prior ID, changed-config menu snapshots are rejected, and
+ambiguous IDs cannot commit. It invokes the callback rather than synthesizing a
+mouse click; no production config is edited by this fixture.
+
+Native UI again opened Optimizer. A coordinate action aimed at the visible
+Optimizer subsequently targeted the main Unity window; reconnect then timed out.
+The previous attribution to Test Runner cleanup is not established: the mismatch
+also occurred on this continuation. Native input routing remains unresolved, and
+further coordinate editing was stopped to avoid unrelated asset changes.
+Budget-menu commit/Undo, Quality interaction and complete visual/keyboard checks
+remain unverified. Do not equate callback tests with production mouse acceptance.
+No new runtime behavior, provider action or import policy was changed.

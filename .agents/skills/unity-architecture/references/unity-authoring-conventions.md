@@ -212,6 +212,39 @@ asset display names, hierarchy paths, or scene object order as hidden runtime
 keys. Changing a persisted or externally observed identifier requires a
 migration or compatibility plan.
 
+## Configuration Values and References
+
+**Unity Architect decision — approved 2026-10-11**
+
+Apply this classification to new code and changed fields across Foundation,
+modules, providers, Game, and Editor. Review legacy code in bounded slices;
+this policy does not authorize a repository-wide migration.
+
+| Value category | Required treatment |
+| --- | --- |
+| Game or operational policy | Configure content, timing, retry, capacity, environments and provider/platform choices at the owning boundary. Document units, defaults, limits and when changes take effect. |
+| Technical constant or protocol identifier | Keep one authoritative owner. Explain non-obvious constraints; preserve persisted and external identifiers. Do not expose an invariant as a user setting. |
+| Reference to existing catalog/config data | Select from the owning source, retaining its stable ID as storage when required. Do not require users to retype a known identity. |
+| Reference to a Unity asset | Prefer a typed serialized asset reference when its lifecycle and packaging support it; retain intentional address/key contracts where direct references are inappropriate. |
+| Identity of new authored content | Provide explicit creation or validated entry. Check uniqueness and format; distinguish creating an identity from selecting a reference to it. |
+| External identity with no discoverable catalog | Allow validated manual entry with documented source and format. Do not invent options or require remote discovery for ordinary Inspector drawing. |
+
+Choose useful backward-compatible defaults where safe. Do not move every literal
+into configuration, invent extension APIs without a consumer, or allow secrets
+in config assets. A field named "Id" alone is not proof that a picker is possible.
+
+Provider/platform choices and their capabilities come from their owning contracts
+and composition. Adding a supported implementation must not require updating
+parallel hard-coded lists in runtime, Inspector and validation. Verify the actual
+extension path with a consumer when claiming that replacement is supported.
+
+A review finding records the exact file/field, category, current failure risk,
+authoritative source, proposed configuration or selector, compatibility impact,
+and acceptance observation. Prioritize data integrity, wrong account/environment,
+startup and provider failures before authoring convenience. Verify defaults,
+invalid input, relevant cancellation/lifecycle paths and config/documentation
+agreement in proportion to the change; a search hit is a candidate, not a defect.
+
 ## Formatting
 
 **C# standard with Unity Architect decisions**

@@ -1,11 +1,11 @@
 ---
 knowledgeType: standard
-topics: unity editor, authoring workflow, editor ui, property drawers, lists, quick actions, simulation
+topics: unity editor, authoring workflow, editor ui, property drawers, lists, quick actions, simulation, configuration selectors
 scope: unity architect module-owned editor surfaces
 claimState: approved
 confidence: high
-verifiedAt: 2026-09-23
-evidence: approved Editor policy, Unity GUI.Box reference source, compiled shared-list fix, and user confirmation on 2026-09-23 that the reported field interaction now works
+verifiedAt: 2026-10-11
+evidence: user-approved configuration-selector policy on 2026-10-11; approved Editor policy, Unity GUI.Box reference source, compiled shared-list fix, and user confirmation on 2026-09-23 that the reported field interaction now works
 freshness: policy-bound
 invalidatedBy: an approved policy change, changed Unity or shared-control behavior, current source evidence, or a contrary user observation; historical test claims remain host-specific
 ---
@@ -238,6 +238,40 @@ unclear, unsafe, or unnecessarily manual.
   Empty state may expose **Generate**; an assigned value enters an explicit
   **Rename** draft and commits only through **Save**. Cancel preserves the
   serialized value.
+
+## Config and Catalog Selection
+
+Policy approved 2026-10-11. This section extends authoring requirements; it does
+not establish that all existing project fields already comply.
+
+- Use a dropdown, searchable picker or typed asset field for a reference whose
+  valid options already exist in a config/catalog. Use a searchable picker when
+  the list is large. Keep the stable ID/reference as storage; display names are
+  presentation and must not become identity.
+- Resolve choices from the selected owner. Profile choices come from that config;
+  login-provider choices come from the selected cloud's supported composition;
+  platform/environment choices come from the corresponding authoritative source.
+  Do not scan unrelated configs or copy a fixed list into each Editor surface.
+- Refresh options when the owning config, relevant entries or Undo/Redo changes.
+  Revalidate a selection when it commits, including after the owner changed while
+  the picker was open. Keep asset/remote discovery out of repaint.
+- Apply the existing Normal/Empty/Loading/Missing/Ambiguous/Error/Mixed states.
+  A missing ID remains visible, duplicates cannot be selected, and an empty list
+  explains how to create or configure choices. Never overwrite a broken reference
+  with the first option or treat a pending lookup as a missing assignment.
+- Changing the parent config/provider must revalidate dependent fields. Preserve
+  invalid stored identities and explain how to reselect; do not silently change
+  accounts, environments or persisted IDs. Rename/delete workflows must disclose
+  affected references and use an explicit compatible migration where needed.
+- Keep valid selections serialized and Undo-aware. A display-name change or list
+  reorder must not change the selected identity. Multi-object editing must use
+  compatible choices and preserve mixed values or explicitly remain unsupported.
+- When manual entry is unavoidable, explain where the value comes from, validate
+  what can be checked locally, and distinguish local format checks from external
+  existence or access verification. Editable configuration is not authorization.
+- Document each important selector's source, scope, empty/invalid behavior and
+  default. Verify actual selection in its production Inspector/Manager when
+  changing interaction; compilation alone does not prove that the control works.
 
 ## Review questions
 

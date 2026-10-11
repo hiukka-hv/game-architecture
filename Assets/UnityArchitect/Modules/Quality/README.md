@@ -47,3 +47,11 @@ depend on URP.
 Compilation validates contracts and dependency direction only. Profile quality
 changes, shader or texture work, thermal behavior, frame pacing, and worst-frame
 time in a Development Build on representative devices.
+
+## Configuration selection
+
+Default Preset offers only non-empty, unique preset IDs from this config.
+Missing or ambiguous selections remain visible until explicitly replaced.
+Unity Quality Level choices come from Project Settings > Quality; an unavailable
+list preserves the stored name rather than clearing it during Inspector drawing.
+Reordering choices does not rename the stored identity. Changes support Undo.

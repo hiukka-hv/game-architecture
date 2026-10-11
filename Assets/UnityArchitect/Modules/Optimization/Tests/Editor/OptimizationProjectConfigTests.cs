@@ -1,3 +1,4 @@
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -6,6 +7,67 @@ namespace UnityArchitect.Platforms.Unity.Optimization.Editor.Tests
 {
     public sealed class OptimizationProjectConfigTests
     {
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ProfileSelection_WhenCommitted_SupportsUndoAndRejectsStaleMenu(bool rule)
+        {
+            OptimizationProjectConfig config = ScriptableObject.CreateInstance<OptimizationProjectConfig>();
+            UnityEditor.Editor editor = null;
+            try
+            {
+                config.EnsureDefaults();
+                SerializedObject serialized = new SerializedObject(config);
+                string path = "defaultProfileId";
+                if (rule)
+                {
+                    serialized.FindProperty("pathRules").arraySize = 1;
+                    path = "pathRules.Array.data[0].profileId";
+                }
+                serialized.FindProperty(path).stringValue = config.Profiles[0].Id;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                string before = serialized.FindProperty(path).stringValue;
+                string desired = config.Profiles[1].Id;
+                editor = UnityEditor.Editor.CreateEditor(config);
+                MethodInfo select = editor.GetType().GetMethod("SelectProfile",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.That(select, Is.Not.Null, "The production config Inspector must own selection.");
+                string snapshot = EditorJsonUtility.ToJson(config);
+                Undo.IncrementCurrentGroup();
+                select.Invoke(editor, new object[] { desired, path, snapshot });
+                Undo.FlushUndoRecordObjects();
+                serialized.Update();
+                Assert.That(serialized.FindProperty(path).stringValue, Is.EqualTo(desired));
+                Undo.PerformUndo();
+                serialized.Update();
+                Assert.That(serialized.FindProperty(path).stringValue, Is.EqualTo(before));
+
+                snapshot = EditorJsonUtility.ToJson(config);
+                serialized.FindProperty("profiles").GetArrayElementAtIndex(1)
+                    .FindPropertyRelative("displayName").stringValue = "Changed while menu is open";
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                select.Invoke(editor, new object[] { desired, path, snapshot });
+                serialized.Update();
+                Assert.That(serialized.FindProperty(path).stringValue, Is.EqualTo(before));
+
+                serialized.FindProperty("profiles").GetArrayElementAtIndex(2)
+                    .FindPropertyRelative("id").stringValue = desired;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+                select.Invoke(editor, new object[] { desired, path, EditorJsonUtility.ToJson(config) });
+                serialized.Update();
+                Assert.That(serialized.FindProperty(path).stringValue, Is.EqualTo(before),
+                    "Ambiguous profile IDs cannot be committed.");
+            }
+            finally
+            {
+                Undo.ClearUndo(config);
+                if (editor != null)
+                {
+                    Object.DestroyImmediate(editor);
+                }
+                Object.DestroyImmediate(config);
+            }
+        }
+
         [TestCase("textureCompression", OptimizationModels.ManagedImportFields.TextureCompression)]
         [TestCase("audioCompressionFormat", OptimizationModels.ManagedImportFields.AudioCompressionFormat)]
         [TestCase("audioSampleRateSetting", OptimizationModels.ManagedImportFields.AudioSampleRate)]
