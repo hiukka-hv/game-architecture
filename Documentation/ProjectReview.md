@@ -2482,3 +2482,41 @@ further coordinate editing was stopped to avoid unrelated asset changes.
 Budget-menu commit/Undo, Quality interaction and complete visual/keyboard checks
 remain unverified. Do not equate callback tests with production mouse acceptance.
 No new runtime behavior, provider action or import policy was changed.
+
+
+### Catalog reference review continuation — 2026-10-11
+
+Classification: source-bound review. No runtime/Editor mutations or new behavioral
+execution were performed in this continuation. Previous selector work and standards
+were committed as `bf55f0f`; the pre-existing Game Optimization config Import Mode
+change was excluded. Findings below require bounded implementation approval and
+current-source behavioral acceptance before being called repaired.
+
+| ID | Priority | Source and finding | Failure boundary and proposed acceptance |
+| --- | --- | --- | --- |
+| CF5 | P2 | IAPCatalogEditorUtility.RefreshProductOptions loads all catalogs; IAPProductIdPropertyDrawer consumes that global snapshot. AdvertisingCatalogEditorUtility also collects all catalogs, with placement filtering by behavior/format rather than the runtime configuration's catalog. UnityIAPModule and UnityAdvertisingModule each register the catalog selected by their configuration. | A globally unique item in an inactive catalog can be offered although the selected runtime catalog does not contain it. Separate active-owner selection from explicit project-wide browsing. Verify with two valid catalogs, an item present only in the inactive catalog, and independent catalogs sharing an ID. No wrong purchase/ad execution is claimed. |
+| CF6 | P2 | IAPProductIdPropertyDrawer.ApplySelection and AdvertisingPlacementIdPropertyDrawer.ApplySelection forward snapshot IDs directly to EditorUiProperty.ApplyStringToTargets. The shared helper checks busy state, property existence/type and Undo, but does not know or revalidate catalog membership. Popup option arrays are captured when opened. | If catalog ownership/membership changes while the picker is open, a former choice can still be written. Revalidate owner and uniqueness immediately before commit in the module-owned callback. Test deletion, duplication, owner change and stale collection indexes before applying to any selected target. This is source evidence of a missing guard, not a reproduced native popup failure. |
+| CF7 | P2 | GameSceneEditor.ApplyAddress writes the supplied address without confirming the current Addressables scene option. GameSceneAddressPicker holds the options captured on opening. | A scene address changed or removed after opening can leave a stale serialized selection. Refresh/revalidate on commit; preserve the old assignment and explain a rejected selection. Verify scene removal, address rename and successful Undo on an unchanged selection. Preserve the intentional Addressables string contract. |
+
+Confirmed existing protections: IAP and Advertising already have searchable
+pickers, loading/missing/ambiguous/mixed states and disabled duplicate options.
+PrivacyPurposeReference includes an explicit catalog and validates membership;
+CF4 applies to the separate app-owned provider's plain purposeId field, not every
+Privacy reference. Scene already offers an Addressable scene picker. These
+surfaces do not need replacement merely to satisfy a string-search checklist.
+
+UINavigation initial-screen choices are derived from the installer's scene targets
+and discovered resident screens. Its empty assignment represents an explicit None
+choice, unlike the Quality empty-source mutation; do not classify the matching
+string.Empty statement alone as the same defect. General ScreenRoute and PopupRoute
+drawers use broader registered-screen/catalog snapshots. Their appropriate owner
+context and prefab-authoring fallback remain candidates for the next review, not
+confirmed missing-runtime-route defects.
+
+Next bounded implementation proposal: CF4 first (catalog context for app-owned
+Privacy), then CF5-CF6 together (owner-scoped IAP/Advertising choices and commit
+validation). CF7 can be isolated to Scene authoring. Preserve serialized IDs and
+public runtime APIs; do not introduce automatic catalog assignment, migrate user
+assets or change store/provider policy as part of picker repair. RuntimeDebug,
+Localization, RemoteConfig and remaining module configuration still require the
+planned semantic review. Whole-project compliance is not claimed.
