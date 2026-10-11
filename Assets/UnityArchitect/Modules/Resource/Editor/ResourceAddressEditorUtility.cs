@@ -1,10 +1,13 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEditor.AddressableAssets;
 using UnityEditor.AddressableAssets.Settings;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.EditorUi;
+
+[assembly: InternalsVisibleTo("UnityArchitect.Platforms.Unity.Resource.Tests")]
 
 namespace UnityArchitect.Platforms.Unity.Resource.Editor
 {
@@ -152,6 +155,53 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             ScheduleCacheRefresh();
         }
 
+        internal static bool TryApplySelection(
+            UnityEngine.Object[] targets, string propertyPath, string value,
+            EditorUiSelectionSnapshot snapshot, ResourceOption[] original,
+            Type assetType, string prefix)
+        {
+            if (!snapshot.IsCurrent())
+            {
+                return false;
+            }
+
+            InvalidateCache();
+            if (!IsSelectionCurrent(original, GetOptions(assetType, prefix), value))
+            {
+                return false;
+            }
+
+            ApplySelection(targets, propertyPath, value);
+            return true;
+        }
+
+        internal static bool IsSelectionCurrent(
+            ResourceOption[] original, ResourceOption[] current, string value)
+        {
+            UnityEngine.Object oldAsset = null;
+            UnityEngine.Object newAsset = null;
+            int oldCount = 0;
+            int newCount = 0;
+            foreach (ResourceOption option in original)
+            {
+                if (option.Address == value)
+                {
+                    oldAsset = option.Asset;
+                    oldCount++;
+                }
+            }
+            foreach (ResourceOption option in current)
+            {
+                if (option.Address == value)
+                {
+                    newAsset = option.Asset;
+                    newCount++;
+                }
+            }
+
+            return oldCount == 1 && newCount == 1 && oldAsset != null && oldAsset == newAsset;
+        }
+
         internal static void ApplySelection(
             UnityEngine.Object[] targets,
             string propertyPath,
@@ -204,7 +254,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
                         entry.address,
                         asset.name,
                         $"{group.Name}  ·  {path}",
-                        asset.GetType()));
+                        asset.GetType(), asset));
                 }
             }
 
@@ -401,13 +451,16 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             public string Display { get; }
             public string Detail { get; }
             public Type AssetType { get; }
+            public UnityEngine.Object Asset { get; }
 
             public ResourceOption(
                 string address,
                 string display,
                 string detail,
-                Type assetType)
+                Type assetType,
+                UnityEngine.Object asset = null)
             {
+                Asset = asset;
                 Address = address;
                 Display = display;
                 Detail = detail;

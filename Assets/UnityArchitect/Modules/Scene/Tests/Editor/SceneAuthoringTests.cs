@@ -7,6 +7,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.Scene.Editor;
 using UnityArchitect.Systems.Scene;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityScene = UnityEngine.SceneManagement.Scene;
 
 namespace UnityArchitect.Platforms.Unity.Scene.Tests
@@ -27,6 +28,66 @@ namespace UnityArchitect.Platforms.Unity.Scene.Tests
             _catalog = null;
             _gameplay = null;
             _menu = null;
+        }
+
+        [Test]
+        public void AddressSelection_WhenValid_SupportsUndoAndRejectsStaleOwner()
+        {
+            _menu = CreateGameScene("Test", "old/address", false);
+            UnityEditor.Editor editor = UnityEditor.Editor.CreateEditor(_menu);
+            try
+            {
+                SceneCatalogEditorUtility.SceneOption[] options = SceneCatalogEditorUtility.GetSceneOptions();
+                Assert.That(options.Length, Is.GreaterThan(0), "Fixture requires an existing Addressable scene.");
+                MethodInfo apply = editor.GetType().GetMethod("ApplyAddress",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(_menu);
+                Assert.That((bool)apply.Invoke(editor, new object[] { options[0].Address, options, snapshot }), Is.True);
+                Assert.That(_menu.Address, Is.EqualTo(options[0].Address));
+                Undo.FlushUndoRecordObjects();
+                Undo.PerformUndo();
+                Assert.That(_menu.Address, Is.EqualTo("old/address"));
+
+                snapshot = new EditorUiSelectionSnapshot(_menu);
+                SerializedObject owner = new SerializedObject(_menu);
+                owner.FindProperty("address").stringValue = "newer/address";
+                owner.ApplyModifiedPropertiesWithoutUndo();
+                Assert.That((bool)apply.Invoke(editor, new object[] { options[0].Address, options, snapshot }), Is.False);
+                Assert.That(_menu.Address, Is.EqualTo("newer/address"));
+            }
+            finally
+            {
+                Undo.ClearUndo(_menu);
+                UnityEngine.Object.DestroyImmediate(editor);
+            }
+        }
+
+        [Test]
+        public void AddressSelection_WhenAddressNoLongerResolves_PreservesValue()
+        {
+            _menu = CreateGameScene("Test", "old/address", false);
+            UnityEditor.Editor editor = UnityEditor.Editor.CreateEditor(_menu);
+            try
+            {
+                SceneCatalogEditorUtility.SceneOption[] current = SceneCatalogEditorUtility.GetSceneOptions();
+                Assert.That(current.Length, Is.GreaterThan(0));
+                SceneCatalogEditorUtility.SceneOption[] stale =
+                {
+                    new SceneCatalogEditorUtility.SceneOption("test/removed/address", current[0].Asset,
+                        current[0].Path, current[0].GroupName)
+                };
+                MethodInfo apply = editor.GetType().GetMethod("ApplyAddress",
+                    BindingFlags.Instance | BindingFlags.NonPublic);
+                Assert.That((bool)apply.Invoke(editor, new object[]
+                {
+                    "test/removed/address", stale, new EditorUiSelectionSnapshot(_menu)
+                }), Is.False);
+                Assert.That(_menu.Address, Is.EqualTo("old/address"));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(editor);
+            }
         }
 
         [Test]

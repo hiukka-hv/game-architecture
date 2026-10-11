@@ -11,7 +11,9 @@
     "UnityArchitect.Platforms.Unity.Presentation.MVP",
     "UnityArchitect.Platforms.Unity.Scene",
     "UnityArchitect.Platforms.Unity.UINavigation",
-    "UniTask"
+    "UniTask",
+    "UnityArchitect.Platforms.Unity.UINavigation.Editor",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

@@ -73,6 +73,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             public AdvertisingBehavior Behavior { get; }
             public string ProviderName { get; }
             public int MatchCount { get; }
+            public AdvertisingCatalog Catalog { get; }
 
             public PlacementOption(
                 string id,
@@ -82,7 +83,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 string formatKey,
                 AdvertisingBehavior behavior,
                 string providerName,
-                int matchCount = 1)
+                int matchCount = 1,
+                AdvertisingCatalog catalog = null)
             {
                 Id = id;
                 Label = label;
@@ -92,6 +94,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 Behavior = behavior;
                 ProviderName = providerName;
                 MatchCount = matchCount;
+                Catalog = catalog;
             }
 
             public PlacementOption WithMatchCount(int matchCount)
@@ -104,7 +107,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                     FormatKey,
                     Behavior,
                     ProviderName,
-                    matchCount);
+                    matchCount,
+                    Catalog);
             }
         }
 
@@ -123,7 +127,37 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         static AdvertisingCatalogEditorUtility()
         {
             EditorApplication.projectChanged += Invalidate;
+            Undo.undoRedoPerformed += Invalidate;
             SchedulePlacementRefresh();
+        }
+
+        private static readonly Dictionary<AdvertisingCatalog, PlacementOption[]> ScopedOptions =
+            new Dictionary<AdvertisingCatalog, PlacementOption[]>();
+
+        internal static PlacementOption[] ScopeOptions(AdvertisingCatalog catalog, PlacementOption[] source)
+        {
+            if (catalog == null)
+            {
+                return Array.Empty<PlacementOption>();
+            }
+
+            if (ScopedOptions.TryGetValue(catalog, out PlacementOption[] cached))
+            {
+                return cached;
+            }
+
+            List<PlacementOption> selected = new List<PlacementOption>();
+            foreach (PlacementOption option in source)
+            {
+                if (option.Catalog == catalog)
+                {
+                    selected.Add(option);
+                }
+            }
+
+            cached = CreateSnapshot(selected);
+            ScopedOptions[catalog] = cached;
+            return cached;
         }
 
         public static PlacementOption[] GetPlacementOptions()
@@ -154,17 +188,14 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             return false;
         }
 
-        private static void RefreshPlacementOptions()
+        internal static PlacementOption[] GetCatalogOptions(AdvertisingCatalog catalog)
         {
-            if (_placementRefreshScheduled)
-            {
-                EditorApplication.update -=
-                    RefreshPlacementOptionsWhenIdle;
-                _placementRefreshScheduled = false;
-            }
+            return catalog == null ? Array.Empty<PlacementOption>() : BuildPlacementOptions(new[] { catalog });
+        }
 
+        private static PlacementOption[] BuildPlacementOptions(AdvertisingCatalog[] catalogs)
+        {
             var options = new List<PlacementOption>();
-            AdvertisingCatalog[] catalogs = LoadCatalogs();
 
             for (int catalogIndex = 0;
                  catalogIndex < catalogs.Length;
@@ -207,7 +238,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                             $"Provider: {provider}\nCatalog: {catalog.name}",
                             placement.FormatKey,
                             placement.Behavior,
-                            provider));
+                            provider, catalog: catalog));
                 }
             }
 
@@ -216,7 +247,19 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                     left.Label,
                     right.Label,
                     StringComparison.OrdinalIgnoreCase));
-            _cachedOptions = CreateSnapshot(options);
+            return CreateSnapshot(options);
+        }
+
+        private static void RefreshPlacementOptions()
+        {
+            if (_placementRefreshScheduled)
+            {
+                EditorApplication.update -=
+                    RefreshPlacementOptionsWhenIdle;
+                _placementRefreshScheduled = false;
+            }
+
+            _cachedOptions = BuildPlacementOptions(LoadCatalogs());
             RebuildPendingFilters();
         }
 
@@ -1026,6 +1069,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
         public static void Invalidate()
         {
+            ScopedOptions.Clear();
             _cachedOptions = null;
             _cachedCatalogs = null;
             FilteredOptions.Clear();

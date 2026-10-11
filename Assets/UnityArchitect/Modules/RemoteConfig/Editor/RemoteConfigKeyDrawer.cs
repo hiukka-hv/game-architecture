@@ -16,6 +16,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
     {
         private static readonly GUIContent SchemaErrorContent = new GUIContent(
             "RemoteConfigKey supports string fields only.");
+        private RemoteConfigConfig _configuration;
         private readonly GUIContent _selectorContent = new GUIContent();
         private string _cachedMissingKey;
         private string _cachedMissingTooltip;
@@ -39,13 +40,23 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
             }
 
             EditorGUI.BeginProperty(position, label, property);
+            Rect configRect = new Rect(position.x, position.y, position.width, EditorGUIUtility.singleLineHeight);
+            using (EditorUiProperty.AuthoringBusyScope())
+            {
+                _configuration = (RemoteConfigConfig)EditorGUI.ObjectField(configRect,
+                    new GUIContent("Config Context", "Editor-only context; does not assign runtime composition."),
+                    _configuration, typeof(RemoteConfigConfig), false);
+            }
+            float contextHeight = EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
+            position.y += contextHeight;
+            position.height -= contextHeight;
             using (var contentScope =
                    new EditorUiProperty.ContentScope(position))
             {
             RemoteConfigKeyAttribute keyAttribute =
                 (RemoteConfigKeyAttribute)attribute;
-            bool ready = RemoteConfigKeyCache.TryGetOptionSet(
-                keyAttribute.RequiredType,
+            bool ready = RemoteConfigKeyCache.TryGetScopedOptionSet(
+                _configuration, keyAttribute.RequiredType,
                 out RemoteConfigKeyCache.OptionSet options);
             bool mixed = property.hasMultipleDifferentValues;
             string current = mixed
@@ -57,7 +68,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
             int matchCount = ready
                 ? options.GetMatchCount(current)
                 : 0;
-            bool missing = ready && current.Length > 0 && matchCount == 0;
+            bool missing = _configuration != null && ready && current.Length > 0 && matchCount == 0;
             bool ambiguous = ready && current.Length > 0 && matchCount > 1;
             EditorUiProperty.SelectorState state = mixed
                 ? EditorUiProperty.SelectorState.Mixed
@@ -100,22 +111,24 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                         layout.Control,
                         _selectorContent,
                         state,
-                        ready))
+                        ready && _configuration != null))
                 {
                     UnityEngine.Object[] targets =
                         property.serializedObject.targetObjects;
                     string propertyPath = property.propertyPath;
+                    property.serializedObject.ApplyModifiedProperties();
+                    RemoteConfigConfig configuration = _configuration;
+                    EditorUiSelectionSnapshot targetSnapshot = new EditorUiSelectionSnapshot(targets);
+                    EditorUiSelectionSnapshot configSnapshot = new EditorUiSelectionSnapshot(configuration);
                     PopupWindow.Show(
                         layout.Control,
                         new RemoteConfigKeyPicker(
                             options,
                             current,
                             selected =>
-                                EditorUiProperty.ApplyStringToTargets(
-                                    targets,
-                                    propertyPath,
-                                    selected,
-                                    "Select Remote Config Key")));
+                                _configuration == configuration && ApplySelection(
+                                    targets, propertyPath, selected, configuration, keyAttribute.RequiredType,
+                                    targetSnapshot, configSnapshot)));
                 }
             }
             }
@@ -133,12 +146,33 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                     EditorUiProperty.GetCurrentContentWidth());
             }
 
-            return EditorUiProperty.GetHeight(
+            return EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing +
+                EditorUiProperty.GetHeight(
                 EditorUiProperty.GetCurrentContentWidth(),
                 EditorGUIUtility.singleLineHeight,
                 EditorUiProperty.GetLabelWidth(label),
                 false,
                 0f);
+        }
+
+        internal static bool ApplySelection(
+            UnityEngine.Object[] targets, string path, string key, RemoteConfigConfig config,
+            RemoteConfigValueType? requiredType, EditorUiSelectionSnapshot targetSnapshot,
+            EditorUiSelectionSnapshot configSnapshot)
+        {
+            if (!targetSnapshot.IsCurrent() || !configSnapshot.IsCurrent())
+            {
+                return false;
+            }
+
+            RemoteConfigKeyCache.OptionSet current = RemoteConfigKeyCache.GetFreshOptions(config, requiredType);
+            if (!string.IsNullOrEmpty(key) && current.GetMatchCount(key) != 1)
+            {
+                return false;
+            }
+
+            EditorUiProperty.ApplyStringToTargets(targets, path, key, "Select Remote Config Key");
+            return true;
         }
 
         private string GetMissingTooltip(string key)
@@ -186,15 +220,16 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
 
             private readonly Option[] _options;
             private readonly string _current;
-            private readonly Action<string> _onSelected;
+            private readonly Func<string, bool> _onSelected;
             private readonly EditorUiList.SearchFilter<Option> _filter;
             private string _search = string.Empty;
+            private string _error;
             private Vector2 _scroll;
 
             public RemoteConfigKeyPicker(
                 RemoteConfigKeyCache.OptionSet optionSet,
                 string current,
-                Action<string> onSelected)
+                Func<string, bool> onSelected)
             {
                 _current = current ?? string.Empty;
                 _onSelected = onSelected ??
@@ -254,6 +289,10 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                     return;
                 }
 
+                if (!string.IsNullOrEmpty(_error))
+                {
+                    EditorGUILayout.HelpBox(_error, MessageType.Warning);
+                }
                 EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
                 EditorUiLayout.DrawSectionHeader(
                     "Remote Config Key",
@@ -309,7 +348,11 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                     return;
                 }
 
-                _onSelected(selected);
+                if (!_onSelected(selected))
+                {
+                    _error = "Config, key or target changed. Reopen the picker.";
+                    return;
+                }
                 editorWindow.Close();
                 GUIUtility.ExitGUI();
             }
@@ -348,7 +391,55 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
         {
             EditorApplication.projectChanged += ScheduleRefresh;
             Undo.undoRedoPerformed += ScheduleRefresh;
+            Undo.postprocessModifications += OnModifications;
             ScheduleRefresh();
+        }
+
+        private static readonly Dictionary<RemoteConfigConfig, Dictionary<int, OptionSet>> ScopedOptions =
+            new Dictionary<RemoteConfigConfig, Dictionary<int, OptionSet>>();
+
+        internal static bool TryGetScopedOptionSet(RemoteConfigConfig config,
+            RemoteConfigValueType? requiredType, out OptionSet options)
+        {
+            options = OptionSet.Empty;
+            if (config == null)
+            {
+                return true;
+            }
+            if (!_ready)
+            {
+                options = OptionSet.Loading;
+                return false;
+            }
+            if (!ScopedOptions.TryGetValue(config, out Dictionary<int, OptionSet> types))
+            {
+                types = new Dictionary<int, OptionSet>();
+                ScopedOptions.Add(config, types);
+            }
+            int typeKey = requiredType.HasValue ? (int)requiredType.Value : -1;
+            if (!types.TryGetValue(typeKey, out options))
+            {
+                options = BuildOptions(requiredType, config);
+                types.Add(typeKey, options);
+            }
+            return true;
+        }
+
+        internal static OptionSet GetFreshOptions(RemoteConfigConfig config, RemoteConfigValueType? requiredType)
+        {
+            if (config == null)
+            {
+                return OptionSet.Empty;
+            }
+            List<KeyInfo> keys = new List<KeyInfo>();
+            foreach (RemoteConfigEntry entry in config.Entries)
+            {
+                if (entry != null && !string.IsNullOrEmpty(entry.Key))
+                {
+                    keys.Add(new KeyInfo(entry.Key, entry.Type, config));
+                }
+            }
+            return BuildOptions(requiredType, config, keys);
         }
 
         public static void GetOptions(
@@ -405,6 +496,19 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
             Refresh();
         }
 
+        private static UndoPropertyModification[] OnModifications(UndoPropertyModification[] modifications)
+        {
+            foreach (UndoPropertyModification modification in modifications)
+            {
+                if (modification.currentValue.target is RemoteConfigConfig)
+                {
+                    ScheduleRefresh();
+                    break;
+                }
+            }
+            return modifications;
+        }
+
         private static void ScheduleRefresh()
         {
             _ready = false;
@@ -423,6 +527,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
             _refreshScheduled = false;
             DiscoveryCount++;
             Keys.Clear();
+            ScopedOptions.Clear();
             TypedOptions.Clear();
 
             string[] guids = AssetDatabase.FindAssets(
@@ -448,7 +553,7 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
                         continue;
                     }
 
-                    Keys.Add(new KeyInfo(entry.Key, entry.Type));
+                    Keys.Add(new KeyInfo(entry.Key, entry.Type, config));
                 }
             }
 
@@ -483,24 +588,27 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
         }
 
         private static OptionSet BuildOptions(
-            RemoteConfigValueType? requiredType)
+            RemoteConfigValueType? requiredType,
+            RemoteConfigConfig config = null,
+            IReadOnlyList<KeyInfo> source = null)
         {
-            var counts = new Dictionary<string, int>(StringComparer.Ordinal);
-            var unique = new HashSet<string>(StringComparer.Ordinal);
-            var values = new List<KeyInfo>();
-            for (int index = 0; index < Keys.Count; index++)
+            source = source ?? Keys;
+            Dictionary<string, int> counts = new Dictionary<string, int>(StringComparer.Ordinal);
+            HashSet<string> unique = new HashSet<string>(StringComparer.Ordinal);
+            List<KeyInfo> values = new List<KeyInfo>();
+            foreach (KeyInfo info in source)
             {
-                KeyInfo info = Keys[index];
-                if (requiredType.HasValue &&
-                    info.Type != requiredType.Value)
+                if (config != null && info.Config != config)
                 {
                     continue;
                 }
-
                 counts.TryGetValue(info.Key, out int count);
                 counts[info.Key] = count + 1;
-                string identity = $"{info.Key}\n{info.Type}";
-                if (unique.Add(identity))
+                if (requiredType.HasValue && info.Type != requiredType.Value)
+                {
+                    continue;
+                }
+                if (unique.Add($"{info.Key}\n{info.Type}"))
                 {
                     values.Add(info);
                 }
@@ -549,11 +657,13 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Editor
         {
             public string Key { get; }
             public RemoteConfigValueType Type { get; }
+            public RemoteConfigConfig Config { get; }
 
-            public KeyInfo(string key, RemoteConfigValueType type)
+            public KeyInfo(string key, RemoteConfigValueType type, RemoteConfigConfig config)
             {
                 Key = key;
                 Type = type;
+                Config = config;
             }
         }
 

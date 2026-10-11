@@ -138,3 +138,16 @@ The first beta owns explicit startup or gameplay refreshes only. Firebase
 real-time Remote Config is intentionally deferred because it requires a
 separate foreground listener lifecycle, activation policy, and device testing;
 it is not silently enabled by creating the provider asset.
+
+## Key reference authoring
+
+A field marked with `RemoteConfigKey` exposes **Config Context** above its key
+picker. Choose the configuration that owns the consumer's runtime defaults. This
+is temporary Editor context, not an assignment to runtime composition. The picker
+preserves the stored key when context is absent or the key is missing.
+
+Choices belong only to the selected config. Duplicate keys are counted before
+type filtering, so two entries with the same key and different types cannot look
+unique. Reopen the picker if the config, key or serialized target changed while
+it was open. Successful selections support Undo. Creating a new logical key or
+a provider override in the Manager remains a separate authoring workflow.

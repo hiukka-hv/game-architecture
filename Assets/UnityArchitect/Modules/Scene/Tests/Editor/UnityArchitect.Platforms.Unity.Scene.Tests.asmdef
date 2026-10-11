@@ -9,7 +9,8 @@
     "UniTask",
     "UniTask.Addressables",
     "Unity.Addressables",
-    "Unity.ResourceManager"
+    "Unity.ResourceManager",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

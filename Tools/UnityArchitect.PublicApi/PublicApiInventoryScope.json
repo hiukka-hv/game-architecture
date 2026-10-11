@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "expectedPrimaryModuleCount": 27,
-  "expectedAssemblyCount": 94,
+  "expectedPrimaryModuleCount": 30,
+  "expectedAssemblyCount": 99,
   "includeRoots": [
     "Assets/UnityArchitect/Foundation/Core",
     "Assets/UnityArchitect/Foundation/GameFlow",
@@ -17,17 +17,20 @@
     "Advertising",
     "Analytics",
     "Audio",
+    "Authentication",
     "Diagnostics",
     "Events",
     "Haptics",
     "IAP",
     "Input",
     "Lifecycle",
-    "Localization",
     "LocalNotifications",
+    "Localization",
     "Logging",
     "MVP",
     "Network",
+    "Optimization",
+    "PlayerProgress",
     "Pooling",
     "Presentation",
     "Privacy",
@@ -69,7 +72,10 @@
     "Threading": 3,
     "Time": 3,
     "Transition": 2,
-    "UINavigation": 1
+    "UINavigation": 1,
+    "Authentication": 6,
+    "Optimization": 6,
+    "PlayerProgress": 6
   },
   "ownershipOverrides": {
     "Assets/UnityArchitect/Foundation/Core": {

@@ -12,6 +12,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
         private static readonly GUIContent SchemaErrorContent = new GUIContent(
             "ScreenRoute can only be used on a string field.");
 
+        private readonly UINavigationRouteContext _context = new UINavigationRouteContext();
+
         private string _warningValue;
         private int _warningKind = -1;
         private string _warning;
@@ -36,11 +38,11 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     return;
                 }
 
+                _context.Draw(ref contentPosition);
+
                 bool isMixed = property.hasMultipleDifferentValues;
-                bool cacheReady = UINavigationRouteEditorUtility
-                    .TryGetCachedRegisteredScreenOptions(
-                        out UINavigationRouteEditorUtility.ScreenOption[]
-                            options);
+                bool cacheReady = _context.IsReady;
+                UINavigationRouteEditorUtility.ScreenOption[] options = _context.GetScreens();
                 string value = isMixed ? string.Empty : property.stringValue;
                 int currentIndex = cacheReady && !isMixed
                     ? UINavigationRouteEditorUtility.FindRouteIndex(
@@ -89,7 +91,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     "Select Screen…",
                     state,
                     !cacheReady
-                        ? "Screen routes are refreshing; open to refresh now."
+                        ? "Select a loaded scene Installer Context first."
                         : ambiguous
                         ? "Multiple loaded screens define this route."
                         : currentIndex >= 0
@@ -97,16 +99,16 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                         : value);
 
                 using (EditorUiProperty.AuthoringBusyScope())
+                using (new EditorGUI.DisabledScope(!cacheReady))
                 {
                     if (EditorUiProperty.DrawSelector(
                             layout.Control,
                             content,
                             state))
                     {
-                        UINavigationRouteEditorUtility.ScreenOption[]
-                            refreshedOptions =
-                                UINavigationRouteEditorUtility
-                                    .RefreshRegisteredScreenOptions();
+                        UINavigationRouteEditorUtility.ScreenOption[] refreshedOptions =
+                            _context.GetScreens(true);
+                        property.serializedObject.ApplyModifiedProperties();
                         PopupWindow.Show(
                             layout.Control,
                             new UINavigationRoutePicker(
@@ -114,7 +116,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                                 BuildPickerOptions(refreshedOptions),
                                 value,
                                 property.serializedObject.targetObjects,
-                                property.propertyPath));
+                                property.propertyPath,
+                                () => BuildPickerOptions(_context.GetScreens(true)),
+                                _context.CaptureGuard()));
                     }
                 }
 
@@ -145,9 +149,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
 
             bool isMixed = property.hasMultipleDifferentValues;
-            bool ready = UINavigationRouteEditorUtility
-                .TryGetCachedRegisteredScreenOptions(
-                    out UINavigationRouteEditorUtility.ScreenOption[] options);
+            bool ready = _context.IsReady;
+            UINavigationRouteEditorUtility.ScreenOption[] options = _context.GetScreens();
             int matches = ready && !isMixed
                 ? UINavigationRouteEditorUtility.CountRouteMatches(
                     options,
@@ -165,7 +168,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     warning && matches == 0,
                     warning && matches > 1),
                 availableWidth);
-            return EditorUiProperty.GetHeight(
+            return EditorGUIUtility.singleLineHeight +
+                EditorGUIUtility.standardVerticalSpacing + EditorUiProperty.GetHeight(
                 availableWidth,
                 EditorGUIUtility.singleLineHeight,
                 EditorUiProperty.GetLabelWidth(label),
@@ -219,7 +223,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             _warningValue = value;
             _warning = missing
                 ? $"Screen route '{value}' is not present in a loaded UI " +
-                  "Navigation Installer."
+                  "Navigation Installer selected as context."
                 : ambiguous
                     ? $"Screen route '{value}' belongs to more than one " +
                       "loaded screen."

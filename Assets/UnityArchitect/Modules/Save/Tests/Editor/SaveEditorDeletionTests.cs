@@ -168,6 +168,81 @@ namespace UnityArchitect.Platforms.Unity.Save.Tests
             }
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Confirmation_WhenBusyBeforeOrAfterDialog_DoesNotDelete(bool before)
+        {
+            bool busy = before;
+            bool deleted = false;
+            Func<bool> confirm = () => { busy = true; return true; };
+            Assert.Throws<InvalidOperationException>(() => Invoke<bool>("ExecuteConfirmedDeletion",
+                _config, _directory, confirm, (Action)(() => deleted = true), (Func<bool>)(() => busy)));
+            Assert.That(deleted, Is.False);
+        }
+
+        [Test]
+        public void Confirmation_WhenCanceled_PreservesFiles()
+        {
+            string path = Path.Combine(_directory, "profile.save");
+            File.WriteAllText(path, "keep");
+            Assert.That(Invoke<bool>("ExecuteConfirmedDeletion", _config, _directory,
+                (Func<bool>)(() => false), (Action)(() => Invoke<int>("DeleteSaveFiles", _config)), null), Is.False);
+            Assert.That(File.ReadAllText(path), Is.EqualTo("keep"));
+        }
+
+        [Test]
+        public void Confirmation_WhenDirectoryChanges_PreservesOriginalData()
+        {
+            string path = Path.Combine(_directory, "profile.save");
+            File.WriteAllText(path, "keep");
+            Func<bool> confirm = () =>
+            {
+                using (SerializedObject serialized = new SerializedObject(_config))
+                {
+                    serialized.FindProperty("directoryName").stringValue = "changed-directory";
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+                return true;
+            };
+            bool deleted = false;
+            Assert.Throws<InvalidOperationException>(() => Invoke<bool>("ExecuteConfirmedDeletion",
+                _config, _directory, confirm, (Action)(() => deleted = true), null));
+            Assert.That(deleted, Is.False);
+            Assert.That(File.ReadAllText(path), Is.EqualTo("keep"));
+        }
+
+        [Test]
+        public void Confirmation_WhenUnchanged_DeletesOnlyConfirmedDirectory()
+        {
+            string path = Path.Combine(_directory, "profile.save");
+            File.WriteAllText(path, "delete");
+            string other = Path.Combine(_directory, "other");
+            Directory.CreateDirectory(other);
+            string otherPath = Path.Combine(other, "profile.save");
+            File.WriteAllText(otherPath, "keep");
+            Assert.That(Invoke<bool>("ExecuteConfirmedDeletion", _config, _directory,
+                (Func<bool>)(() => true), (Action)(() => Invoke<int>("DeleteSaveFiles", _config)), null), Is.True);
+            Assert.That(File.Exists(path), Is.False);
+            Assert.That(File.ReadAllText(otherPath), Is.EqualTo("keep"));
+        }
+
+        [Test]
+        public void DefaultConfig_WhenAmbiguous_RequiresExplicitSelection()
+        {
+            SaveConfig other = ScriptableObject.CreateInstance<SaveConfig>();
+            try
+            {
+                Assert.That(Invoke<SaveConfig>("ResolveDefaultConfig", (object)Array.Empty<SaveConfig>()), Is.Null);
+                Assert.That(Invoke<SaveConfig>("ResolveDefaultConfig", (object)new[] { _config }), Is.SameAs(_config));
+                Assert.That(Invoke<SaveConfig>("ResolveDefaultConfig", (object)new[] { _config, other }), Is.Null);
+                Assert.That(Invoke<SaveConfig>("ResolveDefaultConfig", (object)new[] { other, _config }), Is.Null);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(other);
+            }
+        }
+
         private IApplication BuildApplication()
         {
             ApplicationBuilder builder = new ApplicationBuilder();

@@ -12,7 +12,7 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
         private readonly InputReferenceEditorUtility.Option[] _options;
         private readonly int[] _matchCounts;
         private readonly string _current;
-        private readonly Action<string> _selected;
+        private readonly Func<string, bool> _selected;
         private readonly EditorUiList.SearchFilter<
             InputReferenceEditorUtility.Option> _searchFilter;
         private readonly GUIContent _primaryContent = new GUIContent();
@@ -22,6 +22,7 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
         private readonly GUIContent _duplicateContent = new GUIContent(
             "Duplicate",
             "More than one imported input entry owns this value.");
+        private string _error;
         private string _search = string.Empty;
         private Vector2 _scroll;
 
@@ -29,7 +30,7 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
             string title,
             InputReferenceEditorUtility.Option[] options,
             string current,
-            Action<string> selected)
+            Func<string, bool> selected)
         {
             _title = title;
             _options = options ??
@@ -64,8 +65,12 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
             EditorGUILayout.Space(EditorUiMetrics.OuterPadding);
             EditorGUILayout.LabelField(_title, EditorStyles.boldLabel);
             EditorGUILayout.LabelField(
-                "Values come from imported Input Action assets.",
+                "Values come from the selected Input Asset Context.",
                 EditorStyles.miniLabel);
+            if (_error != null)
+            {
+                EditorGUILayout.HelpBox(_error, MessageType.Warning);
+            }
             using (EditorUiProperty.AuthoringBusyScope())
             {
                 _search = EditorGUILayout.TextField(
@@ -132,7 +137,11 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
                 return;
             }
 
-            _selected(value);
+            if (!_selected(value))
+            {
+                _error = "Input source or target changed. Reopen the picker and select again.";
+                return;
+            }
             editorWindow.Close();
             GUIUtility.ExitGUI();
         }

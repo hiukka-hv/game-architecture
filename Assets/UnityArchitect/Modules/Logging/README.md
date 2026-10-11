@@ -43,8 +43,9 @@ enabled. The Inspector provides these presets:
 - `Errors Only`: Error and Critical;
 - `Disabled`: no output.
 
-Presets mutate the asset through Unity Undo and are unavailable during Play
-Mode. A non-development build reports an Editor warning when any `LogConfig`
+Presets mutate the asset through Unity Undo. Fields and presets are unavailable
+during Play Mode, transition into Play Mode, compilation and import. Preset commit
+rechecks this state. A non-development build reports an Editor warning when any `LogConfig`
 asset still emits a level below Information. The warning is intentionally
 non-blocking because some projects require that output operationally.
 

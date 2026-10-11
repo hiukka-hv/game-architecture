@@ -104,16 +104,19 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
                         UnityEngine.Object[] targets =
                             property.serializedObject.targetObjects;
                         string propertyPath = property.propertyPath;
+                        property.serializedObject.ApplyModifiedProperties();
+                        EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(targets);
                         PopupWindow.Show(
                             layout.Control,
                             new ResourceAddressPicker(
                                 pickerOptions,
                                 value,
                                 selected => ResourceAddressEditorUtility
-                                    .ApplySelection(
+                                    .TryApplySelection(
                                         targets,
                                         propertyPath,
-                                        selected)));
+                                        selected, snapshot, pickerOptions,
+                                        addressAttribute.AssetType, addressAttribute.AddressPrefix)));
                     }
                 }
 

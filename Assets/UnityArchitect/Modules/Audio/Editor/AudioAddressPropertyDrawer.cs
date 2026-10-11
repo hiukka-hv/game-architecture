@@ -106,15 +106,17 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                         UnityEngine.Object[] targets =
                             property.serializedObject.targetObjects;
                         string propertyPath = property.propertyPath;
+                        property.serializedObject.ApplyModifiedProperties();
+                        EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(targets);
                         PopupWindow.Show(
                             layout.Control,
                             new AudioAddressPicker(
                                 entries,
                                 currentAddress,
-                                selected => ApplySelection(
+                                selected => TryApplySelection(
                                     targets,
                                     propertyPath,
-                                    selected)));
+                                    selected, snapshot, entries)));
                     }
                 }
 
@@ -176,6 +178,58 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                 false,
                 0f,
                 GetMessageHeight(warningMessage, availableWidth));
+        }
+
+        internal static bool TryApplySelection(
+            UnityEngine.Object[] targets, string propertyPath, string address,
+            EditorUiSelectionSnapshot snapshot, AudioEntryInfo[] original)
+        {
+            if (!snapshot.IsCurrent())
+            {
+                return false;
+            }
+
+            AudioAddressableEditorUtility.InvalidateEntryCache();
+            if (!IsSelectionCurrent(original, AudioAddressableEditorUtility.GetEntries(), address))
+            {
+                return false;
+            }
+
+            ApplySelection(targets, propertyPath, address);
+            return true;
+        }
+
+        internal static bool IsSelectionCurrent(
+            AudioEntryInfo[] original, AudioEntryInfo[] current, string address)
+        {
+            if (string.IsNullOrEmpty(address))
+            {
+                return true;
+            }
+
+            AudioClip originalClip = null;
+            AudioClip currentClip = null;
+            int originalCount = 0;
+            int currentCount = 0;
+            foreach (AudioEntryInfo entry in original)
+            {
+                if (entry.Address == address)
+                {
+                    originalClip = entry.Clip;
+                    originalCount++;
+                }
+            }
+            foreach (AudioEntryInfo entry in current)
+            {
+                if (entry.Address == address)
+                {
+                    currentClip = entry.Clip;
+                    currentCount++;
+                }
+            }
+
+            return originalCount == 1 && currentCount == 1 &&
+                originalClip != null && originalClip == currentClip;
         }
 
         internal static void ApplySelection(

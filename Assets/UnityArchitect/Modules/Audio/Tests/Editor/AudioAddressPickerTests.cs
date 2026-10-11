@@ -30,6 +30,43 @@ namespace UnityArchitect.Platforms.Unity.Audio.Tests
         }
 
         [Test]
+        public void Selection_RequiresSameUniqueLiveClip()
+        {
+            AudioClip first = AudioClip.Create("First", 1, 1, 44100, false);
+            AudioClip second = AudioClip.Create("Second", 1, 1, 44100, false);
+            try
+            {
+                var original = new[] { new AudioEntryInfo("audio/test", "", "", first) };
+                Assert.That(AudioAddressPropertyDrawer.IsSelectionCurrent(original, original, "audio/test"), Is.True);
+                Assert.That(AudioAddressPropertyDrawer.IsSelectionCurrent(original,
+                    new AudioEntryInfo[0], "audio/test"), Is.False);
+                Assert.That(AudioAddressPropertyDrawer.IsSelectionCurrent(original,
+                    new[] { new AudioEntryInfo("audio/test", "", "", second) }, "audio/test"), Is.False);
+                Assert.That(AudioAddressPropertyDrawer.IsSelectionCurrent(original,
+                    new[] { original[0], original[0] }, "audio/test"), Is.False);
+                UnityEngine.Object.DestroyImmediate(first);
+                Assert.That(AudioAddressPropertyDrawer.IsSelectionCurrent(original, original, "audio/test"), Is.False);
+            }
+            finally
+            {
+                if (first != null) UnityEngine.Object.DestroyImmediate(first);
+                UnityEngine.Object.DestroyImmediate(second);
+            }
+        }
+
+        [Test]
+        public void Selection_RejectsChangedTargetBeforeClearing()
+        {
+            AudioAddressTestAsset target = CreateAsset("audio/original");
+            UnityEngine.Object[] targets = { target };
+            var snapshot = new UnityArchitect.Platforms.Unity.EditorUi.EditorUiSelectionSnapshot(targets);
+            target.SetAudioAddress("audio/newer");
+            Assert.That(AudioAddressPropertyDrawer.TryApplySelection(targets, "audioAddress", "",
+                snapshot, new AudioEntryInfo[0]), Is.False);
+            Assert.That(target.AudioAddress, Is.EqualTo("audio/newer"));
+        }
+
+        [Test]
         public void MatchesSearch_WhenQueryTargetsCatalogFields_FindsEntry()
         {
             AudioClip clip = AudioClip.Create(

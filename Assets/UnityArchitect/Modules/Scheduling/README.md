@@ -82,3 +82,12 @@ One immutable integer budget does not justify a package Editor surface; a
 project-specific installer can expose it through Unity's default Inspector
 when scoped configuration is useful. The existing Service Health page checks
 `IScheduler` availability, so no dedicated Runtime Debug page is required.
+
+## Application and scene budgets
+
+In this Game, Bootstrap `CoreInfrastructureFeatureInstaller` configures the
+application scheduler through `Max Callbacks Per Update`. The Persistent scene
+`SchedulerServiceInstaller` configures its own scene-scoped scheduler. Changing
+one does not reconfigure the other; resolve the scheduler from the intended
+service scope. Both capture their budget when the scope is built, so edits take
+effect on the next scope construction, not during an existing session.

@@ -48,7 +48,8 @@ game's Settings workflow so it exercises the real persistence and
 Open **Tools > Unity Architect > Localization > Migrate Existing UI** to
 convert literal TMP labels in an existing project:
 
-1. choose the active `LocalizationConfig`;
+1. choose and save the active `LocalizationConfig`; close target scenes and
+   their Prefab Mode before scanning;
 2. use **Add Entire Assets** for a complete project migration, or select
    project-owned folders, prefabs, and scenes and use **Add Selected Assets**;
 3. run **Scan and Build Preview**, then use the summary, search, and status
@@ -66,3 +67,44 @@ cached candidate snapshot, so repaint never performs project discovery.
 Package and vendor content is excluded unless it is copied under a selected
 project-owned `Assets` path. Formatted/dynamic text remains a manual presenter
 decision because the tool cannot infer argument semantics.
+
+Scan results belong to the selected config and the exact saved asset contents.
+Changing config clears the preview. Editing a scanned asset or config requires a
+new scan; Apply checks the entire selection before writing and checks again at
+each commit. Open target scenes and the active target Prefab Mode are rejected,
+even when clean, so saved disk changes cannot diverge from a live editing session.
+Save any pending config/asset edits before using this tool.
+
+Apply is a disk migration, not an Undo transaction. Use version control to revert
+a successful migration. Before writing, the tool copies every selected asset and
+the config to a unique temporary backup directory. On failure it attempts to
+restore every attempted write, including the config, and reports the retained
+backup directory. If recovery is incomplete, the error identifies the failed
+asset; preserve the backups and restore those files before rescanning. Do not
+retry blindly. Successful migrations remove their temporary backups. This is
+recovery from handled failures, not a guarantee against an Editor/process crash,
+a disk failure, or concurrent changes by another process.
+
+
+## Font profile authoring
+
+Assign the optional **Font Profile** on the UnityLocalizedText Inspector. Leave
+it empty to retain the TMP label's font. On the LocalizedFontProfile Inspector,
+set **Default Font**, then add a locale-font row and select its locale from
+**Locale Source**. This source is the active LocalizationConfig shared with
+Localization Manager; it is Editor context and does not add a runtime config
+reference to the profile. A unique config can be resolved automatically; when
+multiple configs exist without an explicit selection, choose the source first.
+
+Choices come from that config's locale tables. Empty, duplicate and already
+assigned choices cannot be selected. Existing missing/ambiguous IDs remain
+visible until explicitly repaired; changing the source never rewrites them.
+Undo/Redo and project changes refresh the cached choices; **Refresh Locale
+Choices** rebuilds the local snapshot explicitly. A menu opened before the
+profile or source changes is rejected at commit. The selected ID and font
+references remain serialized and Undo-aware.
+
+Font/key authoring and Reuse/Create actions are disabled while entering/running
+Play Mode, compiling or importing. Read-only status and navigation remain
+available. The runtime profile still falls back to Default Font for an unknown
+locale; Editor warnings do not change that compatibility behavior.

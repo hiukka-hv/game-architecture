@@ -1,6 +1,24 @@
 # Player Progress Implementation Plan
 
-## Status and scope
+## Current reading guide — 2026-10-11
+
+This document retains the implementation campaign's dated decisions and evidence.
+The original P0–P6 status immediately below is historical, not the current setup
+checklist. Later sections supersede its statements that account/cloud integration
+and the write protocol are unimplemented.
+
+The current source includes account/provider composition, local progress journals,
+whole-game checkpoints (including settings), cloud save/load confirmation and the
+route-init restoration boundary, plus provider-owned QA lookup and Unity Cloud
+Code setup. These implementation facts do not establish every platform/provider
+workflow or device performance. Follow the [PlayerProgress module README](../Assets/UnityArchitect/Modules/PlayerProgress/README.md)
+and [Game guide](../Assets/Game/README.md) for usage; use
+[ProjectReview](ProjectReview.md) and the
+[API coverage ledger](../.agents/knowledge/module-public-api-coverage-ledger.md)
+for the scope and limitations of dated verification. Provider setup remains
+external work; do not infer completion from a phase label.
+
+## Historical initial status and scope
 
 Owner: Identity and PlayerProgress campaign. Decision date: 2026-09-30.
 This is a hand-authored implementation contract, not generated API documentation

@@ -95,3 +95,13 @@ break serialized addresses or move existing entries; explicit policies explain
 when entries move or rebuild their addresses.
 `UnityAudioHost` keeps Unity's normal Inspector for its two bounded pool counts
 and adds only a shortcut to Audio Manager.
+
+## Address picker freshness
+
+The Audio Address picker checks current Addressables entries before committing a
+selection. The address must still identify exactly one live AudioClip and that
+clip must match the original option. Rename, removal, duplication or remapping to
+a different clip rejects the stale selection. Changed or destroyed serialized
+targets also reject the entire write, including a clear operation. Reopen the
+picker after rejection; accepted selections preserve multi-object Undo. This
+check does not change persisted address strings or runtime resource ownership.

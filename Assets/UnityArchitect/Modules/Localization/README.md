@@ -120,3 +120,12 @@ catalogs that require Addressable or on-demand locale loading should use a
 separate asynchronous table-provider extension with explicit preload,
 cancellation, ownership, and release semantics; it should not change this
 synchronous lookup contract implicitly.
+
+## Delayed key selection
+
+The key picker uses the Localization Manager's active authoring configuration.
+Selection revalidates that active config, its inline serialized locale tables,
+current key membership and every target before writing. Changed config/table
+data or a reordered target collection requires reopening the picker; an invalid
+selection leaves stored values intact. Valid selection supports Undo. This
+authoring context does not infer the consumer's runtime service scope.

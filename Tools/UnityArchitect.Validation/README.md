@@ -22,6 +22,9 @@ The gate checks:
   All metadata under Assets is included for valid GUIDs, orphan detection and
   collisions, including vendor metadata. Hidden files are excluded. Embedded
   package asset metadata is not covered by this Assets metadata check.
+- Documentation source/output fingerprint drift without requiring a Unity
+  Library. A changed input or manually changed generated page requires a fresh
+  export; full evidence-dependent `--check` remains a separate local gate.
 - The package catalog, governance, and the Python architecture, automation,
   packaging, documentation and validation suites.
 

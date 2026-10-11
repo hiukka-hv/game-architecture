@@ -10,7 +10,7 @@ namespace UnityArchitect.Systems.Pooling
             Action<T> onReturn = null,
             Action<T> onDestroy = null,
             int initialCapacity = 0,
-            int maximumSize = 100)
+            int maximumSize = IObjectPoolFactory.DefaultMaximumSize)
             where T : class
         {
             return new ObjectPool<T>(

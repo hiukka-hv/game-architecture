@@ -6,6 +6,8 @@ namespace UnityArchitect.Platforms.Unity.Pooling
 {
     public interface IUnityGameObjectPoolService
     {
+        public const int DefaultMaximumRetained = 32;
+
         int PoolCount { get; }
 
         int InstanceCount { get; }
@@ -13,13 +15,13 @@ namespace UnityArchitect.Platforms.Unity.Pooling
         Task PreloadAsync(
             string key,
             int count,
-            int maximumRetained = 32,
+            int maximumRetained = DefaultMaximumRetained,
             CancellationToken cancellationToken = default);
 
         Task<GameObject> RentAsync(
             string key,
             Transform parent = null,
-            int maximumRetained = 32,
+            int maximumRetained = DefaultMaximumRetained,
             CancellationToken cancellationToken = default);
 
         /// <summary>
@@ -29,7 +31,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
         Task<GameObject> RentInactiveAsync(
             string key,
             Transform parent = null,
-            int maximumRetained = 32,
+            int maximumRetained = DefaultMaximumRetained,
             CancellationToken cancellationToken = default);
 
         /// <summary>
@@ -40,7 +42,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             string key,
             out GameObject instance,
             Transform parent = null,
-            int maximumRetained = 32,
+            int maximumRetained = DefaultMaximumRetained,
             bool activateOnRent = true);
 
         /// <summary>

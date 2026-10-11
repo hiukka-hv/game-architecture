@@ -16,6 +16,44 @@ SPEC.loader.exec_module(EXPORTER)
 
 
 class DocumentationExporterTests(unittest.TestCase):
+    def test_source_stamp_detects_add_edit_delete_without_library(self) -> None:
+        import json
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            source = root / "Assets/Game/Example.cs"
+            source.parent.mkdir(parents=True)
+            stamp = root / EXPORTER.SOURCE_STAMP_PATH
+            stamp.parent.mkdir(parents=True)
+            self.assertTrue(EXPORTER.check_source_inputs(root))
+            stamp.write_text(json.dumps(EXPORTER.source_input_stamp(root)))
+            self.assertEqual([], EXPORTER.check_source_inputs(root))
+            source.write_text("original")
+            self.assertTrue(EXPORTER.check_source_inputs(root))
+            stamp.write_text(json.dumps(EXPORTER.source_input_stamp(root)))
+            source.write_text("edited")
+            self.assertTrue(EXPORTER.check_source_inputs(root))
+            stamp.write_text(json.dumps(EXPORTER.source_input_stamp(root)))
+            source.unlink()
+            self.assertTrue(EXPORTER.check_source_inputs(root))
+
+    def test_source_gate_detects_edited_generated_page(self) -> None:
+        import json
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            stamp = root / EXPORTER.SOURCE_STAMP_PATH
+            stamp.parent.mkdir(parents=True)
+            page = stamp.parent / "README.md"
+            page.write_text("generated")
+            stamp.write_text(json.dumps(EXPORTER.source_input_stamp(root)))
+            self.assertEqual([], EXPORTER.check_source_inputs(root))
+            page.write_text("manual edit")
+            self.assertTrue(EXPORTER.check_source_inputs(root))
+
+    def test_current_module_readmes_are_mapped(self) -> None:
+        for owner in ("Authentication", "PlayerProgress", "Optimization"):
+            self.assertIn(owner, EXPORTER.OWNER_READMES)
+            self.assertTrue((SCRIPT.parents[2] / EXPORTER.OWNER_READMES[owner]).is_file())
+
     def test_slug_normalizes_stable_document_ids(self) -> None:
         self.assertEqual("ui-navigation", EXPORTER.slug("UI Navigation"))
         self.assertEqual("application-shell", EXPORTER.slug(" ApplicationShell "))

@@ -5,6 +5,7 @@ using System.IO;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using UnityEditor;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityEditor.Compilation;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -133,16 +134,18 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
 
             Object target = property.serializedObject.targetObject;
             string propertyPath = property.propertyPath;
+            string displayName = property.displayName;
+            property.serializedObject.ApplyModifiedProperties();
+            CreationTarget destination = new CreationTarget(target, propertyPath, fieldType);
             string suggestedName = GetSuggestedAssetName(
-                property.displayName,
+                displayName,
                 types.Length == 1 ? types[0] : fieldType);
             string defaultFolder = ResolveDefaultFolder(target);
 
             if (types.Length == 1)
             {
                 CreateAndAssign(
-                    target,
-                    propertyPath,
+                    destination,
                     types[0],
                     suggestedName,
                     defaultFolder);
@@ -157,11 +160,10 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                     new GUIContent(GetTypeDisplayName(assetType)),
                     false,
                     () => CreateAndAssign(
-                        target,
-                        propertyPath,
+                        destination,
                         assetType,
                         GetSuggestedAssetName(
-                            property.displayName,
+                            displayName,
                             assetType),
                         defaultFolder));
             }
@@ -418,17 +420,14 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
         }
 
         private static void CreateAndAssign(
-            Object target,
-            string propertyPath,
+            CreationTarget destination,
             Type assetType,
             string suggestedName,
             string defaultFolder)
         {
-            if (target == null ||
-                EditorApplication.isPlayingOrWillChangePlaymode ||
-                EditorApplication.isCompiling ||
-                EditorApplication.isUpdating)
+            if (!destination.CanAssign(assetType))
             {
+                ShowChangedTarget();
                 return;
             }
 
@@ -444,6 +443,11 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                 return;
             }
 
+            if (!destination.CanAssign(assetType))
+            {
+                ShowChangedTarget();
+                return;
+            }
             path = NormalizePath(path);
             if (!path.StartsWith("Assets/", StringComparison.Ordinal) ||
                 path.StartsWith(
@@ -478,24 +482,65 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor
                 asset,
                 $"Create {GetTypeDisplayName(assetType)}");
 
-            var serialized = new SerializedObject(target);
-            SerializedProperty property =
-                serialized.FindProperty(propertyPath);
-            if (property == null ||
-                property.propertyType !=
-                SerializedPropertyType.ObjectReference)
+            if (!destination.TryAssign(asset))
             {
-                Undo.DestroyObjectImmediate(asset);
-                throw new InvalidOperationException(
-                    $"Serialized field '{propertyPath}' is no longer available.");
+                EditorUtility.DisplayDialog("Asset Not Assigned",
+                    "The target changed. The created asset is kept at the chosen path. " +
+                    "Assign it manually or undo its creation.", "OK");
             }
-
-            Undo.RecordObject(target, "Assign Scriptable Asset");
-            property.objectReferenceValue = asset;
-            serialized.ApplyModifiedProperties();
-            EditorUtility.SetDirty(target);
             AssetDatabase.SaveAssetIfDirty(asset);
             EditorGUIUtility.PingObject(asset);
+        }
+
+        private static void ShowChangedTarget()
+        {
+            EditorUtility.DisplayDialog("Target Changed",
+                "The target or Editor state changed. Reopen Create to try again.", "OK");
+        }
+
+        internal sealed class CreationTarget
+        {
+            private readonly Object _target;
+            private readonly string _path;
+            private readonly Type _fieldType;
+            private readonly EditorUiSelectionSnapshot _snapshot;
+
+            internal CreationTarget(Object target, string path, Type fieldType)
+            {
+                _target = target;
+                _path = path;
+                _fieldType = fieldType;
+                _snapshot = new EditorUiSelectionSnapshot(target);
+            }
+
+            internal bool CanAssign(Type assetType)
+            {
+                if (_target == null || !_snapshot.IsCurrent() || assetType == null ||
+                    _fieldType == null || !_fieldType.IsAssignableFrom(assetType))
+                {
+                    return false;
+                }
+                using (SerializedObject serialized = new SerializedObject(_target))
+                {
+                    SerializedProperty property = serialized.FindProperty(_path);
+                    return CanMutate(property);
+                }
+            }
+
+            internal bool TryAssign(ScriptableObject asset)
+            {
+                if (asset == null || !CanAssign(asset.GetType()))
+                {
+                    return false;
+                }
+                using (SerializedObject serialized = new SerializedObject(_target))
+                {
+                    serialized.FindProperty(_path).objectReferenceValue = asset;
+                    serialized.ApplyModifiedProperties();
+                }
+                EditorUtility.SetDirty(_target);
+                return true;
+            }
         }
     }
 }

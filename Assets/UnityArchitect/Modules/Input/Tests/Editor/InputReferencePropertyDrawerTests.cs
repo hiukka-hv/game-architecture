@@ -1,3 +1,8 @@
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityArchitect.Platforms.Unity.EditorUi;
+using UnityArchitect.Platforms.Unity.Input.Editor;
 using System;
 using System.Linq;
 using System.Reflection;
@@ -26,6 +31,80 @@ namespace UnityArchitect.Platforms.Unity.Input.Tests
 
         private static readonly Type UtilityType =
             Type.GetType(UtilityTypeName, true);
+
+        [Test]
+        public void ScopedChoices_IsolateAssetsAndMissingContext()
+        {
+            InputActionAsset first = ScriptableObject.CreateInstance<InputActionAsset>();
+            InputActionAsset second = ScriptableObject.CreateInstance<InputActionAsset>();
+            try
+            {
+                first.AddActionMap("Gameplay").AddAction("Jump");
+                second.AddActionMap("Gameplay").AddAction("Other");
+                var options = InputReferenceEditorUtility.GetScopedOptions(first, "Gameplay", true);
+                Assert.That(InputReferenceEditorUtility.CountMatches(options, "Jump"), Is.EqualTo(1));
+                Assert.That(InputReferenceEditorUtility.CountMatches(options, "Other"), Is.Zero);
+                Assert.That(InputReferenceEditorUtility.GetScopedOptions(null), Is.Empty);
+                var other = InputReferenceEditorUtility.GetScopedOptions(second, "Gameplay", true);
+                Assert.That(InputReferenceEditorUtility.CountMatches(other, "Other"), Is.EqualTo(1));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(first);
+                UnityEngine.Object.DestroyImmediate(second);
+                InputReferenceEditorUtility.InvalidateCache();
+            }
+        }
+
+        [Test]
+        public void Selection_RejectsChangedAssetMapAndTargets_AndSupportsUndo()
+        {
+            InputActionAsset asset = ScriptableObject.CreateInstance<InputActionAsset>();
+            InputBindingTarget first = ScriptableObject.CreateInstance<InputBindingTarget>();
+            InputBindingTarget second = ScriptableObject.CreateInstance<InputBindingTarget>();
+            try
+            {
+                InputActionMap map = asset.AddActionMap("Gameplay");
+                InputAction action = map.AddAction("Jump");
+                UnityEngine.Object[] targets = { first, second };
+                var snapshot = new EditorUiSelectionSnapshot(targets);
+                string json = asset.ToJson();
+                Assert.That(InputReferenceEditorUtility.TryApplySelection(targets, "action", "Jump",
+                    asset, json, snapshot, "map", "Gameplay"), Is.True);
+                Undo.FlushUndoRecordObjects();
+                Undo.PerformUndo();
+                Assert.That(first.action, Is.Empty);
+                Assert.That(second.action, Is.Empty);
+                snapshot = new EditorUiSelectionSnapshot(targets);
+                second.map = "Other";
+                Assert.That(InputReferenceEditorUtility.TryApplySelection(targets, "action", "Jump",
+                    asset, json, snapshot, "map", "Gameplay"), Is.False);
+                Assert.That(first.action, Is.Empty);
+                second.map = "Gameplay";
+                snapshot = new EditorUiSelectionSnapshot(targets);
+                action.Rename("Renamed");
+                Assert.That(InputReferenceEditorUtility.TryApplySelection(targets, "action", "Jump",
+                    asset, json, snapshot, "map", "Gameplay"), Is.False);
+                UnityEngine.Object.DestroyImmediate(second);
+                Assert.That(InputReferenceEditorUtility.TryApplySelection(targets, "action", "Renamed",
+                    asset, asset.ToJson(), snapshot, "map", "Gameplay"), Is.False);
+            }
+            finally
+            {
+                Undo.ClearUndo(first);
+                if (second != null) Undo.ClearUndo(second);
+                UnityEngine.Object.DestroyImmediate(first);
+                if (second != null) UnityEngine.Object.DestroyImmediate(second);
+                UnityEngine.Object.DestroyImmediate(asset);
+                InputReferenceEditorUtility.InvalidateCache();
+            }
+        }
+
+        private sealed class InputBindingTarget : ScriptableObject
+        {
+            public string map = "Gameplay";
+            public string action = "";
+        }
 
         [Test]
         public void InputActionAttribute_WhenMapNameMissing_RejectsConstruction()

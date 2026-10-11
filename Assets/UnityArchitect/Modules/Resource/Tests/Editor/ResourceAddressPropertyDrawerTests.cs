@@ -3,6 +3,9 @@ using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEditor;
+using UnityArchitect.Platforms.Unity.EditorUi;
+using UnityArchitect.Platforms.Unity.Resource.Editor;
 
 namespace UnityArchitect.Platforms.Unity.Resource.Tests
 {
@@ -118,6 +121,90 @@ namespace UnityArchitect.Platforms.Unity.Resource.Tests
             Assert.That(
                 isSelectable.Invoke(null, new object[] { matchCount }),
                 Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void Selection_WhenSourceChanges_RejectsReplacementMissingAndDuplicateAssets()
+        {
+            GameObject first = new GameObject("First");
+            GameObject second = new GameObject("Second");
+            try
+            {
+                ResourceAddressEditorUtility.ResourceOption original = CreateOption(first);
+                ResourceAddressEditorUtility.ResourceOption replacement = CreateOption(second);
+                Assert.That(ResourceAddressEditorUtility.IsSelectionCurrent(
+                    new[] { original }, new[] { original }, "test/resource"), Is.True);
+                Assert.That(ResourceAddressEditorUtility.IsSelectionCurrent(
+                    new[] { original }, new[] { replacement }, "test/resource"), Is.False);
+                Assert.That(ResourceAddressEditorUtility.IsSelectionCurrent(
+                    new[] { original }, Array.Empty<ResourceAddressEditorUtility.ResourceOption>(),
+                    "test/resource"), Is.False);
+                Assert.That(ResourceAddressEditorUtility.IsSelectionCurrent(
+                    new[] { original }, new[] { original, replacement }, "test/resource"), Is.False);
+                UnityEngine.Object.DestroyImmediate(first);
+                Assert.That(ResourceAddressEditorUtility.IsSelectionCurrent(
+                    new[] { original }, new[] { original }, "test/resource"), Is.False);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(first);
+                UnityEngine.Object.DestroyImmediate(second);
+            }
+        }
+
+        [Test]
+        public void Selection_WhenOwnerChanges_RejectsWriteAndSupportsCurrentMultiObjectUndo()
+        {
+            AddressOwner first = ScriptableObject.CreateInstance<AddressOwner>();
+            AddressOwner second = ScriptableObject.CreateInstance<AddressOwner>();
+            UnityEngine.Object[] targets = { first, second };
+            const string address = "gameplay/levels/sample";
+            try
+            {
+                ResourceAddressEditorUtility.ResourceOption[] options =
+                    ResourceAddressEditorUtility.GetOptions(typeof(GameObject), "gameplay/levels/");
+                EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(targets);
+                Assert.That(ResourceAddressEditorUtility.TryApplySelection(
+                    targets, "address", address, snapshot, options, typeof(GameObject),
+                    "gameplay/levels/"), Is.True);
+                Assert.That(first.Address, Is.EqualTo(address));
+                Assert.That(second.Address, Is.EqualTo(address));
+                Undo.FlushUndoRecordObjects();
+                Undo.PerformUndo();
+                Assert.That(first.Address, Is.Empty);
+                Assert.That(second.Address, Is.Empty);
+                snapshot = new EditorUiSelectionSnapshot(targets);
+                using (SerializedObject serialized = new SerializedObject(second))
+                {
+                    serialized.FindProperty("address").stringValue = "other";
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+                Assert.That(ResourceAddressEditorUtility.TryApplySelection(
+                    targets, "address", address, snapshot, options, typeof(GameObject),
+                    "gameplay/levels/"), Is.False);
+                Assert.That(first.Address, Is.Empty);
+                Assert.That(second.Address, Is.EqualTo("other"));
+            }
+            finally
+            {
+                Undo.ClearUndo(first);
+                Undo.ClearUndo(second);
+                UnityEngine.Object.DestroyImmediate(first);
+                UnityEngine.Object.DestroyImmediate(second);
+            }
+        }
+
+        private sealed class AddressOwner : ScriptableObject
+        {
+            [SerializeField] private string address = string.Empty;
+
+            public string Address => address;
+        }
+
+        private static ResourceAddressEditorUtility.ResourceOption CreateOption(GameObject asset)
+        {
+            return new ResourceAddressEditorUtility.ResourceOption(
+                "test/resource", "Resource", string.Empty, typeof(GameObject), asset);
         }
 
         private static MethodInfo GetMethod(string name) =>

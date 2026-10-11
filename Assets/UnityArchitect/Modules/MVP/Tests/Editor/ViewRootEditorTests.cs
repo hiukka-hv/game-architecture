@@ -27,6 +27,19 @@ namespace UnityArchitect.Platforms.Unity.MVP.Tests
             Undo.ClearAll();
         }
 
+        [TestCase(false, false, false, true)]
+        [TestCase(true, false, false, false)]
+        [TestCase(false, true, false, false)]
+        [TestCase(false, false, true, false)]
+        public void CanAuthor_WhenEditorBusy_RejectsMutation(
+            bool playing, bool compiling, bool updating, bool expected)
+        {
+            MethodInfo method = typeof(ViewRootEditor).GetMethod("CanAuthor",
+                BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.That(method, Is.Not.Null);
+            Assert.That(method.Invoke(null, new object[] { playing, compiling, updating }), Is.EqualTo(expected));
+        }
+
         [Test]
         public void CollectBinders_WhenRepeated_IsIdempotentAndSkipsNestedRoot()
         {

@@ -114,3 +114,11 @@ Development Build on the target device.
 picker stores the stable address while showing the scene asset, group, and path.
 If an in-flight Addressables load is cancelled, the loader awaits unload before
 the caller may retry, so retries cannot overlap ownership of the same scene.
+
+## Address picker freshness
+
+The GameScene Inspector retains the Addressables address string contract. A picker
+selection commits only if the target is unchanged and the address still uniquely
+resolves to the same SceneAsset shown when the picker opened. A removed, renamed
+or reassigned address leaves the stored value intact and shows a message to reopen
+the picker. An accepted selection supports Undo.

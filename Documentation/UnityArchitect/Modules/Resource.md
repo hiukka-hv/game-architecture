@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Evidence Mapping"
-last_verified_at: "2026-08-29T13:46:17.2568461Z"
-project_fingerprint: "a652b6aaf7db5ff7c0aeee46d5eba499517a2c4436674245812cc13bdd58f2e9"
+last_verified_at: "2026-10-11T15:45:17.6959450Z"
+project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -46,6 +46,7 @@ Engine-independent resource ownership contracts, Addressables-backed Unity loadi
 Internal assembly references outside this owner:
 
 - `UnityArchitect.Core`
+- `UnityArchitect.Platforms.Unity.EditorUi`
 - `UnityArchitect.Platforms.Unity.Threading`
 - `UnityArchitect.Systems.Threading`
 
@@ -66,11 +67,11 @@ Package specifications that include this owner's source:
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 34 | Fresh reference candidate |
+| `fresh-reference-candidate` | 27 | Fresh reference candidate |
 | `missing` | 7 | No compiled-reference candidate |
 | `passive-owning-contract-review` | 3 | Owning-contract review candidate |
 | `provider-pending` | 0 | Provider/device review pending |
-| `stale-reference-candidate` | 0 | Stale reference candidate |
+| `stale-reference-candidate` | 7 | Stale reference candidate |
 
 Lifecycle-related types found by name (review candidates, not proof):
 
@@ -87,21 +88,21 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 
 | Stable API ID | Assembly | Declaring type | Kind | Visibility | Signature | Source | Readiness |
 |---|---|---|---|---|---|---|---|
-| `api:0474449c63523c7d73fb69cd9ce0a00c17cfa72582796a741ef4ad9c3bddf0d2` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceDiagnostics` | property | public | ` abstractSystem.Int32 ActiveAssetHandleCount { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceDiagnostics.cs` | `fresh-reference-candidate` |
-| `api:90f9f6b428ba09dbbca49870049cd4f74b8726f8d72edc381778d06e63e9cb88` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceDiagnostics` | property | public | ` abstractSystem.Int32 ActiveInstanceCount { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceDiagnostics.cs` | `fresh-reference-candidate` |
-| `api:f506c5e53516b8c0fc7b183a910e38fcd1e45899a04bea896087058e41568518` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceDiagnostics` | type | public | `public abstract interface UnityArchitect.Platforms.Unity.Resource.IUnityResourceDiagnostics` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceDiagnostics.cs` | `fresh-reference-candidate` |
-| `api:394a86bf3e85e143eef8f76b7dc6c9a35766562ab4a23dcf6b77f441c2d28ec3` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle` | method | public | `public abstract System.Void Release()` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceInstanceHandle.cs` | `fresh-reference-candidate` |
+| `api:0474449c63523c7d73fb69cd9ce0a00c17cfa72582796a741ef4ad9c3bddf0d2` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceDiagnostics` | property | public | ` abstractSystem.Int32 ActiveAssetHandleCount { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceDiagnostics.cs` | `stale-reference-candidate` |
+| `api:90f9f6b428ba09dbbca49870049cd4f74b8726f8d72edc381778d06e63e9cb88` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceDiagnostics` | property | public | ` abstractSystem.Int32 ActiveInstanceCount { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceDiagnostics.cs` | `stale-reference-candidate` |
+| `api:f506c5e53516b8c0fc7b183a910e38fcd1e45899a04bea896087058e41568518` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceDiagnostics` | type | public | `public abstract interface UnityArchitect.Platforms.Unity.Resource.IUnityResourceDiagnostics` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceDiagnostics.cs` | `stale-reference-candidate` |
+| `api:394a86bf3e85e143eef8f76b7dc6c9a35766562ab4a23dcf6b77f441c2d28ec3` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle` | method | public | `public abstract System.Void Release()` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceInstanceHandle.cs` | `stale-reference-candidate` |
 | `api:54b0f5015c2454f4874e39d80d41b89a4c4de1d40338ace2679844f97d6ec354` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle` | property | public | ` abstractSystem.Boolean IsReleased { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceInstanceHandle.cs` | `passive-owning-contract-review` |
 | `api:f0c7158445f605f830d963cbb74e4d890d043c305eb14edf342912ec8cc3fee2` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle` | property | public | ` abstractSystem.String Key { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceInstanceHandle.cs` | `passive-owning-contract-review` |
 | `api:8f261e8efeb64bcb2afa32f34cb339cf94f445cf7e1a077ea918a45ce11756c0` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle` | property | public | ` abstractUnityEngine.GameObject Instance { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceInstanceHandle.cs` | `fresh-reference-candidate` |
 | `api:5b3cc3bea2651e522d9fccfbfb827234e1be20a6a9702fdb9287284fd439705e` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle` | type | public | `public abstract interface UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle : System.IDisposable` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceInstanceHandle.cs` | `fresh-reference-candidate` |
-| `api:12797e650791d342562fc95ce5ce31be183b765ccbb075ea49e34a2887b2ee9c` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceService` | method | public | `public abstract System.Threading.Tasks.Task&lt;UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle&gt; InstantiateHandleAsync(System.String key, UnityEngine.Transform parent = null, System.Boolean instantiateInWorldSpace = false, System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceService.cs` | `fresh-reference-candidate` |
+| `api:12797e650791d342562fc95ce5ce31be183b765ccbb075ea49e34a2887b2ee9c` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceService` | method | public | `public abstract System.Threading.Tasks.Task&lt;UnityArchitect.Platforms.Unity.Resource.IUnityResourceInstanceHandle&gt; InstantiateHandleAsync(System.String key, UnityEngine.Transform parent = null, System.Boolean instantiateInWorldSpace = false, System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceService.cs` | `stale-reference-candidate` |
 | `api:4f56b5f57407e6c22d4654c3080742cf71ba7169d3440fc01f75bb3c3475bd0f` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceService` | method | public | `public abstract System.Threading.Tasks.Task&lt;UnityEngine.GameObject&gt; InstantiateAsync(System.String key, UnityEngine.Transform parent = null, System.Boolean instantiateInWorldSpace = false, System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceService.cs` | `missing` |
 | `api:b30dfca6986156302b8038ffe2b4f48ee26c3d6c5cc834d0dfe9efbb118269ea` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceService` | method | public | `public abstract System.Void ReleaseInstance(UnityEngine.GameObject instance)` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceService.cs` | `missing` |
 | `api:56868d5319778e902613eb6ac2dd6033ef7fb9e85c5c74719fa75b563c4316af` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.IUnityResourceService` | type | public | `public abstract interface UnityArchitect.Platforms.Unity.Resource.IUnityResourceService` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/IUnityResourceService.cs` | `fresh-reference-candidate` |
 | `api:430744de1abc2de2e9bf46a0406ee08c040cd9c08f05a5e8b2d702073c633cb1` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.ResourceAddressAttribute` | constructor | public | `public ctor(System.Type assetType, System.String addressPrefix = null)` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/ResourceAddressAttribute.cs` | `fresh-reference-candidate` |
-| `api:1f5e0557cbe87521de434c752a7ff0ce0026810ade25ae2edd7b94e302c81b0d` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.ResourceAddressAttribute` | property | public | `System.String AddressPrefix { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/ResourceAddressAttribute.cs` | `fresh-reference-candidate` |
-| `api:540e0837180d867c88dc4931edbb6403cc9473334a1af76e9fbeff8bdeae9715` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.ResourceAddressAttribute` | property | public | `System.Type AssetType { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/ResourceAddressAttribute.cs` | `fresh-reference-candidate` |
+| `api:1f5e0557cbe87521de434c752a7ff0ce0026810ade25ae2edd7b94e302c81b0d` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.ResourceAddressAttribute` | property | public | `System.String AddressPrefix { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/ResourceAddressAttribute.cs` | `stale-reference-candidate` |
+| `api:540e0837180d867c88dc4931edbb6403cc9473334a1af76e9fbeff8bdeae9715` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.ResourceAddressAttribute` | property | public | `System.Type AssetType { public get; }` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/ResourceAddressAttribute.cs` | `stale-reference-candidate` |
 | `api:7dafd36d0f6c057315f3a9fdcef5f10201e22ff9ce42562bb5c1e163c5f6bc2c` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.ResourceAddressAttribute` | type | public | `public sealed class UnityArchitect.Platforms.Unity.Resource.ResourceAddressAttribute : UnityEngine.PropertyAttribute` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/ResourceAddressAttribute.cs` | `fresh-reference-candidate` |
 | `api:4b86cd1b1821516301bc760c03c59563ae41ec6688445fe6d257a0c9a7af7661` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.UnityResourceModule` | constructor | public | `public ctor()` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/UnityResourceModule.cs` | `fresh-reference-candidate` |
 | `api:5280d7a4c9419605f6b348c319b0601446155a295c7841d169405d1a7e868234` | `UnityArchitect.Platforms.Unity.Resource` | `UnityArchitect.Platforms.Unity.Resource.UnityResourceModule` | method | public | `public sealed override System.Void ConfigureServices(UnityArchitect.Core.DependencyInjection.ServiceCollection services)` | `Assets/UnityArchitect/Modules/Resource/Runtime/Unity/UnityResourceModule.cs` | `fresh-reference-candidate` |

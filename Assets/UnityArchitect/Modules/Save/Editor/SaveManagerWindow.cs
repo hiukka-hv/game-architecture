@@ -58,6 +58,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
         private int _entryVersion;
         private int _saveFileCount;
 
+        [SerializeField]
         private SaveConfig _config;
         private Vector2 _listScroll;
         private Vector2 _previewScroll;
@@ -120,7 +121,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             if (_config == null)
             {
                 EditorGUILayout.HelpBox(
-                    "Assign or create a SaveConfig asset.",
+                    "Choose a SaveConfig explicitly when multiple configs exist, or create one.",
                     MessageType.Warning);
 
                 bool editorBusy =
@@ -842,16 +843,17 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
 
         private void Delete(SaveFileEntry entry)
         {
-            if (!EditorUtility.DisplayDialog(
-                    "Delete Save",
-                    $"Delete save '{entry.Key}'? This cannot be undone.",
-                    "Delete",
-                    "Cancel"))
+            SaveConfig config = _config;
+            string directory = config.ResolveDirectoryPath();
+            if (!SaveEditorDataUtility.ExecuteConfirmedDeletion(config, directory,
+                    () => EditorUtility.DisplayDialog("Delete Save",
+                        $"Delete save '{entry.Key}'?\nConfig: {config.name}\nDirectory: {directory}\n" +
+                        "This cannot be undone.", "Delete", "Cancel"),
+                    () => SaveEditorDataUtility.DeleteSaveFile(config, entry.Key),
+                    () => _config != config))
             {
                 return;
             }
-
-            SaveEditorDataUtility.DeleteSaveFile(_config, entry.Key);
             _selectedPath = null;
             RefreshEntries();
             _status = $"Deleted '{entry.Key}'.";
@@ -859,22 +861,19 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
 
         private void DeleteAll()
         {
-            int fileCount =
-                SaveEditorDataUtility.FindSaveFiles(_config).Length;
-            if (!EditorUtility.DisplayDialog(
-                    "Delete All Saves",
-                    $"Delete all {fileCount} Editor save file(s), including " +
-                    "temporary and backup files? " +
-                    "This cannot be undone.",
-                    "Delete All",
-                    "Cancel"))
+            SaveConfig config = _config;
+            string directory = config.ResolveDirectoryPath();
+            int count = SaveEditorDataUtility.FindSaveFiles(config).Length;
+            int deleted = 0;
+            if (!SaveEditorDataUtility.ExecuteConfirmedDeletion(config, directory,
+                    () => EditorUtility.DisplayDialog("Delete All Saves",
+                        $"Delete {count} save artifacts?\nConfig: {config.name}\nDirectory: {directory}\n" +
+                        "This cannot be undone.", "Delete All", "Cancel"),
+                    () => deleted = SaveEditorDataUtility.DeleteSaveFiles(config),
+                    () => _config != config))
             {
                 return;
             }
-
-            int deleted =
-                SaveEditorDataUtility.DeleteSaveFiles(_config);
-
             _selectedPath = null;
             RefreshEntries();
             _status = $"Deleted {deleted} Editor save file(s).";

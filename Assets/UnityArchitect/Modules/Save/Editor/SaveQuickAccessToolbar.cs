@@ -30,6 +30,16 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 SaveEditorDataUtility.FindDefaultConfig();
             bool editorBusy = SaveEditorDataUtility.IsEditorBusy();
             int saveCount = GetSaveCount(config);
+            string directory = config == null ? null : config.ResolveDirectoryPath();
+            if (config == null)
+            {
+                foreach (SaveConfig candidate in SaveEditorDataUtility.FindConfigs())
+                {
+                    SaveConfig selected = candidate;
+                    menu.AddItem(new GUIContent("Choose Save Config/" + AssetDatabase.GetAssetPath(selected)),
+                        false, () => SaveManagerWindow.Open(selected));
+                }
+            }
 
             menu.AddItem(
                 new GUIContent("Open Save Manager"),
@@ -53,15 +63,16 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             }
 
             menu.AddSeparator(string.Empty);
-            AddClearSavesItem(menu, config, saveCount, editorBusy);
+            AddClearSavesItem(menu, config, directory, saveCount, editorBusy);
             AddClearPlayerPrefsItem(menu, editorBusy);
-            AddClearAllItem(menu, config, saveCount, editorBusy);
+            AddClearAllItem(menu, config, directory, saveCount, editorBusy);
             menu.DropDown(rect);
         }
 
         private static void AddClearSavesItem(
             GenericMenu menu,
             SaveConfig config,
+            string directory,
             int saveCount,
             bool editorBusy)
         {
@@ -79,7 +90,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 () => RunAction(
                     "Clear Local Saves",
                     () => ClearSavesWithConfirmation(
-                        config,
+                        config, directory,
                         saveCount)));
         }
 
@@ -105,11 +116,12 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
         private static void AddClearAllItem(
             GenericMenu menu,
             SaveConfig config,
+            string directory,
             int saveCount,
             bool editorBusy)
         {
             var label = new GUIContent("Clear All Local Data...");
-            if (editorBusy)
+            if (editorBusy || config == null)
             {
                 menu.AddDisabledItem(label);
                 return;
@@ -120,7 +132,7 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
                 false,
                 () => RunAction(
                     "Clear All Local Data",
-                    () => ClearAllWithConfirmation(config, saveCount)));
+                    () => ClearAllWithConfirmation(config, directory, saveCount)));
         }
 
         private static int GetSaveCount(SaveConfig config)
@@ -135,63 +147,43 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
             }
         }
 
-        private static void ClearSavesWithConfirmation(
-            SaveConfig config,
-            int saveCount)
+        private static void ClearSavesWithConfirmation(SaveConfig config, string directory, int saveCount)
         {
-            if (!EditorUtility.DisplayDialog(
-                    "Clear Local Saves",
-                    $"Delete {saveCount} Editor save file(s)? " +
-                    "This cannot be undone.",
-                    "Clear Saves",
-                    "Cancel"))
-            {
-                return;
-            }
-
-            int deleted = SaveEditorDataUtility.DeleteSaveFiles(config);
-            Debug.Log($"Cleared {deleted} Editor save file(s).");
+            SaveEditorDataUtility.ExecuteConfirmedDeletion(config, directory,
+                () => EditorUtility.DisplayDialog("Clear Local Saves",
+                    $"Delete {saveCount} Editor save file(s)?\nConfig: {config.name}\nDirectory: {directory}\n" +
+                    "This cannot be undone.", "Clear Saves", "Cancel"),
+                () => Debug.Log($"Cleared {SaveEditorDataUtility.DeleteSaveFiles(config)} Editor save file(s)."));
         }
 
         private static void ClearPlayerPrefsWithConfirmation()
         {
-            if (!EditorUtility.DisplayDialog(
-                    "Clear PlayerPrefs",
-                    "Delete all PlayerPrefs for this Editor project? " +
-                    "This cannot be undone.",
-                    "Clear PlayerPrefs",
-                    "Cancel"))
-            {
-                return;
-            }
-
-            PlayerPrefs.DeleteAll();
-            PlayerPrefs.Save();
-            Debug.Log("Cleared Editor PlayerPrefs.");
+            SaveEditorDataUtility.ExecuteConfirmedDeletion(null, null,
+                () => EditorUtility.DisplayDialog("Clear PlayerPrefs",
+                    "Delete all PlayerPrefs for this Editor project? This cannot be undone.",
+                    "Clear PlayerPrefs", "Cancel"),
+                () =>
+                {
+                    PlayerPrefs.DeleteAll();
+                    PlayerPrefs.Save();
+                    Debug.Log("Cleared Editor PlayerPrefs.");
+                });
         }
 
-        private static void ClearAllWithConfirmation(
-            SaveConfig config,
-            int saveCount)
+        private static void ClearAllWithConfirmation(SaveConfig config, string directory, int saveCount)
         {
-            if (!EditorUtility.DisplayDialog(
-                    "Clear All Local Data",
-                    $"Delete {saveCount} Editor save file(s) and all " +
-                    "PlayerPrefs? This cannot be undone.",
-                    "Clear All",
-                    "Cancel"))
-            {
-                return;
-            }
-
-            int deleted = config == null
-                ? 0
-                : SaveEditorDataUtility.DeleteSaveFiles(config);
-            PlayerPrefs.DeleteAll();
-            PlayerPrefs.Save();
-            Debug.Log(
-                $"Cleared {deleted} Editor save file(s) and all " +
-                "PlayerPrefs.");
+            SaveEditorDataUtility.ExecuteConfirmedDeletion(config, directory,
+                () => EditorUtility.DisplayDialog("Clear All Local Data",
+                    $"Delete {saveCount} Editor save file(s) and all PlayerPrefs?\n" +
+                    $"Config: {config.name}\nDirectory: {directory}\nThis cannot be undone.",
+                    "Clear All", "Cancel"),
+                () =>
+                {
+                    int deleted = SaveEditorDataUtility.DeleteSaveFiles(config);
+                    PlayerPrefs.DeleteAll();
+                    PlayerPrefs.Save();
+                    Debug.Log($"Cleared {deleted} Editor save file(s) and all PlayerPrefs.");
+                });
         }
 
         private static void RunAction(string title, System.Action action)

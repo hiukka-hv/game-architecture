@@ -391,6 +391,11 @@ namespace UnityArchitect.Platforms.Unity.Privacy.Editor
                 _settingsProvider ?? _provider,
                 null,
                 ref _providerEditor);
+            if (_providerEditor is PrivacyProviderEditor providerEditor)
+            {
+                providerEditor.Configuration = _configuration;
+            }
+
             _providerEditor?.OnInspectorGUI();
         }
 

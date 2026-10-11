@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text;
 using TMPro;
 using UnityEditor;
@@ -14,6 +16,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
     {
         internal sealed class Candidate
         {
+            internal ScanSnapshot Snapshot;
             public string AssetPath;
             public string DisplayPath;
             public string TransformIndexPath;
@@ -34,6 +37,9 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 throw new ArgumentNullException(nameof(config));
             }
 
+            EnsureIdle();
+            EnsureSavedConfig(config);
+            string configJson = EditorJsonUtility.ToJson(config);
             string[] roots = NormalizeScopes(scopes);
             LocalizationEditorDocument document =
                 LocalizationConfigEditorUtility.ReadDocument(config);
@@ -45,6 +51,9 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
             foreach (string assetPath in FindAssets(roots))
             {
+                EnsureClosedAsset(assetPath);
+                string assetHash = GetFileHash(assetPath);
+                int firstCandidate = candidates.Count;
                 if (assetPath.EndsWith(
                         ".prefab",
                         StringComparison.OrdinalIgnoreCase))
@@ -65,6 +74,17 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                         fallbackValues,
                         candidates);
                 }
+                if (assetHash != GetFileHash(assetPath))
+                {
+                    throw new InvalidOperationException(
+                        $"Asset changed during scan: {assetPath}. Scan again.");
+                }
+
+                for (int index = firstCandidate; index < candidates.Count; index++)
+                {
+                    candidates[index].Snapshot = new ScanSnapshot(
+                        config, configJson, assetPath, assetHash, candidates[index]);
+                }
             }
 
             MarkConflicts(candidates);
@@ -76,7 +96,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         public static int Apply(
             LocalizationConfig config,
-            IReadOnlyList<Candidate> candidates)
+            IReadOnlyList<Candidate> candidates,
+            Action<string> afterSave = null)
         {
             if (config == null)
             {
@@ -94,29 +115,242 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 return 0;
             }
 
+            EnsureIdle();
+            EnsureSavedConfig(config);
             ValidateSelected(config, selected);
-            int undoGroup = Undo.GetCurrentGroup();
-            Undo.SetCurrentGroupName("Migrate UI Localization");
-
-            foreach (IGrouping<string, Candidate> group in selected.GroupBy(
-                         value => value.AssetPath,
-                         StringComparer.Ordinal))
+            BuildFallbackDocument(config, selected);
+            List<IGrouping<string, Candidate>> groups = selected
+                .GroupBy(value => value.AssetPath, StringComparer.Ordinal).ToList();
+            foreach (IGrouping<string, Candidate> group in groups)
             {
-                Candidate first = group.First();
-                if (first.IsScene)
+                ValidateAsset(config, group.ToList());
+            }
+
+            string configPath = AssetDatabase.GetAssetPath(config);
+            string backupDirectory = Path.Combine(
+                Path.GetTempPath(), "UnityArchitectLocalization", Guid.NewGuid().ToString("N"));
+            Dictionary<string, string> backups = new Dictionary<string, string>();
+            List<string> attempted = new List<string>();
+            Directory.CreateDirectory(backupDirectory);
+            try
+            {
+                foreach (string path in groups.Select(value => value.Key).Concat(new[] { configPath }))
                 {
-                    ApplyScene(group.Key, group.ToList());
+                    string backup = Path.Combine(backupDirectory, path);
+                    Directory.CreateDirectory(Path.GetDirectoryName(backup));
+                    File.Copy(path, backup);
+                    backups.Add(path, backup);
                 }
-                else
+
+                foreach (IGrouping<string, Candidate> group in groups)
                 {
-                    ApplyPrefab(group.Key, group.ToList());
+                    EnsureIdle();
+                    ValidateAsset(config, group.ToList());
+                    attempted.Add(group.Key);
+                    if (group.First().IsScene)
+                    {
+                        ApplyScene(group.Key, group.ToList());
+                    }
+                    else
+                    {
+                        ApplyPrefab(group.Key, group.ToList());
+                    }
+
+                    afterSave?.Invoke(group.Key);
+                }
+
+                EnsureIdle();
+                EnsureSavedConfig(config);
+                selected[0].Snapshot.ValidateConfig(config);
+                attempted.Add(configPath);
+                ApplyFallbackEntries(config, selected);
+                afterSave?.Invoke(configPath);
+            }
+            catch (Exception failure)
+            {
+                List<Exception> errors = new List<Exception> { failure };
+                foreach (string path in attempted.AsEnumerable().Reverse())
+                {
+                    try
+                    {
+                        File.Copy(backups[path], path, true);
+                        AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+                    }
+                    catch (Exception recoveryFailure)
+                    {
+                        errors.Add(new IOException($"Could not restore '{path}'.", recoveryFailure));
+                    }
+                }
+
+                throw new AggregateException(
+                    "Localization migration failed. " +
+                    (errors.Count == 1 ? "Attempted writes were restored. " :
+                        "Recovery is incomplete; inspect the inner errors. ") +
+                    $"Backups are retained at '{backupDirectory}'. Scan again before retrying.", errors);
+            }
+
+            // Backup deletion must not turn a committed migration into a rollback.
+            try
+            {
+                Directory.Delete(backupDirectory, true);
+            }
+            catch (IOException)
+            {
+                Debug.LogWarning($"Migration succeeded; backup remains at '{backupDirectory}'.");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Debug.LogWarning($"Migration succeeded; backup remains at '{backupDirectory}'.");
+            }
+
+            return selected.Count;
+        }
+
+        private static void EnsureIdle()
+        {
+            if (EditorApplication.isPlayingOrWillChangePlaymode ||
+                EditorApplication.isCompiling || EditorApplication.isUpdating)
+            {
+                throw new InvalidOperationException("Wait until the Editor is idle before migrating.");
+            }
+        }
+
+        private static void EnsureSavedConfig(LocalizationConfig config)
+        {
+            string path = AssetDatabase.GetAssetPath(config);
+            if (string.IsNullOrEmpty(path) || !File.Exists(path) || EditorUtility.IsDirty(config))
+            {
+                throw new InvalidOperationException("Save the LocalizationConfig before scanning or applying.");
+            }
+        }
+
+        private static void EnsureClosedAsset(string path)
+        {
+            for (int index = 0; index < SceneManager.sceneCount; index++)
+            {
+                if (SceneManager.GetSceneAt(index).path == path)
+                {
+                    throw new InvalidOperationException($"Close scene '{path}' before migrating it.");
                 }
             }
 
-            ApplyFallbackEntries(config, selected);
-            AssetDatabase.SaveAssets();
-            Undo.CollapseUndoOperations(undoGroup);
-            return selected.Count;
+            PrefabStage stage = PrefabStageUtility.GetCurrentPrefabStage();
+            if (stage != null && stage.assetPath == path)
+            {
+                throw new InvalidOperationException($"Close Prefab Mode for '{path}' before migrating it.");
+            }
+
+            UnityEngine.Object asset = AssetDatabase.LoadMainAssetAtPath(path);
+            if (asset != null && EditorUtility.IsDirty(asset))
+            {
+                throw new InvalidOperationException($"Save '{path}' before migrating it.");
+            }
+        }
+
+        private static string GetFileHash(string path)
+        {
+            using (SHA256 hash = SHA256.Create())
+            using (FileStream stream = File.OpenRead(path))
+            {
+                return Convert.ToBase64String(hash.ComputeHash(stream));
+            }
+        }
+
+        private static void ValidateAsset(LocalizationConfig config, IReadOnlyList<Candidate> candidates)
+        {
+            Candidate first = candidates[0];
+            EnsureClosedAsset(first.AssetPath);
+            foreach (Candidate candidate in candidates)
+            {
+                if (candidate.Snapshot == null)
+                {
+                    throw new InvalidOperationException("Missing scan snapshot. Scan again.");
+                }
+
+                candidate.Snapshot.Validate(config, candidate);
+            }
+
+            if (first.IsScene)
+            {
+                Scene scene = EditorSceneManager.OpenPreviewScene(first.AssetPath);
+                try
+                {
+                    foreach (Candidate candidate in candidates)
+                    {
+                        ResolveText(scene.GetRootGameObjects(), candidate);
+                    }
+                }
+                finally
+                {
+                    EditorSceneManager.ClosePreviewScene(scene);
+                }
+            }
+            else
+            {
+                GameObject root = PrefabUtility.LoadPrefabContents(first.AssetPath);
+                try
+                {
+                    foreach (Candidate candidate in candidates)
+                    {
+                        ResolveText(new[] { root }, candidate);
+                    }
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
+        }
+
+        internal sealed class ScanSnapshot
+        {
+            private readonly LocalizationConfig _config;
+            private readonly string _configJson;
+            private readonly string _configHash;
+            private readonly string _assetPath;
+            private readonly string _assetHash;
+            private readonly Hash128 _dependencyHash;
+            private readonly string _assetGuid;
+            private readonly string _indexPath;
+            private readonly string _text;
+            private readonly bool _isScene;
+
+            internal ScanSnapshot(LocalizationConfig config, string configJson,
+                string assetPath, string assetHash, Candidate candidate)
+            {
+                _config = config;
+                _configJson = configJson;
+                _configHash = GetFileHash(AssetDatabase.GetAssetPath(config));
+                _assetPath = assetPath;
+                _assetHash = assetHash;
+                _dependencyHash = AssetDatabase.GetAssetDependencyHash(assetPath);
+                _assetGuid = AssetDatabase.AssetPathToGUID(assetPath);
+                _indexPath = candidate.TransformIndexPath;
+                _text = candidate.CurrentText;
+                _isScene = candidate.IsScene;
+            }
+
+            internal void ValidateConfig(LocalizationConfig config)
+            {
+                if (config != _config || EditorJsonUtility.ToJson(config) != _configJson ||
+                    GetFileHash(AssetDatabase.GetAssetPath(config)) != _configHash)
+                {
+                    throw new InvalidOperationException("Localization config changed. Scan again.");
+                }
+            }
+
+            internal void Validate(LocalizationConfig config, Candidate candidate)
+            {
+                ValidateConfig(config);
+                if (candidate.AssetPath != _assetPath || candidate.TransformIndexPath != _indexPath ||
+                    candidate.CurrentText != _text || candidate.IsScene != _isScene ||
+                    !File.Exists(_assetPath) || GetFileHash(_assetPath) != _assetHash ||
+                    AssetDatabase.AssetPathToGUID(_assetPath) != _assetGuid ||
+                    AssetDatabase.GetAssetDependencyHash(_assetPath) != _dependencyHash)
+                {
+                    throw new InvalidOperationException($"Asset changed since scan: {_assetPath}. Scan again.");
+                }
+            }
         }
 
         internal static string BuildSuggestedKey(
@@ -357,9 +591,6 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             GameObject root = PrefabUtility.LoadPrefabContents(assetPath);
             try
             {
-                Undo.RegisterFullObjectHierarchyUndo(
-                    root,
-                    "Migrate Prefab Localization");
                 for (int index = 0; index < candidates.Count; index++)
                 {
                     TMP_Text text = ResolveText(
@@ -368,7 +599,11 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     ConfigureBinding(text, candidates[index].SuggestedKey);
                 }
 
-                PrefabUtility.SaveAsPrefabAsset(root, assetPath);
+                PrefabUtility.SaveAsPrefabAsset(root, assetPath, out bool success);
+                if (!success)
+                {
+                    throw new IOException($"Failed to save migrated prefab '{assetPath}'.");
+                }
             }
             finally
             {
@@ -380,19 +615,11 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             string assetPath,
             IReadOnlyList<Candidate> candidates)
         {
-            Scene scene = EditorSceneManager.OpenPreviewScene(assetPath);
+            Scene previousActive = SceneManager.GetActiveScene();
+            Scene scene = EditorSceneManager.OpenScene(assetPath, OpenSceneMode.Additive);
             try
             {
                 GameObject[] roots = scene.GetRootGameObjects();
-                for (int rootIndex = 0;
-                     rootIndex < roots.Length;
-                     rootIndex++)
-                {
-                    Undo.RegisterFullObjectHierarchyUndo(
-                        roots[rootIndex],
-                        "Migrate Scene Localization");
-                }
-
                 for (int index = 0; index < candidates.Count; index++)
                 {
                     TMP_Text text = ResolveText(roots, candidates[index]);
@@ -408,7 +635,11 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
             finally
             {
-                EditorSceneManager.ClosePreviewScene(scene);
+                EditorSceneManager.CloseScene(scene, true);
+                if (previousActive.IsValid() && previousActive.isLoaded)
+                {
+                    SceneManager.SetActiveScene(previousActive);
+                }
             }
         }
 
@@ -418,15 +649,13 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 text.GetComponent<UnityLocalizedText>();
             if (binding == null)
             {
-                binding = Undo.AddComponent<UnityLocalizedText>(
-                    text.gameObject);
+                binding = text.gameObject.AddComponent<UnityLocalizedText>();
             }
 
-            Undo.RecordObject(binding, "Configure Localized Text");
             SerializedObject serialized = new SerializedObject(binding);
             serialized.FindProperty("target").objectReferenceValue = text;
             serialized.FindProperty("localizationKey").stringValue = key;
-            serialized.ApplyModifiedProperties();
+            serialized.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(binding);
         }
 
@@ -448,7 +677,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             }
 
             TMP_Text text = current.GetComponent<TMP_Text>();
-            if (text == null)
+            if (text == null || text.text != candidate.CurrentText || HasAssignedBinding(text))
             {
                 throw new InvalidOperationException(
                     $"Text target moved since scan: {candidate.AssetPath} " +
@@ -458,7 +687,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             return text;
         }
 
-        private static void ApplyFallbackEntries(
+        private static LocalizationEditorDocument BuildFallbackDocument(
             LocalizationConfig config,
             IReadOnlyList<Candidate> candidates)
         {
@@ -484,11 +713,44 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     });
             }
 
-            LocalizationConfigEditorUtility.ApplyDocument(
-                config,
-                document,
-                "Add Migrated Localization Keys",
-                true);
+            LocalizationConfigEditorUtility.ValidateDocument(document);
+            return document;
+        }
+
+        private static void ApplyFallbackEntries(
+            LocalizationConfig config,
+            IReadOnlyList<Candidate> candidates)
+        {
+            LocalizationEditorDocument document = BuildFallbackDocument(config, candidates);
+            LocalizationEditorLocale fallback = document.FindLocale(document.FallbackLocale);
+            SerializedObject owner = new SerializedObject(config);
+            SerializedProperty tables = owner.FindProperty("tables");
+            for (int index = 0; index < tables.arraySize; index++)
+            {
+                SerializedProperty table = tables.GetArrayElementAtIndex(index);
+                if (table.FindPropertyRelative("locale").stringValue != document.FallbackLocale)
+                {
+                    continue;
+                }
+
+                SerializedProperty entries = table.FindPropertyRelative("entries");
+                entries.arraySize = fallback.Entries.Count;
+                for (int entryIndex = 0; entryIndex < fallback.Entries.Count; entryIndex++)
+                {
+                    SerializedProperty entry = entries.GetArrayElementAtIndex(entryIndex);
+                    entry.FindPropertyRelative("key").stringValue = fallback.Entries[entryIndex].Key;
+                    entry.FindPropertyRelative("value").stringValue = fallback.Entries[entryIndex].Value;
+                }
+            }
+
+            owner.ApplyModifiedPropertiesWithoutUndo();
+            EditorUtility.SetDirty(config);
+            LocalizationKeyCatalogCache.Invalidate(config);
+            AssetDatabase.SaveAssetIfDirty(config);
+            if (EditorUtility.IsDirty(config))
+            {
+                throw new IOException("Failed to save the localization config.");
+            }
         }
 
         private static bool HasAssignedBinding(TMP_Text text)

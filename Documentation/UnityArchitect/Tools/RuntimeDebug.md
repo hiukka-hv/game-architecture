@@ -5,8 +5,8 @@ document_type: "tool-index"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-08-29T13:46:17.2568461Z"
-project_fingerprint: "a652b6aaf7db5ff7c0aeee46d5eba499517a2c4436674245812cc13bdd58f2e9"
+last_verified_at: "2026-10-11T15:45:17.6959450Z"
+project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
 source_scope:
   - "Assets/Game/Runtime/Debugging"
 ---
@@ -20,7 +20,11 @@ Runtime Debug is reserved for recurring device/QA workflows, not one-off correct
 - `Assets/Game/Runtime/Debugging/Pages/AudioDebugPageProvider.cs`
 - `Assets/Game/Runtime/Debugging/Pages/DeviceDebugPageProvider.cs`
 - `Assets/Game/Runtime/Debugging/Pages/LocalizationDebugPageProvider.cs`
+- `Assets/Game/Runtime/Debugging/Pages/LogsDebugPageProvider.cs`
+- `Assets/Game/Runtime/Debugging/Pages/PlayerProgressDebugPageProvider.cs`
+- `Assets/Game/Runtime/Debugging/Pages/RemoteConfigDebugPageProvider.cs`
 - `Assets/Game/Runtime/Debugging/Pages/ResourceDebugPageProvider.cs`
+- `Assets/Game/Runtime/Debugging/Pages/SaveDataDebugPageProvider.cs`
 - `Assets/Game/Runtime/Debugging/Pages/SceneDebugPageProvider.cs`
 - `Assets/Game/Runtime/Debugging/Pages/ServiceHealthDebugPageProvider.cs`
 - `Assets/Game/Runtime/Debugging/Pages/SettingsDebugPageProvider.cs`

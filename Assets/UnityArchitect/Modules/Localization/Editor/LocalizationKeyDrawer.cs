@@ -117,6 +117,9 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                         UnityEngine.Object[] targets =
                             property.serializedObject.targetObjects;
                         string propertyPath = property.propertyPath;
+                        property.serializedObject.ApplyModifiedProperties();
+                        EditorUiSelectionSnapshot targetsSnapshot = new EditorUiSelectionSnapshot(targets);
+                        EditorUiSelectionSnapshot configSnapshot = new EditorUiSelectionSnapshot(config);
                         PopupWindow.Show(
                             layout.Control,
                             new LocalizationKeyPicker(
@@ -124,17 +127,41 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                                 snapshot,
                                 current,
                                 selected =>
-                                    EditorUiProperty.ApplyStringToTargets(
-                                        targets,
-                                        propertyPath,
-                                        selected,
-                                        "Select Localization Key")));
+                                    ApplySelection(targets, propertyPath, selected, config,
+                                        targetsSnapshot, configSnapshot)));
                     }
                 }
             }
             }
 
             EditorGUI.EndProperty();
+        }
+
+        internal static bool ApplySelection(
+            UnityEngine.Object[] targets, string path, string key, LocalizationConfig config,
+            EditorUiSelectionSnapshot targetSnapshot, EditorUiSelectionSnapshot configSnapshot)
+        {
+            if (!targetSnapshot.IsCurrent() || !configSnapshot.IsCurrent() ||
+                LocalizationConfigEditorUtility.GetActiveConfig() != config)
+            {
+                return false;
+            }
+
+            try
+            {
+                config.Validate();
+                if (!string.IsNullOrEmpty(key) && !LocalizationConfigEditorUtility.GetKeys(config).Contains(key))
+                {
+                    return false;
+                }
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+
+            EditorUiProperty.ApplyStringToTargets(targets, path, key, "Select Localization Key");
+            return true;
         }
 
         public override float GetPropertyHeight(
@@ -176,7 +203,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
     internal sealed class LocalizationKeyPicker : PopupWindowContent
     {
         private readonly string _current;
-        private readonly Action<string> _onSelected;
+        private readonly Func<string, bool> _onSelected;
         private readonly IReadOnlyList<string> _keys;
         private readonly IReadOnlyDictionary<string, string> _fallbackValues;
         private readonly string _sourcePath;
@@ -184,13 +211,14 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         private readonly GUIContent _primaryContent = new GUIContent();
         private readonly GUIContent _secondaryContent = new GUIContent();
         private string _search = string.Empty;
+        private string _error;
         private Vector2 _scroll;
 
         public LocalizationKeyPicker(
             LocalizationConfig config,
             LocalizationKeyCatalogSnapshot snapshot,
             string current,
-            Action<string> onSelected)
+            Func<string, bool> onSelected)
         {
             if (config == null)
             {
@@ -226,6 +254,10 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 return;
             }
 
+            if (!string.IsNullOrEmpty(_error))
+            {
+                EditorGUILayout.HelpBox(_error, MessageType.Warning);
+            }
             EditorGUILayout.Space(EditorUiMetrics.InnerSpacing);
             EditorUiLayout.DrawSectionHeader(
                 "Localization Key",
@@ -303,7 +335,11 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 return;
             }
 
-            _onSelected(selected);
+            if (!_onSelected(selected))
+            {
+                _error = "Config, key or target changed. Reopen the picker.";
+                return;
+            }
             editorWindow.Close();
             GUIUtility.ExitGUI();
         }

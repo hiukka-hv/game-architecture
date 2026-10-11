@@ -253,7 +253,7 @@ namespace Game.Editor
                 }
                 for (int index = 0; index < _platforms.Count; index++)
                 {
-                    _supportedPlatforms[index] = provider.SupportsHost(_platforms[index].Id);
+                    _supportedPlatforms[index] = ((PlayerProgressCloudConfig)target).SupportsLoginOnPlatform(provider, _platforms[index].Id);
                 }
             }
             catch (Exception error)

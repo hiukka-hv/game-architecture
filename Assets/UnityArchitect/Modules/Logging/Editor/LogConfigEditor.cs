@@ -45,15 +45,15 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
             SerializedProperty levels =
                 serializedObject.FindProperty("levels");
 
-            if (EditorApplication.isPlaying)
+            if (IsAuthoringBusy())
             {
                 EditorGUILayout.HelpBox(
-                    "Logging configuration is read-only during Play Mode.",
+                    "Logging configuration is read-only during Play Mode, compilation or import.",
                     MessageType.Info);
             }
 
             using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlaying))
+                       IsAuthoringBusy()))
             {
                 EditorGUILayout.PropertyField(
                     master,
@@ -203,6 +203,10 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
             SerializedProperty master,
             SerializedProperty levels)
         {
+            if (IsAuthoringBusy())
+            {
+                return;
+            }
             Undo.RecordObject(
                 target,
                 $"Apply {preset} Logging Preset");
@@ -228,6 +232,17 @@ namespace UnityArchitect.Platforms.Unity.Logging.Editor
 
             serializedObject.ApplyModifiedProperties();
             EditorUtility.SetDirty(target);
+        }
+
+        private static bool IsAuthoringBusy()
+        {
+            return !CanAuthor(EditorApplication.isPlayingOrWillChangePlaymode,
+                EditorApplication.isCompiling, EditorApplication.isUpdating);
+        }
+
+        internal static bool CanAuthor(bool isPlayingOrChanging, bool isCompiling, bool isUpdating)
+        {
+            return !isPlayingOrChanging && !isCompiling && !isUpdating;
         }
 
         private static bool IsEnabledByPreset(

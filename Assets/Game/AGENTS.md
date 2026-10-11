@@ -107,7 +107,8 @@ layer conventions.
   `<Purpose>.<audio-extension>` for scenes, prefabs, materials, and audio.
 - Preserve official product spelling such as `TMP` and `MAX`.
 - Keep runtime identifiers independent from filenames: lowercase slash paths
-  for Addressables, lowercase dotted keys for localization and save data, and
+  for Addressables, lowercase dotted keys for localization, physical Save keys using lowercase
+  letters/digits with hyphens or underscores, and
   lowercase snake case for analytics events.
 
 ## Unity Identity and Migration

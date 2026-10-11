@@ -88,21 +88,24 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         private static PopupOption[] BuildPopupSnapshot()
         {
-            List<PopupOption> options = new List<PopupOption>();
-            string[] catalogGuids =
-                AssetDatabase.FindAssets("t:UINavigationCatalog");
+            string[] catalogGuids = AssetDatabase.FindAssets("t:UINavigationCatalog");
             Array.Sort(catalogGuids, StringComparer.Ordinal);
-
-            for (int catalogIndex = 0;
-                 catalogIndex < catalogGuids.Length;
-                 catalogIndex++)
+            UINavigationCatalog[] catalogs = new UINavigationCatalog[catalogGuids.Length];
+            for (int index = 0; index < catalogs.Length; index++)
             {
-                string catalogPath = AssetDatabase.GUIDToAssetPath(
-                    catalogGuids[catalogIndex]);
-                UINavigationCatalog catalog =
-                    AssetDatabase.LoadAssetAtPath<UINavigationCatalog>(
-                        catalogPath);
+                catalogs[index] = AssetDatabase.LoadAssetAtPath<UINavigationCatalog>(
+                    AssetDatabase.GUIDToAssetPath(catalogGuids[index]));
+            }
 
+            return GetCatalogPopupOptions(catalogs);
+        }
+
+        internal static PopupOption[] GetCatalogPopupOptions(
+            UINavigationCatalog[] catalogs)
+        {
+            List<PopupOption> options = new List<PopupOption>();
+            foreach (UINavigationCatalog catalog in catalogs)
+            {
                 if (catalog == null)
                 {
                     continue;

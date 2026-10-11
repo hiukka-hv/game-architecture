@@ -4,7 +4,7 @@ topics: public api, module verification, evidence coverage, device boundaries
 scope: unity architect foundation, reusable modules, and game application shell
 claimState: verified
 confidence: high
-verifiedAt: 2026-10-05
+verifiedAt: 2026-10-11
 evidence: dated current-source records and explicit pending boundaries in this ledger
 freshness: source-bound
 invalidatedBy: changed public source, newer verification evidence, or an approved coverage policy change
@@ -867,6 +867,17 @@ not-applicable APIs. No module status changes from this baseline alone.
     evidence.
 
 - **Platforms.Unity.EditorUi — Inventory Pending**
+  - October 11 catalog-selector slice adds public Editor-only
+    `EditorUiSelectionSnapshot(Object[])` and `IsCurrent()`. Consumers are the
+    IAP, Advertising, Privacy and Scene selection callbacks. The snapshot checks
+    serialized owner identity/state and Editor authoring availability; it does not
+    infer runtime configuration or replace domain validation. Unity request
+    `c6b7aeee7bef416285280bf3bab6168a` passed 25 focused cases covering valid writes,
+    Undo, changed ownership/catalog membership, stale collection order and atomic
+    rejection across targets. Constructor misuse and busy-state permutations are
+    not independently mapped; module status is unchanged. Native popup interaction
+    remains pending. See Documentation/ProjectReview.md CF4-CF7 for source identity.
+
   - Evidence candidate: the Editor-only assembly exposes shared metrics,
     cached styles, content-measured action controls, page/section headers,
     status and read-only fields, pure responsive property/list geometry,
@@ -1130,6 +1141,11 @@ not-applicable APIs. No module status changes from this baseline alone.
     behavior, background delivery, and target-device performance remain device
     or external checkpoints.
 - **Audio — Inventory Pending**
+  - October 11 config-reference repair: Audio address selection now rechecks unique current clip identity and all serialized targets before committing; stale removal/remapping/duplicates are rejected.
+    Four affected assemblies compile; the owning combined Edit Mode group passed
+    18/18 with zero compiler diagnostics, token `d5c58c56ade54b88b577ac55d28c5ecf`.
+    ProjectReview CF12–CF14 records source identity and limits. Tests establish
+    bounded callback/option behavior, not native Inspector or device acceptance.
   - Evidence candidate: runtime startup uses the audio service.
   - Verified Editor authoring slice: `[AudioAddress]` fields use a searchable
     catalog picker backed only by Addressable `AudioClip` entries. Search is
@@ -1150,6 +1166,15 @@ not-applicable APIs. No module status changes from this baseline alone.
     visible Unity UI control was outside this slice.
   - Gap: services, handles, settings, and Unity adapter behavior.
 - **Diagnostics — Evidence Mapping**
+  - October 11 authoring review adds `DiagnosticsUiConfig.DestructiveConfirmationSeconds`:
+    finite positive timing policy with a three-second compatible default, consumed
+    by the host confirmation deadline and message. Focused config/host tests cover
+    invalid input, custom deadline/message and expiry. Request
+    `7f51f08e1e544fb09bdde511e52c3036` passed the 40-case focused selector/config
+    group including all five Diagnostics cases, with zero compiler diagnostics;
+    source identity and host boundaries are in ProjectReview CF8-CF11. Navigation/shutdown reset paths are unchanged. Device
+    second-tap acceptance remains pending; module status is unchanged.
+
   - Runtime permission migration (September 29): `Configure(config, isAllowed)`
     replaces `Configure(config)`; `RuntimeDebugConfig` is renamed to
     `DiagnosticsUiConfig` with its GUID preserved, and the build-enable fields
@@ -1405,6 +1430,16 @@ not-applicable APIs. No module status changes from this baseline alone.
     device behavior. The local layout/navigation tests do not close those
     visual, performance, release-policy, or target-device claims.
 - **Events — Inventory Pending**
+  - CF20–CF21 Editor repair (2026-10-11): combined request
+    `46e89ef1ccb7433294250471c915572c`, source hash
+    `ec2275a3dbb2e1a7918b5c001f7342f5f1a6bd9f07050d1a713e2471cc0a88c8`,
+    passed 16/16 focused creation/Logging Inspector tests, zero compiler diagnostics.
+    Events captures owner state and display text instead of a delayed SerializedProperty;
+    assignment rejects replaced references, reordered owner data, destroyed owners and
+    incompatible types, and valid assignment supports Undo. Logging fields and preset
+    commit use the same idle-state predicate. Predicate tests are not native busy-state
+    transition tests. Native menu/save-dialog cancellation and post-create race feedback
+    remain unverified; no runtime event/logging behavior change is claimed.
   - Verified (Campaign 3 consumer): the Game-owned typed mission channel uses
     the reusable Scriptable signal contract for prioritized subscription,
     disposable ownership, immutable snapshot publication, no-listener
@@ -1483,6 +1518,11 @@ not-applicable APIs. No module status changes from this baseline alone.
     padding, and nested centered button labels. Focused compile/import and
     interaction evidence is pending explicit Unity observation.
 - **Input — Evidence Mapping**
+  - October 11 config-reference repair: Map/action drawers now require explicit InputActionAsset context, isolate options to that source and recheck asset JSON, paired map and all targets before committing.
+    Four affected assemblies compile; the owning combined Edit Mode group passed
+    18/18 with zero compiler diagnostics, token `d5c58c56ade54b88b577ac55d28c5ecf`.
+    ProjectReview CF12–CF14 records source identity and limits. Tests establish
+    bounded callback/option behavior, not native Inspector or device acceptance.
   - Verified (C2A consumer slice): the Game-owned Input Action asset contains
     Menu/Start and Gameplay/ReturnToMenu actions. Menu and Gameplay presenters
     acquire and release their own map leases, and the Gameplay coordinator uses
@@ -1569,6 +1609,15 @@ not-applicable APIs. No module status changes from this baseline alone.
   - Gap: the wider service, table, fallback, notification, font-coverage, and
     authoring public surface still requires member-level reconciliation.
 - **LocalNotifications — Inventory Pending**
+  - Verified (CF15–CF16 Editor freshness, 2026-10-11): request
+    `8291252834a54ee5b02fecf2f59cb8f5`, source hash
+    `45d25b145a7789cbf03502023b9124470c53e6ba3ee8c1db4daf967c55d9c5d5`,
+    passed 44/44 combined Resource/LocalNotifications Edit Mode tests with zero
+    compiler diagnostics. New cases cover source identity/removal/duplicates,
+    changed targets, multi-object Resource Undo, notification assignment Undo,
+    replacement-reference preservation, invalid paths and destroyed owners.
+    Native popup/menu/file-dialog, collection-reorder interaction and busy-state
+    interaction remain unverified; this does not establish device behavior.
   - Verified (contract): initialization does not request authorization;
     authorization refresh and explicit requests publish deterministic state;
     immediate, delayed, absolute local date/time, and daily schedules validate
@@ -1613,6 +1662,16 @@ not-applicable APIs. No module status changes from this baseline alone.
     result through the Edit Mode filesystem bridge and is not counted as
     passing evidence.
 - **Logging — Runtime Verified**
+  - CF20–CF21 Editor repair (2026-10-11): combined request
+    `46e89ef1ccb7433294250471c915572c`, source hash
+    `ec2275a3dbb2e1a7918b5c001f7342f5f1a6bd9f07050d1a713e2471cc0a88c8`,
+    passed 16/16 focused creation/Logging Inspector tests, zero compiler diagnostics.
+    Events captures owner state and display text instead of a delayed SerializedProperty;
+    assignment rejects replaced references, reordered owner data, destroyed owners and
+    incompatible types, and valid assignment supports Undo. Logging fields and preset
+    commit use the same idle-state predicate. Predicate tests are not native busy-state
+    transition tests. Native menu/save-dialog cancellation and post-create race feedback
+    remain unverified; no runtime event/logging behavior change is claimed.
   - Inventory: engine-independent `LogLevel`; `ILogService.ForSource`,
     `IsEnabled`, and both `Log` overloads; `LogServiceExtensions.For<T>`,
     level-specific methods, and Warning/Error/Critical exception overloads;
@@ -1932,6 +1991,38 @@ not-applicable APIs. No module status changes from this baseline alone.
     36-package catalog is valid with 0 cycles, all 44 packaging tests pass,
     both affected packages verify, Architecture Doctor passes 9/9 with a fresh
     manifest, and architecture evaluation passes 6/6.
+  - CF23–CF25 implementation (2026-10-11): UnityLocalizedText Inspector exposes
+    its existing fontProfile; LocalizedFontProfile has an Editor-only selector
+    sourced from the active LocalizationConfig, preserving missing/ambiguous IDs
+    and rejecting stale source/owner callbacks. MVP binder authoring, UGUI toggle
+    preview and localized-key assignment guard Play transitions, compilation and
+    import. Runtime APIs and profile serialization are unchanged. Six affected
+    assemblies compile locally; authoring and 140-assembly source checks pass.
+    Final Unity request `5ae968e7d286456ea8b58b0c6692617a` passed 45/45 Edit Mode
+    cases, zero compiler diagnostics/skips, at source hash
+    `11a5e4a6594688dc998f670b4414eaa1ddefb8c91e1807d5546ad0203863f4ea`.
+    The initial startup request expired. The first executed run passed 44/45;
+    its preview Undo test incorrectly expected Off color instead of the original
+    serialized color. The corrected test verifies original color and active state
+    restoration; production preview code was unchanged. Request markers cleared.
+    Native Inspector interaction and actual busy-state transition interaction
+    remain separate acceptance gates.
+  - CF22 migration safety (2026-10-11): Editor-internal implementation only;
+    no runtime/public API or serialized schema changed. Scan snapshots bind
+    selected config, file contents, asset GUID/dependencies and target fields.
+    Apply validates the whole batch before writes, rejects open target scenes
+    and Prefab Mode, checks again at each commit and restores attempted files
+    from retained backups after failure. Scene commits use an owned additive
+    scene because Unity cannot save preview scenes. Successful disk migrations
+    use version control for reversal, not a partial config-only Undo entry.
+    Request `32db36bcd7ce4fabb5d1017e98de637a`, source hash
+    `bdedde8a7ae035d91a7d0fe64d039ded800ec1242910bab24072732e033734a9`,
+    passed 16/16 Edit Mode cases with zero compiler errors/warnings/skips.
+    Cases include changed text/hierarchy/binding/config, deleted targets,
+    complete-batch preflight, recovery after prefab and config commits,
+    open dirty-scene rejection, scene persistence and active-scene preservation.
+    Native migration-window interaction, actual disk/permission recovery failure
+    and process-crash recovery remain unverified. CF23–CF25 remain open.
   - Current implementation (localized text ownership): every text object owns
     its own `UnityLocalizedText`, including text inside a nested prefab. The
     binding registers directly with the nearest `UnityLocalizationScope`;
@@ -2383,6 +2474,17 @@ not-applicable APIs. No module status changes from this baseline alone.
     locale-font, or full screen-lifecycle claim exists yet. UI Toolkit and DOTS
     remain evaluated migration options, not implemented runtime dependencies.
 - **Privacy — Inventory Pending**
+  - October 11 authoring addition: `PrivacyPurposeIdAttribute` is passive metadata
+    consumed by public `PrivacyProviderEditor.OnInspectorGUI()`;
+    `PrivacyProviderEditor.Configuration` supplies the Manager-owned context.
+    Standalone inspection uses an explicit temporary catalog context. Existing
+    serialized purpose IDs and runtime provider APIs remain compatible. The real
+    app-owned provider Inspector callback has scoped selection, missing/duplicate
+    rejection, changed-context and Undo evidence in `PrivacyProviderEditorTests`.
+    Privacy follow-up request `02c2e9e3756a4626a57977eba3c2546d` passes 5/5,
+    including destroyed-Inspector rejection, with zero compiler diagnostics.
+    Full Inspector mouse/keyboard behavior remains pending; no module promotion.
+
   - Verified focused API evidence: `PrivacyPurposeReference` exposes a validated
     Catalog plus stable purpose ID, preserves an optional empty reference, and
     rejects missing Catalog purposes. Its property drawer offers a Catalog
@@ -2494,6 +2596,15 @@ not-applicable APIs. No module status changes from this baseline alone.
     the covered lifecycle, manual Editor UX, fresh-project adoption, real
     Firebase, and target-device checkpoints remain pending.
 - **Resource — Evidence Mapping**
+  - Verified (CF15–CF16 Editor freshness, 2026-10-11): request
+    `8291252834a54ee5b02fecf2f59cb8f5`, source hash
+    `45d25b145a7789cbf03502023b9124470c53e6ba3ee8c1db4daf967c55d9c5d5`,
+    passed 44/44 combined Resource/LocalNotifications Edit Mode tests with zero
+    compiler diagnostics. New cases cover source identity/removal/duplicates,
+    changed targets, multi-object Resource Undo, notification assignment Undo,
+    replacement-reference preservation, invalid paths and destroyed owners.
+    Native popup/menu/file-dialog, collection-reorder interaction and busy-state
+    interaction remain unverified; this does not establish device behavior.
   - Evidence candidate: startup scene loading uses resource contracts.
   - Verified (C2A consumer slice): the entry flow preloads a catalog-backed
     level address, releases the preload handle, instantiates one owned level
@@ -2526,6 +2637,14 @@ not-applicable APIs. No module status changes from this baseline alone.
     wider cache and warm-instance APIs, retry/provider failures, and the full
     cancellation timing matrix remain pending.
 - **Save — Evidence Mapping**
+  - CF17–CF18 (2026-10-11): Editor config discovery auto-selects only a unique
+    asset; ambiguous projects choose an explicit typed config in Save Manager.
+    Destructive callbacks recheck busy state and the confirmed directory before
+    mutation. Request `65744efb9bf54be88fc3b3e73d859453`, source hash
+    `38fdb93cd13acfc49acfc8ebd173ea63cf757a5edb300b0a61c935b57826d043`,
+    passed 40/40 deletion/import tests with zero compiler diagnostics. Tests use
+    isolated files and synthetic busy/deletion callbacks; real PlayerPrefs clearing
+    and native confirmation interaction are not claimed.
   - Evidence candidate: settings persistence uses versioned save.
   - Verified (shared key authoring slice): `[SaveKey]` marks a serialized
     string without module-specific arguments. The Save-owned PropertyDrawer
@@ -2749,6 +2868,15 @@ not-applicable APIs. No module status changes from this baseline alone.
     animation quality, allocation, frame budget, and target-device timing remain
     pending.
 - **UINavigation — Inventory Pending**
+  - October 11 owner-context authoring: existing public ScreenRoute/PopupRoute
+    drawers now use a temporary selected scene installer. The new internal
+    context resolves that installer's screens and multiple catalogs and guards
+    delayed writes; no runtime/public contract or stored identifier changes.
+    Two assemblies compile; request `cba714ba70ff446fae3c5c854f1ba90a` passed
+    14/14 owning Edit Mode cases with zero compiler diagnostics. Source identity,
+    exact new cases and acceptance limits are recorded in ProjectReview's
+    owner-context section. Native Inspector interaction and actual consumer
+    service resolution are not established by this authoring test group.
   - Evidence candidate: scope lifecycle tests exist.
   - Verified shutdown drain (2026-09-22): `UINavigationService.ShutdownAsync`
     cancels pending navigation and shares a terminal task that completes only
@@ -3903,6 +4031,21 @@ status promotion; capacity work and prior open review items remain deferred.
 
 
 ## PlayerProgress — Unity cloud exchange composition evidence (2026-10-05)
+
+CF19 extension (2026-10-11): `PlayerProgressCloudConfig.SupportsLoginOnPlatform`
+is a virtual capability query with backward-compatible provider/cloud defaults.
+Unity cloud intersects acquisition and exchange support. Both login-list formats
+are validated before runtime construction, and the existing cloud Inspector uses
+the same query while preserving invalid selections for repair. Request
+`9e6a52eb859d4b5a89336d2483acf419`, source hash
+`3285a1a93518776a1d421928a1b886a0c1d2e00be5a541245739696828cdae3c`,
+passed 25/25 focused exchange/platform tests, zero compiler diagnostics. Existing
+custom-cloud consumer cases pass through the default capability implementation;
+new mismatch cases cover both legacy and cloud-owned login entries. Native
+pointer workflows and real OAuth/device acceptance were excluded. The earlier
+request `0d3c167edf444fdfb62d13e4e2151790` timed out with zero tests, then was
+replaced only after its active marker cleared; it is not passing evidence.
+
 
 Project fact; source-bound, high confidence for local contracts and isolated composition.
 Scope: Game.Persistent exchange configuration/registration and Unity cloud composition.
@@ -5474,3 +5617,38 @@ the previous missing-SDK and unbuilt-server checkpoints. They do not establish
 manual Inspector installation interaction, Windows/Linux installation, deployment
 cancellation/child cleanup, CLI remote response compatibility, actual cloud access
 or complete device lookup. Live deployment and caller authorization remain open.
+
+
+## Final config/docs audit implementation — 2026-10-11
+
+Pooling adds two public constant fields: IObjectPoolFactory.DefaultMaximumSize
+(100) and IUnityGameObjectPoolService.DefaultMaximumRetained (32). All corresponding
+optional parameters use these owners; signatures and baked default values are
+unchanged. Existing callers retain their original behavior. The constants describe
+retention defaults, not a limit on concurrent rentals.
+
+CoreInfrastructureFeatureInstaller now serializes application dispatcher and
+scheduler budgets and passes validated immutable options to the existing modules.
+No new lifecycle, replacement, provider or runtime configuration API is introduced.
+Validation runs before registration; defaults match existing application behavior.
+Persistent's scoped scheduler remains independently configured. Source/compilation
+checks pass; focused current-source behavioral evidence is recorded below when
+available. Target-device budgets and native Inspector interaction are not certified.
+
+Current-source Unity request `f857417d21344a6abf894c1067568711` passed 35/35:
+22 GameApplicationCompositionRoot cases (including nine new budget cases) and
+13 UnityGameObjectPoolService cases. Compiler errors/warnings and skips were zero.
+Source hash: `b64a55eda936d69c6e8b11b2cbe78ee72eb93759a025c90ecdc4b987b50693bd`.
+The new cases exercise real composed service queue capacity, dispatch count,
+scheduler callback budgeting, default setup and invalid-budget rejection before
+registration with successful retry on the same builder. Millisecond deadline
+accuracy is not measured by these tests. The first filter used the wrong namespace
+for ObjectPoolTests, so that fixture is tracked by a separate focused request;
+35/35 does not claim generic pool coverage.
+
+Supplemental request `3e8359b79a234721a022bf5450f13616` at the same source hash
+passed ObjectPoolTests 10/10, zero compiler diagnostics/failures/skips. Together the
+two runs cover 45 distinct cases. Request/active markers cleared. Existing scene
+composition also built successfully with the new fields' default initializers.
+This is automated composition evidence, not native Inspector interaction or
+measured target-device frame performance.

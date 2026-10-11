@@ -1,9 +1,12 @@
-# PlayerProgress (P2 local foundation, incomplete module)
+# PlayerProgress
 
-The typed local progress owner is integrated with Game guest startup, mission
-progress, Diagnostics, local Load and existing-profile handoff. Authentication
-lifecycle and production cloud save/load remain incomplete. The domain journal
-now supports durable pending uploads; it performs no network requests.
+PlayerProgress owns typed local sessions, durable checkpoints and pending upload
+journals. Game integrates guest startup, account switching, whole-game cloud
+save/load (including settings), route-init restoration and provider-owned QA
+lookup. Authentication and cloud transports remain separate adapters; the domain
+journal itself performs no network requests. Implementation does not imply that
+all providers, platforms or recovery paths have completed acceptance; consult the
+Game guide and dated verification records for those boundaries.
 
 `PlayerProgressSession` owns the active immutable section set and its one
 `PlayerProgressLocalSession` journal. Ordinary data declares a type and rules;

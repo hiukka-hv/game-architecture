@@ -23,6 +23,28 @@ namespace Game.Bootstrap
     public sealed class CoreInfrastructureFeatureInstaller :
         GameFeatureInstaller
     {
+        [UnityEngine.SerializeField]
+        [UnityEngine.Min(1)]
+        [UnityEngine.Tooltip("Application dispatcher queue capacity. Applied at startup.")]
+        private int maximumPendingOperations =
+            UnityMainThreadDispatcherOptions.DefaultMaximumPendingOperations;
+
+        [UnityEngine.SerializeField]
+        [UnityEngine.Min(1)]
+        [UnityEngine.Tooltip("Maximum queued operations per Update. Applied at startup.")]
+        private int maximumOperationsPerUpdate =
+            UnityMainThreadDispatcherOptions.DefaultMaximumOperationsPerUpdate;
+
+        [UnityEngine.SerializeField]
+        [UnityEngine.Tooltip("Cooperative dispatcher budget in milliseconds, greater than 0 and at most 1000.")]
+        private double maximumMillisecondsPerUpdate =
+            UnityMainThreadDispatcherOptions.DefaultMaximumMillisecondsPerUpdate;
+
+        [UnityEngine.SerializeField]
+        [UnityEngine.Min(1)]
+        [UnityEngine.Tooltip("Application scheduler callbacks per Update; does not configure scene-scoped schedulers.")]
+        private int maxCallbacksPerUpdate = SchedulerOptions.DefaultMaxCallbacksPerUpdate;
+
         private LogConfig _logConfig;
 
         internal void ConfigureLogConfig(LogConfig config)
@@ -32,6 +54,16 @@ namespace Game.Bootstrap
 
         protected override void ValidateFeature()
         {
+            _ = CreateDispatcherOptions();
+            _ = new SchedulerOptions(maxCallbacksPerUpdate);
+        }
+
+        private UnityMainThreadDispatcherOptions CreateDispatcherOptions()
+        {
+            return new UnityMainThreadDispatcherOptions(
+                maximumPendingOperations,
+                maximumOperationsPerUpdate,
+                maximumMillisecondsPerUpdate);
         }
 
         protected override void InstallFeature(
@@ -44,7 +76,7 @@ namespace Game.Bootstrap
             }
 
             builder.Modules.Add(
-                new UnityMainThreadModule());
+                new UnityMainThreadModule(CreateDispatcherOptions()));
 
             builder.Modules.Add(
                 new UnityLoggingModule(_logConfig));
@@ -59,7 +91,7 @@ namespace Game.Bootstrap
                 new UnityTimeModule());
 
             builder.Modules.Add(
-                new UnitySchedulerModule());
+                new UnitySchedulerModule(new SchedulerOptions(maxCallbacksPerUpdate)));
 
             builder.Modules.Add(
                 new PoolingModule());

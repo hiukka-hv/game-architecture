@@ -11,7 +11,7 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
         private readonly ResourceAddressEditorUtility.ResourceOption[] _options;
         private readonly int[] _matchCounts;
         private readonly string _current;
-        private readonly Action<string> _selected;
+        private readonly Func<string, bool> _selected;
         private readonly EditorUiList.SearchFilter<
             ResourceAddressEditorUtility.ResourceOption> _searchFilter;
         private readonly GUIContent _primaryContent = new GUIContent();
@@ -21,13 +21,14 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
         private readonly GUIContent _duplicateContent = new GUIContent(
             "Duplicate",
             "More than one Addressable entry owns this address.");
+        private string _error;
         private string _search = string.Empty;
         private Vector2 _scroll;
 
         public ResourceAddressPicker(
             ResourceAddressEditorUtility.ResourceOption[] options,
             string current,
-            Action<string> selected)
+            Func<string, bool> selected)
         {
             _options = options ??
                        Array.Empty<
@@ -67,6 +68,10 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
             EditorGUILayout.LabelField(
                 "Only entries accepted by this field are shown.",
                 EditorStyles.miniLabel);
+            if (_error != null)
+            {
+                EditorGUILayout.HelpBox(_error, MessageType.Warning);
+            }
             using (EditorUiProperty.AuthoringBusyScope())
             {
                 _search = EditorGUILayout.TextField(
@@ -135,7 +140,11 @@ namespace UnityArchitect.Platforms.Unity.Resource.Editor
                 return;
             }
 
-            _selected(value);
+            if (!_selected(value))
+            {
+                _error = "Resource or target changed. Reopen the picker and select again.";
+                return;
+            }
             editorWindow.Close();
             GUIUtility.ExitGUI();
         }

@@ -21,15 +21,61 @@ namespace UnityArchitect.Platforms.Unity.Save.Editor
 
         public static SaveConfig FindDefaultConfig()
         {
-            string[] guids = AssetDatabase.FindAssets("t:SaveConfig");
-            if (guids.Length == 0)
-            {
-                return null;
-            }
+            return ResolveDefaultConfig(FindConfigs());
+        }
 
+        public static SaveConfig ResolveDefaultConfig(SaveConfig[] configs)
+        {
+            return configs.Length == 1 ? configs[0] : null;
+        }
+
+        public static SaveConfig[] FindConfigs()
+        {
+            string[] guids = AssetDatabase.FindAssets("t:SaveConfig");
             Array.Sort(guids, StringComparer.Ordinal);
-            return AssetDatabase.LoadAssetAtPath<SaveConfig>(
-                AssetDatabase.GUIDToAssetPath(guids[0]));
+            List<SaveConfig> configs = new List<SaveConfig>();
+            foreach (string guid in guids)
+            {
+                SaveConfig config = AssetDatabase.LoadAssetAtPath<SaveConfig>(AssetDatabase.GUIDToAssetPath(guid));
+                if (config != null)
+                {
+                    configs.Add(config);
+                }
+            }
+            return configs.ToArray();
+        }
+
+        public static bool ExecuteConfirmedDeletion(
+            SaveConfig config, string expectedDirectory, Func<bool> confirm, Action delete,
+            Func<bool> isBusy = null)
+        {
+            Action validate = () =>
+            {
+                if (IsEditorBusy() || (isBusy != null && isBusy()))
+                {
+                    throw new InvalidOperationException("Stop Play Mode and wait for compilation/import before clearing data.");
+                }
+                if (expectedDirectory != null)
+                {
+                    if (config == null)
+                    {
+                        throw new InvalidOperationException("The selected SaveConfig no longer exists.");
+                    }
+                    config.Validate();
+                    if (!string.Equals(expectedDirectory, config.ResolveDirectoryPath(), StringComparison.Ordinal))
+                    {
+                        throw new InvalidOperationException("The save directory changed. Reopen the action to confirm it again.");
+                    }
+                }
+            };
+            validate();
+            if (!confirm())
+            {
+                return false;
+            }
+            validate();
+            delete();
+            return true;
         }
 
         public static string[] FindSaveFiles(SaveConfig config)

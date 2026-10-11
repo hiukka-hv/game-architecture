@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.EditorUi;
+
+[assembly: InternalsVisibleTo("UnityArchitect.Platforms.Unity.UINavigation.Tests")]
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 {
@@ -31,6 +34,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
         }
 
+        private readonly EditorUiSelectionSnapshot _snapshot;
+        private readonly Func<Option[]> _resolveOptions;
+        private readonly Func<bool> _validateContext;
+        private string _error;
         private readonly string _title;
         private readonly Option[] _options;
         private readonly string _current;
@@ -52,8 +59,13 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             Option[] options,
             string current,
             UnityEngine.Object[] targets,
-            string propertyPath)
+            string propertyPath,
+            Func<Option[]> resolveOptions,
+            Func<bool> validateContext = null)
         {
+            _snapshot = new EditorUiSelectionSnapshot(targets);
+            _validateContext = validateContext;
+            _resolveOptions = resolveOptions ?? throw new ArgumentNullException(nameof(resolveOptions));
             _title = title;
             _options = options ?? Array.Empty<Option>();
             _current = current ?? string.Empty;
@@ -80,6 +92,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             EditorGUILayout.LabelField(
                 "Search by route, target, catalog, or asset path.",
                 EditorStyles.miniLabel);
+            if (!string.IsNullOrEmpty(_error))
+            {
+                EditorGUILayout.HelpBox(_error, MessageType.Warning);
+            }
             using (EditorUiProperty.AuthoringBusyScope())
             {
                 _search = EditorGUILayout.TextField(
@@ -161,18 +177,40 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
 
         private void Select(string value)
         {
-            if (IsAuthoringBusy())
+            if (!TryApply(value))
             {
+                _error = "Route or target changed. Reopen the picker and select a current route.";
                 return;
             }
 
-            EditorUiProperty.ApplyStringToTargets(
-                _targets,
-                _propertyPath,
-                value,
-                "Select UI Navigation Route");
             editorWindow.Close();
             GUIUtility.ExitGUI();
+        }
+
+        internal bool TryApply(string value)
+        {
+            if (!_snapshot.IsCurrent() ||
+                (_validateContext != null && !_validateContext()))
+            {
+                return false;
+            }
+
+            bool valid = string.IsNullOrEmpty(value);
+            foreach (Option option in _resolveOptions())
+            {
+                if (option.Value == value && option.MatchCount == 1)
+                {
+                    valid = true;
+                }
+            }
+
+            if (!valid)
+            {
+                return false;
+            }
+
+            EditorUiProperty.ApplyStringToTargets(_targets, _propertyPath, value, "Select UI Navigation Route");
+            return true;
         }
 
         private static bool MatchesOption(Option option, string search) =>

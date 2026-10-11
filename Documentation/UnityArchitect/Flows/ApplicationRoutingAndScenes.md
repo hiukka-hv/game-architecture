@@ -5,8 +5,8 @@ document_type: "flow"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-08-29T13:46:17.2568461Z"
-project_fingerprint: "a652b6aaf7db5ff7c0aeee46d5eba499517a2c4436674245812cc13bdd58f2e9"
+last_verified_at: "2026-10-11T15:45:17.6959450Z"
+project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - "Assets/UnityArchitect/Modules/Scene/README.md"
@@ -25,19 +25,23 @@ Application Routing owns startup entry and later route handoffs. A configured na
 | `splash` | `Scenes/Splash` | No | `None` | `Assets/Game/Scenes/Application/Splash.unity` | — |
 | `loading` | `Scenes/Loading` | No | `None` | `Assets/Game/Scenes/Application/Loading.unity` | — |
 | `navigation-loading` | `Scenes/NavigationLoading` | No | `None` | `Assets/Game/Scenes/Application/NavigationLoading.unity` | — |
-| `persistent` | `Scenes/Persistent` | Yes | `UnityArchitect.Platforms.Unity.Scene.UnitySharedSceneServiceScope` | `Assets/Game/Scenes/Application/Persistent.unity` | Game.Persistent.AdvertisingServiceInstaller, Game.Persistent.AnalyticsServiceInstaller, Game.Persistent.AudioServiceInstaller, Game.Persistent.GameObjectPoolServiceInstaller, Game.Persistent.HapticsServiceInstaller, Game.Persistent.LocalNotificationsServiceInstaller, Game.Persistent.LocalizationServiceInstaller, Game.Persistent.NetworkServiceInstaller, Game.Persistent.PrivacyServiceInstaller, Game.Persistent.QualityServiceInstaller, Game.Persistent.RemoteConfigServiceInstaller, Game.Persistent.SaveServiceInstaller, Game.Persistent.SchedulerServiceInstaller, Game.Persistent.SettingsServiceInstaller, Game.Persistent.UiSensoryFeedbackServiceInstaller |
+| `persistent` | `Scenes/Persistent` | Yes | `UnityArchitect.Platforms.Unity.Scene.UnitySharedSceneServiceScope` | `Assets/Game/Scenes/Application/Persistent.unity` | Game.Persistent.AdvertisingServiceInstaller, Game.Persistent.AnalyticsServiceInstaller, Game.Persistent.AudioServiceInstaller, Game.Persistent.GameObjectPoolServiceInstaller, Game.Persistent.HapticsServiceInstaller, Game.Persistent.IAP.IAPServiceInstaller, Game.Persistent.LocalGuestProfileInstaller, Game.Persistent.LocalNotificationsServiceInstaller, Game.Persistent.LocalizationServiceInstaller, Game.Persistent.NetworkServiceInstaller, Game.Persistent.PlayerAccountInstaller, Game.Persistent.PlayerProgressInstaller, Game.Persistent.PrivacyServiceInstaller, Game.Persistent.QualityServiceInstaller, Game.Persistent.RemoteConfigServiceInstaller, Game.Persistent.SaveServiceInstaller, Game.Persistent.SchedulerServiceInstaller, Game.Persistent.SettingsServiceInstaller, Game.Persistent.UiSensoryFeedbackServiceInstaller |
 | `gameplay` | `Scenes/Gameplay` | No | `UnityArchitect.Platforms.Unity.Scene.UnityLocalSceneServiceScope` | `Assets/Game/Features/Gameplay/Scenes/Gameplay.unity` | Game.Gameplay.GameplaySceneServiceInstaller, UnityArchitect.Platforms.Unity.UINavigation.UnityUINavigationInstaller |
 
 ## Routing implementation types
 
 - `Game.ApplicationRouting.ApplicationRoute`
 - `Game.ApplicationRouting.ApplicationRouteNavigator`
+- `Game.ApplicationRouting.ApplicationRouteTransition`
 - `Game.ApplicationRouting.ApplicationRoutingConfig`
+- `Game.ApplicationRouting.ApplicationRoutingModule`
 - `Game.ApplicationRouting.IApplicationRouteContributor`
 - `Game.ApplicationRouting.IApplicationRouteLease`
 - `Game.ApplicationRouting.IApplicationRouteNavigator`
+- `Game.ApplicationRouting.IApplicationRouteRestart`
 - `Game.ApplicationRouting.IApplicationRouteStartup`
 - `Game.Bootstrap.ApplicationRoutingFeatureInstaller`
+- `Game.Editor.ApplicationRoutingConfigInspector`
 - `Game.Tests.ApplicationRouting.ApplicationRouteNavigatorTests`
 - `Game.Tests.ApplicationRouting.ApplicationRoutingConfigTests`
 

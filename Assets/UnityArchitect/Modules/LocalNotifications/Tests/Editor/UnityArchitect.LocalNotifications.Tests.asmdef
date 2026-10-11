@@ -5,7 +5,8 @@
     "UnityArchitect.Systems.LocalNotifications",
     "UnityArchitect.Systems.Save",
     "UnityArchitect.Platforms.Unity.LocalNotifications",
-    "UnityArchitect.Platforms.Unity.LocalNotifications.Editor"
+    "UnityArchitect.Platforms.Unity.LocalNotifications.Editor",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

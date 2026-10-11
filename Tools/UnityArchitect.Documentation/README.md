@@ -42,3 +42,19 @@ python -m unittest discover `
   -p "test_*.py" -v
 ```
 
+
+## Source-only CI gate
+
+`python Tools/UnityArchitect.Documentation/export_documentation.py --check-inputs`
+compares authored input and generated Markdown hashes with `Documentation/UnityArchitect/source-inputs.json`.
+The regular source-check command and PR workflow run this gate without Unity or
+`Library`. Added, removed or edited inputs fail until documentation is regenerated.
+This detects input drift; it does not prove compilation or reproduce the full
+export. Full `--check` still requires fresh Unity manifest and reconciled API
+snapshots. Do not hand-edit the source stamp to bypass regeneration.
+
+Regeneration order: finish source edits, use the owning Unity Editor to export a
+fresh architecture manifest, run the PublicApi generator, run this exporter, then
+run full `--check`. The exporter writes the source stamp only after document
+validation succeeds. Module READMEs remain canonical operational guides; generated
+API pages preserve evidence limits and do not assign behavioral verification.

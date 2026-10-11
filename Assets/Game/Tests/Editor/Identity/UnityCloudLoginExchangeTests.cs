@@ -134,6 +134,37 @@ namespace Game.Tests
                 new UnityCloudLoginExchangeRegistration("test", "token", new[] { "editor" }, null));
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Validate_WhenExchangeRejectsEnabledPlatform_RejectsBeforeRuntime(bool useCloudEntry)
+        {
+            ExchangeConfig exchange = Asset<ExchangeConfig>();
+            exchange.Hosts = new[] { "android" };
+            UnityPlayerProgressCloudConfig cloud = Cloud(exchange);
+            PlayerProgressCloudConfigTests.TestLoginConfig login = Login(cloud);
+            if (useCloudEntry)
+            {
+                using (SerializedObject serialized = new SerializedObject(cloud))
+                {
+                    SerializedProperty list = serialized.FindProperty("logins");
+                    list.arraySize = 1;
+                    SerializedProperty entry = list.GetArrayElementAtIndex(0);
+                    entry.FindPropertyRelative("provider").objectReferenceValue = login;
+                    SerializedProperty platforms = entry.FindPropertyRelative("platforms");
+                    platforms.arraySize = 1;
+                    platforms.GetArrayElementAtIndex(0).stringValue = "editor";
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+            Assert.That(cloud.SupportsLoginOnPlatform(login, "editor"), Is.False);
+            Assert.Throws<InvalidOperationException>(() => cloud.Validate());
+            exchange.Hosts = new[] { "editor" };
+            Assert.That(cloud.SupportsLoginOnPlatform(login, "editor"), Is.True);
+            Assert.DoesNotThrow(() => cloud.Validate());
+            Assert.That(login.Creations, Is.Zero);
+            Assert.That(exchange.Calls, Is.Zero);
+        }
+
         [Test]
         public void CreateRuntime_WhenExchangeCannotUseHost_RejectsBeforeLoginFactory()
         {

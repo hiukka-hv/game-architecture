@@ -5,7 +5,9 @@
     "UnityArchitect.Core",
     "UnityArchitect.Systems.Input",
     "UnityArchitect.Platforms.Unity.Input",
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "UnityArchitect.Platforms.Unity.Input.Editor",
+    "UnityArchitect.Platforms.Unity.EditorUi"
   ],
   "includePlatforms": [
     "Editor"

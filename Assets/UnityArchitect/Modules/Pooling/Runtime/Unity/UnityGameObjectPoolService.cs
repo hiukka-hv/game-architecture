@@ -69,7 +69,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
         public async Task PreloadAsync(
             string key,
             int count,
-            int maximumRetained = 32,
+            int maximumRetained = IUnityGameObjectPoolService.DefaultMaximumRetained,
             CancellationToken cancellationToken = default)
         {
             key = RequireKey(key);
@@ -133,7 +133,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
         public Task<GameObject> RentAsync(
             string key,
             Transform parent = null,
-            int maximumRetained = 32,
+            int maximumRetained = IUnityGameObjectPoolService.DefaultMaximumRetained,
             CancellationToken cancellationToken = default)
         {
             return RentInternalAsync(
@@ -147,7 +147,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
         public Task<GameObject> RentInactiveAsync(
             string key,
             Transform parent = null,
-            int maximumRetained = 32,
+            int maximumRetained = IUnityGameObjectPoolService.DefaultMaximumRetained,
             CancellationToken cancellationToken = default)
         {
             return RentInternalAsync(
@@ -162,7 +162,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             string key,
             out GameObject instance,
             Transform parent = null,
-            int maximumRetained = 32,
+            int maximumRetained = IUnityGameObjectPoolService.DefaultMaximumRetained,
             bool activateOnRent = true)
         {
             key = RequireKey(key);

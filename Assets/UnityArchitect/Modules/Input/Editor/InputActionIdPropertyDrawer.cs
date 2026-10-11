@@ -1,4 +1,5 @@
 using UnityEditor;
+using UnityEngine.InputSystem;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.EditorUi;
 
@@ -7,6 +8,8 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
     [CustomPropertyDrawer(typeof(InputActionIdAttribute))]
     public sealed class InputActionIdPropertyDrawer : PropertyDrawer
     {
+        private InputActionAsset _asset;
+
         private static readonly GUIContent SelectorContent = new GUIContent();
         private static readonly GUIContent WarningContent = new GUIContent();
         private static readonly GUIContent SchemaErrorContent = new GUIContent();
@@ -55,6 +58,8 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
                     return;
                 }
 
+                InputReferenceEditorUtility.DrawContext(ref contentPosition, ref _asset);
+
                 bool isMixed = property.hasMultipleDifferentValues;
                 bool mapIsMixed = mapProperty.hasMultipleDifferentValues;
                 string mapId = mapIsMixed
@@ -62,10 +67,9 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
                     : mapProperty.stringValue;
                 bool canSelect = !mapIsMixed &&
                                  !string.IsNullOrEmpty(mapId);
-                bool cacheReady =
-                    InputReferenceEditorUtility.TryGetCachedActionOptions(
-                        mapId,
-                        out InputReferenceEditorUtility.Option[] options);
+                bool cacheReady = _asset != null;
+                InputReferenceEditorUtility.Option[] options =
+                    InputReferenceEditorUtility.GetScopedOptions(_asset, mapId);
                 string value = isMixed ? string.Empty : property.stringValue;
                 int matches = cacheReady && canSelect && !isMixed
                     ? InputReferenceEditorUtility.CountMatches(options, value)
@@ -117,6 +121,7 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
                     cacheReady,
                     state);
                 using (EditorUiProperty.AuthoringBusyScope())
+                using (new EditorGUI.DisabledScope(_asset == null))
                 {
                     if (EditorUiProperty.DrawSelector(
                             layout.Control,
@@ -125,21 +130,26 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
                             canSelect))
                     {
                         InputReferenceEditorUtility.Option[] pickerOptions =
-                            InputReferenceEditorUtility.GetActionOptions(mapId);
+                            InputReferenceEditorUtility.GetScopedOptions(_asset, mapId, true);
                         UnityEngine.Object[] targets =
                             property.serializedObject.targetObjects;
                         string propertyPath = property.propertyPath;
+                        property.serializedObject.ApplyModifiedProperties();
+                        InputActionAsset selectedAsset = _asset;
+                        string assetJson = selectedAsset.ToJson();
+                        EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(targets);
+                        string mapPath = mapProperty.propertyPath;
                         PopupWindow.Show(
                             layout.Control,
                             new InputReferencePicker(
                                 $"Select Action from {mapId}",
                                 pickerOptions,
                                 value,
-                                selected => InputReferenceEditorUtility
-                                    .ApplySelection(
-                                        targets,
-                                        propertyPath,
-                                        selected)));
+                                selected => _asset == selectedAsset &&
+                                    InputReferenceEditorUtility.TryApplySelection(
+                                        targets, propertyPath, selected, selectedAsset,
+                                        assetJson, snapshot, mapPath, mapId)));
+
                     }
                 }
 
@@ -178,10 +188,9 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
             bool mapIsMixed = mapProperty.hasMultipleDifferentValues;
             string mapId = mapIsMixed ? string.Empty : mapProperty.stringValue;
             bool canValidate = !mapIsMixed && !string.IsNullOrEmpty(mapId);
-            bool ready =
-                InputReferenceEditorUtility.TryGetCachedActionOptions(
-                    mapId,
-                    out InputReferenceEditorUtility.Option[] options);
+            bool ready = _asset != null;
+            InputReferenceEditorUtility.Option[] options =
+                InputReferenceEditorUtility.GetScopedOptions(_asset, mapId);
             int matches = ready && canValidate && !isMixed
                 ? InputReferenceEditorUtility.CountMatches(
                     options,
@@ -200,7 +209,8 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
                     warning && matches == 0,
                     warning && matches > 1),
                 availableWidth);
-            return EditorUiProperty.GetHeight(
+            return EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing +
+                EditorUiProperty.GetHeight(
                 availableWidth,
                 EditorGUIUtility.singleLineHeight,
                 EditorUiProperty.GetLabelWidth(label),
@@ -251,8 +261,8 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
             _warningValue = value;
             _warning = missing
                 ? $"Input action '{value}' does not exist in map '{mapId}'."
-                : $"Input action '{mapId}/{value}' exists in more than one " +
-                  "InputActionAsset and is ambiguous.";
+                : $"Input action '{mapId}/{value}' exists in multiple entries in the " +
+                  "selected InputActionAsset and is ambiguous.";
             return _warning;
         }
 
@@ -309,7 +319,7 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
                     value,
                     "Select Action…",
                     state,
-                    "Input actions are refreshing; open to refresh now.");
+                    "Select the Input Asset Context used by this consumer.");
             }
 
             return EditorUiProperty.UpdateSelectorContent(
@@ -382,7 +392,7 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
             }
 
             _tooltip = matches > 1
-                ? "Multiple Input Action assets define this action ID."
+                ? "The selected Input Asset Context has duplicate action IDs."
                 : value;
             return _tooltip;
         }

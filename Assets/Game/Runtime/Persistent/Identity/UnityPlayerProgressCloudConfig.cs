@@ -40,6 +40,13 @@ namespace Game.Persistent
         public override bool SupportsLogin(string providerId) =>
             providerId != null && CaptureExchanges().ContainsKey(providerId);
 
+        public override bool SupportsLoginOnPlatform(PlayerLoginProviderConfig provider, string platformId)
+        {
+            return provider != null && provider.SupportsHost(platformId) &&
+                CaptureExchanges().TryGetValue(provider.ProviderId, out UnityCloudLoginExchangeRegistration exchange) &&
+                exchange.SupportsHost(platformId);
+        }
+
         /// <summary>Capture additive registrations. Duplicate IDs, including built-in collisions, are rejected.</summary>
         public IReadOnlyDictionary<string, UnityCloudLoginExchangeRegistration> CaptureExchanges()
         {

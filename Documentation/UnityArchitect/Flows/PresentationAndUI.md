@@ -5,8 +5,8 @@ document_type: "flow"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-08-29T13:46:17.2568461Z"
-project_fingerprint: "a652b6aaf7db5ff7c0aeee46d5eba499517a2c4436674245812cc13bdd58f2e9"
+last_verified_at: "2026-10-11T15:45:17.6959450Z"
+project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
 source_scope:
   - "Assets/UnityArchitect/Modules/Presentation/README.md"
   - "Assets/UnityArchitect/Modules/UINavigation/README.md"
@@ -41,7 +41,9 @@ Canvas scaling and Safe Area adaptation are presentation infrastructure. Full-sc
 
 - `UnityArchitect.Platforms.Unity.Localization.Editor.LocalizationMigrationService`
 - `UnityArchitect.Platforms.Unity.Localization.Editor.LocalizationMigrationWindow`
+- `UnityArchitect.Platforms.Unity.Localization.Editor.LocalizedFontProfileEditor`
 - `UnityArchitect.Platforms.Unity.Localization.Editor.Tests.LocalizationMigrationServiceTests`
+- `UnityArchitect.Platforms.Unity.Localization.Editor.Tests.LocalizedFontProfileEditorTests`
 - `UnityArchitect.Platforms.Unity.Localization.Editor.UnityLocalizationScopeEditor`
 - `UnityArchitect.Platforms.Unity.Localization.Editor.UnityLocalizedTextEditor`
 - `UnityArchitect.Platforms.Unity.Localization.LocalizedFontProfile`
@@ -103,6 +105,7 @@ Canvas scaling and Safe Area adaptation are presentation infrastructure. Full-sc
 - `UnityArchitect.Platforms.Unity.UINavigation.Editor.UINavigationPopupAuthoringService`
 - `UnityArchitect.Platforms.Unity.UINavigation.Editor.UINavigationPopupAuthoringWindow`
 - `UnityArchitect.Platforms.Unity.UINavigation.Editor.UINavigationPopupRegistrationService`
+- `UnityArchitect.Platforms.Unity.UINavigation.Editor.UINavigationRouteContext`
 - `UnityArchitect.Platforms.Unity.UINavigation.Editor.UINavigationRouteEditorUtility`
 - `UnityArchitect.Platforms.Unity.UINavigation.Editor.UINavigationRouteMigrationUtility`
 - `UnityArchitect.Platforms.Unity.UINavigation.Editor.UINavigationRoutePicker`

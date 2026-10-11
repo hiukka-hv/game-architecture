@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
 
 namespace UnityArchitect.Platforms.Unity.Events.Editor.Tests
 {
@@ -134,6 +136,85 @@ namespace UnityArchitect.Platforms.Unity.Events.Editor.Tests
                     out bool hasCreatableType),
                 Is.True);
             Assert.That(hasCreatableType, Is.True);
+        }
+
+        [Test]
+        public void Assignment_WhenCurrent_AssignsWithUndoAndRejectsIncompatibleType()
+        {
+            CreationOwner owner = ScriptableObject.CreateInstance<CreationOwner>();
+            IntVariable asset = ScriptableObject.CreateInstance<IntVariable>();
+            try
+            {
+                ScriptableAssetCreationUtility.CreationTarget destination =
+                    new ScriptableAssetCreationUtility.CreationTarget(owner, "variable", typeof(IntVariable));
+                Assert.That(destination.CanAssign(typeof(FloatVariable)), Is.False);
+                Assert.That(destination.TryAssign(asset), Is.True);
+                Assert.That(owner.Variable, Is.SameAs(asset));
+                Undo.FlushUndoRecordObjects();
+                Undo.PerformUndo();
+                Assert.That(owner.Variable, Is.Null);
+            }
+            finally
+            {
+                Undo.ClearUndo(owner);
+                UnityEngine.Object.DestroyImmediate(owner);
+                UnityEngine.Object.DestroyImmediate(asset);
+            }
+        }
+
+        [TestCase("replace")]
+        [TestCase("reorder")]
+        [TestCase("destroy")]
+        public void Assignment_WhenOwnerChanges_PreservesExistingDataAndNewAsset(string change)
+        {
+            CreationOwner owner = ScriptableObject.CreateInstance<CreationOwner>();
+            IntVariable asset = ScriptableObject.CreateInstance<IntVariable>();
+            IntVariable replacement = ScriptableObject.CreateInstance<IntVariable>();
+            try
+            {
+                ScriptableAssetCreationUtility.CreationTarget destination =
+                    new ScriptableAssetCreationUtility.CreationTarget(owner, "variable", typeof(IntVariable));
+                if (change == "destroy")
+                {
+                    UnityEngine.Object.DestroyImmediate(owner);
+                }
+                else
+                {
+                    using (SerializedObject serialized = new SerializedObject(owner))
+                    {
+                        if (change == "replace")
+                        {
+                            serialized.FindProperty("variable").objectReferenceValue = replacement;
+                        }
+                        else
+                        {
+                            serialized.FindProperty("order").MoveArrayElement(0, 1);
+                        }
+                        serialized.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                }
+                Assert.That(destination.TryAssign(asset), Is.False);
+                Assert.That(asset != null, Is.True);
+                if (change == "replace")
+                {
+                    Assert.That(owner.Variable, Is.SameAs(replacement));
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(owner);
+                UnityEngine.Object.DestroyImmediate(asset);
+                UnityEngine.Object.DestroyImmediate(replacement);
+            }
+        }
+
+        private sealed class CreationOwner : ScriptableObject
+        {
+            [SerializeField] private IntVariable variable = null;
+            [SerializeField] private int[] order = { 1, 2 };
+
+            public IntVariable Variable => variable;
+            public int[] Order => order;
         }
 
         private static Type Resolve(Type host, string fieldName)

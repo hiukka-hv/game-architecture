@@ -16,6 +16,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
         private static readonly GUIContent RequiredTypeErrorContent =
             new GUIContent();
 
+        private readonly UINavigationRouteContext _context = new UINavigationRouteContext();
+
         private string _warningValue;
         private int _warningKind = -1;
         private string _warning;
@@ -57,18 +59,18 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     return;
                 }
 
+                _context.Draw(ref contentPosition);
+
                 bool isMixed = property.hasMultipleDifferentValues;
-                bool cacheReady = UINavigationCatalogEditorUtility
-                    .TryGetCachedPopupOptions(
-                        requiredType,
-                        out UINavigationCatalogEditorUtility.PopupOption[]
-                            options);
+                bool cacheReady = _context.IsReady;
+                UINavigationCatalogEditorUtility.PopupOption[] options =
+                    _context.GetPopups(requiredType);
                 string value = isMixed ? string.Empty : property.stringValue;
                 int currentIndex = cacheReady && !isMixed
                     ? FindCurrentIndex(options, value)
                     : -1;
                 int matches = cacheReady && !isMixed
-                    ? CountMatches(options, value)
+                    ? currentIndex < 0 ? 0 : _context.CountPopupMatches(value)
                     : 0;
                 bool missing = cacheReady &&
                                !isMixed &&
@@ -107,24 +109,24 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     "Select Popup…",
                     state,
                     !cacheReady
-                        ? "Popup routes are refreshing; open to refresh now."
+                        ? "Select a loaded scene Installer Context first."
                         : ambiguous
-                        ? "Multiple catalogs define this popup route."
+                        ? "The selected installer has duplicate popup routes."
                         : currentIndex >= 0
                         ? options[currentIndex].Detail
                         : value);
 
                 using (EditorUiProperty.AuthoringBusyScope())
+                using (new EditorGUI.DisabledScope(!cacheReady))
                 {
                     if (EditorUiProperty.DrawSelector(
                             layout.Control,
                             content,
                             state))
                     {
-                        UINavigationCatalogEditorUtility.PopupOption[]
-                            refreshedOptions =
-                                UINavigationCatalogEditorUtility
-                                    .GetPopupOptions(requiredType);
+                        UINavigationCatalogEditorUtility.PopupOption[] refreshedOptions =
+                            _context.GetPopups(requiredType, true);
+                        property.serializedObject.ApplyModifiedProperties();
                         PopupWindow.Show(
                             layout.Control,
                             new UINavigationRoutePicker(
@@ -132,7 +134,9 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                                 BuildPickerOptions(refreshedOptions),
                                 value,
                                 property.serializedObject.targetObjects,
-                                property.propertyPath));
+                                property.propertyPath,
+                                () => BuildPickerOptions(_context.GetPopups(requiredType, true)),
+                                _context.CaptureGuard()));
                     }
                 }
 
@@ -176,12 +180,12 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             }
 
             bool isMixed = property.hasMultipleDifferentValues;
-            bool ready = UINavigationCatalogEditorUtility
-                .TryGetCachedPopupOptions(
-                    requiredType,
-                    out UINavigationCatalogEditorUtility.PopupOption[] options);
+            bool ready = _context.IsReady;
+            UINavigationCatalogEditorUtility.PopupOption[] options =
+                _context.GetPopups(requiredType);
             int matches = ready && !isMixed
-                ? CountMatches(options, property.stringValue)
+                ? FindCurrentIndex(options, property.stringValue) < 0
+                    ? 0 : _context.CountPopupMatches(property.stringValue)
                 : 0;
             bool warning = ready &&
                 !isMixed &&
@@ -195,7 +199,8 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     warning && matches == 0,
                     warning && matches > 1),
                 availableWidth);
-            return EditorUiProperty.GetHeight(
+            return EditorGUIUtility.singleLineHeight +
+                EditorGUIUtility.standardVerticalSpacing + EditorUiProperty.GetHeight(
                 availableWidth,
                 EditorGUIUtility.singleLineHeight,
                 EditorUiProperty.GetLabelWidth(label),
@@ -265,10 +270,10 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             _warningValue = value;
             _warning = missing
                 ? $"Popup route '{value}' is not present in a valid " +
-                  "UINavigationCatalog."
+                  "catalog assigned to the selected installer."
                 : ambiguous
                     ? $"Popup route '{value}' is present in more than one " +
-                      "UINavigationCatalog."
+                      "catalog assigned to the selected installer."
                     : null;
             return _warning;
         }
@@ -284,7 +289,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
             return EditorUiProperty.GetHelpBoxHeight(WarningContent, width);
         }
 
-        private static UINavigationRoutePicker.Option[] BuildPickerOptions(
+        private UINavigationRoutePicker.Option[] BuildPickerOptions(
             UINavigationCatalogEditorUtility.PopupOption[] options)
         {
             UINavigationRoutePicker.Option[] pickerOptions =
@@ -297,7 +302,7 @@ namespace UnityArchitect.Platforms.Unity.UINavigation.Editor
                     option.Route,
                     option.Label,
                     option.Detail,
-                    CountMatches(options, option.Route));
+                    _context.CountPopupMatches(option.Route));
             }
 
             return pickerOptions;

@@ -75,6 +75,52 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Tests
             UnityEngine.Object.DestroyImmediate(_canvasGroupRoot);
         }
 
+        [TestCase(false, false, false, true)]
+        [TestCase(true, false, false, false)]
+        [TestCase(false, true, false, false)]
+        [TestCase(false, false, true, false)]
+        public void CanAuthor_WhenEditorBusy_RejectsMutation(
+            bool playing, bool compiling, bool updating, bool expected)
+        {
+            UnityEditor.Editor editor = UnityEditor.Editor.CreateEditor(_visualState);
+            MethodInfo method = editor.GetType().GetMethod("CanAuthor",
+                BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.That(method, Is.Not.Null);
+            Assert.That(method.Invoke(null, new object[] { playing, compiling, updating }), Is.EqualTo(expected));
+            UnityEngine.Object.DestroyImmediate(editor);
+        }
+
+        [Test]
+        public void EditorPreview_WhenApplied_CanUndoVisualAndToggleState()
+        {
+            Color originalColor = _background.color;
+            bool wasIndicatorActive = _indicator.activeSelf;
+            UnityEditor.Editor editor = UnityEditor.Editor.CreateEditor(_visualState);
+            try
+            {
+                editor.GetType().GetMethod("ApplyPreview", BindingFlags.Static | BindingFlags.NonPublic)
+                    .Invoke(null, new object[] { _visualState, UGuiToggleVisualStateView.VisualState.On });
+                Assert.That(_toggle.isOn, Is.True);
+                Assert.That(_background.color, Is.EqualTo(OnColor));
+                Undo.FlushUndoRecordObjects();
+                Undo.PerformUndo();
+                Assert.That(_toggle.isOn, Is.False);
+                Assert.That(_background.color, Is.EqualTo(originalColor));
+                Assert.That(_indicator.activeSelf, Is.EqualTo(wasIndicatorActive));
+            }
+            finally
+            {
+                foreach (UnityEngine.Object value in _visualState.GetPreviewTargets())
+                {
+                    Undo.ClearUndo(value);
+                }
+
+                Undo.ClearUndo(_toggle);
+                Undo.ClearUndo(_toggleView);
+                UnityEngine.Object.DestroyImmediate(editor);
+            }
+        }
+
         [Test]
         public void VisualState_WhenInspected_ContainsOnlyThreeOwnedStates()
         {

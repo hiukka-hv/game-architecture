@@ -21,6 +21,13 @@ game script when that path is writable, then falls back to the inspected asset,
 selected project folder, or `Assets`. It never defaults content into
 `Packages` or `Assets/UnityArchitect`.
 
+Create captures the serialized owner before opening a menu/dialog and rechecks it
+before creation and assignment. Changed references, reordered collections, destroyed
+owners or a busy Editor require reopening Create; existing values are preserved.
+Canceling the save dialog creates nothing. If assignment becomes stale after asset
+creation, the asset remains at the selected path with feedback to assign manually
+or undo creation. Successful assignment participates in Undo.
+
 Subscribers run synchronously on the calling thread. Higher priorities run
 first and equal priorities preserve subscription order. Dispatch uses a stable
 snapshot: subscribers added during a raise start on the next raise, while a

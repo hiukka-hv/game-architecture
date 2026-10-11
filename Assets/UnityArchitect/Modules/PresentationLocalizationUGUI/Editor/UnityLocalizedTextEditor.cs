@@ -13,11 +13,13 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
     {
         private SerializedProperty _target;
         private SerializedProperty _localizationKey;
+        private SerializedProperty _fontProfile;
         private string _proposedKey = string.Empty;
 
         private void OnEnable()
         {
             _target = serializedObject.FindProperty("target");
+            _fontProfile = serializedObject.FindProperty("fontProfile");
             _localizationKey =
                 serializedObject.FindProperty("localizationKey");
             _proposedKey = BuildSuggestedKey(
@@ -27,12 +29,17 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
-            using (new EditorGUI.DisabledScope(EditorApplication.isPlaying))
+            using (EditorUiProperty.AuthoringBusyScope())
             {
                 EditorGUILayout.PropertyField(_target);
                 EditorGUILayout.PropertyField(_localizationKey);
+                EditorGUILayout.PropertyField(_fontProfile);
             }
-            serializedObject.ApplyModifiedProperties();
+
+            if (!IsAuthoringBusy())
+            {
+                serializedObject.ApplyModifiedProperties();
+            }
 
             UnityLocalizedText binding = (UnityLocalizedText)target;
             DrawScopeStatus(binding);
@@ -118,9 +125,12 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                     EditorGUILayout.HelpBox(
                         $"The same fallback text already uses '{existing}'.",
                         MessageType.Info);
-                    if (EditorUiLayout.CompactButton("Reuse"))
+                    using (EditorUiProperty.AuthoringBusyScope())
                     {
-                        AssignKey(existing);
+                        if (EditorUiLayout.CompactButton("Reuse"))
+                        {
+                            AssignKey(existing);
+                        }
                     }
                 }
             }
@@ -130,9 +140,7 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 "New Key",
                 _proposedKey);
             using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode ||
-                       EditorApplication.isCompiling ||
-                       EditorApplication.isUpdating ||
+                       IsAuthoringBusy() ||
                        string.IsNullOrWhiteSpace(_proposedKey) ||
                        textTarget == null ||
                        string.IsNullOrWhiteSpace(fallbackValue)))
@@ -140,6 +148,11 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 if (EditorUiLayout.PrimaryButton(
                         "Create Key from Current Text"))
                 {
+                    if (IsAuthoringBusy())
+                    {
+                        return;
+                    }
+
                     if (LocalizationManagerWindow.TryCreateKey(
                             config,
                             _proposedKey,
@@ -212,11 +225,24 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
 
         private void AssignKey(string key)
         {
+            if (target == null || IsAuthoringBusy())
+            {
+                return;
+            }
+
             serializedObject.Update();
             _localizationKey.stringValue = key ?? string.Empty;
             serializedObject.ApplyModifiedProperties();
             EditorUtility.SetDirty(target);
         }
+
+        private static bool IsAuthoringBusy() => !CanAuthor(
+            EditorApplication.isPlayingOrWillChangePlaymode,
+            EditorApplication.isCompiling,
+            EditorApplication.isUpdating);
+
+        private static bool CanAuthor(bool isPlaying, bool isCompiling, bool isUpdating) =>
+            !isPlaying && !isCompiling && !isUpdating;
 
         private static string BuildSuggestedKey(Transform transform)
         {

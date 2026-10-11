@@ -16,6 +16,7 @@ namespace UnityArchitect.Platforms.Unity.Privacy.AppOwned
         public const string DefaultStoragePrefix =
             "unityarchitect.privacy";
 
+        [PrivacyPurposeIdAttribute]
         [SerializeField]
         private string purposeId = DefaultPurposeId;
 

@@ -32,6 +32,9 @@ ROOT_GUIDE_PATH = Path("AGENTS.md")
 PACKAGE_ROOT = Path("Tools/UnityArchitect.Packaging/packages")
 
 OWNER_READMES = {
+    "Authentication": Path("Assets/UnityArchitect/Modules/Authentication/README.md"),
+    "Optimization": Path("Assets/UnityArchitect/Modules/Optimization/README.md"),
+    "PlayerProgress": Path("Assets/UnityArchitect/Modules/PlayerProgress/README.md"),
     "Advertising": Path("Assets/UnityArchitect/Modules/Advertising/README.md"),
     "Analytics": Path("Assets/UnityArchitect/Modules/Analytics/README.md"),
     "ApplicationShell": Path("Assets/Game/README.md"),
@@ -893,15 +896,38 @@ The inventory tool reads imported assemblies, uses declared source fallback only
         sources=[ROOT_GUIDE_PATH, Path("Tools/UnityArchitect.Packaging/README.md"), Path("Assets/UnityArchitect/README.md")],
     ) + """# New Project Setup
 
-## Minimum path
+## Run this repository
 
-1. Install Core and the Unity Bootstrap package plus their declared consumer dependencies.
+1. Open the repository root in the Unity version pinned in
+   `ProjectSettings/ProjectVersion.txt`. Let Package Manager resolve the existing
+   manifest and wait for compilation to finish.
+2. Open `Assets/Game/Scenes/Application/Bootstrap.unity`. Check the Game-owned
+   runtime configuration and the service configurations under
+   `Assets/Game/Configs/Services`; keep test environments separate from production.
+3. Enter Play Mode from Bootstrap. The configured GameFlow pipeline should load
+   Persistent services and reach the initial application route. Stop Play Mode
+   to verify shutdown; report the first failed startup step if it cannot proceed.
+4. Use the owning module README for external providers. Unity Hub sign-in alone
+   does not configure provider credentials, project environments or cloud access.
+   Do not reset user data as an onboarding step.
+
+## Adopt packages in a different project
+
+This is a separate composition task; copying the sample Bootstrap scene does
+not establish that all required packages and provider assets exist.
+
+1. Read `Tools/UnityArchitect.Packaging/README.md` and choose published/exported
+   packages with their declared dependencies. Install Core and the Unity Bootstrap package plus their declared consumer dependencies.
 2. Add only the capability packages required by the game.
 3. Create the Game-owned composition/installers and validate the full service graph before build.
 4. Configure Persistent services and the GameFlow startup pipeline.
 5. Add scene catalog/routes and choose an initial route in Game-owned configuration.
 6. Add presentation integrations only when the game uses Localization, MVP, Audio or Haptics.
 7. Run first-use validators, compile affected assemblies and verify startup/shutdown in Play Mode.
+
+Expected acceptance: the new consumer compiles, its configured initial route
+loads, shutdown releases its owned services, and missing optional providers have
+an explicit supported outcome. Package installation alone does not prove this.
 
 Packages remain independent: UI base does not hard-depend on Localization, MVP, Audio, Haptics or Game. Providers keep external credentials/platform-console setup explicit.
 """
@@ -1066,7 +1092,7 @@ This bounded pack may be sent to the dedicated ChatGPT project chat. It contains
 - Project fingerprint `{evidence.project_fingerprint}`.
 - API surface fingerprint `{evidence.inventory.get('apiSurfaceFingerprint', '')}`.
 - Candidate-map fingerprint `{evidence.candidates.get('candidateMapFingerprint', '')}`.
-- Manifest: {len(evidence.manifest.get('assemblies', []))} assemblies, {len(evidence.manifest.get('modules', []))} composition modules, {len(evidence.manifest.get('typeIndex', []))} indexed types, {len(scenes)} scenes, {len(phases)} startup phases, zero manifest validation issues.
+- Manifest: {len(evidence.manifest.get('assemblies', []))} assemblies, {len(evidence.manifest.get('modules', []))} composition modules, {len(evidence.manifest.get('typeIndex', []))} indexed types, {len(scenes)} scenes, {len(phases)} startup phases, {sum(1 for item in evidence.manifest.get('validation', []) if not item.get('success'))} manifest validation issues.
 - Public API: {inventory_summary.get('apiEntries', 0)} entries across {len(owners)} owners. API presence and candidate references are not behavioral proof.
 
 ## Architecture invariants
@@ -1245,10 +1271,50 @@ def check_documents(project_root: Path, documents: dict[Path, str]) -> list[str]
     return errors
 
 
+SOURCE_STAMP_PATH = OUTPUT_ROOT / "source-inputs.json"
+
+
+def source_input_stamp(project_root: Path) -> dict:
+    """Track authored inputs without requiring a Unity Library in source CI."""
+    paths = {ROOT_GUIDE_PATH, PROFILE_PATH, INVENTORY_PATH, CANDIDATES_PATH,
+             LEDGER_PATH, Path("README.md"), Path("ARCHITECTURE.md"),
+             Path("ProjectSettings/ProjectVersion.txt")}
+    for root in ("Assets/UnityArchitect", "Assets/Game", "Tools/UnityArchitect.Documentation",
+                 "Tools/UnityArchitect.Packaging", "Tools/UnityArchitect.PublicApi"):
+        for path in (project_root / root).rglob("*"):
+            relative = path.relative_to(project_root)
+            if (path.is_file() and not {"bin", "obj", "__pycache__"}.intersection(relative.parts)
+                    and path.suffix in {".cs", ".asmdef", ".asmref", ".md", ".py", ".json",
+                                        ".asset", ".unity", ".prefab", ".meta"}):
+                paths.add(relative)
+    digest = hashlib.sha256()
+    for relative in sorted(paths, key=lambda item: item.as_posix()):
+        path = project_root / relative
+        content_hash = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else "missing"
+        digest.update(f"{relative.as_posix()}\0{content_hash}\n".encode("utf-8"))
+    output_root = project_root / OUTPUT_ROOT
+    documents = {path.relative_to(output_root): path.read_text(encoding="utf-8-sig")
+                 for path in output_root.rglob("*.md")}
+    return {"schemaVersion": 1, "inputCount": len(paths), "sourceFingerprint": digest.hexdigest(),
+            "documentFingerprint": output_fingerprint(documents)}
+
+
+def check_source_inputs(project_root: Path) -> list[str]:
+    path = project_root / SOURCE_STAMP_PATH
+    if not path.is_file():
+        return ["Missing documentation source stamp; regenerate documentation with fresh Unity evidence."]
+    stamp = read_json(path)
+    if stamp != source_input_stamp(project_root):
+        return ["Documentation inputs or generated pages changed; refresh owning evidence and regenerate documentation."]
+    return []
+
+
 def parse_args(argv: list[str]) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--project-root", default=".", help="Unity project root.")
     parser.add_argument("--check", action="store_true", help="Fail when generated output differs.")
+    parser.add_argument("--check-inputs", action="store_true",
+                        help="Check committed source provenance without Unity; does not verify compiled evidence.")
     return parser.parse_args(argv)
 
 
@@ -1256,6 +1322,13 @@ def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv or sys.argv[1:])
     project_root = Path(args.project_root).resolve()
     try:
+        if args.check_inputs:
+            errors = check_source_inputs(project_root)
+            for error in errors:
+                print(f"error: {error}", file=sys.stderr)
+            if not errors:
+                print("documentation-inputs-current (source-only; Unity evidence not verified)")
+            return 3 if errors else 0
         evidence = load_evidence(project_root)
         documents = build_documents(project_root, evidence)
         validation_errors = validate_documents(project_root, evidence, documents)
@@ -1265,7 +1338,7 @@ def main(argv: list[str] | None = None) -> int:
             return 2
         fingerprint = output_fingerprint(documents)
         if args.check:
-            drift = check_documents(project_root, documents)
+            drift = check_documents(project_root, documents) + check_source_inputs(project_root)
             if drift:
                 for error in drift:
                     print(f"error: {error}", file=sys.stderr)
@@ -1277,6 +1350,8 @@ def main(argv: list[str] | None = None) -> int:
             )
             return 0
         created, updated = write_documents(project_root, documents)
+        (project_root / SOURCE_STAMP_PATH).write_text(
+            json.dumps(source_input_stamp(project_root), indent=2) + "\n", encoding="utf-8")
         print(
             "documentation-written "
             f"documents={len(documents)} created={created} updated={updated} "

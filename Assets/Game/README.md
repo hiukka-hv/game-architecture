@@ -363,17 +363,21 @@ the Persistent shared scene scope. `LoadSettingsGameFlowStep` runs after
 `LoadPersistentServicesGameFlowStep`, so it resolves Save and Settings from that scope.
 `RefreshRemoteConfigGameFlowStep` then resolves the Persistent Remote Config service
 before Menu loading begins.
-Settings reads through `IVersionedSaveService`: existing raw JSON is schema
-zero and migrates to schema one in memory. Corrupt, unsupported-newer, or
-unmigratable settings fall back safely without overwriting a newer save.
+Settings are included in the active player's game checkpoint through
+`GameSettingsProgressSynchronizer`. It captures applied settings before a progress
+save and restores them when progress data is applied. Cloud save therefore uses
+the common game snapshot, including settings, rather than a separate list of
+cloud settings keys. Accepting a cloud load uses the existing route-init restart
+boundary so runtime consumers reinitialize against the restored data.
 
-`IGameSettingsPersistence` owns the settings key after the boot load. Writable
-sessions debounce changes for 500 ms and flush dirty state during Persistent
-shutdown. Newer or unmigratable schemas put persistence into read-only mode for
-the session. Its `Changed` notification covers load, dirty, save, read-only, and
-failure transitions; subscriber failures are isolated and logged so one UI or
-diagnostic observer cannot break persistence. The Save debug page exposes
-state, dirty/write flags, explicit save, and flush operations.
+`IGameSettingsPersistence` retains the versioned local settings path for legacy
+loading and compositions without the progress synchronizer. With the synchronizer
+installed, saving delegates to the progress owner. Unsupported settings schemas
+block capture rather than overwriting incompatible data. Changes are debounced
+using `GameSettingsPersistenceConfig` (500 ms by default); shutdown flushes dirty
+state. Local persistence timing is separate from cloud autosave policy. Observer
+failures are isolated and logged. The Save debug page exposes persistence state,
+dirty/write flags, explicit save and flush operations.
 
 Open `Tools > Unity Architect > Save > Save Manager` to inspect Editor-local
 save slots. It shows file size, modification time, envelope/schema metadata and
@@ -599,3 +603,13 @@ cues to catalog-selected Addressable audio and optional haptics. The current
 Confirm cue uses `audio/ui/click`; the clip is project content under `Audio/UI`.
 Place `UGuiButtonSensoryFeedback` below the owning `UnityUIScope`; generated UI
 Navigation popups create and drive that root scope automatically.
+
+### Core infrastructure budgets
+
+Select `CoreInfrastructureFeatureInstaller` in Bootstrap to configure application
+dispatcher capacity (1024), operation count (64), cooperative time budget (1 ms),
+and scheduler callbacks per Update (64). Invalid values fail before service
+registration. Existing components without these serialized fields retain defaults.
+Changes apply when the application is rebuilt; they do not retune a running game.
+Persistent's `SchedulerServiceInstaller` remains a separate scoped scheduler with
+its own budget. Keep consumer service scope explicit when choosing which to tune.

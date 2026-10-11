@@ -237,3 +237,16 @@ Unity-generated projects build sequentially with zero errors or warnings.
 Store sandbox callbacks, real receipt verification, interrupted native
 purchases, provider-side Restore delivery, and target-device behavior and
 frame-time impact remain separate provider and device checkpoints.
+
+## Product ID picker context
+
+Open an IAP Product ID picker and select the **Configuration** whose catalog
+will be used by this consumer. The picker only offers that catalog's products.
+This is temporary Editor authoring context, not a runtime configuration assignment;
+a bare serialized product ID does not identify its runtime service owner. After
+Inspector/domain recreation, select the context again. Independent catalogs can
+reuse the same ID without creating a duplicate within the selected catalog.
+
+Missing IDs remain stored. Repair an invalid catalog in IAP Manager. If a target,
+collection order or configuration changes while the picker is open, reopen it
+before selecting. Selection validates all targets before writing and supports Undo.

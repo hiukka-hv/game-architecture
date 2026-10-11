@@ -36,6 +36,12 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
         [SerializeField]
         private bool showPerformanceSummary = true;
 
+        [Tooltip("Seconds available for the second tap confirming a destructive action.")]
+        [SerializeField]
+        private float destructiveConfirmationSeconds = 3f;
+
+        public float DestructiveConfirmationSeconds => destructiveConfirmationSeconds;
+
         public bool StartOpen => startOpen;
         public RuntimeDebugCorner FpsCorner => fpsCorner;
         public int FpsFontSize => fpsFontSize;
@@ -47,6 +53,12 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         public void Validate()
         {
+            if (float.IsNaN(destructiveConfirmationSeconds) ||
+                float.IsInfinity(destructiveConfirmationSeconds) || destructiveConfirmationSeconds <= 0f)
+            {
+                throw new InvalidOperationException("Destructive confirmation duration must be finite and positive.");
+            }
+
             if (!Enum.IsDefined(typeof(RuntimeDebugCorner), fpsCorner) ||
                 fpsFontSize < 12 || fpsFontSize > 96 ||
                 float.IsNaN(fpsOffset.x) || float.IsInfinity(fpsOffset.x) ||

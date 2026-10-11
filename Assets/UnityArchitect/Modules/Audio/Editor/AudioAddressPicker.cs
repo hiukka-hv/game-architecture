@@ -23,12 +23,13 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
 
         private readonly PickerRow[] _rows;
         private readonly string _currentAddress;
-        private readonly Action<string> _onSelected;
+        private readonly Func<string, bool> _onSelected;
         private readonly EditorUiList.SearchFilter<PickerRow> _filter =
             new EditorUiList.SearchFilter<PickerRow>(MatchesRowSearch);
         private readonly GUIContent _primaryContent = new GUIContent();
         private readonly GUIContent _secondaryContent = new GUIContent();
         private readonly GUIContent _badgeContent = new GUIContent();
+        private string _error;
         private string _search = string.Empty;
         private Vector2 _scroll;
         private bool _didFocusSearch;
@@ -36,7 +37,7 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
         public AudioAddressPicker(
             AudioEntryInfo[] entries,
             string currentAddress,
-            Action<string> onSelected)
+            Func<string, bool> onSelected)
         {
             AudioEntryInfo[] source = entries ??
                                       Array.Empty<AudioEntryInfo>();
@@ -96,6 +97,10 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
             }
 
             EditorGUILayout.Space(5f);
+            if (_error != null)
+            {
+                EditorGUILayout.HelpBox(_error, MessageType.Warning);
+            }
             EditorGUILayout.LabelField(
                 "Audio Address",
                 EditorStyles.boldLabel);
@@ -210,8 +215,12 @@ namespace UnityArchitect.Platforms.Unity.Audio.Editor
                     row.Entry == null ||
                     IsOptionSelectable(row.MatchCount)))
             {
+                if (!_onSelected(row.Value))
+                {
+                    _error = "Audio address or target changed. Reopen the picker and select again.";
+                    return;
+                }
                 editorWindow.Close();
-                _onSelected(row.Value);
                 GUIUtility.ExitGUI();
             }
         }

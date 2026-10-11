@@ -1,6 +1,9 @@
+using System.Runtime.CompilerServices;
 using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.EditorUi;
+
+[assembly: InternalsVisibleTo("UnityArchitect.Platforms.Unity.Scene.Tests")]
 
 namespace UnityArchitect.Platforms.Unity.Scene.Editor
 {
@@ -10,6 +13,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
         private SerializedProperty _id;
         private SerializedProperty _address;
         private SerializedProperty _persistent;
+        private string _selectionError;
 
         private void OnEnable()
         {
@@ -28,6 +32,10 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             EditorGUILayout.PropertyField(_persistent);
 
             serializedObject.ApplyModifiedProperties();
+            if (!string.IsNullOrEmpty(_selectionError))
+            {
+                EditorGUILayout.HelpBox(_selectionError, MessageType.Warning);
+            }
         }
 
         private void DrawRegistration()
@@ -40,6 +48,7 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                 out string groupName,
                 out string error);
 
+            using (EditorUiProperty.AuthoringBusyScope())
             using (new EditorGUILayout.HorizontalScope())
             {
                 EditorGUILayout.PrefixLabel("Scene Asset");
@@ -53,13 +62,18 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
                         FocusType.Keyboard,
                         EditorStyles.popup))
                 {
+                    _selectionError = null;
+                    serializedObject.ApplyModifiedProperties();
+                    EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(target);
+                    SceneCatalogEditorUtility.SceneOption[] options =
+                        SceneCatalogEditorUtility.GetSceneOptions();
                     Rect buttonRect = GUILayoutUtility.GetLastRect();
                     PopupWindow.Show(
                         buttonRect,
                         new GameSceneAddressPicker(
-                            SceneCatalogEditorUtility.GetSceneOptions(),
+                            options,
                             scene.Address,
-                            value => ApplyAddress(value)));
+                            value => ApplyAddress(value, options, snapshot)));
                 }
             }
 
@@ -137,12 +151,42 @@ namespace UnityArchitect.Platforms.Unity.Scene.Editor
             }
         }
 
-        private void ApplyAddress(string address)
+        private bool ApplyAddress(
+            string address,
+            SceneCatalogEditorUtility.SceneOption[] originalOptions,
+            EditorUiSelectionSnapshot snapshot)
         {
-            serializedObject.Update();
-            _address.stringValue = address ?? string.Empty;
-            serializedObject.ApplyModifiedProperties();
+            if (this == null || target == null || !snapshot.IsCurrent())
+            {
+                _selectionError = "Scene selection changed. Reopen the Addressable Scene picker.";
+                return false;
+            }
+
+            SceneAsset originalAsset = null;
+            foreach (SceneCatalogEditorUtility.SceneOption option in originalOptions)
+            {
+                if (option.Address == address)
+                {
+                    originalAsset = option.Asset;
+                }
+            }
+
             SceneCatalogEditorUtility.InvalidateCaches();
+            foreach (SceneCatalogEditorUtility.SceneOption option in SceneCatalogEditorUtility.GetSceneOptions())
+            {
+                if (originalAsset != null && option.Address == address && option.Asset == originalAsset)
+                {
+                    EditorUiProperty.ApplyStringToTargets(
+                        new[] { target }, "address", address, "Select Addressable Scene");
+                    serializedObject.Update();
+                    Repaint();
+                    return true;
+                }
+            }
+
+            _selectionError = "The selected address no longer uniquely resolves to the original scene. Reopen the picker.";
+            Repaint();
+            return false;
         }
     }
 }

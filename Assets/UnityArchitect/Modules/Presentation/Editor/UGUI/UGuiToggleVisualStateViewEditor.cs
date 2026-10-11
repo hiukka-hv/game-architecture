@@ -25,8 +25,15 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
         public override void OnInspectorGUI()
         {
             serializedObject.Update();
-            DrawPropertiesExcluding(serializedObject, "m_Script");
-            serializedObject.ApplyModifiedProperties();
+            using (EditorUiProperty.AuthoringBusyScope())
+            {
+                DrawPropertiesExcluding(serializedObject, "m_Script");
+            }
+
+            if (!IsAuthoringBusy())
+            {
+                serializedObject.ApplyModifiedProperties();
+            }
 
             EditorGUILayout.Space();
             DrawValidation((UGuiToggleVisualStateView)target);
@@ -60,7 +67,7 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
                 "path used at runtime. The operation is Undoable.",
                 MessageType.None);
 
-            using (new EditorGUI.DisabledScope(Application.isPlaying))
+            using (EditorUiProperty.AuthoringBusyScope())
             {
                 EditorGUI.BeginChangeCheck();
                 UGuiToggleVisualStateView.VisualState nextState =
@@ -98,10 +105,10 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
                 }
             }
 
-            if (Application.isPlaying)
+            if (IsAuthoringBusy())
             {
                 EditorGUILayout.HelpBox(
-                    "Editor preview is disabled while runtime owns state.",
+                    "Editor preview is disabled while the Editor is busy.",
                     MessageType.Info);
             }
         }
@@ -110,6 +117,12 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
             UGuiToggleVisualStateView view,
             UGuiToggleVisualStateView.VisualState state)
         {
+            if (view == null || IsAuthoringBusy())
+            {
+                return;
+            }
+
+            view.ValidateConfiguration();
             UnityEngine.Object[] targets = CollectPreviewTargets(view);
             Undo.RecordObjects(targets, $"Preview UGUI {state} State");
             if (!ApplyToggleState(view, state))
@@ -127,6 +140,14 @@ namespace UnityArchitect.Platforms.Unity.UGUI.Presentation.Editor
 
             SceneView.RepaintAll();
         }
+
+        private static bool IsAuthoringBusy() => !CanAuthor(
+            EditorApplication.isPlayingOrWillChangePlaymode,
+            EditorApplication.isCompiling,
+            EditorApplication.isUpdating);
+
+        private static bool CanAuthor(bool isPlaying, bool isCompiling, bool isUpdating) =>
+            !isPlaying && !isCompiling && !isUpdating;
 
         private static bool ApplyToggleState(
             UGuiToggleVisualStateView view,

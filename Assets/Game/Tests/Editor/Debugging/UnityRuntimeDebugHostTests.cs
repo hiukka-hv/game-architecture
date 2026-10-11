@@ -19,6 +19,40 @@ namespace Game.Debugging.Tests
     [TestFixture]
     public sealed class UnityRuntimeDebugHostTests
     {
+        [TestCase(0f)]
+        [TestCase(-1f)]
+        [TestCase(float.NaN)]
+        [TestCase(float.PositiveInfinity)]
+        public void ConfirmationDuration_WhenInvalid_IsRejected(float duration)
+        {
+            DiagnosticsUiConfig config = Own(ScriptableObject.CreateInstance<DiagnosticsUiConfig>());
+            typeof(DiagnosticsUiConfig).GetField("destructiveConfirmationSeconds",
+                BindingFlags.Instance | BindingFlags.NonPublic).SetValue(config, duration);
+            Assert.Throws<InvalidOperationException>(config.Validate);
+        }
+
+        [Test]
+        public void ConfirmationDuration_PreservesDefaultAndAllowsCustomDuration()
+        {
+            DiagnosticsUiConfig config = Own(ScriptableObject.CreateInstance<DiagnosticsUiConfig>());
+            Assert.That(config.DestructiveConfirmationSeconds, Is.EqualTo(3f));
+            typeof(DiagnosticsUiConfig).GetField("destructiveConfirmationSeconds",
+                BindingFlags.Instance | BindingFlags.NonPublic).SetValue(config, 7.5f);
+            Assert.DoesNotThrow(config.Validate);
+            UnityRuntimeDebugHost host = Own(new GameObject("ConfirmationDuration"))
+                .AddComponent<UnityRuntimeDebugHost>();
+            host.Configure(config, true);
+            DebugButton button = new DebugButton("Delete", token => Task.CompletedTask);
+            InvokeHost(host, "BeginDestructiveConfirmation", button);
+            Assert.That(HostField<float>(host, "_pendingDestructiveUntil") - Time.unscaledTime,
+                Is.EqualTo(7.5f).Within(0.05f));
+            StringAssert.Contains("7.5", HostField<string>(host, "_status"));
+            Assert.That(InvokeHost(host, "IsAwaitingConfirmation", button), Is.True);
+            typeof(UnityRuntimeDebugHost).GetField("_pendingDestructiveUntil",
+                BindingFlags.Instance | BindingFlags.NonPublic).SetValue(host, Time.unscaledTime - 1f);
+            Assert.That(InvokeHost(host, "IsAwaitingConfirmation", button), Is.False);
+        }
+
         private readonly List<UnityEngine.Object> _ownedObjects =
             new List<UnityEngine.Object>();
 

@@ -5,7 +5,9 @@
     "UnityArchitect.Platforms.Unity.Privacy",
     "UnityArchitect.Platforms.Unity.Privacy.Editor",
     "UnityEngine.TestRunner",
-    "UnityEditor.TestRunner"
+    "UnityEditor.TestRunner",
+    "UnityArchitect.Platforms.Unity.EditorUi",
+    "UnityArchitect.Platforms.Unity.Privacy.AppOwned"
   ],
   "includePlatforms": [
     "Editor"

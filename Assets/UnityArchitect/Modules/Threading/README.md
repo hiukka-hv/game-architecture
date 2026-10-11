@@ -42,3 +42,10 @@ fire-and-forget operations. Required cleanup must be awaited before application
 service disposal instead of relying on `Post` during shutdown.
 
 The module does not need an Editor tool or a dedicated Runtime Debug page.
+
+In this Game, Bootstrap `CoreInfrastructureFeatureInstaller` exposes the queue
+capacity, operation count and millisecond budget through its default Inspector.
+These values are validated before module registration and captured at application
+construction. Editing the component does not reconfigure a running dispatcher.
+The defaults remain 1024 queued operations, 64 operations and 1 ms per Update;
+these are starting values, not target-device performance evidence.

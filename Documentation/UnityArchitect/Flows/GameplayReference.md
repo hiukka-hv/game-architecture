@@ -5,8 +5,8 @@ document_type: "flow"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-08-29T13:46:17.2568461Z"
-project_fingerprint: "a652b6aaf7db5ff7c0aeee46d5eba499517a2c4436674245812cc13bdd58f2e9"
+last_verified_at: "2026-10-11T15:45:17.6959450Z"
+project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - "Assets/Game/README.md"
@@ -33,10 +33,18 @@ The reference slice exercises route loading, local scene composition, input, tim
 - `Game.Gameplay.GameplayView`
 - `Game.Gameplay.IGameplayRouteHost`
 - `Game.Gameplay.IGameplayView`
+- `Game.Gameplay.MissionCommitRetryConfig`
 - `Game.Gameplay.MissionConfig`
+- `Game.Gameplay.MissionLegacyProgressImporter`
 - `Game.Gameplay.MissionNotificationCoordinator`
+- `Game.Gameplay.MissionProgressDefinitions`
 - `Game.Gameplay.MissionResult`
+- `Game.Gameplay.MissionResultData`
 - `Game.Gameplay.MissionResultRepository`
+- `Game.Gameplay.MissionRewardClaimResult`
+- `Game.Gameplay.MissionRewardData`
+- `Game.Gameplay.MissionRewardRepository`
+- `Game.Gameplay.MissionRewardedAdClaimService`
 - `Game.Gameplay.MissionSensoryFeedback`
 - `Game.Gameplay.MissionSession`
 - `Game.Gameplay.MissionSessionFactory`
@@ -57,6 +65,7 @@ The reference slice exercises route loading, local scene composition, input, tim
 - `Game.Tests.Gameplay.GameplayPopupFlowTests`
 - `Game.Tests.Gameplay.GameplayRouteContributorTests`
 - `Game.Tests.Gameplay.GameplayWorldCompositionTests`
+- `Game.Tests.Gameplay.MissionRewardedAdClaimServiceTests`
 - `Game.Tests.Gameplay.MissionRuntimeIntegrationTests`
 - `Game.Tests.Gameplay.MissionSessionTests`
 

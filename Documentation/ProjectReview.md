@@ -2520,3 +2520,848 @@ public runtime APIs; do not introduce automatic catalog assignment, migrate user
 assets or change store/provider policy as part of picker repair. RuntimeDebug,
 Localization, RemoteConfig and remaining module configuration still require the
 planned semantic review. Whole-project compliance is not claimed.
+
+### CF4-CF7 implementation and acceptance — 2026-10-11
+
+Implemented in the bounded authoring slice:
+
+- CF4: `PrivacyPurposeIdAttribute` marks the app-owned provider's existing string.
+  The base provider Inspector uses the Manager's selected Privacy Configuration
+  catalog, or an explicitly selected standalone Catalog Context. Missing and
+  ambiguous values remain stored. No runtime catalog reference was added to the
+  provider asset. Provider-specific custom Inspectors retain their own workflows.
+- CF5: IAP and Advertising pickers require an explicit Configuration context and
+  only offer its catalog entries. Bare ID consumers do not encode their runtime
+  service owner, so the tool does not claim to infer it. Context is temporary
+  Editor state and does not assign runtime configuration. Independent catalogs
+  may share an ID; duplicates within the chosen catalog remain unavailable.
+  Advertising applies behavior/format constraints after scoped uniqueness.
+- CF6: delayed selection captures serialized targets and configuration/catalog
+  owners, rejects changed or destroyed inputs, and resolves current catalog
+  choices again before the shared all-target/Undo write. Whole-target snapshots
+  deliberately reject unrelated serialized changes too; reopening the picker is
+  the recovery path. This prevents stale array paths from targeting reordered data.
+- CF7: Scene selection rebuilds the Addressables scene index and requires the
+  address to resolve uniquely to its originally selected SceneAsset. Rejection
+  preserves the assignment and displays recovery guidance. The fixture tests a
+  stale address snapshot without editing production Addressables settings.
+
+Validation: 11 affected product/test assemblies compiled in isolated outputs.
+Unity request `c6b7aeee7bef416285280bf3bab6168a` passed 25/25 tests, with zero
+compiler errors, warnings, skipped or inconclusive tests, at source hash
+`9e24f20f5174f6db7be0e99b2f9fee6996b62704acdd73e12a07bd93e87228b7`.
+Fixtures: IAPCatalogSelectionTests (8), AdvertisingCatalogSelectionTests (5),
+PrivacyProviderEditorTests (4), and SceneAuthoringTests (8). The Privacy-only
+follow-up adds rejection after Inspector destruction. Request
+`02c2e9e3756a4626a57977eba3c2546d` passed 5/5 current Privacy tests with zero
+compiler diagnostics, skipped or inconclusive cases, at source hash
+`3b5c4eeca2aa32b934ea84706e8e3896683e6feeb24dd612aac1bd7f0589b0ea`.
+Other tested source remains unchanged. Both request markers are cleared.
+
+These are production callback/serialization/Undo tests on isolated in-memory
+assets. Native popup pointer/keyboard interaction, a real Addressables rename
+while the popup is open, full multi-Inspector context usability and visual width
+checks remain unverified. CF4-CF7 are implemented with bounded automated evidence,
+not full native-interaction acceptance. No store/provider, runtime save data or
+configuration asset migration is included. Existing user Optimization importMode
+changes remain untouched. DC1-DC4, UINavigation candidates and remaining module
+configuration review remain open; whole-project compliance is not claimed.
+
+### UINavigation, Localization, RemoteConfig and Diagnostics review — 2026-10-11
+
+Source-bound continuation; no product code, Unity state or configuration changes
+in this review. Earlier CF4-CF7 changes remain uncommitted and retain their own
+recorded evidence. This slice examines configuration/identifier authoring and
+selected timing policies, not complete behavioral or public-API coverage.
+
+| ID | Priority | Evidence and classification | Smallest proposed repair and acceptance |
+| --- | --- | --- | --- |
+| CF8 | P2 | RemoteConfigKeyCache.Refresh in RemoteConfigKeyDrawer.cs scans every RemoteConfigConfig and discards owning-config identity when creating KeyInfo. UnityRemoteConfigModule instead registers defaults from its supplied config. Existing-reference scope mismatch: inactive-config keys can be offered and independent configs sharing a key become globally ambiguous. | Explicit selected/consumer config context; preserve stored strings and runtime composition. Test independent configs sharing a key and keys present only in the other config. |
+| CF9 | P2 | RemoteConfigKeyCache.BuildOptions skips entries of other types before counting duplicate keys. RemoteConfigConfig.CreateDefaults rejects duplicate keys regardless of type. Thus a Boolean/String duplicate inside one config can look unique in a typed picker. This is an Editor validation inconsistency; runtime already rejects it. | Count key ownership within the selected config before applying RequiredType. Test same key with different types, same type duplicates, valid typed key and unchanged invalid stored values. |
+| CF10 | P2 | UINavigationRoutePicker.Select, LocalizationKeyDrawer's selection callback and RemoteConfigKeyDrawer's callback write through ApplyStringToTargets using options captured at opening. Busy guards exist but do not establish current membership, configuration ownership or stable target collection identity. | Reuse the serialized selection guard, with each module rechecking its current authoritative source and type constraints before an atomic Undo-aware commit. Cover source rename/delete, active-config switch, target destruction/reorder, multi-object rejection and valid Undo. Localization must include its table/source data, not only the config object's JSON. No native interaction failure is claimed. |
+| CF11 | P2 | UnityRuntimeDebugHost.DrawButtonControl sets the destructive confirmation deadline with 3f and repeats 3 seconds in its status text. DiagnosticsUiConfig already owns UI policy but has no confirmation-window setting. This is configurable interaction timing, not a layout constant. | Add a validated finite positive duration with the existing three-second default; use the same value for deadline and text. Preserve two-step confirmation and cancellation on navigation/shutdown. Test default, custom duration, expiration and invalid config. |
+
+Additional bounded observations:
+
+- Localization GetActiveConfig honors an explicitly saved config; without one it
+  only selects automatically when exactly one config exists. Multiple configs
+  remain unresolved. Preserve this existing protection; do not replace it with an
+  all-project key list. Choosing the authoring config does not prove runtime owner.
+- UINavigation screen options aggregate registered installers in loaded scenes;
+  popup options aggregate all UINavigationCatalog assets, while each installer
+  receives its own catalog array. This is a scope candidate requiring a concrete
+  scene/service-owner and prefab-authoring design before migration. The initial
+  screen picker already uses the installer's assigned targets. A valid solution
+  must support multiple catalogs per owner, not assume one catalog per module.
+- RemoteConfig cacheKey already uses SaveKey authoring and the source is a typed
+  provider asset. New remote/provider key identities legitimately require entry;
+  a discoverable-reference picker must not replace creation of new keys. The
+  default cache key is an existing storage contract, not an arbitrary literal to
+  rename. Common/Android/iOS provider mapping has explicit current capabilities;
+  no other-platform failure or required migration is established by this review.
+- Diagnostics FPS corner, font size, offset, UI scale, reference edge and value
+  refresh interval already have serialized configuration and validation. The
+  launcher refresh still uses 0.25f separately from RefreshInterval; first clarify
+  whether it is intentionally independent before sharing or adding a setting.
+  Layout/touch-size constants are technical UI policy, not automatic hard-code
+  violations. This review does not establish device responsiveness or compliance
+  of every debug page.
+
+Next repair order: CF8-CF9 RemoteConfig ownership/uniqueness, CF10 delayed selection
+validation per owning module, then CF11 Diagnostics confirmation timing. Keep UI
+Navigation owner-context design separate from the straightforward stale-callback
+fix. Continue the remaining module/doc inventory after these bounded repairs;
+DC1-DC4 and native selector interaction gates are still open.
+
+### CF8-CF11 implementation — 2026-10-11
+
+- RemoteConfig reference fields now select an explicit, transient Config Context;
+  scoped options retain their owner and count duplicate logical keys before type
+  filtering. No serialized key or runtime composition is migrated. Project edits,
+  config Undo modifications and Undo/Redo invalidate cached display options.
+- RemoteConfig and Localization callback guards capture serialized targets and
+  config, then recheck membership/type or active-config identity before commit.
+  LocalizationConfig owns inline locale tables; its serialized snapshot includes
+  those table contents. The earlier warning about separately owned table sources
+  does not imply such external sources exist in this implementation.
+- Navigation callbacks re-resolve screen/popup choices and uniqueness and reject
+  changed targets. Broader route discovery scope remains explicitly unresolved;
+  this slice does not claim exact consumer-owner inference or an owner migration.
+- Diagnostics exposes a finite positive destructive-confirmation duration with
+  a compatible three-second default. Deadline and text share that value. Existing
+  navigation/shutdown confirmation cancellation remains unchanged. Launcher FPS
+  refresh timing and layout constants are not part of this change.
+
+Eight affected assemblies compile in isolated outputs. Unity request
+`98716b24b0dc4897ab08de3755af5351` expired across the initial import/reload with
+zero tests; it is not behavioral evidence. After the owning Editor completed
+reload and cleared the request, request `7f51f08e1e544fb09bdde511e52c3036` passed
+40/40 focused Edit Mode cases, zero compiler errors/warnings, skipped or
+inconclusive cases, at source hash
+`16195fa5d8e743aa1ce6f71ef715a7b1842530eeb5a8cff0d0945689e2aa32f9`.
+The group includes RemoteConfigConfigTests, UINavigationRouteEditorUtilityTests,
+UnityLocalizedTextTests and the two Diagnostics confirmation-duration methods
+(including four invalid-value cases). Current request/active markers are clear. No new files were needed; existing serialized fields were not renamed and
+production assets were not rewritten. Authoring validation has zero errors and four existing-structure warnings
+(AssemblyInfo without a primary type and pre-existing multi-type source files).
+Native popup interaction, width/layout acceptance and device second-tap timing
+remain separate from callback/config tests. No whole-module completion is claimed.
+
+
+### UINavigation owner context and remaining audit queue — 2026-10-11
+
+The owner-scope candidate is implemented with an explicit temporary
+`Installer Context` on route drawers. Production `GameplayConfig` is an asset;
+its binder resolves `IUIPopupService` from its supplied service provider, so the
+asset alone cannot prove which scene installer is its runtime owner. The picker
+therefore requires the author to choose a loaded scene installer. It includes
+that installer's additional/resident screens and every assigned popup catalog,
+not unrelated project catalogs. No runtime registrations, serialized IDs or
+production scene/config assets are changed.
+
+The shared Editor context caches options until authoring invalidation. Popup
+uniqueness counts all assigned entries before target-type filtering. A delayed
+write rechecks the selected installer, catalog snapshots, resident screen
+snapshots, target snapshot and fresh option membership. Changed context rejects
+even a clear operation. Temporary contexts must be reselected after an Editor
+reload; prefab/config asset authoring requires opening the intended consumer
+scene. Explicit context selection is not automatic runtime ownership proof.
+
+Verification: both affected assemblies compile, and exact-path authoring
+validation has zero errors/warnings. Unity request
+`cba714ba70ff446fae3c5c854f1ba90a` passed 14/14 focused Edit Mode cases, with
+zero compiler diagnostics, failed, skipped or inconclusive tests, at source hash
+`afd38994f5a748a4df70474f28e8dcdb2d317168f4d36269177cf4aa04443e02`.
+The three new cases cover installer-root isolation/context switching,
+multiple assigned catalogs/source mutation, and rejected clearing after context
+change. This is not a real prefab/type-filter interaction test. The new source
+has a unique Unity meta GUID; diff hygiene passed and bridge markers cleared.
+Native Inspector interaction remains unverified.
+
+The remaining queue for this **documentation/config-reference audit** is finite.
+Earlier lifecycle/API reviews remain evidence only for their original scope;
+they do not automatically close this pass. The ten module surfaces examined in
+this pass are Optimization, Quality, Privacy, IAP, Advertising, Scene,
+RemoteConfig, Localization, UINavigation and Diagnostics. This is not a claim
+that every API in those modules has been reverified.
+
+| Next group | Scope | Exit observation |
+| --- | --- | --- |
+| Documentation DC1–DC4 | Root onboarding, current module coverage, stale plan/ownership summaries, generated-page freshness and drift check | A reader can run this project or find package adoption steps; generated content matches its owning evidence; historical plans are clearly marked. |
+| Remaining configurable/provider modules | Analytics, Audio, Authentication, Haptics, Input, LocalNotifications, Network, PlayerProgress, Resource, Save, Transition | Each existing-reference field has an authoritative config/capability source or a justified manual contract; variable timing/provider choices have an owner; findings link to current source and a bounded repair. |
+| Remaining infrastructure/presentation modules | Events, Lifecycle, Logging, MVP, Pooling, Presentation, PresentationLocalizationUGUI, PresentationMVP, Scheduling, Threading, Time | Distinguish technical constants and new identity creation from configurable content; inspect extension/composition contracts and setup docs without inventing settings for every literal. |
+| Native authoring acceptance | The changed config selectors in this pass | Verify real mouse/keyboard selection, narrow Inspector, multi-object editing, stale popup rejection and Undo. Automated callback tests alone do not close this gate. |
+
+Process each remaining module once in its assigned group, recording either a
+source-backed finding or no actionable finding within that bounded scope. Do
+not reopen unchanged passing tests or add speculative extension APIs to inflate
+the review. Full-project completion requires closing this queue or explicitly
+agreeing which acceptance gates are deferred. Recent selector changes remain
+uncommitted; the user's unrelated Optimization import-mode change is preserved.
+
+### DC1–DC4 documentation repair — 2026-10-11
+
+- DC1: refreshed the owning Unity architecture manifest and regenerated the API
+  inventory/candidate map before exporting all 55 central pages. The API scope
+  now explicitly includes Authentication, PlayerProgress and Optimization: 30
+  primary modules and 99 non-test assemblies in the existing inventory roots.
+  This does not expand the inventory to previously excluded Foundation roots.
+  4,734 API entries include 70 compiled assemblies and 29 declared source-fallback
+  assemblies. Reference candidates remain navigation, not behavioral proof;
+  stale/missing/provider evidence stays visible.
+- DC2: root README now separates running the sample from adopting packages and
+  links architecture, operational module guides, generated docs and review status.
+  The exporter maps the three new module READMEs and emits their module pages.
+- DC3: PlayerProgressPlan's initial phase status is explicitly historical, with a
+  current reading guide. PlayerProgress README no longer describes account/cloud
+  integration as universally unimplemented. Game README reflects settings in the
+  shared game checkpoint and configurable debounce, preserving the legacy path.
+  Framework README removes the obsolete Scene-to-MVP runtime dependency claim.
+- DC4: generated adoption guidance now names the repository startup scene,
+  configured initial-route outcome, external provider setup and distinct package
+  adoption acceptance. Source CI invokes `--check-inputs`, which compares both
+  authored-input and generated-Markdown fingerprints without requiring Library.
+  Full `--check` still validates an evidence-backed export locally. The source
+  gate fails on add/edit/delete or hand-edited generated pages and never claims
+  fresh compilation. Regeneration writes the stamp only after export validation.
+
+The full source check initially exposed missing Optimization assembly layers and
+UINavigation.Tests before its Editor dependency. The profile now includes the two
+Optimization assemblies and orders UINavigation.Editor before its tests, matching
+current asmdefs. No runtime dependencies or assemblies were changed. A fresh
+manifest was exported after this profile repair. Source inspection then reports
+140 declared assemblies with no profile/reference/order/metadata errors.
+
+Validation: exporter tests 8/8, source-check tests 12/12 and PublicApi tool tests
+10/10 pass. The broader source gate also ran 134 governance/architecture, 12
+automation and 44 packaging tests successfully. The first PublicApi test invocation
+could not find dotnet on PATH; rerunning with the already installed SDK passed.
+Generated tool build output was restored/removed; no binaries are part of this
+change. Final full docs `--check` and the source-only gate both pass with no errors.
+Authoring and diff hygiene checks also pass. Unity
+refresh establishes the export boundary; no new Play Mode, provider, device or
+native picker-interaction acceptance is claimed. DC1–DC4 implementation is closed
+within these documentation/source-check boundaries; the remaining module review
+and native authoring acceptance queue above remains open.
+
+### Config-reference audit: Analytics, Audio, Haptics and Input — 2026-10-11
+
+This is a bounded source review of configuration ownership, discoverable
+references, extension contracts and existing test coverage. It is not fresh
+runtime, provider, native-Inspector or performance acceptance. No module source
+or production configuration was changed during this review.
+
+| ID | Priority | Current-source finding | Required repair and acceptance |
+| --- | --- | --- | --- |
+| CF12 | P2 | `InputReferenceEditorUtility.BuildSnapshot` discovers every InputActionAsset and groups actions only by map name. `UnityInputModule` instead receives one asset; `UnityInputSource` clones only that asset. `InputFeatureInstaller.inputActions` is the production owner, while GameplayConfig's attributed string fields cannot identify it. A map/action from an inactive asset can be offered; independent assets with identical map/action names become falsely ambiguous. | Select an explicit InputActionAsset authoring context (or a provable consumer owner), use that asset for both map/action options, and preserve stored strings. Test two assets with shared map names, an action existing only in the inactive asset, duplicate entries within one asset, context switching and unavailable context. Do not infer ownership from the first discovered asset. |
+| CF13 | P2 | InputActionIdPropertyDrawer captures `mapId` and options at popup opening. InputReferencePicker.Select invokes its callback after only a busy-state check; InputReferenceEditorUtility.ApplySelection forwards directly to ApplyStringToTargets. Changing the paired map, source asset or serialized target while the popup is open is not revalidated at commit. | Capture target/source identity, reread the paired map and exact current asset membership, validate all selected targets before writing, preserve changed values and show a rejected-selection message. Test changed map, renamed/deleted source action, reordered collection, destroyed target, mixed targets and valid Undo. |
+| CF14 | P2 | AudioAddressPropertyDrawer.ApplySelection validates arguments but does not re-resolve the selected address or clip. AudioAddressPicker holds rows built at opening, closes and invokes `_onSelected` directly. A deleted/renamed address, newly duplicated address or address remapped to another clip can be committed from stale options. | Reuse the Scene-style address guard: capture targets and original clip identity, resolve fresh Addressables entries at commit, require a unique unchanged clip owner, and reject atomically with visible feedback. Test rename/removal/remapping/duplication, stale targets and successful multi-target Undo. Preserve the public string address contract. |
+
+Existing tests establish narrower contracts: InputReferencePropertyDrawerTests
+checks cache reuse, name-based map filtering, display states and duplicate-row
+selection; it does not prove configured-asset isolation or delayed commit
+freshness. AudioAddressPickerTests includes display/search/cache behavior and a
+multi-target write/Undo case; direct helper acceptance does not prove that the
+selected address still exists. These tests were inspected, not rerun, because
+no implementation changed in this review.
+
+Decisions that avoid unnecessary settings or speculative APIs:
+
+- AnalyticsConfig already exposes collection, queue capacity, batch size,
+  payload property count and string length and constructs validated
+  AnalyticsOptions. Provider contracts are separate from Game composition.
+  User-property names and retired names author external identities; no local
+  authoritative catalog was found that would make them mandatory dropdowns.
+  The numeric upper bounds in AnalyticsOptions are explicit module policy,
+  not measured vendor limits. Reconsider them against a concrete larger-payload
+  consumer rather than removing bounded-queue safety or inventing new APIs.
+- HapticsConfig already exposes enablement and minimum interval. Its default
+  adapter declares Basic/None capabilities and returns Unsupported where the
+  platform cannot vibrate; IHapticsProvider is the replacement boundary.
+  The 0.05-second default is configurable, and the 10-second upper bound is
+  module validation policy. No missing existing-reference selector was found
+  in this surface. Hardware feel/capability and provider replacement execution
+  remain outside this review.
+- UnityAudioHost already serializes prewarmed and retained SFX source counts
+  (defaults 8/16); UnityAudioSourcePool consumes those values. Neutral volume,
+  pitch and 2D blend resets establish reused-source state, not content IDs to
+  move into a catalog. Retained pool capacity is not a cap on concurrent
+  playback. This observation makes no device allocation/performance claim.
+- Audio's project Addressables catalog is a legitimate lookup source for its
+  address-based resource contract. Unlike Input, no evidence in this slice
+  justifies inventing a separate selected Audio catalog; CF14 is freshness and
+  identity validation, not a new runtime ownership model.
+
+Coverage position: 14 of 32 module-directory surfaces have now been inspected in
+this configuration/documentation pass. The original ten are listed above; this
+slice adds Analytics, Audio, Haptics and Input. **18 remain**: Authentication,
+LocalNotifications, Network, PlayerProgress, Resource, Save, Transition, Events,
+Lifecycle, Logging, MVP, Pooling, Presentation, PresentationLocalizationUGUI,
+PresentationMVP, Scheduling, Threading and Time. This count tracks bounded review,
+not complete module verification. CF12–CF14 remain implementation work. Repair
+Input scope/freshness together, then Audio address freshness; next review group
+is LocalNotifications, Network, Resource and Transition. Native authoring
+acceptance and the previously listed provider/device boundaries stay open.
+
+
+### CF12–CF14 implementation — 2026-10-11
+
+Input map/action drawers require temporary Input Asset Context, scoped to the
+asset the author intends to use at runtime. An action list requires a unique
+paired map in that asset. Context is per field and must be reselected after
+Editor reload; it does not assign the runtime module's asset or prove automatic
+consumer ownership. Existing strings remain unchanged. Source/options are cached
+and invalidated on project/Undo changes; commit rebuilds the scoped options and
+checks the captured InputActionAsset JSON, target snapshot and paired map before
+an all-target Undo-aware write. Source replacement is rejected by context identity.
+
+Audio retains its Addressables string contract. Commit rebuilds current entries,
+requires the same unique live clip as the original option and rejects changed
+serialized targets. Both pickers keep a stale selection open with feedback instead
+of closing after a rejected write. No runtime API, provider, production asset or
+persisted identifier was changed. No new Unity source files were required.
+
+Four affected assemblies compile. Initial request
+`5a3427fdfe7747edafca1c2a4c3cd771` timed out during compilation with zero tests;
+foregrounding the Editor allowed its terminal timeout to be observed and markers
+to clear. It is not a test pass. After final context-label corrections, request
+`d5c58c56ade54b88b577ac55d28c5ecf` passed 18/18 cases, zero compiler diagnostics,
+failed/skipped/inconclusive tests, at source hash
+`787baa21ab461eb8a039023ccfcb750c53bc00e9b4aab81d5b6990f08a8cd11f`.
+
+The four new cases cover asset isolation/unavailable context, Input multi-target
+Undo and changed map/source/destroyed target, Audio unique live clip identity
+including removal/remapping/duplicates, and rejected clearing of a changed target.
+Audio identity cases use constructed clip/entry fixtures; they do not simulate
+native Addressables authoring during an open popup. Existing Audio Undo coverage
+still tests the write helper. Native mouse/keyboard selection, collection reorder,
+and a real consumer's runtime asset binding remain separate acceptance gates.
+Authoring validation and diff hygiene pass. CF12–CF14 implementation is complete
+within this bounded evidence; module review count remains 14/32, with 18 surfaces
+and the recorded native interaction gates remaining. No commit or push performed.
+
+### Config-reference audit: LocalNotifications, Network, Resource and Transition — 2026-10-11
+
+Bounded source review only: configuration/reference ownership, delayed Editor
+writes, extension surfaces and existing test scope. No runtime/module source,
+production asset or external provider state changed in this slice.
+
+| ID | Priority | Current-source finding | Repair and acceptance |
+| --- | --- | --- | --- |
+| CF15 | P2 | ResourceAddressPropertyDrawer captures filtered options and a property path at opening. ResourceAddressPicker.Select only checks Editor busy state; ResourceAddressEditorUtility.ApplySelection writes directly. ResourceOption retains address/display/detail/type but not asset identity. Rename/removal, same-address replacement or target reorder can leave a stale callback capable of writing. Production consumers include GameplayConfig level/player prefabs and MissionConfig orb resources. | Capture targets and original asset identity, then resolve current Addressables membership with the declared asset type/prefix before committing atomically. Reject a changed owner, incompatible asset or stale target; keep stored values and show feedback. Test removal, rename, replacement, same-type duplicates, type/prefix constraints, target changes and valid multi-object Undo. |
+| CF16 | P2 | LocalNotificationTemplateAssetUtility.CreateAndAssign captures only target/path before a GenericMenu and SaveFilePanelInProject. AssignCreatedTemplate checks target/template existence and property type but does not recheck the original target snapshot, empty reference or busy state. A changed reference can be overwritten, and an array path can identify a different element after reorder. | Capture stable target state before opening the menu; recheck before creating and again before assignment. Reject changed/destroyed targets, replaced references and reordered collections. Define cancellation/created-asset ownership explicitly so rejection cannot delete unrelated assets or leave an unexplained result. Test unchanged assignment/Undo, cancellation, existing-reference replacement, reorder, destruction and busy-state rejection. Native menu/file-dialog interaction remains a separate gate. |
+
+Classification decisions and extension observations:
+
+- LocalNotificationsConfig owns the registry key, Android channel identity/name/
+  description and presentation switches. Registry/channel IDs create persistent
+  external identities; they are not references to a proven existing local
+  catalog. Template references already use typed object fields, and schedule
+  presets expose the content timing. Initial one-hour/09:00 values are editable
+  authoring defaults, not forced runtime schedule policy. Calendar ranges and
+  notification ID hashing constants are technical constraints. The string-length
+  guards are module policy; this audit does not establish them as vendor limits.
+  Notification templates allow request content overrides; no automatic
+  localization integration is claimed. The provider adapter and domain service
+  remain separate; platform delivery/permission behavior needs device evidence.
+- UnityNetworkConfig exposes Disabled/LocalInterface/BackendConnectivity mode,
+  endpoint, interface polling, request timeout, expected HTTP status, online
+  check interval and offline retry interval. Probe options validate absolute
+  HTTP(S) URIs and supported numeric ranges. RetryOptions exposes attempts,
+  delays, multiplier, jitter and a required classifier for retrying. The default
+  maximum delay is overridable; Task.Delay and HTTP status bounds are technical
+  contracts. No authoritative endpoint catalog exists in this module, so manual
+  endpoint entry is not itself a missing dropdown. Probe/monitor interfaces
+  provide replacement seams; this is not a provider replacement execution test.
+- TransitionConfig owns initial coverage and cover/reveal durations with finite
+  nonnegative validation. UnityTransitionSetup holds explicit config, visual
+  and input-blocker references, validates them and composes the module.
+  UnityTransitionVisual defines async cover/reveal, immediate states and
+  validation. No string-ID catalog picker is needed for these typed references.
+  The fade implementation's numeric tolerance is a technical boundary. This
+  review does not verify seamless rendering, cancellation handoff or frame time.
+- Resource's Addressables source matches its runtime loader's key contract;
+  IResourceLoader is the replacement seam. Type and prefix filters are authoring
+  constraints, not evidence of runtime ownership. Do not blindly classify a
+  duplicate address across *different asset types* as the same bug as Input:
+  runtime uses generic LoadAssetAsync<TResource>. Resolve the typed lookup
+  contract before broadening ambiguity rules. CF15 needs same-asset identity
+  revalidation regardless of that separate decision.
+
+Existing ResourceAddressPropertyDrawerTests cover cached discovery, type/prefix
+filtering, display states and duplicate selectability. They do not close delayed
+selection identity. The notification creation helper's source checks are not
+native dialog acceptance; no new workflow test was run for this read-only slice.
+
+Coverage position: **18/32 module-directory surfaces reviewed**, **14 remain**:
+Authentication, PlayerProgress, Save, Events, Lifecycle, Logging, MVP, Pooling,
+Presentation, PresentationLocalizationUGUI, PresentationMVP, Scheduling, Threading
+and Time. This counts the bounded config/documentation review, not complete API
+verification. CF15–CF16 remain repairs; fix Resource freshness and notification
+create/assign ownership before returning to the remaining review queue. Existing
+native picker and provider/device acceptance gaps are preserved. Diff hygiene and
+the documentation input/output stamp check pass; no commit or push performed.
+
+
+### CF15–CF16 repair verification — 2026-10-11
+
+Resource selections now retain the original asset identity, refresh the typed,
+prefix-filtered Addressables source at commit, and reject changed owners or
+non-unique/replaced/missing assets. Rejection keeps the picker open with feedback.
+Local notification creation captures the empty reference owner and revalidates
+before the save dialog, after path selection and before assignment. Cancellation
+creates nothing; a created asset is retained with an actionable message if the
+assignment becomes stale. No runtime IDs, provider behavior or saved data changed.
+
+All four affected assemblies compile locally. Unity request
+`8291252834a54ee5b02fecf2f59cb8f5`, source hash
+`45d25b145a7789cbf03502023b9124470c53e6ba3ee8c1db4daf967c55d9c5d5`,
+passed **44/44**, zero failures/skips/compiler diagnostics; request markers are
+clear. Four new regression methods cover source replacement/removal/duplicates,
+destroyed assets, current multi-object selection and Undo, changed targets,
+notification reference replacement, assignment Undo and destroyed/invalid owners.
+The 140-assembly source graph has no errors. Bounded authoring validation has
+zero errors; its one warning is the existing multi-top-level-type notification
+test fixture, already recorded by prior slices.
+
+This closes the implementation and automated repair gates, not native popup,
+menu, save-dialog cancellation, collection-reorder or busy-state interaction.
+Those acceptance boundaries remain open. Review coverage remains **18/32**;
+next are Authentication, PlayerProgress and Save, followed by the remaining
+infrastructure/presentation modules listed above. No commit or push performed.
+
+Final source validation passes (210 Python tests; no source/graph errors).
+Documentation export/check is current for 55 pages, fingerprint
+`494874a431607e1d891ecd5f9a63000d9145a2268d472528024304da23057c6e`.
+Public API inventory remains 99 assemblies (69 compiled, 30 source fallback);
+fallback and stale evidence candidates are not promoted to behavioral proof.
+The existing governance warning about AGENTS.md context size and two pending
+package rollout entries remain outside this repair slice.
+
+
+### Config-reference audit: Authentication, PlayerProgress and Save — 2026-10-11
+
+Scope: current module configuration/contracts and Game-owned cloud/login/platform
+composition, account environment Inspector, progress configuration/lookup setup,
+and Save Manager/toolbar selection and destructive callbacks. This is a bounded
+source/configuration/documentation review, not a new end-to-end cloud test or a
+complete public API certification. No login, cloud write, local deletion, deploy,
+Unity refresh or runtime change was performed in this slice.
+
+| ID | Priority | Current-source finding | Proposed repair and acceptance |
+| --- | --- | --- | --- |
+| CF17 | P1 | `SaveEditorDataUtility.FindDefaultConfig` sorts all SaveConfig GUIDs and returns the first. SaveQuickAccessToolbar uses that result for Reveal, Clear Saves and Clear All. SaveManagerWindow also uses it on enable. Runtime instead uses SaveServiceInstaller's explicit reference. With multiple configs the toolbar can clear a different save directory from the selected game's directory; its confirmation names only a count, not the config/path. This is a supported multi-config ambiguity, not evidence that the current single-config project already lost data. | Auto-resolve only an unambiguous config. With multiple configs require an explicit choice, preserve that choice by asset identity, and show config/directory in the confirmation. Snapshot the confirmed directory and reject changed/destroyed config before destructive work. Test two configs with isolated directories, no selection, changed selection/directory, cancellation and preservation of the other directory. Never infer runtime ownership from GUID order. |
+| CF18 | P2 | SaveQuickAccessToolbar disables actions when its GenericMenu is built, but ClearPlayerPrefsWithConfirmation calls PlayerPrefs.DeleteAll after the dialog without rechecking IsEditorBusy. ClearAll has the same path when config is null; with a config, only DeleteSaveFiles supplies a busy guard. Menu-time state does not protect the later destructive callback. | Revalidate authoring state before confirmation and immediately before mutation in every destructive path. Validate all preconditions before either half of Clear All; reject a stale context without clearing PlayerPrefs. Cover menu-open-to-busy and confirmation-to-busy transitions through a controlled callback seam; native interaction remains separate. |
+| CF19 | P2 | PlayerProgressCloudConfigEditor.RefreshPlatforms uses only provider.SupportsHost. PlayerCloudLoginConfig.Validate checks the provider and catalog, and UnityPlayerProgressCloudConfig.Validate checks exchange existence but not each enabled host against that exchange. CreateRuntime checks captured exchange.SupportsHost later. Thus a provider supporting Editor and Android paired with an Android-only exchange can advertise Editor, pass config/build validation, then fail at runtime creation. Existing CreateRuntime_WhenExchangeCannotUseHost_RejectsBeforeLoginFactory covers runtime rejection, not early authoring validation. | Define one cloud-owned login/platform capability query used by Inspector and validation; Unity intersects provider and credential-exchange support. Preserve selected invalid IDs for explicit repair. Keep runtime validation as defense. Test the mismatched pair, valid intersection, unsupported selection removal, custom cloud defaults and additive exchange registration without provider-brand switches. |
+| DC5 | P2 | Authentication README's Cloud-owned login configuration section still calls the old PlayerProgressCloudSelectionConfig the current path, tells readers to choose hosts on the provider asset, and says cloud writer/load UI is unfinished. Later paragraphs partly supersede it; current code uses PlayerCloudConfig, cloud-owned platform entries, guarded writes and route-restart loading. Historical evidence is mixed into the setup path. | Put one current setup/extension path first; label/archive earlier evidence and link to the owning ledger/plan. Explain optional cached-session restoration and SDK cancellation boundaries separately from the normal setup. Do not promote historical OAuth/device evidence. |
+| DC6 | P2 | Canonical authoring conventions and Game AGENTS describe dotted save keys, but SaveKeyValidator, SaveKeyPropertyDrawer and Save README accept only letters/digits/hyphen/underscore. Following the project-wide example produces a rejected Save key. | Clarify the difference between logical/domain identifiers and physical Save keys in the canonical guidance. Preserve existing storage names and validators; a dotted-key runtime migration is not implied or authorized. Include valid examples for each identifier owner. |
+
+Classification and extension conclusions:
+
+- Authentication is a provider/platform adapter with Game-owned composition.
+  Environment discovery already uses the Unity Services Editor list and retains
+  an unverified stored value. Client ID remains SDK-owned. Provider assets are
+  typed references, platform choices come from the cloud catalog, and default
+  platform IDs are centralized technical mappings rather than duplicate Editor
+  brand lists. Authentication service/provider interfaces support replacement;
+  this audit does not establish a real Google/Facebook/Apple implementation.
+- Account command/restore deadlines are configurable in PlayerAccountTimingConfig.
+  A cancellation deadline does not prove SDK settlement; the existing unresolved
+  browser-flow ownership boundary remains explicit. No timeout-to-force-release
+  change is proposed.
+- PlayerProgress is a configured system with provider adapters. Local payload and
+  envelope budgets come from PlayerProgressStorageConfig; cloud capacities and
+  timing come from the selected Unity cloud's config and immutable options.
+  These are application budgets, not verified service quotas. CandidateReader's
+  legacy constants/constructor are not the active configured read budget: the
+  current request path consumes `_options.MaximumResponseBytes` and other options.
+  Do not report every numeric search hit as an active hard-code defect.
+- Cloud auto-save is optional and configured independently from local persistence.
+  Typed section registrations belong to Game composition. Cloud load and QA-copy
+  load share GamePlayerProgressLoadFlow and IApplicationRouteRestart; authentication
+  alone grants neither import consent nor permission to overwrite cloud progress.
+  Existing tests are present for capacity, profile handoff, full game data restore,
+  pending uploads, guarded auto-save and QA isolation; they were not rerun here.
+- QA lookup is selected through a typed PlayerProgressLookupConfig and each provider
+  creates its own adapter. The active Unity implementation is the C# module route
+  in UnityCloudCodeProgressLookupConfig. Module/function and arbitrary player IDs
+  are external identities; validated manual entry is legitimate without a trusted
+  discovery catalog. UnityPlayerProgressQaLookupConfig is retained legacy source,
+  not the active inline cloud configuration. Tool installation/deployment is not
+  needed for this read-only review.
+- Save is configured infrastructure. SaveServiceInstaller already holds a typed
+  SaveConfig reference, and the directory is configured/validated. Extension and
+  envelope version/checksum constants are persistence contracts, not settings.
+  SaveKey creates an identity rather than referencing a discoverable catalog, so
+  validated generation/rename is appropriate; automatic key migration is not.
+  Import already snapshots config/destination around overwrite confirmation; the
+  toolbar's ambiguous config and later destructive checks remain distinct gaps.
+
+Adoption: keep existing environment/cloud/provider and Save Manager surfaces;
+no new dashboard or Runtime Debug page is justified. The shortest account path
+is linked Services project -> PlayerCloudConfig -> chosen cloud -> environment,
+login entries/platforms and optional lookup -> persistent installer/GameFlow.
+Save uses an explicit SaveConfig in persistent composition. External provider
+setup, actual browser cancellation/account switching, deployment and device
+acceptance remain external/manual boundaries.
+
+Coverage: **21/32 module-directory surfaces reviewed**, **11 remain**: Events,
+Lifecycle, Logging, MVP, Pooling, Presentation, PresentationLocalizationUGUI,
+PresentationMVP, Scheduling, Threading and Time. This is config/documentation
+coverage only. Next repair priority is CF17–CF18 (destructive Save tooling), then
+CF19 (shared login capability validation), then DC5–DC6 (current setup and identifier
+rules). Exact implementation scopes and their focused tests must be prepared
+before code mutation. Existing CF15–CF16 native interaction exclusions remain.
+Only this report changed in the current audit; unrelated source/assets and prior
+uncommitted repairs are preserved. No commit or push was performed.
+
+
+### CF17–CF19 and DC5–DC6 implementation — 2026-10-11
+
+Implemented unique-only SaveConfig discovery and an explicit toolbar route to
+choose a config in Save Manager. The window serializes its selected asset.
+Clear All is disabled without an unambiguous toolbar config; PlayerPrefs has its
+own separately confirmed command. Confirmations show config/directory, validate
+before opening and again before deletion, and reject a changed/destroyed config
+or a busy Editor. Save Manager also rejects changed selection. This is not an
+atomic rollback guarantee across filesystem failures and PlayerPrefs.
+
+Cloud-owned SupportsLoginOnPlatform now supplies one capability query to Inspector
+and validation. Unity checks both credential provider and registered exchange;
+legacy and current login lists fail early on unsupported enabled platforms.
+Runtime checks remain. Existing invalid IDs remain visible for repair.
+
+Authentication README now starts with the current setup path and labels the old
+cloud-selection instructions historical. Canonical authoring and Game guidance
+now distinguish physical Save keys (letters/digits/hyphen/underscore) from logical
+dotted IDs. No persisted key rename or data migration was performed.
+
+Validation: Save request `65744efb9bf54be88fc3b3e73d859453` passed 40/40; login
+request `9e6a52eb859d4b5a89336d2483acf419` passed 25/25. Both have zero compiler
+diagnostics. Source hashes and public capability evidence are in the API ledger.
+The first login request timed out with zero tests during compilation; only the
+completed retry counts. Five affected assemblies compile locally. Authoring has
+zero errors and one existing SaveManagerWindow multi-type warning. The 134
+repository skill tests pass. Native popup/confirmation, real PlayerPrefs deletion,
+OAuth/device and whole-module acceptance remain outside these automated checks.
+
+Review coverage remains 21/32; next review queue: Events, Lifecycle, Logging,
+MVP, Pooling, Presentation, PresentationLocalizationUGUI, PresentationMVP,
+Scheduling, Threading and Time. No commit/push, package manifest changes, cloud
+writes or production save deletion. Prior Optimize asset changes are preserved.
+
+Final documentation export/check passes for 55 pages. The current API scanner
+reports 99 assemblies, 67 compiled and 32 source fallback (4380 API entries).
+This differs from the previous mixed inventory and is not a claim that APIs were
+deleted or that all assemblies were behaviorally verified; fallback/stale evidence
+remains unpromoted. The affected Unity assemblies and exact tests are verified
+independently above. Source graph checks pass for 140 declared assemblies;
+automation request/active markers are clear.
+
+
+### Config-reference audit: Events, Lifecycle and Logging — 2026-10-11
+
+Bounded current-source review: module READMEs, Events creation drawers/helper and
+signal/reference/listener ownership, Lifecycle composition/driver/dispatch,
+Logging config/Inspector/build advisory, existing test surfaces, and Game's
+CoreInfrastructureFeatureInstaller. No source mutation, live Unity action, new
+performance measurement or test execution was needed for this read-only audit.
+
+| ID | Priority | Current-source finding | Proposed repair and acceptance |
+| --- | --- | --- | --- |
+| CF20 | P2 | Events ScriptableAssetCreationUtility.ShowCreateWorkflow captures a SerializedProperty in GenericMenu callbacks (`property.displayName`) and only retains target/path for assignment. CreateAndAssign checks busy state before the save dialog but not after it, and does not recheck owner snapshot or an empty reference before writing. A replaced reference can be overwritten, a reordered array path can identify another entry, and a disposed SerializedProperty can fail before the dialog. Both ScriptableAssetReferenceDrawer and ScriptableReferenceDrawer use this helper. | Capture display text and serialized owner state before opening; never retain SerializedProperty in delayed callbacks. Recheck owner, field compatibility, empty reference and Editor state before dialog, after path selection and before assignment. Define retained-created-asset feedback/Undo when late rejection occurs. Cover valid assignment/Undo, changed reference, reordered collection, destroyed owner, cancellation, incompatible field and busy transitions; native menu/file-dialog acceptance remains separate. |
+| CF21 | P2 | LogConfigEditor disables authoring only with EditorApplication.isPlaying. It does not cover isPlayingOrWillChangePlaymode, compilation or asset import, and ApplyPreset has no own busy-state admission check. This differs from the documented immutable startup-config boundary and shared Editor authoring rules. | Apply the common authoring-busy scope to fields/presets and recheck at preset commit. Preserve serialized Undo and existing preset semantics. Test unchanged valid presets/Undo and rejection during each busy state; native transition interaction remains a separate acceptance gate. |
+
+Classification and adoption decisions:
+
+- Events is a content-authoring workflow, not a DI service or general command bus.
+  Channel/variable fields already use typed Unity asset references. Constant-or-
+  variable mode, initial values, listener priority and invoke-current-value choices
+  are authored at their owning fields; no typed identity needs a manual ID picker.
+  TypeCache discovers compatible concrete player-assembly types instead of a
+  provider-brand switch. Discovery is cached. Asset/type display names are labels,
+  not persisted runtime lookup keys. Existing tests cover type discovery/filtering,
+  default folder policy and caching, but not the delayed creation assignment above.
+- ScriptableSignal dispatch captures a stable subscriber array, preserves priority
+  and subscription ordering, skips disposed subscriptions and aggregates callback
+  failures. Listener bindings release subscriptions on disable; runtime-session
+  generation resets retained ScriptableObject state when Domain Reload is disabled.
+  These are source observations with existing fixtures, not a new Play Mode run.
+  Keep the existing Inspector/Create workflow; no extra manager/debug page is needed.
+- Lifecycle is zero-configuration infrastructure. Its module declares Logging and
+  Threading dependencies and resolves one shared driver through composition
+  validation. The driver forwards Unity callbacks and disconnects the static
+  low-memory handler on shutdown; the service contains subscriber/logging failures.
+  There is no content catalog, endpoint, retry interval or provider list needing
+  a config selector. Unity event names and the initial pause fallback are adapter
+  semantics. No new defect was established in this bounded config/adoption review.
+  Keep module registration plus IUnityLifecycle injection as the shortest setup;
+  do not create an empty configuration asset or dedicated Editor tool.
+- Logging is configured infrastructure. Optional LogConfig controls master enable,
+  per-level enable/tag/color and source tag; absent config has the documented
+  enabled fallback. Enum-derived entries and severity thresholds share LogLevel;
+  presets are authoring conveniences, not unchangeable product policy. Source tags
+  identify new diagnostic categories, so free text/type-scoped APIs are appropriate.
+  ILogService is the replacement boundary; no unrequested sink pipeline is needed.
+  Game supplies a typed LogConfig through CoreInfrastructureFeatureInstaller.
+  Build validation scans all config assets and only warns; its wording can imply an
+  unused asset is active, so treat that advisory as project-wide inspection rather
+  than proof of actual build composition. This is a wording recommendation, not a
+  reason to block release or add automatic config mutation.
+- READMEs describe the relevant setup, synchronous/threading boundaries, ownership
+  and allocation limitations. Copy-on-write source structure is not target-device
+  profiling. Keep focus/pause/low-memory/device logging and real frame-budget
+  acceptance open. No new hard-coded operational setting was established beyond
+  the Editor admission defects above.
+
+Coverage: **24/32 module-directory surfaces reviewed**, **8 remain**: MVP,
+Pooling, Presentation, PresentationLocalizationUGUI, PresentationMVP, Scheduling,
+Threading and Time. Next repair priority is CF20's stale Events creation callback,
+then CF21's Logging authoring guard. Prepare an exact bounded repair/test scope
+before implementation. Existing native/provider/device exclusions remain.
+Only this report changed in the current audit; no commit or push performed.
+
+
+### CF20–CF21 implementation and automated evidence — 2026-10-11
+
+Events Create now captures plain display text and a serialized owner snapshot;
+no delayed callback retains SerializedProperty. It rechecks the owner, compatible
+type, empty reference and busy Editor state before the dialog, after path choice
+and before assignment. Late assignment rejection keeps the created asset with
+manual-assignment/Undo feedback. Logging's Inspector and ApplyPreset share the
+Play-transition/compile/import guard. No runtime event or log API was changed.
+
+Four affected assemblies compile locally. Request
+`46e89ef1ccb7433294250471c915572c`, source hash
+`ec2275a3dbb2e1a7918b5c001f7342f5f1a6bd9f07050d1a713e2471cc0a88c8`,
+passed **16/16**, zero compiler diagnostics/failures/skips. Regression cases cover
+current assignment/Undo, incompatible asset types, replacement references,
+reordered serialized owner data, destroyed owners, and Logging's idle-state
+predicate; existing preset Undo and type-discovery cases also pass. Native dialogs,
+actual busy-state UI transitions and the post-creation rejection message remain
+separate acceptance gates. Authoring has zero errors and one existing multi-type
+Events test-file warning. The 140-assembly source graph and diff hygiene pass.
+
+Review remains **24/32**; the next bounded review is MVP/Presentation and its
+UGUI localization/MVP integrations, followed by Pooling, Scheduling, Threading
+and Time. Existing provider/device/native acceptance exclusions remain open.
+No commit/push or production asset/data changes were made in this slice.
+
+
+### Config-reference audit: MVP and Presentation integrations — 2026-10-11
+
+Bounded current-source review of MVP, Presentation, PresentationLocalizationUGUI
+and PresentationMVP: README setup paths, serialized configuration, custom
+Inspectors, migration service/window, presenter and UI scope ownership, and
+existing focused test surfaces. This is source evidence; no new Unity tests,
+live Inspector interaction, migration execution or device profiling occurred.
+
+| ID | Priority | Current-source finding | Proposed repair and acceptance |
+| --- | --- | --- | --- |
+| CF22 | P1 | LocalizationMigrationService retains TransformIndexPath and CurrentText from Scan. ValidateSelected checks key/value conflicts only; ResolveText checks only whether a TMP_Text exists at that index. Reordering children can target another label, changing text can import an obsolete fallback, and assigning a binding after Scan can be overwritten. Apply saves assets sequentially before writing fallback entries, so a later failure can leave partial changes. | Bind preview to current asset/config identity and reject stale candidates before any write. Revalidate target identity, literal and existing binding for the complete selected batch. Define failure recovery for already-saved assets instead of relying on Undo for unloaded prefab/preview-scene objects. Test reorder, changed literal, newly assigned binding, deleted target, changed config, later-asset failure and unchanged valid/idempotent application. Native scene/prefab persistence and recovery require separate workflow evidence. |
+| CF23 | P2 | UnityLocalizedText serializes fontProfile and Render uses it, but UnityLocalizedTextEditor draws only target and localizationKey. The documented optional font profile cannot be assigned through the normal custom Inspector. Existing runtime tests assign it through SerializedObject, which does not verify the Inspector setup path. | Expose the existing field with serialized Undo and preserve null behavior. Verify assign/clear/Undo, prefab persistence and locale font resolution; confirm the real Inspector exposes it. No new runtime font API is needed. |
+| CF24 | P2 | LocalizedFontProfile.LocaleFont.locale is plain text with no locale picker. ValidateConfiguration checks empty/duplicate IDs and missing fonts, but not catalog membership. A typo is accepted and Resolve silently uses defaultFont for the actual locale. | Offer locale selection from an explicit LocalizationConfig authoring context; retain existing IDs, surface unknown values, and handle missing/multiple configs without selecting an arbitrary first asset. Preserve runtime independence and default-font fallback. Test valid/unknown/renamed locales and missing/ambiguous contexts. |
+| CF25 | P2 | ViewRootEditor leaves the binder field editable and guards Collect only for Play transitions. UGuiToggleVisualStateViewEditor leaves fields editable, guards preview only with Application.isPlaying, and ApplyPreview has no admission guard. UnityLocalizedTextEditor guards fields only with isPlaying; Reuse/AssignKey is unguarded although Create already checks transition/compile/import. | Apply consistent authoring guards to these mutation paths, including commit helpers, while leaving read-only validation/navigation available. Preserve Undo and prefab overrides. Test valid operations and busy-state rejection; actual Editor transition interaction remains a separate gate. |
+
+Classification and design observations:
+
+- MVP is scope-owned infrastructure with authored binder references. PresenterBinder,
+  IPresenter and IPresenterView/IView provide the existing extension boundary;
+  no string-based presenter registry or extra config asset is required. ViewRoot
+  validates null/duplicate/foreign binders before construction and owns cleanup.
+  Keep hierarchy collection as an authoring aid, with explicit serialized order.
+- Presentation combines engine-independent interaction contracts with optional
+  Unity/UGUI adapters. UnityUIScope discovers nearest-scope participants, orders
+  them by declared Order and performs reverse rollback/disposal. Equal order/type
+  does not establish a semantic dependency; consumers must declare order when
+  required. The current review does not certify every public lifecycle path.
+- Motion timing/brightness/scale are already in UGuiActionButtonMotionConfig.
+  Spinner speed, virtualized-list height/spacing/overscan and canvas reference
+  resolutions are serialized choices. Their numeric defaults are not inaccessible
+  hard-coded product settings. Canvas Expand is the documented adapter policy;
+  alternate behavior can use a different adapter. Fixed-height list limitations
+  are documented; do not add speculative variable-height/grid APIs.
+- PresentationLocalizationUGUI is a content-authoring/provider integration.
+  Key selection already uses the Localization catalog; newly created keys remain
+  authored identifiers. Its existing Inspector and migration window serve real
+  workflows, but CF22–CF25 prevent declaring authoring setup complete. Font
+  coverage diagnostics and runtime per-locale font selection are separate paths.
+- PresentationMVP is an optional adapter with same-GameObject ViewRoot validation,
+  typed scope participation and reverse cleanup. Its order 100 is a documented
+  lifecycle phase between localization and sensory feedback, not a player tuning
+  setting. Keep the default Inspector; no separate manager/debug page is needed.
+- READMEs describe ownership, shortest setup, optional integrations and important
+  limitations. Repair documentation with the affected behavior: expose the font
+  assignment path and explain migration freshness/recovery. Existing test files
+  are evidence of test coverage intent, not newly executed acceptance. No claim
+  of zero-allocation runtime or target-device smoothness is made here.
+
+Coverage: **28/32 module-directory surfaces reviewed**, **4 remain**: Pooling,
+Scheduling, Threading and Time. This denominator is the bounded config/docs audit,
+not module completion or full public-API verification. Repair priority: CF22,
+then CF23/CF24, then CF25. Prepare bounded implementation scopes and targeted
+regressions; retain native/provider/device exclusions. Only this report was
+changed in this audit; no runtime/config assets, commit or push were changed.
+
+
+### CF22 implementation and automated evidence — 2026-10-11
+
+Approved exact scope fingerprint:
+`2cc1380b59eb9ea3ac132edffd5cc558f6a71bc5d0c8d40ca22118a39d1f8e34`.
+Changed only LocalizationMigrationService, LocalizationMigrationWindow,
+LocalizationMigrationServiceTests, the integration README, this report and the
+public API ledger in this slice. Earlier dirty work remains untouched.
+
+The migration service now binds scan results to the selected saved config,
+asset bytes, GUID/dependency hash and original target fields. It validates the
+complete selected batch and fallback document before creating any changes,
+then rechecks at each commit. Changing the window config clears the preview.
+Open target scenes/Prefab Mode and dirty config/assets are rejected. Existing
+keys and persisted runtime schemas are preserved.
+
+A unique temporary backup directory contains the selected files and config
+before writes. A handled failure restores every attempted file and reimports it;
+errors retain the backup directory and identify incomplete recovery. Successful
+migrations remove backups. This is a disk operation: version control owns
+reversal after success, and no misleading config-only Undo is created. It does
+not guarantee recovery from process termination or external concurrent writes.
+
+The new scene tests also exposed an existing production defect: ApplyScene
+attempted to save an Editor preview scene, which Unity rejects. Reading still
+uses preview scenes; writing now owns an additive scene, saves it, closes it,
+and restores the previous active scene. Test fixtures create isolated saved
+scene files without replacing the Test Runner's untitled scene.
+
+Both affected assemblies compile locally. Final Unity request
+`32db36bcd7ce4fabb5d1017e98de637a`, current source hash
+`bdedde8a7ae035d91a7d0fe64d039ded800ec1242910bab24072732e033734a9`,
+passed **16/16**, zero compiler errors/warnings/failures/skips. Earlier runs
+returned 14/16 because the two scene fixtures used incompatible creation paths;
+those failures are superseded by the exact final-source result, not ignored.
+Passing regressions cover changed text, reordered hierarchy, new bindings,
+deleted targets, changed/alternate config, stale later candidates, byte-level
+rollback and reloaded config state after commit failure, dirty open scenes,
+scene persistence, active scene/count preservation and existing idempotence.
+Authoring validation and source graph pass (140 assemblies, zero source errors).
+
+Workflow boundary: native window interaction and actual disk/permission failure
+while restoring remain unverified. No production migration, cloud write, commit
+or push was performed. Generated Documentation/UnityArchitect pages/input stamp
+are now stale against updated source documentation; regeneration is outside this
+six-file scope and remains a follow-up, not a passing documentation freshness
+claim. Canonical README/report/ledger are updated.
+
+Config/docs audit coverage remains **28/32**. CF23 (hidden font profile), CF24
+(locale selection) and CF25 (Editor authoring guards) are still open, followed
+by the four remaining audit surfaces: Pooling, Scheduling, Threading and Time.
+
+
+### CF23–CF25 implementation checkpoint — 2026-10-11
+
+Approved fingerprint:
+`d73aba0f3ee28ff5bca902ac17016a74cec04906d5e35763e555d79e72b5550d`.
+The existing fontProfile field is visible in UnityLocalizedText Inspector.
+LocalizedFontProfileEditor selects locale IDs from the active LocalizationConfig
+shared with Localization Manager. Its source is Editor context; no runtime config
+reference or locale list was added. Unknown/ambiguous stored IDs remain visible;
+empty, duplicate and already assigned choices are disabled. Commit checks both
+serialized owner/config snapshots and the current active config. Three existing
+Inspectors now share authoring-busy scopes and guard their mutation helpers.
+
+New tests cover serialized font assignment/Undo, key assignment/Undo, locale
+selection/Undo, missing and duplicate IDs, changed config/owner/active selection,
+changed arrays, destroyed owners, duplicate row assignment, toggle preview/Undo
+and the Play-transition/compile/import admission predicates. Final current-source
+Unity execution passed all 45 cases.
+
+All six affected Editor/test assemblies compile with zero diagnostics after an
+initial disk-space failure. Authoring reports zero errors/warnings, both new
+script GUIDs are unique, and the source graph reports 140 assemblies with zero
+errors. No runtime schema, assembly dependency, production asset or package.json
+was changed. The first test request `926c46d50ec6402cb4df5d6412aabae1` expired
+before processing while Unity was starting. After the Editor recovered, request
+`624e045dacd541eaa4f09398a225dc30` passed 44/45: the preview Undo test expected
+Off color although its original serialized Image was white. The test now checks
+restoration of the original color and indicator active state. Production preview
+code did not require a change.
+
+Final request `5ae968e7d286456ea8b58b0c6692617a`, source hash
+`11a5e4a6594688dc998f670b4414eaa1ddefb8c91e1807d5546ad0203863f4ea`,
+passed **45/45**, zero failures/skips/inconclusive results and zero compiler
+errors/warnings. All three requested test assemblies were discovered. Request
+and active markers cleared. The architecture manifest refreshed successfully.
+
+Native Inspector/menu interaction and real busy-state transitions remain separate
+acceptance boundaries. Automated implementation gates pass; this does not claim
+complete native authoring workflow verification. Config/docs audit coverage is
+still 28/32; Pooling, Scheduling, Threading and Time remain to be reviewed.
+
+Documentation follow-through: the owning Unity Editor exported a fresh manifest;
+Architecture Doctor passed 9/9 with zero errors/warnings (140 declared assemblies,
+137 compiled; the three inactive AdMob assemblies remain source-only). API
+inventory/evidence candidates were regenerated without promoting candidate
+references into behavioral proof. All 55 generated documentation pages and their
+input stamp were regenerated; full byte-for-byte export validation passed for
+4,379 API identifiers. Source authoring and diff hygiene checks pass. Automation
+and architecture request/import markers are absent. No commit or push performed.
+
+
+### Final config/docs audit: Pooling, Scheduling, Threading and Time — 2026-10-11
+
+The bounded source/configuration/documentation audit now covers **32/32** module
+surfaces. This is audit coverage, not complete module, public API, provider or
+device acceptance. Existing native Inspector gates from CF23–CF25 remain open.
+
+Pooling supports caller-owned capacity, resource address keys and independent
+scope ownership. No new pool catalog or manager is needed. The literal defaults
+were repeated in interface and implementation; the approved repair centralizes
+100 at IObjectPoolFactory.DefaultMaximumSize and 32 at
+IUnityGameObjectPoolService.DefaultMaximumRetained. Optional argument values and
+retention semantics remain unchanged, preserving source and compiled callers.
+
+Scheduling and Threading already expose immutable options. Game's Bootstrap
+installer previously always chose defaults. Its default Inspector now exposes
+queue capacity, operation count, cooperative millisecond budget and application
+scheduler callback count. Existing serialized components retain field defaults;
+invalid values are rejected before module/service registration. The module options
+remain authoritative for validation. Values are captured during construction;
+there is no live retuning. Persistent's existing SchedulerServiceInstaller owns a
+separate scoped scheduler and is not changed by application budget edits.
+
+Time's ownership, external pause handling and clock distinctions require no new
+configuration asset. The README's obsolete slider description now matches the
+existing speed preset buttons. QA presets remain project presentation choices;
+no extra selector catalog or Editor window was added.
+
+Approved scope fingerprint:
+`1e69d0742885f834011f4e8e37c2dea36e17bee7d6294b09b5b22aa570f24610`.
+Four affected assemblies compile locally with zero diagnostics. Authoring passes
+with two pre-existing multi-type-file warnings (CoreInfrastructureFeatureInstaller
+and IObjectPool). Focused Unity test and documentation freshness results follow.
+No scene, prefab, package.json, player data, commit or push is part of this slice.
+
+Current-source Unity request `f857417d21344a6abf894c1067568711` passed 35/35:
+22 GameApplicationCompositionRoot cases (including nine new budget cases) and
+13 UnityGameObjectPoolService cases. Compiler errors/warnings and skips were zero.
+Source hash: `b64a55eda936d69c6e8b11b2cbe78ee72eb93759a025c90ecdc4b987b50693bd`.
+The new cases exercise real composed service queue capacity, dispatch count,
+scheduler callback budgeting, default setup and invalid-budget rejection before
+registration with successful retry on the same builder. Millisecond deadline
+accuracy is not measured by these tests. The first filter used the wrong namespace
+for ObjectPoolTests, so that fixture is tracked by a separate focused request;
+35/35 does not claim generic pool coverage.
+
+Supplemental request `3e8359b79a234721a022bf5450f13616` at the same source hash
+passed ObjectPoolTests 10/10, zero compiler diagnostics/failures/skips. Together the
+two runs cover 45 distinct cases. Request/active markers cleared. Existing scene
+composition also built successfully with the new fields' default initializers.
+This is automated composition evidence, not native Inspector interaction or
+measured target-device frame performance.
+
+Final documentation gate: the architecture manifest refreshed, Architecture
+Doctor passed 9/9 with zero errors/warnings, and API inventory now includes the
+two added constants (4,381 API identifiers). All 55 generated pages and input
+stamp were regenerated; full export drift check passed. Diff hygiene passed;
+request/active/refresh markers are absent. No new Unity assets or GUIDs were
+introduced. This closes the approved implementation/documentation slice, while
+native authoring, provider and measured device-performance exclusions remain.

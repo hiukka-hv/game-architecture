@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Inventory Pending"
-last_verified_at: "2026-08-29T13:46:17.2568461Z"
-project_fingerprint: "a652b6aaf7db5ff7c0aeee46d5eba499517a2c4436674245812cc13bdd58f2e9"
+last_verified_at: "2026-10-11T15:45:17.6959450Z"
+project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -23,7 +23,7 @@ Bounded worker-to-main-thread dispatch, cancellation-safe async invocation, back
 - Curated ledger status: **Inventory Pending**.
 - Inventory campaign: `3`.
 - Public types: **3**.
-- Public API entries: **20**.
+- Public API entries: **15**.
 - API inventory proves surface identity only. Candidate references below are navigation evidence, not behavioral verification.
 - Canonical operational guide: [Assets/UnityArchitect/Modules/Threading/README.md](../../../Assets/UnityArchitect/Modules/Threading/README.md).
 - Coverage ledger: [module-public-api-coverage-ledger.md](../../../.agents/knowledge/module-public-api-coverage-ledger.md).
@@ -38,8 +38,8 @@ Bounded worker-to-main-thread dispatch, cancellation-safe async invocation, back
 
 | Assembly | Owner kind | Source mode | Types | APIs |
 |---|---|---|---:|---:|
-| `UnityArchitect.Platforms.Unity.Threading` | module | compiled-metadata | 2 | 14 |
-| `UnityArchitect.Systems.Threading` | module | compiled-metadata | 1 | 6 |
+| `UnityArchitect.Platforms.Unity.Threading` | module | source-fallback | 2 | 14 |
+| `UnityArchitect.Systems.Threading` | module | source-fallback | 1 | 1 |
 
 Internal assembly references outside this owner:
 
@@ -63,15 +63,15 @@ Package specifications that include this owner's source:
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 5 | Fresh reference candidate |
-| `missing` | 13 | No compiled-reference candidate |
-| `passive-owning-contract-review` | 2 | Owning-contract review candidate |
-| `provider-pending` | 0 | Provider/device review pending |
+| `fresh-reference-candidate` | 0 | Fresh reference candidate |
+| `missing` | 0 | No compiled-reference candidate |
+| `passive-owning-contract-review` | 0 | Owning-contract review candidate |
+| `provider-pending` | 15 | Provider/device review pending |
 | `stale-reference-candidate` | 0 | Stale reference candidate |
 
 Lifecycle-related types found by name (review candidates, not proof):
 
-- `UnityArchitect.Systems.Threading.IMainThreadDispatcher`
+- None found by the bounded naming scan.
 
 ## Public API inventory
 
@@ -79,26 +79,21 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 
 | Stable API ID | Assembly | Declaring type | Kind | Visibility | Signature | Source | Readiness |
 |---|---|---|---|---|---|---|---|
-| `api:4af39483c6fc089506e709030f4901da2b37cac5b2b696d8927e2b12e44e0aa2` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | constructor | public | `public ctor(System.Int32 maximumPendingOperations = 1024, System.Int32 maximumOperationsPerUpdate = 64, System.Double maximumMillisecondsPerUpdate = 1)` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `missing` |
-| `api:deb671efbbf897931b7b42207257b4c54e915a54cae61170ffdfdea9e57331c6` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | field | public | `public static const System.Double DefaultMaximumMillisecondsPerUpdate = 1` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `missing` |
-| `api:88643042e24c12d02d7047d8357de43179e210ad868b879aaee156ac8f51ecf3` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | field | public | `public static const System.Int32 DefaultMaximumOperationsPerUpdate = 64` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `missing` |
-| `api:2833780d078d61f7e1c579c63ef23d09513380868d22073ccf6f903beea965ed` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | field | public | `public static const System.Int32 DefaultMaximumPendingOperations = 1024` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `missing` |
-| `api:9ebf7cda261c5b18f5718cd8e12cb452022c8283febff11836d0002cce878483` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | property | public | ` staticUnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions Default { public get; }` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `missing` |
-| `api:4241d618587414e00cd40afac397f9ed3b773c8f7373ac5b8cb035d685119374` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | property | public | `System.Double MaximumMillisecondsPerUpdate { public get; }` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `missing` |
-| `api:b3ae78cc32fdfa35688bacdc3c01e729970a2e5bedcf0d657bc2aa7f4430bbc9` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | property | public | `System.Int32 MaximumOperationsPerUpdate { public get; }` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `missing` |
-| `api:b6b01d20e91df83f572601da55e747b51cb7ccc47db55ac374fdac716cb3ff01` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | property | public | `System.Int32 MaximumPendingOperations { public get; }` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `missing` |
-| `api:25e8aac91e700272eaebe817f1daa828227a82cbf9af2af3930cd7df4a9f926f` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | type | public | `public sealed class UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `missing` |
-| `api:9b7677bba813c9d6069719e7cc11e52434186f9b24ccd33a3c91daf8adc2352b` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadModule` | constructor | public | `public ctor()` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadModule.cs` | `fresh-reference-candidate` |
-| `api:6c534091d7cc0dc628bc240433c7e3e1b330858f64bce55c2d438852e72e6b80` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadModule` | constructor | public | `public ctor(UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions options)` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadModule.cs` | `missing` |
-| `api:98e803f24f3e687368f645a13429ddcc836056281125bb17bde80a2c9e74bd07` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadModule` | method | public | `public sealed override System.Void ConfigureServices(UnityArchitect.Core.DependencyInjection.ServiceCollection services)` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadModule.cs` | `missing` |
-| `api:8a964c9bc7cefdd29a71a688ff6a712c283c141fd041f7e3de20e7c346ada478` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadModule` | property | public | ` sealed overrideSystem.Collections.Generic.IReadOnlyList&lt;System.Type&gt; Dependencies { public get; }` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadModule.cs` | `passive-owning-contract-review` |
-| `api:2dd045c0a033dfaf490c92ce2fab42495688ac9a0f364f6cf3af9ab19d65ea39` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadModule` | type | public | `public sealed class UnityArchitect.Platforms.Unity.Threading.UnityMainThreadModule : UnityArchitect.Core.Modules.IModule` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadModule.cs` | `fresh-reference-candidate` |
-| `api:19f028d976cc0657003b379f912ad949dd892369c0d11ce407bde1159308cddb` | `UnityArchitect.Systems.Threading` | `UnityArchitect.Systems.Threading.IMainThreadDispatcher` | method | public | `public abstract System.Boolean TryPost(System.Action action)` | `Assets/UnityArchitect/Modules/Threading/Runtime/Domain/IMainThreadDispatcher.cs` | `missing` |
-| `api:93045b8b4fb0da81ad8bba12c06a33fe160e847829afb6b749a81710cd46c05d` | `UnityArchitect.Systems.Threading` | `UnityArchitect.Systems.Threading.IMainThreadDispatcher` | method | public | `public abstract System.Threading.Tasks.Task InvokeAsync(System.Action action, System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/Threading/Runtime/Domain/IMainThreadDispatcher.cs` | `fresh-reference-candidate` |
-| `api:83e31cb961ae695784d4271e2ac4317b1fe597371562c83ccbdbfed763eb6aa0` | `UnityArchitect.Systems.Threading` | `UnityArchitect.Systems.Threading.IMainThreadDispatcher` | method | public | `public abstract System.Threading.Tasks.Task&lt;!!0&gt; InvokeAsync&lt;TResult&gt;(System.Func&lt;!!0&gt; function, System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/Threading/Runtime/Domain/IMainThreadDispatcher.cs` | `fresh-reference-candidate` |
-| `api:ef81171e11d1e29a0b769b04f30eb3db2df296311cc92162fd21ad6b516af5bb` | `UnityArchitect.Systems.Threading` | `UnityArchitect.Systems.Threading.IMainThreadDispatcher` | method | public | `public abstract System.Void Post(System.Action action)` | `Assets/UnityArchitect/Modules/Threading/Runtime/Domain/IMainThreadDispatcher.cs` | `missing` |
-| `api:2442f4b6ba5674618a243b2acffcfb0aeeb5fd733898ffc8e8bbd9547e327a55` | `UnityArchitect.Systems.Threading` | `UnityArchitect.Systems.Threading.IMainThreadDispatcher` | property | public | ` abstractSystem.Boolean IsMainThread { public get; }` | `Assets/UnityArchitect/Modules/Threading/Runtime/Domain/IMainThreadDispatcher.cs` | `passive-owning-contract-review` |
-| `api:cffee6e676f90b201c446f730d71b7d8424ac7e033478d2cc360495c4472d0d3` | `UnityArchitect.Systems.Threading` | `UnityArchitect.Systems.Threading.IMainThreadDispatcher` | type | public | `public abstract interface UnityArchitect.Systems.Threading.IMainThreadDispatcher` | `Assets/UnityArchitect/Modules/Threading/Runtime/Domain/IMainThreadDispatcher.cs` | `fresh-reference-candidate` |
+| `api:2000cb54750cd3578f471024e8404b14c8697a4bd8395e893aa25958b8728a76` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | constructor | public | `public ctor(int maximumPendingOperations = DefaultMaximumPendingOperations, int maximumOperationsPerUpdate = DefaultMaximumOperationsPerUpdate, double maximumMillisecondsPerUpdate = DefaultMaximumMillisecondsPerUpdate)` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `provider-pending` |
+| `api:6cc7f0edae8272614d454c5c7a73ae4370b71eb4cc415bc59fa87c6534b60e4d` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | field | public | `public const double DefaultMaximumMillisecondsPerUpdate = 1d` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `provider-pending` |
+| `api:6e0f1b9c7d31ae9b9ec929b77a165718684cc0da745f567bf320b2f34ba310da` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | field | public | `public const int DefaultMaximumOperationsPerUpdate = 64` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `provider-pending` |
+| `api:66403665ed64b86d1f67a6f11a1fd5d96499c5afbc894d7b5aea1e364a0fd2b3` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | field | public | `public const int DefaultMaximumPendingOperations = 1024` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `provider-pending` |
+| `api:3f5bcb755d44a6ea79d5074f6b6b30c01d6ac6b30c36d0bd4b2f0501a767d197` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | property | public | `public double MaximumMillisecondsPerUpdate { get; }` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `provider-pending` |
+| `api:5a2e1407813621545395eaa808a91f12f08e07d41b476ed6162f26b6bf165d7c` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | property | public | `public int MaximumOperationsPerUpdate { get; }` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `provider-pending` |
+| `api:2d4c90d5590702acc2e189ce9863b921de80428d78900154ab5391fbfaa89b6e` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | property | public | `public int MaximumPendingOperations { get; }` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `provider-pending` |
+| `api:60292afa216ba02346cc122e28426bfe269aaeb55bb63c645248af74282625bc` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | property | public | `public static UnityMainThreadDispatcherOptions Default { get; }` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `provider-pending` |
+| `api:25e8aac91e700272eaebe817f1daa828227a82cbf9af2af3930cd7df4a9f926f` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | type | public | `public sealed class UnityArchitect.Platforms.Unity.Threading.UnityMainThreadDispatcherOptions` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadDispatcherOptions.cs` | `provider-pending` |
+| `api:9b7677bba813c9d6069719e7cc11e52434186f9b24ccd33a3c91daf8adc2352b` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadModule` | constructor | public | `public ctor()` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadModule.cs` | `provider-pending` |
+| `api:32dcb9920e8ee99ace99cf955c1af127ee9b9ffb3e1b0b8b248a0637f659b6f8` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadModule` | constructor | public | `public ctor(UnityMainThreadDispatcherOptions options)` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadModule.cs` | `provider-pending` |
+| `api:6b8d47e719b9d4fbd4df0de1931668e8fef3aca61951a48f63d096e479173755` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadModule` | method | public | `public void ConfigureServices(ServiceCollection services)` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadModule.cs` | `provider-pending` |
+| `api:75a91f00e9ac60b0f0ef5b44020132540d532425428f7cc0236f613f6028287b` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadModule` | property | public | `public IReadOnlyList&lt;Type&gt; Dependencies { get; }` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadModule.cs` | `provider-pending` |
+| `api:1df02f868f82ce378ed05e0d96664fdd829e377af8e85b92b979413f788b2dfc` | `UnityArchitect.Platforms.Unity.Threading` | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadModule` | type | public | `public sealed class UnityArchitect.Platforms.Unity.Threading.UnityMainThreadModule : IModule` | `Assets/UnityArchitect/Modules/Threading/Runtime/Unity/UnityMainThreadModule.cs` | `provider-pending` |
+| `api:217497eabd3c8114c70dccedce3f5a8b2b465532f71f1d6d1ba99a19ebc8d36d` | `UnityArchitect.Systems.Threading` | `UnityArchitect.Systems.Threading.IMainThreadDispatcher` | type | public | `public interface UnityArchitect.Systems.Threading.IMainThreadDispatcher` | `Assets/UnityArchitect/Modules/Threading/Runtime/Domain/IMainThreadDispatcher.cs` | `provider-pending` |
 
 ## Deferred work
 

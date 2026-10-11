@@ -54,7 +54,7 @@ positive external scale change remains the signal that the external owner has
 resumed game time.
 
 The Runtime Debug Time page owns its own pause handle. Pause and Resume only
-change that handle. The positive slider and presets update `DesiredTimeScale`
+change that handle. The speed preset buttons update `DesiredTimeScale`
 without releasing feature-owned pause handles.
 
 Every feature must dispose its own pause handle at its lifecycle boundary.

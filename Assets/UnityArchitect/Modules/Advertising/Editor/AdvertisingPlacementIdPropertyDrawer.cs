@@ -12,6 +12,9 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         private static readonly GUIContent SchemaErrorContent = new GUIContent(
             "AdvertisingPlacementId can only be used on a string field.");
 
+        private AdvertisingConfiguration _configuration;
+        private AdvertisingCatalogEditorUtility.PlacementOption[] _filterSource;
+        private AdvertisingCatalogEditorUtility.PlacementOption[] _filteredOptions;
         private readonly GUIContent _selectorContent = new GUIContent();
         private readonly GUIContent _warningContent = new GUIContent();
         private AdvertisingCatalogEditorUtility.PlacementOption[]
@@ -51,7 +54,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                     ? string.Empty
                     : property.stringValue;
                 ResolveCurrentOption(options, currentId);
-                bool missing = cacheReady &&
+                bool missing = _configuration != null && cacheReady &&
                                !hasMixedValues &&
                                !string.IsNullOrEmpty(currentId) &&
                                _resolvedMatchCount == 0;
@@ -79,7 +82,8 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                     EditorGUI.LabelField(layout.Label, label);
                 }
 
-                EditorUiProperty.SelectorState state = ResolveState(
+                EditorUiProperty.SelectorState state = _configuration == null && !hasMixedValues
+                    ? EditorUiProperty.SelectorState.Normal : ResolveState(
                     hasMixedValues,
                     cacheReady,
                     currentId,
@@ -103,13 +107,15 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                             state,
                             cacheReady))
                     {
+                        property.serializedObject.ApplyModifiedProperties();
                         PopupWindow.Show(
                             layout.Control,
                             new AdvertisingPlacementPicker(
                                 options,
                                 currentId,
                                 property.serializedObject.targetObjects,
-                                property.propertyPath));
+                                property.propertyPath,
+                                this));
                     }
                 }
 
@@ -149,7 +155,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 ? string.Empty
                 : property.stringValue;
             ResolveCurrentOption(options, currentId);
-            bool missing = cacheReady &&
+            bool missing = _configuration != null && cacheReady &&
                            !hasMixedValues &&
                            !string.IsNullOrEmpty(currentId) &&
                            _resolvedMatchCount == 0;
@@ -174,21 +180,41 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
         private bool TryGetPlacementOptions(
             out AdvertisingCatalogEditorUtility.PlacementOption[] options)
         {
-            var placementAttribute =
-                (AdvertisingPlacementIdAttribute)attribute;
-            if (!placementAttribute.HasBehaviorFilter)
+            bool ready = AdvertisingCatalogEditorUtility.TryGetCachedPlacementOptions(out var source);
+            AdvertisingCatalogEditorUtility.PlacementOption[] scoped = ready
+                ? AdvertisingCatalogEditorUtility.ScopeOptions(_configuration?.Catalog, source)
+                : Array.Empty<AdvertisingCatalogEditorUtility.PlacementOption>();
+            if (!ReferenceEquals(scoped, _filterSource))
             {
-                return AdvertisingCatalogEditorUtility
-                    .TryGetCachedPlacementOptions(out options);
+                _filterSource = scoped;
+                _filteredOptions = FilterOptions(scoped, (AdvertisingPlacementIdAttribute)attribute);
             }
 
-            return AdvertisingCatalogEditorUtility
-                .TryGetCachedPlacementOptions(
-                    placementAttribute.Behavior,
-                    placementAttribute.HasFormatFilter
-                        ? placementAttribute.FormatKey
-                        : null,
-                    out options);
+            options = _filteredOptions;
+            return ready;
+        }
+
+        private static AdvertisingCatalogEditorUtility.PlacementOption[] FilterOptions(
+            AdvertisingCatalogEditorUtility.PlacementOption[] source,
+            AdvertisingPlacementIdAttribute filter)
+        {
+            if (!filter.HasBehaviorFilter)
+            {
+                return source;
+            }
+
+            List<AdvertisingCatalogEditorUtility.PlacementOption> selected =
+                new List<AdvertisingCatalogEditorUtility.PlacementOption>();
+            foreach (AdvertisingCatalogEditorUtility.PlacementOption option in source)
+            {
+                if (option.Behavior == filter.Behavior &&
+                    (!filter.HasFormatFilter || option.FormatKey == filter.FormatKey))
+                {
+                    selected.Add(option);
+                }
+            }
+
+            return selected.ToArray();
         }
 
         private void ResolveCurrentOption(
@@ -249,6 +275,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
             bool ambiguous,
             int matchCount)
         {
+            if (_configuration == null)
+            {
+                return "Choose Configuration in the picker to validate this ID against its catalog. " +
+                    "Authoring context does not assign runtime configuration.";
+            }
+
             int kind = missing ? 1 : ambiguous ? 2 : 0;
             if (kind == 0)
             {
@@ -312,16 +344,41 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 : currentId;
         }
 
-        private static void ApplySelection(
+        internal static bool ApplySelection(
             UnityEngine.Object[] targets,
             string propertyPath,
-            string placementId)
+            string placementId,
+            AdvertisingConfiguration configuration,
+            EditorUiSelectionSnapshot targetsSnapshot,
+            EditorUiSelectionSnapshot contextSnapshot,
+            AdvertisingPlacementIdAttribute filter)
         {
+            if (!targetsSnapshot.IsCurrent() || configuration == null ||
+                contextSnapshot == null || !contextSnapshot.IsCurrent() || configuration.Catalog == null)
+            {
+                return false;
+            }
+
+            AdvertisingCatalogEditorUtility.Invalidate();
+            AdvertisingCatalogEditorUtility.PlacementOption[] options = FilterOptions(
+                AdvertisingCatalogEditorUtility.GetCatalogOptions(configuration.Catalog), filter);
+            bool valid = string.IsNullOrEmpty(placementId);
+            foreach (AdvertisingCatalogEditorUtility.PlacementOption option in options)
+            {
+                if (option.Id == placementId && option.MatchCount == 1)
+                {
+                    valid = true;
+                }
+            }
+
+            if (!valid)
+            {
+                return false;
+            }
+
             EditorUiProperty.ApplyStringToTargets(
-                targets,
-                propertyPath,
-                placementId,
-                "Select Advertising Placement");
+                targets, propertyPath, placementId, "Select Advertising Placement");
+            return true;
         }
 
         private static EditorUiProperty.SelectorState ResolveState(
@@ -363,8 +420,13 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 "None",
                 "Clear the Advertising Placement ID.");
 
-            private readonly AdvertisingCatalogEditorUtility.PlacementOption[]
+            private AdvertisingCatalogEditorUtility.PlacementOption[]
                 _options;
+            private readonly AdvertisingPlacementIdPropertyDrawer _owner;
+            private readonly EditorUiSelectionSnapshot _targetsSnapshot;
+            private EditorUiSelectionSnapshot _contextSnapshot;
+            private AdvertisingConfiguration _configuration;
+            private string _status;
             private readonly string _currentId;
             private readonly UnityEngine.Object[] _targets;
             private readonly string _propertyPath;
@@ -384,13 +446,31 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                 AdvertisingCatalogEditorUtility.PlacementOption[] options,
                 string currentId,
                 UnityEngine.Object[] targets,
-                string propertyPath)
+                string propertyPath,
+                AdvertisingPlacementIdPropertyDrawer owner)
             {
                 _options = options ?? Array.Empty<
                     AdvertisingCatalogEditorUtility.PlacementOption>();
                 _currentId = currentId ?? string.Empty;
                 _targets = targets ?? Array.Empty<UnityEngine.Object>();
                 _propertyPath = propertyPath ?? string.Empty;
+                _owner = owner;
+                _targetsSnapshot = new EditorUiSelectionSnapshot(_targets);
+                SetConfiguration(owner._configuration);
+            }
+
+            private void SetConfiguration(AdvertisingConfiguration configuration)
+            {
+                _configuration = configuration;
+                _owner._configuration = configuration;
+                _contextSnapshot = configuration != null && configuration.Catalog != null
+                    ? new EditorUiSelectionSnapshot(configuration, configuration.Catalog) : null;
+                AdvertisingCatalogEditorUtility.Invalidate();
+                _options = _contextSnapshot == null ? Array.Empty<AdvertisingCatalogEditorUtility.PlacementOption>() :
+                    FilterOptions(AdvertisingCatalogEditorUtility.GetCatalogOptions(configuration.Catalog),
+                        (AdvertisingPlacementIdAttribute)_owner.attribute);
+                _filter.Invalidate();
+                _status = null;
             }
 
             public override Vector2 GetWindowSize()
@@ -423,6 +503,26 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
                     "Search by stable ID, format, behavior, provider, or " +
                     "catalog.",
                     EditorStyles.miniLabel);
+
+                using (EditorUiProperty.AuthoringBusyScope())
+                {
+                    AdvertisingConfiguration selected = (AdvertisingConfiguration)EditorGUILayout.ObjectField(
+                        "Configuration", _configuration, typeof(AdvertisingConfiguration), false);
+                    if (selected != _configuration)
+                    {
+                        SetConfiguration(selected);
+                    }
+                }
+
+                if (_contextSnapshot == null)
+                {
+                    EditorGUILayout.HelpBox("Select a Configuration with a catalog. " +
+                        "This only sets the picker context.", MessageType.Info);
+                }
+                if (!string.IsNullOrEmpty(_status))
+                {
+                    EditorGUILayout.HelpBox(_status, MessageType.Warning);
+                }
 
                 GUI.SetNextControlName(SearchControlName);
                 string nextSearch = EditorGUILayout.TextField(
@@ -528,10 +628,12 @@ namespace UnityArchitect.Platforms.Unity.Advertising.Editor
 
             private void Select(string placementId)
             {
-                ApplySelection(
-                    _targets,
-                    _propertyPath,
-                    placementId);
+                if (!ApplySelection(_targets, _propertyPath, placementId, _configuration,
+                        _targetsSnapshot, _contextSnapshot, (AdvertisingPlacementIdAttribute)_owner.attribute))
+                {
+                    _status = "Selection changed or is no longer valid. Close and reopen this picker.";
+                    return;
+                }
                 editorWindow.Close();
                 GUIUtility.ExitGUI();
             }

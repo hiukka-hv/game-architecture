@@ -224,3 +224,17 @@ blocked.
 Compilation validates contracts and assembly direction only. Consent, real ad
 loading/showing, mediated networks, store policy, frame time, allocation, and
 native cleanup require Development Builds on target devices.
+
+## Placement ID picker context
+
+Open the placement picker and choose the **Configuration** used by the consumer.
+Choices come only from that configuration's catalog, then respect the field's
+behavior/format constraints. This temporary Editor context does not assign runtime
+composition and must be selected again after Inspector/domain recreation.
+Independent catalogs can reuse an ID; duplicate IDs inside the selected catalog
+remain unavailable even when their behavior or format differs.
+
+The picker preserves stored missing IDs and rechecks catalog membership and all
+serialized targets before writing. If its context changed, reopen the picker.
+Valid selections support Undo. Provider setup and placement runtime validation
+remain separate responsibilities of the Advertising Configuration.

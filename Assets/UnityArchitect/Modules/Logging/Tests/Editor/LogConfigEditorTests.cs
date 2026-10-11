@@ -47,6 +47,19 @@ namespace UnityArchitect.Platforms.Unity.Logging.Tests
             Assert.That(_config.IsEnabled(LogLevel.Warning), Is.True);
         }
 
+        [TestCase(false, false, false, true)]
+        [TestCase(true, false, false, false)]
+        [TestCase(false, true, false, false)]
+        [TestCase(false, false, true, false)]
+        public void Authoring_WhenEditorStateChanges_RequiresIdleState(
+            bool playing, bool compiling, bool updating, bool expected)
+        {
+            MethodInfo method = _editor.GetType().GetMethod("CanAuthor",
+                BindingFlags.Static | BindingFlags.NonPublic);
+            Assert.That(method, Is.Not.Null);
+            Assert.That(method.Invoke(null, new object[] { playing, compiling, updating }), Is.EqualTo(expected));
+        }
+
         private void InvokeApplyPreset(
             string presetName,
             SerializedObject serialized)

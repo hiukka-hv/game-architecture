@@ -204,7 +204,8 @@ Runtime identifiers are data contracts, not filenames:
 | --- | --- | --- |
 | Addressable address | lowercase slash path | `ui/settings/panel` |
 | Localization key | lowercase dotted path | `settings.audio.master_volume` |
-| Save key | lowercase dotted path | `player.progress.chapter` |
+| Physical Save module key | lowercase letters/digits with hyphens or underscores | `player-progress-chapter` |
+| Logical domain identifier | Follow its owning contract; dotted IDs are not physical Save keys | `player.progress.chapter` |
 | Analytics event | lowercase snake case | `level_started` |
 
 Centralize identifiers when they are reused or migration-sensitive. Do not use

@@ -3,12 +3,164 @@ using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.UINavigation.Editor;
 using UnityArchitect.Platforms.Unity.Scene;
 
 namespace UnityArchitect.Platforms.Unity.UINavigation.Tests
 {
     public sealed class UINavigationRouteEditorUtilityTests
     {
+        [Test]
+        public void RouteSelection_RevalidatesSourceAndPreservesChangedTarget()
+        {
+            GameScene target = ScriptableObject.CreateInstance<GameScene>();
+            try
+            {
+                UINavigationRoutePicker.Option[] options =
+                {
+                    new UINavigationRoutePicker.Option("route", "Route", "", 1)
+                };
+                UINavigationRoutePicker picker = new UINavigationRoutePicker("Test", options, "",
+                    new UnityEngine.Object[] { target }, "id", () => options);
+                options = Array.Empty<UINavigationRoutePicker.Option>();
+                Assert.That(picker.TryApply("route"), Is.False);
+                options = new[] { new UINavigationRoutePicker.Option("route", "Route", "", 1) };
+                Assert.That(picker.TryApply("route"), Is.True);
+                Undo.FlushUndoRecordObjects();
+                Undo.PerformUndo();
+                SerializedObject owner = new SerializedObject(target);
+                Assert.That(owner.FindProperty("id").stringValue, Is.Null.Or.Empty);
+                owner.FindProperty("id").stringValue = "newer";
+                owner.ApplyModifiedPropertiesWithoutUndo();
+                Assert.That(picker.TryApply("route"), Is.False);
+                Assert.That(owner.FindProperty("id").stringValue, Is.EqualTo("newer"));
+            }
+            finally
+            {
+                Undo.ClearUndo(target);
+                UnityEngine.Object.DestroyImmediate(target);
+            }
+        }
+
+        [Test]
+        public void RouteContext_ScreensBelongToSelectedInstallerRoot()
+        {
+            UnityUINavigationInstaller installer = CreateInstaller();
+            UnityUINavigationScreen local = CreateScreen(
+                "Local", "shared", _sceneRootObject.transform);
+            _additionalTargetObject = new GameObject("Other Root");
+            _additionalTargetObject.AddComponent<UnitySceneRoot>();
+            UnityUINavigationInstaller other =
+                _additionalTargetObject.AddComponent<UnityUINavigationInstaller>();
+            CreateScreen("Other", "shared", _additionalTargetObject.transform);
+
+            UINavigationRouteContext context = new UINavigationRouteContext
+            {
+                Installer = installer
+            };
+            var options = context.GetScreens(true);
+            Assert.That(options, Has.Length.EqualTo(1));
+            Assert.That(options[0].Target, Is.SameAs(local));
+            Func<bool> guard = context.CaptureGuard();
+            Assert.That(guard(), Is.True);
+            context.Installer = other;
+            Assert.That(guard(), Is.False);
+            Assert.That(context.GetScreens(true)[0].Target, Is.Not.SameAs(local));
+            context.Installer = null;
+            Assert.That(context.GetScreens(), Is.Empty);
+            Assert.That(context.IsReady, Is.False);
+        }
+
+        [Test]
+        public void RouteContext_CountsAllAssignedCatalogsAndRejectsChangedSources()
+        {
+            UnityUINavigationInstaller installer = CreateInstaller();
+            UINavigationCatalog first = ScriptableObject.CreateInstance<UINavigationCatalog>();
+            UINavigationCatalog second = ScriptableObject.CreateInstance<UINavigationCatalog>();
+            UINavigationCatalog inactive = ScriptableObject.CreateInstance<UINavigationCatalog>();
+            try
+            {
+                SetCatalogRoute(first, "shared");
+                SetCatalogRoute(second, "shared");
+                SetCatalogRoute(inactive, "shared");
+                SetInstallerCatalogs(installer, first);
+                UINavigationRouteContext context = new UINavigationRouteContext
+                {
+                    Installer = installer
+                };
+                context.GetPopups(null, true);
+                Assert.That(context.CountPopupMatches("shared"), Is.EqualTo(1));
+                Func<bool> singleGuard = context.CaptureGuard();
+                SetInstallerCatalogs(installer, first, second);
+                Assert.That(singleGuard(), Is.False);
+                context.GetPopups(null, true);
+                Assert.That(context.CountPopupMatches("shared"), Is.EqualTo(2));
+                Func<bool> catalogGuard = context.CaptureGuard();
+                SetCatalogRoute(second, "renamed");
+                Assert.That(catalogGuard(), Is.False);
+                context.GetPopups(null, true);
+                Assert.That(context.CountPopupMatches("shared"), Is.EqualTo(1));
+                Assert.That(context.CountPopupMatches("renamed"), Is.EqualTo(1));
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(first);
+                UnityEngine.Object.DestroyImmediate(second);
+                UnityEngine.Object.DestroyImmediate(inactive);
+            }
+        }
+
+        [Test]
+        public void RoutePicker_ContextChangeRejectsEvenClearWithoutWritingTarget()
+        {
+            UnityUINavigationInstaller installer = CreateInstaller();
+            GameScene target = ScriptableObject.CreateInstance<GameScene>();
+            try
+            {
+                UINavigationRouteContext context = new UINavigationRouteContext
+                {
+                    Installer = installer
+                };
+                UINavigationRoutePicker picker = new UINavigationRoutePicker(
+                    "Test", Array.Empty<UINavigationRoutePicker.Option>(), "",
+                    new UnityEngine.Object[] { target }, "id",
+                    () => Array.Empty<UINavigationRoutePicker.Option>(), context.CaptureGuard());
+                context.Installer = null;
+                Assert.That(picker.TryApply(string.Empty), Is.False);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(target);
+            }
+        }
+
+        private static void SetInstallerCatalogs(
+            UnityUINavigationInstaller installer, params UINavigationCatalog[] catalogs)
+        {
+            using (SerializedObject owner = new SerializedObject(installer))
+            {
+                SerializedProperty items = owner.FindProperty("catalogs");
+                items.arraySize = catalogs.Length;
+                for (int index = 0; index < catalogs.Length; index++)
+                {
+                    items.GetArrayElementAtIndex(index).objectReferenceValue = catalogs[index];
+                }
+
+                owner.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
+        private static void SetCatalogRoute(UINavigationCatalog catalog, string route)
+        {
+            using (SerializedObject owner = new SerializedObject(catalog))
+            {
+                SerializedProperty items = owner.FindProperty("entries");
+                items.arraySize = 1;
+                items.GetArrayElementAtIndex(0).FindPropertyRelative("route").stringValue = route;
+                owner.ApplyModifiedPropertiesWithoutUndo();
+            }
+        }
+
         private const string UtilityTypeName =
             "UnityArchitect.Platforms.Unity.UINavigation.Editor." +
             "UINavigationRouteEditorUtility, " +

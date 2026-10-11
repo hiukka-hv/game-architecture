@@ -76,6 +76,8 @@ def child_commands(repository: Path) -> list[tuple[str, list[str]]]:
     python = [sys.executable, '-B']
     packaging = repository / 'Tools/UnityArchitect.Packaging'
     commands = [
+        ('documentation-inputs', python + [str(repository / 'Tools/UnityArchitect.Documentation/export_documentation.py'),
+         '--project-root', str(repository), '--check-inputs']),
         ('package-catalog', python + [str(packaging / 'validate_package_catalog.py'),
          '--repository', str(repository), '--packages', str(packaging / 'packages'),
          '--policy', str(packaging / 'catalog-policy.json'), '--compact']),

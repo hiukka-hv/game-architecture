@@ -1,9 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Reflection;
 using NUnit.Framework;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.Localization.Editor;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Platforms.Unity.Presentation;
 using UnityArchitect.Systems.Localization;
 using UnityArchitect.Systems.Presentation;
@@ -21,6 +24,120 @@ namespace UnityArchitect.Platforms.Unity.Localization.Tests
         private TMP_FontAsset _defaultFont;
         private TMP_FontAsset _vietnameseFont;
         private LocalizedFontProfile _fontProfile;
+
+        [TestCase(false, false, false, true)]
+        [TestCase(true, false, false, false)]
+        [TestCase(false, true, false, false)]
+        [TestCase(false, false, true, false)]
+        public void CanAuthor_WhenEditorBusy_RejectsMutation(
+            bool playing, bool compiling, bool updating, bool expected)
+        {
+            MethodInfo method = typeof(UnityLocalizedTextEditor).GetMethod("CanAuthor",
+                BindingFlags.NonPublic | BindingFlags.Static);
+            Assert.That(method, Is.Not.Null);
+            Assert.That(method.Invoke(null, new object[] { playing, compiling, updating }), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void Inspector_WhenFontProfileAssignedAndCleared_SupportsSerializedUndo()
+        {
+            UnityEditor.Editor editor = UnityEditor.Editor.CreateEditor(_localizedText);
+            try
+            {
+                Assert.That(editor, Is.TypeOf<UnityLocalizedTextEditor>());
+                SerializedProperty property = (SerializedProperty)typeof(UnityLocalizedTextEditor)
+                    .GetField("_fontProfile", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(editor);
+                Assert.That(property.propertyPath, Is.EqualTo("fontProfile"));
+                Assert.That(property.objectReferenceValue, Is.SameAs(_fontProfile));
+                property.objectReferenceValue = null;
+                property.serializedObject.ApplyModifiedProperties();
+                Assert.That(_localizedText.FontProfile, Is.Null);
+                Undo.FlushUndoRecordObjects();
+                Undo.PerformUndo();
+                Assert.That(_localizedText.FontProfile, Is.SameAs(_fontProfile));
+            }
+            finally
+            {
+                Undo.ClearUndo(_localizedText);
+                UnityEngine.Object.DestroyImmediate(editor);
+            }
+        }
+
+        [Test]
+        public void AssignKey_WhenIdle_SupportsUndo()
+        {
+            UnityEditor.Editor editor = UnityEditor.Editor.CreateEditor(_localizedText);
+            string original = _localizedText.LocalizationKey;
+            try
+            {
+                typeof(UnityLocalizedTextEditor).GetMethod("AssignKey",
+                    BindingFlags.Instance | BindingFlags.NonPublic).Invoke(editor, new object[] { "test.key" });
+                Assert.That(_localizedText.LocalizationKey, Is.EqualTo("test.key"));
+                Undo.FlushUndoRecordObjects();
+                Undo.PerformUndo();
+                Assert.That(_localizedText.LocalizationKey, Is.EqualTo(original));
+            }
+            finally
+            {
+                Undo.ClearUndo(_localizedText);
+                UnityEngine.Object.DestroyImmediate(editor);
+            }
+        }
+
+        [Test]
+        public void KeySelection_WhenActiveConfigOrInlineTableChanges_RejectsOldMenu()
+        {
+            LocalizationConfig previous = LocalizationConfigEditorUtility.GetActiveConfig();
+            LocalizationConfig config = ScriptableObject.CreateInstance<LocalizationConfig>();
+            LocalizationConfig target = ScriptableObject.CreateInstance<LocalizationConfig>();
+            try
+            {
+                SerializedObject configOwner = new SerializedObject(config);
+                SerializedProperty tables = configOwner.FindProperty("tables");
+                tables.arraySize = 1;
+                SerializedProperty table = tables.GetArrayElementAtIndex(0);
+                table.FindPropertyRelative("locale").stringValue = "en";
+                SerializedProperty entries = table.FindPropertyRelative("entries");
+                entries.arraySize = 1;
+                entries.GetArrayElementAtIndex(0).FindPropertyRelative("key").stringValue = "key";
+                entries.GetArrayElementAtIndex(0).FindPropertyRelative("value").stringValue = "Value";
+                configOwner.ApplyModifiedPropertiesWithoutUndo();
+                SetTestActiveConfig(config);
+                Assert.That(LocalizationKeyDrawer.ApplySelection(new UnityEngine.Object[] { target },
+                    "defaultLocale", "key", config, new EditorUiSelectionSnapshot(target),
+                    new EditorUiSelectionSnapshot(config)), Is.True);
+                Undo.FlushUndoRecordObjects();
+                Undo.PerformUndo();
+                Assert.That(target.DefaultLocale, Is.EqualTo("en"));
+                EditorUiSelectionSnapshot source = new EditorUiSelectionSnapshot(config);
+                EditorUiSelectionSnapshot destination = new EditorUiSelectionSnapshot(target);
+                SetTestActiveConfig(target);
+                Assert.That(LocalizationKeyDrawer.ApplySelection(new UnityEngine.Object[] { target },
+                    "defaultLocale", "key", config, destination, source), Is.False);
+                SetTestActiveConfig(config);
+                SerializedObject owner = new SerializedObject(config);
+                owner.FindProperty("tables").arraySize = 0;
+                owner.ApplyModifiedPropertiesWithoutUndo();
+                Assert.That(LocalizationKeyDrawer.ApplySelection(new UnityEngine.Object[] { target },
+                    "defaultLocale", "key", config, destination, source), Is.False);
+                Assert.That(target.DefaultLocale, Is.EqualTo("en"));
+            }
+            finally
+            {
+                Undo.ClearUndo(target);
+                SetTestActiveConfig(previous);
+                UnityEngine.Object.DestroyImmediate(config);
+                UnityEngine.Object.DestroyImmediate(target);
+            }
+        }
+
+        private static void SetTestActiveConfig(LocalizationConfig config)
+        {
+            typeof(LocalizationConfigEditorUtility).GetField("_activeConfig",
+                BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, config);
+            typeof(LocalizationConfigEditorUtility).GetField("_activeConfigResolved",
+                BindingFlags.Static | BindingFlags.NonPublic).SetValue(null, true);
+        }
 
         [SetUp]
         public void SetUp()

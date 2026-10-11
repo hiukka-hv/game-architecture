@@ -72,11 +72,16 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
                 EditorUiLayout.DrawSectionHeader("1. Configuration");
+                EditorGUI.BeginChangeCheck();
                 _config = (LocalizationConfig)EditorGUILayout.ObjectField(
                     "Localization Config",
                     _config,
                     typeof(LocalizationConfig),
                     false);
+                if (EditorGUI.EndChangeCheck())
+                {
+                    _candidates.Clear();
+                }
 
                 if (_config == null)
                 {
@@ -249,7 +254,8 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor
                 }
 
                 EditorGUILayout.LabelField(
-                    "Apply adds bindings and fallback-locale entries only. " +
+                    "Apply saves bindings and fallback-locale entries to disk. " +
+                    "Use version control to revert a successful migration; Undo is not supported. " +
                     "Translation for other locales remains an explicit " +
                     "Localization Manager task.",
                     EditorStyles.wordWrappedMiniLabel);

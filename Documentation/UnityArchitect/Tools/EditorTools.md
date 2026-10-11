@@ -5,8 +5,8 @@ document_type: "tool-index"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-08-29T13:46:17.2568461Z"
-project_fingerprint: "a652b6aaf7db5ff7c0aeee46d5eba499517a2c4436674245812cc13bdd58f2e9"
+last_verified_at: "2026-10-11T15:45:17.6959450Z"
+project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
 ---
@@ -22,7 +22,9 @@ This index contains literal project-authored `MenuItem` paths discoverable from 
 | `Tools/Unity Architect/Audio/Audio Manager` | `Assets/UnityArchitect/Modules/Audio/Editor/AudioManagerWindow.cs` |
 | `Tools/Unity Architect/Localization/Localization Manager` | `Assets/UnityArchitect/Modules/Localization/Editor/LocalizationManagerWindow.cs` |
 | `Tools/Unity Architect/Localization/Migrate Existing UI` | `Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Editor/LocalizationMigrationWindow.cs` |
+| `Tools/Unity Architect/Optimizer` | `Assets/UnityArchitect/Modules/Optimization/Editor/UI/OptimizerWindow.cs` |
 | `Tools/Unity Architect/Package Setup` | `Assets/UnityArchitect/Foundation/Core/Editor/PackageManagement/UnityArchitectPackageSetupWindow.cs` |
+| `Tools/Unity Architect/Player Progress/Player Progress Manager` | `Assets/Game/Editor/PlayerProgress/PlayerProgressManagerWindow.cs` |
 | `Tools/Unity Architect/Privacy/Manager` | `Assets/UnityArchitect/Modules/Privacy/Editor/PrivacyManagerWindow.cs` |
 | `Tools/Unity Architect/Save/Save Manager` | `Assets/UnityArchitect/Modules/Save/Editor/SaveManagerWindow.cs` |
 | `Tools/Unity Architect/Scenes/Play Catalog Scenes Through Bootstrap` | `Assets/UnityArchitect/Modules/Scene/Editor/SceneCatalogEditorUtility.cs` |

@@ -173,3 +173,9 @@ No UI Toolkit adapter is implemented yet. A future adapter belongs in its own
 package and should be added only after a real screen-level consumer proof
 implements `IActionButtonView` without changing presenters or Foundation
 lifecycle ownership.
+
+
+Toggle visual-state authoring and preview are disabled while entering/running
+Play Mode, compiling or importing. The preview commit rechecks this boundary
+and validates the visual configuration before recording Undo or changing any
+objects. Read-only validation remains available.

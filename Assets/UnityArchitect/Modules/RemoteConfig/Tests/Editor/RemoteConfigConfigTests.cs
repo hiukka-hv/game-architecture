@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityArchitect.Platforms.Unity.Events;
 using UnityArchitect.Platforms.Unity.RemoteConfig.Editor;
 using UnityArchitect.Systems.RemoteConfig;
@@ -27,6 +28,47 @@ namespace UnityArchitect.Platforms.Unity.RemoteConfig.Tests
                 UnityEngine.Object.DestroyImmediate(_objects[index]);
             }
             _objects.Clear();
+        }
+
+        [Test]
+        public void ScopedKeyOptions_CountDuplicatesBeforeTypeFilter()
+        {
+            RemoteConfigConfig config = Create<RemoteConfigConfig>();
+            RemoteConfigConfig other = Create<RemoteConfigConfig>();
+            AddEntry(config, "shared", RemoteConfigValueType.Boolean, null);
+            AddEntry(other, "shared", RemoteConfigValueType.Boolean, null);
+            AddEntry(other, "other", RemoteConfigValueType.Boolean, null);
+            Assert.That(RemoteConfigKeyCache.GetFreshOptions(config, RemoteConfigValueType.Boolean)
+                .GetMatchCount("shared"), Is.EqualTo(1));
+            Assert.That(RemoteConfigKeyCache.GetFreshOptions(config, RemoteConfigValueType.Boolean)
+                .GetMatchCount("other"), Is.Zero);
+            AddEntry(config, "shared", RemoteConfigValueType.String, null);
+            Assert.That(RemoteConfigKeyCache.GetFreshOptions(config, RemoteConfigValueType.Boolean)
+                .GetMatchCount("shared"), Is.EqualTo(2));
+        }
+
+        [Test]
+        public void KeySelection_CommitsWithUndoAndRejectsStaleConfigAndTarget()
+        {
+            RemoteConfigConfig config = Create<RemoteConfigConfig>();
+            RemoteConfigConfig target = Create<RemoteConfigConfig>();
+            AddEntry(config, "selected", RemoteConfigValueType.Boolean, null);
+            EditorUiSelectionSnapshot source = new EditorUiSelectionSnapshot(config);
+            EditorUiSelectionSnapshot destination = new EditorUiSelectionSnapshot(target);
+            string old = target.CacheKey;
+            Assert.That(RemoteConfigKeyDrawer.ApplySelection(new UnityEngine.Object[] { target }, "cacheKey",
+                "selected", config, RemoteConfigValueType.Boolean, destination, source), Is.True);
+            Undo.FlushUndoRecordObjects();
+            Undo.PerformUndo();
+            Assert.That(target.CacheKey, Is.EqualTo(old));
+            AddEntry(config, "selected", RemoteConfigValueType.String, null);
+            Assert.That(RemoteConfigKeyDrawer.ApplySelection(new UnityEngine.Object[] { target }, "cacheKey",
+                "selected", config, RemoteConfigValueType.Boolean, destination, source), Is.False);
+            Assert.That(RemoteConfigKeyDrawer.ApplySelection(new UnityEngine.Object[] { target }, "cacheKey",
+                "selected", config, RemoteConfigValueType.Boolean, new EditorUiSelectionSnapshot(target),
+                new EditorUiSelectionSnapshot(config)), Is.False);
+            Assert.That(target.CacheKey, Is.EqualTo(old));
+            Undo.ClearUndo(target);
         }
 
         [Test]

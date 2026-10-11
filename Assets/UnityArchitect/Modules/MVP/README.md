@@ -110,3 +110,9 @@ MVP is zero-configuration presentation infrastructure. A fresh project needs
 only the Core dependency, one feature-owned view/presenter/binder set, and one
 `ViewRoot`. No installer, configuration asset, Addressable registration,
 platform setting, Manager window, or global registry is required.
+
+
+Binder-list editing and **Collect Binders From Hierarchy** are disabled while
+entering/running Play Mode, compiling or importing. Collection rechecks that
+boundary before modifying the root. Validation remains available; successful
+collection preserves serialized Undo and prefab overrides.

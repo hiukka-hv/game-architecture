@@ -144,3 +144,13 @@ notifications created by another SDK.
 - Device delivery timing is controlled by the operating system. Compilation
   cannot prove delivery timing; verify permission, delivery, tap payload,
   reboot persistence and timezone changes on target Android and iOS devices.
+
+## Creating a template from a reference field
+
+Create captures the empty reference and its serialized owner. The workflow
+rechecks that owner before opening the save dialog, after choosing a path, and
+before assignment. A changed or destroyed owner, reordered collection, occupied
+reference, or busy Editor rejects the operation. Canceling the save dialog
+creates nothing. If the owner changes during asset creation, the new template
+is retained at the chosen path and a message explains how to assign it manually
+or undo creation. Existing references are never overwritten by a stale callback.

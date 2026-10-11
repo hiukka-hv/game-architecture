@@ -270,3 +270,24 @@ resource key. Editor resolution remains compatible with legacy address values
 so existing catalogs can be migrated safely. Screen and popup route fields use
 the same searchable picker interaction while each package keeps its own Editor
 implementation and dependencies.
+
+## Route picker context and freshness
+
+In a `[ScreenRoute]` or `[PopupRoute]` field, select **Installer Context** first.
+Use the loaded scene's `UnityUINavigationInstaller` that provides navigation to
+that consumer. For a configuration asset or prefab, open its consumer scene and
+select that installer; the picker does not infer a runtime owner from an asset.
+This temporary Editor context is not serialized and does not register services.
+
+Screen choices use that installer's additional targets and its owning scene
+root's resident screens. Popup choices use all catalogs assigned to that
+installer. Independent installers may reuse a route; duplicates inside the
+selected installer's catalog set remain unavailable, including duplicates hidden
+by a target-type filter. Missing stored routes are preserved for correction.
+
+Options are cached between authoring changes. On commit the picker checks the
+installer, catalog contents, serialized targets, current route membership and
+uniqueness again. Changing context or sources while the picker is open rejects
+the write, including clearing a field. Reopen and select from current choices.
+Accepted changes support Undo. This authoring context is an explicit user choice,
+not proof that a particular runtime consumer resolves that installer.

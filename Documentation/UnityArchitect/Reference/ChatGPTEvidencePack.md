@@ -5,8 +5,8 @@ document_type: "evidence-pack"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-08-29T13:46:17.2568461Z"
-project_fingerprint: "a652b6aaf7db5ff7c0aeee46d5eba499517a2c4436674245812cc13bdd58f2e9"
+last_verified_at: "2026-10-11T15:45:17.6959450Z"
+project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/knowledge/foundation-public-api-inventory.json"
@@ -19,12 +19,12 @@ This bounded pack may be sent to the dedicated ChatGPT project chat. It contains
 
 ## Snapshot identity
 
-- Unity `6000.3.12f1`, build target `Android`.
-- Project fingerprint `a652b6aaf7db5ff7c0aeee46d5eba499517a2c4436674245812cc13bdd58f2e9`.
-- API surface fingerprint `aa5d742f2e07eda565af26db867d19e189c1e068e25e050616a5f515491df372`.
-- Candidate-map fingerprint `f8ce1af88ad019f6e45f3572021f05c6a96e5154f38314ea03facad425b63446`.
-- Manifest: 121 assemblies, 81 composition modules, 907 indexed types, 6 scenes, 13 startup phases, zero manifest validation issues.
-- Public API: 3927 entries across 31 owners. API presence and candidate references are not behavioral proof.
+- Unity `6000.3.25f1`, build target `Android`.
+- Project fingerprint `17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba`.
+- API surface fingerprint `490dc9630bb0cc48f332ea7a7bdf97cf035b515014fa1288030600a9e64e1cc6`.
+- Candidate-map fingerprint `c1c25f350ebddd39faf65451374a529f33bd59549a3af89d625e5a54366fd54b`.
+- Manifest: 137 assemblies, 88 composition modules, 1230 indexed types, 6 scenes, 15 startup phases, 0 manifest validation issues.
+- Public API: 4381 entries across 34 owners. API presence and candidate references are not behavioral proof.
 
 ## Architecture invariants
 
@@ -40,36 +40,39 @@ This bounded pack may be sent to the dedicated ChatGPT project chat. It contains
 | Owner | Curated ledger status | API entries |
 |---|---|---:|
 | Advertising | Inventory Pending | 736 |
-| Analytics | Evidence Mapping | 132 |
-| ApplicationShell | Evidence Mapping | 642 |
-| Audio | Inventory Pending | 100 |
-| Bootstrap | Integration Complete / Device Pending | 27 |
-| Core | Runtime Verified | 102 |
-| Diagnostics | Inventory Pending | 12 |
-| Events | Inventory Pending | 129 |
-| GameFlow | Integration Complete / Device Pending | 162 |
+| Analytics | Evidence Mapping | 157 |
+| ApplicationShell | Evidence Mapping | 630 |
+| Audio | Inventory Pending | 99 |
+| Authentication | Not classified | 97 |
+| Bootstrap | Evidence Mapping | 27 |
+| Core | Evidence Mapping | 135 |
+| Diagnostics | Evidence Mapping | 35 |
+| Events | Inventory Pending | 103 |
+| GameFlow | Integration Complete / Device Pending | 164 |
 | Haptics | Inventory Pending | 49 |
-| IAP | Inventory Pending | 204 |
+| IAP | Evidence Mapping | 183 |
 | Input | Evidence Mapping | 66 |
-| Lifecycle | Inventory Pending | 15 |
-| LocalNotifications | Inventory Pending | 204 |
-| Localization | Inventory Pending | 73 |
+| Lifecycle | Inventory Pending | 5 |
+| LocalNotifications | Inventory Pending | 208 |
+| Localization | Inventory Pending | 70 |
 | Logging | Runtime Verified | 39 |
-| MVP | Runtime Verified | 48 |
+| MVP | Runtime Verified | 47 |
 | Network | Evidence Mapping | 111 |
-| Pooling | Inventory Pending | 31 |
+| Optimization | Evidence Mapping | 135 |
+| PlayerProgress | Not classified | 253 |
+| Pooling | Inventory Pending | 15 |
 | Presentation | Evidence Mapping | 235 |
-| Privacy | Inventory Pending | 154 |
-| Quality | Inventory Pending | 48 |
-| RemoteConfig | Evidence Mapping | 110 |
+| Privacy | Inventory Pending | 161 |
+| Quality | Inventory Pending | 38 |
+| RemoteConfig | Evidence Mapping | 124 |
 | Resource | Evidence Mapping | 44 |
-| Save | Inventory Pending | 77 |
+| Save | Evidence Mapping | 67 |
 | Scene | Evidence Mapping | 110 |
-| Scheduling | Inventory Pending | 24 |
-| Threading | Inventory Pending | 20 |
-| Time | Inventory Pending | 24 |
+| Scheduling | Inventory Pending | 20 |
+| Threading | Inventory Pending | 15 |
+| Time | Inventory Pending | 9 |
 | Transition | Evidence Mapping | 52 |
-| UINavigation | Inventory Pending | 182 |
+| UINavigation | Inventory Pending | 177 |
 
 ## Scenes
 
@@ -90,26 +93,28 @@ This bounded pack may be sent to the dedicated ChatGPT project chat. It contains
 | 2 | Prepare Loading | Sequential | 1 |
 | 3 | Enter Loading | Sequential | 2 |
 | 4 | Initialize Persistent | Sequential | 1 |
-| 5 | Load Settings | Sequential | 1 |
-| 6 | Apply Saved Quality | Sequential | 1 |
-| 7 | Check Connectivity | Sequential | 1 |
-| 8 | Refresh Remote Config and Preload Initial Route | Parallel | 2 |
-| 9 | Initialize Privacy | Sequential | 1 |
-| 10 | Resolve Analytics Consent | Sequential | 1 |
-| 11 | Initialize Analytics and Advertising | Parallel | 2 |
-| 12 | Prepare Initial Route | Sequential | 1 |
-| 13 | Enter Initial Route | Sequential | 1 |
+| 5 | Load Local Guest Profile | Sequential | 1 |
+| 6 | Initialize Player Account | Sequential | 1 |
+| 7 | Load Settings | Sequential | 1 |
+| 8 | Apply Saved Quality | Sequential | 1 |
+| 9 | Check Connectivity | Sequential | 1 |
+| 10 | Refresh Remote Config and Preload Initial Route | Parallel | 2 |
+| 11 | Initialize Privacy | Sequential | 1 |
+| 12 | Resolve Analytics Consent | Sequential | 1 |
+| 13 | Prepare Initial Route | Sequential | 1 |
+| 14 | Enter Initial Route | Sequential | 1 |
+| 15 | Start Optional Services | Sequential | 1 |
 
 ## Tool surfaces
 
-- 14 literal Editor menu commands were found in current source.
-- 10 Game-owned Runtime Debug page providers were found.
+- 16 literal Editor menu commands were found in current source.
+- 14 Game-owned Runtime Debug page providers were found.
 - 37 package specifications are present.
 - Deterministic tools cover architecture queries, filesystem Unity automation, public API inventory, package export and this documentation export.
 
 ## Explicit limits
 
-- Candidate map: 1303 fresh-reference, 278 stale-reference, 548 owning-contract review, 364 provider/device pending, 1434 missing.
+- Candidate map: 803 fresh-reference, 724 stale-reference, 239 owning-contract review, 1761 provider/device pending, 854 missing.
 - Semantic verification decisions are curated only in the coverage ledger.
 - Device performance, visual quality, physical input and provider-console behavior remain pending unless explicitly recorded in that ledger.
 - Ask Codex for a new verified Evidence Pack whenever the working tree changes materially.

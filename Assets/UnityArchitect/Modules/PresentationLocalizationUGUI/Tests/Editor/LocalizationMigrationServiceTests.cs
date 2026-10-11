@@ -1,4 +1,9 @@
+using System;
 using System.Collections.Generic;
+using System.IO;
+using UnityEditor.SceneManagement;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
 using NUnit.Framework;
 using TMPro;
 using UnityEditor;
@@ -135,6 +140,229 @@ namespace UnityArchitect.Platforms.Unity.Localization.Editor.Tests
 
             Assert.That(added, Is.EqualTo(1));
             Assert.That(scopes, Is.EqualTo(new[] { TestFolder }));
+        }
+
+        [TestCase("literal")]
+        [TestCase("hierarchy")]
+        [TestCase("binding")]
+        [TestCase("deleted")]
+        public void Apply_WhenAssetChanged_RejectsWithoutChangingConfig(string change)
+        {
+            LocalizationConfig config = CreateConfig();
+            CreatePrefab("Welcome");
+            List<LocalizationMigrationService.Candidate> candidates =
+                LocalizationMigrationService.Scan(config, new[] { PrefabPath });
+            byte[] configBefore = File.ReadAllBytes(ConfigPath);
+            if (change == "deleted")
+            {
+                AssetDatabase.DeleteAsset(PrefabPath);
+            }
+            else
+            {
+                GameObject root = PrefabUtility.LoadPrefabContents(PrefabPath);
+                try
+                {
+                    TMP_Text text = root.GetComponentInChildren<TMP_Text>();
+                    if (change == "literal")
+                    {
+                        text.text = "Changed";
+                    }
+                    else if (change == "hierarchy")
+                    {
+                        GameObject sibling = Object.Instantiate(text.gameObject, root.transform);
+                        sibling.name = "Replacement";
+                        sibling.transform.SetSiblingIndex(0);
+                    }
+                    else
+                    {
+                        UnityLocalizedText binding = text.gameObject.AddComponent<UnityLocalizedText>();
+                        binding.SetLocalizationKey("existing.key");
+                    }
+
+                    PrefabUtility.SaveAsPrefabAsset(root, PrefabPath);
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(root);
+                }
+            }
+
+            byte[] assetBefore = File.Exists(PrefabPath) ? File.ReadAllBytes(PrefabPath) : null;
+            Assert.Throws<InvalidOperationException>(() => LocalizationMigrationService.Apply(config, candidates));
+            Assert.That(File.ReadAllBytes(ConfigPath), Is.EqualTo(configBefore));
+            if (assetBefore != null)
+            {
+                Assert.That(File.ReadAllBytes(PrefabPath), Is.EqualTo(assetBefore));
+            }
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Apply_WhenConfigChanged_RejectsWithoutChangingPrefab(bool save)
+        {
+            LocalizationConfig config = CreateConfig();
+            CreatePrefab("Welcome");
+            List<LocalizationMigrationService.Candidate> candidates =
+                LocalizationMigrationService.Scan(config, new[] { PrefabPath });
+            SerializedObject owner = new SerializedObject(config);
+            owner.FindProperty("defaultLocale").stringValue = "vi";
+            owner.ApplyModifiedPropertiesWithoutUndo();
+            if (save)
+            {
+                AssetDatabase.SaveAssetIfDirty(config);
+            }
+
+            byte[] before = File.ReadAllBytes(PrefabPath);
+            Assert.Throws<InvalidOperationException>(() => LocalizationMigrationService.Apply(config, candidates));
+            Assert.That(File.ReadAllBytes(PrefabPath), Is.EqualTo(before));
+            Assert.That(new SerializedObject(config).FindProperty("defaultLocale").stringValue, Is.EqualTo("vi"));
+        }
+
+        [Test]
+        public void Apply_WhenDifferentConfigSelected_RejectsOldScan()
+        {
+            LocalizationConfig config = CreateConfig();
+            CreatePrefab("Welcome");
+            List<LocalizationMigrationService.Candidate> candidates =
+                LocalizationMigrationService.Scan(config, new[] { PrefabPath });
+            string otherPath = TestFolder + "/OtherConfig.asset";
+            AssetDatabase.CopyAsset(ConfigPath, otherPath);
+            LocalizationConfig other = AssetDatabase.LoadAssetAtPath<LocalizationConfig>(otherPath);
+            Assert.Throws<InvalidOperationException>(() => LocalizationMigrationService.Apply(other, candidates));
+        }
+
+        [Test]
+        public void Apply_WhenLaterCandidateIsStale_PreflightLeavesEarlierAssetUntouched()
+        {
+            LocalizationConfig config = CreateConfig();
+            CreatePrefab("Welcome");
+            string otherPath = TestFolder + "/SecondPanel.prefab";
+            AssetDatabase.CopyAsset(PrefabPath, otherPath);
+            List<LocalizationMigrationService.Candidate> candidates =
+                LocalizationMigrationService.Scan(config, new[] { TestFolder });
+            byte[] before = File.ReadAllBytes(PrefabPath);
+            AssetDatabase.DeleteAsset(otherPath);
+            Assert.Throws<InvalidOperationException>(() => LocalizationMigrationService.Apply(config, candidates));
+            Assert.That(File.ReadAllBytes(PrefabPath), Is.EqualTo(before));
+        }
+
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Apply_WhenLaterSaveFails_RestoresEarlierWrites(bool failAtConfig)
+        {
+            LocalizationConfig config = CreateConfig();
+            CreatePrefab("Welcome");
+            string otherPath = TestFolder + "/SecondPanel.prefab";
+            AssetDatabase.CopyAsset(PrefabPath, otherPath);
+            List<LocalizationMigrationService.Candidate> candidates =
+                LocalizationMigrationService.Scan(config, new[] { TestFolder });
+            byte[] before = File.ReadAllBytes(PrefabPath);
+            byte[] otherBefore = File.ReadAllBytes(otherPath);
+            byte[] configBefore = File.ReadAllBytes(ConfigPath);
+            AggregateException failure = Assert.Throws<AggregateException>(() =>
+                LocalizationMigrationService.Apply(config, candidates, path =>
+                {
+                    if (path == (failAtConfig ? ConfigPath : otherPath))
+                    {
+                        throw new IOException("Injected save failure");
+                    }
+                }));
+            Assert.That(failure.Message, Does.Contain("Attempted writes were restored"));
+            Assert.That(File.ReadAllBytes(PrefabPath), Is.EqualTo(before));
+            Assert.That(File.ReadAllBytes(otherPath), Is.EqualTo(otherBefore));
+            Assert.That(File.ReadAllBytes(ConfigPath), Is.EqualTo(configBefore));
+            Assert.That(LocalizationMigrationService.GetFallbackValue(config,
+                "ui.sample_panel.welcome_label"), Is.Null.Or.Empty);
+            Assert.That(AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath)
+                .GetComponentInChildren<UnityLocalizedText>(), Is.Null);
+            string marker = "Backups are retained at '";
+            int start = failure.Message.IndexOf(marker, StringComparison.Ordinal) + marker.Length;
+            string backupDirectory = failure.Message.Substring(start).Split('\'')[0];
+            Assert.That(File.ReadAllBytes(Path.Combine(backupDirectory, PrefabPath)), Is.EqualTo(before));
+            Directory.Delete(backupDirectory, true);
+        }
+
+        [Test]
+        public void Apply_WhenSceneIsOpen_RejectsAndPreservesUnsavedText()
+        {
+            LocalizationConfig config = CreateConfig();
+            string scenePath = TestFolder + "/Panel.unity";
+            CreateSceneAsset(scenePath);
+            List<LocalizationMigrationService.Candidate> candidates =
+                LocalizationMigrationService.Scan(config, new[] { scenePath });
+            Scene scene = default;
+            try
+            {
+                scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+                TMP_Text text = scene.GetRootGameObjects()[0].GetComponent<TMP_Text>();
+                text.text = "Unsaved";
+                EditorSceneManager.MarkSceneDirty(scene);
+                Assert.Throws<InvalidOperationException>(() => LocalizationMigrationService.Apply(config, candidates));
+                Assert.That(text.text, Is.EqualTo("Unsaved"));
+                Assert.That(scene.isDirty, Is.True);
+            }
+            finally
+            {
+                if (scene.IsValid() && scene.isLoaded)
+                {
+                    EditorSceneManager.CloseScene(scene, true);
+                }
+            }
+        }
+
+        [Test]
+        public void Apply_WhenClosedSceneIsCurrent_PersistsBindingAndFallback()
+        {
+            LocalizationConfig config = CreateConfig();
+            string scenePath = TestFolder + "/Panel.unity";
+            CreateSceneAsset(scenePath);
+            Scene scene;
+            List<LocalizationMigrationService.Candidate> candidates =
+                LocalizationMigrationService.Scan(config, new[] { scenePath });
+            Scene previousActive = SceneManager.GetActiveScene();
+            int previousCount = SceneManager.sceneCount;
+            Assert.That(LocalizationMigrationService.Apply(config, candidates), Is.EqualTo(1));
+            Assert.That(SceneManager.GetActiveScene(), Is.EqualTo(previousActive));
+            Assert.That(SceneManager.sceneCount, Is.EqualTo(previousCount));
+            scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+            try
+            {
+                UnityLocalizedText binding = scene.GetRootGameObjects()[0].GetComponent<UnityLocalizedText>();
+                Assert.That(binding, Is.Not.Null);
+                Assert.That(LocalizationMigrationService.GetFallbackValue(config, binding.LocalizationKey),
+                    Is.EqualTo("Welcome"));
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+
+        private static void CreateSceneAsset(string scenePath)
+        {
+            // A saved empty scene allows additive editing without replacing the runner's untitled scene.
+            File.WriteAllText(scenePath,
+                "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n" +
+                "--- !u!1660057539 &9223372036854775807\n" +
+                "SceneRoots:\n  m_ObjectHideFlags: 0\n  m_Roots: []\n");
+            AssetDatabase.ImportAsset(scenePath);
+            Scene previousActive = SceneManager.GetActiveScene();
+            Scene scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+            try
+            {
+                GameObject label = new GameObject("Label", typeof(TextMeshProUGUI));
+                SceneManager.MoveGameObjectToScene(label, scene);
+                label.GetComponent<TMP_Text>().text = "Welcome";
+                Assert.That(EditorSceneManager.SaveScene(scene, scenePath), Is.True);
+            }
+            finally
+            {
+                EditorSceneManager.CloseScene(scene, true);
+                if (previousActive.IsValid() && previousActive.isLoaded)
+                {
+                    SceneManager.SetActiveScene(previousActive);
+                }
+            }
         }
 
         private static LocalizationConfig CreateConfig()

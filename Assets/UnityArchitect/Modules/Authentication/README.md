@@ -5,6 +5,32 @@ Unity Player Accounts (UPA) adapter. This module is independent of PlayerProgres
 Cloud Save and Game. Game owns provider visibility/order per platform, local
 progress preservation, cloud draining, account transitions and load decisions.
 
+## Current Game setup
+
+1. Link the Unity Services project in Project Settings > Services.
+2. Assign a `PlayerCloudConfig` to Persistent's `PlayerAccountInstaller` and choose
+   its cloud asset. No selected cloud keeps local play available.
+3. On `UnityCloudConfig`, assign `UnityPlayerAuthenticationConfig` and select the
+   environment from the Services-backed Inspector list. An unavailable list keeps
+   the stored value visible; it does not attest remote configuration.
+4. Add typed login assets to the cloud's login entries and choose platforms there.
+   Reuse a login asset across clouds only when each cloud has the required
+   credential exchange. UPA uses SDK-owned Client ID settings; configure/refresh
+   it in Unity Services instead of copying the ID into a second game asset.
+5. Start through Bootstrap/GameFlow. Use the account panel to sign in/out. Cached
+   session restoration is optional and does not itself authorize loading or saving.
+   The progress coordinator checks cloud data, asks before import and restarts the
+   configured initial route. Deferring a cloud load blocks cloud writes.
+6. Configure cloud capacity, timing, optional auto-save and optional QA lookup on
+   their owning cloud assets. QA lookup and deployment are separate from login.
+
+For another authentication authority, replace `IPlayerAuthenticationService` and
+its Game-owned runtime/composition. For an additional login on Unity cloud, supply
+an `IPlayerLoginProvider` config and a `UnityCloudLoginExchangeConfig`. Platform
+capability must be supported by both credential acquisition and exchange.
+Real provider/browser/device acceptance remains separate from local fixture proof.
+See the public API ledger and PlayerProgress plan for source-bound test history.
+
 ## Composition and ownership
 
 Replace one `IPlayerAuthenticationService` for the chosen authentication authority.
@@ -107,11 +133,11 @@ explicit sign-out between accounts, cancellation, ordering, late callbacks,
 cleanup and main-thread admission through controlled providers/dispatchers.
 They never open a real browser, initialize UGS or call a remote service.
 
-Game integration now supplies GameFlow startup, persistent ownership and the
-Settings account panel. Real Editor login still requires a configured UPA Client
-ID and a browser/provider acceptance run. Google/Facebook/Apple implementations,
-device behavior, custom-server implementation, cloud writes and account progress
-loading remain pending.
+Game integration supplies GameFlow startup, persistent ownership, the Settings
+account panel and guarded cloud save/load. The earlier module-only fixtures above
+do not prove those integrations. Real Editor login requires configured SDK UPA
+settings and provider acceptance. Google/Facebook/Apple implementations, device
+behavior and a production custom-server implementation remain separate work.
 
 
 ## Game account panel and initialization
@@ -226,9 +252,9 @@ The previous full Settings pointer-flow timeout remains open; startup verificati
 does not establish that separate UI flow, real OAuth or cloud save/load.
 
 
-## Cloud-owned login configuration (2026-10-04)
+## Historical cloud-owned configuration migration (2026-10-04)
 
-Current authoring path:
+Historical authoring path (superseded by Current Game setup above):
 
 1. Open Game/Configs/Services/Identity/PlayerProgressCloudSelectionConfig and assign
    one cloud asset. Persistent's PlayerAccountInstaller references this selection.
@@ -263,8 +289,9 @@ registers behind IPlayerProgressCloudSession, creates no reader merely on sign-i
 and closes/drains the old reader before changing account or shutting down. Cloud
 reader failures block identity transition. UI login choices derive only from the
 selected cloud and current execution host. Missing cloud selection permits local
-play with no cloud login choices. Cloud save writer and game load/apply UI remain
-separate unfinished work; selecting Unity cloud does not claim cloud save support.
+play with no cloud login choices. At this historical checkpoint the cloud writer and load/apply UI were unfinished.
+They are now implemented by the guarded progress coordinator; use the current
+setup above and the PlayerProgress documentation.
 
 Legacy GameLoginProviderConfig and its selection overload remain for existing API
 callers/tests only. Its global asset and Create Asset menu were removed. Remove this

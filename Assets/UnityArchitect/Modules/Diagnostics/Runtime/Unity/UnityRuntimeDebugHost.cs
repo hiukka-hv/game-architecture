@@ -1047,9 +1047,7 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
         private void DrawButton(DebugButton button, Rect rect)
         {
-            bool awaitingConfirmation =
-                ReferenceEquals(_pendingDestructiveAction, button) &&
-                Time.unscaledTime <= _pendingDestructiveUntil;
+            bool awaitingConfirmation = IsAwaitingConfirmation(button);
 
             string text = awaitingConfirmation
                 ? $"CONFIRM: {button.Label}"
@@ -1079,14 +1077,25 @@ namespace UnityArchitect.Platforms.Unity.Diagnostics
 
             if (button.IsDestructive && !awaitingConfirmation)
             {
-                _pendingDestructiveAction = button;
-                _pendingDestructiveUntil = Time.unscaledTime + 3f;
-                _status = "Tap again within 3 seconds to confirm.";
+                BeginDestructiveConfirmation(button);
                 return;
             }
 
             _pendingDestructiveAction = null;
             RunAsync(button.Label, button.ExecuteAsync);
+        }
+
+        private bool IsAwaitingConfirmation(DebugButton button)
+        {
+            return ReferenceEquals(_pendingDestructiveAction, button) &&
+                Time.unscaledTime <= _pendingDestructiveUntil;
+        }
+
+        private void BeginDestructiveConfirmation(DebugButton button)
+        {
+            _pendingDestructiveAction = button;
+            _pendingDestructiveUntil = Time.unscaledTime + _config.DestructiveConfirmationSeconds;
+            _status = $"Tap again within {_config.DestructiveConfirmationSeconds:G} seconds to confirm.";
         }
 
         private void RunAsync(

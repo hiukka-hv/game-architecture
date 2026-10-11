@@ -102,3 +102,8 @@ the module's allocation guarantee. Async calls, Addressables, and first-time
 collection growth can allocate. Preload behind a valid loading visual, warm the
 intended capacity, and verify operation allocations and worst-frame time on a
 target device before claiming a zero-GC gameplay path.
+
+Default retention values are owned by `IObjectPoolFactory.DefaultMaximumSize`
+(100) and `IUnityGameObjectPoolService.DefaultMaximumRetained` (32). Interface
+and implementation optional parameters use these same constants. Callers can
+override capacity; these defaults are not concurrent-rental limits.

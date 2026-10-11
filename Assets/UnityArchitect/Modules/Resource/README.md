@@ -72,3 +72,12 @@ Development Builds and do not retain references to loaded objects.
 The adapter does not globally reclaim consumer-owned resources at application
 shutdown. Each consumer remains responsible for releasing its handles during
 its own shutdown, cancellation, or scene cleanup path.
+
+## Editor selection freshness
+
+The resource picker uses the field's declared asset type and address prefix.
+Before applying a selection, it refreshes Addressables membership and checks
+that the address still identifies the same unique asset and that every selected
+owner is unchanged. If a source asset or target changes while the picker is
+open, no value is written; reopen the picker to select from current data.
+Successful multi-object changes participate in Undo.

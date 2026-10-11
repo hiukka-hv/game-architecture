@@ -31,12 +31,20 @@ dead zones beyond the authored binding, smoothing, and physics remain game
 behavior rather than Input package responsibilities.
 
 String fields that persist map or action IDs can use `InputMapIdAttribute` and
-`InputActionIdAttribute`. Their property drawers select values from imported
-Input Action assets without replacing Unity's binding-authoring window. An
-action attribute names its paired map property so the picker cannot offer an
-action from the wrong map. Project discovery is cached outside repaint; IDs
-found in multiple assets are reported as ambiguous because the serialized
-string alone cannot identify an asset owner.
+`InputActionIdAttribute`. Choose **Input Asset Context** on each field using the
+same InputActionAsset supplied to the consumer's runtime Input module. This is
+temporary Editor context, not a serialized runtime assignment or automatic owner
+inference. After an Editor reload, select context again. Map/action definitions
+and bindings remain authored in Unity's Input Actions editor.
+
+Choices are scoped to that asset. An action field uses its paired map property;
+an absent or ambiguous map yields no action choices. Existing strings remain
+unchanged when context or a referenced entry is missing. The picker validates the
+asset snapshot, current map/action membership and all target snapshots before
+committing. Changing a paired map, editing the asset or changing a target while
+the picker is open rejects the write with feedback. Reopen to select current
+values. Accepted changes support Undo. Multiple selected objects require a
+compatible paired map and intentionally selected common asset context.
 
 The Unity adapter clones the configured `InputActionAsset` once during service
 construction. Runtime enable state, callbacks, and disposal therefore belong

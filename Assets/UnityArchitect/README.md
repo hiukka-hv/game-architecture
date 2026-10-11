@@ -46,8 +46,8 @@ and load and present Unity scenes:
   Bootstrap adapter and depending on Core;
 - `Foundation/GameFlow`;
 - `Modules/Scene`, including its engine-independent contracts and Unity scene
-  adapter;
-- `Modules/MVP`, which is a runtime dependency of the Unity scene adapter.
+  adapter. MVP is an optional presentation integration; the current Unity
+  Scene assembly does not reference it.
 
 Every other folder under `Modules` is an optional package candidate: Audio,
 Diagnostics, Events, Input, Lifecycle, Localization, Logging, Network, Pooling,

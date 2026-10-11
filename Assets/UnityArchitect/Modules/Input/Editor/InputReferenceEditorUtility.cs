@@ -1,9 +1,12 @@
 using System;
+using System.Runtime.CompilerServices;
 using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityArchitect.Platforms.Unity.EditorUi;
+
+[assembly: InternalsVisibleTo("UnityArchitect.Platforms.Unity.Input.Tests")]
 
 namespace UnityArchitect.Platforms.Unity.Input.Editor
 {
@@ -22,7 +25,77 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
         {
             EditorApplication.projectChanged += InvalidateCache;
             Undo.undoRedoPerformed += InvalidateCache;
+            Undo.postprocessModifications += modifications =>
+            {
+                InvalidateCache();
+                return modifications;
+            };
             ScheduleCacheRefresh();
+        }
+
+        private static readonly Dictionary<InputActionAsset, Snapshot> ScopedSnapshots =
+            new Dictionary<InputActionAsset, Snapshot>();
+
+        internal static Option[] GetScopedOptions(InputActionAsset asset, string mapId = null,
+            bool refresh = false)
+        {
+            if (asset == null)
+            {
+                return Array.Empty<Option>();
+            }
+
+            if (refresh || !ScopedSnapshots.TryGetValue(asset, out Snapshot snapshot))
+            {
+                if (ScopedSnapshots.TryGetValue(asset, out Snapshot previous))
+                {
+                    previous.ReleaseMatches();
+                }
+                snapshot = BuildSnapshot(asset);
+                ScopedSnapshots[asset] = snapshot;
+            }
+
+            Snapshot current = ScopedSnapshots[asset];
+            return mapId == null ? current.Maps :
+                CountMatches(current.Maps, mapId) == 1
+                    ? current.GetActionOptions(mapId) : Array.Empty<Option>();
+        }
+
+        internal static void DrawContext(ref Rect position, ref InputActionAsset asset)
+        {
+            float offset = EditorGUIUtility.singleLineHeight + EditorGUIUtility.standardVerticalSpacing;
+            using (EditorUiProperty.AuthoringBusyScope())
+            {
+                asset = (InputActionAsset)EditorGUI.ObjectField(
+                    new Rect(position.x, position.y, position.width, EditorGUIUtility.singleLineHeight),
+                    "Input Asset Context", asset, typeof(InputActionAsset), false);
+            }
+            position.y += offset;
+            position.height -= offset;
+        }
+
+        internal static bool TryApplySelection(UnityEngine.Object[] targets, string propertyPath,
+            string value, InputActionAsset asset, string assetJson,
+            EditorUiSelectionSnapshot targetSnapshot, string mapPath = null, string mapId = null)
+        {
+            if (asset == null || !targetSnapshot.IsCurrent() || asset.ToJson() != assetJson ||
+                CountMatches(GetScopedOptions(asset, mapId, true), value) != 1)
+            {
+                return false;
+            }
+
+            foreach (UnityEngine.Object target in targets)
+            {
+                using (SerializedObject owner = new SerializedObject(target))
+                {
+                    if (mapPath != null && owner.FindProperty(mapPath)?.stringValue != mapId)
+                    {
+                        return false;
+                    }
+                }
+            }
+
+            ApplySelection(targets, propertyPath, value);
+            return true;
         }
 
         internal static bool TryGetCachedMapOptions(out Option[] options)
@@ -139,6 +212,7 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
         internal static void InvalidateCache()
         {
             _snapshot = null;
+            ScopedSnapshots.Clear();
             MatchCache.Clear();
             ScheduleCacheRefresh();
         }
@@ -174,12 +248,14 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
             _snapshot = BuildSnapshot();
         }
 
-        private static Snapshot BuildSnapshot()
+        private static Snapshot BuildSnapshot(InputActionAsset selectedAsset = null)
         {
             List<Option> maps = new List<Option>();
             Dictionary<string, List<Option>> actionsByMap =
                 new Dictionary<string, List<Option>>(StringComparer.Ordinal);
-            string[] guids = AssetDatabase.FindAssets("t:InputActionAsset");
+            string[] guids = selectedAsset != null
+                ? new[] { AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(selectedAsset)) }
+                : AssetDatabase.FindAssets("t:InputActionAsset");
             Array.Sort(guids, StringComparer.Ordinal);
 
             for (int assetIndex = 0;
@@ -187,7 +263,7 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
                  assetIndex++)
             {
                 string path = AssetDatabase.GUIDToAssetPath(guids[assetIndex]);
-                InputActionAsset asset =
+                InputActionAsset asset = selectedAsset != null ? selectedAsset :
                     AssetDatabase.LoadAssetAtPath<InputActionAsset>(path);
                 if (asset == null)
                 {
@@ -310,6 +386,15 @@ namespace UnityArchitect.Platforms.Unity.Input.Editor
             {
                 Maps = maps;
                 _actionsByMap = actionsByMap;
+            }
+
+            public void ReleaseMatches()
+            {
+                MatchCache.Remove(Maps);
+                foreach (Option[] options in _actionsByMap.Values)
+                {
+                    MatchCache.Remove(options);
+                }
             }
 
             public Option[] GetActionOptions(string mapId)

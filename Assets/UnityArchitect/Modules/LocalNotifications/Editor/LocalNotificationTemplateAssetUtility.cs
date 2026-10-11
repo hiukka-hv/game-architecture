@@ -1,9 +1,13 @@
 using System;
 using System.IO;
+using System.Runtime.CompilerServices;
 using System.Text;
 using UnityEditor;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityEngine;
 using Object = UnityEngine.Object;
+
+[assembly: InternalsVisibleTo("UnityArchitect.LocalNotifications.Tests")]
 
 namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 {
@@ -22,9 +26,10 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         public static LocalNotificationTemplate CreateTemplate(
             LocalNotificationSchedulePresetKind scheduleKind,
             Object owner = null,
-            string suggestedName = "New Notification")
+            string suggestedName = "New Notification",
+            Func<bool> canAssign = null)
         {
-            if (IsEditorBusy())
+            if (IsEditorBusy() || !CheckAssignmentGuard(canAssign))
             {
                 return null;
             }
@@ -39,6 +44,11 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 ResolveDefaultFolder(owner));
 
             if (string.IsNullOrWhiteSpace(path))
+            {
+                return null;
+            }
+
+            if (IsEditorBusy() || !CheckAssignmentGuard(canAssign))
             {
                 return null;
             }
@@ -92,7 +102,8 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
         public static void ShowCreateMenu(
             Object owner,
             Action<LocalNotificationTemplate> created = null,
-            string suggestedName = "New Notification")
+            string suggestedName = "New Notification",
+            Func<bool> canAssign = null)
         {
             if (IsEditorBusy())
             {
@@ -106,28 +117,28 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 LocalNotificationSchedulePresetKind.Daily,
                 owner,
                 suggestedName,
-                created);
+                created, canAssign);
             AddCreateMenuItem(
                 menu,
                 "Delayed Notification",
                 LocalNotificationSchedulePresetKind.Delay,
                 owner,
                 suggestedName,
-                created);
+                created, canAssign);
             AddCreateMenuItem(
                 menu,
                 "Scheduled Notification",
                 LocalNotificationSchedulePresetKind.Scheduled,
                 owner,
                 suggestedName,
-                created);
+                created, canAssign);
             AddCreateMenuItem(
                 menu,
                 "Runtime Notification",
                 LocalNotificationSchedulePresetKind.Runtime,
                 owner,
                 suggestedName,
-                created);
+                created, canAssign);
             menu.ShowAsContext();
         }
 
@@ -142,13 +153,22 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
 
             Object target = templateProperty.serializedObject.targetObject;
             string propertyPath = templateProperty.propertyPath;
+            templateProperty.serializedObject.ApplyModifiedProperties();
+            EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(target);
             ShowCreateMenu(
                 target,
-                template => AssignCreatedTemplate(
-                    target,
-                    propertyPath,
-                    template),
-                suggestedName);
+                template =>
+                {
+                    if (!TryAssignCreatedTemplate(target, propertyPath, template, snapshot))
+                    {
+                        EditorGUIUtility.PingObject(template);
+                        EditorUtility.DisplayDialog("Notification Not Assigned",
+                            "The target changed. The created template is kept at the chosen path; " +
+                            "assign it manually or undo its creation.", "OK");
+                    }
+                },
+                suggestedName,
+                () => CanAssignCurrent(target, propertyPath, snapshot));
         }
 
         private static void AddCreateMenuItem(
@@ -157,7 +177,8 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
             LocalNotificationSchedulePresetKind kind,
             Object owner,
             string suggestedName,
-            Action<LocalNotificationTemplate> created)
+            Action<LocalNotificationTemplate> created,
+            Func<bool> canAssign)
         {
             menu.AddItem(
                 new GUIContent(label),
@@ -167,7 +188,7 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                     LocalNotificationTemplate template = CreateTemplate(
                         kind,
                         owner,
-                        suggestedName);
+                        suggestedName, canAssign);
                     if (template != null)
                     {
                         created?.Invoke(template);
@@ -175,30 +196,50 @@ namespace UnityArchitect.Platforms.Unity.LocalNotifications.Editor
                 });
         }
 
-        private static void AssignCreatedTemplate(
-            Object target,
-            string propertyPath,
-            LocalNotificationTemplate template)
+        internal static bool CanAssignCurrent(
+            Object target, string propertyPath, EditorUiSelectionSnapshot snapshot)
         {
-            if (target == null || template == null)
+            if (target == null || !snapshot.IsCurrent())
             {
-                return;
+                return false;
             }
 
-            var serialized = new SerializedObject(target);
-            SerializedProperty property = serialized.FindProperty(propertyPath);
-            if (property == null ||
-                property.propertyType != SerializedPropertyType.ObjectReference)
+            using (SerializedObject serialized = new SerializedObject(target))
             {
-                Undo.DestroyObjectImmediate(template);
-                throw new InvalidOperationException(
-                    $"Serialized field '{propertyPath}' is no longer available.");
+                SerializedProperty property = serialized.FindProperty(propertyPath);
+                return property != null && property.propertyType == SerializedPropertyType.ObjectReference &&
+                    property.objectReferenceValue == null;
+            }
+        }
+
+        internal static bool TryAssignCreatedTemplate(
+            Object target, string propertyPath, LocalNotificationTemplate template,
+            EditorUiSelectionSnapshot snapshot)
+        {
+            if (template == null || !CanAssignCurrent(target, propertyPath, snapshot))
+            {
+                return false;
             }
 
-            property.objectReferenceValue = template;
-            serialized.ApplyModifiedProperties();
+            using (SerializedObject serialized = new SerializedObject(target))
+            {
+                serialized.FindProperty(propertyPath).objectReferenceValue = template;
+                serialized.ApplyModifiedProperties();
+            }
             EditorUtility.SetDirty(target);
-            EditorGUIUtility.PingObject(template);
+            return true;
+        }
+
+        private static bool CheckAssignmentGuard(Func<bool> canAssign)
+        {
+            if (canAssign == null || canAssign())
+            {
+                return true;
+            }
+
+            EditorUtility.DisplayDialog("Notification Target Changed",
+                "The target changed while the creation workflow was open. Reopen Create to try again.", "OK");
+            return false;
         }
 
         private static void InitializeSchedule(

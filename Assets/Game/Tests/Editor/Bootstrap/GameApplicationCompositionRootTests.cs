@@ -18,6 +18,8 @@ using UnityArchitect.Platforms.Unity.Bootstrap;
 using UnityArchitect.Platforms.Unity.Diagnostics;
 using UnityArchitect.Platforms.Unity.Pooling;
 using UnityArchitect.Systems.Scene;
+using UnityArchitect.Systems.Scheduling;
+using UnityArchitect.Systems.Threading;
 using UnityScene = UnityEngine.SceneManagement.Scene;
 
 namespace Game.Bootstrap.Tests
@@ -454,6 +456,112 @@ namespace Game.Bootstrap.Tests
                 BindingFlags.Instance | BindingFlags.NonPublic);
             Assert.That(field, Is.Not.Null);
             return field.GetValue(target);
+        }
+
+        [TestCase(false, 1024, 64)]
+        [TestCase(true, 3, 1)]
+        public void CoreInfrastructure_WhenConfigured_AppliesApplicationBudgets(
+            bool configure,
+            int expectedCapacity,
+            int expectedCallbacks)
+        {
+            CreateRoot();
+            CoreInfrastructureFeatureInstaller installer =
+                _rootObject.AddComponent<CoreInfrastructureFeatureInstaller>();
+            if (configure)
+            {
+                using (SerializedObject serialized = new SerializedObject(installer))
+                {
+                    serialized.FindProperty("maximumPendingOperations").intValue = 3;
+                    serialized.FindProperty("maximumOperationsPerUpdate").intValue = 2;
+                    serialized.FindProperty("maximumMillisecondsPerUpdate").doubleValue = 1000d;
+                    serialized.FindProperty("maxCallbacksPerUpdate").intValue = 1;
+                    serialized.ApplyModifiedPropertiesWithoutUndo();
+                }
+            }
+
+            ApplicationBuilder builder = new ApplicationBuilder();
+            installer.Install(builder, CreateContext());
+            using (IApplication application = builder.Build())
+            {
+                IMainThreadDispatcher dispatcher =
+                    application.Services.GetRequiredService<IMainThreadDispatcher>();
+                int dispatched = 0;
+                for (int index = 0; index < expectedCapacity; index++)
+                {
+                    Assert.That(dispatcher.TryPost(() => dispatched++), Is.True);
+                }
+
+                Assert.That(dispatcher.TryPost(() => dispatched++), Is.False);
+                if (configure)
+                {
+                    dispatcher.GetType().GetMethod("MoveNext").Invoke(dispatcher, null);
+                    Assert.That(dispatched, Is.EqualTo(2));
+                }
+
+                IScheduler scheduler = application.Services.GetRequiredService<IScheduler>();
+                int invoked = 0;
+                for (int index = 0; index <= expectedCallbacks; index++)
+                {
+                    scheduler.Schedule(TimeSpan.Zero, () => invoked++);
+                }
+
+                scheduler.GetType().GetMethod("Tick", BindingFlags.Instance | BindingFlags.NonPublic)
+                    .Invoke(scheduler, null);
+                Assert.That(invoked, Is.EqualTo(expectedCallbacks));
+                Assert.That(scheduler.ScheduledCount, Is.EqualTo(1));
+            }
+        }
+
+        [TestCase("maximumPendingOperations", 0d)]
+        [TestCase("maximumOperationsPerUpdate", -1d)]
+        [TestCase("maximumMillisecondsPerUpdate", 0d)]
+        [TestCase("maximumMillisecondsPerUpdate", 1001d)]
+        [TestCase("maximumMillisecondsPerUpdate", double.NaN)]
+        [TestCase("maximumMillisecondsPerUpdate", double.PositiveInfinity)]
+        [TestCase("maxCallbacksPerUpdate", 0d)]
+        public void CoreInfrastructure_WhenBudgetInvalid_RejectsBeforeRegistration(
+            string fieldName,
+            double value)
+        {
+            CreateRoot();
+            CoreInfrastructureFeatureInstaller installer =
+                _rootObject.AddComponent<CoreInfrastructureFeatureInstaller>();
+            using (SerializedObject serialized = new SerializedObject(installer))
+            {
+                SerializedProperty property = serialized.FindProperty(fieldName);
+                if (property.propertyType == SerializedPropertyType.Float)
+                {
+                    property.doubleValue = value;
+                }
+                else
+                {
+                    property.intValue = (int)value;
+                }
+
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            ApplicationBuilder builder = new ApplicationBuilder();
+            Assert.Throws<ArgumentOutOfRangeException>(
+                () => installer.Install(builder, CreateContext()));
+
+            using (SerializedObject serialized = new SerializedObject(installer))
+            {
+                SerializedProperty property = serialized.FindProperty(fieldName);
+                if (property.propertyType == SerializedPropertyType.Float)
+                {
+                    property.doubleValue = 1d;
+                }
+                else
+                {
+                    property.intValue = 1;
+                }
+
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            Assert.DoesNotThrow(() => installer.Install(builder, CreateContext()));
         }
 
         private GameApplicationCompositionRoot CreateRoot()

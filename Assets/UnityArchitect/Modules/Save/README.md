@@ -117,7 +117,7 @@ not expose raw save probes; Settings Debug owns the recurring settings
 persistence workflow and Service Health owns availability checks.
 
 On Unity 6.3 or newer, the main toolbar exposes one compact **Data** dropdown.
-It opens Save Manager, reveals the configured save folder, or clears saves,
+It opens Save Manager, reveals the chosen save folder, or clears saves,
 PlayerPrefs, or both. Destructive actions are disabled while the Editor is busy
 and always require confirmation. Save cleanup is scoped to the configured save
 directory and includes owned `.save`, backup, and temporary artifacts.
@@ -127,3 +127,19 @@ storage and can allocate according to payload size. Versioned JSON saves also
 allocate for UTF-8, Base64, and the envelope. Profile representative payloads
 on the target device, avoid saving every frame, debounce frequent changes, and
 split large domains only when measurements justify it.
+
+### Choosing the destructive-operation scope
+
+Editor tools auto-select a SaveConfig only when exactly one exists. With multiple
+configs, use Data > Choose Save Config to open the intended asset in Save Manager,
+or assign its typed Save Config field there. The window retains its serialized
+selection across Editor reloads. The toolbar does not infer the runtime installer's
+config from asset ordering. Clear All requires an unambiguous config; Clear
+PlayerPrefs remains a separate project-wide command.
+
+Save deletion confirmations show the config and resolved directory. Before opening
+the confirmation and again before mutation, tools reject Play Mode, compilation,
+import, a destroyed config or a changed directory. Save Manager also rejects a
+changed selection. Canceling preserves data. Clear All validates before either
+save-file deletion or PlayerPrefs deletion starts; it is not a transactional
+rollback across filesystem failures and PlayerPrefs.

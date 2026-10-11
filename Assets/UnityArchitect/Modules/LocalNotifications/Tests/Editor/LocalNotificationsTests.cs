@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEditor;
+using UnityArchitect.Platforms.Unity.EditorUi;
 using UnityEngine;
 using UnityArchitect.Platforms.Unity.LocalNotifications;
 using UnityArchitect.Platforms.Unity.LocalNotifications.Editor;
@@ -41,6 +42,66 @@ namespace UnityArchitect.LocalNotifications.Tests
             }
 
             _unityObjects.Clear();
+        }
+
+        [Test]
+        public void TemplateAssignment_WhenCurrent_AssignsAndSupportsUndo()
+        {
+            TemplateOwner owner = ScriptableObject.CreateInstance<TemplateOwner>();
+            _unityObjects.Add(owner);
+            LocalNotificationTemplate template = CreateTemplate("test", "Title", "Body");
+            EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(owner);
+            Assert.That(LocalNotificationTemplateAssetUtility.CanAssignCurrent(
+                owner, "template", snapshot), Is.True);
+            Assert.That(LocalNotificationTemplateAssetUtility.TryAssignCreatedTemplate(
+                owner, "template", template, snapshot), Is.True);
+            using (SerializedObject serialized = new SerializedObject(owner))
+            {
+                Assert.That(serialized.FindProperty("template").objectReferenceValue, Is.SameAs(template));
+            }
+            Assert.That(owner.Template, Is.SameAs(template));
+            Undo.FlushUndoRecordObjects();
+            Undo.PerformUndo();
+            using (SerializedObject serialized = new SerializedObject(owner))
+            {
+                Assert.That(serialized.FindProperty("template").objectReferenceValue, Is.Null);
+            }
+            Undo.ClearUndo(owner);
+        }
+
+        [Test]
+        public void TemplateAssignment_WhenTargetChanges_PreservesReplacementAndCreatedTemplate()
+        {
+            TemplateOwner owner = ScriptableObject.CreateInstance<TemplateOwner>();
+            _unityObjects.Add(owner);
+            LocalNotificationTemplate created = CreateTemplate("created", "Title", "Body");
+            LocalNotificationTemplate replacement = CreateTemplate("replacement", "Title", "Body");
+            EditorUiSelectionSnapshot snapshot = new EditorUiSelectionSnapshot(owner);
+            using (SerializedObject serialized = new SerializedObject(owner))
+            {
+                serialized.FindProperty("template").objectReferenceValue = replacement;
+                serialized.ApplyModifiedPropertiesWithoutUndo();
+            }
+            Assert.That(LocalNotificationTemplateAssetUtility.TryAssignCreatedTemplate(
+                owner, "template", created, snapshot), Is.False);
+            using (SerializedObject serialized = new SerializedObject(owner))
+            {
+                Assert.That(serialized.FindProperty("template").objectReferenceValue, Is.SameAs(replacement));
+            }
+            Assert.That(created != null, Is.True);
+            Assert.That(LocalNotificationTemplateAssetUtility.CanAssignCurrent(
+                owner, "missing", new EditorUiSelectionSnapshot(owner)), Is.False);
+            UnityEngine.Object.DestroyImmediate(owner);
+            _unityObjects.Remove(owner);
+            Assert.That(LocalNotificationTemplateAssetUtility.TryAssignCreatedTemplate(
+                owner, "template", created, snapshot), Is.False);
+        }
+
+        private sealed class TemplateOwner : ScriptableObject
+        {
+            [SerializeField] private LocalNotificationTemplate template = null;
+
+            public LocalNotificationTemplate Template => template;
         }
 
         [Test]

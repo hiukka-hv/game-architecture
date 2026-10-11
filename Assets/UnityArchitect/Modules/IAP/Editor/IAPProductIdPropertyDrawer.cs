@@ -12,6 +12,7 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
         private static readonly GUIContent SchemaErrorContent = new GUIContent(
             "IAPProductId can only be used on a string field.");
 
+        private IAPConfiguration _configuration;
         private readonly GUIContent _selectorContent = new GUIContent();
         private readonly GUIContent _warningContent = new GUIContent();
         private IAPCatalogEditorUtility.ProductOption[] _resolvedOptions;
@@ -43,14 +44,14 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 }
 
                 bool cacheReady =
-                    IAPCatalogEditorUtility.TryGetCachedProductOptions(
+                    TryGetProductOptions(
                         out IAPCatalogEditorUtility.ProductOption[] options);
                 bool hasMixedValues = property.hasMultipleDifferentValues;
                 string currentId = hasMixedValues
                     ? string.Empty
                     : property.stringValue;
                 ResolveCurrentOption(options, currentId);
-                bool missing = cacheReady &&
+                bool missing = _configuration != null && cacheReady &&
                                !hasMixedValues &&
                                !string.IsNullOrEmpty(currentId) &&
                                _resolvedMatchCount == 0;
@@ -78,7 +79,8 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                     EditorGUI.LabelField(layout.Label, label);
                 }
 
-                EditorUiProperty.SelectorState state = ResolveState(
+                EditorUiProperty.SelectorState state = _configuration == null && !hasMixedValues
+                    ? EditorUiProperty.SelectorState.Normal : ResolveState(
                     hasMixedValues,
                     cacheReady,
                     currentId,
@@ -102,13 +104,15 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                             state,
                             cacheReady))
                     {
+                        property.serializedObject.ApplyModifiedProperties();
                         PopupWindow.Show(
                             layout.Control,
                             new IAPProductPicker(
                                 options,
                                 currentId,
                                 property.serializedObject.targetObjects,
-                                property.propertyPath));
+                                property.propertyPath,
+                                this));
                     }
                 }
 
@@ -141,14 +145,14 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             }
 
             bool cacheReady =
-                IAPCatalogEditorUtility.TryGetCachedProductOptions(
+                TryGetProductOptions(
                     out IAPCatalogEditorUtility.ProductOption[] options);
             bool hasMixedValues = property.hasMultipleDifferentValues;
             string currentId = hasMixedValues
                 ? string.Empty
                 : property.stringValue;
             ResolveCurrentOption(options, currentId);
-            bool missing = cacheReady &&
+            bool missing = _configuration != null && cacheReady &&
                            !hasMixedValues &&
                            !string.IsNullOrEmpty(currentId) &&
                            _resolvedMatchCount == 0;
@@ -168,6 +172,15 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 false,
                 0f,
                 GetMessageHeight(warningMessage, availableWidth));
+        }
+
+        private bool TryGetProductOptions(out IAPCatalogEditorUtility.ProductOption[] options)
+        {
+            bool ready = IAPCatalogEditorUtility.TryGetCachedProductOptions(out var source);
+            options = ready
+                ? IAPCatalogEditorUtility.ScopeOptions(_configuration?.Catalog, source)
+                : Array.Empty<IAPCatalogEditorUtility.ProductOption>();
+            return ready;
         }
 
         internal static EditorUiProperty.SelectorState ResolveState(
@@ -246,6 +259,12 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
             bool ambiguous,
             int matchCount)
         {
+            if (_configuration == null)
+            {
+                return "Choose Configuration in the picker to validate this ID against its catalog. " +
+                    "Authoring context does not assign runtime configuration.";
+            }
+
             int kind = missing ? 1 : ambiguous ? 2 : 0;
             if (kind == 0)
             {
@@ -311,16 +330,39 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 : currentId;
         }
 
-        private static void ApplySelection(
+        internal static bool ApplySelection(
             UnityEngine.Object[] targets,
             string propertyPath,
-            string productId)
+            string productId,
+            IAPConfiguration configuration,
+            EditorUiSelectionSnapshot targetsSnapshot,
+            EditorUiSelectionSnapshot contextSnapshot)
         {
+            if (!targetsSnapshot.IsCurrent() || configuration == null ||
+                contextSnapshot == null || !contextSnapshot.IsCurrent() || configuration.Catalog == null)
+            {
+                return false;
+            }
+
+            IAPCatalogEditorUtility.Invalidate();
+            IAPCatalogEditorUtility.ProductOption[] options = IAPCatalogEditorUtility.GetCatalogOptions(configuration.Catalog);
+            bool valid = string.IsNullOrEmpty(productId);
+            foreach (IAPCatalogEditorUtility.ProductOption option in options)
+            {
+                if (option.Id == productId && option.MatchCount == 1)
+                {
+                    valid = true;
+                }
+            }
+
+            if (!valid)
+            {
+                return false;
+            }
+
             EditorUiProperty.ApplyStringToTargets(
-                targets,
-                propertyPath,
-                productId,
-                "Select IAP Product");
+                targets, propertyPath, productId, "Select IAP Product");
+            return true;
         }
 
         private sealed class IAPProductPicker : PopupWindowContent
@@ -329,7 +371,12 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 "None",
                 "Clear the IAP Product ID.");
 
-            private readonly IAPCatalogEditorUtility.ProductOption[] _options;
+            private IAPCatalogEditorUtility.ProductOption[] _options;
+            private readonly IAPProductIdPropertyDrawer _owner;
+            private readonly EditorUiSelectionSnapshot _targetsSnapshot;
+            private EditorUiSelectionSnapshot _contextSnapshot;
+            private IAPConfiguration _configuration;
+            private string _status;
             private readonly string _currentId;
             private readonly UnityEngine.Object[] _targets;
             private readonly string _propertyPath;
@@ -348,13 +395,30 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 IAPCatalogEditorUtility.ProductOption[] options,
                 string currentId,
                 UnityEngine.Object[] targets,
-                string propertyPath)
+                string propertyPath,
+                IAPProductIdPropertyDrawer owner)
             {
                 _options = options ??
                     Array.Empty<IAPCatalogEditorUtility.ProductOption>();
                 _currentId = currentId ?? string.Empty;
                 _targets = targets ?? Array.Empty<UnityEngine.Object>();
                 _propertyPath = propertyPath ?? string.Empty;
+                _owner = owner;
+                _targetsSnapshot = new EditorUiSelectionSnapshot(_targets);
+                SetConfiguration(owner._configuration);
+            }
+
+            private void SetConfiguration(IAPConfiguration configuration)
+            {
+                _configuration = configuration;
+                _owner._configuration = configuration;
+                _contextSnapshot = configuration != null && configuration.Catalog != null
+                    ? new EditorUiSelectionSnapshot(configuration, configuration.Catalog) : null;
+                IAPCatalogEditorUtility.Invalidate();
+                _options = _contextSnapshot == null ? Array.Empty<IAPCatalogEditorUtility.ProductOption>() :
+                    IAPCatalogEditorUtility.GetCatalogOptions(configuration.Catalog);
+                _filter.Invalidate();
+                _status = null;
             }
 
             public override Vector2 GetWindowSize()
@@ -386,6 +450,26 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
                 EditorGUILayout.LabelField(
                     "Search by stable ID, title, type, or catalog.",
                     EditorStyles.miniLabel);
+
+                using (EditorUiProperty.AuthoringBusyScope())
+                {
+                    IAPConfiguration selected = (IAPConfiguration)EditorGUILayout.ObjectField(
+                        "Configuration", _configuration, typeof(IAPConfiguration), false);
+                    if (selected != _configuration)
+                    {
+                        SetConfiguration(selected);
+                    }
+                }
+
+                if (_contextSnapshot == null)
+                {
+                    EditorGUILayout.HelpBox("Select a Configuration with a catalog. " +
+                        "This only sets the picker context.", MessageType.Info);
+                }
+                if (!string.IsNullOrEmpty(_status))
+                {
+                    EditorGUILayout.HelpBox(_status, MessageType.Warning);
+                }
 
                 GUI.SetNextControlName("IAPProductSearch");
                 string nextSearch = EditorGUILayout.TextField(
@@ -485,7 +569,12 @@ namespace UnityArchitect.Platforms.Unity.IAP.Editor
 
             private void Select(string productId)
             {
-                ApplySelection(_targets, _propertyPath, productId);
+                if (!ApplySelection(_targets, _propertyPath, productId, _configuration,
+                        _targetsSnapshot, _contextSnapshot))
+                {
+                    _status = "Selection changed or is no longer valid. Close and reopen this picker.";
+                    return;
+                }
                 editorWindow.Close();
                 GUIUtility.ExitGUI();
             }

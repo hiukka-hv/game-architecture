@@ -5,8 +5,8 @@ document_type: "architecture"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-08-29T13:46:17.2568461Z"
-project_fingerprint: "a652b6aaf7db5ff7c0aeee46d5eba499517a2c4436674245812cc13bdd58f2e9"
+last_verified_at: "2026-10-11T15:45:17.6959450Z"
+project_fingerprint: "17ac3d329d3e999454f75dbbb83d89eb94ea2d6bcad97fa5fe5840c48bea06ba"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - "AGENTS.md"
@@ -57,6 +57,9 @@ Composition order is declared through modules/installers and service dependencie
 | `UnityArchitect.Core.Tests.ModuleCollectionTests+MutableDependenciesModule` | `UnityArchitect.Core.Tests` | Project | UnityArchitect.Core.Tests.ModuleCollectionTests+CatalogRootModule | Captured |
 | `UnityArchitect.Core.Tests.ModuleCollectionTests+RootModule` | `UnityArchitect.Core.Tests` | Project | — | Requires runtime composition |
 | `UnityArchitect.Core.Tests.ModuleCollectionTests+UnregisteredModule` | `UnityArchitect.Core.Tests` | Project | — | Captured |
+| `Game.ApplicationRouting.ApplicationRoutingModule` | `UnityArchitect.Game` | Project | — | Requires runtime composition |
+| `Game.Bootstrap.DebugFeatureInstaller+DebugLifetimeModule` | `UnityArchitect.Game` | Project | — | Requires runtime composition |
+| `Game.Flow.OptionalServicesStartupModule` | `UnityArchitect.Game` | Project | Game.ApplicationRouting.ApplicationRoutingModule, UnityArchitect.Platforms.Unity.Logging.UnityLoggingModule | Captured |
 | `Game.Gameplay.GameplaySceneServiceInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
 | `Game.Loading.LoadingFlowModule` | `UnityArchitect.Game` | Project | — | Requires runtime composition |
 | `Game.Persistent.AdvertisingServiceInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
@@ -64,8 +67,12 @@ Composition order is declared through modules/installers and service dependencie
 | `Game.Persistent.ApplicationUi.ApplicationUiServiceInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
 | `Game.Persistent.AudioServiceInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
 | `Game.Persistent.GameObjectPoolServiceInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
+| `Game.Persistent.IAP.IAPServiceInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
+| `Game.Persistent.LocalGuestProfileInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
 | `Game.Persistent.LocalizationServiceInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
 | `Game.Persistent.NetworkServiceInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
+| `Game.Persistent.PlayerAccountInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
+| `Game.Persistent.PlayerProgressInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
 | `Game.Persistent.PrivacyServiceInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
 | `Game.Persistent.QualityServiceInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |
 | `Game.Persistent.RemoteConfigServiceInstaller` | `UnityArchitect.Game` | Project | — | Requires scene instance |

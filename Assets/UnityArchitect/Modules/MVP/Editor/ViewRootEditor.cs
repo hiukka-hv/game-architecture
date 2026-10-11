@@ -28,11 +28,15 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
                 "run in reverse order.",
                 MessageType.Info);
 
-            EditorGUILayout.PropertyField(
-                _binders,
-                includeChildren: true);
+            using (EditorUiProperty.AuthoringBusyScope())
+            {
+                EditorGUILayout.PropertyField(_binders, includeChildren: true);
+            }
 
-            serializedObject.ApplyModifiedProperties();
+            if (!IsAuthoringBusy())
+            {
+                serializedObject.ApplyModifiedProperties();
+            }
 
             ViewRoot viewRoot = (ViewRoot)target;
             List<ValidationMessage> messages =
@@ -54,8 +58,7 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
                 EditorUiStyles.CompactButton,
                 124f);
 
-            using (new EditorGUI.DisabledScope(
-                       EditorApplication.isPlayingOrWillChangePlaymode))
+            using (EditorUiProperty.AuthoringBusyScope())
             {
                 if (EditorUiLayout.PrimaryButton(
                         "Collect Binders From Hierarchy",
@@ -75,6 +78,11 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
 
         private void CollectBinders(ViewRoot viewRoot)
         {
+            if (viewRoot == null || IsAuthoringBusy())
+            {
+                return;
+            }
+
             List<PresenterBinder> collected =
                 new List<PresenterBinder>();
 
@@ -104,6 +112,14 @@ namespace UnityArchitect.Platforms.Unity.MVP.Editor
                 viewRoot);
             EditorUtility.SetDirty(viewRoot);
         }
+
+        private static bool IsAuthoringBusy() => !CanAuthor(
+            EditorApplication.isPlayingOrWillChangePlaymode,
+            EditorApplication.isCompiling,
+            EditorApplication.isUpdating);
+
+        private static bool CanAuthor(bool isPlaying, bool isCompiling, bool isUpdating) =>
+            !isPlaying && !isCompiling && !isUpdating;
 
         private static void CollectOwnedBinders(
             Transform current,

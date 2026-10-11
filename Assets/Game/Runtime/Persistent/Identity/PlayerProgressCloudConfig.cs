@@ -27,6 +27,11 @@ namespace Game.Persistent
 
         public abstract string CloudId { get; }
         public abstract bool SupportsLogin(string providerId);
+        public virtual bool SupportsLoginOnPlatform(PlayerLoginProviderConfig provider, string platformId)
+        {
+            return provider != null && SupportsLogin(provider.ProviderId) && provider.SupportsHost(platformId);
+        }
+
         public abstract PlayerCloudRuntime CreateRuntime(string hostId, IMainThreadDispatcher dispatcher);
 
         /// <summary>Optional cross-player read adapter; absence preserves ordinary account and progress behavior.</summary>
@@ -63,6 +68,7 @@ namespace Game.Persistent
                         throw new InvalidOperationException("Cloud login entry is missing.");
                     }
                     login.Validate(catalog);
+                    ValidateLoginPlatforms(login.Provider, login.IsEnabledFor, catalog);
                     if (!configured.Add(login.Provider.ProviderId) || !SupportsLogin(login.Provider.ProviderId))
                     {
                         throw new InvalidOperationException("Cloud login is duplicated or has no credential exchange.");
@@ -82,6 +88,7 @@ namespace Game.Persistent
                     throw new InvalidOperationException($"Cloud '{CloudId}' has an empty login reference.");
                 }
                 login.Validate(catalog);
+                ValidateLoginPlatforms(login, login.IsEnabledFor, catalog);
                 if (!ids.Add(login.ProviderId))
                 {
                     throw new InvalidOperationException($"Cloud '{CloudId}' repeats login '{login.ProviderId}'.");
@@ -90,6 +97,19 @@ namespace Game.Persistent
                 {
                     throw new InvalidOperationException(
                         $"Cloud '{CloudId}' has no credential exchange for login '{login.ProviderId}'.");
+                }
+            }
+        }
+
+        private void ValidateLoginPlatforms(PlayerLoginProviderConfig provider, Func<string, bool> isEnabled,
+            PlayerLoginPlatformCatalog catalog)
+        {
+            foreach (PlayerLoginPlatformDescriptor platform in catalog.Platforms)
+            {
+                if (isEnabled(platform.Id) && !SupportsLoginOnPlatform(provider, platform.Id))
+                {
+                    throw new InvalidOperationException(
+                        $"Cloud '{CloudId}' cannot use login '{provider.ProviderId}' on '{platform.Id}'.");
                 }
             }
         }

@@ -204,7 +204,11 @@ fully supported on a device.
 ## Configuration
 
 `DiagnosticsUiConfig` controls initial visibility, UI scale,
-reference short-edge resolution, FPS corner/font/offset, refresh interval, and the footer performance summary.
+reference short-edge resolution, FPS corner/font/offset, refresh interval, the
+footer performance summary, and destructive confirmation duration. Confirmation
+uses `DestructiveConfirmationSeconds` for both the second-tap deadline and its
+message. The default remains 3 seconds; custom values must be finite and positive.
+The launcher refresh cadence remains independent from the value refresh interval.
 The existing Inspector
 is sufficient because the asset has only direct configuration fields; this
 module intentionally adds no custom Editor window.
