@@ -23,7 +23,7 @@ Preserve public APIs, serialized identities and the existing source repository.
 | 2 | Minimal module scaffold | Generated module compiles and exports in a consumer | Complete |
 | 3 | Foundation starter | Clean configuration; startup reaches entry in a new project | Complete (Editor host) |
 | 4 | Optional module/provider adoption | Add capabilities without editing Foundation source | Complete (SDK setup remains external) |
-| 5 | Consumer and upgrade proof | Custom game code survives package upgrade | Pending |
+| 5 | Consumer and upgrade proof | Custom game code survives package upgrade | Complete (Editor host) |
 | 6 | Release workflow and enforcement | Reproducible artifacts, CI gates and operational documentation | Pending |
 
 ## Source evidence, 2026-10-13
@@ -141,3 +141,10 @@ consumer with their internal dependency closure. The same two Play Mode tests
 passed after import. Firebase SDK/server setup remains intentionally absent; this
 proves optional SDK-gated adoption does not break the starter, not Firebase calls.
 The original production project and live local package exports are unchanged.
+
+Phase 5 changes the consumer-owned transition policy and Entry presentation, then
+upgrades the generated probe from beta.1 to beta.2 through the same managed update
+tool. All 70 Game files remain byte-identical across the update; the retained
+backup contains the previous package. The same two Play Mode tests pass after
+Unity reimports the upgrade. This verifies additive package evolution with copied
+Game customization, not arbitrary breaking API migrations or genre replacement.
