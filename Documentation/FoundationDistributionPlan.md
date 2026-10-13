@@ -20,8 +20,8 @@ Preserve public APIs, serialized identities and the existing source repository.
 | --- | --- | --- | --- |
 | 0 | Source/package ownership map | Assemblies inventoried; starter and asset boundary reviewed | Complete |
 | 1 | Package dependency and export integrity | Missing edges, GUID/reference errors and collisions rejected | Complete (source/export gates) |
-| 2 | Minimal module scaffold | Generated module compiles and exports in a consumer | Pending |
-| 3 | Foundation starter | Clean configuration; startup reaches entry in a new project | Pending |
+| 2 | Minimal module scaffold | Generated module compiles and exports in a consumer | Complete |
+| 3 | Foundation starter | Clean configuration; startup reaches entry in a new project | In progress |
 | 4 | Optional module/provider adoption | Add capabilities without editing Foundation source | Pending |
 | 5 | Consumer and upgrade proof | Custom game code survives package upgrade | Pending |
 | 6 | Release workflow and enforcement | Reproducible artifacts, CI gates and operational documentation | Pending |
@@ -110,9 +110,20 @@ Use
 assembly evidence and `verify_package_exports.py` for isolated full export checks.
 The PowerShell export/bump/catalog entry points now require the source audit.
 Direct Python export remains a documented low-level operation requiring preflight.
-Next: phase 2 module scaffolding. Keep the generated structure minimal; do not
-invent runtime behavior or no-op service registrations just to populate files.
-No Unity runtime, fresh consumer, device or release readiness has been established
-by these source/export checks. Consumer compilation and startup remain phase 5
-gates; do not describe the starter as usable yet. Keep the earlier PlayerProgress
-campaign separate.
+Phase 2 provides `scaffold_module.py`: preview by default, no-overwrite creation,
+optional Unity/Editor/test/provider boundaries, deterministic unique metadata and
+an export definition. It intentionally generates no business C# or empty service
+registration. Five focused tests cover structure, names, identities and safe writes.
+The concrete DistributionProbe counter is a verification fixture, not a mandatory
+starter capability. The generated package compiled in a clean Unity 6000.3.12f1
+consumer and its Play Mode consumer assertion passed (2026-10-13).
+
+Phase 3 consumer authoring compiles and creates four scenes. First authoring run
+exposed a scene-change asset-lifetime defect; descriptors are now persisted and
+reacquired after switching scenes. A second clean consumer completed creation.
+The initial Play Mode run passed the scaffold assertion; startup reached the final
+assertion but the test incorrectly rejected ordinary SceneTiming informational
+logs. Removed that overbroad assertion; Unity Test Runner still rejects error logs.
+The corrected startup/shutdown test is running. Do not close its gate until fresh
+NUnit evidence arrives. Device/visual and release-player behavior remain separate.
+Keep the earlier PlayerProgress campaign separate.

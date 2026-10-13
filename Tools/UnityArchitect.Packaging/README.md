@@ -4,6 +4,20 @@ These tools keep the Core project authoritative for package source, versions,
 and exports. Consumer projects are inspected read-only; fixes always return to
 the Core source before another beta is exported.
 
+## Create a module boundary
+
+```powershell
+python -B Tools/UnityArchitect.Packaging/scaffold_module.py Inventory --unity --editor --tests
+# Inspect the preview, then repeat with --apply to create the selected files.
+```
+
+The default is Domain only. Optional parts are explicit; `--provider Example`
+requires `--unity` and creates a provider boundary without installing an SDK.
+Creation refuses every existing target before writing. Add real behavior and
+declare its dependencies before publishing. No Manager, interface, service stub,
+configuration, startup registration or Diagnostics page is generated automatically.
+The concrete counter under `Proof` is a consumer test fixture, not product code.
+
 The PowerShell `validate-catalog`, `export` and `bump-beta` commands additionally
 run `audit_package_boundaries.py`. It checks actual exported assembly references
 against declared transitive package dependencies and project-owned text-YAML
