@@ -1,4 +1,24 @@
+---
+knowledgeType: decision
+topics: time, clock, scheduling, server time
+scope: clock ownership and deferred trusted-time design
+claimState: mixed
+confidence: medium
+verifiedAt: 2026-10-14
+evidence: recorded clock contract facts and deferred design; metadata reconciliation only
+freshness: source-bound
+invalidatedBy: changed owning source, contracts, versions or contrary observations; reconcile before reuse
+---
+
 # Time Ownership Boundary
+
+## Record authority
+
+Metadata reconciled on 2026-10-14 without rerunning the recorded checks.
+The body retains its historical source observations and evidence limits;
+wording such as current or verified refers to the recorded context, not today's
+working tree. Undated evidence remains undated. Reconcile owning source and
+versions before treating a historical implementation claim as current.
 
 ## Context
 
@@ -46,3 +66,10 @@ This is a deferred design decision, not an implemented project fact. Before it
 is promoted to a reusable API, validate clock offset behavior, suspension,
 restart persistence, stale/offline policy, cancellation, and backend authority
 on target platforms.
+
+## Hypotheses
+
+Trusted/server time remains the deferred design described below, not an
+implemented API. Current applicability of the recorded clock facts also needs
+source reconciliation; promotion requires the stated offset, suspension,
+persistence, cancellation and backend-authority checks.

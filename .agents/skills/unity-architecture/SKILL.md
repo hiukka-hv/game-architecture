@@ -1,6 +1,6 @@
 ---
 name: unity-architecture
-description: Route Unity repository work that needs architecture evidence, project inspection, mutation approval, scene or assembly reasoning, Editor/package authoring, live Unity observation, or proportionate validation. Skip simple answers that need no project evidence or mutation.
+description: Select Unity task workflows and manage shared scope, approval and evidence; skip context-free answers.
 ---
 
 # Unity Architecture
@@ -8,6 +8,26 @@ description: Route Unity repository work that needs architecture evidence, proje
 Codex owns decisions, dispatch, approval, and the final result. Roles remain
 inline unless a bounded permitted worker or deterministic tool adds value.
 Use one Work Order and one Evidence Pack; do not repeat discovery per role.
+
+## Select the Requested Outcome
+
+Read only the skill needed for the requested outcome, reusing the same evidence:
+
+| Request | Workflow owner |
+| --- | --- |
+| Locate/understand existing owners or recover continuation context | [Project context](../unity-project-context/SKILL.md) |
+| Evaluate correctness, diagnose a defect or assess readiness | [Review](../unity-review/SKILL.md) |
+| Choose a new design, architecture improvement or migration | [Design](../unity-design/SKILL.md) |
+| Build a new module, feature, provider or tool | [Create](../unity-create/SKILL.md) |
+| Fix, refine, extend or refactor existing behavior | [Change](../unity-change/SKILL.md) |
+| Verify changes or a workflow | [Verify](../unity-verify/SKILL.md) |
+| Reconcile documentation, checkpoints or lessons | [Knowledge maintenance](../project-knowledge-maintenance/SKILL.md) |
+
+This is not a mandatory context-review-design sequence. A known small fix needs
+neither a new architecture design nor a full review. Combined requests may use
+more than one workflow without repeating discovery or changing permissions.
+Do not recursively reload this entry point from a focused skill. Scripts and
+references stay here as shared resources; no extra workers are implied.
 
 ## Start and Select
 
@@ -58,19 +78,10 @@ references inside it. Do not load unrelated guidance to fill every role.
 
 ## Architecture Evidence
 
-Use generated facts only when they help the decision. Load
-`.agents/unity-architecture.json` for manifest-dependent work, then:
-
-```powershell
-python .agents/skills/unity-architecture/scripts/query_architecture.py doctor --compact
-python .agents/skills/unity-architecture/scripts/query_architecture.py context "request"
-```
-
-Use `context` for navigation, `plan` once for a bounded draft, and `review` after
-scope acceptance for focused lines/hashes. Do not run all commands by default.
-A stale manifest may be replaced by sufficient bounded current source for a
-read-only answer; disclose the generated/live boundary. Do not hide current
-compiler, registration, GUID, or source failures behind that fallback.
+Evidence discovery belongs to [project context](../unity-project-context/SKILL.md).
+Load it only for missing context, not when the approved task already has usable
+evidence. Existing query tools and their permissions remain unchanged. A focused
+skill's read-only boundary cannot authorize the next implementation stage.
 
 Before changing ranking or review mechanics, read
 [manifest context ranking](../../knowledge/manifest-context-ranking.md) or
@@ -78,35 +89,19 @@ Before changing ranking or review mechanics, read
 
 ## Execute and Verify
 
-Before mutation, state the exact actions/paths, purpose, affected assemblies
-(or none), acceptance observations, exclusions, risks, and validation. Bind
-approval through the router's exact-change SHA-256. Keep authorization false
-until the relevant approval is present. Reuse unchanged approval; a new purpose,
-path, action, or permission class requires updated scope. Never auto-commit.
-
-Batch approved edits, inspect the exact diff, and run only affected checks.
-Compile affected assemblies for C#/asmdef changes; validate non-Unity scripts
-with their own runtime and tests. Run the exact-path authoring validator with
-`--new-paths` only for created files. Preserve unrelated work and asset identity.
-
-For Unity work, complete the source batch and local checks before one authorized
-import/test request. Require current source identity, compiler readiness,
-requested assembly/test discovery, and a nonzero focused result. Bridge tests
-do not establish production-window interaction, Play Mode, provider, device,
-visual, or performance facts.
-
-Match proof to the user's actual host and workflow. Distinguish implementation,
-automated-check success, workflow verification, and unresolved/deferred work.
-A helper pass cannot close a production-host defect; a later contrary user
-report reopens the affected completion claim without erasing narrower evidence.
+Use Create or Change for the requested implementation and Verify for its
+acceptance evidence. They share the existing Work Order, exact approval and
+authoring standards; selection does not authorize a new path, purpose or
+permission class. Reuse unchanged approval and preserve unrelated work.
+Do not auto-commit. Keep implemented, checked, workflow-verified and deferred
+outcomes distinct; a failed production workflow cannot be closed by a helper pass.
 
 ## Learn and Continue
 
-Apply the loop in `knowledge-capability.md` when useful learning exists:
-observe, extract, check, retain, reuse, compare. Improve the smallest existing
-owner, test its applicability and exclusions, and retire contradicted guidance
-within approved scope. More text or test counts do not prove improvement.
-Learning never authorizes background work, expanded edits, or global promotion.
+Use [knowledge maintenance](../project-knowledge-maintenance/SKILL.md) when a
+useful lesson or documentation reconciliation is needed. It owns that workflow;
+the shared knowledge reference retains the detailed procedure. Routine unchanged
+work needs no new record, and learning never expands permissions.
 
 End multi-stage work with a compact Resume Packet from `work-order-lifecycle.md`.
 Preserve deferred defects, invalidated claims, and the first incomplete step.

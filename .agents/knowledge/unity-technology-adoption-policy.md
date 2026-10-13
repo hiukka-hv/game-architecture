@@ -1,4 +1,23 @@
+---
+knowledgeType: standard
+topics: technology adoption, unity, consumer proof
+scope: Unity technology selection and migration
+claimState: approved
+confidence: high
+verifiedAt: 2026-10-14
+evidence: existing repository policy referenced by AGENTS; policy classification only, no new technology validation
+freshness: policy-bound
+invalidatedBy: changed owning source, contracts, versions or contrary observations; reconcile before reuse
+---
+
 # Unity Technology Adoption Policy
+
+## Record authority
+
+Metadata classified on 2026-10-14 from the existing repository policy.
+Approval of this standard is not evidence that a candidate technology has been
+implemented, benchmarked or validated on a device. The bounds below remain
+subject to current-source reconciliation when selecting an adapter.
 
 ## Purpose
 

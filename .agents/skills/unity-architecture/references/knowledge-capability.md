@@ -1,8 +1,9 @@
 # Project Knowledge Capability
 
 Read this reference when capturing, retrieving, auditing, or resuming durable
-project knowledge. `unity-architecture` is the single owner. `AGENTS.md` defines
-repository policy, `.agents/knowledge` stores records, and the
+project knowledge. [Knowledge maintenance](../../project-knowledge-maintenance/SKILL.md)
+owns the workflow; this reference remains its canonical detailed procedure.
+`AGENTS.md` defines repository policy, `.agents/knowledge` stores records, and the
 `knowledge-curator` responsibility applies the workflow; none is a separate
 controller.
 

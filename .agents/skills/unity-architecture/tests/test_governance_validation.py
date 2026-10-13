@@ -15,6 +15,29 @@ from validate_governance import build_index, query_knowledge, validate  # noqa: 
 
 
 class GovernanceValidationTests(unittest.TestCase):
+    def test_task_skills_are_discovered_with_distinct_metadata_and_resolvable_references(self) -> None:
+        result = build_index(PROJECT_ROOT)
+        skills = {item["name"]: item for item in result["items"] if item["kind"] == "skill"}
+        expected = (
+            "unity-project-context", "unity-review", "unity-design",
+            "unity-create", "unity-change", "unity-verify",
+            "project-knowledge-maintenance",
+        )
+        descriptions = []
+        for name in expected:
+            with self.subTest(skill=name):
+                self.assertIn(name, skills)
+                item = skills[name]
+                self.assertEqual(f".agents/skills/{name}/SKILL.md", item["path"])
+                self.assertTrue(item["description"])
+                self.assertEqual(item["description"], item["trigger"])
+                self.assertNotIn("content", item)
+                descriptions.append(item["description"])
+                for reference in item["references"]:
+                    target = (PROJECT_ROOT / item["path"]).parent / reference
+                    self.assertTrue(target.is_file(), f"{name}: {reference}")
+        self.assertEqual(len(expected), len(set(descriptions)))
+
     def test_current_project_governance_has_no_errors(self) -> None:
         result = validate(PROJECT_ROOT)
 
@@ -39,10 +62,28 @@ class GovernanceValidationTests(unittest.TestCase):
         self.assertGreater(skill["approxTokens"], 0)
         self.assertNotIn("content", skill)
 
+        records = [item for item in result["items"] if item["kind"] == "knowledge"]
+        self.assertTrue(records)
+        for record in records:
+            with self.subTest(path=record["path"]):
+                self.assertEqual("complete", record["knowledge"]["metadataState"])
+                self.assertNotIn("content", record)
+
+    def test_index_keeps_legacy_knowledge_navigation_only(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = self._fixture(Path(directory))
+            (root / ".agents/knowledge/legacy.md").write_text(
+                "# Legacy Record\n\nHistorical observation without structured metadata.\n",
+                encoding="utf-8",
+            )
+
+            result = build_index(root)
+
         legacy = next(item for item in result["items"] if item["kind"] == "knowledge")
         self.assertEqual("legacy", legacy["knowledge"]["metadataState"])
         self.assertEqual("navigation-only", legacy["knowledge"]["authority"])
         self.assertEqual("unknown", legacy["knowledge"]["freshnessState"])
+        self.assertNotIn("content", legacy)
 
     def test_index_reads_complete_knowledge_metadata(self) -> None:
         with tempfile.TemporaryDirectory() as directory:

@@ -1,4 +1,24 @@
+---
+knowledgeType: reusable-pattern
+topics: unity tests, async, nunit, synchronization context
+scope: Unity Test Framework 1.6.0 and customized NUnit 2.0.5
+claimState: mixed
+confidence: medium
+verifiedAt: 2026-10-14
+evidence: recorded package inspection and exact Unity request; metadata reconciliation, original run date unspecified
+freshness: version-bound
+invalidatedBy: changed owning source, contracts, versions or contrary observations; reconcile before reuse
+---
+
 # Unity Edit Mode Async Assertion Boundary
+
+## Record authority
+
+Metadata reconciled on 2026-10-14 without rerunning the recorded checks.
+The body retains its historical source observations and evidence limits;
+wording such as current or verified refers to the recorded context, not today's
+working tree. Undated evidence remains undated. Reconcile owning source and
+versions before treating a historical implementation claim as current.
 
 ## Problem and Context
 
@@ -78,3 +98,10 @@ For expected exceptions from pending async work in this project:
 This decision applies to the current Unity Test Framework 1.6.0 and Unity's
 custom NUnit package 2.0.5. It is a tested project rule, not a universal claim
 about current upstream NUnit versions or every Unity runner configuration.
+
+## Hypotheses
+
+Current applicability outside the recorded source/version/host is unverified.
+Compare the owning implementation and repeat only affected contract or workflow
+checks before promoting that applicability. The recorded narrower evidence is
+retained; this section does not assert a new cause, fix or runtime result.

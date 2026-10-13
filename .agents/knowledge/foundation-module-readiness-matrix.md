@@ -1,4 +1,29 @@
+---
+knowledgeType: investigation
+topics: foundation, module readiness, adoption
+scope: historical Campaign 0B2A adoption matrix
+claimState: mixed
+confidence: medium
+verifiedAt: 2026-10-14
+evidence: baseline fingerprints and campaign entries below; metadata reconciliation, not a refreshed inventory
+freshness: source-bound
+invalidatedBy: changed owning source, contracts, versions or contrary observations; reconcile before reuse
+---
+
 # Foundation Module Readiness Matrix
+
+## Record authority
+
+Metadata reconciled on 2026-10-14 without rerunning the recorded checks.
+The body retains its historical source observations and evidence limits;
+wording such as current or verified refers to the recorded context, not today's
+working tree. Undated evidence remains undated. Reconcile owning source and
+versions before treating a historical implementation claim as current.
+
+Use the [checkpoint](foundation-module-verification-checkpoint.md) for the
+last recorded campaign position and the [API ledger](module-public-api-coverage-ledger.md)
+for evidence. Counts, package blockers and UI decisions below belong to the
+baseline; they must not override later campaign decisions or current source.
 
 ## Purpose and Evidence Boundary
 
@@ -385,3 +410,9 @@ The only cross-campaign stable-package blockers found in this review are the
 missing Diagnostics package and Privacy AppOwned package. Provider, sandbox,
 store, legal, visual, performance, and device checkpoints remain explicit and
 cannot be promoted by compilation or candidate mapping.
+
+## Hypotheses
+
+Applying this baseline's counts or readiness labels to the current repository
+is unverified. Reconcile the owning inventory, ledger and later campaign gates
+before issuing a current readiness decision.

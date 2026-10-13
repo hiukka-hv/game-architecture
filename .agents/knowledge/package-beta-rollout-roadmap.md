@@ -1,4 +1,22 @@
+---
+knowledgeType: archived
+topics: package rollout, puzzle, historical
+scope: retired Puzzle package-consumer campaign
+claimState: archived
+confidence: medium
+verifiedAt: 2026-08-22
+evidence: dated package validation and user-retired workflow recorded below
+freshness: manual
+invalidatedBy: changed owning source, contracts, versions or contrary observations; reconcile before reuse
+---
+
 # Unity Architect Beta Package Rollout Roadmap (Archived)
+
+## Record authority
+
+Metadata reconciled on 2026-10-14; the verification date belongs to the
+historical evidence, not a current consumer run. This retired Puzzle plan does
+not govern the separate [Foundation distribution plan](../../Documentation/FoundationDistributionPlan.md).
 
 ## Current status
 

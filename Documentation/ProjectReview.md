@@ -1,5 +1,27 @@
 # Project Review
 
+## Reading boundary — reconciled 2026-10-14
+
+This is a dated review and repair record, not a current whole-project pass.
+The October 5 summary and original findings below retain their original scope.
+Read each finding's later repair evidence before treating its original symptom
+as an active defect. In particular, R5A added source CI wiring; R5 remains open
+for hosted execution and required-check evidence, not for an absent workflow.
+R6 tracks incomplete API evidence reconciliation, not proof that every pending
+module is broken.
+
+Current work keeps this repository as Foundation source and retains the reference
+game and regression tests. Production games use exported packages; cleanup does
+not close player-build, provider, interaction or device gates. Use the
+[Foundation checkpoint](../.agents/knowledge/foundation-module-verification-checkpoint.md),
+[API ledger](../.agents/knowledge/module-public-api-coverage-ledger.md),
+[PlayerProgress reading guide](PlayerProgressPlan.md) and
+[distribution plan](FoundationDistributionPlan.md) for their separate evidence.
+This reconciliation adds no Unity/runtime proof and does not update the original
+review baseline or reopen repaired defects without contrary current evidence.
+
+## Recorded review summary
+
 Updated: 2026-10-05. Baseline: 2026-10-04. Scope: project-owned Foundation, modules, providers, Game,
 Editor/configuration boundaries, package inputs and engineering enforcement.
 Status: structural baseline and bounded source/design review across all 31

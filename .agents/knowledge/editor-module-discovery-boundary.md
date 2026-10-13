@@ -1,4 +1,24 @@
+---
+knowledgeType: reusable-pattern
+topics: editor, module discovery, manifest
+scope: Unity architecture exporter discovery
+claimState: mixed
+confidence: medium
+verifiedAt: 2026-10-14
+evidence: recorded schema-4 export observation; metadata reconciled only, original run date unspecified
+freshness: source-bound
+invalidatedBy: changed owning source, contracts, versions or contrary observations; reconcile before reuse
+---
+
 # Editor Module Discovery Boundary
+
+## Record authority
+
+Metadata reconciled on 2026-10-14 without rerunning the recorded checks.
+The body retains its historical source observations and evidence limits;
+wording such as current or verified refers to the recorded context, not today's
+working tree. Undated evidence remains undated. Reconcile owning source and
+versions before treating a historical implementation claim as current.
 
 ## Problem and context
 
@@ -50,3 +70,10 @@ source file while the manifest remained fresh.
 The current manifest is generated in the Unity Editor and stored under
 `Library/UnityArchitect/Architecture`. Other projects may use a different cache
 location or a dependency declaration that never requires module construction.
+
+## Hypotheses
+
+Current applicability outside the recorded source/version/host is unverified.
+Compare the owning implementation and repeat only affected contract or workflow
+checks before promoting that applicability. The recorded narrower evidence is
+retained; this section does not assert a new cause, fix or runtime result.

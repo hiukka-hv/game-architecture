@@ -1,4 +1,29 @@
+---
+knowledgeType: decision
+topics: advertising, provider sdk, consent, packaging
+scope: MAX and AdMob provider integration
+claimState: mixed
+confidence: medium
+verifiedAt: 2026-08-16
+evidence: dated project exports, approved provider boundary and vendor references recorded below
+freshness: version-bound
+invalidatedBy: changed owning source, contracts, versions or contrary observations; reconcile before reuse
+---
+
 # Advertising Provider SDK Integration
+
+## Record authority
+
+Metadata reconciled on 2026-10-14 without rerunning the recorded checks.
+The body retains its historical source observations and evidence limits;
+wording such as current or verified refers to the recorded context, not today's
+working tree. Undated evidence remains undated. Reconcile owning source and
+versions before treating a historical implementation claim as current.
+
+Vendor versions below are dated observations, not current upgrade advice.
+The Puzzle adoption procedure is historical; do not resume that retired
+consumer workflow without explicit scope. Current distribution work has its
+own [plan](../../Documentation/FoundationDistributionPlan.md).
 
 ## Status and evidence boundary
 
@@ -251,3 +276,10 @@ meaning is exact. They do not replace the provider-specific event:
   suppress legitimate refreshes.
 - Editor simulation validates Unity ownership and UI behavior, not real SDK,
   mediation, store configuration, or device callback order.
+
+## Hypotheses
+
+Current applicability outside the recorded source/version/host is unverified.
+Compare the owning implementation and repeat only affected contract or workflow
+checks before promoting that applicability. The recorded narrower evidence is
+retained; this section does not assert a new cause, fix or runtime result.

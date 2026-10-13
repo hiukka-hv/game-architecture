@@ -35,16 +35,12 @@ install/connect, and device work as distinct permissions. Preserve
 `mutationAuthorized: false` until an exact change list is approved with the
 router-computed SHA-256 fingerprint; any changed list requires new approval.
 
-Choose one route rather than running the full process for every task:
-
-- **Fast** — clear, low-risk, fresh evidence; use a compact implicit Work Order
-  for read-only work and validate only the affected surface.
-- **Standard** — ordinary diagnosis, architecture, authoring, or code work;
-  Codex builds bounded evidence, obtains approval when mutation is requested,
-  implements, and runs focused assurance.
-- **Deep** — high-risk, conflicting or time-sensitive knowledge, live Unity
-  state, external integration, device behavior, or a justified second opinion;
-  Codex adds only the capabilities required by those triggers.
+Use [unity-architecture](.agents/skills/unity-architecture/SKILL.md) to select
+the requested workflow and smallest sufficient Fast, Standard or Deep route.
+Do not run every skill as a pipeline. Read its
+[Work Order lifecycle](.agents/skills/unity-architecture/references/work-order-lifecycle.md)
+for mutation, conflicting evidence or multi-stage work; simple read-only tasks
+may keep a compact implicit Work Order.
 
 ## Execution Efficiency
 
@@ -136,19 +132,11 @@ Addressables, read
 technologies classified as candidates until a bounded consumer proof and the
 required runtime or device evidence exist.
 
-1. Inspect the relevant runtime, editor, configuration, scene composition, and
-   assembly boundaries before proposing a change.
-2. State the invariant being protected and the failure being fixed.
-3. Implement the smallest complete change that leaves a clear extension point.
-4. Validate in proportion to risk:
-   - run source and diff hygiene checks;
-   - compile every affected Unity assembly;
-   - run focused tests when they exist or when the user requests them;
-   - use Play Mode or a device when lifecycle, rendering, input, timing, or
-     platform behavior cannot be established by compilation.
-5. Update nearby documentation only when behavior or operational workflow
-   changed.
-6. Capture reusable knowledge using the learning process below.
+Use the selected Create or Change workflow for implementation and
+[Verify](.agents/skills/unity-verify/SKILL.md) for affected compilation, focused
+tests and host-matched acceptance. Inspect affected owners and composition,
+state the protected invariant, and make the smallest complete change. Update
+operational documentation when behavior or setup changes, within approved scope.
 
 Before a behavioral fix, define the failing user workflow and its acceptance
 observation. Match evidence to that exact host and outcome. Helper tests,
@@ -202,26 +190,10 @@ Read `.agents/knowledge/genre-template-extension-architecture.md` before
 designing or changing a genre package, starter template, application
 composition override, or consumer extension point.
 
-- Foundation owns cross-genre lifecycle invariants and execution mechanics.
-- Reusable modules own independent capabilities and provider boundaries.
-- A genre owns reusable genre flow, contracts, safe defaults, and validation.
-- A game owns final composition, replacements, extensions, presentation,
-  mechanics, content, scenes, and product-specific policy.
-- Apply defaults in this order: Foundation, reusable modules, genre, then Game.
-  Validate the complete composition before building the service provider.
-- Give each extension point one explicit semantic: `Configure`, `Replace`,
-  ordered `Add`, or `Decorate`. Do not rely on ambiguous duplicate
-  registrations or Inspector order.
-- Prefer composition, narrow interfaces, policies, factories, ordered steps,
-  and presenters over a large virtual base application or genre class.
-- Keep lifecycle ownership, cancellation, cleanup, dependency validation,
-  resource release, and visual handoff non-overridable unless a narrower
-  verified contract preserves the invariant.
-- Keep reusable logic in versioned packages. Keep copied starter content thin
-  and project-owned so package updates do not overwrite game customization.
-- Require a consumer proof that replaces at least one default policy, one
-  gameplay implementation, and one presentation without modifying package
-  source before calling a genre template reusable.
+That decision owns composition order, Configure/Replace/Add/Decorate semantics,
+non-overridable lifecycle boundaries, package/starter separation and the consumer
+reuse gate. Apply all of those rules; do not equate an approved target or copied
+starter with verified reuse. Its historical evidence does not select current work.
 
 ## Runtime Quality Rules
 
@@ -308,21 +280,15 @@ Debug.
 
 ## Evidence-Driven Learning
 
-Keep knowledge explicitly classified as a project fact, validated reusable
-pattern, or hypothesis. Never promote a hypothesis without validation. Capture
-only non-obvious failures, repeated workflows, clarified invariants, fragile
-procedures, reusable solutions, or learning explicitly requested by the user.
-Update the existing canonical record and retain its context, decision,
-procedure, failure boundaries, evidence, and project-specific assumptions.
+Use [project-knowledge-maintenance](.agents/skills/project-knowledge-maintenance/SKILL.md)
+for documentation reconciliation and durable learning. Before capturing,
+retrieving, invalidating or reusing knowledge, read its canonical
+[knowledge procedure](.agents/skills/unity-architecture/references/knowledge-capability.md).
+It owns claim classification, required metadata, freshness and the learning loop.
+Current repository evidence outranks stored claims; unverified knowledge is
+navigation, not proof. Routine unchanged tasks need no new record.
 Never store secrets, personal paths, transient logs, generated artifacts, or
 unverified conclusions.
-
-The `unity-architecture` skill is the canonical owner for project knowledge
-capture and retrieval. New or materially updated knowledge records must declare
-their type, topics, scope, claim state, confidence, evidence, freshness basis,
-verification date, and invalidation conditions. Missing, stale, superseded, or
-hypothetical knowledge is navigation only; current repository evidence always
-outranks a stored record.
 
 ## Skill Development Lifecycle
 
@@ -343,40 +309,20 @@ Use these locations:
 Do not create a skill for one-off facts, generic knowledge, or a procedure that
 is clearer as normal documentation.
 
-## Skill Improvement
+For instruction or routing changes, read
+[workflow evaluation](.agents/skills/unity-architecture/references/agent-workflow-evaluation.md).
+Compare actual outcomes and repair the smallest responsible owner within scope.
+Structure tests and local walkthroughs do not prove independent agent behavior.
+Learning never authorizes expanded edits, background work or global promotion.
 
-After use, compare expected and actual behavior, improve the smallest responsible
-instruction/script/reference, and rerun validation. Do not generalize one
-unexplained failure. Prefer a small set of composable skills and remove stale
-guidance.
+## Handoff Gates
 
-Continuous improvement means better decisions from reusable evidence, not more
-stored text. Use the learning loop in the skill's `knowledge-capability.md`:
-capture a useful lesson, validate its limits, retrieve it on a matching task,
-and compare the outcome. Retain beneficial lessons, reconcile contradictions,
-and replace or retire obsolete ones within approved scope. An unresolved bug
-can teach an evidence boundary without establishing its technical cause or fix.
-Do not self-authorize edits, background work, or cross-project promotion in the
-name of learning; unchanged tasks need no new knowledge record.
-
-## Change Review Checklist
-
-Before handing off:
-
-- affected layers and dependencies remain valid;
-- initialization and shutdown remain deterministic;
-- cancellation cannot leave partial state or leaked ownership;
-- scene and service composition still has one clear owner;
-- Debug and Editor tools remain usable and scoped;
-- fresh-project adoption is clear and repeated setup is automated when useful;
-- new C# files have unique Unity `.meta` files;
-- affected assemblies compile;
-- changed public API surfaces are reconciled with the public API coverage
-  ledger and have proportionate contract, lifecycle, integration, Editor, or
-  device evidence;
-- hard-coded policy values and manual reference fields were classified; available
-  config/catalog choices, dependent selectors, invalid identities, compatibility,
-  and provider/platform extension paths were reviewed;
-- documentation and learned knowledge match the implemented behavior;
-- the final report distinguishes verified results from work intentionally
-  deferred.
+Use Verify's evidence boundary and the authoring standard's bounded checks.
+For non-trivial C#, API, serialization, assembly, provider or refactor work, read
+the [engineering gate](.agents/skills/unity-architecture/references/code-engineering.md)
+and apply its change-specific review checklist. Reconcile changed public APIs
+with the API ledger and evidence required by the Module Completion Standard.
+Keep Debug/Editor usability, fresh-project setup and documentation agreement in
+the affected workflow's acceptance checks. Automate repeated setup when useful.
+Report implementation, automated checks, real-host verification and deferred
+work separately; no checklist substitutes for the requested outcome.

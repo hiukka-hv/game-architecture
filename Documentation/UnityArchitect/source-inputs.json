@@ -1,6 +1,23 @@
 {
-  "schemaVersion": 1,
+  "schemaVersion": 2,
   "inputCount": 3961,
-  "sourceFingerprint": "8b00606e330fe40b4cdb23ecc772f4ad40d86f06be61458712a15a7e7d521d4c",
+  "inputs": {
+    "technical": {
+      "count": 3794,
+      "fingerprint": "8bef585c96db5f04e240ae92884a7e500103b4d5c1cf757605afb46019b82ef5"
+    },
+    "documentation": {
+      "count": 127,
+      "fingerprint": "c649b74e5d22cc267f6a1fd0cc9092a981868ce8ea5b593f5b1ab019bbc11a96"
+    },
+    "evidence": {
+      "count": 3,
+      "fingerprint": "94ee4b05dec2a872a5a90972076bbf02576d6ed2e6f0edc6392e5c215cd9f356"
+    },
+    "tooling": {
+      "count": 37,
+      "fingerprint": "90f223eda6ded95e1bb2ec4de65d81bb40acbe1fc99e5b920fafd6ea956d4e31"
+    }
+  },
   "documentFingerprint": "bbadb5173783a285f6073a3267d19d0ddf00d87b8bcbcdcee93aef44ed9c9a64"
 }

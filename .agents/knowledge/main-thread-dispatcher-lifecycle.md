@@ -1,4 +1,24 @@
+---
+knowledgeType: investigation
+topics: threading, dispatcher, shutdown
+scope: Unity main-thread dispatch ownership
+claimState: mixed
+confidence: medium
+verifiedAt: 2026-10-14
+evidence: recorded source and compilation claims; metadata reconciled only, original run date unspecified
+freshness: source-bound
+invalidatedBy: changed owning source, contracts, versions or contrary observations; reconcile before reuse
+---
+
 # Main-thread dispatcher lifecycle
+
+## Record authority
+
+Metadata reconciled on 2026-10-14 without rerunning the recorded checks.
+The body retains its historical source observations and evidence limits;
+wording such as current or verified refers to the recorded context, not today's
+working tree. Undated evidence remains undated. Reconcile owning source and
+versions before treating a historical implementation claim as current.
 
 ## Context
 
@@ -44,3 +64,10 @@ because disposal begins before the queued callback executes.
 The updated dispatcher and all dependent assemblies through
 `UnityArchitect.Game` compiled successfully with zero errors. Play Mode and
 device lifecycle validation remain deferred.
+
+## Hypotheses
+
+Current applicability outside the recorded source/version/host is unverified.
+Compare the owning implementation and repeat only affected contract or workflow
+checks before promoting that applicability. The recorded narrower evidence is
+retained; this section does not assert a new cause, fix or runtime result.

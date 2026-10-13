@@ -1272,6 +1272,21 @@ def check_documents(project_root: Path, documents: dict[Path, str]) -> list[str]
 
 
 SOURCE_STAMP_PATH = OUTPUT_ROOT / "source-inputs.json"
+SOURCE_STAMP_SCHEMA = 2
+SOURCE_GROUPS = ("technical", "documentation", "evidence", "tooling")
+
+
+def source_input_group(relative: Path) -> str:
+    """Classify provenance for guidance only; every group remains a failing drift gate."""
+    if relative in {INVENTORY_PATH, CANDIDATES_PATH, LEDGER_PATH}:
+        return "evidence"
+    if relative.suffix == ".md":
+        return "documentation"
+    if relative.parts[0] == "Tools" and relative.suffix in {".py", ".cs"}:
+        return "tooling"
+    # Assets, assembly/configuration/package definitions and unknown tracked
+    # inputs stay conservative. This is not a semantic freshness assessment.
+    return "technical"
 
 
 def source_input_stamp(project_root: Path) -> dict:
@@ -1287,26 +1302,53 @@ def source_input_stamp(project_root: Path) -> dict:
                     and path.suffix in {".cs", ".asmdef", ".asmref", ".md", ".py", ".json",
                                         ".asset", ".unity", ".prefab", ".meta"}):
                 paths.add(relative)
-    digest = hashlib.sha256()
+    digests = {group: hashlib.sha256() for group in SOURCE_GROUPS}
+    counts = dict.fromkeys(SOURCE_GROUPS, 0)
     for relative in sorted(paths, key=lambda item: item.as_posix()):
         path = project_root / relative
         content_hash = hashlib.sha256(path.read_bytes()).hexdigest() if path.is_file() else "missing"
-        digest.update(f"{relative.as_posix()}\0{content_hash}\n".encode("utf-8"))
+        group = source_input_group(relative)
+        counts[group] += 1
+        digests[group].update(f"{relative.as_posix()}\0{content_hash}\n".encode("utf-8"))
     output_root = project_root / OUTPUT_ROOT
     documents = {path.relative_to(output_root): path.read_text(encoding="utf-8-sig")
                  for path in output_root.rglob("*.md")}
-    return {"schemaVersion": 1, "inputCount": len(paths), "sourceFingerprint": digest.hexdigest(),
-            "documentFingerprint": output_fingerprint(documents)}
+    return {
+        "schemaVersion": SOURCE_STAMP_SCHEMA,
+        "inputCount": len(paths),
+        "inputs": {group: {"count": counts[group], "fingerprint": digests[group].hexdigest()}
+                   for group in SOURCE_GROUPS},
+        "documentFingerprint": output_fingerprint(documents),
+    }
 
 
 def check_source_inputs(project_root: Path) -> list[str]:
     path = project_root / SOURCE_STAMP_PATH
     if not path.is_file():
-        return ["Missing documentation source stamp; regenerate documentation with fresh Unity evidence."]
+        return ["Missing documentation source stamp; run the validated exporter with usable evidence."]
     stamp = read_json(path)
-    if stamp != source_input_stamp(project_root):
-        return ["Documentation inputs or generated pages changed; refresh owning evidence and regenerate documentation."]
-    return []
+    if stamp.get("schemaVersion") != SOURCE_STAMP_SCHEMA:
+        return ["Documentation stamp schema changed; run the validated exporter, not a manual stamp update."]
+    current = source_input_stamp(project_root)
+    inputs = stamp.get("inputs")
+    if not isinstance(inputs, dict) or set(inputs) != set(SOURCE_GROUPS):
+        return ["Invalid documentation input groups; regenerate through the validated exporter."]
+    messages = {
+        "technical": "Technical inputs changed; reconcile affected Unity/API/package evidence before export.",
+        "documentation": (
+            "Authored documentation changed; regenerate with existing usable evidence. "
+            "Prose drift alone does not require Unity refresh or prove technical freshness."
+        ),
+        "evidence": "Evidence records changed; reconcile their consistency and rerun the validated exporter.",
+        "tooling": "Documentation/API/package tooling changed; run affected tests and the validated exporter.",
+    }
+    errors = [messages[group] for group in SOURCE_GROUPS
+              if inputs[group] != current["inputs"][group]]
+    if stamp.get("documentFingerprint") != current["documentFingerprint"]:
+        errors.append("Generated pages changed; restore or regenerate them, never accept edits by restamping.")
+    if not errors and stamp != current:
+        errors.append("Documentation stamp metadata differs; regenerate through the validated exporter.")
+    return errors
 
 
 def parse_args(argv: list[str]) -> argparse.Namespace:

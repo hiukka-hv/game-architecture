@@ -1,4 +1,24 @@
+---
+knowledgeType: reusable-pattern
+topics: activation, rollback, lifecycle
+scope: Scene, UI Navigation, Advertising and MVP activation
+claimState: mixed
+confidence: medium
+verifiedAt: 2026-08-23
+evidence: source hashes and focused Unity requests recorded under Validation evidence
+freshness: source-bound
+invalidatedBy: changed owning source, contracts, versions or contrary observations; reconcile before reuse
+---
+
 # Activation Failure Atomicity
+
+## Record authority
+
+Metadata reconciled on 2026-10-14 without rerunning the recorded checks.
+The body retains its historical source observations and evidence limits;
+wording such as current or verified refers to the recorded context, not today's
+working tree. Undated evidence remains undated. Reconcile owning source and
+versions before treating a historical implementation claim as current.
 
 ## Status
 
@@ -103,3 +123,10 @@ group in `UnityAdvertisingScope`, and `PresenterCollection`. `UnityUIScope`
 already records its attempted participant before `Enter`; MVP presenters still
 self-roll back local activation, while the collection now independently
 protects custom `IPresenter` implementations at the owner boundary.
+
+## Hypotheses
+
+Current applicability outside the recorded source/version/host is unverified.
+Compare the owning implementation and repeat only affected contract or workflow
+checks before promoting that applicability. The recorded narrower evidence is
+retained; this section does not assert a new cause, fix or runtime result.

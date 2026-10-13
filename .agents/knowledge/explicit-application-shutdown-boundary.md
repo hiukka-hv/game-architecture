@@ -1,4 +1,24 @@
+---
+knowledgeType: reusable-pattern
+topics: shutdown, bootstrap, lifecycle, cancellation
+scope: application and GameFlow shutdown ownership
+claimState: mixed
+confidence: medium
+verifiedAt: 2026-08-22
+evidence: recorded Unity 6000.3.12f1 compilation and 12 focused contract tests
+freshness: source-bound
+invalidatedBy: changed owning source, contracts, versions or contrary observations; reconcile before reuse
+---
+
 # Explicit Application Shutdown Boundary
+
+## Record authority
+
+Metadata reconciled on 2026-10-14 without rerunning the recorded checks.
+The body retains its historical source observations and evidence limits;
+wording such as current or verified refers to the recorded context, not today's
+working tree. Undated evidence remains undated. Reconcile owning source and
+versions before treating a historical implementation claim as current.
 
 ## Problem and context
 
@@ -77,3 +97,10 @@ scene. A consuming project must explicitly call `IUnityApplicationLifetime`
 from its controlled exit path. Puzzle reimport plus Play Mode and device quit
 validation remain consumer evidence, not facts established by this contract
 suite.
+
+## Hypotheses
+
+Current applicability outside the recorded source/version/host is unverified.
+Compare the owning implementation and repeat only affected contract or workflow
+checks before promoting that applicability. The recorded narrower evidence is
+retained; this section does not assert a new cause, fix or runtime result.

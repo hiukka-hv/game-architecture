@@ -108,7 +108,7 @@ Backend implementation and existing-entitlement migration require separate scope
 
 ## PlayerProgress Ownership Refinement — 2026-09-30
 
-Approved direction, implementation pending: ordinary client-owned player progress
+Approved ownership direction: ordinary client-owned player progress
 uses one profile-scoped runtime owner and typed section registration, not one
 handwritten binding per DTO or independently cached feature repository. Features
 retain schemas, validation/migration and business rules; the common owner provides
@@ -127,6 +127,13 @@ feature before accepting the extension model. The inactive mission binding's
 passing tests do not establish this architecture. The scoped decision, migration
 sequence and enforcement gates live in
 [PlayerProgressPlan](Documentation/PlayerProgressPlan.md#21-ownership-and-extensibility-correction-2026-09-30).
+
+The original September 30 implementation-pending label is historical. Use the
+[plan's current reading guide](Documentation/PlayerProgressPlan.md) and the
+module's operational README for implementation/setup status, and the API ledger
+for verified scope. This decision does not declare all migration, cloud/provider,
+consumer or device gates complete. Documentation reconciliation on 2026-10-14
+does not add runtime evidence or change the ownership rules above.
 
 ## Lifecycle, Async and Ownership
 
