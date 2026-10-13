@@ -17,6 +17,7 @@ import scaffold_module
 from verify_package_exports import stage_sources
 
 DEFAULT_PACKAGES = ("gameflow", "transition", "logging")
+GAME_CONFIG_FILES = ("GameRuntimeConfig.cs", "GameRuntimeMode.cs", "GameRuntimeOptions.cs")
 
 
 def select_packages(repository: Path, selections: list[str]) -> list[Path]:
@@ -101,16 +102,13 @@ def create(repository: Path, destination: Path, extras=(), proof=False) -> dict:
                 shutil.copytree(probe["output"], staging / "Packages" / probe["package"])
                 releases.append({"name": probe["package"], "version": probe["version"]})
             write_file(staging, "Packages/manifest.json", json.dumps({"dependencies": dependencies}, indent=2) + "\n")
-            shutil.copy2(repository / "ProjectSettings/ProjectVersion.txt",
-                         (staging / "ProjectVersion.tmp"))
-            (staging / "ProjectSettings").mkdir()
-            (staging / "ProjectVersion.tmp").rename(staging / "ProjectSettings/ProjectVersion.txt")
             templates = Path(__file__).resolve().parent / "Starter"
             for source in sorted(templates.rglob("*")):
                 if source.is_file() and (proof or "Tests" not in source.relative_to(templates).parts):
                     relative = source.relative_to(templates).as_posix()
                     write_file(staging, relative, source.read_text(encoding="utf-8"))
-            for source in sorted((repository / "Assets/Game/Runtime/Configuration").glob("*.cs")):
+            for filename in GAME_CONFIG_FILES:
+                source = repository / "Assets/Game/Runtime/Configuration" / filename
                 write_file(staging, "Assets/Game/Runtime/Configuration/" + source.name,
                            source.read_text(encoding="utf-8"))
             for path in sorted((staging / "Assets").rglob("*")):
@@ -124,7 +122,10 @@ def create(repository: Path, destination: Path, extras=(), proof=False) -> dict:
             hashes = {path.relative_to(staging).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
                       for path in sorted(staging.rglob("*")) if path.is_file()}
             write_file(staging, "FoundationRelease.json",
-                       json.dumps({"packages": releases, "sha256": hashes}, indent=2) + "\n")
+                       json.dumps({"schemaVersion": 2, "starterVersion": "0.1.0-beta.2",
+                                   "unityVersion": (staging / "ProjectSettings/ProjectVersion.txt")
+                                   .read_text().splitlines()[0].split(": ", 1)[1],
+                                   "packages": releases, "sha256": hashes}, indent=2) + "\n")
             staging.rename(destination)
     return {"status": "created", "project": str(destination), "packages": releases,
             "next": "Open with the pinned Unity version, then run Game.Foundation.Editor.StarterAuthoring.Create."}

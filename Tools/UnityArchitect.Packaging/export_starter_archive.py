@@ -41,7 +41,7 @@ def collect(project: Path) -> list[Path]:
     # Project settings are authored in the clean consumer, never copied from the source title.
     files.extend(path for path in (project / "ProjectSettings").glob("*") if path.is_file())
     for relative in ("Packages/manifest.json", "Packages/packages-lock.json", "README.md",
-                     "AGENTS.md", "FoundationRelease.json", ".gitignore"):
+                     "AGENTS.md", "FoundationRelease.json", ".gitignore", ".gitattributes"):
         path = project / relative
         if path.exists():
             files.append(path)
@@ -57,9 +57,20 @@ def export(project: Path, output: Path) -> dict:
     project = project.resolve()
     output = output.resolve()
     files = collect(project)
+    from verify_starter_release import fingerprint, snapshot
+    proof_path = project / "FoundationVerification.json"
+    if not proof_path.is_file():
+        raise ValueError("Run verify_starter_release.py before exporting a starter.")
+    proof = exporter.read_json(proof_path)
+    if proof.get("status") != "verified" or proof.get("snapshot") != snapshot(project):
+        raise ValueError("Starter verification is stale or unsuccessful; verify current content before export.")
+    files.append(proof_path)
     output.parent.mkdir(parents=True, exist_ok=True)
     manifest = {path.relative_to(project).as_posix(): hashlib.sha256(path.read_bytes()).hexdigest()
                 for path in files}
+    captured = {path: digest for path, digest in manifest.items() if path != "FoundationVerification.json"}
+    if fingerprint(captured) != proof["snapshot"]:
+        raise ValueError("Starter changed while preparing the archive; verify current content again.")
     created = False
     try:
         with zipfile.ZipFile(output, "x", compression=zipfile.ZIP_DEFLATED) as archive:

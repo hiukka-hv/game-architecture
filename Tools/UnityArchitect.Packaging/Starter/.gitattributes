@@ -1,0 +1,3 @@
+* text=auto eol=lf
+# Managed packages are byte-hashed. Checkout must not rewrite their line endings.
+/Packages/com.unityarchitect.*/** -text

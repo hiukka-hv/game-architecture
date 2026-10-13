@@ -45,6 +45,18 @@ configuration; installing an adapter is not proof that its external service work
 Backups are in `FoundationPackageBackups/<transaction-id>`. With Unity closed,
 the recorded old package directories and `manifest.json`/`FoundationRelease.json`
 can be restored together. Do not mix files from different transactions.
+New updater transactions also preserve the UPM lockfile under `Documents/Packages`.
+For an interrupted (not completed) update, keep Unity closed and run the updater
+with `--recover` instead of `--package`/`--apply`. It refuses later user edits
+rather than overwriting them. Do not delete the transaction journal.
+
+Keep the supplied `.gitattributes`: managed package hashes refer to exact bytes,
+so Git must not rewrite package line endings when moving between machines.
+Starter generation pins its tested Unity patch independently of the source game.
+Scene creation is for fresh projects only; it refuses pre-existing Addressables,
+config or scene roots. Ordinary creation failures roll back only roots acquired
+by that attempt. A killed Editor or hardware failure still requires inspecting
+partial assets; scene authoring does not claim crash-transaction recovery.
 
 ## Evidence limits
 

@@ -35,7 +35,38 @@ explicit; installing an adapter does not activate its service. Backups preserve
 package folders, manifest and release record together; restore only with Unity
 closed. Breaking API changes need a separate consumer migration, not blind update.
 
-After authoring and validation, close Unity and export an artifact:
+Updates validate the complete resulting embedded dependency graph, including
+packages outside the selected closure, and reject downgrade or dependency cycles.
+An OS-held lock prevents concurrent updater/recovery processes. Before moving
+packages, the updater records durable intent plus original manifest, release
+record and UPM lockfile under the transaction backup. If the process is interrupted,
+another update is blocked until recovery:
+
+```powershell
+python -B Tools/UnityArchitect.Packaging/update_foundation_packages.py <project-path> --recover
+```
+
+Keep Unity closed until recovery completes. Recovery preflights all affected
+content and refuses post-interruption user edits. Replaced content is retained
+inside the backup, not deleted. This handles tested process interruption and
+ordinary write failures; hardware/filesystem corruption is not guaranteed
+recoverable. Keep normal version-control/backups. The starter `.gitattributes`
+preserves managed package bytes across Git checkouts, including Windows autocrlf.
+
+After authoring, close Unity and validate the exact release content in a new
+isolated consumer. The starter owns its tested Unity patch in
+`Starter/ProjectSettings/ProjectVersion.txt`; it does not inherit an unverified
+patch when the source game's Editor version changes.
+
+```powershell
+python -B Tools/UnityArchitect.Packaging/verify_starter_release.py <project-path> --unity <unity-executable> --workspace <new-validation-project>
+```
+
+This runs startup/shutdown against a copy of the allowlisted release files and
+checks the exact Editor version, test count and content hash. It retains the
+isolated project and logs for inspection. A changed file invalidates the proof.
+The verification report is not a cryptographic signature or player/device proof.
+Then export an artifact:
 
 ```powershell
 python -B Tools/UnityArchitect.Packaging/export_starter_archive.py <project-path> <new-output.zip>

@@ -174,3 +174,46 @@ Mobile builds, touch/visual inspection, AOT, provider SDK/backend operations and
 device frame-time measurements remain separate release gates. This artifact is
 an Editor-verified Foundation beta, not a claim that every optional module or
 mobile platform is production-certified. No remote publication is authorized.
+
+## Approved hardening follow-up
+
+The user approved the follow-up review: strengthen update/recovery, cross-machine
+use and starter release evidence without redesigning runtime or packaging new
+Authentication/PlayerProgress/Diagnostics modules. Continue within the existing
+campaign authority; preserve unrelated live Editor settings changes.
+
+- Implemented: full resulting embedded graph check, downgrade/cycle rejection,
+  durable package-update journal, OS operation lock and explicit `--recover`.
+  Focused tests cover hard process exit, interrupted file publication, later
+  user edits, and concurrent calls. UPM lockfile is included in recovery evidence.
+- Implemented: byte-preserving package Git attributes, a real autocrlf clone/update
+  test, an explicit three-file Game config list, and a starter-owned Unity
+  6000.3.12f1 pin. This supersedes the source-pin copying described above.
+- Implemented and Unity-verified: scene authoring rollback on ordinary
+  exceptions, checked scene saves, fresh Addressables preflight and retry proof.
+  This is not a crash-recovery mechanism for killed Editor processes.
+- Implemented and workflow-verified: exact-content release validation
+  in a copied Unity consumer, snapshot-bound NUnit evidence and stale-proof export
+  rejection. The verified beta.2 artifact replaces the earlier permissive release gate.
+- Deferred: breaking API/serialized migrations, independent pending-module adoption,
+  player/device/provider evidence and remote publication remain separate gates.
+
+Follow-up results on 2026-10-13:
+
+- 83 packaging tests pass, including the real Git clone and subprocess hard-exit
+  workflows. Source checks pass; authoring and diff hygiene pass.
+- Unity recovery proof injected two creation failures, verified cleanup, then
+  created the starter successfully (exit 0). Its first launch failed at local UPM
+  connection, before authoring; retry completed. No user Editor was restarted.
+- Normal starter authoring exits 0. The first isolated release-test compilation
+  found an ambiguous NUnit/Unity Property attribute in the new test fixture;
+  qualification fixed it. The current copied-release run passes exactly 1/1
+  startup/shutdown test, with identical pre/post content and exact Editor version.
+- Verified content fingerprint:
+  `1aca63a23bbc0d8df3a728e7315aea37918fa8da15e08479537656e93958974c`.
+- Beta.2 ZIP: 463 files, SHA-256
+  `e60fa12f844899ac4d3f12eb73906be9fe27c3b9a567f2d34f39d45e4ae9f9d1`.
+  The ZIP includes verification evidence and a per-file archive hash manifest;
+  decompressed bytes were checked against that manifest. The earlier beta remains
+  available but is superseded. No provider, mobile or breaking-migration gate is
+  closed by these results.

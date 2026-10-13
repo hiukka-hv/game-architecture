@@ -25,9 +25,15 @@ namespace Game.Foundation.Editor
         private const string ConfigFolder = "Assets/Game/Configs";
         private const string SceneFolder = "Assets/Game/Scenes";
         private const string BootstrapPath = SceneFolder + "/Bootstrap.unity";
+        private const string AddressablesFolder = AddressableAssetSettingsDefaultObject.kDefaultConfigFolder;
 
         [MenuItem("Tools/Foundation/Create Starter Scenes")]
         public static void Create()
+        {
+            Create(null);
+        }
+
+        internal static void Create(Action<string> checkpoint)
         {
             if (EditorApplication.isPlayingOrWillChangePlaymode)
             {
@@ -39,6 +45,15 @@ namespace Game.Foundation.Editor
                 throw new InvalidOperationException("Starter assets already exist; edit them instead of regenerating.");
             }
 
+            if (Directory.Exists(AddressablesFolder) ||
+                EditorBuildSettings.TryGetConfigObject<Object>(
+                    AddressableAssetSettingsDefaultObject.kDefaultConfigObjectName, out _) ||
+                EditorBuildSettings.TryGetConfigObject<Object>(
+                    AddressableAssetSettingsDefaultObject.kDefaultConfigAssetName, out _))
+            {
+                throw new InvalidOperationException("Starter creation requires a fresh Addressables setup.");
+            }
+
             for (int index = 0; index < SceneManager.sceneCount; index++)
             {
                 if (SceneManager.GetSceneAt(index).isDirty)
@@ -47,6 +62,54 @@ namespace Game.Foundation.Editor
                 }
             }
 
+            SceneSetup[] previousScenes = EditorSceneManager.GetSceneManagerSetup();
+            EditorBuildSettingsScene[] previousBuildScenes = EditorBuildSettings.scenes;
+            try
+            {
+                CreateAssets(checkpoint);
+            }
+            catch (Exception failure)
+            {
+                try
+                {
+                    EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
+                    EditorBuildSettings.RemoveConfigObject(
+                        AddressableAssetSettingsDefaultObject.kDefaultConfigObjectName);
+                    // All three roots were absent at preflight and belong only to this attempt.
+                    foreach (string path in new[] { SceneFolder, ConfigFolder, AddressablesFolder })
+                    {
+                        if (Directory.Exists(path) && !AssetDatabase.DeleteAsset(path))
+                        {
+                            throw new IOException("Could not roll back starter asset root: " + path);
+                        }
+                    }
+
+                    EditorBuildSettings.scenes = previousBuildScenes;
+                    bool canRestore = previousScenes.Length > 0;
+                    foreach (SceneSetup setup in previousScenes)
+                    {
+                        canRestore &= !string.IsNullOrEmpty(setup.path);
+                    }
+
+                    if (canRestore)
+                    {
+                        EditorSceneManager.RestoreSceneManagerSetup(previousScenes);
+                    }
+
+                    AssetDatabase.SaveAssets();
+                }
+                catch (Exception cleanupFailure)
+                {
+                    throw new AggregateException("Starter creation and rollback failed; preserve partial assets.",
+                        failure, cleanupFailure);
+                }
+
+                throw;
+            }
+        }
+
+        private static void CreateAssets(Action<string> checkpoint)
+        {
             Directory.CreateDirectory(ConfigFolder);
             Directory.CreateDirectory(SceneFolder);
             AssetDatabase.Refresh();
@@ -67,7 +130,8 @@ namespace Game.Foundation.Editor
                 }
 
                 string path = SceneFolder + "/" + name + ".unity";
-                EditorSceneManager.SaveScene(scene, path);
+                SaveScene(scene, path);
+                checkpoint?.Invoke("scene-saved");
                 AddressableAssetEntry entry = settings.CreateOrMoveEntry(
                     AssetDatabase.AssetPathToGUID(path), settings.DefaultGroup);
                 entry.address = "scenes/" + name.ToLowerInvariant();
@@ -139,11 +203,20 @@ namespace Game.Foundation.Editor
             SetReference(composition, "sceneCatalog", catalog);
             SetReference(composition, "pipeline", pipeline);
             SetReference(composition, "transition", transition);
-            EditorSceneManager.SaveScene(bootstrap, BootstrapPath);
+            checkpoint?.Invoke("before-bootstrap-save");
+            SaveScene(bootstrap, BootstrapPath);
             EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(BootstrapPath, true) };
             EditorUtility.SetDirty(settings);
             AssetDatabase.SaveAssets();
             Debug.Log("[FoundationStarter] Assets created. Open Bootstrap and press Play.");
+        }
+
+        private static void SaveScene(Scene scene, string path)
+        {
+            if (!EditorSceneManager.SaveScene(scene, path))
+            {
+                throw new IOException("Could not save starter scene: " + path);
+            }
         }
 
         private static T CreateAsset<T>(string name) where T : ScriptableObject

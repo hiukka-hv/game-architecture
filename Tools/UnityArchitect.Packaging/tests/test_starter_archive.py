@@ -8,6 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import export_starter_archive as archive
+import verify_starter_release as verification
 
 
 class StarterArchiveTests(unittest.TestCase):
@@ -28,6 +29,34 @@ class StarterArchiveTests(unittest.TestCase):
             path.write_text(content, encoding="utf-8")
         (root / "FoundationRelease.json").write_text(
             json.dumps({"packages": [], "sha256": {}}), encoding="utf-8")
+        (root / "FoundationVerification.json").write_text(json.dumps({
+            "status": "verified", "snapshot": verification.snapshot(root)}), encoding="utf-8")
+
+    def test_unverified_and_stale_content_cannot_be_published(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            self.create_project(root)
+            proof = root / "FoundationVerification.json"
+            proof.unlink()
+            with self.assertRaisesRegex(ValueError, "verify_starter_release"):
+                archive.export(root, root / "unverified.zip")
+            proof.write_text(json.dumps({"status": "verified", "snapshot": "stale"}))
+            with self.assertRaisesRegex(ValueError, "stale"):
+                archive.export(root, root / "stale.zip")
+
+    def test_test_results_must_match_the_snapshot_and_exact_pass_count(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "result.xml"
+            path.write_text('<test-run result="Passed" total="1" passed="1" failed="0">'
+                            '<test-case result="Passed" fullname="' + verification.RELEASE_TEST + '"><properties>'
+                            '<property name="FoundationSnapshot" value="expected"/>'
+                            '</properties></test-case></test-run>')
+            verification.validate_result(path, "expected")
+            with self.assertRaisesRegex(ValueError, "snapshot"):
+                verification.validate_result(path, "different")
+            path.write_text('<test-run result="Passed" total="0" failed="0"/>')
+            with self.assertRaisesRegex(ValueError, "exactly one"):
+                verification.validate_result(path, "expected")
 
     def test_archive_is_repeatable_excludes_caches_and_verifies_hashes(self):
         with tempfile.TemporaryDirectory() as directory:
