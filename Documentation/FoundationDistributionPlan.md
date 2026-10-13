@@ -22,7 +22,7 @@ Preserve public APIs, serialized identities and the existing source repository.
 | 1 | Package dependency and export integrity | Missing edges, GUID/reference errors and collisions rejected | Complete (source/export gates) |
 | 2 | Minimal module scaffold | Generated module compiles and exports in a consumer | Complete |
 | 3 | Foundation starter | Clean configuration; startup reaches entry in a new project | Complete (Editor host) |
-| 4 | Optional module/provider adoption | Add capabilities without editing Foundation source | Pending |
+| 4 | Optional module/provider adoption | Add capabilities without editing Foundation source | Complete (SDK setup remains external) |
 | 5 | Consumer and upgrade proof | Custom game code survives package upgrade | Pending |
 | 6 | Release workflow and enforcement | Reproducible artifacts, CI gates and operational documentation | Pending |
 
@@ -132,3 +132,12 @@ with `--proof`. Splash/loading is one covered startup presentation rather than
 two redundant scenes. It is kept visible until the entry scene is prepared.
 Device/visual and release-player behavior remain separate.
 Keep the earlier PlayerProgress campaign separate.
+
+Phase 4 adds preview-first managed package updates with hash checks, closed-Editor
+guard, retained backups and rollback on failed manifest publication. No Game file
+is replaced. External SDK conflicts fail rather than selecting a new version.
+Save, Resource and Firebase Analytics adapter packages were added to the verified
+consumer with their internal dependency closure. The same two Play Mode tests
+passed after import. Firebase SDK/server setup remains intentionally absent; this
+proves optional SDK-gated adoption does not break the starter, not Firebase calls.
+The original production project and live local package exports are unchanged.
