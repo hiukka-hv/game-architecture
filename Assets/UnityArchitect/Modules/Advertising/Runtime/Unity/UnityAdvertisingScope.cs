@@ -17,6 +17,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             Array.Empty<UnityAdvertisingComponent>();
         private bool _initialized;
         private bool _entered;
+        private bool _disposing;
         private bool _disposed;
 
         public int ComponentCount => _components.Length;
@@ -24,7 +25,7 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
         public void Initialize(IServiceProvider serviceProvider)
         {
-            if (_disposed)
+            if (_disposed || _disposing)
             {
                 throw new ObjectDisposedException(name);
             }
@@ -42,33 +43,55 @@ namespace UnityArchitect.Platforms.Unity.Advertising
             IAdvertisingService service =
                 serviceProvider.GetRequiredService<IAdvertisingService>();
             _components = DiscoverComponents();
-            int initializedCount = 0;
+            int attemptedCount = 0;
 
             try
             {
                 for (int index = 0; index < _components.Length; index++)
                 {
+                    attemptedCount++;
                     _components[index].Initialize(service);
-                    initializedCount++;
                 }
 
                 _initialized = true;
             }
-            catch
+            catch (Exception initializationException)
             {
-                for (int index = initializedCount - 1; index >= 0; index--)
+                // Rollback disposes components permanently; this scope cannot be retried.
+                _disposed = true;
+                List<Exception> exceptions =
+                    new List<Exception> { initializationException };
+
+                for (int index = attemptedCount - 1; index >= 0; index--)
                 {
-                    _components[index].DisposeRuntime();
+                    try
+                    {
+                        _components[index].DisposeRuntime();
+                    }
+                    catch (Exception cleanupException)
+                    {
+                        exceptions.Add(cleanupException);
+                    }
                 }
 
                 _components = Array.Empty<UnityAdvertisingComponent>();
-                throw;
+                _initialized = false;
+                _entered = false;
+
+                if (exceptions.Count == 1)
+                {
+                    throw;
+                }
+
+                throw new AggregateException(
+                    $"Advertising scope '{name}' failed during initialization and cleanup.",
+                    exceptions);
             }
         }
 
         public void Enter()
         {
-            if (_disposed)
+            if (_disposed || _disposing)
             {
                 throw new ObjectDisposedException(name);
             }
@@ -165,28 +188,46 @@ namespace UnityArchitect.Platforms.Unity.Advertising
 
         public void Dispose()
         {
-            if (_disposed)
+            if (_disposed || _disposing)
             {
                 return;
             }
+
+            _disposing = true;
+            List<Exception> exceptions = new List<Exception>();
 
             try
             {
                 Exit();
             }
-            finally
+            catch (Exception exception)
             {
-                for (int index = _components.Length - 1;
-                     index >= 0;
-                     index--)
+                exceptions.Add(exception);
+            }
+
+            for (int index = _components.Length - 1; index >= 0; index--)
+            {
+                try
                 {
                     _components[index]?.DisposeRuntime();
                 }
+                catch (Exception exception)
+                {
+                    exceptions.Add(exception);
+                }
+            }
 
-                _components = Array.Empty<UnityAdvertisingComponent>();
-                _initialized = false;
-                _entered = false;
-                _disposed = true;
+            _components = Array.Empty<UnityAdvertisingComponent>();
+            _initialized = false;
+            _entered = false;
+            _disposed = true;
+            _disposing = false;
+
+            if (exceptions.Count > 0)
+            {
+                throw new AggregateException(
+                    $"Advertising scope '{name}' failed while disposing.",
+                    exceptions);
             }
         }
 

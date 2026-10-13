@@ -1,9 +1,11 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityArchitect.Platforms.Unity.Advertising;
 using UnityArchitect.Systems.Advertising;
 
@@ -13,6 +15,262 @@ namespace UnityArchitect.Systems.Advertising.Tests
     [Timeout(5000)]
     public sealed class UnityAdvertisingScopeTests
     {
+        [TestCase(false)]
+        [TestCase(true)]
+        public void Initialize_WhenComponentFails_CleansAttemptedComponentsAndRejectsRetry(
+            bool failInHook)
+        {
+            List<string> calls = new List<string>();
+            GameObject root = new GameObject("AdvertisingScopeInitializationTest");
+            UnityAdvertisingScope scope = root.AddComponent<UnityAdvertisingScope>();
+            StubAdvertisingComponent first = root.AddComponent<StubAdvertisingComponent>();
+            StubAdvertisingComponent failing = root.AddComponent<StubAdvertisingComponent>();
+            StubAdvertisingComponent untouched = root.AddComponent<StubAdvertisingComponent>();
+            first.Configure("first", calls);
+            failing.Configure(failInHook ? "failing" : "missing", calls);
+            untouched.Configure("untouched", calls);
+            InvalidOperationException failure = new InvalidOperationException("initialize failed");
+            failing.InitializeException = failInHook ? failure : null;
+            StubAdvertisingService service = new StubAdvertisingService("first", "failing", "untouched");
+            StubServiceProvider provider = new StubServiceProvider(service);
+
+            try
+            {
+                InvalidOperationException caught = Assert.Throws<InvalidOperationException>(
+                    () => scope.Initialize(provider));
+                if (failInHook)
+                {
+                    Assert.That(caught, Is.SameAs(failure));
+                    Assert.That(failing.CapturedLifetime.IsCancellationRequested, Is.True);
+                }
+
+                Assert.That(scope.IsInitialized, Is.False);
+                Assert.That(scope.ComponentCount, Is.Zero);
+                Assert.That(first.IsInitialized, Is.False);
+                Assert.That(failing.IsInitialized, Is.False);
+                Assert.That(failing.PlacementId, Is.Empty);
+                Assert.That(first.CapturedLifetime.IsCancellationRequested, Is.True);
+                Assert.That(service.SubscriberCount, Is.Zero);
+                Assert.That(first.DisposeCount, Is.EqualTo(1));
+                Assert.That(failing.DisposeCount, Is.EqualTo(1));
+                Assert.That(untouched.InitializeCount, Is.Zero);
+                Assert.That(untouched.DisposeCount, Is.Zero);
+                Assert.That(calls, Is.EqualTo(new[] { $"dispose:{failing.ConfiguredId}", "dispose:first" }));
+                Assert.Throws<ObjectDisposedException>(() => scope.Initialize(provider));
+                Assert.Throws<ObjectDisposedException>(scope.Enter);
+                Assert.DoesNotThrow(scope.Dispose);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void Initialize_WhenRollbackAlsoFails_PreservesErrorsAndReleasesEarlierComponents()
+        {
+            List<string> calls = new List<string>();
+            GameObject root = new GameObject("AdvertisingScopeInitializationCleanupTest");
+            UnityAdvertisingScope scope = root.AddComponent<UnityAdvertisingScope>();
+            StubAdvertisingComponent first = root.AddComponent<StubAdvertisingComponent>();
+            StubAdvertisingComponent failing = root.AddComponent<StubAdvertisingComponent>();
+            first.Configure("first", calls);
+            failing.Configure("failing", calls);
+            Exception initializationFailure = new InvalidOperationException("initialize failed");
+            Exception firstCleanupFailure = new InvalidOperationException("first cleanup failed");
+            Exception failingCleanupFailure = new InvalidOperationException("failing cleanup failed");
+            first.DisposingException = firstCleanupFailure;
+            failing.InitializeException = initializationFailure;
+            failing.DisposingException = failingCleanupFailure;
+            StubAdvertisingService service = new StubAdvertisingService("first", "failing");
+
+            try
+            {
+                AggregateException caught = Assert.Throws<AggregateException>(
+                    () => scope.Initialize(new StubServiceProvider(service)));
+                Assert.That(caught.Flatten().InnerExceptions, Is.EquivalentTo(new[]
+                {
+                    initializationFailure, firstCleanupFailure, failingCleanupFailure
+                }));
+                Assert.That(service.SubscriberCount, Is.Zero);
+                Assert.That(first.DisposeCount, Is.EqualTo(1));
+                Assert.That(failing.DisposeCount, Is.EqualTo(1));
+                Assert.That(first.IsInitialized, Is.False);
+                Assert.That(failing.IsInitialized, Is.False);
+                Assert.DoesNotThrow(scope.Dispose);
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [Test]
+        public void Dispose_WhenHooksAndCancellationFail_AttemptsAllCleanupExactlyOnce()
+        {
+            List<string> calls = new List<string>();
+            GameObject root = new GameObject("AdvertisingScopeDisposalTest");
+            UnityAdvertisingScope scope = root.AddComponent<UnityAdvertisingScope>();
+            StubAdvertisingComponent first = root.AddComponent<StubAdvertisingComponent>();
+            StubAdvertisingComponent middle = root.AddComponent<StubAdvertisingComponent>();
+            StubAdvertisingComponent last = root.AddComponent<StubAdvertisingComponent>();
+            Exception exitFailure = new InvalidOperationException("exit failed");
+            Exception disposingFailure = new InvalidOperationException("disposing failed");
+            Exception cancellationFailure = new InvalidOperationException("cancellation failed");
+            Exception disposedFailure = new InvalidOperationException("disposed failed");
+            first.Configure("first", calls, exitException: exitFailure);
+            middle.Configure("middle", calls);
+            last.Configure("last", calls);
+            middle.DisposingException = disposingFailure;
+            middle.DisposedException = disposedFailure;
+            StubAdvertisingService service = new StubAdvertisingService("first", "middle", "last");
+            CancellationTokenRegistration cancellation = default;
+
+            try
+            {
+                scope.Initialize(new StubServiceProvider(service));
+                scope.Enter();
+                cancellation = last.CapturedLifetime.Register(() =>
+                {
+                    scope.Dispose();
+                    throw cancellationFailure;
+                });
+                calls.Clear();
+
+                AggregateException caught = Assert.Throws<AggregateException>(scope.Dispose);
+                Assert.That(caught.Flatten().InnerExceptions, Is.EquivalentTo(new[]
+                {
+                    exitFailure, disposingFailure, cancellationFailure, disposedFailure
+                }));
+                Assert.That(calls, Is.EqualTo(new[]
+                {
+                    "exit:last", "exit:middle", "exit:first",
+                    "dispose:last", "dispose:middle", "dispose:first"
+                }));
+                Assert.That(service.SubscriberCount, Is.Zero);
+                Assert.That(scope.IsInitialized, Is.False);
+                Assert.That(scope.ComponentCount, Is.Zero);
+                foreach (StubAdvertisingComponent component in new[] { first, middle, last })
+                {
+                    Assert.That(component.IsInitialized, Is.False);
+                    Assert.That(component.CapturedLifetime.IsCancellationRequested, Is.True);
+                    Assert.That(component.DisposeCount, Is.EqualTo(1));
+                    Assert.That(component.DisposedCount, Is.EqualTo(1));
+                    Assert.That(component.ExitCount, Is.EqualTo(1));
+                    Assert.That(component.PlacementId, Is.Empty);
+                }
+
+                Assert.DoesNotThrow(scope.Dispose);
+                Assert.That(calls.Count, Is.EqualTo(6));
+            }
+            finally
+            {
+                cancellation.Dispose();
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator Prepare_WhenDisposedDuringPreload_CancelsAfterLateProviderSuccess()
+        {
+            return VerifyPreparationCancellation(true, false, false);
+        }
+
+        [UnityTest]
+        public IEnumerator Prepare_WhenProviderCancelsAfterDisposal_PreservesCancellation()
+        {
+            return VerifyPreparationCancellation(true, true, false);
+        }
+
+        [UnityTest]
+        public IEnumerator Prepare_WhenDestroyedWhileWaitingForReadiness_RemovesSubscriptions()
+        {
+            return VerifyPreparationCancellation(false, false, false);
+        }
+
+        [UnityTest]
+        public IEnumerator Prepare_WhenReadyCallbackPrecedesDisposal_DoesNotReturnLateSuccess()
+        {
+            return VerifyPreparationCancellation(false, false, true);
+        }
+
+        private static IEnumerator VerifyPreparationCancellation(
+            bool pendingPreload,
+            bool cancelPreload,
+            bool publishReady)
+        {
+            GameObject root = new GameObject("AdvertisingPreparationCancellationTest");
+            UnityAdvertisingScope scope = root.AddComponent<UnityAdvertisingScope>();
+            StubAdvertisingComponent component = root.AddComponent<StubAdvertisingComponent>();
+            component.Configure("placement", new List<string>());
+            // Runtime behaviours do not receive Edit Mode lifecycle callbacks by default.
+            // Opt in only these transient instances so DestroyImmediate exercises OnDestroy.
+            scope.runInEditMode = true;
+            component.runInEditMode = true;
+            StubAdvertisingService service = new StubAdvertisingService("placement");
+            service.SetAvailability(AdvertisingAvailability.Loading);
+            TaskCompletionSource<AdvertisingOperationResult> preload =
+                new TaskCompletionSource<AdvertisingOperationResult>(
+                    TaskCreationOptions.RunContinuationsAsynchronously);
+            if (pendingPreload)
+            {
+                service.PreloadResult = preload.Task;
+            }
+
+            try
+            {
+                scope.Initialize(new StubServiceProvider(service));
+                Task<AdvertisingOperationResult> preparation = component.PrepareAsync();
+                Assert.That(preparation.IsCompleted, Is.False);
+                Assert.That(service.SubscriberCount, Is.EqualTo(2));
+                if (publishReady)
+                {
+                    service.SetAvailability(AdvertisingAvailability.Ready);
+                }
+
+                // Destroy while the continuation is still queued on the Unity context.
+                if (pendingPreload || publishReady)
+                {
+                    scope.Dispose();
+                }
+
+                UnityEngine.Object.DestroyImmediate(root);
+                root = null;
+                Assert.That(component.DisposeCount, Is.EqualTo(1), "OnDestroy must release the component once.");
+                Assert.That(component.CapturedLifetime.IsCancellationRequested, Is.True);
+                if (cancelPreload)
+                {
+                    preload.TrySetCanceled();
+                }
+                else
+                {
+                    preload.TrySetResult(new AdvertisingOperationResult(
+                        "placement", AdvertisingOperationStatus.Completed));
+                }
+
+                float deadline = Time.realtimeSinceStartup + 3f;
+                while (!preparation.IsCompleted && Time.realtimeSinceStartup < deadline)
+                {
+                    yield return null;
+                }
+
+                Assert.That(preparation.IsCompleted, Is.True, "Preparation did not finish after disposal.");
+                Assert.That(preparation.IsCanceled, Is.True, preparation.Exception?.ToString());
+                Assert.That(service.SubscriberCount, Is.Zero);
+                LogAssert.NoUnexpectedReceived();
+            }
+            finally
+            {
+                // Explicit cleanup also protects the fixture if a lifecycle assertion fails.
+                scope.Dispose();
+                preload.TrySetCanceled();
+                if (root != null)
+                {
+                    UnityEngine.Object.DestroyImmediate(root);
+                }
+            }
+        }
+
         [Test]
         public void Enter_WhenComponentFails_RollsBackAttemptedComponentsInReverseOrder()
         {
@@ -174,6 +432,49 @@ namespace UnityArchitect.Systems.Advertising.Tests
 
             public int ExitCount { get; private set; }
 
+            public int InitializeCount { get; private set; }
+            public int DisposeCount { get; private set; }
+            public int DisposedCount { get; private set; }
+            public string ConfiguredId => _id;
+            public CancellationToken CapturedLifetime { get; private set; }
+            public Exception InitializeException { get; set; }
+            public Exception DisposingException { get; set; }
+            public Exception DisposedException { get; set; }
+
+            public Task<AdvertisingOperationResult> PrepareAsync()
+            {
+                return PreparePlacementAsync();
+            }
+
+            protected override void OnInitialized()
+            {
+                InitializeCount++;
+                CapturedLifetime = LifetimeToken;
+                if (InitializeException != null)
+                {
+                    throw InitializeException;
+                }
+            }
+
+            protected override void OnDisposing()
+            {
+                DisposeCount++;
+                _calls?.Add($"dispose:{_id}");
+                if (DisposingException != null)
+                {
+                    throw DisposingException;
+                }
+            }
+
+            protected override void OnDisposed()
+            {
+                DisposedCount++;
+                if (DisposedException != null)
+                {
+                    throw DisposedException;
+                }
+            }
+
             protected override string ConfiguredPlacementId => _id;
 
             protected override AdvertisingBehavior RequiredBehavior =>
@@ -240,12 +541,17 @@ namespace UnityArchitect.Systems.Advertising.Tests
 
         private sealed class StubAdvertisingService : IAdvertisingService
         {
-            public AdvertisingServiceSnapshot Current { get; }
+            private Action<AdvertisingServiceSnapshot> _changed;
+            private readonly string[] _placementIds;
+
+            public AdvertisingServiceSnapshot Current { get; private set; }
+            public int SubscriberCount => _changed?.GetInvocationList().Length ?? 0;
+            public Task<AdvertisingOperationResult> PreloadResult { get; set; }
 
             public event Action<AdvertisingServiceSnapshot> Changed
             {
-                add { }
-                remove { }
+                add { _changed += value; }
+                remove { _changed -= value; }
             }
 
             public event Action<AdvertisingShowResult> ShowCompleted
@@ -280,16 +586,22 @@ namespace UnityArchitect.Systems.Advertising.Tests
 
             public StubAdvertisingService(params string[] placementIds)
             {
-                AdvertisingPlacementSnapshot[] placements =
-                    new AdvertisingPlacementSnapshot[placementIds.Length];
+                _placementIds = placementIds;
+                SetAvailability(AdvertisingAvailability.Ready);
+            }
 
-                for (int index = 0; index < placementIds.Length; index++)
+            public void SetAvailability(AdvertisingAvailability availability)
+            {
+                AdvertisingPlacementSnapshot[] placements =
+                    new AdvertisingPlacementSnapshot[_placementIds.Length];
+
+                for (int index = 0; index < _placementIds.Length; index++)
                 {
                     placements[index] = new AdvertisingPlacementSnapshot(
-                        placementIds[index],
+                        _placementIds[index],
                         "banner",
                         AdvertisingBehavior.Display,
-                        AdvertisingAvailability.Ready,
+                        availability,
                         false);
                 }
 
@@ -299,6 +611,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                     true,
                     false,
                     placements);
+                _changed?.Invoke(Current);
             }
 
             public Task InitializeAsync(
@@ -325,7 +638,7 @@ namespace UnityArchitect.Systems.Advertising.Tests
                 string placementId,
                 CancellationToken cancellationToken = default)
             {
-                return Operation(placementId);
+                return PreloadResult ?? Operation(placementId);
             }
 
             public Task<AdvertisingShowResult> ShowAsync(

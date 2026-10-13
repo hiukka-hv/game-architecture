@@ -71,6 +71,26 @@ attempted component in reverse order. Rollback continues after individual exit
 failures and reports the original activation error first. A successful
 rollback leaves the initialized scope available for a later enter retry.
 
+Initialization failure is terminal for that scope: every attempted component,
+including the failing one, is cleaned up in reverse order. Recreate the scope
+after repairing its configuration; do not retry a partially disposed instance.
+Component initialization validates placement before acquiring its runtime state
+and cleans up subscriptions and lifetime resources if its initialization hook fails.
+
+Disposal attempts all owned cleanup steps and all components even when a hook or
+cancellation callback throws. Errors are aggregated, and repeated disposal does
+not rerun completed or failed terminal cleanup. A reported cleanup error is not
+proof that a failing external provider released its resources.
+
+Pending preparation retains its original service and cancellation token so it
+can unsubscribe after its component is destroyed. Late provider success after
+owner cancellation cannot become a successful preparation result.
+`UnityAdvertisingScopeTests` covers these fault boundaries; passing source
+compilation alone does not establish the Unity lifecycle or real-provider result.
+The Edit Mode destruction fixture enables `runInEditMode` only on its temporary
+instances to exercise Unity callbacks. Production components remain runtime-only;
+this fixture does not replace scene-navigation or device-provider validation.
+
 - `UnityAdvertisingView` owns Display load/show/hide/destroy and remembers
   requested visibility while temporarily removed.
 - `UnityAdvertisingNativeView` owns a Native Display slot, maps its
