@@ -1,5 +1,9 @@
 # Changelog
 
+## Foundation distribution correction
+
+- Declare the shared Editor UI dependency required by exported authoring assemblies.
+
 ## [{{VERSION}}]
 
 - Exports engine-independent save and migration contracts, the Unity JSON and

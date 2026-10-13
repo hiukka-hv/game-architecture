@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.save",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "displayName": "Unity Architect Save",
   "description": "Versioned save contracts, migration and corruption detection, atomic Unity file storage, JSON serialization, shared SaveKey authoring, and focused Editor save management for Unity Architect projects.",
   "unity": "6000.3",
@@ -25,6 +25,7 @@
   "rootFiles": [],
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.save",
   "dependencies": {
+    "com.unityarchitect.editor-ui": "0.1.0-beta.1",
     "com.unityarchitect.core": "0.1.0-beta.7"
   },
   "consumerDependencies": {},

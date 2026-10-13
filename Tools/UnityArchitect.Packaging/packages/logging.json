@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.logging",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "displayName": "Unity Architect Logging",
   "description": "Engine-independent logging contracts, Unity console output, optional data-driven filtering, and focused Editor validation for Unity Architect projects.",
   "unity": "6000.3",
@@ -25,6 +25,7 @@
   "rootFiles": [],
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.logging",
   "dependencies": {
+    "com.unityarchitect.editor-ui": "0.1.0-beta.1",
     "com.unityarchitect.core": "0.1.0-beta.7"
   },
   "consumerDependencies": {},

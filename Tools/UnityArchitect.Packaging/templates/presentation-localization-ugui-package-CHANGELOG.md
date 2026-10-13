@@ -1,5 +1,9 @@
 # Changelog
 
+## Foundation distribution correction
+
+- Declare the shared Editor UI dependency required by exported authoring assemblies.
+
 ## [{{VERSION}}]
 
 - Extracts TextMeshPro bindings and their focused Inspectors from the base

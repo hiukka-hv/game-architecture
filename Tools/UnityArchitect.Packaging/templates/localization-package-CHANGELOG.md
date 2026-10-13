@@ -1,5 +1,9 @@
 # Changelog
 
+## Foundation distribution correction
+
+- Declare the shared Editor UI dependency required by exported authoring assemblies.
+
 ## [{{VERSION}}]
 
 - Moves `UnityLocalizedText`, `UnityLocalizationScope`, and their focused

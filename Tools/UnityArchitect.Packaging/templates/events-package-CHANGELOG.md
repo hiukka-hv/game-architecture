@@ -1,5 +1,9 @@
 # Changelog
 
+## Foundation distribution correction
+
+- Declare the shared Editor UI dependency required by exported authoring assemblies.
+
 ## [{{VERSION}}]
 
 - Replaces the generic DI-owned EventBus beta API with explicit

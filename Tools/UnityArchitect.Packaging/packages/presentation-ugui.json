@@ -1,11 +1,16 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.presentation.ugui",
-  "version": "0.1.0-beta.3",
+  "version": "0.1.0-beta.4",
   "displayName": "Unity Architect Presentation UGUI",
   "description": "UGUI adapters for Presentation buttons, value controls, feedback, loading, and safe areas.",
   "unity": "6000.3",
   "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Presentation/Editor/UGUI",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Presentation/Editor/UGUI.meta",
+      "targetDirectory": "Editor"
+    },
     {
       "sourceDirectory": "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI",
       "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI.meta",
@@ -26,6 +31,7 @@
   ],
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.presentation.ugui",
   "dependencies": {
+    "com.unityarchitect.editor-ui": "0.1.0-beta.1",
     "com.unityarchitect.core": "0.1.0-beta.15",
     "com.unityarchitect.presentation": "0.1.0-beta.3",
     "com.unity.ugui": "2.0.0"

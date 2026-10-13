@@ -1,5 +1,9 @@
 # Changelog
 
+## Foundation distribution correction
+
+- Declare the shared Editor UI dependency required by exported authoring assemblies.
+
 ## [{{VERSION}}]
 
 - Replaces the opaque UniTask commit SHA with the immutable, human-readable

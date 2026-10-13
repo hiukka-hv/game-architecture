@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.privacy",
-  "version": "0.1.0-beta.5",
+  "version": "0.1.0-beta.6",
   "displayName": "Unity Architect Privacy",
   "description": "Provider-neutral privacy consent contracts, fail-closed policy, lifecycle-safe operation ownership, and Unity catalog composition.",
   "unity": "6000.3",
@@ -25,6 +25,7 @@
   "rootFiles": [],
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.privacy",
   "dependencies": {
+    "com.unityarchitect.editor-ui": "0.1.0-beta.1",
     "com.unityarchitect.core": "0.1.0-beta.7"
   },
   "consumerDependencies": {},

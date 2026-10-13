@@ -1,11 +1,16 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.resource",
-  "version": "0.1.0-beta.2",
+  "version": "0.1.0-beta.3",
   "displayName": "Unity Architect Resource",
   "description": "Engine-independent resource ownership contracts, Addressables-backed Unity loading and instantiation, explicit handle cleanup, and leak diagnostics for Unity Architect projects.",
   "unity": "6000.3",
   "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Modules/Resource/Editor",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Resource/Editor.meta",
+      "targetDirectory": "Editor"
+    },
     {
       "sourceDirectory": "Assets/UnityArchitect/Modules/Resource/Runtime/Domain",
       "sourceDirectoryMeta": "Assets/UnityArchitect/Modules/Resource/Runtime/Domain.meta",
@@ -26,6 +31,7 @@
   ],
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.resource",
   "dependencies": {
+    "com.unityarchitect.editor-ui": "0.1.0-beta.1",
     "com.unityarchitect.core": "0.1.0-beta.7",
     "com.unityarchitect.threading": "0.1.0-beta.1",
     "com.unity.addressables": "2.9.1"

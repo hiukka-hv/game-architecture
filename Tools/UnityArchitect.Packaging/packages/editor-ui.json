@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 3,
+  "name": "com.unityarchitect.editor-ui",
+  "version": "0.1.0-beta.1",
+  "displayName": "Unity Architect Editor UI",
+  "description": "Shared Editor-only authoring controls and layout contracts for Unity Architect tools.",
+  "unity": "6000.3",
+  "contentMappings": [
+    {
+      "sourceDirectory": "Assets/UnityArchitect/Foundation/Platforms/Unity/EditorUi",
+      "sourceDirectoryMeta": "Assets/UnityArchitect/Foundation/Platforms/Unity/EditorUi.meta",
+      "targetDirectory": "Editor"
+    }
+  ],
+  "rootFiles": [],
+  "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.editor-ui",
+  "dependencies": {},
+  "consumerDependencies": {},
+  "managesAgentInstructions": false,
+  "documentation": {
+    "readmeSource": "Tools/UnityArchitect.Packaging/templates/editor-ui-package-README.md",
+    "changelogSource": "Tools/UnityArchitect.Packaging/templates/editor-ui-package-CHANGELOG.md"
+  }
+}

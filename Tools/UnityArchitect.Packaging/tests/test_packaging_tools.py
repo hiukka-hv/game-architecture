@@ -4677,11 +4677,11 @@ class PackagingToolTests(unittest.TestCase):
         expected = {
             "advertising-applovin-max.json": (
                 "com.unityarchitect.advertising.applovin-max",
-                "0.1.0-beta.17",
+                "0.1.0-beta.18",
             ),
             "advertising-admob.json": (
                 "com.unityarchitect.advertising.admob",
-                "0.1.0-beta.10",
+                "0.1.0-beta.11",
             ),
         }
 
@@ -4709,6 +4709,7 @@ class PackagingToolTests(unittest.TestCase):
         self.assertEqual(
             max_package["dependencies"],
             {
+                "com.unityarchitect.editor-ui": "0.1.0-beta.1",
                 "com.unityarchitect.advertising": "0.1.0-beta.25",
             },
         )
@@ -4816,6 +4817,7 @@ class PackagingToolTests(unittest.TestCase):
         self.assertEqual(
             admob_package["dependencies"],
             {
+                "com.unityarchitect.editor-ui": "0.1.0-beta.1",
                 "com.unityarchitect.advertising": "0.1.0-beta.25",
             },
         )
@@ -4891,7 +4893,7 @@ class PackagingToolTests(unittest.TestCase):
         expected = {
             "analytics.json": (
                 "com.unityarchitect.analytics",
-                "0.1.0-beta.3",
+                "0.1.0-beta.4",
             ),
             "firebase-integration.json": (
                 "com.unityarchitect.integration.firebase",
@@ -4899,7 +4901,7 @@ class PackagingToolTests(unittest.TestCase):
             ),
             "analytics-firebase.json": (
                 "com.unityarchitect.analytics.firebase",
-                "0.1.0-beta.7",
+                "0.1.0-beta.8",
             ),
         }
 
@@ -4918,6 +4920,7 @@ class PackagingToolTests(unittest.TestCase):
         self.assertEqual(
             analytics["dependencies"],
             {
+                "com.unityarchitect.editor-ui": "0.1.0-beta.1",
                 "com.unityarchitect.core": "0.1.0-beta.11",
                 "com.unityarchitect.lifecycle": "0.1.0-beta.1",
                 "com.unityarchitect.events": "0.1.0-beta.3",
@@ -4989,6 +4992,7 @@ class PackagingToolTests(unittest.TestCase):
             adapter["dependencies"],
             {
                 "com.unityarchitect.analytics": "0.1.0-beta.3",
+                "com.unityarchitect.editor-ui": "0.1.0-beta.1",
                 "com.unityarchitect.integration.firebase": "0.1.0-beta.5",
             },
         )
@@ -5077,10 +5081,11 @@ class PackagingToolTests(unittest.TestCase):
             exporter.read_json(base_path),
         )
         self.assertEqual(base["name"], "com.unityarchitect.remote-config")
-        self.assertEqual(base["version"], "0.1.0-beta.2")
+        self.assertEqual(base["version"], "0.1.0-beta.3")
         self.assertEqual(
             base["dependencies"],
             {
+                "com.unityarchitect.editor-ui": "0.1.0-beta.1",
                 "com.unityarchitect.core": "0.1.0-beta.14",
                 "com.unityarchitect.save": "0.1.0-beta.1",
                 "com.unityarchitect.threading": "0.1.0-beta.2",
@@ -5106,10 +5111,11 @@ class PackagingToolTests(unittest.TestCase):
             adapter["name"],
             "com.unityarchitect.remote-config.firebase",
         )
-        self.assertEqual(adapter["version"], "0.1.0-beta.2")
+        self.assertEqual(adapter["version"], "0.1.0-beta.3")
         self.assertEqual(
             adapter["dependencies"],
             {
+                "com.unityarchitect.editor-ui": "0.1.0-beta.1",
                 "com.unityarchitect.remote-config": "0.1.0-beta.2",
                 "com.unityarchitect.integration.firebase": "0.1.0-beta.5",
             },
@@ -5199,11 +5205,12 @@ class PackagingToolTests(unittest.TestCase):
         )
 
         self.assertEqual(package["name"], "com.unityarchitect.iap")
-        self.assertEqual(package["version"], "0.1.0-beta.6")
+        self.assertEqual(package["version"], "0.1.0-beta.7")
         self.assertEqual(
             package["dependencies"],
             {
                 "com.unityarchitect.core": "0.1.0-beta.14",
+                "com.unityarchitect.editor-ui": "0.1.0-beta.1",
                 "com.unityarchitect.threading": "0.1.0-beta.2",
                 "com.unity.purchasing": "5.4.2",
             },
@@ -5287,7 +5294,7 @@ class PackageCatalogTests(unittest.TestCase):
         )
 
         self.assertEqual(report["status"], "valid")
-        self.assertEqual(report["summary"]["packageDefinitions"], 37)
+        self.assertEqual(report["summary"]["packageDefinitions"], 38)
         self.assertEqual(report["summary"]["dependencyCycles"], 0)
         self.assertEqual(report["summary"]["pendingPackages"], 2)
         self.assertEqual(report["summary"]["errors"], 0)

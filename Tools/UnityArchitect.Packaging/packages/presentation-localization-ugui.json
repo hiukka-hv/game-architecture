@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.presentation.localization.ugui",
-  "version": "0.1.0-beta.1",
+  "version": "0.1.0-beta.2",
   "displayName": "Unity Architect Presentation Localization UGUI",
   "description": "Optional TextMeshPro localization bindings driven automatically by the shared Presentation UI scope.",
   "unity": "6000.3",
@@ -31,6 +31,7 @@
   ],
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.presentation.localization.ugui",
   "dependencies": {
+    "com.unityarchitect.editor-ui": "0.1.0-beta.1",
     "com.unityarchitect.core": "0.1.0-beta.15",
     "com.unityarchitect.localization": "0.1.0-beta.7",
     "com.unityarchitect.presentation": "0.1.0-beta.2",

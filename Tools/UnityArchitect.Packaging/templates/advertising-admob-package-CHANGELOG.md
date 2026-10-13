@@ -1,5 +1,9 @@
 # Changelog
 
+## Foundation distribution correction
+
+- Declare the shared Editor UI dependency required by exported authoring assemblies.
+
 ## 0.1.0-beta.10
 
 - Installs EDM4U from its official clean Git UPM URL at minimum `1.2.188`.

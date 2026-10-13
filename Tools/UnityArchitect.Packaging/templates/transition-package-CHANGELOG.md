@@ -1,5 +1,9 @@
 # Changelog
 
+## Foundation distribution correction
+
+- Declare the shared Editor UI dependency required by exported authoring assemblies.
+
 ## 0.1.0-beta.5
 
 - Restores the previous visual, input-blocking, and covered state after any

@@ -1,7 +1,7 @@
 {
   "schemaVersion": 3,
   "name": "com.unityarchitect.advertising",
-  "version": "0.1.0-beta.25",
+  "version": "0.1.0-beta.26",
   "displayName": "Unity Architect Advertising",
   "description": "Provider-neutral advertising contracts, placement policy, lifecycle-safe presentation ownership, Unity catalog authoring, and validation tooling.",
   "unity": "6000.3",
@@ -30,6 +30,7 @@
   "rootFiles": [],
   "outputDirectory": "Build/UnityArchitectPackages/com.unityarchitect.advertising",
   "dependencies": {
+    "com.unityarchitect.editor-ui": "0.1.0-beta.1",
     "com.unityarchitect.core": "0.1.0-beta.8"
   },
   "consumerDependencies": {},

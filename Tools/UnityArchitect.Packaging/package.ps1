@@ -109,6 +109,7 @@ function Invoke-PythonTool {
 
 switch ($Action) {
     'export' {
+        Invoke-PythonTool -Script (Join-Path $toolRoot 'audit_package_boundaries.py')
         Invoke-PythonTool -Script (Join-Path $toolRoot 'export_local_packages.py') `
             -Arguments @('--config', "packages/$Package.json")
     }
@@ -120,6 +121,7 @@ switch ($Action) {
         if (-not $ExpectedVersion) {
             throw 'bump-beta requires -ExpectedVersion.'
         }
+        Invoke-PythonTool -Script (Join-Path $toolRoot 'audit_package_boundaries.py')
         Invoke-PythonTool -Script (Join-Path $toolRoot 'export_local_packages.py') `
             -Arguments @(
                 '--config', "packages/$Package.json",
@@ -136,5 +138,6 @@ switch ($Action) {
     }
     'validate-catalog' {
         Invoke-PythonTool -Script (Join-Path $toolRoot 'validate_package_catalog.py')
+        Invoke-PythonTool -Script (Join-Path $toolRoot 'audit_package_boundaries.py')
     }
 }

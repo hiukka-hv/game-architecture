@@ -1,5 +1,9 @@
 # Changelog
 
+## Foundation distribution correction
+
+- Declare the shared Editor UI dependency required by exported authoring assemblies.
+
 ## 0.1.0-beta.3
 
 - Stops automatic batch retries after a provider failure while retaining the

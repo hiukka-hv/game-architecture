@@ -25,7 +25,7 @@ class PackageBoundaryTests(unittest.TestCase):
     def test_unrelated_package_is_not_available(self):
         self.assertEqual({"a"}, dependency_closure("a", {"a": {}, "b": {}}))
 
-    def run_audit_fixture(self, reference, include_target, dependencies=None):
+    def run_audit_fixture(self, reference, include_target, dependencies=None, asset_reference=False):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             catalog = root / "Tools/UnityArchitect.Packaging/packages"
@@ -36,6 +36,8 @@ class PackageBoundaryTests(unittest.TestCase):
                 assembly = folder / (name + ".asmdef")
                 assembly.write_text(json.dumps({"name": name, "references": refs}))
                 Path(str(assembly) + ".meta").write_text("guid: " + ("a" if name == "A" else "b") * 32)
+                if name == "A" and asset_reference:
+                    (folder / "Example.prefab").write_text("%YAML 1.1\nguid: " + "b" * 32)
                 if name == "A" or include_target:
                     definition = {"name": name, "dependencies": dependencies or {} if name == "A" else {},
                                   "contentMappings": [{"sourceDirectory": str(folder)}]}
@@ -66,3 +68,8 @@ class PackageBoundaryTests(unittest.TestCase):
         report = self.run_audit_fixture("ExternalSdk", False)
         self.assertEqual([], report["errors"])
         self.assertEqual("ExternalSdk", report["externalReferences"][0]["reference"])
+
+    def test_yaml_reference_to_unmapped_project_asset_blocks(self):
+        report = self.run_audit_fixture("ExternalSdk", False, asset_reference=True)
+        self.assertEqual("blocked", report["status"])
+        self.assertEqual("Assets/UnityArchitect/B/B.asmdef", report["assetReferenceGaps"][0]["target"])

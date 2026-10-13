@@ -19,7 +19,7 @@ Preserve public APIs, serialized identities and the existing source repository.
 | Phase | Deliverable | Completion gate | State |
 | --- | --- | --- | --- |
 | 0 | Source/package ownership map | Assemblies inventoried; starter and asset boundary reviewed | Complete |
-| 1 | Package dependency and export integrity | Missing edges, GUID/reference errors and collisions rejected | Pending |
+| 1 | Package dependency and export integrity | Missing edges, GUID/reference errors and collisions rejected | Complete (source/export gates) |
 | 2 | Minimal module scaffold | Generated module compiles and exports in a consumer | Pending |
 | 3 | Foundation starter | Clean configuration; startup reaches entry in a new project | Pending |
 | 4 | Optional module/provider adoption | Add capabilities without editing Foundation source | Pending |
@@ -89,9 +89,30 @@ safe starter manifest. Generate an explicit pinned consumer manifest.
 
 ## Resume
 
-Phase 0 tooling tests pass (51 tests including the existing packaging suite). Use
+Phase 1 adds the Editor-only `com.unityarchitect.editor-ui` package, explicit
+dependencies in 27 authoring packages, and restores Input, Resource and UGUI
+Presentation Editor mappings. Changed package definitions have a new beta version;
+unchanged package minimum-compatible dependency versions are preserved. Source
+runtime code, asmdefs, scenes, serialized identities and SDK versions are unchanged.
+
+Validation on 2026-10-13:
+
+- 52 packaging tests pass, including missing mapping/edge, GUID assembly reference,
+  YAML asset gap and external-SDK evidence-boundary cases.
+- Catalog: 38 definitions, zero declared cycles/errors; two existing pending packages.
+- Source-to-package audit: no missing assembly edges or project YAML asset gaps.
+- Isolated export: 38 packages verified against source; 1,142 unique exported GUIDs,
+  no missing metadata. The temporary workspace was removed after verification.
+- Exact-path authoring checks pass. No live package output was replaced.
+
+Use
 `python -B Tools/UnityArchitect.Packaging/audit_package_boundaries.py` for fresh
-assembly evidence. Next repair shared EditorUi packaging and source-driven
-dependency enforcement in phase 1. The audit also inspects mapped text-YAML assets.
+assembly evidence and `verify_package_exports.py` for isolated full export checks.
+The PowerShell export/bump/catalog entry points now require the source audit.
+Direct Python export remains a documented low-level operation requiring preflight.
+Next: phase 2 module scaffolding. Keep the generated structure minimal; do not
+invent runtime behavior or no-op service registrations just to populate files.
 No Unity runtime, fresh consumer, device or release readiness has been established
-by the initial audit. Keep the earlier PlayerProgress campaign separate.
+by these source/export checks. Consumer compilation and startup remain phase 5
+gates; do not describe the starter as usable yet. Keep the earlier PlayerProgress
+campaign separate.

@@ -1,5 +1,9 @@
 # Changelog
 
+## Foundation distribution correction
+
+- Declare the shared Editor UI dependency required by exported authoring assemblies.
+
 ## 0.1.0-beta.2
 
 - Added JSON conversion and support for platform-specific provider keys from
