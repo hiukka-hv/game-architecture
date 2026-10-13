@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Inventory Pending"
-last_verified_at: "2026-10-11T17:43:14.1110060Z"
-project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
+last_verified_at: "2026-10-13T13:53:56.4441101Z"
+project_fingerprint: "a82da5b2fd868f366fcea743e15afbf093f78bbd1f3311f626b5659fc731ba29"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -64,11 +64,11 @@ Package specifications that include this owner's source:
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 9 | Fresh reference candidate |
+| `fresh-reference-candidate` | 12 | Fresh reference candidate |
 | `missing` | 19 | No compiled-reference candidate |
 | `passive-owning-contract-review` | 18 | Owning-contract review candidate |
 | `provider-pending` | 0 | Provider/device review pending |
-| `stale-reference-candidate` | 3 | Stale reference candidate |
+| `stale-reference-candidate` | 0 | Stale reference candidate |
 
 Lifecycle-related types found by name (review candidates, not proof):
 
@@ -125,9 +125,9 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:06d9c22058915779297c166a1adc32d6f6819f8b9400dfa4917a958e16f5009a` | `UnityArchitect.Systems.Haptics` | `UnityArchitect.Systems.Haptics.IHapticsProvider` | property | public | ` abstractUnityArchitect.Systems.Haptics.HapticCapabilities Capabilities { public get; }` | `Assets/UnityArchitect/Modules/Haptics/Runtime/Domain/IHapticsProvider.cs` | `missing` |
 | `api:14b7258fb5309d402d40ade87abe3b21a13cb93fb6f75e39f1f254c154379579` | `UnityArchitect.Systems.Haptics` | `UnityArchitect.Systems.Haptics.IHapticsProvider` | type | public | `public abstract interface UnityArchitect.Systems.Haptics.IHapticsProvider` | `Assets/UnityArchitect/Modules/Haptics/Runtime/Domain/IHapticsProvider.cs` | `missing` |
 | `api:8892279a391ec3cad80b6c2152829f1ea02d0051fbd601b7b5eab220ab17d67c` | `UnityArchitect.Systems.Haptics` | `UnityArchitect.Systems.Haptics.IHapticsService` | method | public | `public abstract System.Void SetEnabled(System.Boolean enabled)` | `Assets/UnityArchitect/Modules/Haptics/Runtime/Domain/IHapticsService.cs` | `fresh-reference-candidate` |
-| `api:4ded9cd307064033f67704bee07343a7e58cf0eae5642aefb2db96921611ffad` | `UnityArchitect.Systems.Haptics` | `UnityArchitect.Systems.Haptics.IHapticsService` | method | public | `public abstract UnityArchitect.Systems.Haptics.HapticPlayResult TryPlay(UnityArchitect.Systems.Haptics.HapticPattern pattern)` | `Assets/UnityArchitect/Modules/Haptics/Runtime/Domain/IHapticsService.cs` | `stale-reference-candidate` |
-| `api:432a8cfa6ec637209eb031c67610655c736fd178bc7b81bce7cfc611553b2613` | `UnityArchitect.Systems.Haptics` | `UnityArchitect.Systems.Haptics.IHapticsService` | property | public | ` abstractSystem.Boolean IsEnabled { public get; }` | `Assets/UnityArchitect/Modules/Haptics/Runtime/Domain/IHapticsService.cs` | `stale-reference-candidate` |
-| `api:80850e42cdf4014711e545f5063d1ee79ead3a795eb3442c415bc0826061d1d7` | `UnityArchitect.Systems.Haptics` | `UnityArchitect.Systems.Haptics.IHapticsService` | property | public | ` abstractUnityArchitect.Systems.Haptics.HapticCapabilities Capabilities { public get; }` | `Assets/UnityArchitect/Modules/Haptics/Runtime/Domain/IHapticsService.cs` | `stale-reference-candidate` |
+| `api:4ded9cd307064033f67704bee07343a7e58cf0eae5642aefb2db96921611ffad` | `UnityArchitect.Systems.Haptics` | `UnityArchitect.Systems.Haptics.IHapticsService` | method | public | `public abstract UnityArchitect.Systems.Haptics.HapticPlayResult TryPlay(UnityArchitect.Systems.Haptics.HapticPattern pattern)` | `Assets/UnityArchitect/Modules/Haptics/Runtime/Domain/IHapticsService.cs` | `fresh-reference-candidate` |
+| `api:432a8cfa6ec637209eb031c67610655c736fd178bc7b81bce7cfc611553b2613` | `UnityArchitect.Systems.Haptics` | `UnityArchitect.Systems.Haptics.IHapticsService` | property | public | ` abstractSystem.Boolean IsEnabled { public get; }` | `Assets/UnityArchitect/Modules/Haptics/Runtime/Domain/IHapticsService.cs` | `fresh-reference-candidate` |
+| `api:80850e42cdf4014711e545f5063d1ee79ead3a795eb3442c415bc0826061d1d7` | `UnityArchitect.Systems.Haptics` | `UnityArchitect.Systems.Haptics.IHapticsService` | property | public | ` abstractUnityArchitect.Systems.Haptics.HapticCapabilities Capabilities { public get; }` | `Assets/UnityArchitect/Modules/Haptics/Runtime/Domain/IHapticsService.cs` | `fresh-reference-candidate` |
 | `api:524e5fffa94784cc72ddeaced396ded1ae6f828e8d376e6d393f7c08037efbfc` | `UnityArchitect.Systems.Haptics` | `UnityArchitect.Systems.Haptics.IHapticsService` | type | public | `public abstract interface UnityArchitect.Systems.Haptics.IHapticsService` | `Assets/UnityArchitect/Modules/Haptics/Runtime/Domain/IHapticsService.cs` | `fresh-reference-candidate` |
 
 ## Deferred work

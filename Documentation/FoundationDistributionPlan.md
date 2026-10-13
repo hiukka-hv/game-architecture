@@ -24,7 +24,7 @@ Preserve public APIs, serialized identities and the existing source repository.
 | 3 | Foundation starter | Clean configuration; startup reaches entry in a new project | Complete (Editor host) |
 | 4 | Optional module/provider adoption | Add capabilities without editing Foundation source | Complete (SDK setup remains external) |
 | 5 | Consumer and upgrade proof | Custom game code survives package upgrade | Complete (Editor host) |
-| 6 | Release workflow and enforcement | Reproducible artifacts, CI gates and operational documentation | Pending |
+| 6 | Release workflow and enforcement | Reproducible artifacts, CI gates and operational documentation | Complete (local gates; remote CI not run) |
 
 ## Source evidence, 2026-10-13
 
@@ -148,3 +148,29 @@ tool. All 70 Game files remain byte-identical across the update; the retained
 backup contains the previous package. The same two Play Mode tests pass after
 Unity reimports the upgrade. This verifies additive package evolution with copied
 Game customization, not arbitrary breaking API migrations or genre replacement.
+
+Phase 6 supplies an allowlisted, hash-verified ZIP exporter and a starter Git ignore
+file. PR checks add actual package-source boundary and isolated-export validation
+after the existing tool tests/catalog checks. Normal starter authoring (without
+the probe) completed with Unity exit code 0. The locally exported beta ZIP has
+461 files and SHA-256
+`c154928802e4371527f3a8e31b27082a25c71d8ea1111440b5d5c0bbe194e751`.
+All 70 packaging tests pass, and all 38 isolated exports preserve 1,142 unique
+GUIDs. The initial source check failed the documentation-input freshness gate:
+the existing architecture manifest predated authored C# source. A fresh Unity
+export, API inventory/candidate regeneration and documentation export resolved
+the drift. Full documentation check passes for 55 pages and 4,951 API entries;
+candidate references remain navigation, not behavioral certification. Source CI
+has not run remotely. Generated binaries and incidental font/lockfile changes
+from validation were restored, not included in the release changes.
+
+The available verification Editor was Unity 6000.3.12f1. The distributed ZIP
+records that tested version. The source repository's 6000.3.25f1 pin is preserved;
+this campaign does not establish execution on that newer patch. A future starter
+created by the tool copies the source pin and must pass its own Unity host gate
+before being advertised as verified on that patch.
+
+Mobile builds, touch/visual inspection, AOT, provider SDK/backend operations and
+device frame-time measurements remain separate release gates. This artifact is
+an Editor-verified Foundation beta, not a claim that every optional module or
+mobile platform is production-certified. No remote publication is authorized.

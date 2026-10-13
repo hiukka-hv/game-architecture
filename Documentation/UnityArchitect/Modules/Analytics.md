@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Evidence Mapping"
-last_verified_at: "2026-10-11T17:43:14.1110060Z"
-project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
+last_verified_at: "2026-10-13T13:53:56.4441101Z"
+project_fingerprint: "a82da5b2fd868f366fcea743e15afbf093f78bbd1f3311f626b5659fc731ba29"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -64,18 +64,18 @@ Package specifications that include this owner's source:
 
 | Package | Version | Description | Dependencies |
 |---|---|---|---|
-| `com.unityarchitect.analytics` | `0.1.0-beta.3` | Provider-neutral analytics contracts, immutable typed requests, Variable-backed User Properties, bounded pre-initialization queueing, lifecycle-aware delivery, and Unity composition. | com.unityarchitect.core, com.unityarchitect.events, com.unityarchitect.lifecycle |
-| `com.unityarchitect.analytics.firebase` | `0.1.0-beta.7` | Google Analytics for Firebase provider adapter with event and User Property validation, collection synchronization, platform build checks, and shared Firebase initialization. | com.unityarchitect.analytics, com.unityarchitect.integration.firebase |
+| `com.unityarchitect.analytics` | `0.1.0-beta.4` | Provider-neutral analytics contracts, immutable typed requests, Variable-backed User Properties, bounded pre-initialization queueing, lifecycle-aware delivery, and Unity composition. | com.unityarchitect.core, com.unityarchitect.editor-ui, com.unityarchitect.events, com.unityarchitect.lifecycle |
+| `com.unityarchitect.analytics.firebase` | `0.1.0-beta.8` | Google Analytics for Firebase provider adapter with event and User Property validation, collection synchronization, platform build checks, and shared Firebase initialization. | com.unityarchitect.analytics, com.unityarchitect.editor-ui, com.unityarchitect.integration.firebase |
 
 ## Validation and lifecycle review boundary
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 97 | Fresh reference candidate |
+| `fresh-reference-candidate` | 100 | Fresh reference candidate |
 | `missing` | 28 | No compiled-reference candidate |
 | `passive-owning-contract-review` | 26 | Owning-contract review candidate |
 | `provider-pending` | 0 | Provider/device review pending |
-| `stale-reference-candidate` | 3 | Stale reference candidate |
+| `stale-reference-candidate` | 0 | Stale reference candidate |
 
 Lifecycle-related types found by name (review candidates, not proof):
 
@@ -228,10 +228,10 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:e741f3f680b9021501836c8d80db6ec2196de92aa03799ebef6f28c8a052a19d` | `UnityArchitect.Systems.Analytics` | `UnityArchitect.Systems.Analytics.IAnalyticsProvider` | method | public | `public abstract System.Void ValidateEvent(UnityArchitect.Systems.Analytics.AnalyticsEvent analyticsEvent)` | `Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsProvider.cs` | `missing` |
 | `api:cb2a13ce9e156d1a1f9fcf50e71c477e988a4a5dadc25cd3d0ae14e95176e20b` | `UnityArchitect.Systems.Analytics` | `UnityArchitect.Systems.Analytics.IAnalyticsProvider` | method | public | `public abstract System.Void ValidateUserProperty(UnityArchitect.Systems.Analytics.AnalyticsUserProperty property)` | `Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsProvider.cs` | `missing` |
 | `api:2272d19d06d4148beb4d6125c4d5b2f743b13a0c8acc3acc4ba58f0730896a4d` | `UnityArchitect.Systems.Analytics` | `UnityArchitect.Systems.Analytics.IAnalyticsProvider` | type | public | `public abstract interface UnityArchitect.Systems.Analytics.IAnalyticsProvider : System.IDisposable` | `Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsProvider.cs` | `fresh-reference-candidate` |
-| `api:3a3fe433fe6a5a793920b667b7b33b18bd960006fcb88168f28fe3c69044fbee` | `UnityArchitect.Systems.Analytics` | `UnityArchitect.Systems.Analytics.IAnalyticsService` | event | public | ` abstractevent System.Action&lt;UnityArchitect.Systems.Analytics.AnalyticsServiceSnapshot&gt; Changed { public add; public remove; }` | `Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs` | `stale-reference-candidate` |
-| `api:e146c04e2357c3fca2db9323c251f3ab1994473be1b3c20467b6fafe0023afb9` | `UnityArchitect.Systems.Analytics` | `UnityArchitect.Systems.Analytics.IAnalyticsService` | method | public | `public abstract System.Threading.Tasks.Task FlushAsync(System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs` | `stale-reference-candidate` |
+| `api:3a3fe433fe6a5a793920b667b7b33b18bd960006fcb88168f28fe3c69044fbee` | `UnityArchitect.Systems.Analytics` | `UnityArchitect.Systems.Analytics.IAnalyticsService` | event | public | ` abstractevent System.Action&lt;UnityArchitect.Systems.Analytics.AnalyticsServiceSnapshot&gt; Changed { public add; public remove; }` | `Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs` | `fresh-reference-candidate` |
+| `api:e146c04e2357c3fca2db9323c251f3ab1994473be1b3c20467b6fafe0023afb9` | `UnityArchitect.Systems.Analytics` | `UnityArchitect.Systems.Analytics.IAnalyticsService` | method | public | `public abstract System.Threading.Tasks.Task FlushAsync(System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs` | `fresh-reference-candidate` |
 | `api:9203e76788d5eced9d080652e101526f67b0389b8c4abc53ee2fdd4e95905095` | `UnityArchitect.Systems.Analytics` | `UnityArchitect.Systems.Analytics.IAnalyticsService` | method | public | `public abstract System.Threading.Tasks.Task InitializeAsync(System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs` | `fresh-reference-candidate` |
-| `api:9547deb336b216105c5045df384e051f242d16cd80ea28893df3d395aa045a3f` | `UnityArchitect.Systems.Analytics` | `UnityArchitect.Systems.Analytics.IAnalyticsService` | method | public | `public abstract System.Threading.Tasks.Task SetCollectionEnabledAsync(System.Boolean enabled, System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs` | `stale-reference-candidate` |
+| `api:9547deb336b216105c5045df384e051f242d16cd80ea28893df3d395aa045a3f` | `UnityArchitect.Systems.Analytics` | `UnityArchitect.Systems.Analytics.IAnalyticsService` | method | public | `public abstract System.Threading.Tasks.Task SetCollectionEnabledAsync(System.Boolean enabled, System.Threading.CancellationToken cancellationToken = null)` | `Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs` | `fresh-reference-candidate` |
 | `api:bf859ceec49b435bc3b1f4a4d06103fc9982405638fa3b2ae5a273334599c774` | `UnityArchitect.Systems.Analytics` | `UnityArchitect.Systems.Analytics.IAnalyticsService` | method | public | `public abstract System.Void ClearUserProperty(System.String name)` | `Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs` | `missing` |
 | `api:1b597ebe82caa5d97c942805b3e12bc03a15b8daba373b1768e4f9947ce846cb` | `UnityArchitect.Systems.Analytics` | `UnityArchitect.Systems.Analytics.IAnalyticsService` | method | public | `public abstract System.Void SetDefaultProperties(System.Collections.Generic.IReadOnlyDictionary&lt;System.String, UnityArchitect.Systems.Analytics.AnalyticsValue&gt; properties)` | `Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs` | `missing` |
 | `api:b5cba8aeaa1029c234b6ed4bab0d36b984c1c01c324e3589175a5afd2611213a` | `UnityArchitect.Systems.Analytics` | `UnityArchitect.Systems.Analytics.IAnalyticsService` | method | public | `public abstract System.Void SetUserProperties(System.Collections.Generic.IReadOnlyList&lt;UnityArchitect.Systems.Analytics.AnalyticsUserProperty&gt; properties)` | `Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/IAnalyticsService.cs` | `missing` |

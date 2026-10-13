@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Evidence Mapping"
-last_verified_at: "2026-10-11T17:43:14.1110060Z"
-project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
+last_verified_at: "2026-10-13T13:53:56.4441101Z"
+project_fingerprint: "a82da5b2fd868f366fcea743e15afbf093f78bbd1f3311f626b5659fc731ba29"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -61,11 +61,11 @@ Package specifications that include this owner's source:
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 109 | Fresh reference candidate |
+| `fresh-reference-candidate` | 112 | Fresh reference candidate |
 | `missing` | 12 | No compiled-reference candidate |
 | `passive-owning-contract-review` | 11 | Owning-contract review candidate |
 | `provider-pending` | 0 | Provider/device review pending |
-| `stale-reference-candidate` | 3 | Stale reference candidate |
+| `stale-reference-candidate` | 0 | Stale reference candidate |
 
 Lifecycle-related types found by name (review candidates, not proof):
 
@@ -130,7 +130,7 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:648afd7c335ecbb0fe3b82df0c530387f9d5ed999fd1ddc43e8f7c3b53266bf5` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugButton` | method | public | `public System.Threading.Tasks.Task ExecuteAsync(System.Threading.CancellationToken cancellationToken = null)` | `` | `fresh-reference-candidate` |
 | `api:180d6075e2a4b4581daf2ef6340ef599491c375f4c2f13548e286b8e687a9814` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugButton` | property | public | `System.Boolean IsDestructive { public get; }` | `` | `fresh-reference-candidate` |
 | `api:74435f034c59c3a09696135a1434f523bc89a82c6a9a36aeb32da483562fba53` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugButton` | type | public | `public sealed class UnityArchitect.Core.Diagnostics.DebugButton : UnityArchitect.Core.Diagnostics.DebugControl` | `` | `fresh-reference-candidate` |
-| `api:969887172f17edbacd0dbfc14bddf50ae89493dddbbec11aac27bdf9c2a73630` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugChoice` | constructor | public | `public ctor(System.String label, System.Func&lt;System.Collections.Generic.IReadOnlyList&lt;System.String&gt;&gt; options, System.Func&lt;System.Int32&gt; selected, System.Action&lt;System.Int32&gt; select, System.Func&lt;System.Int32, System.Threading.CancellationToken, System.Threading.Tasks.Task&gt; selectAsync = null, System.Func&lt;System.Int32, UnityArchitect.Core.Diagnostics.DebugSeverity&gt; severity = null)` | `Assets/UnityArchitect/Foundation/Core/Runtime/Domain/Diagnostics/DebugChoice.cs` | `stale-reference-candidate` |
+| `api:969887172f17edbacd0dbfc14bddf50ae89493dddbbec11aac27bdf9c2a73630` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugChoice` | constructor | public | `public ctor(System.String label, System.Func&lt;System.Collections.Generic.IReadOnlyList&lt;System.String&gt;&gt; options, System.Func&lt;System.Int32&gt; selected, System.Action&lt;System.Int32&gt; select, System.Func&lt;System.Int32, System.Threading.CancellationToken, System.Threading.Tasks.Task&gt; selectAsync = null, System.Func&lt;System.Int32, UnityArchitect.Core.Diagnostics.DebugSeverity&gt; severity = null)` | `Assets/UnityArchitect/Foundation/Core/Runtime/Domain/Diagnostics/DebugChoice.cs` | `fresh-reference-candidate` |
 | `api:1a311b3f6f63c8af44008a7f71ad5e29431a8a5acb86237515bdbf2bdbf1c8f3` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugChoice` | property | public | `System.Action&lt;System.Int32&gt; Select { public get; }` | `Assets/UnityArchitect/Foundation/Core/Runtime/Domain/Diagnostics/DebugChoice.cs` | `fresh-reference-candidate` |
 | `api:a8ae1bcdbc98b55878b66d24193719e9b6f56bea4c76d09aba3dc850ef841c54` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugChoice` | property | public | `System.Func&lt;System.Collections.Generic.IReadOnlyList&lt;System.String&gt;&gt; Options { public get; }` | `Assets/UnityArchitect/Foundation/Core/Runtime/Domain/Diagnostics/DebugChoice.cs` | `fresh-reference-candidate` |
 | `api:d696b44155151a492ea8e944e9e87360e137e8eb8faa5474d35ea12e313719b6` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugChoice` | property | public | `System.Func&lt;System.Int32, System.Threading.CancellationToken, System.Threading.Tasks.Task&gt; SelectAsync { public get; }` | `Assets/UnityArchitect/Foundation/Core/Runtime/Domain/Diagnostics/DebugChoice.cs` | `fresh-reference-candidate` |
@@ -152,9 +152,9 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:e3067e58ff74e32a9fd14479e8d65bfd34a0ce1558cefcff3888bac4243202ea` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugPageBuilder` | constructor | public | `public ctor(System.String id, System.String displayName)` | `` | `fresh-reference-candidate` |
 | `api:038d71d55cfab2698c81f5cf1b508c06c671ae11d1cfe9e6e2c046034dbae26a` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugPageBuilder` | method | public | `public UnityArchitect.Core.Diagnostics.DebugPage Build()` | `` | `fresh-reference-candidate` |
 | `api:a6a6025643a87b9b62d9bd56384316d7c5d3787cf7027598a507cf837ea3e990` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugPageBuilder` | method | public | `public UnityArchitect.Core.Diagnostics.DebugPageBuilder Button(System.String label, System.Func&lt;System.Threading.CancellationToken, System.Threading.Tasks.Task&gt; action, System.Boolean destructive = false)` | `` | `fresh-reference-candidate` |
-| `api:23b18bfeca5c0e102d806732d43fff3c61293cd91c62e03aac0e5e0056081634` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugPageBuilder` | method | public | `public UnityArchitect.Core.Diagnostics.DebugPageBuilder Control(UnityArchitect.Core.Diagnostics.DebugControl control)` | `` | `stale-reference-candidate` |
+| `api:23b18bfeca5c0e102d806732d43fff3c61293cd91c62e03aac0e5e0056081634` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugPageBuilder` | method | public | `public UnityArchitect.Core.Diagnostics.DebugPageBuilder Control(UnityArchitect.Core.Diagnostics.DebugControl control)` | `` | `fresh-reference-candidate` |
 | `api:a5a18951ddb251b53a90767d1d5cc754124cf9e1a0c6d46b7d1e372fd7dfafd8` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugPageBuilder` | method | public | `public UnityArchitect.Core.Diagnostics.DebugPageBuilder Header(System.String label)` | `` | `fresh-reference-candidate` |
-| `api:31d2fc0a46ba42752dbb0017077b6408d919eee49d7d40d7e82baf443c1d7ff9` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugPageBuilder` | method | public | `public UnityArchitect.Core.Diagnostics.DebugPageBuilder OnOpen(System.Func&lt;System.Threading.CancellationToken, System.Threading.Tasks.Task&gt; open)` | `` | `stale-reference-candidate` |
+| `api:31d2fc0a46ba42752dbb0017077b6408d919eee49d7d40d7e82baf443c1d7ff9` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugPageBuilder` | method | public | `public UnityArchitect.Core.Diagnostics.DebugPageBuilder OnOpen(System.Func&lt;System.Threading.CancellationToken, System.Threading.Tasks.Task&gt; open)` | `` | `fresh-reference-candidate` |
 | `api:788d67553d9efc8934de9f9e3c9b9f8658e048a08632d13ad7a22a4b343d4003` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugPageBuilder` | method | public | `public UnityArchitect.Core.Diagnostics.DebugPageBuilder Slider(System.String label, System.Single minimum, System.Single maximum, System.Func&lt;System.Single&gt; getValue, System.Action&lt;System.Single&gt; setValue)` | `` | `fresh-reference-candidate` |
 | `api:30bcab9fdc2a4f06b6c5cce9bee38d1298f616da90f363d861eadd5ec017f4ef` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugPageBuilder` | method | public | `public UnityArchitect.Core.Diagnostics.DebugPageBuilder TextField(System.String label, System.Func&lt;System.String&gt; getValue, System.Action&lt;System.String&gt; setValue, System.String placeholder = "")` | `` | `fresh-reference-candidate` |
 | `api:0be1cab86cb94ba88094bda27ee6ff9e732357a512ba528eb6f8ad6ddeaa9077` | `UnityArchitect.Core` | `UnityArchitect.Core.Diagnostics.DebugPageBuilder` | method | public | `public UnityArchitect.Core.Diagnostics.DebugPageBuilder Toggle(System.String label, System.Func&lt;System.Boolean&gt; getValue, System.Func&lt;System.Boolean, System.Threading.CancellationToken, System.Threading.Tasks.Task&gt; setValue)` | `` | `fresh-reference-candidate` |

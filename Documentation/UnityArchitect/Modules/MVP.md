@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Runtime Verified"
-last_verified_at: "2026-10-11T17:43:14.1110060Z"
-project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
+last_verified_at: "2026-10-13T13:53:56.4441101Z"
+project_fingerprint: "a82da5b2fd868f366fcea743e15afbf093f78bbd1f3311f626b5659fc731ba29"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -23,7 +23,7 @@ Scene-owned presenter composition, deterministic lifecycle, binder validation, a
 - Curated ledger status: **Runtime Verified**.
 - Inventory campaign: `1`.
 - Public types: **8**.
-- Public API entries: **39**.
+- Public API entries: **40**.
 - API inventory proves surface identity only. Candidate references below are navigation evidence, not behavioral verification.
 - Canonical operational guide: [Assets/UnityArchitect/Modules/MVP/README.md](../../../Assets/UnityArchitect/Modules/MVP/README.md).
 - Coverage ledger: [module-public-api-coverage-ledger.md](../../../.agents/knowledge/module-public-api-coverage-ledger.md).
@@ -37,7 +37,7 @@ No `IModule` composition record is attributed to this owner in the manifest. Thi
 | Assembly | Owner kind | Source mode | Types | APIs |
 |---|---|---|---:|---:|
 | `UnityArchitect.Platforms.Unity.MVP` | module | compiled-metadata | 6 | 37 |
-| `UnityArchitect.Platforms.Unity.MVP.Editor` | module | source-fallback | 1 | 2 |
+| `UnityArchitect.Platforms.Unity.MVP.Editor` | module | compiled-metadata | 1 | 3 |
 
 Internal assembly references outside this owner:
 
@@ -55,17 +55,17 @@ Package specifications that include this owner's source:
 
 | Package | Version | Description | Dependencies |
 |---|---|---|---|
-| `com.unityarchitect.mvp` | `0.1.0-beta.4` | Scene-owned presenter composition, deterministic lifecycle, binder validation, and focused Unity Editor authoring for Unity Architect projects. | com.unityarchitect.core |
+| `com.unityarchitect.mvp` | `0.1.0-beta.5` | Scene-owned presenter composition, deterministic lifecycle, binder validation, and focused Unity Editor authoring for Unity Architect projects. | com.unityarchitect.core, com.unityarchitect.editor-ui |
 
 ## Validation and lifecycle review boundary
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 21 | Fresh reference candidate |
-| `missing` | 11 | No compiled-reference candidate |
-| `passive-owning-contract-review` | 3 | Owning-contract review candidate |
-| `provider-pending` | 2 | Provider/device review pending |
-| `stale-reference-candidate` | 1 | Stale reference candidate |
+| `fresh-reference-candidate` | 23 | Fresh reference candidate |
+| `missing` | 13 | No compiled-reference candidate |
+| `passive-owning-contract-review` | 4 | Owning-contract review candidate |
+| `provider-pending` | 0 | Provider/device review pending |
+| `stale-reference-candidate` | 0 | Stale reference candidate |
 
 Lifecycle-related types found by name (review candidates, not proof):
 
@@ -89,8 +89,8 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:c2d5daa605afba6404b3959208dd16a340d585923de519b6fa1a9f9f5362a2a7` | `UnityArchitect.Platforms.Unity.MVP` | `UnityArchitect.Platforms.Unity.MVP.IPresenterView` | type | public | `public abstract interface UnityArchitect.Platforms.Unity.MVP.IPresenterView` | `Assets/UnityArchitect/Modules/MVP/Runtime/Unity/IPresenterView.cs` | `fresh-reference-candidate` |
 | `api:a00821a44b31300f4ab4877a197ff2008998e7c14b3a9f4e6b62ffd6d44b8122` | `UnityArchitect.Platforms.Unity.MVP` | `UnityArchitect.Platforms.Unity.MVP.IView` | method | public | `public abstract System.Void Hide()` | `Assets/UnityArchitect/Modules/MVP/Runtime/Unity/IView.cs` | `missing` |
 | `api:f41cf9d64d824fc24fb51315974bd25c0e2748917bb011acbf74f4663e7669b0` | `UnityArchitect.Platforms.Unity.MVP` | `UnityArchitect.Platforms.Unity.MVP.IView` | method | public | `public abstract System.Void Show()` | `Assets/UnityArchitect/Modules/MVP/Runtime/Unity/IView.cs` | `missing` |
-| `api:4fa66fe7aa1ba896df65ddc88f48dfc99fa45ec39c3add5aa1a7969c1b4eab02` | `UnityArchitect.Platforms.Unity.MVP` | `UnityArchitect.Platforms.Unity.MVP.IView` | property | public | ` abstractSystem.Boolean IsVisible { public get; }` | `Assets/UnityArchitect/Modules/MVP/Runtime/Unity/IView.cs` | `stale-passive-owning-contract-review` |
-| `api:ddf2602fa47d8fe13fbdbc31a46fab9e70b5d560a3c225602932f31d88f92f4f` | `UnityArchitect.Platforms.Unity.MVP` | `UnityArchitect.Platforms.Unity.MVP.IView` | type | public | `public abstract interface UnityArchitect.Platforms.Unity.MVP.IView : UnityArchitect.Platforms.Unity.MVP.IPresenterView` | `Assets/UnityArchitect/Modules/MVP/Runtime/Unity/IView.cs` | `stale-reference-candidate` |
+| `api:4fa66fe7aa1ba896df65ddc88f48dfc99fa45ec39c3add5aa1a7969c1b4eab02` | `UnityArchitect.Platforms.Unity.MVP` | `UnityArchitect.Platforms.Unity.MVP.IView` | property | public | ` abstractSystem.Boolean IsVisible { public get; }` | `Assets/UnityArchitect/Modules/MVP/Runtime/Unity/IView.cs` | `passive-owning-contract-review` |
+| `api:ddf2602fa47d8fe13fbdbc31a46fab9e70b5d560a3c225602932f31d88f92f4f` | `UnityArchitect.Platforms.Unity.MVP` | `UnityArchitect.Platforms.Unity.MVP.IView` | type | public | `public abstract interface UnityArchitect.Platforms.Unity.MVP.IView : UnityArchitect.Platforms.Unity.MVP.IPresenterView` | `Assets/UnityArchitect/Modules/MVP/Runtime/Unity/IView.cs` | `fresh-reference-candidate` |
 | `api:c3cf3977caee465d9ce43c66ed2d922dbf7ce84071bc1e2bdb04d8772a43ee25` | `UnityArchitect.Platforms.Unity.MVP` | `UnityArchitect.Platforms.Unity.MVP.PresenterBinder` | constructor | protected | `protected ctor()` | `Assets/UnityArchitect/Modules/MVP/Runtime/Unity/PresenterBinder.cs` | `fresh-reference-candidate` |
 | `api:b7b27fd03da3cf4abcf496f20ae0d0ada7a8dda445cab67a66efed9460de00a0` | `UnityArchitect.Platforms.Unity.MVP` | `UnityArchitect.Platforms.Unity.MVP.PresenterBinder` | method | protected | `protected abstract UnityArchitect.Platforms.Unity.MVP.IPresenter CreatePresenter(System.IServiceProvider serviceProvider)` | `Assets/UnityArchitect/Modules/MVP/Runtime/Unity/PresenterBinder.cs` | `missing` |
 | `api:5ba7322b59bdfad161e1c7e1b96165e9459c9b2c5eeda483c50e59c95b02d6e0` | `UnityArchitect.Platforms.Unity.MVP` | `UnityArchitect.Platforms.Unity.MVP.PresenterBinder` | type | public | `public abstract class UnityArchitect.Platforms.Unity.MVP.PresenterBinder : UnityEngine.MonoBehaviour` | `Assets/UnityArchitect/Modules/MVP/Runtime/Unity/PresenterBinder.cs` | `fresh-reference-candidate` |
@@ -116,8 +116,9 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:6fae03f36fcc3809b42746f3f7f5a7247d49e66a9e2cb78eb2964d088ca824df` | `UnityArchitect.Platforms.Unity.MVP` | `UnityArchitect.Platforms.Unity.MVP.ViewRoot` | property | public | `System.Boolean IsDisposed { public get; }` | `Assets/UnityArchitect/Modules/MVP/Runtime/Unity/ViewRoot.cs` | `fresh-reference-candidate` |
 | `api:94da44675de9aaefd245afb25d73913781eb2057765e4390ca17b7dc2c1a9fb9` | `UnityArchitect.Platforms.Unity.MVP` | `UnityArchitect.Platforms.Unity.MVP.ViewRoot` | property | public | `System.Boolean IsInitialized { public get; }` | `Assets/UnityArchitect/Modules/MVP/Runtime/Unity/ViewRoot.cs` | `fresh-reference-candidate` |
 | `api:6c351c9faf8089a668996f376928434e215a83b5ca125d9516765db87abc2e7e` | `UnityArchitect.Platforms.Unity.MVP` | `UnityArchitect.Platforms.Unity.MVP.ViewRoot` | type | public | `public sealed class UnityArchitect.Platforms.Unity.MVP.ViewRoot : UnityEngine.MonoBehaviour, System.IDisposable, UnityArchitect.Core.Lifecycle.IScopeLifecycleParticipant` | `Assets/UnityArchitect/Modules/MVP/Runtime/Unity/ViewRoot.cs` | `fresh-reference-candidate` |
-| `api:d13e24e4ecf2e6f1be159fd9a3571c8a71407ab287a935a3b801fa9a17f28acc` | `UnityArchitect.Platforms.Unity.MVP.Editor` | `UnityArchitect.Platforms.Unity.MVP.Editor.ViewRootEditor` | method | public | `public override void OnInspectorGUI()` | `Assets/UnityArchitect/Modules/MVP/Editor/ViewRootEditor.cs` | `provider-pending` |
-| `api:03682495a9356a86d6099517c44b78095a4fc7e9a13b6eb20ea4bb7a24464da7` | `UnityArchitect.Platforms.Unity.MVP.Editor` | `UnityArchitect.Platforms.Unity.MVP.Editor.ViewRootEditor` | type | public | `public sealed class UnityArchitect.Platforms.Unity.MVP.Editor.ViewRootEditor : UnityEditor.Editor` | `Assets/UnityArchitect/Modules/MVP/Editor/ViewRootEditor.cs` | `provider-pending` |
+| `api:5a8c92b556139b8e4587cff0914d9199c96a10c17dff2910a0d5bf84e2e408b6` | `UnityArchitect.Platforms.Unity.MVP.Editor` | `UnityArchitect.Platforms.Unity.MVP.Editor.ViewRootEditor` | constructor | public | `public ctor()` | `Assets/UnityArchitect/Modules/MVP/Editor/ViewRootEditor.cs` | `missing` |
+| `api:de0bbc10c7462a3dc08bd7bc86c2dde3cb94dcec204dd8708019850ed5ecab74` | `UnityArchitect.Platforms.Unity.MVP.Editor` | `UnityArchitect.Platforms.Unity.MVP.Editor.ViewRootEditor` | method | public | `public override System.Void OnInspectorGUI()` | `Assets/UnityArchitect/Modules/MVP/Editor/ViewRootEditor.cs` | `missing` |
+| `api:03682495a9356a86d6099517c44b78095a4fc7e9a13b6eb20ea4bb7a24464da7` | `UnityArchitect.Platforms.Unity.MVP.Editor` | `UnityArchitect.Platforms.Unity.MVP.Editor.ViewRootEditor` | type | public | `public sealed class UnityArchitect.Platforms.Unity.MVP.Editor.ViewRootEditor : UnityEditor.Editor` | `Assets/UnityArchitect/Modules/MVP/Editor/ViewRootEditor.cs` | `fresh-reference-candidate` |
 
 ## Deferred work
 

@@ -23,3 +23,7 @@ jobs:
           python-version: '3.12'
       - name: Validate source
         run: python -B Tools/UnityArchitect.Validation/check_source.py
+      - name: Validate actual source boundaries
+        run: python -B Tools/UnityArchitect.Packaging/audit_package_boundaries.py
+      - name: Verify isolated package exports
+        run: python -B Tools/UnityArchitect.Packaging/verify_package_exports.py

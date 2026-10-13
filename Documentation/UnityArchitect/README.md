@@ -5,8 +5,8 @@ document_type: "index"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "generated-from-current-evidence"
-last_verified_at: "2026-10-11T17:43:14.1110060Z"
-project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
+last_verified_at: "2026-10-13T13:53:56.4441101Z"
+project_fingerprint: "a82da5b2fd868f366fcea743e15afbf093f78bbd1f3311f626b5659fc731ba29"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/knowledge/foundation-public-api-inventory.json"
@@ -15,7 +15,7 @@ source_scope:
 ---
 # Unity Architect Documentation
 
-Đây là workspace tài liệu được sinh xác định từ evidence trong repository. Nó bao phủ kiến trúc project, 34 owner module, 4398 public API, GameFlow, scene/UI/gameplay flows, công cụ và adoption.
+Đây là workspace tài liệu được sinh xác định từ evidence trong repository. Nó bao phủ kiến trúc project, 34 owner module, 4951 public API, GameFlow, scene/UI/gameplay flows, công cụ và adoption.
 
 ## Bắt đầu
 

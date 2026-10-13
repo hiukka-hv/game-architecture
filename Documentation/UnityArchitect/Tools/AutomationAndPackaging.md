@@ -5,8 +5,8 @@ document_type: "tool-index"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-10-11T17:43:14.1110060Z"
-project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
+last_verified_at: "2026-10-13T13:53:56.4441101Z"
+project_fingerprint: "a82da5b2fd868f366fcea743e15afbf093f78bbd1f3311f626b5659fc731ba29"
 source_scope:
   - "Tools/UnityArchitect.Automation/README.md"
   - "Tools/UnityArchitect.Packaging/README.md"
@@ -20,7 +20,7 @@ The Unity automation bridge accepts bounded compile/test requests tied to source
 
 ## Package export
 
-Package specifications map approved source directories into versioned UPM packages with explicit internal and consumer dependencies. 37 package specifications are present. See [Packaging README](../../../Tools/UnityArchitect.Packaging/README.md).
+Package specifications map approved source directories into versioned UPM packages with explicit internal and consumer dependencies. 38 package specifications are present. See [Packaging README](../../../Tools/UnityArchitect.Packaging/README.md).
 
 ## Public API inventory
 

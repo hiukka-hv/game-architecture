@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Evidence Mapping"
-last_verified_at: "2026-10-11T17:43:14.1110060Z"
-project_fingerprint: "030550025a001cdbec2779b89d0eabdd0bc4cc4f9b558f66d7b7a6716f2808c6"
+last_verified_at: "2026-10-13T13:53:56.4441101Z"
+project_fingerprint: "a82da5b2fd868f366fcea743e15afbf093f78bbd1f3311f626b5659fc731ba29"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -59,17 +59,17 @@ Package specifications that include this owner's source:
 
 | Package | Version | Description | Dependencies |
 |---|---|---|---|
-| `com.unityarchitect.scene` | `0.1.0-beta.5` | Scene contracts, Addressable Unity loading, scoped scene services, catalog assets, and Editor authoring for Unity Architect projects. | com.unity.addressables, com.unityarchitect.core |
+| `com.unityarchitect.scene` | `0.1.0-beta.6` | Scene contracts, Addressable Unity loading, scoped scene services, catalog assets, and Editor authoring for Unity Architect projects. | com.unity.addressables, com.unityarchitect.core, com.unityarchitect.editor-ui |
 
 ## Validation and lifecycle review boundary
 
 | Candidate class | Count | Meaning |
 |---|---:|---|
-| `fresh-reference-candidate` | 82 | Fresh reference candidate |
+| `fresh-reference-candidate` | 84 | Fresh reference candidate |
 | `missing` | 20 | No compiled-reference candidate |
 | `passive-owning-contract-review` | 6 | Owning-contract review candidate |
 | `provider-pending` | 0 | Provider/device review pending |
-| `stale-reference-candidate` | 2 | Stale reference candidate |
+| `stale-reference-candidate` | 0 | Stale reference candidate |
 
 Lifecycle-related types found by name (review candidates, not proof):
 
@@ -90,7 +90,7 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | Stable API ID | Assembly | Declaring type | Kind | Visibility | Signature | Source | Readiness |
 |---|---|---|---|---|---|---|---|
 | `api:7ad4b95ad364f2a887db8591bf9e1f7a7807e9dc30eabc99072709aa77d21a00` | `UnityArchitect.Platforms.Unity.Scene` | `UnityArchitect.Platforms.Unity.Scene.GameScene` | constructor | public | `public ctor()` | `Assets/UnityArchitect/Modules/Scene/Runtime/Unity/GameScene.cs` | `missing` |
-| `api:3ab348f814f547636fa691dcd176c4bd3c82c89dedac3b142ee4ef4b48d28471` | `UnityArchitect.Platforms.Unity.Scene` | `UnityArchitect.Platforms.Unity.Scene.GameScene` | method | public | `public System.Void Validate()` | `Assets/UnityArchitect/Modules/Scene/Runtime/Unity/GameScene.cs` | `stale-reference-candidate` |
+| `api:3ab348f814f547636fa691dcd176c4bd3c82c89dedac3b142ee4ef4b48d28471` | `UnityArchitect.Platforms.Unity.Scene` | `UnityArchitect.Platforms.Unity.Scene.GameScene` | method | public | `public System.Void Validate()` | `Assets/UnityArchitect/Modules/Scene/Runtime/Unity/GameScene.cs` | `fresh-reference-candidate` |
 | `api:d13b18398bf99de95b6585cd8b8a6170a881b459999f5f56b7c2c507382c0541` | `UnityArchitect.Platforms.Unity.Scene` | `UnityArchitect.Platforms.Unity.Scene.GameScene` | method | public | `public UnityArchitect.Systems.Scene.SceneDefinition CreateDefinition()` | `Assets/UnityArchitect/Modules/Scene/Runtime/Unity/GameScene.cs` | `fresh-reference-candidate` |
 | `api:3d78413fc7fecf14578b00e7c44047b5efeaecb48ac1481aa8c01a2d5b105f42` | `UnityArchitect.Platforms.Unity.Scene` | `UnityArchitect.Platforms.Unity.Scene.GameScene` | property | public | `System.Boolean Persistent { public get; }` | `Assets/UnityArchitect/Modules/Scene/Runtime/Unity/GameScene.cs` | `fresh-reference-candidate` |
 | `api:a4920fd2d8537bf738922a5f7fc0294a47a27bbf80a7883e3fc8e87ab3bf6c40` | `UnityArchitect.Platforms.Unity.Scene` | `UnityArchitect.Platforms.Unity.Scene.GameScene` | property | public | `System.String Address { public get; }` | `Assets/UnityArchitect/Modules/Scene/Runtime/Unity/GameScene.cs` | `fresh-reference-candidate` |
@@ -195,7 +195,7 @@ Each `api:<sha256>` value is a stable inventory identifier. Readiness is only a 
 | `api:b1721ac410bdb1581fe0320ca519b5d7fc352437e3e3b8893a05b3aa11d789d6` | `UnityArchitect.Systems.Scene` | `UnityArchitect.Systems.Scene.SceneRequest` | type | public | `public sealed class UnityArchitect.Systems.Scene.SceneRequest` | `Assets/UnityArchitect/Modules/Scene/Runtime/Domain/SceneRequest.cs` | `fresh-reference-candidate` |
 | `api:6adf1bf019cdd060a26ec5ee273ff0e47fbde7cea9bf7981cf1f397e92d18f41` | `UnityArchitect.Systems.Scene` | `UnityArchitect.Systems.Scene.SceneRequestBuilder` | constructor | public | `public ctor(System.String sceneId)` | `Assets/UnityArchitect/Modules/Scene/Runtime/Domain/SceneRequestBuilder.cs` | `fresh-reference-candidate` |
 | `api:9b3fdc6496abafec3f2c76a8ef5d061c4604d2b416b8d5285a4e45daa7764c9e` | `UnityArchitect.Systems.Scene` | `UnityArchitect.Systems.Scene.SceneRequestBuilder` | method | public | `public UnityArchitect.Systems.Scene.SceneRequest Build()` | `Assets/UnityArchitect/Modules/Scene/Runtime/Domain/SceneRequestBuilder.cs` | `fresh-reference-candidate` |
-| `api:9b90b73656d2536bc16b247031b4998bcf8d7fc47b7570479d8de7769a54ed5e` | `UnityArchitect.Systems.Scene` | `UnityArchitect.Systems.Scene.SceneRequestBuilder` | method | public | `public UnityArchitect.Systems.Scene.SceneRequestBuilder ActivateOnLoad()` | `Assets/UnityArchitect/Modules/Scene/Runtime/Domain/SceneRequestBuilder.cs` | `stale-reference-candidate` |
+| `api:9b90b73656d2536bc16b247031b4998bcf8d7fc47b7570479d8de7769a54ed5e` | `UnityArchitect.Systems.Scene` | `UnityArchitect.Systems.Scene.SceneRequestBuilder` | method | public | `public UnityArchitect.Systems.Scene.SceneRequestBuilder ActivateOnLoad()` | `Assets/UnityArchitect/Modules/Scene/Runtime/Domain/SceneRequestBuilder.cs` | `fresh-reference-candidate` |
 | `api:8601f50c31ec55e6c3fbf2aa5b12e0861a6e65efb2b3b2f6a8e9a3283f751381` | `UnityArchitect.Systems.Scene` | `UnityArchitect.Systems.Scene.SceneRequestBuilder` | method | public | `public UnityArchitect.Systems.Scene.SceneRequestBuilder SetActiveScene()` | `Assets/UnityArchitect/Modules/Scene/Runtime/Domain/SceneRequestBuilder.cs` | `fresh-reference-candidate` |
 | `api:ac72105af4b3620b61c42ffc3360ddab94080ef7fe8559005e938b073a3115ed` | `UnityArchitect.Systems.Scene` | `UnityArchitect.Systems.Scene.SceneRequestBuilder` | method | public | `public UnityArchitect.Systems.Scene.SceneRequestBuilder WithProgress(System.IProgress&lt;System.Single&gt; progress)` | `Assets/UnityArchitect/Modules/Scene/Runtime/Domain/SceneRequestBuilder.cs` | `fresh-reference-candidate` |
 | `api:71cfbb853418aca7a0d0ea21222b88d84701e41bbb9e0149cf36e4eb59d2d55f` | `UnityArchitect.Systems.Scene` | `UnityArchitect.Systems.Scene.SceneRequestBuilder` | type | public | `public sealed class UnityArchitect.Systems.Scene.SceneRequestBuilder` | `Assets/UnityArchitect/Modules/Scene/Runtime/Domain/SceneRequestBuilder.cs` | `fresh-reference-candidate` |

@@ -1,8 +1,64 @@
 # Unity Architect Packaging Tools
 
 These tools keep the Core project authoritative for package source, versions,
-and exports. Consumer projects are inspected read-only; fixes always return to
-the Core source before another beta is exported.
+and exports. Inspection commands are read-only. Starter creation and managed
+updates write only their explicit consumer target; reusable fixes always return
+to the Core source before another beta is exported.
+
+## Create and distribute a Foundation starter
+
+```powershell
+python -B Tools/UnityArchitect.Packaging/create_foundation_starter.py <new-project-path>
+# Review the selection, then repeat with --apply.
+```
+
+The new path must not exist and must be outside this repository. The default
+closure contains Core, Editor UI, Bootstrap, GameFlow, Scene, Logging and
+Transition. Packages are embedded: the consumer does not require this checkout
+or its local Build directory. Unity Registry/Git dependencies require network
+access on first import. Open with the pinned Unity version, run
+**Tools > Foundation > Create Starter Scenes**, then play Bootstrap.
+Game owns its composition, config, scenes and presentation; packages own reusable
+implementation. No production cloud link, saved progress or provider SDK is copied.
+
+To add or upgrade capabilities, close the consumer Editor and run:
+
+```powershell
+python -B Tools/UnityArchitect.Packaging/update_foundation_packages.py <project-path> --package save
+# Review the dependency closure, then repeat with --apply.
+```
+
+The updater rejects locally modified packages, keeps a transaction backup,
+preserves Game files and rolls back failed file publication. Reopen Unity and
+validate affected workflows. External provider SDK setup and credentials remain
+explicit; installing an adapter does not activate its service. Backups preserve
+package folders, manifest and release record together; restore only with Unity
+closed. Breaking API changes need a separate consumer migration, not blind update.
+
+After authoring and validation, close Unity and export an artifact:
+
+```powershell
+python -B Tools/UnityArchitect.Packaging/export_starter_archive.py <project-path> <new-output.zip>
+```
+
+The ZIP contains an explicit content allowlist, pinned dependencies and a
+`TemplateManifest.json` of content hashes. It excludes caches and backup folders,
+rejects cloud-linked/proof projects and altered package contents, and refuses
+existing output files. Identical input bytes produce identical ZIP bytes;
+independent Unity scene authoring may assign new GUIDs and is not byte-identical.
+Extract into a new directory, keep `.meta` files, open Bootstrap and customize
+Game content. Commit Assets, embedded Packages and ProjectSettings in the new
+game's own repository; the supplied `.gitignore` excludes machine-generated data.
+
+Use `--proof` only for an isolated test project. It includes an explicit probe
+package and two Play Mode tests. `verify_consumer_upgrade.py` upgrades that probe
+from beta.1 to beta.2 and checks Game hashes; rerun the same Unity tests afterward.
+Never distribute a proof project as the starter. The campaign evidence and
+remaining mobile/provider gates are in `Documentation/FoundationDistributionPlan.md`.
+
+PR source checks run tool tests, catalog, source dependency audit and isolated
+export verification. Unity consumer startup/upgrade tests remain a separate
+licensed-host gate; source CI does not claim device, rendering or AOT coverage.
 
 ## Create a module boundary
 
