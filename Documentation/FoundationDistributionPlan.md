@@ -1,0 +1,97 @@
+# Foundation Distribution Plan
+
+## Authority and outcome
+
+Approved by the user on 2026-10-13: execute phases 0-6 sequentially without
+repeated step approvals; validate each phase and commit completed phases.
+The approval covers local tooling, packages, starter content, isolated consumer
+projects and relevant Unity checks. It excludes remote publication, cloud writes,
+credentials, destructive changes to user work and unrelated gameplay migration.
+This task-specific approval supersedes repeated per-file approval requests for
+this campaign only; it does not change the repository's general approval policy.
+
+Deliver versioned reusable packages plus a thin copied starter owned by each
+consumer game. Do not clone all source project content or make all SDKs mandatory.
+Preserve public APIs, serialized identities and the existing source repository.
+
+## Phases and gates
+
+| Phase | Deliverable | Completion gate | State |
+| --- | --- | --- | --- |
+| 0 | Source/package ownership map | Assemblies inventoried; starter and asset boundary reviewed | Complete |
+| 1 | Package dependency and export integrity | Missing edges, GUID/reference errors and collisions rejected | Pending |
+| 2 | Minimal module scaffold | Generated module compiles and exports in a consumer | Pending |
+| 3 | Foundation starter | Clean configuration; startup reaches entry in a new project | Pending |
+| 4 | Optional module/provider adoption | Add capabilities without editing Foundation source | Pending |
+| 5 | Consumer and upgrade proof | Custom game code survives package upgrade | Pending |
+| 6 | Release workflow and enforcement | Reproducible artifacts, CI gates and operational documentation | Pending |
+
+## Source evidence, 2026-10-13
+
+The existing catalog has 37 definitions and no declared package cycles. This is
+not compilation or consumer evidence. The new read-only assembly audit compares
+actual mapped asmdefs with the transitive declared package graph, resolving
+project assembly names and GUID references. External SDK resolution, asset GUID
+closure and actual Unity startup remain separate gates.
+
+Initial audit found 29 exported assembly references to the unmapped
+`UnityArchitect.Platforms.Unity.EditorUi` assembly. One shared packaging omission
+causes these repeated symptoms; do not patch each Editor implementation.
+
+Unmapped non-test assemblies and disposition:
+
+| Area | Distribution responsibility | Next action |
+| --- | --- | --- |
+| EditorUi | Shared Editor-only dependency | Package once; declare consumer edges |
+| Input Editor | Input adoption workflow | Review and include owning package mapping |
+| Resource Editor | Resource adoption workflow | Review and include owning package mapping |
+| UGUI Presentation Editor | UGUI presentation authoring | Review and include owning package mapping |
+| Authentication Domain/Unity | Optional identity capability | Separate readiness review; not starter mandatory |
+| PlayerProgress Domain/Unity | Optional progress capability | Preserve unfinished cloud gates; not starter mandatory |
+| Diagnostics Unity | Optional debug capability | Review Game-owned page/shell coupling before distribution |
+| Privacy AppOwned | Optional provider | Catalog already records pending release requirement |
+| Optimization Editor | Optional engineering tool | Not required for minimal startup |
+| Automation Editor | Repository/consumer verification tool | Explicit opt-in; not a gameplay dependency |
+
+Existing provider package boundaries for Firebase, MAX and AdMob are preserved.
+Package tests are not assumed to be runtime dependencies. Unmapped test assemblies
+are inventory, not automatically defects.
+
+## Starter boundary
+
+Required capability candidates: Core, Bootstrap, GameFlow, Scene, Resource and
+Transition, plus logging/presentation dependencies actually used by startup.
+Resolve the final closure from the starter consumer, not a blanket module list.
+
+Copied project-owned content: composition, startup steps, bootstrap/persistent/
+presentation/entry scenes, runtime/routing configs and minimal catalogs. Current
+Game composition explicitly configures Debug and CoreInfrastructure installers.
+CoreInfrastructure includes pooling and scheduling, while GameFlow depends on
+Game-owned optional-service startup and failure handling. Copying those classes
+wholesale would enlarge the minimal starter. Preserve their lifecycle contracts,
+but select the starter composition explicitly during phase 3.
+
+Existing Bootstrap, Persistent, Splash, Loading, NavigationLoading and Menu scenes
+are source references, not approved copy-all content. ApplicationRoutingConfig
+contains two routes and a route override; the new starter must own its own entry
+route and must not inherit the gameplay route. Text-YAML asset references in
+currently mapped package content have no detected project-owned closure gaps.
+This scan does not establish binary/external asset or scene readiness.
+
+The bounded path scan found Game paths in authoring defaults and tests, not proof
+of a forbidden runtime dependency. Authentication loads UnityPlayerAccountSettings
+through Resources and needs explicit provider setup; keep it optional.
+
+Exclude gameplay/mission/economy content, saved player data, cloud project links,
+advertising identifiers, credentials, caches and personal paths. The current
+project manifest includes optional SDKs and local Firebase archives; it is not a
+safe starter manifest. Generate an explicit pinned consumer manifest.
+
+## Resume
+
+Phase 0 tooling tests pass (51 tests including the existing packaging suite). Use
+`python -B Tools/UnityArchitect.Packaging/audit_package_boundaries.py` for fresh
+assembly evidence. Next repair shared EditorUi packaging and source-driven
+dependency enforcement in phase 1. The audit also inspects mapped text-YAML assets.
+No Unity runtime, fresh consumer, device or release readiness has been established
+by the initial audit. Keep the earlier PlayerProgress campaign separate.
