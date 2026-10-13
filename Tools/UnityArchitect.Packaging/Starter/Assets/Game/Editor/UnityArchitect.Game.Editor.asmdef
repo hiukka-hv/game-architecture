@@ -1,0 +1,15 @@
+{
+  "name": "UnityArchitect.Game.Editor",
+  "rootNamespace": "Game.Foundation.Editor",
+  "references": [
+    "UnityArchitect.Game",
+    "UnityArchitect.GameFlow",
+    "UnityArchitect.Platforms.Unity.Bootstrap",
+    "UnityArchitect.Platforms.Unity.Scene",
+    "UnityArchitect.Platforms.Unity.Transition",
+    "Unity.Addressables.Editor",
+    "Unity.ResourceManager",
+    "Unity.ugui"
+  ],
+  "includePlatforms": ["Editor"]
+}

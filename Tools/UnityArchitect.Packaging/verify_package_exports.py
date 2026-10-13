@@ -12,6 +12,28 @@ import audit_package_boundaries as boundaries
 import export_local_packages as exporter
 
 
+def stage_sources(repository: Path, isolated: Path, configs: list[Path]) -> None:
+    def copy_file(source: Path) -> None:
+        relative = source.resolve().relative_to(repository)
+        target = isolated / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(source, target)
+
+    for config in configs:
+        definition = exporter.validate_definition(repository, config, exporter.read_json(config))
+        copy_file(config)
+        for mapping in definition["contentMappings"]:
+            copy_file(mapping["sourceDirectoryMeta"])
+            for path in mapping["sourceDirectory"].rglob("*"):
+                if path.is_file():
+                    copy_file(path)
+        for item in definition["rootFiles"]:
+            copy_file(item["source"])
+        raw = exporter.read_json(config)
+        for path in raw["documentation"].values():
+            copy_file(repository / path)
+
+
 def verify(repository: Path) -> dict:
     repository = repository.resolve()
     source_report = boundaries.audit(repository)
@@ -23,25 +45,7 @@ def verify(repository: Path) -> dict:
         isolated = Path(directory).resolve()
         configs = sorted((repository / "Tools/UnityArchitect.Packaging/packages").glob("*.json"))
 
-        def copy_file(source: Path) -> None:
-            relative = source.resolve().relative_to(repository)
-            target = isolated / relative
-            target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(source, target)
-
-        for config in configs:
-            definition = exporter.validate_definition(repository, config, exporter.read_json(config))
-            copy_file(config)
-            for mapping in definition["contentMappings"]:
-                copy_file(mapping["sourceDirectoryMeta"])
-                for path in mapping["sourceDirectory"].rglob("*"):
-                    if path.is_file():
-                        copy_file(path)
-            for item in definition["rootFiles"]:
-                copy_file(item["source"])
-            raw = exporter.read_json(config)
-            for path in raw["documentation"].values():
-                copy_file(repository / path)
+        stage_sources(repository, isolated, configs)
 
         for config in configs:
             result = exporter.export_package(isolated, isolated / config.relative_to(repository))

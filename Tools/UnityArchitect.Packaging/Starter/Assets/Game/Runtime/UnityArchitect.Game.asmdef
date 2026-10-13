@@ -1,0 +1,15 @@
+{
+  "name": "UnityArchitect.Game",
+  "rootNamespace": "Game",
+  "references": [
+    "UnityArchitect.Core",
+    "UnityArchitect.GameFlow",
+    "UnityArchitect.Platforms.Unity.Bootstrap",
+    "UnityArchitect.Systems.Scene",
+    "UnityArchitect.Platforms.Unity.Scene",
+    "UnityArchitect.Platforms.Unity.Transition",
+    "UnityArchitect.Platforms.Unity.Logging",
+    "Unity.ugui",
+    "UniTask"
+  ]
+}

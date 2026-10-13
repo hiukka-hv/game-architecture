@@ -21,7 +21,7 @@ Preserve public APIs, serialized identities and the existing source repository.
 | 0 | Source/package ownership map | Assemblies inventoried; starter and asset boundary reviewed | Complete |
 | 1 | Package dependency and export integrity | Missing edges, GUID/reference errors and collisions rejected | Complete (source/export gates) |
 | 2 | Minimal module scaffold | Generated module compiles and exports in a consumer | Complete |
-| 3 | Foundation starter | Clean configuration; startup reaches entry in a new project | In progress |
+| 3 | Foundation starter | Clean configuration; startup reaches entry in a new project | Complete (Editor host) |
 | 4 | Optional module/provider adoption | Add capabilities without editing Foundation source | Pending |
 | 5 | Consumer and upgrade proof | Custom game code survives package upgrade | Pending |
 | 6 | Release workflow and enforcement | Reproducible artifacts, CI gates and operational documentation | Pending |
@@ -124,6 +124,11 @@ reacquired after switching scenes. A second clean consumer completed creation.
 The initial Play Mode run passed the scaffold assertion; startup reached the final
 assertion but the test incorrectly rejected ordinary SceneTiming informational
 logs. Removed that overbroad assertion; Unity Test Runner still rejects error logs.
-The corrected startup/shutdown test is running. Do not close its gate until fresh
-NUnit evidence arrives. Device/visual and release-player behavior remain separate.
+The corrected run finished 2026-10-13 13:28:51 UTC: 2/2 Play Mode tests passed,
+zero skipped/inconclusive. It verifies Persistent/Presentation/Entry initialization,
+active Entry, reveal completion and application shutdown through package APIs.
+The starter uses seven packages; the test-only probe is an eighth package only
+with `--proof`. Splash/loading is one covered startup presentation rather than
+two redundant scenes. It is kept visible until the entry scene is prepared.
+Device/visual and release-player behavior remain separate.
 Keep the earlier PlayerProgress campaign separate.
