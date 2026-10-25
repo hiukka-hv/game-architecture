@@ -18,45 +18,122 @@ namespace Game.Editor
             const string scenePath =
                 "Assets/Game/Scenes/Application/Persistent.unity";
 
-            if (!File.Exists(scenePath))
+            if (AssetDatabase.LoadAssetAtPath<SceneAsset>(scenePath) == null)
             {
-                results.Add(
-                    new ArchitectureValidationResult(
-                        false,
-                        "Persistent Services",
-                        "Persistent scene is missing.",
-                        null));
+                results.Add(new ArchitectureValidationResult(false, "Persistent Services",
+                    "Persistent scene is missing or cannot be loaded.", scenePath));
                 return;
             }
 
-            string yaml = File.ReadAllText(scenePath);
-            string[,] installers =
+            UnityEngine.SceneManagement.Scene scene = default;
+            try
             {
-                { "b8124c33b7d440c0ad852596dcfdadca", "Shared Service Scope" },
-                { "0253eb34d136438385b5771a1adfa51c", "Save" },
-                { "7a0030419afc4330844e814be0184e2b", "Settings" },
-                { "7bb1eea47ff443cc8f29d122e073ec4a", "Scheduler" },
-                { "88ecee3d77af48078f6949cc09bd7243", "Network" },
-                { "737183eb791a4256b8e654bdb3a68684", "Localization" },
-                { "3df4ce3c66f34104aa4796677d27fdc0", "GameObject Pool" },
-                { "30cbe9cfac2f4c47876aaf745a395438", "Audio" }
-            };
+                scene = UnityEditor.SceneManagement.EditorSceneManager.OpenPreviewScene(scenePath);
+                List<Component> components = new List<Component>();
+                foreach (GameObject root in scene.GetRootGameObjects())
+                {
+                    foreach (Component component in root.GetComponentsInChildren<Component>(true))
+                    {
+                        if (component != null)
+                        {
+                            components.Add(component);
+                        }
+                    }
+                }
 
-            for (int index = 0; index < installers.GetLength(0); index++)
+                Type[] requiredTypes =
+                {
+                    typeof(UnitySharedSceneServiceScope),
+                    typeof(Game.Persistent.SaveServiceInstaller),
+                    typeof(Game.Persistent.SettingsServiceInstaller),
+                    typeof(Game.Persistent.SchedulerServiceInstaller),
+                    typeof(Game.Persistent.NetworkServiceInstaller),
+                    typeof(Game.Persistent.LocalizationServiceInstaller),
+                    typeof(Game.Persistent.GameObjectPoolServiceInstaller),
+                    typeof(Game.Persistent.AudioServiceInstaller)
+                };
+                string[] names =
+                {
+                    "Shared Service Scope",
+                    "Save",
+                    "Settings",
+                    "Scheduler",
+                    "Network",
+                    "Localization",
+                    "GameObject Pool",
+                    "Audio"
+                };
+
+                for (int index = 0; index < requiredTypes.Length; index++)
+                {
+                    Type expectedType = requiredTypes[index];
+                    Component found = null;
+                    int count = 0;
+                    foreach (Component component in components)
+                    {
+                        if (component.GetType() != expectedType)
+                        {
+                            continue;
+                        }
+                        found = component;
+                        count++;
+                    }
+
+                    bool active = found != null && found.gameObject.activeInHierarchy &&
+                        (!(found is Behaviour behaviour) || behaviour.isActiveAndEnabled);
+                    bool scoped = expectedType == typeof(UnitySharedSceneServiceScope) ||
+                        found != null && found.GetComponentInParent<UnitySharedSceneServiceScope>() != null;
+                    bool valid = count == 1 && active && scoped;
+                    string message = count != 1
+                        ? $"Expected one component, found {count}."
+                        : !active ? "Required component is inactive."
+                        : !scoped ? "Installer is outside the shared service scope."
+                        : "Exactly one active component is registered in the expected scope.";
+
+                    results.Add(new ArchitectureValidationResult(
+                        valid, "Persistent: " + names[index], message, scenePath));
+                }
+
+                Dictionary<Type, int> installerCounts = new Dictionary<Type, int>();
+                foreach (Component component in components)
+                {
+                    if (!(component is UnitySceneServiceInstaller installer))
+                    {
+                        continue;
+                    }
+                    Type type = installer.GetType();
+                    installerCounts.TryGetValue(type, out int count);
+                    installerCounts[type] = count + 1;
+
+                    if (installer.GetComponentInParent<UnitySharedSceneServiceScope>() == null)
+                    {
+                        results.Add(new ArchitectureValidationResult(false,
+                            "Persistent Installer: " + type.Name,
+                            "Installer is outside the shared service scope.", scenePath));
+                    }
+                }
+
+                foreach (KeyValuePair<Type, int> entry in installerCounts)
+                {
+                    if (entry.Value > 1)
+                    {
+                        results.Add(new ArchitectureValidationResult(false,
+                            "Persistent Installer: " + entry.Key.Name,
+                            $"Duplicate installer components: {entry.Value}.", scenePath));
+                    }
+                }
+            }
+            catch (Exception exception)
             {
-                string guid = installers[index, 0];
-                string displayName = installers[index, 1];
-                int count = CountOccurrences(yaml, "guid: " + guid);
-                bool valid = count == 1;
-
-                results.Add(
-                    new ArchitectureValidationResult(
-                        valid,
-                        "Persistent: " + displayName,
-                        valid
-                            ? "Exactly one installer is present."
-                            : $"Expected one installer, found {count}.",
-                        scenePath));
+                results.Add(new ArchitectureValidationResult(false, "Persistent Services",
+                    "Could not inspect persistent scene: " + exception.Message, scenePath));
+            }
+            finally
+            {
+                if (scene.IsValid())
+                {
+                    UnityEditor.SceneManagement.EditorSceneManager.ClosePreviewScene(scene);
+                }
             }
         }
 
@@ -345,25 +422,6 @@ namespace Game.Editor
                             path));
                 }
             }
-        }
-
-        private static int CountOccurrences(
-            string value,
-            string search)
-        {
-            int count = 0;
-            int index = 0;
-
-            while ((index = value.IndexOf(
-                       search,
-                       index,
-                       StringComparison.Ordinal)) >= 0)
-            {
-                count++;
-                index += search.Length;
-            }
-
-            return count;
         }
 
         [Serializable]

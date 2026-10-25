@@ -335,6 +335,7 @@ namespace Game.Editor
             ValidateAudioAddressables(results);
             ValidateBuildScenes(results);
             ValidateAssemblyDefinitions(results);
+            ValidateDependencyBoundaries(results);
             ValidateCoreModules(results);
             ValidatePersistentServiceLayout(results);
 

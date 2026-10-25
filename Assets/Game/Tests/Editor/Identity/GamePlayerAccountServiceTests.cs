@@ -73,6 +73,34 @@ namespace Game.Tests
         }
 
         [Test]
+        public async Task Start_WhenInitializationThrows_RecordsOnlySanitizedFailure()
+        {
+            GamePlayerAccountService service = Create(start: () =>
+                Task.FromException(new InvalidOperationException("private account secret")));
+            service.Start();
+            await service.ShutdownAsync();
+            Assert.That(service.Capture().MessageKey, Is.EqualTo("ui.account.unavailable"));
+            Assert.That(service.LastDiagnostic, Is.Not.Null);
+            Assert.That(service.LastDiagnostic.Operation, Is.EqualTo("Startup"));
+            Assert.That(service.LastDiagnostic.ExceptionType, Is.EqualTo("InvalidOperationException"));
+            Assert.That(service.LastDiagnostic.ToString(), Does.Not.Contain("private account secret"));
+        }
+
+        [Test]
+        public async Task SignIn_WhenCheckpointThrows_RecordsSanitizedCommandFailure()
+        {
+            GamePlayerAccountService service = Create(checkpoint: token =>
+                Task.FromException<bool>(new InvalidOperationException("private session token")));
+            service.Start();
+            await service.SignInAsync("test.provider", default);
+            Assert.That(service.LastDiagnostic.Operation, Is.EqualTo("SignIn"));
+            Assert.That(service.LastDiagnostic.Stage, Is.EqualTo("Checkpoint"));
+            Assert.That(service.LastDiagnostic.ToString(), Does.Not.Contain("private session token"));
+            Assert.That(service.Capture().MessageKey, Is.EqualTo("ui.account.failed"));
+            await service.ShutdownAsync();
+        }
+
+        [Test]
         public async Task SignInAsync_WhenLocalCheckpointFails_DoesNotChangeIdentity()
         {
             GamePlayerAccountService service = Create(checkpoint: token => Task.FromResult(false));

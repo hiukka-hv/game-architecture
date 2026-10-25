@@ -84,6 +84,15 @@ namespace Game.Persistent
                     "ui.cloud.local_durable" : "ui.cloud.local_unavailable");
         }
 
+        internal bool CanAutoRetryCheck =>
+            !_isStopping && !_isBusy && _state == CloudState.Unavailable &&
+            IsCurrent() && _profile != null && _progress.IsOpen &&
+            _progress.Session.Profile.StorageKey == _profile.StorageKey &&
+            _progress.Session.DurableCheckpoint.PendingUpload == null &&
+            !BlocksAccountChange && LastDiagnostic != null &&
+            (LastDiagnostic.Kind == GamePlayerCloudFailureKind.Timeout ||
+             LastDiagnostic.Kind == GamePlayerCloudFailureKind.Provider);
+
         internal Task CheckAsync(CancellationToken token = default)
             => RunAsync(GamePlayerCloudOperation.Check, async () =>
         {
@@ -204,8 +213,8 @@ namespace Game.Persistent
         internal Task SaveLocalAsync(CancellationToken token = default)
             => RunAsync(GamePlayerCloudOperation.SaveLocal, async () =>
         {
-            await FlushLocalAsync(token);
             // Local status is derived from the durable checkpoint; preserve the separate cloud decision.
+            await FlushLocalAsync(token);
         });
 
         internal Task RetryRecoveryAsync(CancellationToken token = default)
@@ -423,6 +432,7 @@ namespace Game.Persistent
             PlayerProgressUploadSubmission submission,
             CancellationToken token)
         {
+            // Preserve the original write failure while exposing cleanup failure to diagnostics.
             _unsubmittedSession = session;
             _unsubmitted = submission;
             _stage = GamePlayerCloudStage.CancelUnsubmittedUpload;
@@ -435,7 +445,6 @@ namespace Game.Persistent
             }
             catch (Exception exception)
             {
-                // Preserve the original write failure while exposing cleanup failure to diagnostics.
                 ReportException(exception, _stage, true);
                 throw;
             }

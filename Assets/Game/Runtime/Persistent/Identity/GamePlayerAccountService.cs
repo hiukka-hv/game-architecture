@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Authentication;
+using UnityArchitect.Systems.Logging;
 
 namespace Game.Persistent
 {
@@ -21,6 +23,7 @@ namespace Game.Persistent
         private readonly string _hostId;
         private readonly TimeSpan _restoreTimeout;
         private readonly TimeSpan _commandTimeout;
+        private readonly ILogService _logging;
         private readonly CancellationTokenSource _lifetime = new CancellationTokenSource();
         private Task _startup;
         private Task _operation;
@@ -36,6 +39,8 @@ namespace Game.Persistent
         private bool _cancelRequested;
         private bool _isRestoring;
         private bool _canRetryRestore;
+
+        internal GamePlayerAccountDiagnostic LastDiagnostic { get; private set; }
 
         internal void ConfigureProgress(GamePlayerCloudProgressService progress, GamePlayerCloudAutoSaveService autoSave)
         {
@@ -53,7 +58,7 @@ namespace Game.Persistent
         internal GamePlayerAccountService(IPlayerAuthenticationService authentication, Func<Task> start,
             Func<string> unavailableReason, Func<CancellationToken, Task<bool>> checkpoint,
             GameLoginProviderConfig config, GameLoginProviderCatalog catalog, string hostId,
-            PlayerAccountTimingConfig timing = null)
+            PlayerAccountTimingConfig timing = null, ILogService logging = null)
         {
             _authentication = authentication ?? throw new ArgumentNullException(nameof(authentication));
             _start = start ?? throw new ArgumentNullException(nameof(start));
@@ -66,14 +71,15 @@ namespace Game.Persistent
             policy.Validate();
             _restoreTimeout = policy.RestoreTimeout;
             _commandTimeout = policy.CommandTimeout;
+            _logging = logging;
         }
 
         internal GamePlayerAccountService(IPlayerAuthenticationService authentication, Func<Task> start,
             Func<string> unavailableReason, Func<CancellationToken, Task<bool>> checkpoint,
             IReadOnlyList<GameLoginProviderCatalog.Provider> providers, string hostId,
-            PlayerAccountTimingConfig timing = null)
+            PlayerAccountTimingConfig timing = null, ILogService logging = null)
             : this(authentication, start, unavailableReason, checkpoint, null,
-                new GameLoginProviderCatalog(providers), hostId, timing)
+                new GameLoginProviderCatalog(providers), hostId, timing, logging)
         {
             _configuredProviders = new List<GameLoginProviderCatalog.Provider>(providers).AsReadOnly();
         }
@@ -145,7 +151,7 @@ namespace Game.Persistent
                 return Task.CompletedTask;
             }
             _cancelRequested = false;
-            _operation = ExecuteAsync(ct => _authentication.SignInAsync(providerId, ct), token);
+            _operation = ExecuteAsync("SignIn", ct => _authentication.SignInAsync(providerId, ct), token);
             return _operation;
         }
 
@@ -155,7 +161,7 @@ namespace Game.Persistent
             {
                 return Task.CompletedTask;
             }
-            _operation = ExecuteAsync(ct => _authentication.SignOutAsync(ct), token);
+            _operation = ExecuteAsync("SignOut", ct => _authentication.SignOutAsync(ct), token);
             return _operation;
         }
 
@@ -178,6 +184,7 @@ namespace Game.Persistent
 
         private async Task StartCoreAsync()
         {
+            Stopwatch elapsed = Stopwatch.StartNew();
             try
             {
                 await _start();
@@ -188,9 +195,10 @@ namespace Game.Persistent
                     await RestoreCoreAsync(_lifetime.Token);
                 }
             }
-            catch (Exception)
+            catch (Exception exception)
             {
                 _messageKey = "ui.account.unavailable";
+                RecordFailure("Startup", "Initialize", exception, elapsed);
             }
         }
 
@@ -214,6 +222,7 @@ namespace Game.Persistent
             _canRetryRestore = false;
             _cancelRequested = false;
             _messageKey = "ui.account.restoring";
+            Stopwatch elapsed = Stopwatch.StartNew();
             using (CancellationTokenSource attempt = CancellationTokenSource.CreateLinkedTokenSource(
                 token, _lifetime.Token))
             {
@@ -249,11 +258,12 @@ namespace Game.Persistent
                             break;
                     }
                 }
-                catch (Exception)
+                catch (Exception exception)
                 {
                     _requiresSignOut = true;
                     _canRetryRestore = true;
                     _messageKey = "ui.account.restore_unavailable";
+                    RecordFailure("Restore", "RestoreSession", exception, elapsed);
                 }
                 finally
                 {
@@ -263,9 +273,11 @@ namespace Game.Persistent
             }
         }
 
-        private async Task ExecuteAsync(Func<CancellationToken, Task<PlayerAuthenticationResult>> action,
-            CancellationToken token)
+        private async Task ExecuteAsync(string command,
+            Func<CancellationToken, Task<PlayerAuthenticationResult>> action, CancellationToken token)
         {
+            Stopwatch elapsed = Stopwatch.StartNew();
+            string stage = "Checkpoint";
             _isTransitioning = true;
             using (CancellationTokenSource attempt = CancellationTokenSource.CreateLinkedTokenSource(
                 token, _lifetime.Token))
@@ -281,6 +293,7 @@ namespace Game.Persistent
                         return;
                     }
                     attempt.Token.ThrowIfCancellationRequested();
+                    stage = "Authentication";
                     PlayerAuthenticationResult result = await action(attempt.Token);
                     _requiresSignOut = result.Outcome == PlayerAuthenticationOutcome.RequiresSignOut;
                     switch (result.Outcome)
@@ -289,6 +302,7 @@ namespace Game.Persistent
                             _messageKey = "ui.account.signed_in";
                             if (_cloudProgress != null)
                             {
+                                stage = "CloudCheck";
                                 await _cloudProgress.CheckAsync(attempt.Token);
                             }
                             break;
@@ -311,19 +325,40 @@ namespace Game.Persistent
                             break;
                     }
                 }
-                catch (OperationCanceledException)
+                catch (OperationCanceledException exception)
                 {
                     _messageKey = "ui.account.canceled";
+                    RecordFailure(command, stage, exception, elapsed);
                 }
-                catch (Exception)
+                catch (Exception exception)
                 {
                     _messageKey = "ui.account.failed";
+                    RecordFailure(command, stage, exception, elapsed);
                 }
                 finally
                 {
                     _isTransitioning = false;
                     _activeAttempt = null;
                 }
+            }
+        }
+
+        private void RecordFailure(string operation, string stage,
+            Exception exception, Stopwatch elapsed)
+        {
+            LastDiagnostic = new GamePlayerAccountDiagnostic(
+                operation, stage, elapsed.ElapsedMilliseconds, exception);
+            try
+            {
+                LogLevel level = exception is OperationCanceledException
+                    ? LogLevel.Information : LogLevel.Warning;
+                if (_logging != null && _logging.IsEnabled(level))
+                {
+                    _logging.Log(level, LastDiagnostic.ToString());
+                }
+            }
+            catch (Exception)
+            {
             }
         }
 

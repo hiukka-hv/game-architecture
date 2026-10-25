@@ -48,7 +48,7 @@ namespace Game.Editor
 
             _tab = GUILayout.Toolbar(
                 _tab,
-                new[] { "Overview", "Modules", "Validation", "Assemblies" },
+                new[] { "Overview", "Modules", "Validation", "Assemblies", "Startup Timing" },
                 GUILayout.Height(EditorUiMetrics.ToolbarHeight));
 
             EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
@@ -68,12 +68,15 @@ namespace Game.Editor
                 case 3:
                     DrawAssemblies();
                     break;
+                case 4:
+                    DrawStartupTiming();
+                    break;
             }
 
             EditorGUILayout.EndScrollView();
         }
 
-        private static void DrawOverview()
+        private void DrawOverview()
         {
             DrawSection("Runtime Dependency Direction");
             EditorGUILayout.SelectableLabel(
@@ -94,6 +97,50 @@ namespace Game.Editor
                     .CollectModules()
                     .Length
                     .ToString());
+
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            DrawSection("Architecture Health");
+            if (_results.Count == 0)
+            {
+                EditorGUILayout.HelpBox(
+                    "Architecture health has not been checked in this window session.",
+                    MessageType.None);
+            }
+            else
+            {
+                int failures = 0;
+                for (int index = 1; index < _results.Count; index++)
+                {
+                    if (!_results[index].Success)
+                    {
+                        failures++;
+                    }
+                }
+                EditorGUILayout.HelpBox(
+                    failures == 0
+                        ? $"Healthy: {_results.Count - 1} checks passed."
+                        : $"Architecture issues: {failures}. Open Validation for details.",
+                    failures == 0 ? MessageType.Info : MessageType.Warning);
+            }
+            if (EditorUiLayout.CompactButton(
+                    "Run Health Check", 148f,
+                    "Run the existing architecture validation checks."))
+            {
+                ValidateProject();
+                _tab = 2;
+            }
+
+            ArchitectureStartupTimingReport startup = ArchitectureStartupTimingMonitor.GetReport();
+            if (startup.samples.Count > 0)
+            {
+                DrawMetric("Last Play timing samples", startup.samples.Count.ToString());
+                if (EditorUiLayout.CompactButton(
+                        "View Startup Timing", 148f,
+                        "Inspect timings captured from existing scene logs."))
+                {
+                    _tab = 4;
+                }
+            }
 
             EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
             DrawSection("Quick Actions");
@@ -336,6 +383,81 @@ namespace Game.Editor
                     {
                         Selection.activeObject =
                             AssetDatabase.LoadMainAssetAtPath(result.AssetPath);
+                    }
+                }
+            }
+        }
+
+        private void DrawStartupTiming()
+        {
+            DrawSection("Editor Startup Timing");
+            EditorGUILayout.HelpBox(
+                "Captures existing SceneTiming and SplashTiming logs during Editor Play Mode. " +
+                "Times are individual operation durations and must not be summed as total startup time. " +
+                "Run Play Mode again to refresh the latest session.",
+                MessageType.None);
+
+            ArchitectureStartupTimingReport report = ArchitectureStartupTimingMonitor.GetReport();
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                if (EditorUiLayout.CompactButton("Copy Report", 104f,
+                        "Copy the captured startup measurements."))
+                {
+                    EditorGUIUtility.systemCopyBuffer = ArchitectureStartupTimingMonitor.BuildReport();
+                    ShowNotification(new GUIContent("Startup timing report copied"));
+                }
+                if (EditorUiLayout.CompactButton("Clear Timing", 104f,
+                        "Remove the latest Editor timing samples."))
+                {
+                    ArchitectureStartupTimingMonitor.Clear();
+                    report = ArchitectureStartupTimingMonitor.GetReport();
+                }
+            }
+
+            if (report.samples.Count == 0)
+            {
+                EditorGUILayout.HelpBox(
+                    "No timing samples captured yet. Start Play Mode and let the application reach the menu.",
+                    MessageType.Info);
+                return;
+            }
+
+            DrawMetric("Started (UTC)", report.startedAtUtc);
+            DrawMetric("Build Target", report.buildTarget);
+            DrawMetric("Captured Operations", report.samples.Count.ToString());
+
+            Dictionary<string, int> counts = new Dictionary<string, int>();
+            Dictionary<string, int> slowest = new Dictionary<string, int>();
+            foreach (ArchitectureStartupTimingSample sample in report.samples)
+            {
+                counts.TryGetValue(sample.category, out int count);
+                counts[sample.category] = count + 1;
+                slowest.TryGetValue(sample.category, out int maximum);
+                slowest[sample.category] = Math.Max(maximum, sample.milliseconds);
+            }
+
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            DrawSection("Timing Summary");
+            foreach (KeyValuePair<string, int> count in counts)
+            {
+                DrawMetric(count.Key,
+                    $"{count.Value} operation(s); slowest {slowest[count.Key]} ms");
+            }
+
+            EditorGUILayout.Space(EditorUiMetrics.SectionSpacing);
+            DrawSection("Captured Operations");
+            for (int index = report.samples.Count - 1; index >= 0; index--)
+            {
+                ArchitectureStartupTimingSample sample = report.samples[index];
+                using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
+                {
+                    EditorGUILayout.LabelField(
+                        sample.category + " · " + sample.name,
+                        EditorStyles.boldLabel);
+                    DrawMetric("Duration", sample.milliseconds + " ms");
+                    if (sample.category == "Scene Root")
+                    {
+                        DrawMetric("Service Providers", sample.providerMilliseconds + " ms");
                     }
                 }
             }

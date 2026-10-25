@@ -69,7 +69,8 @@ namespace Game.Persistent
                 GamePlayerProgressService progress = provider.GetRequiredService<GamePlayerProgressService>();
                 GamePlayerAccountService accounts = new GamePlayerAccountService(runtime, runtime.InitializeAsync,
                     () => runtime.UnavailableReason, async token => (await progress.SaveAsync(token)).Success,
-                    choices.AsReadOnly(), hostId, capturedTiming);
+                    choices.AsReadOnly(), hostId, capturedTiming,
+                    provider.GetRequiredService<ILogService>());
                 IPlayerProgressQaLookupProvider lookup = selected?.CreateQaLookupProvider(runtime,
                     provider.GetRequiredService<IMainThreadDispatcher>());
                 if (lookup != null)
