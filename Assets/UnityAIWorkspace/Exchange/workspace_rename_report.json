@@ -1,0 +1,16 @@
+{
+    "status": "verified",
+    "utc": "2026-10-28T08:08:49.2660216Z",
+    "error": "",
+    "folder": "Assets/UnityAIWorkspace",
+    "menuExecuted": true,
+    "windowOpened": true,
+    "title": "Unity AI Workspace",
+    "width": 680.0,
+    "height": 552.0,
+    "menus": [
+        "Tools/Unity AI Workspace | AIPlaytester.Editor.UnityAIWorkspaceWindow | Assembly-CSharp-Editor",
+        "Tools/AI Playtester/Project Analyzer | AIPlaytesterProjectAnalyzer | Assembly-CSharp-Editor"
+    ],
+    "errors": []
+}

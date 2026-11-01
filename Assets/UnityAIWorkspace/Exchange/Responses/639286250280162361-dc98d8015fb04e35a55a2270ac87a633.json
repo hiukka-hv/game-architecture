@@ -1,0 +1,14 @@
+{
+    "id": "vision-capture-20261026",
+    "status": "ok",
+    "message": "Action finished; inspect evidence and game state before evaluating the case.",
+    "utc": "2026-10-26T15:23:48.0162361Z",
+    "scene": "",
+    "archive": "Assets/AIPlaytester/Exchange/Responses/639286250280162361-dc98d8015fb04e35a55a2270ac87a633.json",
+    "evidenceArtifact": "Assets/AIPlaytester/Exchange/Frames/8a23cee37f23461cba1db8e93758be6a.json",
+    "revision": 14,
+    "playing": false,
+    "compiling": false,
+    "hierarchyTruncated": false,
+    "objects": []
+}

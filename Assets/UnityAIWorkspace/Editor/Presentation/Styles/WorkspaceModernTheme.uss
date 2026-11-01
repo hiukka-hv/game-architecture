@@ -1,0 +1,3035 @@
+/* Unity AI Workspace — Editor-only UI Toolkit theme.
+   Intrinsic content height and independent scroll panes prevent overlap. */
+.ua-root {
+    flex-grow: 1;
+    min-height: 0;
+    background-color: #101722;
+    color: #e7eef8;
+    font-size: 14px;
+    -unity-text-generator: standard;
+}
+
+/* Chrome */
+.ua-header {
+    height: 65px;
+    min-height: 65px;
+    flex-shrink: 0;
+    flex-direction: row;
+    align-items: center;
+    padding-left: 19px;
+    padding-right: 19px;
+    background-color: #152231;
+    border-bottom-width: 1px;
+    border-bottom-color: #304258;
+}
+.ua-brand {
+    font-size: 18px;
+    -unity-font-style: bold;
+    color: #f5f8ff;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.ua-project-label {
+    font-size: 12px;
+    color: #a4b9cd;
+    margin-top: 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+.ua-spacer { flex-grow: 1; }
+.ua-status { font-size: 12px; color: #b9cce0; margin-left: 13px; white-space: nowrap; flex-shrink: 0; }
+
+.ua-nav {
+    flex-direction: row;
+    align-items: center;
+    min-height: 48px;
+    background-color: #121e2b;
+    padding-left: 14px;
+    padding-right: 14px;
+    border-bottom-width: 1px;
+    border-bottom-color: #304258;
+}
+.ua-nav-button {
+    flex-shrink: 0;
+    min-height: 35px;
+    padding-left: 16px;
+    padding-right: 16px;
+    margin-right: 7px;
+    background-color: #1b2a3b;
+    color: #c2d0df;
+    font-size: 13px;
+    border-width: 0;
+    border-radius: 6px;
+}
+.ua-nav-button:hover { background-color: #2b4362; color: #ffffff; }
+.ua-nav-active { background-color: #255da7; color: #ffffff; border-bottom-width: 2px; border-bottom-color: #67b2ff; }
+
+.ua-page { flex-grow: 1; min-height: 0; min-width: 0; padding: 16px; }
+.ua-section-title { font-size: 18px; -unity-font-style: bold; color: #f5f8ff; white-space: normal; flex-shrink: 0; }
+.ua-headerline {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+    flex-shrink: 0;
+    margin-bottom: 14px;
+}
+.ua-row { flex-direction: row; align-items: center; flex-shrink: 0; min-width: 0; }
+.ua-divider { height: 1px; flex-shrink: 0; background-color: #34495e; margin-top: 16px; margin-bottom: 16px; }
+
+/* Type hierarchy. Labels expand to their measured text height. */
+.ua-small { font-size: 13px; color: #b9c9d9; white-space: normal; flex-shrink: 0; }
+.ua-subtle { font-size: 12px; color: #91a6bd; white-space: normal; flex-shrink: 0; }
+.ua-amber { font-size: 13px; color: #ffd38c; white-space: normal; flex-shrink: 0; }
+.ua-green { color: #8be0b0; }
+.ua-accent { color: #78b9ff; }
+.ua-value { font-size: 20px; color: #ecf4ff; -unity-font-style: bold; white-space: normal; flex-shrink: 0; margin-bottom: 7px; }
+.ua-card-title { font-size: 13px; color: #d9e6f4; -unity-font-style: bold; flex-shrink: 0; margin-bottom: 10px; }
+.ua-rail-heading { color: #c5d7e8; font-size: 13px; -unity-font-style: bold; flex-shrink: 0; margin-bottom: 10px; }
+.ua-result-text { color: #dae7f5; font-size: 14px; white-space: normal; flex-shrink: 0; }
+.ua-task-title { color: #f4f8ff; font-size: 14px; -unity-font-style: bold; white-space: normal; flex-shrink: 0; }
+.ua-task-meta { color: #b4c8dd; font-size: 12px; margin-top: 7px; white-space: normal; flex-shrink: 0; }
+.ua-log-type { font-size: 12px; color: #d0e1f1; -unity-font-style: bold; white-space: normal; flex-shrink: 0; }
+
+/* Controls */
+.ua-button, .ua-primary {
+    flex-shrink: 0;
+    min-height: 34px;
+    padding-left: 13px;
+    padding-right: 13px;
+    margin-top: 0;
+    border-radius: 6px;
+    font-size: 13px;
+    -unity-text-align: middle-center;
+    justify-content: center;
+    align-items: center;
+}
+.ua-button { background-color: #273a50; color: #ecf4fd; border-width: 1px; border-color: #425c79; }
+.ua-button:hover { background-color: #395777; }
+.ua-primary { background-color: #176cd8; color: #ffffff; -unity-font-style: bold; border-width: 0; }
+.ua-primary:hover { background-color: #3185e7; }
+.ua-button:disabled, .ua-primary:disabled { opacity: 0.5; }
+
+/* Overview: no full Task inspector is embedded here. */
+.ua-overview-scroll { flex-grow: 1; min-height: 0; min-width: 0; }
+.ua-overview-cards {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: stretch;
+    align-content: flex-start;
+    flex-grow: 0;
+    flex-shrink: 0;
+    min-height: 0;
+    margin-bottom: 20px;
+}
+.ua-card {
+    flex-shrink: 0;
+    background-color: #182737;
+    border-width: 1px;
+    border-color: #354a60;
+    border-radius: 9px;
+    padding: 16px;
+    margin-right: 11px;
+    margin-bottom: 12px;
+}
+.ua-overview-card {
+    flex-grow: 1;
+    flex-shrink: 0;
+    flex-basis: 205px;
+    min-width: 200px;
+    min-height: 216px;
+}
+.ua-overview-card > Label { flex-shrink: 0; white-space: normal; }
+.ua-overview-card > Button { flex-shrink: 0; margin-top: 8px; align-self: stretch; }
+.ua-card-action-spacer { flex-grow: 1; flex-shrink: 1; min-height: 10px; }
+.ua-card-action { min-height: 36px; width: 100%; }
+.ua-overview-activity { flex-shrink: 0; margin-top: 4px; padding-bottom: 18px; }
+.ua-overview-task {
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    min-height: 72px;
+    padding: 13px;
+    margin-bottom: 9px;
+    background-color: #1a2b3e;
+    border-width: 1px;
+    border-color: #32485e;
+    border-radius: 7px;
+}
+.ua-overview-task .ua-task-title { margin-bottom: 7px; }
+.ua-overview-task > Button { flex-shrink: 0; margin-left: 12px; }
+
+/* Tasks: one bounded editor with its own list and detail scrolling. */
+.ua-board {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    min-width: 0;
+    align-items: stretch;
+}
+.ua-rail, .ua-center {
+    background-color: #182737;
+    border-width: 1px;
+    border-color: #34495f;
+    border-radius: 8px;
+    padding: 13px;
+    min-height: 0;
+}
+.ua-rail { flex-shrink: 0; width: 226px; overflow: hidden; }
+.ua-right-rail { width: 240px; margin-left: 12px; margin-right: 0; }
+.ua-center { flex-grow: 1; flex-shrink: 1; min-width: 0; overflow: hidden; }
+
+.ua-scroll { flex-grow: 1; min-height: 0; min-width: 0; }
+.ua-task-entry {
+    width: 100%;
+    flex-shrink: 0;
+    min-height: 67px;
+    padding: 12px;
+    margin-bottom: 9px;
+    background-color: #23364b;
+    border-width: 0;
+    border-radius: 7px;
+    align-items: flex-start;
+}
+.ua-task-entry:hover { background-color: #345576; }
+.ua-task-selected { background-color: #23569b; border-left-width: 3px; border-left-color: #74b7ff; }
+.ua-task-entry > Label { flex-shrink: 0; width: 100%; white-space: normal; }
+
+.ua-badge {
+    flex-shrink: 0;
+    align-self: center;
+    color: #b6d8ff;
+    background-color: #2b5284;
+    font-size: 12px;
+    padding: 6px 10px;
+    margin-left: 12px;
+    border-radius: 5px;
+}
+.ua-badge-green { background-color: #225b4b; color: #a8e7c6; }
+.ua-badge-warning { background-color: #604c2c; color: #ffe0aa; }
+.ua-timeline { flex-direction: row; flex-wrap: wrap; flex-grow: 0; flex-shrink: 0; margin-top: 18px; margin-bottom: 20px; }
+.ua-step { flex-shrink: 0; font-size: 12px; white-space: nowrap; padding: 9px 11px; margin-right: 7px; margin-bottom: 7px; background-color: #2a3b50; color: #c6d4e2; border-radius: 5px; }
+.ua-step-active { background-color: #2768bf; color: white; }
+.ua-step-done { background-color: #22604e; color: #b3e8cb; }
+
+.ua-detail-scroll { flex-grow: 1; flex-shrink: 1; min-height: 0; min-width: 0; }
+.ua-detail-content { flex-grow: 0; flex-shrink: 0; min-width: 0; width: 100%; padding-bottom: 20px; }
+.ua-detail-content > Label,
+.ua-detail-content > .ua-row,
+.ua-detail-content > .ua-timeline,
+.ua-detail-content > .ua-divider,
+.ua-detail-content > .ua-result-panel { flex-shrink: 0; }
+.ua-detail-content .ua-row { flex-shrink: 0; min-width: 0; align-items: flex-start; }
+.ua-result-panel {
+    flex-shrink: 0;
+    min-width: 0;
+    padding: 16px;
+    background-color: #122131;
+    border-radius: 7px;
+    margin-top: 9px;
+    margin-bottom: 18px;
+}
+.ua-result-panel > Label { flex-shrink: 0; white-space: normal; margin-bottom: 12px; }
+.ua-activity-list { flex-shrink: 0; min-width: 0; }
+.ua-log-item {
+    flex-shrink: 0;
+    min-width: 0;
+    background-color: #1d3044;
+    padding: 13px;
+    margin-bottom: 9px;
+    border-bottom-width: 1px;
+    border-bottom-color: #3b5066;
+    border-radius: 5px;
+}
+.ua-log-item > Label { flex-shrink: 0; white-space: normal; margin-bottom: 6px; }
+.ua-log-item .unity-foldout { flex-shrink: 0; min-width: 0; }
+.ua-input {
+    background-color: #101e2b;
+    color: #ebf3fd;
+    border-width: 1px;
+    border-color: #56718d;
+    border-radius: 5px;
+    min-height: 115px;
+    font-size: 14px;
+    white-space: normal;
+    margin-top: 9px;
+    margin-bottom: 14px;
+}
+.ua-legacy-container {
+    flex-grow: 1;
+    min-height: 0;
+    background-color: #182737;
+    border-width: 1px;
+    border-color: #34495f;
+    border-radius: 7px;
+    padding: 12px;
+}
+.ua-legacy-imgui { flex-grow: 1; min-height: 0; }
+
+/* Force the Standard text generator locally (Unity 6000.3 Editor). */
+.ua-root Label, .ua-root Button, .ua-root TextField { -unity-text-generator: standard; }
+
+/* Shared controls: centered button captions, including navigation and CTAs. */
+.ua-root Button {
+    -unity-text-align: middle-center;
+    justify-content: center;
+    align-items: center;
+}
+.ua-task-entry {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-start;
+    -unity-text-align: upper-left;
+}
+.ua-nav-button { -unity-text-align: middle-center; }
+.ua-overview-task > Button { min-width: 105px; }
+/* Header status is separated from Settings so neither can occupy the other's space. */
+.ua-header-actions { flex-direction: row; align-items: center; flex-shrink: 0; margin-left: 15px; }
+.ua-header-statuses { flex-direction: row; align-items: center; flex-shrink: 0; margin-right: 12px; }
+.ua-header .ua-status { margin-left: 0; margin-right: 12px; flex-shrink: 0; }
+.ua-header .ua-settings-button { min-width: 95px; min-height: 36px; flex-shrink: 0; margin-top: 0; margin-left: 4px; -unity-text-align: middle-center; }
+
+/* Shared Tasks list: selection is a subtle navigation cue, separate from task status. */
+.ua-task-list-header { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; min-height: 33px; margin-bottom: 12px; }
+.ua-task-list-header .ua-rail-heading { margin-bottom: 0; }
+.ua-task-refresh { min-height: 30px; font-size: 12px; padding-left: 8px; padding-right: 8px; margin-top: 0; }
+.ua-task-search { flex-shrink: 0; min-height: 34px; margin-bottom: 12px; background-color: #111e2d; color: #e8eff8; border-width: 1px; border-color: #38516b; border-radius: 6px; }
+.ua-task-filters { flex-direction: row; align-items: center; flex-wrap: wrap; flex-shrink: 0; margin-bottom: 14px; }
+.ua-task-filter { font-size: 12px; color: #adbed2; background-color: #1b2a3a; border-width: 0; min-height: 29px; margin-right: 4px; margin-top: 0; padding-left: 9px; padding-right: 9px; }
+.ua-task-filter-active { color: #f2f8ff; background-color: #334b64; border-bottom-width: 2px; border-bottom-color: #80abde; }
+.ua-task-list-scroll { flex-grow: 1; min-height: 0; min-width: 0; }
+.ua-task-list-entries { flex-shrink: 0; min-width: 0; padding-top: 2px; padding-bottom: 10px; }
+.ua-task-list-entry {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    min-height: 82px;
+    height: auto;
+    width: 100%;
+    margin: 0 0 11px 0;
+    padding: 12px 10px 12px 13px;
+    border-radius: 7px;
+    border-left-width: 3px;
+    border-left-color: #27394b;
+    border-top-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-top-color: #3a5067;
+    border-right-color: #3a5067;
+    border-bottom-color: #3a5067;
+    background-color: #213244;
+    -unity-text-align: upper-left;
+}
+.ua-task-list-entry:hover { background-color: #2a3b4e; border-left-color: #647f9c; }
+.ua-task-list-selected { background-color: #263b50; border-left-color: #6ca7ef; border-top-color: #52718f; border-right-color: #52718f; border-bottom-color: #52718f; }
+.ua-task-list-selected:hover { background-color: #2c4359; }
+.ua-task-list-title {
+    font-size: 13px;
+    color: #eaf0f7;
+    -unity-font-style: bold;
+    -unity-text-align: upper-left;
+    white-space: normal;
+    flex-shrink: 0;
+    margin-bottom: 11px;
+}
+.ua-task-list-footer { flex-direction: row; align-items: center; justify-content: space-between; flex-shrink: 0; min-width: 0; }
+.ua-task-list-meta { font-size: 11px; color: #a6bbcd; flex-grow: 1; flex-shrink: 1; -unity-text-align: middle-left; }
+.ua-task-list-status { font-size: 11px; color: #b8c7d8; flex-shrink: 0; margin-left: 5px; -unity-text-align: middle-right; }
+.ua-task-state-completed { color: #91d7ac; }
+.ua-task-state-warning { color: #efc17c; }
+
+/* Common task creation form. The module picker lists only operational runners. */
+.ua-task-composer { flex-grow: 0; flex-shrink: 0; min-width: 0; padding-bottom: 20px; }
+.ua-task-composer > Label { margin-bottom: 11px; }
+.ua-task-composer-section {
+    min-width: 0;
+    flex-shrink: 0;
+    margin-top: 22px;
+    padding: 12px;
+    background-color: #162538;
+    border-width: 1px;
+    border-color: #354a60;
+    border-radius: 8px;
+}
+.ua-task-module-picker {
+    flex-shrink: 0;
+    min-height: 38px;
+    margin-bottom: 10px;
+    color: #e1edfb;
+}
+.ua-task-goal {
+    min-height: 118px;
+    flex-shrink: 0;
+    background-color: #101e2b;
+    color: #f1f6fe;
+    font-size: 14px;
+    margin-bottom: 10px;
+}
+.ua-task-mode-title { color: #cde1f6; font-size: 14px; -unity-font-style: bold; white-space: normal; margin-bottom: 9px; flex-shrink: 0; }
+.ua-task-composer-actions { flex-direction: row; justify-content: flex-end; align-items: center; flex-wrap: wrap; min-height: 45px; flex-shrink: 0; margin-top: 18px; }
+.ua-task-composer-actions > Button { margin-left: 10px; margin-top: 0; min-width: 115px; }
+
+/* Task Details are progressive disclosure, not one continuously expanded log. */
+.ua-task-details { flex-shrink: 0; flex-grow: 0; min-width: 0; padding-bottom: 20px; }
+.ua-task-detail-heading { flex-direction: row; align-items: flex-start; min-width: 0; margin-bottom: 12px; flex-shrink: 0; }
+.ua-task-detail-heading .ua-section-title { margin-bottom: 8px; }
+.ua-task-summary { flex-shrink: 0; background-color: #192c3e; border-width: 1px; border-color: #344f66; border-radius: 7px; padding: 15px; margin-bottom: 18px; }
+.ua-task-summary > Label { white-space: normal; flex-shrink: 0; }
+.ua-task-details-section {
+    flex-shrink: 0;
+    min-width: 0;
+    background-color: #18293b;
+    border-width: 1px;
+    border-color: #34495e;
+    border-radius: 7px;
+    padding: 9px 12px 12px 10px;
+    margin-bottom: 11px;
+    color: #e5f0fa;
+}
+.ua-task-details-section > .unity-foldout__toggle { min-height: 31px; color: #e6eef9; -unity-font-style: bold; }
+.ua-task-details-section > .unity-foldout__content { margin-top: 10px; padding-left: 8px; padding-right: 8px; }
+.ua-task-details-section .ua-result-text { white-space: normal; flex-shrink: 0; margin-bottom: 11px; }
+.ua-evidence-reference { white-space: normal; flex-shrink: 0; font-size: 12px; color: #a9bfd7; margin-top: 6px; padding-bottom: 6px; overflow: hidden; }
+
+
+/* Editor TextField internals: align the editable text, not only the outer field. */
+.ua-task-search {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: 38px;
+    min-height: 38px;
+    max-height: 38px;
+    flex-grow: 0;
+    flex-shrink: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    -unity-text-align: middle-left;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+.ua-task-search .unity-base-field__input {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    height: 36px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+    align-items: center;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+.ua-task-search .unity-base-text-field__input,
+.ua-task-search .unity-text-field__input {
+    min-width: 0;
+    max-width: 100%;
+    min-height: 32px;
+    height: 32px;
+    flex-grow: 1;
+    flex-shrink: 1;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: clip;
+    -unity-text-align: middle-left;
+    /* Balanced inset for the single-line input and its placeholder. */
+    padding-top: 4px;
+    padding-bottom: 4px;
+    padding-left: 8px;
+    padding-right: 8px;
+    color: #e8eff8;
+    font-size: 13px;
+}
+
+/* Goal must have a usable text entry surface independent of the form button. */
+.ua-task-goal {
+    height: 150px;
+    min-height: 150px;
+    max-height: 150px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    margin-top: 7px;
+    padding: 0;
+}
+.ua-task-goal .unity-base-field__input {
+    height: 148px;
+    min-height: 148px;
+    flex-grow: 1;
+    padding: 0;
+}
+.ua-task-goal .unity-base-text-field__input,
+.ua-task-goal .unity-text-field__input {
+    min-height: 144px;
+    height: 144px;
+    flex-grow: 1;
+    -unity-text-align: upper-left;
+    white-space: normal;
+    padding-left: 12px;
+    padding-right: 12px;
+    padding-top: 11px;
+    padding-bottom: 11px;
+    color: #eef4ff;
+    font-size: 14px;
+}
+.ua-task-goal-count {
+    -unity-text-align: middle-right;
+    font-size: 11px;
+    color: #a8bdce;
+    flex-shrink: 0;
+    margin-bottom: 8px;
+}
+
+/* Unity Foldout headers are Toggle composites; center the text inside the toggle. */
+.ua-task-details-section > .unity-foldout__toggle {
+    flex-direction: row;
+    align-items: center;
+    min-height: 42px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    -unity-text-align: middle-left;
+}
+.ua-task-details-section .unity-foldout__input,
+.ua-task-details-section .unity-toggle__input {
+    flex-direction: row;
+    align-items: center;
+    min-height: 32px;
+}
+.ua-task-details-section .unity-foldout__text {
+    -unity-text-align: middle-left;
+    align-self: center;
+    min-height: 28px;
+    padding-top: 4px;
+    padding-bottom: 4px;
+    font-size: 13px;
+    color: #e8f1fc;
+}
+
+/* Shared Workspace hover help. Overrides OS-drawn UI Toolkit tooltip chrome. */
+.ua-hover-tooltip {
+    position: absolute;
+    flex-direction: row;
+    align-items: stretch;
+    max-width: 310px;
+    max-height: 200px;
+    flex-shrink: 0;
+    border-top-width: 1px;
+    border-left-width: 1px;
+    border-right-width: 1px;
+    border-bottom-width: 1px;
+    border-top-color: #4a6685;
+    border-left-color: #4a6685;
+    border-right-color: #4a6685;
+    border-bottom-color: #4a6685;
+    border-radius: 8px;
+    background-color: #0e1b2a;
+    overflow: hidden;
+    padding: 0;
+}
+.ua-hover-tooltip-accent {
+    flex-shrink: 0;
+    width: 3px;
+    min-width: 3px;
+    background-color: #70aef3;
+}
+.ua-hover-tooltip-content {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    padding-left: 13px;
+    padding-right: 13px;
+    padding-top: 11px;
+    padding-bottom: 12px;
+}
+.ua-hover-tooltip-heading {
+    flex-shrink: 0;
+    color: #91c5ff;
+    font-size: 11px;
+    -unity-font-style: bold;
+    -unity-text-align: upper-left;
+    white-space: normal;
+    margin-bottom: 7px;
+}
+.ua-hover-tooltip-description {
+    flex-shrink: 0;
+    color: #e9f1fc;
+    font-size: 13px;
+    -unity-text-align: upper-left;
+    white-space: normal;
+}
+
+/* Agent: one provider with scoped capabilities. Reuses Workspace's readable typography. */
+.ua-agent-page { min-width: 0; min-height: 0; }
+.ua-agent-scroll { flex-grow: 1; min-height: 0; min-width: 0; }
+.ua-agent-body { flex-shrink: 0; min-width: 0; padding-bottom: 22px; max-width: 1180px; }
+.ua-agent-section-heading { flex-shrink: 0; margin-top: 12px; margin-bottom: 12px; }
+.ua-agent-card {
+    flex-shrink: 0;
+    flex-grow: 0;
+    min-width: 0;
+    min-height: 0;
+    margin-right: 0;
+    margin-bottom: 14px;
+    padding: 17px;
+    background-color: #18283a;
+}
+.ua-agent-card > Label { flex-shrink: 0; white-space: normal; margin-bottom: 10px; }
+.ua-agent-provider-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    flex-shrink: 0;
+    min-width: 0;
+    margin-bottom: 13px;
+}
+.ua-agent-provider-mark {
+    flex-shrink: 0;
+    min-width: 43px;
+    height: 43px;
+    padding-left: 6px;
+    padding-right: 6px;
+    margin-right: 14px;
+    border-radius: 9px;
+    background-color: #295a88;
+    color: #f0f7ff;
+    font-size: 17px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+}
+.ua-agent-provider-title { color: #f5f9ff; font-size: 20px; -unity-font-style: bold; flex-shrink: 0; margin-bottom: 6px; }
+.ua-agent-grow { flex-grow: 1; flex-shrink: 1; min-width: 0; }
+.ua-agent-provider-status {
+    color: #dfd1a7;
+    background-color: #3a3e36;
+    font-size: 12px;
+    padding: 7px 10px;
+    margin-top: 5px;
+    border-radius: 6px;
+    flex-shrink: 0;
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+}
+.ua-agent-status-ready { color: #a5e3bf; background-color: #1d493d; }
+.ua-agent-provider-status.ua-agent-status-error {
+    color: #ffd3b7;
+    background-color: #553128;
+    border-width: 1px;
+    border-color: #8d5342;
+}
+.ua-agent-grid {
+    flex-direction: row;
+    align-items: stretch;
+    flex-shrink: 0;
+    min-width: 0;
+}
+.ua-agent-capability {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    min-height: 215px;
+    margin-right: 12px;
+    padding: 16px;
+}
+.ua-agent-capability-heading {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    flex-shrink: 0;
+    min-width: 0;
+    margin-bottom: 12px;
+}
+.ua-agent-capability-title {
+    font-size: 16px;
+    -unity-font-style: bold;
+    color: #e8f3ff;
+    white-space: normal;
+    flex-shrink: 0;
+    margin-bottom: 7px;
+}
+.ua-agent-capability-status {
+    flex-shrink: 0;
+    font-size: 11px;
+    color: #cbb9a7;
+    background-color: #384352;
+    border-radius: 5px;
+    padding: 6px 9px;
+    margin-left: 6px;
+    -unity-text-align: middle-center;
+}
+.ua-agent-capability .ua-small { flex-shrink: 0; white-space: normal; margin-bottom: 18px; }
+.ua-agent-capability .ua-card-action-spacer { min-height: 16px; flex-grow: 1; }
+.ua-agent-capability-action { min-height: 38px; align-self: stretch; margin-top: 8px; }
+.ua-agent-field { flex-grow: 1; flex-shrink: 1; min-width: 0; margin-right: 16px; margin-bottom: 8px; }
+.ua-agent-field-label {
+    font-size: 13px;
+    color: #c7d8ea;
+    -unity-font-style: bold;
+    flex-shrink: 0;
+    margin-bottom: 9px;
+}
+.ua-agent-dropdown {
+    flex-shrink: 0;
+    min-width: 0;
+    min-height: 38px;
+    color: #eff5ff;
+}
+.ua-agent-dropdown .unity-base-field__input {
+    min-height: 36px;
+    background-color: #101f30;
+    border-width: 1px;
+    border-color: #42617e;
+    border-radius: 6px;
+    align-items: center;
+}
+.ua-agent-dropdown .unity-popup-field__text { font-size: 13px; color: #e7f2ff; -unity-text-align: middle-left; }
+.ua-agent-advanced {
+    flex-shrink: 0;
+    min-width: 0;
+    margin-top: 9px;
+    padding: 12px 14px;
+    background-color: #17283a;
+    border-width: 1px;
+    border-color: #364d64;
+    border-radius: 8px;
+    color: #e5f0fc;
+}
+.ua-agent-advanced > .unity-foldout__toggle { min-height: 41px; align-items: center; }
+.ua-agent-advanced .unity-foldout__text {
+    color: #dceaf9;
+    font-size: 14px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+.ua-agent-advanced-content { min-width: 0; padding: 14px 6px 6px 6px; }
+.ua-agent-advanced-content > Label { flex-shrink: 0; white-space: normal; margin-bottom: 8px; }
+.ua-agent-actions { flex-direction: row; flex-wrap: wrap; flex-shrink: 0; align-items: center; margin-bottom: 10px; }
+.ua-agent-actions > Button { margin-right: 8px; margin-bottom: 6px; }
+.ua-agent-notice {
+    color: #f6c781;
+    font-size: 13px;
+    white-space: normal;
+    flex-shrink: 0;
+    margin-top: 10px;
+    margin-bottom: 13px;
+}
+
+/* Agent scrolling stays inside the page, never paints across the header or tabs. */
+.ua-agent-page { overflow: hidden; flex-shrink: 1; min-height: 0; position: relative; }
+.ua-agent-scroll {
+    overflow: hidden;
+    min-height: 0;
+    flex-shrink: 1;
+    flex-grow: 1;
+    position: relative;
+}
+.ua-agent-scroll .unity-scroll-view__content-viewport {
+    overflow: hidden;
+    min-height: 0;
+}
+/* Anchored full-width model and effort menus (not a narrow OS popup). */
+.ua-agent-choice {
+    position: relative;
+    flex-direction: row;
+    align-items: center;
+    flex-shrink: 0;
+    min-width: 0;
+    width: 100%;
+    height: 39px;
+    min-height: 39px;
+    max-height: 39px;
+    border-width: 1px;
+    border-color: #42617e;
+    border-radius: 6px;
+    background-color: #101f30;
+}
+.ua-agent-choice:hover { background-color: #21364d; border-color: #719bd0; }
+.ua-agent-choice-button {
+    -unity-text-align: middle-left;
+    justify-content: center;
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    width: 100%;
+    height: 37px;
+    min-height: 37px;
+    padding-top: 5px;
+    padding-bottom: 3px;
+    padding-left: 12px;
+    padding-right: 36px;
+    margin-top: 0;
+    border-width: 0;
+    border-radius: 6px;
+    background-color: #101f30;
+    color: #ecf4fd;
+    font-size: 14px;
+}
+.ua-agent-choice-button:hover { background-color: #21364d; }
+.ua-agent-choice-arrow {
+    position: absolute;
+    right: 13px;
+    top: 9px;
+    width: 18px;
+    height: 22px;
+    color: #b0c8e0;
+    font-size: 15px;
+    -unity-text-align: middle-center;
+}
+.ua-agent-choice:disabled { opacity: 0.55; }
+/* Retained chat runs inside its own bounded host below the navigation. */
+.ua-chat-host { min-height: 0; flex-grow: 1; overflow: hidden; }
+
+/* Agent status: the combined selector must outrank default grey capability styles. */
+.ua-agent-capability-status.ua-agent-status-ready,
+.ua-agent-provider-status.ua-agent-status-ready {
+    color: #b2f0cc;
+    background-color: #1d4839;
+    border-width: 1px;
+    border-color: #356b54;
+    -unity-text-align: middle-center;
+}
+
+/* Local model/effort menu: explicit styling avoids Unity 6000.3 unstyled generic popups. */
+.ua-agent-choice-overlay {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    flex-grow: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+.ua-agent-choice-backdrop {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+.ua-agent-choice-menu {
+    position: absolute;
+    flex-direction: column;
+    overflow: hidden;
+    border-width: 1px;
+    border-color: #526d8b;
+    border-radius: 8px;
+    background-color: #142335;
+    padding-top: 3px;
+    padding-bottom: 3px;
+}
+.ua-agent-choice-list { flex-grow: 1; flex-shrink: 1; min-height: 0; min-width: 0; }
+.ua-agent-choice-item {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 100%;
+    min-width: 0;
+    min-height: 39px;
+    height: 39px;
+    margin: 0;
+    padding-top: 8px;
+    padding-bottom: 6px;
+    padding-left: 13px;
+    padding-right: 12px;
+    border-width: 0;
+    border-radius: 0;
+    color: #dde9f7;
+    font-size: 13px;
+    background-color: #142335;
+    -unity-text-align: middle-left;
+}
+.ua-agent-choice-item:hover { background-color: #28435f; color: #ffffff; }
+.ua-agent-choice-item-selected {
+    background-color: #25435e;
+    border-left-width: 3px;
+    border-left-color: #83bcf5;
+    color: #f7fbff;
+}
+.ua-root .ua-agent-choice-item { -unity-text-align: middle-left; }
+.ua-agent-choice .ua-agent-choice-button {
+    -unity-text-align: middle-left;
+    padding-top: 8px;
+    padding-bottom: 5px;
+}
+.ua-root .ua-agent-choice-button { -unity-text-align: middle-left; }
+
+/* Provider Manager: compact on one-provider installs; expands inside Agent page. */
+.ua-agent-manager { flex-shrink: 0; min-width: 0; margin-bottom: 16px; }
+.ua-agent-manager-heading {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    min-height: 43px;
+    margin-bottom: 6px;
+}
+.ua-agent-manager-heading > Label {
+    font-size: 13px;
+    color: #b7cee5;
+    flex-shrink: 0;
+    margin-right: 12px;
+}
+.ua-agent-manager-heading > Button {
+    min-width: 132px;
+    min-height: 34px;
+    margin-top: 0;
+    margin-bottom: 5px;
+}
+.ua-agent-provider-selector {
+    margin-top: 6px;
+    margin-bottom: 14px;
+}
+.ua-agent-provider-list {
+    flex-shrink: 0;
+    min-width: 0;
+    padding: 13px;
+    margin-top: 7px;
+    margin-bottom: 13px;
+    background-color: #142436;
+    border-width: 1px;
+    border-color: #36516c;
+    border-radius: 8px;
+}
+.ua-agent-provider-item {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+    min-height: 75px;
+    padding: 12px;
+    margin-bottom: 9px;
+    background-color: #1b2d40;
+    border-width: 1px;
+    border-color: #36516c;
+    border-radius: 7px;
+}
+.ua-agent-provider-item > Button {
+    margin-left: 11px;
+    min-width: 130px;
+}
+.ua-agent-provider-item .ua-agent-capability-title { margin-bottom: 7px; }
+
+/* Guided first-time setup: no empty advanced cards until a runtime is available. */
+.ua-agent-overview-content, .ua-agent-setup-container {
+    flex-shrink: 0;
+    flex-grow: 0;
+    min-width: 0;
+}
+.ua-agent-onboarding { flex-grow: 0; flex-shrink: 0; min-width: 0; padding-bottom: 18px; }
+.ua-agent-onboarding > Label { white-space: normal; margin-bottom: 13px; }
+.ua-agent-onboarding .ua-headerline {
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+.ua-agent-onboarding .ua-headerline > Button { margin-top: 5px; }
+.ua-agent-onboarding-card {
+    flex-shrink: 0;
+    min-width: 0;
+    margin-right: 0;
+    margin-bottom: 14px;
+    min-height: 0;
+    padding: 17px;
+}
+.ua-agent-onboarding-card > Label { flex-shrink: 0; white-space: normal; margin-bottom: 9px; }
+.ua-agent-setup-step {
+    flex-shrink: 0;
+    min-height: 34px;
+    font-size: 13px;
+    color: #d1e2f3;
+    -unity-text-align: middle-left;
+    white-space: normal;
+    padding-top: 7px;
+    padding-bottom: 7px;
+    border-bottom-width: 1px;
+    border-bottom-color: #2f4258;
+}
+.ua-agent-setup-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    flex-shrink: 0;
+    margin-top: 10px;
+    margin-bottom: 15px;
+}
+.ua-agent-setup-actions > Button {
+    min-height: 37px;
+    margin-top: 6px;
+    margin-right: 10px;
+    margin-bottom: 6px;
+    flex-shrink: 0;
+}
+
+/* Compact Agent layouts: preserve one vertical scroller and let content wrap.
+   The outer Workspace navigation remains the only horizontal scroll. */
+.ua-agent-compact .ua-agent-card,
+.ua-agent-compact .ua-agent-onboarding-card {
+    padding: 13px;
+}
+.ua-agent-compact .ua-agent-provider-status {
+    white-space: normal;
+    max-width: 100%;
+    min-width: 0;
+    -unity-text-align: middle-left;
+}
+.ua-agent-compact .ua-agent-provider-title {
+    font-size: 17px;
+    white-space: normal;
+}
+.ua-agent-compact .ua-agent-capability-status {
+    margin-left: 0;
+    margin-bottom: 8px;
+    white-space: normal;
+    max-width: 100%;
+}
+.ua-agent-manager-heading > Label {
+    min-width: 0;
+    flex-shrink: 1;
+    white-space: normal;
+}
+.ua-agent-compact .ua-agent-provider-item > Button {
+    margin-left: 0;
+    margin-top: 10px;
+    max-width: 100%;
+}
+.ua-agent-compact .ua-agent-setup-actions > Button,
+.ua-agent-compact .ua-agent-actions > Button {
+    max-width: 100%;
+    white-space: normal;
+}
+.ua-mcp-page .ua-card {
+    min-width: 0;
+}
+.ua-mcp-page .ua-card > Label,
+.ua-mcp-page .ua-card > .ua-rail-heading {
+    min-width: 0;
+    white-space: normal;
+}
+.ua-agent-compact .ua-mcp-actions > Button,
+.ua-agent-compact .ua-mcp-page .ua-card > Button {
+    max-width: 100%;
+    white-space: normal;
+}
+.ua-agent-compact .ua-mcp-page .ua-section-title {
+    min-width: 0;
+    white-space: normal;
+}
+
+/* Modern Workspace Chat. Independent UI and read-only model turns. */
+.ua-chat-page { flex-grow: 1; flex-shrink: 1; min-height: 0; min-width: 0; overflow: hidden; }
+.ua-chat-layout { flex-direction: row; flex-grow: 1; min-height: 0; min-width: 0; overflow: hidden; }
+.ua-chat-sidebar {
+    flex-direction: column;
+    flex-shrink: 0;
+    width: 254px;
+    min-width: 218px;
+    min-height: 0;
+    background-color: #142438;
+    border-right-width: 1px;
+    border-right-color: #304965;
+    padding: 12px;
+}
+.ua-chat-sidebar-top { flex-shrink: 0; margin-bottom: 12px; min-width: 0; }
+.ua-chat-sidebar-top > Label { margin-bottom: 12px; }
+.ua-chat-sidebar-top > Button { min-height: 36px; margin-bottom: 12px; }
+.ua-chat-search { flex-shrink: 0; min-height: 34px; margin-bottom: 8px; }
+.ua-chat-search .unity-base-field__input {
+    min-height: 33px;
+    color: #e4eef9;
+    background-color: #101f30;
+    border-width: 1px;
+    border-color: #3b5571;
+    border-radius: 6px;
+    padding-left: 9px;
+    -unity-text-align: middle-left;
+}
+.ua-chat-sidebar-scroll { flex-grow: 1; flex-shrink: 1; min-height: 0; overflow: hidden; }
+.ua-chat-sidebar-scroll .unity-scroll-view__content-viewport { overflow: hidden; min-height: 0; }
+.ua-chat-sidebar-scroll > Label, .ua-chat-sidebar > Label {
+    flex-shrink: 0; white-space: normal; margin-top: 10px;
+}
+.ua-chat-sidebar-item {
+    flex-direction: column;
+    flex-shrink: 0;
+    min-width: 0;
+    padding: 6px;
+    border-radius: 7px;
+    margin-bottom: 6px;
+    border-left-width: 3px;
+    border-left-color: rgba(0,0,0,0);
+}
+.ua-chat-sidebar-item:hover { background-color: #21374d; }
+.ua-chat-sidebar-item-active {
+    background-color: #233d57;
+    border-left-color: #7bb3f2;
+}
+.ua-chat-sidebar-open {
+    flex-grow: 1;
+    flex-shrink: 0;
+    min-width: 0;
+    white-space: normal;
+    -unity-text-align: middle-left;
+    border-width: 0;
+    background-color: rgba(0,0,0,0);
+    color: #e2ecf7;
+    font-size: 13px;
+    min-height: 32px;
+    padding: 6px 7px;
+}
+.ua-chat-sidebar-open:hover { background-color: #294b69; color: #ffffff; }
+.ua-chat-inline-actions { flex-direction: row; flex-wrap: wrap; margin-top: 4px; }
+.ua-chat-inline-actions > Button {
+    flex-grow: 0; margin-right: 4px; margin-bottom: 4px;
+    font-size: 11px;
+    padding-left: 6px; padding-right: 6px;
+}
+.ua-chat-sidebar-legacy {
+    flex-shrink: 0;
+    margin-top: 13px;
+    min-height: 38px;
+    font-size: 12px;
+    -unity-text-align: middle-left;
+    white-space: normal;
+}
+.ua-chat-center { flex-grow: 1; flex-shrink: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.ua-chat-conversation-head {
+    flex-direction: row;
+    flex-shrink: 0;
+    align-items: center;
+    flex-wrap: wrap;
+    min-height: 61px;
+    padding-left: 15px;
+    padding-right: 15px;
+    border-bottom-width: 1px;
+    border-bottom-color: #30475e;
+}
+.ua-chat-conversation-title {
+    flex-shrink: 1; min-width: 0;
+    font-size: 16px; -unity-font-style: bold;
+    color: #eff6ff;
+    white-space: normal;
+    margin-bottom: 4px;
+}
+.ua-chat-conversation-head > Button { margin-right: 12px; min-height: 32px; }
+.ua-chat-conversation-head > Button { margin-left: 8px; }
+.ua-chat-readonly-banner {
+    flex-shrink: 0;
+    white-space: normal;
+    color: #afd4f5;
+    background-color: #1a3549;
+    font-size: 12px;
+    padding: 10px 15px;
+    border-bottom-width: 1px;
+    border-bottom-color: #32617d;
+}
+.ua-chat-messages-host { flex-grow: 1; flex-shrink: 1; min-height: 0; min-width: 0; overflow: hidden; }
+.ua-chat-messages-scroll { flex-grow: 1; min-height: 0; min-width: 0; overflow: hidden; }
+.ua-chat-messages-scroll .unity-scroll-view__content-viewport { overflow: hidden; min-height: 0; }
+.ua-chat-message-list {
+    flex-shrink: 0; min-width: 0;
+    padding: 20px 20px 26px 20px;
+}
+.ua-chat-empty {
+    white-space: normal;
+    -unity-text-align: middle-center;
+    color: #e1eaf7;
+    font-size: 17px;
+    -unity-font-style: bold;
+    margin-top: 40px;
+    margin-bottom: 14px;
+}
+.ua-chat-empty-hint {
+    white-space: normal;
+    -unity-text-align: middle-center;
+    color: #9bb5cc;
+    font-size: 13px;
+    margin-bottom: 24px;
+}
+.ua-chat-message {
+    flex-shrink: 0;
+    max-width: 830px;
+    min-width: 0;
+    padding: 14px;
+    margin-bottom: 16px;
+    border-radius: 9px;
+    background-color: #192c40;
+    border-width: 1px;
+    border-color: #2d4761;
+}
+.ua-chat-message-user {
+    align-self: flex-end;
+    background-color: #224364;
+    border-color: #3a6b98;
+}
+.ua-chat-message-head { flex-direction: row; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.ua-chat-message-author {
+    color: #eaf4ff;
+    font-size: 13px;
+    -unity-font-style: bold;
+    margin-right: 10px;
+}
+.ua-chat-message-state { color: #a2c8e7; font-size: 11px; }
+.ua-chat-message-warning { color: #f3c68c; }
+.ua-chat-message-body {
+    color: #e0eaf5;
+    font-size: 13px;
+    white-space: normal;
+    flex-shrink: 0;
+    -unity-text-align: upper-left;
+}
+.ua-chat-copy {
+    flex-shrink: 0; align-self: flex-start;
+    margin-top: 10px;
+    min-height: 25px;
+    font-size: 11px;
+    padding-left: 10px;
+    padding-right: 10px;
+}
+.ua-chat-composer {
+    flex-shrink: 0;
+    min-width: 0;
+    margin: 0 13px 13px 13px;
+    padding: 12px;
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: #44617d;
+    background-color: #142539;
+}
+.ua-chat-settings {
+    flex-shrink: 0;
+    min-width: 0;
+    margin-bottom: 7px;
+    font-size: 12px;
+    color: #dceafb;
+}
+.ua-chat-settings > .unity-foldout__toggle { min-height: 32px; align-items: center; }
+.ua-chat-settings .unity-foldout__text { color: #c8dcef; font-size: 12px; }
+.ua-chat-settings-choice {
+    min-width: 0;
+    width: 100%;
+    margin-bottom: 11px;
+}
+.ua-chat-settings > .unity-foldout__content {
+    padding: 9px 8px 8px 8px;
+    min-width: 0;
+}
+.ua-chat-draft {
+    flex-shrink: 0;
+    min-width: 0;
+    min-height: 78px;
+    max-height: 132px;
+    margin-bottom: 8px;
+}
+.ua-chat-draft .unity-base-field__input {
+    min-height: 77px;
+    max-height: 130px;
+    font-size: 13px;
+    color: #edf5ff;
+    background-color: #0f1c2a;
+    border-width: 1px;
+    border-color: #3b5874;
+    border-radius: 6px;
+    padding: 10px;
+    -unity-text-align: upper-left;
+    white-space: normal;
+}
+.ua-chat-composer-footer {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 32px;
+}
+.ua-chat-composer-actions { flex-direction: row; flex-wrap: wrap; align-items: center; }
+.ua-chat-composer-actions > Button { min-height: 35px; margin-left: 7px; }
+.ua-chat-send { min-width: 74px; }
+.ua-chat-stop { min-width: 60px; }
+
+/* Chat list: one clearly clickable conversation row. Right-click or ... for actions. */
+.ua-chat-sidebar-item {
+    padding: 0;
+    margin-bottom: 6px;
+    border-width: 1px;
+    border-left-width: 3px;
+    border-color: rgba(93,127,163,0.18);
+    border-left-color: rgba(93,127,163,0.28);
+    background-color: #192b3e;
+    border-radius: 7px;
+    min-height: 43px;
+}
+.ua-chat-sidebar-item-active {
+    background-color: #25435e;
+    border-color: #557da6;
+    border-left-color: #8cbfff;
+}
+.ua-chat-sidebar-item:hover { background-color: #2b4b68; }
+.ua-chat-sidebar-row {
+    flex-direction: row;
+    align-items: stretch;
+    min-width: 0;
+    min-height: 43px;
+    height: auto;
+}
+.ua-chat-sidebar-row .ua-chat-sidebar-open {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    min-height: 43px;
+    margin: 0;
+    padding: 9px 8px 7px 12px;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0,0,0,0);
+    color: #eff6ff;
+    font-size: 13px;
+    -unity-text-align: middle-left;
+    white-space: normal;
+}
+.ua-chat-sidebar-row .ua-chat-sidebar-open:hover {
+    color: #ffffff;
+    background-color: rgba(0,0,0,0);
+}
+.ua-chat-sidebar-menu {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 37px;
+    min-width: 37px;
+    height: 39px;
+    min-height: 39px;
+    margin: 2px 3px;
+    padding: 2px;
+    border-width: 0;
+    border-radius: 5px;
+    background-color: rgba(0,0,0,0);
+    color: #c5d9ed;
+    -unity-text-align: middle-center;
+    font-size: 19px;
+}
+.ua-chat-sidebar-menu:hover { background-color: #385b79; color: #ffffff; }
+.ua-chat-sidebar-hint {
+    color: #90a9c2;
+    font-size: 11px;
+    white-space: normal;
+    padding: 10px 7px;
+}
+.ua-chat-rename-field { flex-shrink: 0; margin: 6px; min-height: 34px; }
+.ua-chat-rename-field .unity-base-field__input {
+    color: #f1f7ff;
+    background-color: #102233;
+    border-width: 1px;
+    border-color: #719cce;
+    min-height: 33px;
+    -unity-text-align: middle-left;
+}
+/* Settings control is visibly a button. Expanded body is independent of Foldout. */
+.ua-chat-config-toggle {
+    flex-shrink: 0;
+    align-self: stretch;
+    min-height: 37px;
+    margin-bottom: 8px;
+    background-color: #233c54;
+    border-width: 1px;
+    border-color: #54718f;
+    border-radius: 7px;
+    font-size: 13px;
+    color: #eff6ff;
+    -unity-text-align: middle-left;
+    padding-left: 13px;
+    padding-right: 12px;
+}
+.ua-chat-config-toggle:hover { background-color: #315779; border-color: #8db9e7; }
+.ua-chat-config-body {
+    flex-shrink: 0;
+    min-width: 0;
+    padding: 12px;
+    margin-bottom: 10px;
+    background-color: #1b3044;
+    border-radius: 7px;
+    border-width: 1px;
+    border-color: #385572;
+}
+.ua-chat-config-row {
+    flex-shrink: 0;
+    min-height: 36px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+.ua-chat-config-name {
+    color: #e4f0fb;
+    font-size: 13px;
+    -unity-font-style: bold;
+    flex-grow: 1;
+}
+.ua-chat-config-mode {
+    flex-shrink: 0;
+    min-height: 33px;
+    margin-left: 8px;
+    margin-top: 0;
+    padding-left: 11px;
+    padding-right: 11px;
+    border-width: 1px;
+    border-color: #6487aa;
+    border-radius: 6px;
+    background-color: #263f59;
+    font-size: 12px;
+    color: #f3f8ff;
+}
+.ua-chat-config-mode:hover {
+    background-color: #3b6486;
+    border-color: #95c4f3;
+}
+.ua-chat-config-body .ua-chat-settings-choice {
+    min-height: 39px;
+    margin-bottom: 13px;
+}
+.ua-chat-config-summary {
+    color: #a7cbe5;
+    font-size: 11px;
+    min-width: 0;
+    white-space: normal;
+    padding-top: 5px;
+    padding-bottom: 5px;
+}
+
+.ua-chat-model-refresh {
+    flex-shrink: 0;
+    align-self: flex-start;
+    min-height: 32px;
+    margin-top: 6px;
+    margin-bottom: 2px;
+    padding-left: 11px;
+    padding-right: 11px;
+    font-size: 12px;
+    color: #d3e8fb;
+    background-color: #27425d;
+    border-width: 1px;
+    border-color: #4b7399;
+    border-radius: 6px;
+}
+.ua-chat-model-refresh:hover { background-color: #345b7f; }
+
+/* Chat: Task-like subtitle statuses and direct model-picker at the composer. */
+.ua-chat-sidebar-row .ua-chat-sidebar-open {
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    min-height: 54px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+}
+.ua-chat-sidebar-title {
+    flex-shrink: 0;
+    color: #edf5ff;
+    font-size: 13px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-left;
+    white-space: normal;
+    margin-bottom: 5px;
+}
+.ua-chat-sidebar-status {
+    flex-shrink: 0;
+    font-size: 11px;
+    -unity-text-align: middle-left;
+    color: #9bb0c4;
+}
+.ua-chat-state-complete { color: #a3e0bf; }
+.ua-chat-state-warning { color: #f4be81; }
+.ua-chat-state-running { color: #9cc9ff; }
+.ua-chat-state-neutral { color: #a2b8cc; }
+.ua-chat-connection-status {
+    flex-shrink: 0;
+    font-size: 12px;
+    color: #b9cce0;
+    margin-top: 3px;
+    -unity-text-align: middle-left;
+}
+.ua-chat-connection-status.ua-chat-connection-ready { color: #9de0b9; }
+.ua-chat-connection-status.ua-chat-connection-working { color: #a5cef8; }
+.ua-chat-connection-status.ua-chat-connection-offline { color: #c7ac8b; }
+.ua-chat-picker-area {
+    flex-direction: row;
+    align-items: center;
+    flex-wrap: wrap;
+    flex-grow: 0;
+    flex-shrink: 1;
+    min-width: 0;
+}
+.ua-chat-picker-button {
+    flex-grow: 0;
+    flex-shrink: 1;
+    min-width: 136px;
+    max-width: 400px;
+    min-height: 35px;
+    margin-right: 10px;
+    margin-top: 2px;
+    margin-bottom: 2px;
+    padding: 7px 12px;
+    border-width: 1px;
+    border-color: #527497;
+    border-radius: 7px;
+    background-color: #253d55;
+    color: #e8f4ff;
+    font-size: 12px;
+    -unity-text-align: middle-left;
+}
+.ua-chat-picker-button:hover {
+    background-color: #365d7d;
+    border-color: #91bde9;
+    color: #ffffff;
+}
+.ua-chat-picker-button:disabled { opacity: 0.55; }
+.ua-chat-readonly-label {
+    color: #9bd7b6;
+    font-size: 11px;
+    flex-shrink: 0;
+    -unity-text-align: middle-left;
+}
+.ua-chat-composer-footer { min-height: 39px; }
+.ua-chat-composer-actions { flex-shrink: 0; }
+
+/* Shared Workspace popup: model selection and chat action menus use one dark design. */
+.ua-popup-overlay { position: absolute; flex-grow: 0; overflow: hidden; }
+.ua-popup-backdrop { position: absolute; left: 0; right: 0; top: 0; bottom: 0; background-color: rgba(0,0,0,0); }
+.ua-popup-menu {
+    position: absolute; overflow: hidden; flex-direction: column;
+    background-color: #18293c; border-width: 1px; border-color: #607e9c;
+    border-radius: 8px; padding-top: 5px; padding-bottom: 5px;
+}
+.ua-popup-list { flex-grow: 1; flex-shrink: 1; min-height: 0; min-width: 0; overflow: hidden; }
+.ua-popup-list .unity-scroll-view__content-viewport { min-height: 0; overflow: hidden; }
+.ua-popup-heading {
+    flex-shrink: 0; min-height: 28px; padding-left: 15px; padding-top: 8px;
+    font-size: 11px; color: #91b5d7; -unity-font-style: bold;
+    -unity-text-align: middle-left;
+}
+.ua-popup-divider { flex-shrink: 0; height: 1px; margin: 5px 8px; background-color: #385069; }
+.ua-popup-item {
+    flex-shrink: 0; flex-direction: row; align-items: center; width: 100%;
+    min-height: 36px; margin: 0; padding: 0 10px; border-width: 0;
+    border-radius: 0; background-color: #18293c;
+}
+.ua-popup-item:hover { background-color: #294966; }
+.ua-popup-item-selected { background-color: #213f5c; }
+.ua-popup-item-disabled { opacity: 0.46; }
+.ua-popup-check {
+    flex-shrink: 0; width: 22px; min-width: 22px; font-size: 13px;
+    color: #a8d1fb; -unity-text-align: middle-center;
+}
+.ua-popup-item-text {
+    flex-grow: 1; flex-shrink: 1; min-width: 0; color: #e6f1fc;
+    font-size: 13px; white-space: normal; -unity-text-align: middle-left;
+}
+/* Use exactly the same field sizing rules as Tasks for Chat search. */
+.ua-chat-sidebar .ua-chat-search {
+    flex-shrink: 0; width: 100%; min-width: 0; overflow: hidden;
+    -unity-text-align: middle-left;
+}
+.ua-chat-sidebar .ua-chat-search .unity-base-field__input {
+    flex-shrink: 1; min-width: 0; overflow: hidden;
+    -unity-text-align: middle-left;
+}
+
+/* Task Workbench: shared dark activity and composer visuals. */
+.ua-task-workbench-composer { min-width: 0; padding: 14px; flex-shrink: 0; }
+.ua-task-workbench-controls { flex-direction: row; flex-wrap: wrap; align-items: center; margin-top: 12px; margin-bottom: 12px; }
+.ua-task-workbench-picker {
+    min-height: 35px; margin-right: 8px; margin-bottom: 6px;
+    padding: 7px 12px; border-radius: 7px; border-width: 1px;
+    border-color: #527497; background-color: #253d55; color: #e8f4ff;
+    -unity-text-align: middle-left; font-size: 12px;
+}
+.ua-task-workbench-picker:hover { background-color: #365d7d; border-color: #91bde9; }
+.ua-task-workbench-permissions {
+    padding: 12px; margin-bottom: 9px; background-color: #1c3246;
+    border-width: 1px; border-color: #395771; border-radius: 7px;
+}
+.ua-task-workbench-permission-title { font-size: 13px; color: #a6d6b5; margin-bottom: 6px; }
+.ua-task-workbench-note { font-size: 12px; color: #b5cade; white-space: normal; margin-bottom: 8px; }
+.ua-task-workbench-activity {
+    flex-shrink: 0; min-width: 0; padding: 13px; margin-bottom: 14px;
+    border-width: 1px; border-color: #34536e; border-radius: 9px;
+    background-color: #172b3f;
+}
+.ua-task-workbench-activity-head {
+    flex-direction: row; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; min-height: 29px; margin-bottom: 9px;
+}
+.ua-task-workbench-activity-state { font-size: 12px; color: #c9dbed; }
+.ua-task-workbench-current { padding: 12px; margin-bottom: 11px; border-radius: 7px; background-color: #213b56; }
+.ua-task-workbench-current-title { font-size: 13px; color: #e3f2ff; -unity-font-style: bold; white-space: normal; margin-bottom: 7px; }
+.ua-task-workbench-activity-summary { font-size: 12px; color: #d5e6f8; white-space: normal; margin-bottom: 8px; }
+.ua-task-workbench-event { min-height: 27px; padding: 5px 8px; border-bottom-width: 1px; border-bottom-color: #304b64; }
+.ua-task-workbench-event-title { font-size: 11px; color: #b9d0e5; white-space: normal; }
+.ua-task-workbench-activity-actions { flex-direction: row; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+.ua-task-workbench-activity-actions > Button { min-height: 34px; margin-right: 9px; }
+
+/* Shared Project Knowledge Workbench (UITK), all panels show real persisted data. */
+.ua-knowledge-page { min-width: 0; min-height: 0; flex-grow: 1; }
+.ua-knowledge-header { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 11px 13px; }
+.ua-knowledge-header > Button { min-height: 34px; flex-shrink: 0; }
+.ua-knowledge-header > .ua-spacer { flex-grow: 1; }
+.ua-knowledge-tabs { flex-direction: row; flex-shrink: 0; flex-wrap: wrap; margin: 0 13px 10px 13px; }
+.ua-knowledge-tab { min-height: 34px; padding: 7px 14px; margin: 2px 6px 2px 0; background-color: #21354a; border-color: #3c5873; border-width: 1px; border-radius: 6px; color: #bfd3e5; font-size: 12px; }
+.ua-knowledge-tab:hover { background-color: #32526e; }
+.ua-knowledge-tab-active { background-color: #2d5476; border-color: #7fb2e2; color: #f3f9ff; }
+.ua-knowledge-content { flex-grow: 1; flex-shrink: 1; min-height: 0; overflow: hidden; }
+.ua-knowledge-scroll { flex-grow: 1; min-height: 0; }
+.ua-knowledge-body { padding: 12px 15px 24px 15px; min-width: 0; }
+.ua-knowledge-cards { flex-direction: row; flex-wrap: wrap; min-width: 0; }
+.ua-knowledge-card { flex-grow: 1; flex-shrink: 1; min-width: 175px; border-radius: 8px; border-width: 1px; border-color: #36516c; background-color: #1a2f43; padding: 13px; margin: 0 9px 12px 0; }
+.ua-knowledge-card-value { color: #f0f7ff; font-size: 20px; -unity-font-style: bold; padding-top: 6px; padding-bottom: 6px; }
+.ua-knowledge-section { border-radius: 8px; border-width: 1px; border-color: #314e69; background-color: #192d41; padding: 12px; margin-bottom: 12px; min-width: 0; }
+.ua-knowledge-row { flex-direction: row; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; padding-top: 8px; padding-bottom: 8px; border-bottom-width: 1px; border-bottom-color: #2a4259; min-width: 0; }
+.ua-knowledge-row-name { flex-shrink: 1; flex-grow: 1; min-width: 120px; color: #e2edf8; font-size: 12px; white-space: normal; }
+.ua-knowledge-row-value { flex-shrink: 1; min-width: 110px; color: #abc4dd; font-size: 11px; white-space: normal; }
+.ua-knowledge-info { background-color: #21394e; padding: 12px; color: #bed5e9; border-radius: 7px; margin-bottom: 13px; font-size: 12px; white-space: normal; }
+.ua-knowledge-search { margin-bottom: 12px; min-width: 0; }
+.ua-knowledge-explorer { flex-direction: row; flex-wrap: wrap; min-width: 0; }
+.ua-knowledge-asset-list { flex-grow: 1; flex-shrink: 1; min-width: 160px; max-width: 370px; margin-right: 12px; margin-bottom: 10px; padding: 9px; background-color: #182b3e; border-radius: 8px; }
+.ua-knowledge-asset-item { min-height: 31px; margin-bottom: 3px; padding-left: 10px; font-size: 12px; background-color: #1f344a; color: #dbe9f7; -unity-text-align: middle-left; }
+.ua-knowledge-asset-item:hover { background-color: #355778; }
+.ua-knowledge-asset-selected { background-color: #345c7d; border-color: #83b5e3; }
+.ua-knowledge-inspector { flex-grow: 2; flex-shrink: 1; min-width: 190px; background-color: #1b3045; border-radius: 8px; padding: 13px; margin-bottom: 10px; }
+.ua-knowledge-inspector > Button { align-self: flex-start; min-height: 34px; margin-top: 10px; }
+.ua-knowledge-change { min-width: 0; border-bottom-width: 1px; border-bottom-color: #36516e; margin-bottom: 7px; padding-bottom: 7px; }
+
+/* Knowledge layout fixes: content must grow vertically and wrap without
+   clipping. Scope to Knowledge so existing Tasks/Chat styles are unchanged. */
+.ua-knowledge-header { margin-bottom: 12px; padding: 12px 15px; }
+.ua-knowledge-header-actions {
+    flex-direction: row; flex-wrap: wrap; flex-grow: 1;
+    flex-shrink: 1; min-width: 0; max-width: 100%;
+    align-items: center; justify-content: flex-end; margin-left: 12px;
+}
+.ua-knowledge-header-actions > Button {
+    flex-shrink: 0; margin-left: 9px; margin-top: 5px;
+    margin-bottom: 5px; min-height: 36px; padding-left: 12px; padding-right: 12px;
+}
+.ua-knowledge-body > .ua-amber {
+    margin-top: 6px; margin-bottom: 14px; padding: 9px 12px;
+    border-left-width: 3px; border-left-color: #d8a65e;
+    background-color: #2b3242; white-space: normal; flex-shrink: 0;
+}
+.ua-knowledge-section {
+    height: auto; min-height: 0; flex-grow: 0; flex-shrink: 0;
+    padding: 13px; margin-bottom: 16px; overflow: visible;
+}
+.ua-knowledge-section > .ua-rail-heading {
+    height: auto; min-height: 20px; flex-shrink: 0;
+    white-space: normal; margin-bottom: 12px;
+}
+.ua-knowledge-section > .ua-small,
+.ua-knowledge-section > .ua-subtle { height: auto; flex-shrink: 0; margin-top: 6px; }
+.ua-knowledge-row {
+    height: auto; flex-shrink: 0; flex-wrap: wrap;
+    min-height: 34px; align-items: flex-start; padding-top: 9px;
+    padding-bottom: 9px;
+}
+.ua-knowledge-row-name {
+    height: auto; min-height: 18px; min-width: 0;
+    margin-right: 12px; white-space: normal;
+}
+.ua-knowledge-row-value {
+    height: auto; min-height: 18px; min-width: 135px;
+    max-width: 290px; white-space: normal;
+    -unity-text-align: upper-right;
+}
+.ua-knowledge-example {
+    min-width: 0; height: auto; min-height: 0; flex-shrink: 0;
+    margin-bottom: 9px; padding: 8px 9px;
+    background-color: #22384d; border-radius: 5px;
+}
+.ua-knowledge-example-title {
+    height: auto; min-height: 16px; flex-shrink: 0;
+    color: #e5f0fa; font-size: 12px; white-space: normal;
+    -unity-font-style: bold; margin-bottom: 3px;
+}
+.ua-knowledge-example-path {
+    height: auto; min-height: 15px; flex-shrink: 0;
+    color: #a8c1d9; font-size: 11px; white-space: normal; margin-bottom: 3px;
+}
+.ua-knowledge-example-detail {
+    height: auto; min-height: 16px; flex-shrink: 0;
+    color: #b5d2e9; font-size: 11px; white-space: normal;
+}
+.ua-knowledge-note {
+    height: auto; min-height: 16px; flex-shrink: 0; color: #91a9c2;
+    font-size: 11px; white-space: normal; margin-top: 5px;
+}
+
+.ua-chat-knowledge-status {
+    color: #afc6da; font-size: 11px; white-space: normal;
+    flex-shrink: 0; margin-top: 4px; min-height: 16px;
+}
+
+
+/* Workspace responsive text layout, 2026-10-30.
+   Use measured content height for explanatory labels; fixed heights belong
+   only to single-line controls. This avoids text stacking on narrow docks. */
+.ua-page .ua-card,
+.ua-page .ua-headerline,
+.ua-page .ua-agent-provider-item,
+.ua-page .ua-task-details-section {
+    min-width: 0;
+}
+.ua-page .ua-card > Label,
+.ua-page .ua-card > .ua-small,
+.ua-page .ua-card > .ua-subtle,
+.ua-page .ua-card > .ua-amber,
+.ua-page .ua-card > .ua-rail-heading,
+.ua-page .ua-card > .ua-section-title,
+.ua-page .ua-card > .ua-agent-provider-title,
+.ua-page .ua-card > .ua-agent-provider-status {
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+    flex-shrink: 0;
+    margin-bottom: 8px;
+}
+.ua-page .ua-card > .ua-agent-provider-status {
+    align-self: flex-start;
+    max-width: 100%;
+    white-space: normal;
+    -unity-text-align: middle-left;
+}
+.ua-page .ua-headerline {
+    flex-wrap: wrap;
+    height: auto;
+    align-items: flex-start;
+    padding-bottom: 3px;
+}
+.ua-page .ua-headerline > Label,
+.ua-page .ua-headerline > VisualElement,
+.ua-page .ua-headerline > .ua-section-title {
+    min-width: 0;
+    height: auto;
+    flex-shrink: 1;
+    white-space: normal;
+}
+.ua-page .ua-headerline > Button,
+.ua-page .ua-headerline > .ua-row {
+    flex-shrink: 0;
+    margin-bottom: 6px;
+}
+.ua-page .ua-small,
+.ua-page .ua-subtle,
+.ua-page .ua-amber,
+.ua-page .ua-rail-heading,
+.ua-page .ua-section-title,
+.ua-page .ua-agent-provider-title,
+.ua-page .ua-result-text {
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+}
+.ua-page .ua-row {
+    flex-wrap: wrap;
+    min-width: 0;
+}
+.ua-page .ua-row > Button {
+    flex-shrink: 0;
+    margin-right: 8px;
+    margin-bottom: 6px;
+}
+/* Runs: nested case information and long evidence must consume natural height. */
+.ua-runs-page .ua-card {
+    height: auto;
+    flex-shrink: 0;
+    min-width: 0;
+    margin-right: 0;
+    margin-bottom: 13px;
+}
+.ua-runs-page .ua-card > .unity-base-field,
+.ua-runs-page .ua-card > .unity-foldout {
+    min-width: 0;
+    flex-shrink: 0;
+    margin-bottom: 9px;
+}
+.ua-runs-page .ua-task-details-section,
+.ua-runs-page .ua-agent-advanced {
+    height: auto;
+    flex-shrink: 0;
+    min-width: 0;
+}
+.ua-runs-page .ua-task-details-section .unity-foldout__text,
+.ua-runs-page .ua-agent-advanced .unity-foldout__text {
+    white-space: normal;
+    height: auto;
+    min-width: 0;
+}
+.ua-runs-page .ua-headerline {
+    margin-bottom: 14px;
+}
+
+/* MCP Connections: consistent vertical flow and readable labels at small widths. */
+.ua-mcp-page {
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+.ua-mcp-page .ua-scroll {
+    min-height: 0;
+    min-width: 0;
+    flex-grow: 1;
+}
+.ua-mcp-page .ua-card {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    flex-shrink: 0;
+    min-width: 0;
+    margin-right: 0;
+    margin-bottom: 14px;
+}
+.ua-mcp-page .ua-card > Label {
+    white-space: normal;
+    height: auto;
+    min-width: 0;
+    flex-shrink: 0;
+    margin-bottom: 9px;
+}
+.ua-mcp-page .ua-row {
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+.ua-mcp-page .ua-row > Button {
+    flex-shrink: 0;
+    min-height: 36px;
+    margin-right: 9px;
+    margin-bottom: 8px;
+}
+.ua-mcp-page .unity-base-field {
+    min-width: 0;
+    max-width: 100%;
+    flex-shrink: 0;
+    margin-bottom: 10px;
+}
+.ua-mcp-page .unity-foldout {
+    min-width: 0;
+    height: auto;
+    flex-shrink: 0;
+}
+.ua-mcp-page .unity-foldout__text {
+    white-space: normal;
+    height: auto;
+    min-width: 0;
+}
+
+
+/* Continuous Task surface: scoped panes and an independently mounted composer. */
+.ua-session-page {
+    flex-grow: 1; flex-shrink: 1; min-width: 0; min-height: 0;
+    overflow: hidden; padding: 10px;
+}
+.ua-session-toolbar { margin-bottom: 8px; }
+.ua-session-toolbar > .ua-section-title { margin-right: 10px; }
+.ua-session-toolbar > .ua-subtle { flex-grow: 1; margin-right: 10px; }
+.ua-session-row {
+    flex-direction: row; flex-wrap: wrap; align-items: center;
+    flex-shrink: 0; min-width: 0;
+}
+.ua-session-row > Button {
+    min-width: 0; max-width: 100%; min-height: 30px; height: auto;
+    white-space: normal; margin: 3px 6px 3px 0; padding: 5px 10px;
+}
+.ua-session-layout {
+    flex-direction: row; flex-grow: 1; flex-shrink: 1;
+    min-width: 0; min-height: 0; overflow: hidden;
+}
+.ua-session-sidebar {
+    flex-shrink: 0; min-width: 0; min-height: 0; overflow: hidden;
+    padding: 10px; margin-right: 8px; background-color: #172739;
+    border-radius: 8px; border-width: 1px; border-color: #31485f;
+}
+.ua-session-sidebar > .unity-toggle { flex-shrink: 0; margin-bottom: 9px; }
+.ua-session-search {
+    flex-shrink: 0; min-width: 0; min-height: 32px; margin-bottom: 8px;
+}
+.ua-session-search .unity-base-field__input { min-width: 0; }
+.ua-session-main {
+    flex-grow: 1; flex-shrink: 1; min-width: 0; min-height: 0;
+    overflow: hidden; background-color: #162435; border-radius: 8px;
+    border-width: 1px; border-color: #31485f;
+}
+.ua-session-header {
+    flex-shrink: 0; min-width: 0; padding: 9px 12px 7px 12px;
+    border-bottom-width: 1px; border-bottom-color: #31485f;
+}
+.ua-session-header > .ua-subtle { margin-top: 3px; margin-bottom: 4px; }
+.ua-session-title {
+    color: #eef6ff; font-size: 15px; -unity-font-style: bold;
+    white-space: normal; min-width: 0; margin-right: 8px;
+}
+.ua-session-state {
+    color: #abd4f8; font-size: 11px; white-space: normal;
+    margin-top: 3px; margin-bottom: 3px; flex-shrink: 1; min-width: 0;
+}
+.ua-session-body { flex-grow: 1; flex-shrink: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.ua-session-scroll { flex-grow: 1; flex-shrink: 1; min-width: 0; min-height: 0; overflow: hidden; }
+.ua-session-scroll .unity-scroll-view__content-viewport { min-width: 0; min-height: 0; overflow: hidden; }
+.ua-session-scroll .unity-scroll-view__content-container {
+    min-width: 0; padding: 9px; flex-grow: 0; flex-shrink: 0;
+}
+.ua-session-context {
+    width: 304px; flex-grow: 0; flex-shrink: 0; margin-left: 8px;
+    background-color: #172739; border-radius: 8px; border-width: 1px; border-color: #31485f;
+}
+.ua-session-details { min-width: 0; flex-shrink: 0; }
+.ua-session-details > .unity-foldout { margin-bottom: 10px; }
+.ua-session-fold {
+    min-width: 0; flex-shrink: 0; margin: 5px 0;
+}
+.ua-session-fold > .unity-foldout__toggle { min-width: 0; height: auto; min-height: 28px; align-items: center; }
+.ua-session-fold .unity-foldout__text {
+    min-width: 0; white-space: normal; height: auto; flex-shrink: 1; font-size: 12px;
+}
+.ua-session-fold > .unity-foldout__content { min-width: 0; margin-left: 8px; }
+.ua-session-card {
+    min-width: 0; flex-shrink: 0; margin: 0 0 10px 0; padding: 11px;
+    background-color: #1d3045; border-color: #36516c;
+}
+.ua-session-card > Label { min-width: 0; white-space: normal; flex-shrink: 0; margin-bottom: 7px; }
+.ua-session-card > .ua-card-title { font-size: 12px; color: #d7eaff; }
+.ua-session-message-user { background-color: #203b53; border-left-color: #78b6e8; border-left-width: 3px; }
+.ua-session-message-assistant { background-color: #1c3440; border-left-color: #86c6af; border-left-width: 3px; }
+.ua-session-message-system { background-color: #242f40; }
+.ua-session-meta { color: #9fb8ce; font-size: 11px; white-space: normal; min-width: 0; }
+.ua-session-event {
+    color: #a7bfd7; font-size: 11px; white-space: normal;
+    margin: 4px 0 9px 0; padding: 5px 8px; border-left-width: 2px; border-left-color: #405e78;
+}
+.ua-session-entry-row { flex-wrap: nowrap; align-items: flex-start; margin-bottom: 6px; }
+.ua-session-entry-row > .ua-session-entry {
+    flex-direction: column; align-items: stretch; justify-content: flex-start;
+    flex-grow: 1; flex-shrink: 1; min-width: 0; min-height: 68px;
+    padding: 9px; margin: 0; background-color: #1c3045;
+    border-width: 1px; border-color: #2d4860; border-radius: 6px;
+    -unity-text-align: middle-left;
+}
+.ua-session-entry:hover { background-color: #2a435b; }
+.ua-session-entry-row > .ua-session-selected { background-color: #254865; border-color: #6eabdb; }
+.ua-session-entry-title {
+    color: #e7f2fc; white-space: normal; font-size: 12px;
+    -unity-font-style: bold; min-width: 0; margin-bottom: 6px;
+}
+.ua-session-entry-row > .ua-session-more { width: 27px; padding: 3px; margin: 0 0 0 3px; min-height: 29px; }
+.ua-session-composer {
+    flex-shrink: 0; min-width: 0; padding: 8px 10px;
+    background-color: #1a2c40; border-top-width: 1px; border-top-color: #3b5670;
+}
+.ua-session-request-type { flex-shrink: 0; min-width: 0; margin: 0 0 6px 0; }
+.ua-session-request-type > .unity-base-field__label { min-width: 82px; width: 82px; }
+.ua-session-request-type > .unity-base-field__input { min-width: 0; }
+.ua-session-input {
+    flex-shrink: 0; min-width: 0; min-height: 60px; max-height: 84px;
+    margin: 0 0 6px 0; background-color: #102236; color: #e3effb;
+}
+.ua-session-input .unity-base-field__input {
+    min-width: 0; min-height: 0; padding: 7px; white-space: normal; align-items: flex-start;
+}
+.ua-session-input .unity-text-field__input,
+.ua-session-input .unity-base-text-field__input { min-width: 0; min-height: 0; white-space: normal; }
+.ua-session-main > VisualElement > .ua-amber { margin: 5px 10px; }
+
+.ua-session-composer .ua-session-request-type { width: 136px; margin: 3px 8px 3px 0; min-height: 30px; }
+.ua-session-compact-height .ua-session-header > .ua-subtle { display: none; }
+.ua-session-compact-height .ua-session-header { padding-top: 5px; padding-bottom: 4px; }
+.ua-session-compact-height .ua-session-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ua-session-compact-height .ua-session-composer { padding-top: 5px; padding-bottom: 5px; }
+
+
+/* Agent setup grows inside one scroll owner; nested content must not shrink
+   to the viewport height and overlap its own labels or connection actions. */
+.ua-agent-page-content {
+    flex-grow: 0;
+    flex-shrink: 0;
+    min-width: 0;
+}
+.ua-agent-page-content > *,
+.ua-agent-page .ua-agent-setup-container,
+.ua-agent-page .ua-agent-setup-container > *,
+.ua-agent-page .ua-agent-onboarding > *,
+.ua-agent-page .ua-agent-onboarding .ua-card > Label,
+.ua-agent-page .ua-agent-onboarding .ua-card > Button {
+    flex-shrink: 0;
+    min-width: 0;
+}
+.ua-agent-page .ua-agent-onboarding > Label,
+.ua-agent-page .ua-agent-onboarding .ua-card > Label {
+    height: auto;
+    white-space: normal;
+}
+
+
+/* Shared layout guard rails for editor-width Modules and Skills. */
+.ua-modules-page .unity-base-field,
+.ua-skills-page .unity-base-field {
+    min-width: 0;
+    max-width: 100%;
+}
+.ua-modules-page .unity-foldout,
+.ua-modules-page .unity-foldout__content,
+.ua-skills-page .unity-foldout {
+    min-width: 0;
+    flex-shrink: 0;
+}
+.ua-modules-page .unity-foldout__text,
+.ua-skills-page .ua-card > Label {
+    white-space: normal;
+}
+.ua-skills-page .ua-row {
+    flex-wrap: wrap;
+    min-width: 0;
+}
+.ua-skills-page .ua-row > Button {
+    max-width: 100%;
+    margin-top: 3px;
+    margin-bottom: 5px;
+}
+.ua-skills-page .ua-card {
+    min-width: 0;
+    max-width: 100%;
+    flex-shrink: 0;
+}
+
+
+/* MCP setup: narrow dock headers and long controls must wrap without overflow. */
+.ua-mcp-page .ua-headerline {
+    flex-wrap: wrap;
+    min-width: 0;
+}
+.ua-mcp-page .ua-headerline > Label {
+    min-width: 0;
+    white-space: normal;
+    margin-bottom: 6px;
+}
+.ua-mcp-page .unity-base-field__input {
+    min-width: 0;
+}
+.ua-mcp-page .ua-row > Button {
+    max-width: 100%;
+    white-space: normal;
+}
+
+
+/* UI consistency pass: visible inputs and non-overlapping action rows.
+   Keep the input surface visible in both Editor skins. Do not apply fixed
+   heights to multiline editors or to explanatory text. */
+.ua-root TextField {
+    min-width: 0;
+    flex-shrink: 0;
+    color: #edf6ff;
+}
+.ua-root TextField .unity-base-field__input {
+    min-width: 0;
+    background-color: #0d2033;
+    border-width: 1px;
+    border-color: #6483a3;
+    border-radius: 6px;
+    min-height: 36px;
+}
+.ua-root TextField .unity-text-field__input,
+.ua-root TextField .unity-base-text-field__input {
+    min-width: 0;
+    min-height: 30px;
+    color: #f4f8ff;
+    font-size: 13px;
+    background-color: #0d2033;
+    -unity-text-align: middle-left;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    padding-left: 10px;
+    padding-right: 10px;
+}
+.ua-root TextField:focus .unity-base-field__input,
+.ua-root TextField .unity-text-field__input:focus,
+.ua-root TextField .unity-base-text-field__input:focus {
+    border-color: #83bbf4;
+    background-color: #152c45;
+}
+.ua-root TextField .unity-base-field__label {
+    color: #d4e3f2;
+    white-space: normal;
+    height: auto;
+    min-width: 0;
+    flex-shrink: 0;
+}
+.ua-root .ua-workspace-input {
+    min-height: 38px;
+    flex-shrink: 0;
+    margin-bottom: 7px;
+}
+.ua-root .ua-workspace-input-multiline .unity-text-field__input,
+.ua-root .ua-workspace-input-multiline .unity-base-text-field__input {
+    min-height: 80px;
+    height: auto;
+    -unity-text-align: upper-left;
+    white-space: normal;
+    padding-top: 11px;
+    padding-bottom: 11px;
+}
+.ua-root TextField:disabled .unity-base-field__input { opacity: 0.65; }
+
+/* Modules: an action header and the Basic/Advanced row own their height.
+   No button is permitted to paint into the next form field. */
+.ua-modules-page { min-width: 0; overflow: hidden; }
+.ua-modules-page .ua-modules-header,
+.ua-modules-page .ua-modules-actions,
+.ua-modules-page .ua-modules-tabs {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: flex-start;
+    flex-shrink: 0;
+    min-width: 0;
+    height: auto;
+}
+.ua-modules-page .ua-modules-header { margin-bottom: 14px; }
+.ua-modules-page .ua-modules-actions { margin-top: 6px; margin-bottom: 12px; }
+.ua-modules-page .ua-modules-tabs { margin-top: 4px; margin-bottom: 18px; }
+.ua-modules-page .ua-modules-header > Label,
+.ua-modules-page .ua-modules-actions > Label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    white-space: normal;
+    margin-right: 14px;
+    margin-bottom: 8px;
+}
+.ua-modules-page .ua-modules-header > Button,
+.ua-modules-page .ua-modules-actions > Button,
+.ua-modules-page .ua-modules-tabs > Button {
+    flex-shrink: 0;
+    min-height: 38px;
+    height: auto;
+    margin: 0 9px 8px 0;
+    padding: 8px 12px;
+    max-width: 100%;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+.ua-modules-page .ua-modules-field {
+    min-width: 0;
+    flex-shrink: 0;
+    margin-top: 8px;
+    margin-bottom: 17px;
+}
+.ua-modules-page .ua-modules-field > Label {
+    flex-shrink: 0;
+    min-width: 0;
+    white-space: normal;
+    margin-bottom: 9px;
+    -unity-text-align: middle-left;
+}
+.ua-modules-page .ua-modules-field > TextField {
+    flex-shrink: 0;
+    min-width: 0;
+    width: 100%;
+}
+.ua-modules-page .ua-modules-foldout {
+    min-width: 0;
+    flex-shrink: 0;
+    margin-top: 7px;
+    margin-bottom: 11px;
+}
+.ua-modules-page .ua-modules-foldout .unity-foldout__text {
+    color: #e7f1ff;
+    white-space: normal;
+    -unity-text-align: middle-left;
+}
+.ua-modules-page .ua-card,
+.ua-modules-page .ua-card > Label { flex-shrink: 0; }
+
+/* Knowledge: avoid baseline compensation with unbalanced paddings.
+   Buttons, section rows and asset list items are all center-aligned. */
+.ua-knowledge-page .ua-knowledge-tabs {
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: flex-start;
+    margin-bottom: 16px;
+}
+.ua-knowledge-page .ua-knowledge-tab {
+    height: auto;
+    min-height: 40px;
+    flex-shrink: 0;
+    margin: 3px 8px 3px 0;
+    padding: 8px 13px;
+    align-items: center;
+    justify-content: center;
+    -unity-text-align: middle-center;
+}
+.ua-knowledge-page .ua-knowledge-row {
+    align-items: center;
+    min-height: 38px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+.ua-knowledge-page .ua-knowledge-row-name {
+    -unity-text-align: middle-left;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+.ua-knowledge-page .ua-knowledge-row-value {
+    -unity-text-align: middle-right;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+.ua-knowledge-page .ua-knowledge-header-actions > Button {
+    min-height: 38px;
+    margin: 4px 8px 4px 0;
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+.ua-knowledge-page .ua-knowledge-asset-item {
+    min-height: 36px;
+    height: auto;
+    padding: 8px 10px;
+    margin-bottom: 5px;
+    -unity-text-align: middle-left;
+}
+
+/* Skills: keep Installed/Install tabs and heading actions clear of text.
+   Action rows wrap into their own measured height instead of overlapping. */
+.ua-skills-page .ua-skills-tabs {
+    min-width: 0;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: flex-start;
+    margin-top: 15px;
+    margin-bottom: 20px;
+}
+.ua-skills-page .ua-skills-tab {
+    flex-shrink: 0;
+    min-height: 39px;
+    height: auto;
+    padding: 8px 15px;
+    margin: 0 9px 8px 0;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+.ua-skills-page .ua-skills-heading {
+    flex-direction: row;
+    align-items: center;
+    align-content: flex-start;
+    flex-wrap: wrap;
+    min-width: 0;
+    height: auto;
+    min-height: 42px;
+    margin-bottom: 15px;
+}
+.ua-skills-page .ua-skills-heading > Label {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    min-height: 26px;
+    white-space: normal;
+    margin: 0 12px 9px 0;
+    -unity-text-align: middle-left;
+}
+.ua-skills-page .ua-skills-heading > Button {
+    flex-shrink: 0;
+    min-height: 38px;
+    margin: 0 8px 9px 0;
+    padding-top: 8px;
+    padding-bottom: 8px;
+}
+.ua-skills-page .ua-row {
+    align-content: flex-start;
+    flex-shrink: 0;
+    min-height: 38px;
+    height: auto;
+}
+.ua-skills-page .ua-row > Button {
+    min-height: 36px;
+    height: auto;
+    padding: 8px 12px;
+    margin: 3px 9px 9px 0;
+    white-space: normal;
+}
+.ua-skills-page .ua-scroll .unity-scroll-view__content-container {
+    min-width: 0;
+    flex-shrink: 0;
+}
+.ua-skills-page .ua-card {
+    height: auto;
+    min-width: 0;
+    flex-shrink: 0;
+    margin-bottom: 13px;
+}
+
+
+/* Typography/controls: vertical rhythm for multiline explanatory content.
+   Unity UITK does not reliably honor web CSS line-height; give each measured
+   Label its own breathing space and retain intrinsic wrapping height. */
+.ua-agent-page-content > .ua-section-title,
+.ua-skills-page .ua-scroll .ua-section-title {
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+    flex-shrink: 0;
+    margin-bottom: 11px;
+    padding-bottom: 3px;
+}
+.ua-agent-page-content > .ua-small,
+.ua-agent-page-content > .ua-subtle,
+.ua-agent-page-content > .ua-amber,
+.ua-agent-page-content > .ua-agent-notice {
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+    flex-shrink: 0;
+    padding-top: 3px;
+    padding-bottom: 6px;
+    margin-bottom: 11px;
+    font-size: 14px;
+}
+.ua-agent-page .ua-agent-intro { margin-bottom: 18px; }
+.ua-agent-page-content > Button {
+    flex-shrink: 0;
+    min-height: 38px;
+    align-self: flex-start;
+    margin: 0 0 18px 0;
+}
+.ua-agent-page .ua-card {
+    min-width: 0;
+    flex-shrink: 0;
+    margin-bottom: 18px;
+}
+.ua-agent-page .ua-card > Label {
+    height: auto;
+    min-height: 19px;
+    flex-shrink: 0;
+    white-space: normal;
+    margin-bottom: 12px;
+    padding-top: 3px;
+    padding-bottom: 5px;
+}
+.ua-agent-page .ua-card > .ua-subtle,
+.ua-agent-page .ua-card > .ua-small,
+.ua-agent-page .ua-card > .ua-agent-provider-title {
+    margin-bottom: 14px;
+}
+.ua-agent-page .ua-agent-provider-item .ua-subtle,
+.ua-agent-page .ua-agent-onboarding .ua-small,
+.ua-agent-page .ua-agent-onboarding .ua-subtle {
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+    flex-shrink: 0;
+    padding-top: 3px;
+    padding-bottom: 7px;
+    margin-bottom: 10px;
+}
+.ua-agent-page .ua-agent-manager-heading { margin-bottom: 13px; }
+.ua-agent-page .ua-agent-provider-item { padding: 15px; margin-bottom: 13px; }
+.ua-agent-page .ua-agent-setup-step {
+    height: auto;
+    min-height: 38px;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    margin-bottom: 5px;
+    -unity-text-align: middle-left;
+}
+.ua-agent-page .ua-agent-setup-container { margin-top: 12px; }
+
+.ua-skills-page .ua-skills-intro {
+    min-width: 0;
+    white-space: normal;
+    flex-shrink: 0;
+    font-size: 14px;
+    padding-top: 3px;
+    padding-bottom: 7px;
+    margin-bottom: 15px;
+}
+.ua-skills-page .ua-scroll .ua-small,
+.ua-skills-page .ua-scroll .ua-subtle,
+.ua-skills-page .ua-scroll .ua-agent-notice {
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+    flex-shrink: 0;
+    padding-top: 3px;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+    font-size: 13px;
+}
+.ua-skills-page .ua-scroll .ua-section-title {
+    margin-top: 8px;
+    margin-bottom: 12px;
+}
+.ua-skills-page .ua-skill-entry {
+    height: auto;
+    min-width: 0;
+    padding: 16px;
+    margin-bottom: 16px;
+}
+.ua-skills-page .ua-skill-entry-heading {
+    min-width: 0;
+    align-items: center;
+    flex-wrap: wrap;
+    margin-bottom: 9px;
+}
+.ua-skills-page .ua-skill-entry-info {
+    min-width: 0;
+    flex-shrink: 1;
+    margin: 0 12px 10px 0;
+}
+.ua-skills-page .ua-skill-entry-info > .ua-task-title {
+    min-width: 0;
+    white-space: normal;
+    margin-bottom: 10px;
+    padding-bottom: 3px;
+}
+.ua-skills-page .ua-skill-entry-info > .ua-subtle {
+    margin-bottom: 9px;
+    padding-bottom: 4px;
+}
+.ua-skills-page .ua-skill-entry-actions {
+    flex-wrap: wrap;
+    align-items: center;
+    margin-top: 11px;
+    margin-bottom: 8px;
+}
+
+/* Multiline text editions must align to the top independently of the
+   common single-line TextField placeholder and search field alignment. */
+.ua-root .ua-chat-draft .unity-text-field__input,
+.ua-root .ua-chat-draft .unity-base-text-field__input,
+.ua-root .ua-session-input .unity-text-field__input,
+.ua-root .ua-session-input .unity-base-text-field__input {
+    -unity-text-align: upper-left;
+    padding-top: 10px;
+    padding-bottom: 10px;
+    white-space: normal;
+}
+
+
+/* Labelled text editors use a stacked label instead of Unity's default
+   proportional label column. This prevents the edit surface from collapsing
+   in docked panes and keeps long instructional captions legible. */
+.ua-root .ua-labeled-input {
+    flex-direction: column;
+    align-items: stretch;
+    flex-shrink: 0;
+    min-width: 0;
+    height: auto;
+    margin-top: 7px;
+    margin-bottom: 15px;
+}
+.ua-root .ua-labeled-input > .unity-base-field__label {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: auto;
+    flex-shrink: 0;
+    margin: 0 0 8px 0;
+    padding-top: 2px;
+    padding-bottom: 3px;
+    white-space: normal;
+    -unity-text-align: middle-left;
+}
+.ua-root .ua-labeled-input > .unity-base-field__input {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 100%;
+    min-width: 0;
+    min-height: 38px;
+}
+.ua-root .ua-labeled-input.ua-workspace-input-multiline > .unity-base-field__input {
+    min-height: 96px;
+}
+.ua-root .ua-task-goal .unity-text-field__input,
+.ua-root .ua-task-goal .unity-base-text-field__input {
+    -unity-text-align: upper-left;
+    padding-top: 11px;
+    padding-bottom: 11px;
+}
+
+/* Knowledge's expandable records contain many related paragraphs. */
+.ua-knowledge-page .ua-memory-record,
+.ua-knowledge-page .ua-memory-composer {
+    min-width: 0;
+    flex-shrink: 0;
+    margin-top: 8px;
+    margin-bottom: 16px;
+}
+.ua-knowledge-page .ua-memory-record .unity-foldout__content,
+.ua-knowledge-page .ua-memory-composer .unity-foldout__content {
+    min-width: 0;
+    padding-top: 10px;
+    padding-bottom: 14px;
+}
+.ua-knowledge-page .ua-memory-record .ua-small,
+.ua-knowledge-page .ua-memory-record .ua-subtle,
+.ua-knowledge-page .ua-memory-record .ua-amber,
+.ua-knowledge-page .ua-memory-composer .ua-subtle {
+    height: auto;
+    min-width: 0;
+    white-space: normal;
+    flex-shrink: 0;
+    padding-top: 4px;
+    padding-bottom: 7px;
+    margin-bottom: 10px;
+}
+.ua-knowledge-page .ua-memory-record Button,
+.ua-knowledge-page .ua-memory-composer Button {
+    align-self: flex-start;
+    margin-top: 7px;
+    margin-bottom: 12px;
+}
+
+
+/* Final pass through Overview, Chat and connection settings: text must stay
+   readable without relying on native single-line Editor label heights. */
+.ua-overview-card > .ua-small,
+.ua-overview-card > .ua-subtle,
+.ua-overview-task .ua-small,
+.ua-overview-task .ua-subtle {
+    min-width: 0;
+    height: auto;
+    flex-shrink: 0;
+    white-space: normal;
+    padding-top: 3px;
+    padding-bottom: 5px;
+    margin-bottom: 9px;
+}
+.ua-overview-card > .ua-card-title { padding-bottom: 4px; }
+.ua-chat-message-body {
+    height: auto;
+    min-width: 0;
+    white-space: normal;
+    padding-top: 4px;
+    padding-bottom: 7px;
+}
+.ua-chat-message-head {
+    min-width: 0;
+    align-content: center;
+    margin-bottom: 13px;
+}
+.ua-chat-empty-hint {
+    height: auto;
+    flex-shrink: 0;
+    padding-top: 5px;
+    padding-bottom: 9px;
+}
+.ua-mcp-page .ua-card > .ua-small,
+.ua-mcp-page .ua-card > .ua-subtle,
+.ua-mcp-page .ua-agent-advanced .ua-small,
+.ua-mcp-page .ua-agent-advanced .ua-subtle {
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+    flex-shrink: 0;
+    padding-top: 3px;
+    padding-bottom: 7px;
+    margin-bottom: 12px;
+}
+.ua-mcp-page .ua-card > .ua-section-title {
+    padding-bottom: 4px;
+    margin-bottom: 14px;
+}
+.ua-mcp-page .ua-labeled-input { margin-bottom: 16px; }
+.ua-mcp-page .ua-agent-advanced > .unity-foldout__content {
+    min-width: 0;
+    padding-top: 10px;
+    padding-bottom: 14px;
+}
+.ua-mcp-page .ua-mcp-actions {
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+    margin-top: 12px;
+    margin-bottom: 15px;
+}
+
+
+/* Task history shares Chat's interaction anatomy, with a bounded sidebar
+   scroller. Never let the cards shrink into the composer or toolbar. */
+.ua-session-sidebar .ua-task-history-scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+.ua-session-sidebar .ua-task-history-entries {
+    flex-grow: 0;
+    flex-shrink: 0;
+    min-width: 0;
+    padding-top: 4px;
+    padding-bottom: 12px;
+}
+.ua-session-sidebar .ua-task-history-item {
+    flex-shrink: 0;
+    min-width: 0;
+    max-width: 100%;
+    margin-bottom: 9px;
+}
+.ua-session-sidebar .ua-task-history-item .ua-chat-sidebar-open {
+    min-height: 60px;
+    height: auto;
+    min-width: 0;
+}
+.ua-session-sidebar .ua-task-history-item .ua-chat-sidebar-title,
+.ua-session-sidebar .ua-task-history-item .ua-chat-sidebar-status {
+    flex-shrink: 0;
+    white-space: normal;
+    -unity-text-align: middle-left;
+}
+.ua-session-sidebar > .ua-chat-sidebar-hint {
+    min-width: 0;
+    flex-shrink: 0;
+    margin-top: 9px;
+    margin-bottom: 3px;
+}
+
+/* The input hint is a text state, not an extra floating label. Keep the
+   single-line hint centered and the multiline hint top-left. */
+.ua-root TextField .unity-base-text-field__input--placeholder {
+    -unity-text-align: middle-left;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    color: #829ab3;
+}
+.ua-root .ua-workspace-input-multiline .unity-base-text-field__input--placeholder,
+.ua-root .ua-task-goal .unity-base-text-field__input--placeholder {
+    -unity-text-align: upper-left;
+    padding-top: 11px;
+    padding-bottom: 11px;
+}
+
+
+/* Task composer: distinct selection, guidance, and action rows.
+   Send/Queue stays at the trailing edge, while the request type stays left. */
+.ua-session-composer .ua-session-selection-controls {
+    flex-shrink: 0;
+    min-width: 0;
+    margin-top: 5px;
+    margin-bottom: 9px;
+}
+.ua-session-composer .ua-session-selection-options {
+    min-width: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 5px;
+}
+.ua-session-composer .ua-session-selection-hint {
+    min-width: 0;
+    height: auto;
+    flex-shrink: 0;
+    white-space: normal;
+    font-size: 12px;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    margin-top: 5px;
+    margin-bottom: 8px;
+}
+.ua-session-composer .ua-session-composer-footer {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    justify-content: space-between;
+    flex-shrink: 0;
+    min-width: 0;
+    min-height: 49px;
+    height: auto;
+    padding-top: 8px;
+    padding-bottom: 4px;
+    border-top-width: 1px;
+    border-top-color: #36516c;
+}
+.ua-session-composer .ua-session-composer-footer > .ua-session-request-type {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 150px;
+    min-height: 38px;
+    height: 38px;
+    margin: 3px 10px 3px 0;
+    align-self: center;
+}
+.ua-session-composer .ua-session-composer-footer > .ua-session-request-type > .unity-base-field__input {
+    min-width: 0;
+    min-height: 36px;
+    height: 36px;
+    align-items: center;
+    background-color: #243b52;
+    border-width: 1px;
+    border-color: #597590;
+    border-radius: 6px;
+    padding-left: 10px;
+    padding-right: 8px;
+}
+.ua-session-composer .ua-session-request-type .unity-popup-field__text {
+    color: #eef6ff;
+    font-size: 13px;
+    -unity-text-align: middle-left;
+}
+.ua-session-composer .ua-session-composer-actions {
+    flex-direction: row;
+    flex-grow: 1;
+    flex-shrink: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: center;
+    justify-content: flex-end;
+    min-width: 96px;
+    min-height: 42px;
+}
+.ua-session-composer .ua-session-composer-actions > Button {
+    flex-grow: 0;
+    flex-shrink: 0;
+    min-height: 38px;
+    height: auto;
+    max-width: 100%;
+    margin: 3px 0 3px 8px;
+    padding: 8px 14px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+}
+.ua-session-composer .ua-session-composer-send {
+    min-width: 96px;
+}
+
+
+/* Conversation-first UI hierarchy. Main conversation is the primary surface;
+   sidebar/context are secondary and the input composer is always visible. */
+.ua-session-page { padding: 8px; }
+.ua-session-toolbar {
+    min-height: 42px;
+    align-items: center;
+    margin-bottom: 8px;
+}
+.ua-session-toolbar > .ua-section-title {
+    font-size: 20px;
+    margin-right: 15px;
+}
+.ua-session-toolbar > Button {
+    min-height: 36px;
+    padding: 7px 13px;
+    margin: 2px 7px 2px 0;
+    -unity-text-align: middle-center;
+}
+.ua-session-main {
+    border-color: #47617d;
+    background-color: #14263a;
+}
+.ua-session-header {
+    min-width: 0;
+    padding: 10px 14px 9px 14px;
+    background-color: #1d344a;
+}
+.ua-session-header-main {
+    flex-wrap: wrap;
+    align-items: center;
+    align-content: flex-start;
+    min-width: 0;
+    min-height: 42px;
+    margin-bottom: 4px;
+}
+.ua-session-header-main > .ua-session-title {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 160px;
+    font-size: 17px;
+    color: #f5f9ff;
+    margin-bottom: 6px;
+}
+.ua-session-header-main > .ua-session-state {
+    flex-shrink: 0;
+    padding: 6px 8px;
+    background-color: #263f57;
+    border-radius: 5px;
+    -unity-text-align: middle-center;
+}
+.ua-session-header-actions {
+    flex-grow: 0;
+    flex-shrink: 0;
+    flex-wrap: wrap;
+    align-items: center;
+    min-width: 0;
+    margin-left: auto;
+}
+.ua-session-header-actions > Button {
+    min-height: 34px;
+    margin: 2px 0 2px 7px;
+    padding: 6px 10px;
+    -unity-text-align: middle-center;
+}
+.ua-session-header-status {
+    min-width: 0;
+    height: auto;
+    white-space: normal;
+    font-size: 12px;
+    padding-top: 2px;
+    padding-bottom: 3px;
+    margin: 0;
+    color: #bed2e4;
+}
+.ua-session-body { min-height: 0; }
+.ua-session-body > .ua-session-scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+}
+.ua-session-scroll .unity-scroll-view__content-container {
+    min-width: 0;
+    padding: 13px 16px 22px 16px;
+}
+.ua-session-card {
+    min-width: 0;
+    height: auto;
+    padding: 15px 16px;
+    margin-bottom: 14px;
+}
+.ua-session-card > .ua-card-title {
+    font-size: 15px;
+    color: #f0f7ff;
+    margin-bottom: 8px;
+}
+.ua-session-card > .ua-result-text {
+    font-size: 14px;
+    color: #e4effb;
+    white-space: normal;
+    padding-top: 4px;
+    padding-bottom: 5px;
+}
+.ua-session-card > .ua-session-meta {
+    font-size: 12px;
+    margin-bottom: 8px;
+}
+.ua-session-composer {
+    padding: 9px 14px 10px 14px;
+    background-color: #1b3249;
+}
+.ua-session-composer .ua-session-input {
+    flex-grow: 0;
+    flex-shrink: 0;
+    max-height: 96px;
+    margin-bottom: 9px;
+}
+.ua-session-composer .ua-session-selection-controls {
+    margin-top: 1px;
+    margin-bottom: 4px;
+}
+.ua-session-composer .ua-session-selection-options {
+    margin-bottom: 0;
+    flex-wrap: wrap;
+    align-items: center;
+}
+.ua-session-composer .ua-session-selection-options > Button {
+    min-height: 33px;
+    height: auto;
+    margin: 2px 7px 3px 0;
+    padding: 6px 10px;
+    font-size: 12px;
+}
+.ua-session-composer .ua-session-selection-help-toggle {
+    min-width: 32px;
+    border-color: #52718e;
+    color: #b9d3e8;
+}
+.ua-session-composer .ua-session-selection-hint {
+    padding-top: 6px;
+    padding-bottom: 6px;
+    margin-bottom: 5px;
+}
+.ua-session-composer .ua-session-composer-footer {
+    flex-wrap: nowrap;
+    align-items: center;
+    min-height: 46px;
+    padding-top: 5px;
+    padding-bottom: 0;
+}
+.ua-session-composer .ua-session-composer-footer > .ua-session-request-type {
+    margin: 2px 10px 2px 0;
+    flex-shrink: 0;
+    align-self: center;
+    height: 38px;
+    min-height: 38px;
+}
+.ua-session-composer .ua-session-composer-footer > .ua-session-request-type > .unity-base-field__label {
+    display: none;
+    width: 0;
+    min-width: 0;
+}
+.ua-session-composer .ua-session-request-type .unity-base-popup-field__text,
+.ua-session-composer .ua-session-request-type .unity-popup-field__text {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
+    min-height: 32px;
+    height: 32px;
+    align-self: center;
+    -unity-text-align: middle-left;
+    padding-top: 5px;
+    padding-bottom: 5px;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+.ua-session-composer .ua-session-composer-actions {
+    min-height: 38px;
+}
+.ua-session-composer .ua-session-composer-actions > Button {
+    min-height: 36px;
+    padding: 7px 13px;
+    margin-top: 2px;
+    margin-bottom: 2px;
+}
+.ua-session-composer .ua-session-composer-send {
+    min-width: 104px;
+    font-size: 14px;
+    -unity-font-style: bold;
+}
+
+/* Chat has the same main-first visual priority as Tasks. */
+.ua-chat-center {
+    background-color: #15283d;
+    border-left-width: 1px;
+    border-left-color: #375573;
+}
+.ua-chat-conversation-head { min-height: 56px; padding: 10px 14px; }
+.ua-chat-conversation-title { font-size: 18px; }
+.ua-chat-readonly-banner { padding: 7px 15px; }
+.ua-chat-message-list { padding: 17px 18px 22px 18px; }
+.ua-chat-message { padding: 16px; margin-bottom: 15px; }
+.ua-chat-message-body { font-size: 14px; }
+.ua-chat-message-author { font-size: 14px; }
+.ua-chat-composer { margin: 0 12px 10px 12px; }
+
+
+/* Collection scrolling: same independent list and stationary search pattern
+   as Task history, so long lists do not make the entire page unwieldy. */
+.ua-modules-page .ua-modules-sidebar {
+    min-width: 0;
+    flex-direction: column;
+    flex-shrink: 0;
+    background-color: #182b3f;
+    border-width: 1px;
+    border-color: #36516c;
+    border-radius: 8px;
+    padding: 9px;
+}
+.ua-modules-page .ua-modules-search {
+    flex-grow: 0;
+    flex-shrink: 0;
+    width: 100%;
+    margin-top: 1px;
+    margin-bottom: 11px;
+}
+.ua-modules-page .ua-modules-list-scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-height: 0;
+    min-width: 0;
+    overflow: hidden;
+}
+.ua-modules-page .ua-modules-list-scroll .unity-scroll-view__content-container {
+    min-width: 0;
+    padding-right: 5px;
+    padding-bottom: 12px;
+}
+.ua-modules-page .ua-modules-list-item {
+    min-width: 0;
+    width: 100%;
+    height: auto;
+    min-height: 40px;
+    flex-shrink: 0;
+    padding: 9px 11px;
+    margin-bottom: 7px;
+    border-width: 1px;
+    border-color: #39546e;
+    border-radius: 6px;
+    background-color: #20384e;
+    -unity-text-align: middle-left;
+}
+.ua-modules-page .ua-modules-list-item-active {
+    border-left-width: 3px;
+    border-left-color: #8bbcff;
+    background-color: #2d4b68;
+}
+.ua-skills-page .ua-skills-results-host {
+    min-width: 0;
+    flex-shrink: 0;
+    margin-top: 9px;
+}
+.ua-skills-page .ua-skills-results-scroll {
+    min-width: 0;
+    width: 100%;
+    flex-grow: 0;
+    flex-shrink: 0;
+    border-width: 1px;
+    border-color: #36516c;
+    border-radius: 8px;
+    background-color: #14263a;
+    padding: 10px;
+}
+.ua-skills-page .ua-skills-results-scroll .unity-scroll-view__content-container {
+    min-width: 0;
+    padding-right: 5px;
+    padding-bottom: 16px;
+}
+.ua-knowledge-page .ua-knowledge-assets-scroll {
+    flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 220px;
+    max-width: 420px;
+    height: 435px;
+    margin-right: 12px;
+    margin-bottom: 12px;
+    padding: 10px;
+    border-width: 1px;
+    border-color: #36516c;
+    border-radius: 8px;
+    background-color: #182b3e;
+}
+.ua-knowledge-page .ua-knowledge-assets-scroll .ua-knowledge-asset-list {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 0;
+    flex-shrink: 0;
+    margin: 0;
+    padding: 0 5px 14px 0;
+    background-color: rgba(0,0,0,0);
+}
+.ua-knowledge-page .ua-knowledge-assets-scroll .unity-scroll-view__content-container {
+    min-width: 0;
+}
+.ua-knowledge-page .ua-knowledge-explorer .ua-knowledge-inspector {
+    min-width: 230px;
+    flex-grow: 2;
+}
+
+/* Work / Question / Scope change now uses the same button-menu
+   mechanism as model/workflow choices; no native dropdown baseline offset. */
+.ua-session-composer .ua-session-composer-footer > Button.ua-session-request-type {
+    width: 150px;
+    min-width: 132px;
+    height: 38px;
+    min-height: 38px;
+    flex-grow: 0;
+    flex-shrink: 0;
+    align-self: center;
+    justify-content: center;
+    padding: 7px 12px;
+    margin: 2px 10px 2px 0;
+    border-width: 1px;
+    border-color: #6688a7;
+    border-radius: 6px;
+    background-color: #274761;
+    color: #ecf5ff;
+    font-size: 13px;
+    -unity-text-align: middle-left;
+}
+.ua-session-composer .ua-session-composer-footer > Button.ua-session-request-type:hover {
+    background-color: #345e80;
+    border-color: #95b8da;
+}

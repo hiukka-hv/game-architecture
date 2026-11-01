@@ -1,0 +1,14 @@
+{
+    "id": "standalone-connection-check-20261026",
+    "status": "ok",
+    "message": "Local checks started; read Exchange/connection_check.json.",
+    "utc": "2026-10-26T16:40:34.2724877Z",
+    "scene": "",
+    "archive": "Assets/AIPlaytester/Exchange/Responses/639286296342724877-32573bc00787477ca21a90959c4ead77.json",
+    "evidenceArtifact": "",
+    "revision": 40,
+    "playing": false,
+    "compiling": false,
+    "hierarchyTruncated": false,
+    "objects": []
+}

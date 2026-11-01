@@ -1,0 +1,14 @@
+{
+    "id": "graph-scan-present-20261026",
+    "status": "ok",
+    "message": "",
+    "utc": "2026-10-26T15:40:01.0852746Z",
+    "scene": "",
+    "archive": "Assets/AIPlaytester/Exchange/Responses/639286260010852746-4266fa51897b45788bbb077c3d071276.json",
+    "evidenceArtifact": "Assets/AIPlaytester/Exchange/Graphs/7c9218f9709a4d0ea7331f804950c882.json",
+    "revision": 23,
+    "playing": false,
+    "compiling": false,
+    "hierarchyTruncated": false,
+    "objects": []
+}

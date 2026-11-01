@@ -1,0 +1,14 @@
+{
+    "id": "trace-start-menu-receiver-20261026",
+    "status": "ok",
+    "message": "",
+    "utc": "2026-10-26T16:00:28.2910934Z",
+    "scene": "",
+    "archive": "Assets/AIPlaytester/Exchange/Responses/639286272282910934-426cb4be4140430c9270d054112f4d79.json",
+    "evidenceArtifact": "Assets/AIPlaytester/Exchange/Traces/d3888a4023d54dba99396bc1d116e1ac.json",
+    "revision": 25,
+    "playing": false,
+    "compiling": false,
+    "hierarchyTruncated": false,
+    "objects": []
+}

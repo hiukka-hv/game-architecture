@@ -1,0 +1,16 @@
+{
+    "references": [
+        {
+            "guid": "f3df2738ba5603a4fa64bcf936502fc9",
+            "path": "Assets/Core/Foundation/Game/Moduns/Scene/on_load_scene_event.asset"
+        },
+        {
+            "guid": "0f563e7d831a3024a8c56cf4f9d3fc04",
+            "path": "Assets/_Root/Game/GamePlay/Energy/Data/energy_data.asset"
+        },
+        {
+            "guid": "33fc62edfabb0ca4eac96225747087cb",
+            "path": "Assets/_Root/Game/GamePlay/Configs/gameplay_configs.asset"
+        }
+    ]
+}

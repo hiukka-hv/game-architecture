@@ -1,0 +1,13 @@
+{
+    "utc": "2026-10-28T08:16:06.1035139Z",
+    "status": "verified",
+    "backup": "C:\\Users\\Hiu\\Documents\\GitHub\\Villians-Escape\\AIPlaytesterData\\LegacyProjectAnalyzer-20261028",
+    "error": "",
+    "oldAnalyzerRemoved": true,
+    "oldKnowledgeArchived": true,
+    "menuExecuted": true,
+    "windowOpened": true,
+    "menus": [
+        "Tools/Unity AI Workspace | AIPlaytester.Editor.UnityAIWorkspaceWindow"
+    ]
+}

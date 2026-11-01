@@ -1,0 +1,27 @@
+{
+    "id": "local-connection-check-6cc17078f78d4e6c833b30a3c3f0d035",
+    "status": "ok",
+    "message": "",
+    "utc": "2026-10-26T16:37:06.2667034Z",
+    "scene": "Assets/_Root/Game/Precent/present.unity",
+    "archive": "Assets/AIPlaytester/Exchange/Responses/639286294262667034-54fb3d905dd24d11a147a440b3e6a615.json",
+    "evidenceArtifact": "",
+    "revision": 39,
+    "playing": false,
+    "compiling": false,
+    "hierarchyTruncated": false,
+    "objects": [
+        {
+            "path": "AppStart",
+            "components": [
+                "UnityEngine.Transform",
+                "AppStart"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        }
+    ]
+}

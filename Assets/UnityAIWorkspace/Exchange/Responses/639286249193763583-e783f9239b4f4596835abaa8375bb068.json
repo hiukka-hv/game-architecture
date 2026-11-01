@@ -1,0 +1,27 @@
+{
+    "id": "foundation-observe-archive-20261026",
+    "status": "ok",
+    "message": "",
+    "utc": "2026-10-26T15:21:59.3728500Z",
+    "scene": "Assets/_Root/Game/Precent/present.unity",
+    "archive": "Assets/AIPlaytester/Exchange/Responses/639286249193763583-e783f9239b4f4596835abaa8375bb068.json",
+    "evidenceArtifact": "",
+    "revision": 8,
+    "playing": false,
+    "compiling": false,
+    "hierarchyTruncated": false,
+    "objects": [
+        {
+            "path": "AppStart",
+            "components": [
+                "UnityEngine.Transform",
+                "AppStart"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        }
+    ]
+}

@@ -1,0 +1,3445 @@
+{
+    "schemaVersion": 1,
+    "projectId": "e3a78b9e06e4a0f9f30b54889128f8f8971270d49f4df24d2aa2181ed7a53348",
+    "generatedUtc": "2026-11-01T06:38:01.1686710Z",
+    "sourceRevision": "0e6e6219b40f433fec474eb488e14f39be5cdbe9e93efad50d69aedcd8d97832",
+    "coverageNote": "Read-only bounded Editor asset index. Serialized structure and dependencies only; no verified gameplay behavior, complete project baseline or runtime execution.",
+    "truncated": true,
+    "totalCandidates": 1531,
+    "indexedCount": 220,
+    "assets": [
+        {
+            "id": "afbb9ca38982b89439d1a9ca7ef40819",
+            "path": "Assets/AddressableAssetsData/AddressableAssetGroupSortSettings.asset",
+            "assetType": "scriptableObject",
+            "name": "AddressableAssetGroupSortSettings",
+            "dependencyHash": "6f9aa03d3b46bb4123f3be37ea78fe5c",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "3352b58fab0ea684490de9dbfc4c99b9",
+            "path": "Assets/AddressableAssetsData/AddressableAssetSettings.asset",
+            "assetType": "scriptableObject",
+            "name": "AddressableAssetSettings",
+            "dependencyHash": "b75223c3dcd90d469805ebb01ba33a1f",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "7d44cadc34f2ed6479ab5ce31c5940c8",
+            "path": "Assets/AddressableAssetsData/AssetGroupTemplates/Packed Assets.asset",
+            "assetType": "scriptableObject",
+            "name": "Packed Assets",
+            "dependencyHash": "2a6a8cdd25fd5d9332448bf5f7a7340c",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "96eb4f9c446109b47a8c26035242a34a",
+            "path": "Assets/AddressableAssetsData/AssetGroups/Default Local Group.asset",
+            "assetType": "scriptableObject",
+            "name": "Default Local Group",
+            "dependencyHash": "5b749f97459887f29093f0776b7394ab",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "b3aba3acb3e99f54c8cd1f5702f57b8d",
+            "path": "Assets/AddressableAssetsData/AssetGroups/Scenes.asset",
+            "assetType": "scriptableObject",
+            "name": "Scenes",
+            "dependencyHash": "cb0657c6743cfd61459f11335ed45306",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "9987606667963664aa6bf7e0cd253081",
+            "path": "Assets/AddressableAssetsData/AssetGroups/Schemas/Default Local Group_BundledAssetGroupSchema.asset",
+            "assetType": "scriptableObject",
+            "name": "Default Local Group_BundledAssetGroupSchema",
+            "dependencyHash": "8fc3f8d2f26054d259e2517ca03b06b4",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "3b051656298925c479bc01809e4f45b3",
+            "path": "Assets/AddressableAssetsData/AssetGroups/Schemas/Default Local Group_ContentUpdateGroupSchema.asset",
+            "assetType": "scriptableObject",
+            "name": "Default Local Group_ContentUpdateGroupSchema",
+            "dependencyHash": "9d5c717a96585c29127f9f815c123027",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "2d916dc2b897e1840bb2fd35e53d6be1",
+            "path": "Assets/AddressableAssetsData/AssetGroups/Schemas/Scenes_BundledAssetGroupSchema.asset",
+            "assetType": "scriptableObject",
+            "name": "Scenes_BundledAssetGroupSchema",
+            "dependencyHash": "c70eb9df49de301b865c93fcc6a46f4f",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "7f251190373c7c14c98ec7d1cbcdb4bf",
+            "path": "Assets/AddressableAssetsData/AssetGroups/Schemas/Scenes_ContentUpdateGroupSchema.asset",
+            "assetType": "scriptableObject",
+            "name": "Scenes_ContentUpdateGroupSchema",
+            "dependencyHash": "19b5000b2e560458632987dbbfdf38e7",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "70ef3767a6bded742b6b15c5982bfb49",
+            "path": "Assets/AddressableAssetsData/DataBuilders/BuildScriptFastMode.asset",
+            "assetType": "scriptableObject",
+            "name": "BuildScriptFastMode",
+            "dependencyHash": "732b31abba1f8b21364391cb4f32fa7f",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "877f29867c3837a40bfb06d5047a0175",
+            "path": "Assets/AddressableAssetsData/DataBuilders/BuildScriptPackedMode.asset",
+            "assetType": "scriptableObject",
+            "name": "BuildScriptPackedMode",
+            "dependencyHash": "cd5bae212f12a1075e4a29d17ab196c7",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "771cb572e14aa444191b520b5e6cf308",
+            "path": "Assets/AddressableAssetsData/DataBuilders/BuildScriptPackedPlayMode.asset",
+            "assetType": "scriptableObject",
+            "name": "BuildScriptPackedPlayMode",
+            "dependencyHash": "3847ac77453782682aece11a52db5523",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "ce22af0a98560704cae08e8aeb36af78",
+            "path": "Assets/AddressableAssetsData/DefaultObject.asset",
+            "assetType": "scriptableObject",
+            "name": "DefaultObject",
+            "dependencyHash": "aa8fb2817177570a2551709b8fef1f54",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "a3ace2518d034ef18b55d595cc064d39",
+            "path": "Assets/Game/Configs/Flow/ApplicationRoutingConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "ApplicationRoutingConfig",
+            "dependencyHash": "48f2bfe81ee707d4aee83e01a7aeb4ee",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/ApplicationRouting/ApplicationRoutingConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "13d7acfc59b747fc95891ed3dca56466",
+            "path": "Assets/Game/Configs/Flow/Conditions/SplashEnabledGameFlowCondition.asset",
+            "assetType": "scriptableObject",
+            "name": "SplashEnabledGameFlowCondition",
+            "dependencyHash": "6a2015e20229adc0e9101987c7e6b87b",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Conditions/SplashEnabledGameFlowCondition.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "d397834d4b1640b8aeb6f19aad369a96",
+            "path": "Assets/Game/Configs/Flow/GameFlowPipelineConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "GameFlowPipelineConfig",
+            "dependencyHash": "9f367e55841377c09cd88ef29d3b29a9",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/GameFlowPipelineConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "f5fb169381934efbb6889989b5e42476",
+            "path": "Assets/Game/Configs/Flow/Routes/GameplayRoute.asset",
+            "assetType": "scriptableObject",
+            "name": "GameplayRoute",
+            "dependencyHash": "6de42bf26e5d6618b2a8b7864332fedc",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/ApplicationRouting/ApplicationRoute.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "c16b8c731a7f4679b1f968436404f311",
+            "path": "Assets/Game/Configs/Flow/Routes/MenuRoute.asset",
+            "assetType": "scriptableObject",
+            "name": "MenuRoute",
+            "dependencyHash": "35256e395c5fd0ebbccd07a471a66359",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/ApplicationRouting/ApplicationRoute.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "b98026432ca94fb43a0a2d4d4147e595",
+            "path": "Assets/Game/Configs/Flow/Scopes/LoadingGameFlowPhaseScope.asset",
+            "assetType": "scriptableObject",
+            "name": "LoadingGameFlowPhaseScope",
+            "dependencyHash": "4a0f8d6ed0543c020feb5a7247600b89",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Scopes/LoadingGameFlowPhaseScope.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "3f21a4368d74459db073c5ad9f63d91d",
+            "path": "Assets/Game/Configs/Flow/Steps/ApplyQualityGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "ApplyQualityGameFlowStep",
+            "dependencyHash": "fb422454724c80a57083c7c9cc9605ba",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/ApplyQualityGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "6454e2997cb348f49512ba7c65811d38",
+            "path": "Assets/Game/Configs/Flow/Steps/CheckConnectivityGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "CheckConnectivityGameFlowStep",
+            "dependencyHash": "5f68e5dac627aeab588e8649f1b8a8c8",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/CheckConnectivityGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "a2c34f8ac90c6884787e078cda19bcfb",
+            "path": "Assets/Game/Configs/Flow/Steps/EnterInitialRouteGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "EnterInitialRouteGameFlowStep",
+            "dependencyHash": "7e97c15907dd2ddd1442018b46924250",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/EnterInitialRouteGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "d5b3fc9330256f8438b4395eb4f1dd87",
+            "path": "Assets/Game/Configs/Flow/Steps/EnterLoadingGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "EnterLoadingGameFlowStep",
+            "dependencyHash": "784435e235c954712c77a575eee341b6",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/EnterLoadingGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "61550ced69f6b774bb863444865744db",
+            "path": "Assets/Game/Configs/Flow/Steps/EnterSplashGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "EnterSplashGameFlowStep",
+            "dependencyHash": "3a53b1b836e7d359e9ad9bd785623e7d",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/EnterSplashGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "ad5e003000034e99a001000000000103",
+            "path": "Assets/Game/Configs/Flow/Steps/InitializeAdvertisingGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "InitializeAdvertisingGameFlowStep",
+            "dependencyHash": "e40516b4f2d8b622feb29aee6949baa6",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/InitializeAdvertisingGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "b3ab538538d84b098738a04107fcde44",
+            "path": "Assets/Game/Configs/Flow/Steps/InitializeAnalyticsGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "InitializeAnalyticsGameFlowStep",
+            "dependencyHash": "401f715f3cf1fb7a5cf6f93f0b949962",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/InitializeAnalyticsGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "134c0214893c492488a6402e3b447e3f",
+            "path": "Assets/Game/Configs/Flow/Steps/InitializeIAPGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "InitializeIAPGameFlowStep",
+            "dependencyHash": "4bd93ef1b0b68ad61190578f25b426eb",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/InitializeIAPGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "b1b2a7c4d421403085c12937d3821ee1",
+            "path": "Assets/Game/Configs/Flow/Steps/InitializePlayerAccountGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "InitializePlayerAccountGameFlowStep",
+            "dependencyHash": "41e426f4a614384e7b017b5927973567",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/InitializePlayerAccountGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "eb07c1bfe42a469eb9ea4dfddbc2f94b",
+            "path": "Assets/Game/Configs/Flow/Steps/InitializePrivacyConsentGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "InitializePrivacyConsentGameFlowStep",
+            "dependencyHash": "ff74ca22512addbc8f10b27e40287175",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/InitializePrivacyConsentGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "4be0af19ba88d8143a91821d23b14144",
+            "path": "Assets/Game/Configs/Flow/Steps/LoadInitialRouteGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "LoadInitialRouteGameFlowStep",
+            "dependencyHash": "3c5d50e5265288935e3d5e99e7dbae39",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/LoadInitialRouteGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "73d735c93b6b4d31ac7d264fd3d34823",
+            "path": "Assets/Game/Configs/Flow/Steps/LoadLoadingSceneGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "LoadLoadingSceneGameFlowStep",
+            "dependencyHash": "51a6a628aff47ad9ada47d04397caaa2",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/LoadSceneGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "438905e20ed248538a7461c4fd498d47",
+            "path": "Assets/Game/Configs/Flow/Steps/LoadLocalGuestProfileGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "LoadLocalGuestProfileGameFlowStep",
+            "dependencyHash": "42072098031400937ebf79b95019e1a4",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/LoadLocalGuestProfileGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "0cc8ce3022a33f34a834ecc20ee54ad9",
+            "path": "Assets/Game/Configs/Flow/Steps/LoadPersistentServicesGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "LoadPersistentServicesGameFlowStep",
+            "dependencyHash": "363f298c7bad8c199744a9a7105bb49c",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/LoadSceneGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "a03f9fa67f096f44095586e72c4be620",
+            "path": "Assets/Game/Configs/Flow/Steps/LoadSettingsGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "LoadSettingsGameFlowStep",
+            "dependencyHash": "501f4453fde6b550dcfed3e0dedb9a7c",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/LoadSettingsGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "9babc44ce4400694f9168d029bdde99d",
+            "path": "Assets/Game/Configs/Flow/Steps/PlaySplashEnterGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "PlaySplashEnterGameFlowStep",
+            "dependencyHash": "a94af95ef9b5fc7c78b58f247062406b",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/PlaySplashEnterGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "7b30c225a8414c35b6f94573ec2c9ec1",
+            "path": "Assets/Game/Configs/Flow/Steps/PrepareInitialRouteGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "PrepareInitialRouteGameFlowStep",
+            "dependencyHash": "6d70bd24a52f0726b53ee6a230d45f8d",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/PrepareInitialRouteGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "587b1650f541441fd0d360754d260cbf",
+            "path": "Assets/Game/Configs/Flow/Steps/RefreshRemoteConfigGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "RefreshRemoteConfigGameFlowStep",
+            "dependencyHash": "7d5e16b8bf96de07fa1a0df50d55cab0",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/RefreshRemoteConfigGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "a851a076006f4b26ae428f1164f2378f",
+            "path": "Assets/Game/Configs/Flow/Steps/ReleaseInitialSceneGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "ReleaseInitialSceneGameFlowStep",
+            "dependencyHash": "c9bacf9243e41446e30f599a7dab5db5",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/ReleaseInitialSceneGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "7968475cc3e24d90adf3f27db8f81077",
+            "path": "Assets/Game/Configs/Flow/Steps/ResolveAnalyticsConsentGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "ResolveAnalyticsConsentGameFlowStep",
+            "dependencyHash": "54564c90aef17b533cf74d328ab04202",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/ResolveAnalyticsConsentGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "8f54eb23422d4a448ccf04a72d2cba55",
+            "path": "Assets/Game/Configs/Flow/Steps/StartOptionalServicesGameFlowStep.asset",
+            "assetType": "scriptableObject",
+            "name": "StartOptionalServicesGameFlowStep",
+            "dependencyHash": "08ed52a5cc1c992994b3e0dc0296a065",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Flow/Steps/StartOptionalServicesGameFlowStep.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "bf1ad52bf96f4970997eace293fce735",
+            "path": "Assets/Game/Configs/GameRuntimeConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "GameRuntimeConfig",
+            "dependencyHash": "54884ba42ed07594a36d9be1dbc994ec",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Configuration/GameRuntimeConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "0eba89e875774f748286ddc2b2975ec0",
+            "path": "Assets/Game/Configs/Presentation/ActionButtonMotionConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "ActionButtonMotionConfig",
+            "dependencyHash": "80159aa46eecbd7f4d4206c976b82b31",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiActionButtonMotionConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "4114bcfb5937e5c4d8922df6e6b63b15",
+            "path": "Assets/Game/Configs/Presentation/LoadingConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "LoadingConfig",
+            "dependencyHash": "b556f44509ae4db0c6283891fa0054c2",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Loading/LoadingConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "6014b24358da432fb7e519c1660ff9e0",
+            "path": "Assets/Game/Configs/Presentation/MenuUINavigationCatalog.asset",
+            "assetType": "scriptableObject",
+            "name": "MenuUINavigationCatalog",
+            "dependencyHash": "2edb46824ac106891f8540e8472f738e",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UINavigationCatalog.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "6c90a81c0798a36438c6ec16f525b55c",
+            "path": "Assets/Game/Configs/Presentation/SplashConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "SplashConfig",
+            "dependencyHash": "44de53c629225562da2386f66678883c",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Splash/SplashConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "0fa2484cceb8cff4cbd02f67b1baf4ca",
+            "path": "Assets/Game/Configs/Presentation/TransitionConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "TransitionConfig",
+            "dependencyHash": "7d8f1b66acc9959056e0bfe97c0292b6",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Transition/Runtime/Unity/TransitionConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "9b9e29055611fd8418c5d07b12a60818",
+            "path": "Assets/Game/Configs/Scenes/LoadingScene.asset",
+            "assetType": "scriptableObject",
+            "name": "LoadingScene",
+            "dependencyHash": "ae555c12e9d178215536c2c78df54e3d",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/GameScene.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "3c237b4f81f6cd14d8a330b09ea45ef7",
+            "path": "Assets/Game/Configs/Scenes/MenuScene.asset",
+            "assetType": "scriptableObject",
+            "name": "MenuScene",
+            "dependencyHash": "bdaaa9654c7520e19422ccdfa7aef257",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/GameScene.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "8b53f233f7814cf897d9ff1cea328b35",
+            "path": "Assets/Game/Configs/Scenes/NavigationLoadingScene.asset",
+            "assetType": "scriptableObject",
+            "name": "NavigationLoadingScene",
+            "dependencyHash": "2e673d1f658db752d970d1bf786ac3a2",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/GameScene.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "0b26fca420137994bab35061347169d1",
+            "path": "Assets/Game/Configs/Scenes/PersistentScene.asset",
+            "assetType": "scriptableObject",
+            "name": "PersistentScene",
+            "dependencyHash": "8884ea8b6e9aff0098cb8dd91922d0c6",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/GameScene.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "b3b3518d35074801c0533773b3c3aa3b",
+            "path": "Assets/Game/Configs/Scenes/SceneCatalog.asset",
+            "assetType": "scriptableObject",
+            "name": "SceneCatalog",
+            "dependencyHash": "a2d205e65d3e272ca9f0f4ec253728f2",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/SceneCatalog.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "c3520becd9fbb004591d8334325c84fa",
+            "path": "Assets/Game/Configs/Scenes/SplashScene.asset",
+            "assetType": "scriptableObject",
+            "name": "SplashScene",
+            "dependencyHash": "4969bba6fd1f949d3edf5125607d1886",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/GameScene.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "adcafe1000014e99a001000000000101",
+            "path": "Assets/Game/Configs/Services/Advertising/AdvertisingCatalog.asset",
+            "assetType": "scriptableObject",
+            "name": "AdvertisingCatalog",
+            "dependencyHash": "0164b3b3df95947a3ba00c1ce187ed7b",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Advertising/Runtime/Unity/AdvertisingCatalog.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "85cc6baf447b4da7b09af8d9d9f1bc9a",
+            "path": "Assets/Game/Configs/Services/Advertising/AdvertisingConfiguration.asset",
+            "assetType": "scriptableObject",
+            "name": "AdvertisingConfiguration",
+            "dependencyHash": "b31b35ea1d324b77d0bf2801bc556193",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Advertising/Runtime/Unity/AdvertisingConfiguration.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "5524e5689894a774da89f494f13e4679",
+            "path": "Assets/Game/Configs/Services/Advertising/AppLovinMAXAdvertisingProvider.asset",
+            "assetType": "scriptableObject",
+            "name": "AppLovinMAXAdvertisingProvider",
+            "dependencyHash": "b643871592a8b5cfbd5809183bede349",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Advertising/Providers/MAX/Runtime/MaxAdvertisingProviderFactoryAsset.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "aa5434eeafa50f3448029094a7c02e1f",
+            "path": "Assets/Game/Configs/Services/Advertising/RewardedAdPlacement.asset",
+            "assetType": "scriptableObject",
+            "name": "RewardedAdPlacement",
+            "dependencyHash": "e7bc702193e6783df211c71f3eca6c9b",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Advertising/Providers/MAX/Runtime/MaxRewardedAdAsset.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "367c0536a9fa4d2fbbcb5198d790fdcf",
+            "path": "Assets/Game/Configs/Services/Analytics/AnalyticsConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "AnalyticsConfig",
+            "dependencyHash": "04bb9c7350d1e8d1ed217ffbc0e20b23",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Analytics/Runtime/Unity/AnalyticsConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "eb7eab44bdb04effaa157a5c5f449271",
+            "path": "Assets/Game/Configs/Services/Analytics/AnalyticsConsentPresentationConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "AnalyticsConsentPresentationConfig",
+            "dependencyHash": "bad3298ad2c1a40505166eed406559f7",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentPresentationConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "15cb64f17e4645f8bb9d5506cbf58b9d",
+            "path": "Assets/Game/Configs/Services/Analytics/AnalyticsOperationalCollectionEnabled.asset",
+            "assetType": "scriptableObject",
+            "name": "AnalyticsOperationalCollectionEnabled",
+            "dependencyHash": "dc9b0ff5dd52a32bab4ad2d008af92a7",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Events/Runtime/Unity/Variables/BoolVariable.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "255ea9fbf769440e85348e8d1cb449dd",
+            "path": "Assets/Game/Configs/Services/Analytics/FirebaseAnalyticsProvider.asset",
+            "assetType": "scriptableObject",
+            "name": "FirebaseAnalyticsProvider",
+            "dependencyHash": "41258a333286ce9a191031f0a36bdf8b",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Analytics/Providers/Firebase/Runtime/FirebaseAnalyticsProviderFactoryAsset.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "732637a0351b40cfaab9d35fe5d33f48",
+            "path": "Assets/Game/Configs/Services/ApplicationUi/ConnectivityPresentationConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "ConnectivityPresentationConfig",
+            "dependencyHash": "56c5baeb1564fc69d1d2b52001b7f176",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/ConnectivityPresentationConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "8728963353bf486f950ffb0f911c3289",
+            "path": "Assets/Game/Configs/Services/ApplicationUi/InAppNotificationConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "InAppNotificationConfig",
+            "dependencyHash": "07fb5f1e10266171d2e2eebec3cb2606",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "5d2175733f714b8ea8c7f2bf81d34e32",
+            "path": "Assets/Game/Configs/Services/Diagnostics/DiagnosticsUiConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "DiagnosticsUiConfig",
+            "dependencyHash": "4253bba168bd4d148443c36fd2be1743",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Diagnostics/Runtime/Unity/DiagnosticsUiConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "7b0c7c360d914fb8aa93333cba3031c1",
+            "path": "Assets/Game/Configs/Services/Haptics/HapticsConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "HapticsConfig",
+            "dependencyHash": "3f9575a58e96a6b8c5290128f45e27f3",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Haptics/Runtime/Unity/HapticsConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "15fe9015ca8d47b0ae2646603d8e4147",
+            "path": "Assets/Game/Configs/Services/IAP/GameIAPPurchaseProcessor.asset",
+            "assetType": "scriptableObject",
+            "name": "GameIAPPurchaseProcessor",
+            "dependencyHash": "22e8a8275ab5ee9780d1b71541d961e2",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Persistent/IAP/GameIAPPurchaseProcessorFactory.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "446212660f02403eb817e0664d75b784",
+            "path": "Assets/Game/Configs/Services/IAP/IAPCatalog.asset",
+            "assetType": "scriptableObject",
+            "name": "IAPCatalog",
+            "dependencyHash": "bc9c5c106eeb0ead935a6f51d8cd22e3",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/IAP/Runtime/Unity/IAPCatalog.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "7c4ca0c0b1d5432c88c15fc30a1cf0fa",
+            "path": "Assets/Game/Configs/Services/IAP/IAPConfiguration.asset",
+            "assetType": "scriptableObject",
+            "name": "IAPConfiguration",
+            "dependencyHash": "c6e97f5e2527c244623cb39494b88137",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/IAP/Runtime/Unity/IAPConfiguration.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "66a690a8ee9e45c8814b1c2bc4859ffd",
+            "path": "Assets/Game/Configs/Services/Identity/PlayerCloudConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "PlayerCloudConfig",
+            "dependencyHash": "398976d5a3f8d17ffc56636acb5581d7",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Persistent/Identity/PlayerCloudConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "a423f7b935e34edeaa002b1d8791f229",
+            "path": "Assets/Game/Configs/Services/Identity/UnityCloudCodeLookupConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "UnityCloudCodeLookupConfig",
+            "dependencyHash": "eef540e583d79b5de0d476e89813f667",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Persistent/Identity/UnityCloudCodeProgressLookupConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "8543ae0fa01e4a8da92187e07f324fe5",
+            "path": "Assets/Game/Configs/Services/Identity/UnityCloudConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "UnityCloudConfig",
+            "dependencyHash": "102812cfa44e2294dcce7187e27f699b",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Persistent/Identity/UnityPlayerProgressCloudConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "f290294b83a546eba238f3e4d4cd96ea",
+            "path": "Assets/Game/Configs/Services/Identity/UnityPlayerAccountsLoginConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "UnityPlayerAccountsLoginConfig",
+            "dependencyHash": "648ab4180c62f169f0af0e7f441e3bc5",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Persistent/Identity/UnityPlayerAccountsLoginConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "4c27e856444b4936af4bfa1198fc0fd2",
+            "path": "Assets/Game/Configs/Services/Identity/UnityPlayerAuthenticationConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "UnityPlayerAuthenticationConfig",
+            "dependencyHash": "6b66518a254a90fbc6fed6c0b700dacb",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Authentication/Runtime/Unity/UnityPlayerAuthenticationConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "31f11008e23d481c9c36d5c6ffb3ec1d",
+            "path": "Assets/Game/Configs/Services/Input/GameInputActions.inputactions",
+            "assetType": "scriptableObject",
+            "name": "GameInputActions",
+            "dependencyHash": "a9a80c0f990c9dab0f98c5d8f6848033",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "14b6f65470b64302bc6c94af7da47fe0",
+            "path": "Assets/Game/Configs/Services/LocalNotifications/LocalNotificationsConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "LocalNotificationsConfig",
+            "dependencyHash": "001195e352fbb611ea16a1a631650917",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/LocalNotifications/Runtime/Unity/LocalNotificationsConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "2abf98063f5446f78c7b97ebe6b66742",
+            "path": "Assets/Game/Configs/Services/LocalNotifications/SettingsNotificationConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "SettingsNotificationConfig",
+            "dependencyHash": "2a703005bf853c67b8a735692e77b421",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Settings/SettingsNotificationConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "fcfc4908ca5d4144b59be7e7fcab70ba",
+            "path": "Assets/Game/Configs/Services/Localization/LocalizationConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "LocalizationConfig",
+            "dependencyHash": "c7e0debc12a87cf6b6254c7adbdebbe4",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Localization/Runtime/Unity/LocalizationConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "fff0e7a7dd77b9c45b471cf863a4f9e9",
+            "path": "Assets/Game/Configs/Services/Localization/LocalizedFontProfile.asset",
+            "assetType": "scriptableObject",
+            "name": "LocalizedFontProfile",
+            "dependencyHash": "c881da456a158cf3534c256bb5f38619",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/LocalizedFontProfile.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "f11c459628ed4dce858da496ea03ea06",
+            "path": "Assets/Game/Configs/Services/Logging/LogConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "LogConfig",
+            "dependencyHash": "a3619a5ad69f8b3d216c71d5b1d8f22d",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Logging/Runtime/Unity/LogConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "584564d5d9e4411282d20c11624dce36",
+            "path": "Assets/Game/Configs/Services/Network/ApplicationConnectivityAccessPolicy.asset",
+            "assetType": "scriptableObject",
+            "name": "ApplicationConnectivityAccessPolicy",
+            "dependencyHash": "70781e4fdef9a7f79451d9bbd535e7dd",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Persistent/Network/ConnectivityAccessPolicy.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "a9b4a1cd57bd465a88f4814a3476312c",
+            "path": "Assets/Game/Configs/Services/Network/NetworkConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "NetworkConfig",
+            "dependencyHash": "0f71a079c3c3bbeaeba765793a0971a3",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Network/Runtime/Unity/UnityNetworkConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "c25e8d4c820f04cccbeca3b7edfeca86",
+            "path": "Assets/Game/Configs/Services/Optimize/OptimizationProjectConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "OptimizationProjectConfig",
+            "dependencyHash": "e24aa40bc2467d61c2501bf3df751098",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Optimization/Editor/Config/OptimizationProjectConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "82cf686100b744a5bb3353612d089514",
+            "path": "Assets/Game/Configs/Services/Presentation/UiSensoryFeedbackProfile.asset",
+            "assetType": "scriptableObject",
+            "name": "UiSensoryFeedbackProfile",
+            "dependencyHash": "97f6f1609a2c523336c4d462b8016f9e",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Persistent/Presentation/UiSensoryFeedbackProfile.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "9b653cf0152e40c2b23feaf28a66517f",
+            "path": "Assets/Game/Configs/Services/Privacy/AppOwnedPrivacyProvider.asset",
+            "assetType": "scriptableObject",
+            "name": "AppOwnedPrivacyProvider",
+            "dependencyHash": "b702572cbace2bb28b1beda99a5412a6",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Privacy/Providers/AppOwned/Runtime/AppOwnedPrivacyConsentProviderFactoryAsset.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "ba376de1ca0f4d829a607904b2afce6c",
+            "path": "Assets/Game/Configs/Services/Privacy/PrivacyConfiguration.asset",
+            "assetType": "scriptableObject",
+            "name": "PrivacyConfiguration",
+            "dependencyHash": "2ab2ec153fb041cf7c3228d9bcf94eea",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyConfiguration.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "7d5cba7494a94a818b5999e719b92def",
+            "path": "Assets/Game/Configs/Services/Privacy/PrivacyConsentCatalog.asset",
+            "assetType": "scriptableObject",
+            "name": "PrivacyConsentCatalog",
+            "dependencyHash": "234d0aaf9db83b150b0f824cc790a9c0",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyConsentCatalog.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "75cdf7ec3bd245fb9e172482903793c5",
+            "path": "Assets/Game/Configs/Services/Quality/QualityConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "QualityConfig",
+            "dependencyHash": "f48cbfc2402aad1de94c76537e4ccf47",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Quality/Runtime/Unity/QualityConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "d1ab65c51172415c8991668537703b0f",
+            "path": "Assets/Game/Configs/Services/RemoteConfig/FirebaseRemoteConfigSource.asset",
+            "assetType": "scriptableObject",
+            "name": "FirebaseRemoteConfigSource",
+            "dependencyHash": "55890716ac06d39cb44bf59dd657e2ec",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/RemoteConfig/Providers/Firebase/Runtime/FirebaseRemoteConfigSourceAsset.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "fde895ebeeae794ee2704a53055f667e",
+            "path": "Assets/Game/Configs/Services/RemoteConfig/RemoteConfigDefaults.asset",
+            "assetType": "scriptableObject",
+            "name": "RemoteConfigDefaults",
+            "dependencyHash": "6f83a5073b69606b04071ee1b59bfaa0",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/RemoteConfig/Runtime/Unity/RemoteConfigConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "e3e99eedf7b1a65409e629d59cf8c1ec",
+            "path": "Assets/Game/Configs/Services/Save/SaveConfig.asset",
+            "assetType": "scriptableObject",
+            "name": "SaveConfig",
+            "dependencyHash": "deaafceec78c874318094508b0d835ee",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Save/Runtime/Unity/SaveConfig.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "1053990c780d55642a00ec02f81dc5c8",
+            "path": "Assets/Game/Configs/Services/Settings/GameSettingsDefaults.asset",
+            "assetType": "scriptableObject",
+            "name": "GameSettingsDefaults",
+            "dependencyHash": "c781baf2b8c075a3307dc5916ea77e49",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Settings/GameSettingsDefaults.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "c487d6714c344a779a69b2ab8b8d0457",
+            "path": "Assets/Game/Editor/ApplicationRoutingConfigInspector.cs",
+            "assetType": "script",
+            "name": "ApplicationRoutingConfigInspector",
+            "dependencyHash": "adc60fe2cc2a7a33222e25c0601e9938",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "a3a89e467da94366abc455937e9d9461",
+            "path": "Assets/Game/Editor/Architecture/ArchitectureDashboardWindow.cs",
+            "assetType": "script",
+            "name": "ArchitectureDashboardWindow",
+            "dependencyHash": "bccef2881280a4466c78cd156ae5b9be",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "02528233aab344b0a028a9c193cbedcc",
+            "path": "Assets/Game/Editor/Architecture/ArchitectureManifestExporter.cs",
+            "assetType": "script",
+            "name": "ArchitectureManifestExporter",
+            "dependencyHash": "2cad29deceffa3148e14b9c56e690218",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "19b17fd64899d46e2b60c6bdf46e1133",
+            "path": "Assets/Game/Editor/Architecture/ArchitectureProjectAnalyzer.Dependencies.cs",
+            "assetType": "script",
+            "name": "ArchitectureProjectAnalyzer.Dependencies",
+            "dependencyHash": "af66c8bf745e5d936ab20f3ca8504394",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "dca6c72f08d04316a7a575c0c386122c",
+            "path": "Assets/Game/Editor/Architecture/ArchitectureProjectAnalyzer.Validation.cs",
+            "assetType": "script",
+            "name": "ArchitectureProjectAnalyzer.Validation",
+            "dependencyHash": "1da07d31888238bc2424afc3f7efcd8b",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "955a821555c8455183fa9406df42c237",
+            "path": "Assets/Game/Editor/Architecture/ArchitectureProjectAnalyzer.cs",
+            "assetType": "script",
+            "name": "ArchitectureProjectAnalyzer",
+            "dependencyHash": "29ebf9d8b68ede9be73e77c64aac10ff",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "7fe8e7a35153449bb9c657738b844496",
+            "path": "Assets/Game/Editor/Architecture/ArchitectureSceneFlowCollector.cs",
+            "assetType": "script",
+            "name": "ArchitectureSceneFlowCollector",
+            "dependencyHash": "2cc06803bf926863f710ab79258856ec",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "b4ac2b50f83c4d158016f6a01a99a972",
+            "path": "Assets/Game/Editor/Architecture/ArchitectureSceneFlowModels.cs",
+            "assetType": "script",
+            "name": "ArchitectureSceneFlowModels",
+            "dependencyHash": "110d0093547dda286ef0c3f87f571087",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "fc447f840cbbb4eed9cb01a0660b4eca",
+            "path": "Assets/Game/Editor/Architecture/ArchitectureStartupTimingMonitor.cs",
+            "assetType": "script",
+            "name": "ArchitectureStartupTimingMonitor",
+            "dependencyHash": "7a92e07d1fcf8e5c4b298d5ef6bb1937",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "9bb18980eb1a44bbb3234d5e7ae04964",
+            "path": "Assets/Game/Editor/Architecture/ArchitectureTypeIndexCollector.cs",
+            "assetType": "script",
+            "name": "ArchitectureTypeIndexCollector",
+            "dependencyHash": "4fa1f9b9624a53e20f6b485ff850d24a",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "ba26e064559c9464f99bfff1bf44eda2",
+            "path": "Assets/Game/Editor/Architecture/PackageManifestResolver.cs",
+            "assetType": "script",
+            "name": "PackageManifestResolver",
+            "dependencyHash": "4a086b56e54c3c46a31358cb0beb5c4c",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "e685747c3172400f8254cbda04e9fdd2",
+            "path": "Assets/Game/Editor/AssemblyInfo.cs",
+            "assetType": "script",
+            "name": "AssemblyInfo",
+            "dependencyHash": "9230809107bdddbd213c35f82a8f39a1",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "0fc994a539744f7da590b52cab44598e",
+            "path": "Assets/Game/Editor/GameRuntimeConfigInspector.cs",
+            "assetType": "script",
+            "name": "GameRuntimeConfigInspector",
+            "dependencyHash": "a9dde7c207fd81f1479de2dff4119ccd",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "2908fd0a1e5946cda3160ef7c52648a5",
+            "path": "Assets/Game/Editor/Identity/PlayerAccountConfigurationValidator.cs",
+            "assetType": "script",
+            "name": "PlayerAccountConfigurationValidator",
+            "dependencyHash": "025b29a3aa32bbe7c6ba7ad9969127be",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "74e99df8b0a449ec8b2759632bc59d8c",
+            "path": "Assets/Game/Editor/Identity/PlayerLoginProviderConfigEditor.cs",
+            "assetType": "script",
+            "name": "PlayerLoginProviderConfigEditor",
+            "dependencyHash": "58f26bb06d9e2d5afbaa98d2f269439c",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "fd6257309689426cb3c6262049b1c474",
+            "path": "Assets/Game/Editor/Identity/PlayerProgressCloudConfigEditor.cs",
+            "assetType": "script",
+            "name": "PlayerProgressCloudConfigEditor",
+            "dependencyHash": "04ba0c5e5564231dfbe608245ab0eeb7",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "d2aa7b9e3b6114fbc9160307c80ca22b",
+            "path": "Assets/Game/Editor/Identity/UnityCloudCodeDeploymentOptions.cs",
+            "assetType": "script",
+            "name": "UnityCloudCodeDeploymentOptions",
+            "dependencyHash": "4c22165091d07fe3537066b8f14ae93d",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "5978bac3c2cbe4e58959ef1a442552b0",
+            "path": "Assets/Game/Editor/Identity/UnityCloudCodeDeploymentProcess.cs",
+            "assetType": "script",
+            "name": "UnityCloudCodeDeploymentProcess",
+            "dependencyHash": "66877ebb96ada0ca46e70e309cf5d082",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "8735614700964275b9c27dbb3a6854b0",
+            "path": "Assets/Game/Editor/Identity/UnityCloudCodeLookupSetup.cs",
+            "assetType": "script",
+            "name": "UnityCloudCodeLookupSetup",
+            "dependencyHash": "30546a91376540bb2479f58f1583326f",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "0d26bfda01e5a41e89d663d90a04973d",
+            "path": "Assets/Game/Editor/Identity/UnityCloudCodeModuleDeployment.cs",
+            "assetType": "script",
+            "name": "UnityCloudCodeModuleDeployment",
+            "dependencyHash": "51a964579d4e25dbdeb22d0b27fb91aa",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "49c7a944cd96494ea4397f0b9a0c3b77",
+            "path": "Assets/Game/Editor/Identity/UnityCloudCodeProgressLookupConfigEditor.cs",
+            "assetType": "script",
+            "name": "UnityCloudCodeProgressLookupConfigEditor",
+            "dependencyHash": "2b41a719fb5e9abd56a837b4faf4dde8",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "f22df0042de1418988501547cb6485ce",
+            "path": "Assets/Game/Editor/Identity/UnityCloudCodeToolSetup.cs",
+            "assetType": "script",
+            "name": "UnityCloudCodeToolSetup",
+            "dependencyHash": "27d2f8876c4f2775621af8c88d244055",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "f63f70f2e70bb425386aca5ec54bdb7b",
+            "path": "Assets/Game/Editor/Identity/UnityPlayerAccountsLoginConfigEditor.cs",
+            "assetType": "script",
+            "name": "UnityPlayerAccountsLoginConfigEditor",
+            "dependencyHash": "1a5fd0baca9c24149af8bf35baa410e2",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "9c3792f86458e534782c49c9de2b8fc9",
+            "path": "Assets/Game/Editor/Localization/LocalizationFontCoverageProfile.asset",
+            "assetType": "scriptableObject",
+            "name": "LocalizationFontCoverageProfile",
+            "dependencyHash": "89ca138afc6208836b8dcd465a94b604",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Localization/Editor/LocalizationFontCoverageProfile.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "30cbb8be558747698cd3224cc1ebc827",
+            "path": "Assets/Game/Editor/PlayerProgress/PlayerProgressEditorUtility.cs",
+            "assetType": "script",
+            "name": "PlayerProgressEditorUtility",
+            "dependencyHash": "5974d3b1d47e00f6073606b5c496ea0f",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "1f7d5e6829ab4b3b8b3f07597ceef6f5",
+            "path": "Assets/Game/Features/Gameplay/Configs/GameplayUINavigationCatalog.asset",
+            "assetType": "scriptableObject",
+            "name": "GameplayUINavigationCatalog",
+            "dependencyHash": "8f7ae0619fccfc7473bbb1446933819d",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UINavigationCatalog.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "b3b3b4829abf4df293fbaae9ab30095c",
+            "path": "Assets/Game/Features/Gameplay/Configs/MissionSnapshotEventChannel.asset",
+            "assetType": "scriptableObject",
+            "name": "MissionSnapshotEventChannel",
+            "dependencyHash": "3ef5d3b1fb67f2e2ad4ff724ca4a168b",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Features/Gameplay/Runtime/Mission/MissionSnapshotEventChannel.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "f4a823d48d3f4ecba3b1b5123507013e",
+            "path": "Assets/Game/Features/Gameplay/Presentation/Prefabs/Controls/MovementJoystick.prefab",
+            "assetType": "prefab",
+            "name": "MovementJoystick",
+            "dependencyHash": "565b69820f3941e52b3e4c21b9d78bff",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.InputSystem.OnScreen.OnScreenStick",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Image"
+            ],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "57f17675c8ca4383b42d4ce6c1159e4d",
+            "path": "Assets/Game/Features/Gameplay/Presentation/Prefabs/GameplayLevel.prefab",
+            "assetType": "prefab",
+            "name": "GameplayLevel",
+            "dependencyHash": "6f9329de41047ff13e01b04fda50951f",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform"
+            ],
+            "scriptPaths": [],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab"
+            ],
+            "truncated": false
+        },
+        {
+            "id": "8cfa7620c7784c02a2829b7e689a9cdd",
+            "path": "Assets/Game/Features/Gameplay/Presentation/Prefabs/GameplayScreen.prefab",
+            "assetType": "prefab",
+            "name": "GameplayScreen",
+            "dependencyHash": "7874f02eb5be732cb0c2aac24ada2418",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "Game.Gameplay.GameplayPresenterBinder",
+                "Game.Gameplay.GameplaySceneContext",
+                "Game.Gameplay.GameplayView",
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizationScope",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityArchitect.Platforms.Unity.MVP.ViewRoot",
+                "UnityArchitect.Platforms.Unity.Presentation.MVP.UnityMvpUiScopeParticipant",
+                "UnityArchitect.Platforms.Unity.Presentation.UnityUIScope",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonMotion",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonView",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiButtonSensoryFeedback",
+                "UnityArchitect.Platforms.Unity.UINavigation.UnityUINavigationScreen",
+                "UnityEngine.CanvasGroup",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.InputSystem.OnScreen.OnScreenStick",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Button",
+                "UnityEngine.UI.Image"
+            ],
+            "scriptPaths": [
+                "Assets/Game/Features/Gameplay/Runtime/Presentation/GameplayPresenterBinder.cs",
+                "Assets/Game/Features/Gameplay/Runtime/Presentation/GameplayView.cs",
+                "Assets/Game/Features/Gameplay/Runtime/World/GameplaySceneContext.cs",
+                "Assets/UnityArchitect/Modules/MVP/Runtime/Unity/ViewRoot.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiActionButtonView.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/Unity/UnityUIScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizationScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizedText.cs",
+                "Assets/UnityArchitect/Modules/PresentationMVP/Runtime/Unity/UnityMvpUiScopeParticipant.cs",
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UnityUINavigationScreen.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Features/Gameplay/Presentation/Prefabs/Controls/MovementJoystick.prefab",
+                "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab",
+                "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab"
+            ],
+            "truncated": true
+        },
+        {
+            "id": "f8b35415a9604c54addca8a9d6d4bf39",
+            "path": "Assets/Game/Features/Gameplay/Presentation/Prefabs/Popups/Pause/PausePopup.prefab",
+            "assetType": "prefab",
+            "name": "PausePopup",
+            "dependencyHash": "356b4e32e22988d54f7a0dec63d8d5df",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "Game.Gameplay.PausePopupPresenterBinder",
+                "Game.Gameplay.PausePopupView",
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizationScope",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityArchitect.Platforms.Unity.MVP.ViewRoot",
+                "UnityArchitect.Platforms.Unity.Presentation.MVP.UnityMvpUiScopeParticipant",
+                "UnityArchitect.Platforms.Unity.Presentation.UnityUIScope",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonMotion",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonView",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiButtonSensoryFeedback",
+                "UnityArchitect.Platforms.Unity.UINavigation.UnityUIFadeNavigationTransition",
+                "UnityArchitect.Platforms.Unity.UINavigation.UnityUINavigationPopup",
+                "UnityArchitect.Platforms.Unity.UINavigation.UnityUINavigationScopeLifecycleBridge",
+                "UnityEngine.Canvas",
+                "UnityEngine.CanvasGroup",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Button",
+                "UnityEngine.UI.GraphicRaycaster",
+                "UnityEngine.UI.Image"
+            ],
+            "scriptPaths": [
+                "Assets/Game/Features/Gameplay/Runtime/Presentation/Popups/Pause/PausePopupPresenterBinder.cs",
+                "Assets/Game/Features/Gameplay/Runtime/Presentation/Popups/Pause/PausePopupView.cs",
+                "Assets/UnityArchitect/Modules/MVP/Runtime/Unity/ViewRoot.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiActionButtonView.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/Unity/UnityUIScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizationScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationMVP/Runtime/Unity/UnityMvpUiScopeParticipant.cs",
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UnityUIFadeNavigationTransition.cs",
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UnityUINavigationPopup.cs",
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UnityUINavigationScopeLifecycleBridge.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab",
+                "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab"
+            ],
+            "truncated": true
+        },
+        {
+            "id": "c5b312f602fb41fa92b75adb73b6d7e9",
+            "path": "Assets/Game/Features/Gameplay/Presentation/Prefabs/Popups/Result/ResultPopup.prefab",
+            "assetType": "prefab",
+            "name": "ResultPopup",
+            "dependencyHash": "408d2500610067b95568c279056bfebf",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "Game.Gameplay.ResultPopupNavigationTarget",
+                "Game.Gameplay.ResultPopupPresenterBinder",
+                "Game.Gameplay.ResultPopupView",
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizationScope",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityArchitect.Platforms.Unity.MVP.ViewRoot",
+                "UnityArchitect.Platforms.Unity.Presentation.MVP.UnityMvpUiScopeParticipant",
+                "UnityArchitect.Platforms.Unity.Presentation.UnityUIScope",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonMotion",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonView",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiButtonSensoryFeedback",
+                "UnityArchitect.Platforms.Unity.UINavigation.UnityUIFadeNavigationTransition",
+                "UnityArchitect.Platforms.Unity.UINavigation.UnityUINavigationScopeLifecycleBridge",
+                "UnityEngine.Canvas",
+                "UnityEngine.CanvasGroup",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Button",
+                "UnityEngine.UI.GraphicRaycaster",
+                "UnityEngine.UI.Image"
+            ],
+            "scriptPaths": [
+                "Assets/Game/Features/Gameplay/Runtime/Presentation/Popups/Result/ResultPopupNavigationTarget.cs",
+                "Assets/Game/Features/Gameplay/Runtime/Presentation/Popups/Result/ResultPopupPresenterBinder.cs",
+                "Assets/Game/Features/Gameplay/Runtime/Presentation/Popups/Result/ResultPopupView.cs",
+                "Assets/UnityArchitect/Modules/MVP/Runtime/Unity/ViewRoot.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiActionButtonView.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/Unity/UnityUIScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizationScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizedText.cs",
+                "Assets/UnityArchitect/Modules/PresentationMVP/Runtime/Unity/UnityMvpUiScopeParticipant.cs",
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UnityUIFadeNavigationTransition.cs",
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UnityUINavigationScopeLifecycleBridge.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab",
+                "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab"
+            ],
+            "truncated": true
+        },
+        {
+            "id": "0406fc229dfd46a3923da136b5b6a9df",
+            "path": "Assets/Game/Features/Gameplay/Presentation/Prefabs/World/EnergyOrb.prefab",
+            "assetType": "prefab",
+            "name": "EnergyOrb",
+            "dependencyHash": "800ee86129bfce6b48e7185c28e60df3",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "Game.Gameplay.EnergyOrbView",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Image"
+            ],
+            "scriptPaths": [
+                "Assets/Game/Features/Gameplay/Runtime/World/EnergyOrbView.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "53e08febe4d54897b832126da6a5b9e1",
+            "path": "Assets/Game/Features/Gameplay/Presentation/Prefabs/World/PlayerCharacter.prefab",
+            "assetType": "prefab",
+            "name": "PlayerCharacter",
+            "dependencyHash": "31ee912aa7413c5dcece258ff525eded",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "Game.Gameplay.GameplayPlayerMotor",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Image"
+            ],
+            "scriptPaths": [
+                "Assets/Game/Features/Gameplay/Runtime/Player/GameplayPlayerMotor.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "70be61f1a31440a0a0224715a5f85965",
+            "path": "Assets/Game/Features/Gameplay/Runtime/Mission/Rewards/MissionRewardClaimResult.cs",
+            "assetType": "script",
+            "name": "MissionRewardClaimResult",
+            "dependencyHash": "dd648f4d027c63214f5938354432897c",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "6f0fd1536069446f89bb649bcd72d902",
+            "path": "Assets/Game/Features/Gameplay/Scenes/Gameplay.unity",
+            "assetType": "scene",
+            "name": "Gameplay",
+            "dependencyHash": "d27c6e15d729458e2a75dfce299e0841",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Features/Gameplay/Runtime/Composition/GameplaySceneServiceInstaller.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiAdaptiveCanvasScaler.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/Unity/UnityUIScope.cs",
+                "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/UnityLocalSceneServiceScope.cs",
+                "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/UnitySceneRoot.cs",
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UnityUINavigationInstaller.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Features/Gameplay/Presentation/Prefabs/GameplayScreen.prefab"
+            ],
+            "truncated": false
+        },
+        {
+            "id": "cc2ddbbda8a36934eae2e7f0f73d81fa",
+            "path": "Assets/Game/Fonts/NotoSansKRSDF.asset",
+            "assetType": "scriptableObject",
+            "name": "NotoSansKRSDF",
+            "dependencyHash": "07c04971e52534a1e355b840dc47b983",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "1df7cbe35ed61224987d04c980903b3e",
+            "path": "Assets/Game/Fonts/NotoSansSDF.asset",
+            "assetType": "scriptableObject",
+            "name": "NotoSansSDF",
+            "dependencyHash": "32c97119ef95f24a80f8f10ee5ee1204",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "5164433e0e064fae93ae5f4fd0252477",
+            "path": "Assets/Game/Presentation/Prefabs/ApplicationUi/Analytics/AnalyticsConsentPopup.prefab",
+            "assetType": "prefab",
+            "name": "AnalyticsConsentPopup",
+            "dependencyHash": "d7426b848d8b26e85d6be0964c8fe8f5",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "Game.Persistent.Analytics.Consent.AnalyticsConsentView",
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonMotion",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonView",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiButtonSensoryFeedback",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiSafeAreaFitter",
+                "UnityEngine.CanvasGroup",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Button",
+                "UnityEngine.UI.Image"
+            ],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentView.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiActionButtonView.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiSafeAreaFitter.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizedText.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab",
+                "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab"
+            ],
+            "truncated": true
+        },
+        {
+            "id": "87d481cf18804314966c906db5532668",
+            "path": "Assets/Game/Presentation/Prefabs/ApplicationUi/ApplicationUi.prefab",
+            "assetType": "prefab",
+            "name": "ApplicationUi",
+            "dependencyHash": "4923eda6eee6147558327bb6176679a7",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "Game.Persistent.Analytics.Consent.AnalyticsConsentPresenterBinder",
+                "Game.Persistent.Analytics.Consent.AnalyticsConsentView",
+                "Game.Persistent.ApplicationUi.ApplicationUiServiceInstaller",
+                "Game.Persistent.ApplicationUi.Connectivity.ConnectivityRequirementPresenterBinder",
+                "Game.Persistent.ApplicationUi.Connectivity.ConnectivityRequirementView",
+                "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationBannerMotion",
+                "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationPresenterBinder",
+                "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationToastMotion",
+                "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationView",
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizationScope",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityArchitect.Platforms.Unity.MVP.ViewRoot",
+                "UnityArchitect.Platforms.Unity.Presentation.MVP.UnityMvpUiScopeParticipant",
+                "UnityArchitect.Platforms.Unity.Presentation.UnityUIScope",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonMotion",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonView",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiAdaptiveCanvasScaler",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiButtonSensoryFeedback",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiSafeAreaFitter",
+                "UnityEngine.Canvas",
+                "UnityEngine.CanvasGroup",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Button",
+                "UnityEngine.UI.CanvasScaler",
+                "UnityEngine.UI.GraphicRaycaster",
+                "UnityEngine.UI.Image",
+                "UnityEngine.UI.VerticalLayoutGroup"
+            ],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentPresenterBinder.cs",
+                "Assets/Game/Runtime/Persistent/Analytics/Consent/AnalyticsConsentView.cs",
+                "Assets/Game/Runtime/Persistent/ApplicationUi/ApplicationUiServiceInstaller.cs",
+                "Assets/Game/Runtime/Persistent/ApplicationUi/Connectivity/ConnectivityRequirementPresenterBinder.cs",
+                "Assets/Game/Runtime/Persistent/ApplicationUi/Connectivity/ConnectivityRequirementView.cs",
+                "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationBannerMotion.cs",
+                "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationPresenterBinder.cs",
+                "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationToastMotion.cs",
+                "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationView.cs",
+                "Assets/UnityArchitect/Modules/MVP/Runtime/Unity/ViewRoot.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiAdaptiveCanvasScaler.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiSafeAreaFitter.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/Unity/UnityUIScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizationScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizedText.cs",
+                "Assets/UnityArchitect/Modules/PresentationMVP/Runtime/Unity/UnityMvpUiScopeParticipant.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/ApplicationUi/Analytics/AnalyticsConsentPopup.prefab",
+                "Assets/Game/Presentation/Prefabs/ApplicationUi/Connectivity/ConnectivityRequirementPopup.prefab",
+                "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab"
+            ],
+            "truncated": true
+        },
+        {
+            "id": "c535438cec314f5aae9e9d9a0f2c5139",
+            "path": "Assets/Game/Presentation/Prefabs/ApplicationUi/Connectivity/ConnectivityRequirementPopup.prefab",
+            "assetType": "prefab",
+            "name": "ConnectivityRequirementPopup",
+            "dependencyHash": "9b83e56b6bffcf4ae76940e5436f1c7a",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "Game.Persistent.ApplicationUi.Connectivity.ConnectivityRequirementView",
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonMotion",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonView",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiButtonSensoryFeedback",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiSafeAreaFitter",
+                "UnityEngine.CanvasGroup",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Button",
+                "UnityEngine.UI.Image"
+            ],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Persistent/ApplicationUi/Connectivity/ConnectivityRequirementView.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiActionButtonView.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiSafeAreaFitter.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizedText.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab",
+                "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab"
+            ],
+            "truncated": false
+        },
+        {
+            "id": "aa0858fff5644e97bca7488e6879d442",
+            "path": "Assets/Game/Presentation/Prefabs/ApplicationUi/InAppNotifications/InAppNotificationBanner.prefab",
+            "assetType": "prefab",
+            "name": "InAppNotificationBanner",
+            "dependencyHash": "b5bba5a0d8bd7d8dcabfe7fa0a724908",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationBannerMotion",
+                "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationView",
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityEngine.CanvasGroup",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Image"
+            ],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationBannerMotion.cs",
+                "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationView.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizedText.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab"
+            ],
+            "truncated": false
+        },
+        {
+            "id": "1d097e9abbae4144844529c80d466e73",
+            "path": "Assets/Game/Presentation/Prefabs/ApplicationUi/InAppNotifications/InAppNotificationToast.prefab",
+            "assetType": "prefab",
+            "name": "InAppNotificationToast",
+            "dependencyHash": "768e79e062d55a40f403eda2c0a2f8ac",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationToastMotion",
+                "Game.Persistent.ApplicationUi.InAppNotifications.InAppNotificationView",
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityEngine.CanvasGroup",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Image"
+            ],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationToastMotion.cs",
+                "Assets/Game/Runtime/Persistent/ApplicationUi/InAppNotifications/InAppNotificationView.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizedText.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab"
+            ],
+            "truncated": false
+        },
+        {
+            "id": "c39d6e2b74494a2aa2a91e0bccf78875",
+            "path": "Assets/Game/Presentation/Prefabs/Collections/VirtualizedListView.prefab",
+            "assetType": "prefab",
+            "name": "VirtualizedListView",
+            "dependencyHash": "32ea8b35a0ca3c93ad546c803b0918bd",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiVirtualizedListView",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Image",
+                "UnityEngine.UI.Mask",
+                "UnityEngine.UI.ScrollRect"
+            ],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiVirtualizedListView.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab"
+            ],
+            "truncated": false
+        },
+        {
+            "id": "66fd128577d8440fa47ab0f6dc3bec3a",
+            "path": "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab",
+            "assetType": "prefab",
+            "name": "ActionButton",
+            "dependencyHash": "adcd1c7e9af41b1a3159020f9008114e",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonMotion",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonView",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiButtonSensoryFeedback",
+                "UnityEngine.CanvasGroup",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Button",
+                "UnityEngine.UI.Image"
+            ],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiActionButtonMotion.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiActionButtonView.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiButtonSensoryFeedback.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizedText.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab"
+            ],
+            "truncated": false
+        },
+        {
+            "id": "8341ce2d373f50140a315929ca2a4f3e",
+            "path": "Assets/Game/Presentation/Prefabs/Controls/Dropdown.prefab",
+            "assetType": "prefab",
+            "name": "Dropdown",
+            "dependencyHash": "da02072563dd360d01ade195d41033b9",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "TMPro.TMP_Dropdown",
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiDropdownView",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Image",
+                "UnityEngine.UI.Mask",
+                "UnityEngine.UI.ScrollRect",
+                "UnityEngine.UI.Scrollbar",
+                "UnityEngine.UI.Toggle"
+            ],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiDropdownView.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab"
+            ],
+            "truncated": true
+        },
+        {
+            "id": "6ce073655b6c4277a2e0b0506a683be4",
+            "path": "Assets/Game/Presentation/Prefabs/Controls/Slider.prefab",
+            "assetType": "prefab",
+            "name": "Slider",
+            "dependencyHash": "5e30269313baa64ba8a130e20a0e70cb",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiSliderView",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Image",
+                "UnityEngine.UI.Slider"
+            ],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiSliderView.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "8abaac2c44b14dd68e4536b9bf5cbcd6",
+            "path": "Assets/Game/Presentation/Prefabs/Controls/Switch.prefab",
+            "assetType": "prefab",
+            "name": "Switch",
+            "dependencyHash": "0fd9bdf21af588633efb81c879118919",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiSwitchView",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiToggleVisualStateView",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Image",
+                "UnityEngine.UI.Toggle"
+            ],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiSwitchView.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiToggleVisualStateView.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "879948e4166d4a47b501f0b7d510b6e6",
+            "path": "Assets/Game/Presentation/Prefabs/Controls/Toggle.prefab",
+            "assetType": "prefab",
+            "name": "Toggle",
+            "dependencyHash": "3e9adf8734256510aa2dac4dfcb5215a",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiToggleView",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiToggleVisualStateView",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Image",
+                "UnityEngine.UI.Toggle"
+            ],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiToggleView.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiToggleVisualStateView.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "0a894cd77b854058aa2552ed09e232a9",
+            "path": "Assets/Game/Presentation/Prefabs/Popups/Settings/SettingsPopup.prefab",
+            "assetType": "prefab",
+            "name": "SettingsPopup",
+            "dependencyHash": "9692ba7f30365f89c5bb917e2480fdac",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "Game.Settings.AccountSettingsPresenterBinder",
+                "Game.Settings.AccountSettingsView",
+                "Game.Settings.NotificationSettingsPresenterBinder",
+                "Game.Settings.NotificationSettingsView",
+                "Game.Settings.SettingsPresenterBinder",
+                "Game.Settings.SettingsView",
+                "TMPro.TMP_Dropdown",
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizationScope",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityArchitect.Platforms.Unity.MVP.ViewRoot",
+                "UnityArchitect.Platforms.Unity.Presentation.MVP.UnityMvpUiScopeParticipant",
+                "UnityArchitect.Platforms.Unity.Presentation.UnityUIScope",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonMotion",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonView",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiButtonSensoryFeedback",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiDropdownView",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiSliderView",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiSwitchView",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiToggleVisualStateView",
+                "UnityArchitect.Platforms.Unity.UINavigation.UnityUIFadeNavigationTransition",
+                "UnityArchitect.Platforms.Unity.UINavigation.UnityUINavigationPopup",
+                "UnityArchitect.Platforms.Unity.UINavigation.UnityUINavigationScopeLifecycleBridge",
+                "UnityEngine.Canvas",
+                "UnityEngine.CanvasGroup",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Button",
+                "UnityEngine.UI.ContentSizeFitter",
+                "UnityEngine.UI.GraphicRaycaster",
+                "UnityEngine.UI.Image",
+                "UnityEngine.UI.Mask",
+                "UnityEngine.UI.RectMask2D",
+                "UnityEngine.UI.ScrollRect",
+                "UnityEngine.UI.Scrollbar",
+                "UnityEngine.UI.Slider"
+            ],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Settings/Presentation/AccountSettingsPresenterBinder.cs",
+                "Assets/Game/Runtime/Settings/Presentation/AccountSettingsView.cs",
+                "Assets/Game/Runtime/Settings/Presentation/NotificationSettingsPresenterBinder.cs",
+                "Assets/Game/Runtime/Settings/Presentation/NotificationSettingsView.cs",
+                "Assets/Game/Runtime/Settings/Presentation/SettingsPresenterBinder.cs",
+                "Assets/Game/Runtime/Settings/Presentation/SettingsView.cs",
+                "Assets/UnityArchitect/Modules/MVP/Runtime/Unity/ViewRoot.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiActionButtonView.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiDropdownView.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiSliderView.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiSwitchView.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/Unity/UnityUIScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizationScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizedText.cs",
+                "Assets/UnityArchitect/Modules/PresentationMVP/Runtime/Unity/UnityMvpUiScopeParticipant.cs",
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UnityUIFadeNavigationTransition.cs",
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UnityUINavigationPopup.cs",
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UnityUINavigationScopeLifecycleBridge.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab",
+                "Assets/Game/Presentation/Prefabs/Controls/Dropdown.prefab",
+                "Assets/Game/Presentation/Prefabs/Controls/Slider.prefab",
+                "Assets/Game/Presentation/Prefabs/Controls/Switch.prefab",
+                "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab"
+            ],
+            "truncated": true
+        },
+        {
+            "id": "f97fc755e17141c081574ad8228a1931",
+            "path": "Assets/Game/Presentation/Prefabs/Popups/Shop/ShopPopup.prefab",
+            "assetType": "prefab",
+            "name": "ShopPopup",
+            "dependencyHash": "0a5b75c97595f7908b22f30370a31aff",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "Game.Shop.ShopPresenterBinder",
+                "Game.Shop.ShopView",
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizationScope",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityArchitect.Platforms.Unity.MVP.ViewRoot",
+                "UnityArchitect.Platforms.Unity.Presentation.MVP.UnityMvpUiScopeParticipant",
+                "UnityArchitect.Platforms.Unity.Presentation.UnityUIScope",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonMotion",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonView",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiButtonSensoryFeedback",
+                "UnityArchitect.Platforms.Unity.UINavigation.UnityUIFadeNavigationTransition",
+                "UnityArchitect.Platforms.Unity.UINavigation.UnityUINavigationPopup",
+                "UnityArchitect.Platforms.Unity.UINavigation.UnityUINavigationScopeLifecycleBridge",
+                "UnityEngine.Canvas",
+                "UnityEngine.CanvasGroup",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Button",
+                "UnityEngine.UI.GraphicRaycaster",
+                "UnityEngine.UI.Image"
+            ],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Shop/Presentation/ShopPresenterBinder.cs",
+                "Assets/Game/Runtime/Shop/Presentation/ShopView.cs",
+                "Assets/UnityArchitect/Modules/MVP/Runtime/Unity/ViewRoot.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiActionButtonView.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/Unity/UnityUIScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizationScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizedText.cs",
+                "Assets/UnityArchitect/Modules/PresentationMVP/Runtime/Unity/UnityMvpUiScopeParticipant.cs",
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UnityUIFadeNavigationTransition.cs",
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UnityUINavigationPopup.cs",
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UnityUINavigationScopeLifecycleBridge.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab",
+                "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab"
+            ],
+            "truncated": true
+        },
+        {
+            "id": "906c2454c853401cbaa6501740e45465",
+            "path": "Assets/Game/Presentation/Prefabs/Screens/Loading/NavigationLoadingScreen.prefab",
+            "assetType": "prefab",
+            "name": "NavigationLoadingScreen",
+            "dependencyHash": "45fe0ae600d78d5095a3a38dd2f77e1c",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "Game.Loading.LoadingPresenterBinder",
+                "Game.Loading.NavigationLoadingView",
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizationScope",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityArchitect.Platforms.Unity.MVP.ViewRoot",
+                "UnityArchitect.Platforms.Unity.Presentation.MVP.UnityMvpUiScopeParticipant",
+                "UnityArchitect.Platforms.Unity.Presentation.UnityUIScope",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiSafeAreaFitter",
+                "UnityEngine.CanvasGroup",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Image"
+            ],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Loading/Presentation/LoadingPresenterBinder.cs",
+                "Assets/Game/Runtime/Loading/Presentation/NavigationLoadingView.cs",
+                "Assets/UnityArchitect/Modules/MVP/Runtime/Unity/ViewRoot.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiSafeAreaFitter.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/Unity/UnityUIScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizationScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizedText.cs",
+                "Assets/UnityArchitect/Modules/PresentationMVP/Runtime/Unity/UnityMvpUiScopeParticipant.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab"
+            ],
+            "truncated": false
+        },
+        {
+            "id": "9350c36248564945b92dba331958a030",
+            "path": "Assets/Game/Presentation/Prefabs/Screens/Loading/StartupLoadingScreen.prefab",
+            "assetType": "prefab",
+            "name": "StartupLoadingScreen",
+            "dependencyHash": "709c04aafaaf57988aa87bbb39403a16",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "Game.Loading.LoadingPresenterBinder",
+                "Game.Loading.StartupLoadingView",
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizationScope",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityArchitect.Platforms.Unity.MVP.ViewRoot",
+                "UnityArchitect.Platforms.Unity.Presentation.MVP.UnityMvpUiScopeParticipant",
+                "UnityArchitect.Platforms.Unity.Presentation.UnityUIScope",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiSafeAreaFitter",
+                "UnityEngine.CanvasGroup",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Image"
+            ],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Loading/Presentation/LoadingPresenterBinder.cs",
+                "Assets/Game/Runtime/Loading/Presentation/StartupLoadingView.cs",
+                "Assets/UnityArchitect/Modules/MVP/Runtime/Unity/ViewRoot.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiSafeAreaFitter.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/Unity/UnityUIScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizationScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizedText.cs",
+                "Assets/UnityArchitect/Modules/PresentationMVP/Runtime/Unity/UnityMvpUiScopeParticipant.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab"
+            ],
+            "truncated": false
+        },
+        {
+            "id": "6d7c44e383b5478c802df537e2c99524",
+            "path": "Assets/Game/Presentation/Prefabs/Screens/Menu/MenuScreen.prefab",
+            "assetType": "prefab",
+            "name": "MenuScreen",
+            "dependencyHash": "933e6b7ebf619056218a010219957148",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "Game.Menu.MenuPresenterBinder",
+                "Game.Menu.MenuView",
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizationScope",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityArchitect.Platforms.Unity.MVP.ViewRoot",
+                "UnityArchitect.Platforms.Unity.Presentation.MVP.UnityMvpUiScopeParticipant",
+                "UnityArchitect.Platforms.Unity.Presentation.UnityUIScope",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonMotion",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiActionButtonView",
+                "UnityArchitect.Platforms.Unity.UGUI.Presentation.UGuiButtonSensoryFeedback",
+                "UnityArchitect.Platforms.Unity.UINavigation.UnityUINavigationScopeLifecycleBridge",
+                "UnityArchitect.Platforms.Unity.UINavigation.UnityUINavigationScreen",
+                "UnityEngine.CanvasGroup",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.Button",
+                "UnityEngine.UI.Image"
+            ],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Menu/Presentation/MenuPresenterBinder.cs",
+                "Assets/Game/Runtime/Menu/Presentation/MenuView.cs",
+                "Assets/UnityArchitect/Modules/MVP/Runtime/Unity/ViewRoot.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiActionButtonView.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/Unity/UnityUIScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizationScope.cs",
+                "Assets/UnityArchitect/Modules/PresentationMVP/Runtime/Unity/UnityMvpUiScopeParticipant.cs",
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UnityUINavigationScopeLifecycleBridge.cs",
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UnityUINavigationScreen.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Controls/ActionButton.prefab",
+                "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab"
+            ],
+            "truncated": true
+        },
+        {
+            "id": "effe346252924f18a5adfcf18ea36f3d",
+            "path": "Assets/Game/Presentation/Prefabs/Text/LocalizedText.prefab",
+            "assetType": "prefab",
+            "name": "LocalizedText",
+            "dependencyHash": "7371dfee7215766b8b6d758997ee81be",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "TMPro.TextMeshProUGUI",
+                "UnityArchitect.Platforms.Unity.Localization.UnityLocalizedText",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.RectTransform"
+            ],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Runtime/Unity/UnityLocalizedText.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "93b439a37f63240aca3dd4e01d978a9f",
+            "path": "Assets/Game/Rendering/UniversalRenderPipelineGlobalSettings.asset",
+            "assetType": "scriptableObject",
+            "name": "UniversalRenderPipelineGlobalSettings",
+            "dependencyHash": "7a371e5681d69dce2cc70333f8d7bd0f",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "0bcf35c6fdbf4be2b2de3dc7b66933a7",
+            "path": "Assets/Game/Runtime/ApplicationRouting/IApplicationRouteLease.cs",
+            "assetType": "script",
+            "name": "IApplicationRouteLease",
+            "dependencyHash": "72efe9901e1eaa8de067a885cbcdd45d",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "926b411a43774224eae155e8fd4c126f",
+            "path": "Assets/Game/Runtime/Debugging/DebugDataEditorRegistry.cs",
+            "assetType": "script",
+            "name": "DebugDataEditorRegistry",
+            "dependencyHash": "b4452ee1883c07c970b2204a5f0380b0",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "c0333333333343338333333333333333",
+            "path": "Assets/Game/Runtime/Flow/Scopes/LoadingGameFlowPhaseScope.cs",
+            "assetType": "script",
+            "name": "LoadingGameFlowPhaseScope",
+            "dependencyHash": "b8946a03320d9266f346d45dab20f739",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "2c283d600bdcc7f41b4655a966f634ca",
+            "path": "Assets/Game/Runtime/Loading/Presentation/ILoadingPresentation.cs",
+            "assetType": "script",
+            "name": "ILoadingPresentation",
+            "dependencyHash": "0e58ea4c84d687cd901f7880249d0ea5",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "748db6b228c64aad856da3cd78e5f75d",
+            "path": "Assets/Game/Runtime/Persistent/ApplicationUi/Connectivity/ConnectivityRequirementPresenterBinder.cs",
+            "assetType": "script",
+            "name": "ConnectivityRequirementPresenterBinder",
+            "dependencyHash": "34a61381d23387456072c7890dcafa56",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "af2310f6e63e34793a4198d7dfeadf22",
+            "path": "Assets/Game/Runtime/Persistent/Identity/GameLoginProviderCatalog.cs",
+            "assetType": "script",
+            "name": "GameLoginProviderCatalog",
+            "dependencyHash": "b1130dab6808c78c59dd2448a057dde9",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "f2b14a40e4df4646a91f50813fe537d4",
+            "path": "Assets/Game/Runtime/Persistent/Identity/UnityPlayerProgressQaLookupConfig.cs",
+            "assetType": "script",
+            "name": "UnityPlayerProgressQaLookupConfig",
+            "dependencyHash": "87850860954402efcc9eb6d08252489d",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "301ce6d34ba7470eae6a6ea6a6585c7e",
+            "path": "Assets/Game/Runtime/Persistent/PlayerProgress/LegacyProgressImportData.cs",
+            "assetType": "script",
+            "name": "LegacyProgressImportData",
+            "dependencyHash": "6074617e6205fb5ebdc9836dde744a8f",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "157b9d17d190493d8dbbdb598207e806",
+            "path": "Assets/Game/Runtime/Settings/IGameSettingsPersistence.cs",
+            "assetType": "script",
+            "name": "IGameSettingsPersistence",
+            "dependencyHash": "70666beec030291952a415c4d7138fda",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "016a26de98e11ce4e892fe0ed9a69795",
+            "path": "Assets/Game/Runtime/Splash/Presentation/SplashPresenterBinder.cs",
+            "assetType": "script",
+            "name": "SplashPresenterBinder",
+            "dependencyHash": "57f3aa5bec38cd6b5aa05617fd376780",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "f4979db23342ad740b09c57db62b27ec",
+            "path": "Assets/Game/Scenes/Application/Bootstrap.unity",
+            "assetType": "scene",
+            "name": "Bootstrap",
+            "dependencyHash": "d2a42041e9fe0c188d57c2d243e50432",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Bootstrap/GameApplicationCompositionRoot.cs",
+                "Assets/Game/Runtime/Bootstrap/Installers/ApplicationRoutingFeatureInstaller.cs",
+                "Assets/Game/Runtime/Bootstrap/Installers/CoreInfrastructureFeatureInstaller.cs",
+                "Assets/Game/Runtime/Bootstrap/Installers/DebugFeatureInstaller.cs",
+                "Assets/Game/Runtime/Bootstrap/Installers/GameFlowFeatureInstaller.cs",
+                "Assets/Game/Runtime/Bootstrap/Installers/GameplayFeatureInstaller.cs",
+                "Assets/Game/Runtime/Bootstrap/Installers/InputFeatureInstaller.cs",
+                "Assets/Game/Runtime/Bootstrap/Installers/LoadingFeatureInstaller.cs",
+                "Assets/Game/Runtime/Bootstrap/Installers/LocalizationFeatureInstaller.cs",
+                "Assets/Game/Runtime/Bootstrap/Installers/SceneFeatureInstaller.cs",
+                "Assets/Game/Runtime/Bootstrap/Installers/SplashFeatureInstaller.cs",
+                "Assets/Game/Runtime/Bootstrap/Installers/TransitionFeatureInstaller.cs",
+                "Assets/UnityArchitect/Foundation/GameFlow/Runtime/Flow/GameFlowRunner.cs",
+                "Assets/UnityArchitect/Foundation/Platforms/Unity/Bootstrap/Runtime/UnityApplicationBootstrap.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiAdaptiveCanvasScaler.cs",
+                "Assets/UnityArchitect/Modules/Transition/Runtime/Unity/UnityCanvasGroupFadeTransitionVisual.cs",
+                "Assets/UnityArchitect/Modules/Transition/Runtime/Unity/UnityTransitionInputBlocker.cs",
+                "Assets/UnityArchitect/Modules/Transition/Runtime/Unity/UnityTransitionSetup.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "1349b709d6b8b4a4685d412ac6743eac",
+            "path": "Assets/Game/Scenes/Application/Loading.unity",
+            "assetType": "scene",
+            "name": "Loading",
+            "dependencyHash": "ec929ac06f9e164cd3f85878c5c27c33",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiAdaptiveCanvasScaler.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/Unity/UnityUIScope.cs",
+                "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/UnitySceneRoot.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Screens/Loading/StartupLoadingScreen.prefab"
+            ],
+            "truncated": false
+        },
+        {
+            "id": "77726cfa2a4385c4c890640ac96f8547",
+            "path": "Assets/Game/Scenes/Application/Menu.unity",
+            "assetType": "scene",
+            "name": "Menu",
+            "dependencyHash": "a53838582c8b94cc70860ba694d194bf",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiAdaptiveCanvasScaler.cs",
+                "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/UnityLocalSceneServiceScope.cs",
+                "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/UnitySceneRoot.cs",
+                "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UnityUINavigationInstaller.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Screens/Menu/MenuScreen.prefab"
+            ],
+            "truncated": false
+        },
+        {
+            "id": "7805f495e3e548359589687ad0aed87d",
+            "path": "Assets/Game/Scenes/Application/NavigationLoading.unity",
+            "assetType": "scene",
+            "name": "NavigationLoading",
+            "dependencyHash": "d5cfc50587aef2567a9742678105a1cd",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiAdaptiveCanvasScaler.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/Unity/UnityUIScope.cs",
+                "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/UnitySceneRoot.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/Screens/Loading/NavigationLoadingScreen.prefab"
+            ],
+            "truncated": false
+        },
+        {
+            "id": "6b6e7b5e1f9c4f4478982d9eb3888aea",
+            "path": "Assets/Game/Scenes/Application/Persistent.unity",
+            "assetType": "scene",
+            "name": "Persistent",
+            "dependencyHash": "b3e88b8312f66a67d58c6738b69ce3ef",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Persistent/Advertising/AdvertisingServiceInstaller.cs",
+                "Assets/Game/Runtime/Persistent/Analytics/AnalyticsServiceInstaller.cs",
+                "Assets/Game/Runtime/Persistent/Audio/AudioServiceInstaller.cs",
+                "Assets/Game/Runtime/Persistent/IAP/IAPServiceInstaller.cs",
+                "Assets/Game/Runtime/Persistent/Identity/LocalGuestProfileInstaller.cs",
+                "Assets/Game/Runtime/Persistent/Identity/PlayerAccountInstaller.cs",
+                "Assets/Game/Runtime/Persistent/Localization/LocalizationServiceInstaller.cs",
+                "Assets/Game/Runtime/Persistent/Mobile/Haptics/HapticsServiceInstaller.cs",
+                "Assets/Game/Runtime/Persistent/Mobile/LocalNotifications/LocalNotificationsServiceInstaller.cs",
+                "Assets/Game/Runtime/Persistent/Network/NetworkServiceInstaller.cs",
+                "Assets/Game/Runtime/Persistent/PlayerProgress/PlayerProgressInstaller.cs",
+                "Assets/Game/Runtime/Persistent/Pooling/GameObjectPoolServiceInstaller.cs",
+                "Assets/Game/Runtime/Persistent/Presentation/UiSensoryFeedbackServiceInstaller.cs",
+                "Assets/Game/Runtime/Persistent/Privacy/PrivacyServiceInstaller.cs",
+                "Assets/Game/Runtime/Persistent/Quality/QualityServiceInstaller.cs",
+                "Assets/Game/Runtime/Persistent/RemoteConfig/RemoteConfigServiceInstaller.cs",
+                "Assets/Game/Runtime/Persistent/Save/SaveServiceInstaller.cs",
+                "Assets/Game/Runtime/Persistent/Scheduling/SchedulerServiceInstaller.cs",
+                "Assets/Game/Runtime/Persistent/Settings/SettingsServiceInstaller.cs",
+                "Assets/UnityArchitect/Modules/Audio/Runtime/Unity/UnityAudioHost.cs",
+                "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/UnitySceneRoot.cs",
+                "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/UnitySharedSceneServiceScope.cs"
+            ],
+            "prefabReferences": [
+                "Assets/Game/Presentation/Prefabs/ApplicationUi/ApplicationUi.prefab"
+            ],
+            "truncated": false
+        },
+        {
+            "id": "848daa2ab54900746ad88900eae39d57",
+            "path": "Assets/Game/Scenes/Application/Splash.unity",
+            "assetType": "scene",
+            "name": "Splash",
+            "dependencyHash": "34fabb03dd6ae40077759d03085d5c87",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [
+                "Assets/Game/Runtime/Splash/Presentation/SplashPresenterBinder.cs",
+                "Assets/Game/Runtime/Splash/Presentation/SplashView.cs",
+                "Assets/UnityArchitect/Modules/MVP/Runtime/Unity/ViewRoot.cs",
+                "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/UGuiAdaptiveCanvasScaler.cs",
+                "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/UnitySceneRoot.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "3d20916cfa394c47a691b35f067ac738",
+            "path": "Assets/Game/Tests/Editor/Gameplay/GameplayCompositionTests.cs",
+            "assetType": "script",
+            "name": "GameplayCompositionTests",
+            "dependencyHash": "544dba190513a6e6249138ce5477916c",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "6fd26e79ba244a358972dc089e4c7292",
+            "path": "Assets/Game/Tests/Editor/Identity/UnityPlayerProgressSerializationTests.cs",
+            "assetType": "script",
+            "name": "UnityPlayerProgressSerializationTests",
+            "dependencyHash": "54999b3dd9931997c8fed7a841753cfc",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "cbe10d388ecf49a1809059241a018361",
+            "path": "Assets/Game/Tests/Editor/PlayerProgress/GamePlayerDataCloudRestoreTests.cs",
+            "assetType": "script",
+            "name": "GamePlayerDataCloudRestoreTests",
+            "dependencyHash": "2624ad4b4787aaec3bf77948701c1bae",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "95b0c59160474d6db7fcf526fbd75dfe",
+            "path": "Assets/Game/Tests/Editor/SettingsPresenterTests.cs",
+            "assetType": "script",
+            "name": "SettingsPresenterTests",
+            "dependencyHash": "091e0e89b37abf29877cf3f49c6685f3",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "c6d53799a02278d40ac14d16c8ef73b6",
+            "path": "Assets/Resources/UnityPlayerAccountSettings.asset",
+            "assetType": "scriptableObject",
+            "name": "UnityPlayerAccountSettings",
+            "dependencyHash": "baff1e53ff65d70d4745bae891fb8de8",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "8f586378b4e144a9851e7b34d9b748ee",
+            "path": "Assets/TextMesh Pro/Resources/Fonts & Materials/LiberationSans SDF.asset",
+            "assetType": "scriptableObject",
+            "name": "LiberationSans SDF",
+            "dependencyHash": "98ea1a0716461e52c65b365bcd90d6c3",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "f952c082cb03451daed3ee968ac6c63e",
+            "path": "Assets/TextMesh Pro/Resources/Style Sheets/Default Style Sheet.asset",
+            "assetType": "scriptableObject",
+            "name": "Default Style Sheet",
+            "dependencyHash": "a3363971b5e466e626144f73934a1458",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "e7ef94c5eef7d74469adf19c103e69b2",
+            "path": "Assets/UnityArchitect/Foundation/Core/Runtime/Domain/DependencyInjection/ServiceCollectionExtensions.cs",
+            "assetType": "script",
+            "name": "ServiceCollectionExtensions",
+            "dependencyHash": "b193aebd5018e716e6c9bc51feaf9a48",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "3bb08f58b14a4f0d92c73e39a375e2ca",
+            "path": "Assets/UnityArchitect/Foundation/GameFlow/Editor/GameFlowPipelineAuthoringView.cs",
+            "assetType": "script",
+            "name": "GameFlowPipelineAuthoringView",
+            "dependencyHash": "00198e7a5ff05475fe099f117f582ffb",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "8882939c72904c829202974b5edc5a25",
+            "path": "Assets/UnityArchitect/Foundation/GameFlow/Tests/Editor/GameFlowSceneContractTests.cs",
+            "assetType": "script",
+            "name": "GameFlowSceneContractTests",
+            "dependencyHash": "f0250fea2bfe2108f6ad5711102d491d",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "4c8b3fa61eb54864ad2638c53fde9d3b",
+            "path": "Assets/UnityArchitect/Foundation/Platforms/Unity/Bootstrap/Tests/Editor/UnityApplicationBootstrapCompositionTests.cs",
+            "assetType": "script",
+            "name": "UnityApplicationBootstrapCompositionTests",
+            "dependencyHash": "3594411f045edd6ca0262ed3ab31eca5",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "38f4cd8c7a6a49808b1754c5827e8950",
+            "path": "Assets/UnityArchitect/Modules/Advertising/Editor/Simulation/Prefabs/AdvertisingSimulationAppOpen.prefab",
+            "assetType": "prefab",
+            "name": "AdvertisingSimulationAppOpen",
+            "dependencyHash": "4a61173e80de8140affc579b3fae8aeb",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "UnityArchitect.Platforms.Unity.Advertising.Editor.AdvertisingSimulationView",
+                "UnityEngine.Transform"
+            ],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Advertising/Runtime/Unity/AdvertisingSimulationView.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "dc70d66952b6442591c59d4f4359795a",
+            "path": "Assets/UnityArchitect/Modules/Advertising/Editor/Simulation/Prefabs/AdvertisingSimulationBanner.prefab",
+            "assetType": "prefab",
+            "name": "AdvertisingSimulationBanner",
+            "dependencyHash": "387efe5cf4e1990e244e10499604cb68",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "UnityArchitect.Platforms.Unity.Advertising.Editor.AdvertisingSimulationView",
+                "UnityEngine.Transform"
+            ],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Advertising/Runtime/Unity/AdvertisingSimulationView.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "04fef266035b456ea76cb8721f5ce918",
+            "path": "Assets/UnityArchitect/Modules/Advertising/Editor/Simulation/Prefabs/AdvertisingSimulationInterstitial.prefab",
+            "assetType": "prefab",
+            "name": "AdvertisingSimulationInterstitial",
+            "dependencyHash": "5cec90d16e08feecbc5d6f19c2f033b0",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "UnityArchitect.Platforms.Unity.Advertising.Editor.AdvertisingSimulationView",
+                "UnityEngine.Transform"
+            ],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Advertising/Runtime/Unity/AdvertisingSimulationView.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "3500614f9112415984c6a883ed18d6b4",
+            "path": "Assets/UnityArchitect/Modules/Advertising/Editor/Simulation/Prefabs/AdvertisingSimulationMrec.prefab",
+            "assetType": "prefab",
+            "name": "AdvertisingSimulationMrec",
+            "dependencyHash": "651cbc5225e2ed766147af7eb9a4d042",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "UnityArchitect.Platforms.Unity.Advertising.Editor.AdvertisingSimulationView",
+                "UnityEngine.Transform"
+            ],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Advertising/Runtime/Unity/AdvertisingSimulationView.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "0b28c1b3e6f8495e816edd94270d73c0",
+            "path": "Assets/UnityArchitect/Modules/Advertising/Editor/Simulation/Prefabs/AdvertisingSimulationNative.prefab",
+            "assetType": "prefab",
+            "name": "AdvertisingSimulationNative",
+            "dependencyHash": "bcf6a0f645f9ada37ab1b9c6c6db5606",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "UnityArchitect.Platforms.Unity.Advertising.Editor.AdvertisingSimulationView",
+                "UnityEngine.Transform"
+            ],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Advertising/Runtime/Unity/AdvertisingSimulationView.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "5fdcc1848e3346128a1a26cb74879733",
+            "path": "Assets/UnityArchitect/Modules/Advertising/Editor/Simulation/Prefabs/AdvertisingSimulationRewarded.prefab",
+            "assetType": "prefab",
+            "name": "AdvertisingSimulationRewarded",
+            "dependencyHash": "65808d6114b575326635cfffb6895315",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "UnityArchitect.Platforms.Unity.Advertising.Editor.AdvertisingSimulationView",
+                "UnityEngine.Transform"
+            ],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Advertising/Runtime/Unity/AdvertisingSimulationView.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "b90a0b21a62043e5bc53991b13ff921a",
+            "path": "Assets/UnityArchitect/Modules/Advertising/Editor/Simulation/Prefabs/AdvertisingSimulationRewardedInterstitial.prefab",
+            "assetType": "prefab",
+            "name": "AdvertisingSimulationRewardedInterstitial",
+            "dependencyHash": "5aabedb44241db225e46937326958a80",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "UnityArchitect.Platforms.Unity.Advertising.Editor.AdvertisingSimulationView",
+                "UnityEngine.Transform"
+            ],
+            "scriptPaths": [
+                "Assets/UnityArchitect/Modules/Advertising/Runtime/Unity/AdvertisingSimulationView.cs"
+            ],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "454b1a0f3cf94556ac86094e005e6e81",
+            "path": "Assets/UnityArchitect/Modules/Advertising/Editor/Simulation/Views/AdvertisingSimulationAppOpen.uxml",
+            "assetType": "scriptableObject",
+            "name": "AdvertisingSimulationAppOpen",
+            "dependencyHash": "639ee04b4f8485d3efd3c2946473db3b",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "a6a3207ffdc24a2b8c1dd6039f1dd0a2",
+            "path": "Assets/UnityArchitect/Modules/Advertising/Editor/Simulation/Views/AdvertisingSimulationMrec.uxml",
+            "assetType": "scriptableObject",
+            "name": "AdvertisingSimulationMrec",
+            "dependencyHash": "4724e75947be3b4a638bfb091d8c6f3f",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "691488734dd14639b298a46795713a38",
+            "path": "Assets/UnityArchitect/Modules/Advertising/Editor/Simulation/Views/AdvertisingSimulationRewarded.uxml",
+            "assetType": "scriptableObject",
+            "name": "AdvertisingSimulationRewarded",
+            "dependencyHash": "331deee4502ee3a78869c3ed4d0a99d4",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "6c445b2344d549e19ecfe8ed752bc290",
+            "path": "Assets/UnityArchitect/Modules/Advertising/Editor/Simulation/Views/AdvertisingSimulationViews.uss",
+            "assetType": "scriptableObject",
+            "name": "AdvertisingSimulationViews",
+            "dependencyHash": "f984aee4df953f1e9087b8ac03f026c5",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "70ae14a3981b428a96d962ab81512647",
+            "path": "Assets/UnityArchitect/Modules/Advertising/Providers/AdMob/Runtime/AdMobAdvertisingGateway.Operations.cs",
+            "assetType": "script",
+            "name": "AdMobAdvertisingGateway.Operations",
+            "dependencyHash": "aa18500624c3a982bfdbb0f1e0810a9c",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "ec0a9948929a41928e37d12e0cc361b9",
+            "path": "Assets/UnityArchitect/Modules/Advertising/Providers/MAX/Runtime/MaxAdvertisingConsentStateResolver.cs",
+            "assetType": "script",
+            "name": "MaxAdvertisingConsentStateResolver",
+            "dependencyHash": "8a88e3bb5db0cefae30fe664d36c161b",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "a59a60c658a1afb4cbd70bc490015bc9",
+            "path": "Assets/UnityArchitect/Modules/Advertising/Runtime/Domain/AdvertisingGatewaySnapshot.cs",
+            "assetType": "script",
+            "name": "AdvertisingGatewaySnapshot",
+            "dependencyHash": "7c8cf37de84dc96b467a7c09a9779570",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "c72a61beaf904275b7bf687c01eed203",
+            "path": "Assets/UnityArchitect/Modules/Advertising/Runtime/Unity/AdvertisingPlacementAsset.cs",
+            "assetType": "script",
+            "name": "AdvertisingPlacementAsset",
+            "dependencyHash": "8fbc9b1729b9e590aecd6fd74187d848",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "abfccf90f01b46f3968a2b014cfbce2a",
+            "path": "Assets/UnityArchitect/Modules/Advertising/Runtime/Unity/UnityAdvertisingNativeVisibilityRelay.cs",
+            "assetType": "script",
+            "name": "UnityAdvertisingNativeVisibilityRelay",
+            "dependencyHash": "63e07265c084e3e8881dbabcb021e8fe",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "553b353e5c5647f6935e4c5c4e7a438b",
+            "path": "Assets/UnityArchitect/Modules/Analytics/Runtime/Domain/AnalyticsEventRequest.cs",
+            "assetType": "script",
+            "name": "AnalyticsEventRequest",
+            "dependencyHash": "d0bf2fc7e6930b7e32a5de257c6f8632",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "7a737a775c3e40ab8ca110cae8720b07",
+            "path": "Assets/UnityArchitect/Modules/Analytics/Runtime/Unity/UnityAnalyticsProviderFactoryAsset.cs",
+            "assetType": "script",
+            "name": "UnityAnalyticsProviderFactoryAsset",
+            "dependencyHash": "19b632b00036a5ccb0a669d404538b18",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "d24c2f82d3c643a48d2733e1908a1af9",
+            "path": "Assets/UnityArchitect/Modules/Audio/Runtime/Unity/UnityMusicPlayer.cs",
+            "assetType": "script",
+            "name": "UnityMusicPlayer",
+            "dependencyHash": "9f2996c5154e9460ef9f6e021b73dc5c",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "56f9f481a68a4a32abd431fdd91c937f",
+            "path": "Assets/UnityArchitect/Modules/Diagnostics/Runtime/Unity/RuntimeDebugNavigationState.cs",
+            "assetType": "script",
+            "name": "RuntimeDebugNavigationState",
+            "dependencyHash": "3dfe191895f551dbaae8a32ed7c362a6",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "d42a056699a14cd68e3a51c8480b883e",
+            "path": "Assets/UnityArchitect/Modules/Events/Runtime/Unity/Variables/BoolVariable.cs",
+            "assetType": "script",
+            "name": "BoolVariable",
+            "dependencyHash": "8584dc8a23a03744944fe4d55c23e1da",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "146bce98aa56912479b889a7f8b76fc2",
+            "path": "Assets/UnityArchitect/Modules/IAP/Editor/IAPCatalogEditor.cs",
+            "assetType": "script",
+            "name": "IAPCatalogEditor",
+            "dependencyHash": "5a8bec15068ec68abaa60bf91364f1ed",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "722ad82ff3e24b2382a1b50a3ffb2e1e",
+            "path": "Assets/UnityArchitect/Modules/IAP/Editor/Simulation/IAPPurchaseSimulation.prefab",
+            "assetType": "prefab",
+            "name": "IAPPurchaseSimulation",
+            "dependencyHash": "55b1fc50fae406562e2696a9cb17882f",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [
+                "UnityEngine.Transform"
+            ],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "42e27af4479b4cd0bbc431f34af0c3c2",
+            "path": "Assets/UnityArchitect/Modules/IAP/Editor/Simulation/IAPPurchaseSimulation.uxml",
+            "assetType": "scriptableObject",
+            "name": "IAPPurchaseSimulation",
+            "dependencyHash": "1bde658302b36c9f691c018276bcb83f",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "a0ea3256b3c940f8a320b201b9bda9d6",
+            "path": "Assets/UnityArchitect/Modules/IAP/Runtime/Unity/IAPConfiguration.cs",
+            "assetType": "script",
+            "name": "IAPConfiguration",
+            "dependencyHash": "669ea32544ab29777e0715a07e6fd933",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "346bbffb8a3d4b649b1b8897d3534f4e",
+            "path": "Assets/UnityArchitect/Modules/Input/Runtime/Domain/IInputAction.cs",
+            "assetType": "script",
+            "name": "IInputAction",
+            "dependencyHash": "d5b3e8c359e11a6a4794afa0554d1245",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "c6ca8ce9c32164347a41da32b59477ce",
+            "path": "Assets/UnityArchitect/Modules/Lifecycle/Runtime/Unity/UnityLifecycleModule.cs",
+            "assetType": "script",
+            "name": "UnityLifecycleModule",
+            "dependencyHash": "6de239a979ff6c9c0540ac0524d2c618",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "8ecf4f447a5fc1f4aa7d69d5c8bc0964",
+            "path": "Assets/UnityArchitect/Modules/LocalNotifications/Runtime/Unity/UnityLocalNotificationProvider.cs",
+            "assetType": "script",
+            "name": "UnityLocalNotificationProvider",
+            "dependencyHash": "b008d79e5e1980e2b9d197ad953e67aa",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "12466916fe738f54ca44b4864380398b",
+            "path": "Assets/UnityArchitect/Modules/Logging/Runtime/Domain/LogLevel.cs",
+            "assetType": "script",
+            "name": "LogLevel",
+            "dependencyHash": "a2b72c7902743ccc97d555e931695e1b",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "0ba8dfcfb3e24aa682e746c031a8207c",
+            "path": "Assets/UnityArchitect/Modules/Network/Runtime/Domain/INetworkStatus.cs",
+            "assetType": "script",
+            "name": "INetworkStatus",
+            "dependencyHash": "ae576ed4cbaa5332f70648260f1c458e",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "42c9b42eece84f8690d7f462875c64a2",
+            "path": "Assets/UnityArchitect/Modules/Optimization/Editor/Apply/OptimizationImporterGateway.cs",
+            "assetType": "script",
+            "name": "OptimizationImporterGateway",
+            "dependencyHash": "7d5c6363c1b46daa8d7817fc1896c085",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "d2b45bd3c2b049728b6f5b8a09cdfe17",
+            "path": "Assets/UnityArchitect/Modules/Optimization/Tests/Editor/OptimizationRuleResolverTests.cs",
+            "assetType": "script",
+            "name": "OptimizationRuleResolverTests",
+            "dependencyHash": "15ceb60bd4085a0fdb9ade9a9f75f866",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "1b3931fc7fd94cdd962b1ad929d48d90",
+            "path": "Assets/UnityArchitect/Modules/PlayerProgress/Runtime/Domain/PlayerProgressPendingUpload.cs",
+            "assetType": "script",
+            "name": "PlayerProgressPendingUpload",
+            "dependencyHash": "c4f37cee1a17a8f5855a92e2ce1859f7",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "b4b38088e9324a659bbd1a2e69c6755c",
+            "path": "Assets/UnityArchitect/Modules/PlayerProgress/Tests/Editor/PlayerProgressCloudReadResultTests.cs",
+            "assetType": "script",
+            "name": "PlayerProgressCloudReadResultTests",
+            "dependencyHash": "2ec8d5dffcff79e524490dc25cde5f26",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "aa149a4dcc04433484d5d1886671e62b",
+            "path": "Assets/UnityArchitect/Modules/Presentation/Runtime/UGUI/AssemblyInfo.cs",
+            "assetType": "script",
+            "name": "AssemblyInfo",
+            "dependencyHash": "245a5a0a9c8711e3348847e7b6583dcb",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "bdad74143fac48c594bd1f21ab637fdd",
+            "path": "Assets/UnityArchitect/Modules/Presentation/Tests/Editor/UGuiAdaptiveCanvasScalerTests.cs",
+            "assetType": "script",
+            "name": "UGuiAdaptiveCanvasScalerTests",
+            "dependencyHash": "552509e36c44466277ba0899461d3934",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "ea36030db0164031a2054fa1411a12a4",
+            "path": "Assets/UnityArchitect/Modules/PresentationLocalizationUGUI/Tests/Editor/UnityLocalizedTextTests.cs",
+            "assetType": "script",
+            "name": "UnityLocalizedTextTests",
+            "dependencyHash": "761650a4b2ab134bdd10991e166239d2",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "41b5c471b29a40f9a39d1770d194e88d",
+            "path": "Assets/UnityArchitect/Modules/Privacy/Runtime/Unity/PrivacyConfiguration.cs",
+            "assetType": "script",
+            "name": "PrivacyConfiguration",
+            "dependencyHash": "3049aea2758180c5d32ab55c7491c7a4",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "67cbd4b9fcc4445f923494d7f29b32a8",
+            "path": "Assets/UnityArchitect/Modules/RemoteConfig/Editor/RemoteConfigManagerWindow.cs",
+            "assetType": "script",
+            "name": "RemoteConfigManagerWindow",
+            "dependencyHash": "6d18ea4fc7f7707a4985e8d14c953814",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "043fb1ec824b475b9aedfabe6e689b62",
+            "path": "Assets/UnityArchitect/Modules/Resource/Editor/ResourceAddressEditorUtility.cs",
+            "assetType": "script",
+            "name": "ResourceAddressEditorUtility",
+            "dependencyHash": "4a96758bc7fa5fc7537d2b16c000bddb",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "919b84cea91476e4d9c60c0d8f7a0868",
+            "path": "Assets/UnityArchitect/Modules/Save/Editor/SaveManagerWindow.cs",
+            "assetType": "script",
+            "name": "SaveManagerWindow",
+            "dependencyHash": "25fa79e1616f70642770c97d65141b0c",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "33136e2cfce7403590635d331383ae72",
+            "path": "Assets/UnityArchitect/Modules/Save/Tests/Editor/SaveServiceContractTests.cs",
+            "assetType": "script",
+            "name": "SaveServiceContractTests",
+            "dependencyHash": "b7dcad2fb0e90e9cca003f76ca560f8d",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "5120248880923374cba6e3b249776799",
+            "path": "Assets/UnityArchitect/Modules/Scene/Runtime/Unity/UnitySceneOperation.cs",
+            "assetType": "script",
+            "name": "UnitySceneOperation",
+            "dependencyHash": "44f1ded67f24215cd08f59dca7f69699",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "795f00793a7e452495c83c7cb57696d8",
+            "path": "Assets/UnityArchitect/Modules/Time/Runtime/Unity/UnityGameClock.cs",
+            "assetType": "script",
+            "name": "UnityGameClock",
+            "dependencyHash": "0977b73432dea39fa0dba2d4923b3213",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "3acf723b412241209c414469ec43382d",
+            "path": "Assets/UnityArchitect/Modules/UINavigation/Editor/UINavigationRouteContext.cs",
+            "assetType": "script",
+            "name": "UINavigationRouteContext",
+            "dependencyHash": "ce63c56ad535b34a71d8d77edee03be6",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "2596607d3f381dc408069c0149ee316f",
+            "path": "Assets/UnityArchitect/Modules/UINavigation/Runtime/Unity/UnityUINavigationInstaller.cs",
+            "assetType": "script",
+            "name": "UnityUINavigationInstaller",
+            "dependencyHash": "41051f5c6488e66d16abf93e0238d249",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        },
+        {
+            "id": "4d55254a48d84e789ae0dfeba79e18b5",
+            "path": "Assets/UnityLiveBridge/Editor/BridgeConnectionIdentity.cs",
+            "assetType": "script",
+            "name": "BridgeConnectionIdentity",
+            "dependencyHash": "8ddea6d69ef67659feefa00fc4bbef1a",
+            "evidenceKind": "editor-serialized-asset",
+            "componentTypes": [],
+            "scriptPaths": [],
+            "prefabReferences": [],
+            "truncated": false
+        }
+    ]
+}

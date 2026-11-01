@@ -1,0 +1,14 @@
+{
+    "id": "foundation-revalidate-1793169479596",
+    "status": "ok",
+    "message": "Local checks started; read Exchange/connection_check.json.",
+    "utc": "2026-10-28T08:29:34.6967219Z",
+    "scene": "",
+    "archive": "Assets/UnityAIWorkspace/Exchange/Responses/639287729746967219-65cdff44f2484c949e1a818c3b8f92d6.json",
+    "evidenceArtifact": "",
+    "revision": 1,
+    "playing": false,
+    "compiling": false,
+    "hierarchyTruncated": false,
+    "objects": []
+}

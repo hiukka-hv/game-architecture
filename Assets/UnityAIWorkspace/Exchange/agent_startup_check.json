@@ -1,0 +1,1 @@
+{"utc":"2026-10-28T07:03:39.4818362Z","status":"pass","message":"Startup, account, model list and one read-only MCP inference turn passed. No gameplay input executed.","checks":["app-server initialization","account present","model/list after idle","thread/start","read-only inference turn completed","playtester_info MCP call completed"]}

@@ -1,0 +1,19 @@
+{
+    "utc": "2026-10-30T10:15:58.6170326Z",
+    "status": "pass",
+    "error": "",
+    "running": true,
+    "playing": false,
+    "passed": [
+        "Unauthorized client rejected",
+        "Invalid bearer token rejected",
+        "Untrusted browser Origin rejected",
+        "Old MCP initialize era rejected",
+        "Modern server/discover",
+        "Only restricted new Workspace tools visible",
+        "Read-only tool: workspace_info",
+        "Read-only tool: workspace_modules",
+        "Read-only tool: workspace_knowledge_status",
+        "Mismatched MCP method rejected"
+    ]
+}

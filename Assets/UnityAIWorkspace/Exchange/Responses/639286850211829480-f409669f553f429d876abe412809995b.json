@@ -1,0 +1,14 @@
+{
+    "id": "connection-regression-1793088213678",
+    "status": "ok",
+    "message": "Local checks started; read Exchange/connection_check.json.",
+    "utc": "2026-10-27T08:03:41.1829480Z",
+    "scene": "",
+    "archive": "Assets/AIPlaytester/Exchange/Responses/639286850211829480-f409669f553f429d876abe412809995b.json",
+    "evidenceArtifact": "",
+    "revision": 42,
+    "playing": false,
+    "compiling": false,
+    "hierarchyTruncated": false,
+    "objects": []
+}

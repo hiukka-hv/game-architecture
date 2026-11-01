@@ -1,0 +1,14 @@
+{
+    "id": "entry-tap-20261026",
+    "status": "error",
+    "message": "Raycast target did not match the planned input handler; no input was dispatched.",
+    "utc": "2026-10-26T16:06:30.9395502Z",
+    "scene": "",
+    "archive": "Assets/AIPlaytester/Exchange/Responses/639286275909395502-a943613b919043a5a2099f98803c4f76.json",
+    "evidenceArtifact": "",
+    "revision": 34,
+    "playing": false,
+    "compiling": false,
+    "hierarchyTruncated": false,
+    "objects": []
+}

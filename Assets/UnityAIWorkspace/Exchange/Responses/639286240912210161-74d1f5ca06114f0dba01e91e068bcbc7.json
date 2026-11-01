@@ -1,0 +1,13 @@
+{
+    "id": "foundation-stop-20261026",
+    "status": "already_processed",
+    "message": "Read state/history; this command was not executed again.",
+    "utc": "2026-10-26T15:08:11.2169870Z",
+    "scene": "",
+    "archive": "Assets/AIPlaytester/Exchange/Responses/639286240912210161-74d1f5ca06114f0dba01e91e068bcbc7.json",
+    "revision": 8,
+    "playing": false,
+    "compiling": false,
+    "hierarchyTruncated": false,
+    "objects": []
+}

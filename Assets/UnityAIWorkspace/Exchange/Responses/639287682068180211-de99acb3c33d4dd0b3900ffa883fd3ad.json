@@ -1,0 +1,14 @@
+{
+    "id": "settings-survey-45",
+    "status": "ok",
+    "message": "Refresh scheduled for Play Mode; read survey_latest.json and verify timestamp.",
+    "utc": "2026-10-28T07:10:06.8180211Z",
+    "scene": "",
+    "archive": "Assets/AIPlaytester/Exchange/Responses/639287682068180211-de99acb3c33d4dd0b3900ffa883fd3ad.json",
+    "evidenceArtifact": "",
+    "revision": 44,
+    "playing": false,
+    "compiling": false,
+    "hierarchyTruncated": false,
+    "objects": []
+}

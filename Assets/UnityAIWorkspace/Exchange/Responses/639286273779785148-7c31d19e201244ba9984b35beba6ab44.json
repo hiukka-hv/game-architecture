@@ -1,0 +1,14 @@
+{
+    "id": "resolve-start-dependencies-20261026",
+    "status": "ok",
+    "message": "",
+    "utc": "2026-10-26T16:02:57.9785148Z",
+    "scene": "",
+    "archive": "Assets/AIPlaytester/Exchange/Responses/639286273779785148-7c31d19e201244ba9984b35beba6ab44.json",
+    "evidenceArtifact": "Assets/AIPlaytester/Exchange/Traces/4e7bea7820df44edbe4ae909dd4aa79a.json",
+    "revision": 25,
+    "playing": false,
+    "compiling": false,
+    "hierarchyTruncated": false,
+    "objects": []
+}

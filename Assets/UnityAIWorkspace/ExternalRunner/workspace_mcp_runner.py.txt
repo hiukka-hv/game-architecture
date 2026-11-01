@@ -1,0 +1,372 @@
+#!/usr/bin/env python3
+"""Provider-neutral local MCP task runner; Python 3.10+, no extra packages.
+
+Unity owns Task lifecycle. This client claims an assigned turn once, runs
+a selected read-only CLI agent, and completes it with the matching claimId.
+Never silently retries an uncertain claim or completion.
+"""
+from __future__ import annotations
+import argparse
+import json
+import os
+import re
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+from urllib import error, parse, request
+
+VERSION = "2026-07-28"
+MAX_OUTPUT = 20000
+
+
+class RunnerError(Exception):
+    pass
+
+
+class NoRedirect(request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise RunnerError("Redirect refused: bearer token must remain local.")
+
+
+class McpClient:
+    def __init__(self, endpoint, bearer):
+        url = parse.urlsplit(endpoint)
+        if url.scheme != "http" or url.hostname not in ("127.0.0.1", "localhost") or url.path != "/mcp" or url.query or url.fragment or url.username:
+            raise RunnerError("Only local loopback MCP is supported.")
+        if not bearer or any(c.isspace() for c in bearer):
+            raise RunnerError("A private bearer token is required.")
+        self.url = endpoint
+        self.bearer = bearer
+        # Ignore proxy environment variables: this runner only talks to 127.0.0.1.
+        self.opener = request.build_opener(request.ProxyHandler({}), NoRedirect)
+        self.sequence = 0
+
+    def rpc(self, method, params):
+        self.sequence += 1
+        # All Workspace MCP requests use 2026 stateless per-request metadata;
+        # the Agent runtime does not own MCP server identity or credentials.
+        values = dict(params or {})
+        values["_meta"] = {
+            "io.modelcontextprotocol/clientInfo": {
+                "name": "unity-ai-workspace-local-runner", "version": "1"
+            }
+        }
+        packet = json.dumps({"jsonrpc": "2.0", "id": self.sequence,
+                             "method": method, "params": values}).encode("utf-8")
+        headers = {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + self.bearer,
+            "MCP-Protocol-Version": VERSION,
+            "Mcp-Method": method,
+            "Accept": "application/json",
+        }
+        if method == "tools/call":
+            tool_name = values.get("name", "")
+            if not isinstance(tool_name, str) or not tool_name.isascii() or not tool_name:
+                raise RunnerError("Invalid MCP tool name.")
+            headers["Mcp-Name"] = tool_name
+        try:
+            req = request.Request(self.url, packet, headers, method="POST")
+            with self.opener.open(req, timeout=15) as response:
+                raw = response.read(512001)
+        except error.HTTPError as exc:
+            raise RunnerError("MCP " + method + " HTTP " + str(exc.code)) from None
+        except error.URLError:
+            raise RunnerError("MCP connection unavailable.") from None
+        if len(raw) > 512000:
+            raise RunnerError("MCP response too large.")
+        try:
+            result = json.loads(raw.decode("utf-8"))
+        except (ValueError, UnicodeError):
+            raise RunnerError("Invalid MCP response.") from None
+        if not isinstance(result, dict) or result.get("id") != self.sequence or result.get("error"):
+            raise RunnerError("MCP response error or correlation mismatch.")
+        data = result.get("result")
+        if not isinstance(data, dict):
+            raise RunnerError("MCP result missing.")
+        return data
+
+    def tool(self, name, values=None):
+        outer = self.rpc("tools/call", {"name": name, "arguments": values or {}})
+        if outer.get("isError") or not isinstance(outer.get("structuredContent"), dict):
+            raise RunnerError("MCP tool rejected: " + name)
+        return outer["structuredContent"]
+
+    def connect(self, client_name):
+        info = self.rpc("server/discover", {})
+        versions = info.get("supportedVersions", [])
+        if VERSION not in versions:
+            raise RunnerError("MCP 2026 discovery does not support this runner.")
+        tools = self.rpc("tools/list", {}).get("tools", [])
+        allowed = {x.get("name") for x in tools if isinstance(x, dict)}
+        necessary = {"workspace_agent_client_register", "workspace_agent_turn_list",
+                     "workspace_agent_turn_claim", "workspace_agent_turn_complete"}
+        if not necessary.issubset(allowed):
+            raise RunnerError("Client lacks authorized Agent tools.")
+        registered = self.tool("workspace_agent_client_register",
+                               {"clientName": client_name, "supportsTurnPolling": True})
+        if not registered.get("registered"):
+            raise RunnerError("Agent client registration denied.")
+
+    def pending(self):
+        items = self.tool("workspace_agent_turn_list").get("pending")
+        if not isinstance(items, list) or len(items) > 1:
+            raise RunnerError("Unexpected pending-turn list.")
+        return items
+
+    def claim(self, item):
+        ids = {}
+        for key in ("turnId", "taskId", "moduleId"):
+            value = item.get(key) if isinstance(item, dict) else None
+            if not isinstance(value, str) or not value or len(value) > 100:
+                raise RunnerError("Invalid MCP turn identity.")
+            ids[key] = value
+        receipt = self.tool("workspace_agent_turn_claim", ids)
+        if any(receipt.get(key) != value for key, value in ids.items()):
+            raise RunnerError("MCP claim identity mismatch.")
+        if not isinstance(receipt.get("claimId"), str) or not receipt["claimId"]:
+            raise RunnerError("Missing one-time claimId.")
+        if not isinstance(receipt.get("prompt"), str) or not receipt["prompt"] or len(receipt["prompt"]) > 150000:
+            raise RunnerError("Invalid bounded prompt.")
+        return receipt
+
+    def complete(self, receipt, status, content):
+        data = {key: receipt[key] for key in ("turnId", "taskId", "moduleId", "claimId")}
+        data.update({"status": status, "content": content[:MAX_OUTPUT]})
+        self.tool("workspace_agent_turn_complete", data)
+
+
+class TurnAttemptMarker:
+    """Durable crash marker; records correlation IDs, never prompts or secrets."""
+    def __init__(self, filename):
+        self.path = Path(filename)
+
+    def exists(self):
+        return self.path.exists()
+
+    def write(self, ids, stage):
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self.path.with_name(self.path.name + "." + str(time.time_ns()) + ".tmp")
+        try:
+            fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            with os.fdopen(fd, "w", encoding="utf-8") as f:
+                json.dump({"stage": stage, "ids": ids}, f, separators=(",", ":"))
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(str(tmp), str(self.path))
+        finally:
+            if tmp.exists():
+                tmp.unlink()
+
+    def clear(self):
+        if self.path.exists():
+            self.path.unlink()
+
+
+class AgentAdapter:
+    binary = ""
+    def __init__(self, executable):
+        requested = executable or self.binary
+        resolved = shutil.which(requested)
+        native_names = (self.binary, self.binary + ".exe")
+        # Official native installs may not be in the Unity Editor's PATH.
+        # Check only the current user's documented native launcher location.
+        if requested == self.binary and (
+                not resolved or Path(resolved).name.lower() not in native_names):
+            launcher = Path.home() / ".local" / "bin" / (
+                self.binary + (".exe" if os.name == "nt" else ""))
+            if launcher.is_file():
+                resolved = str(launcher)
+        if not resolved:
+            raise RunnerError("Agent executable not found.")
+        if Path(resolved).name.lower() not in native_names:
+            raise RunnerError("Select the native executable for the Agent.")
+        self.path = resolved
+
+    def command(self):
+        raise NotImplementedError
+
+    def output(self, stdout):
+        return stdout.strip()
+
+    def invoke(self, prompt):
+        # Provider execution is replaceable. No agent receives the MCP token.
+        env = os.environ.copy()
+        env.pop("UNITY_WORKSPACE_MCP_TOKEN", None)
+        with tempfile.TemporaryDirectory(prefix="unity-ai-agent-") as isolated:
+            try:
+                process = subprocess.run(
+                    [self.path] + self.command(), input=prompt,
+                    cwd=isolated, env=env, text=True, encoding="utf-8",
+                    errors="replace", stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    timeout=240, shell=False, check=False)
+            except (OSError, subprocess.TimeoutExpired):
+                raise RunnerError("Agent process failed or timed out.") from None
+        if process.returncode != 0:
+            raise RunnerError("Agent returned failure (stderr withheld).")
+        text = self.output(process.stdout)
+        if not text or len(text) > MAX_OUTPUT:
+            raise RunnerError("Agent response is empty or too large.")
+        return text
+
+
+class CodexAdapter(AgentAdapter):
+    binary = "codex"
+    def command(self):
+        return ["exec", "--sandbox", "read-only", "--ephemeral",
+                "--skip-git-repo-check", "--ignore-user-config", "-"]
+
+
+class ClaudeAdapter(AgentAdapter):
+    binary = "claude"
+    MINIMUM_VERSION = (2, 1, 259)
+    def preflight(self):
+        """Local CLI metadata and login checks only; never send an AI prompt."""
+        env = os.environ.copy()
+        env.pop("UNITY_WORKSPACE_MCP_TOKEN", None)
+
+        def inspect(args, timeout=15):
+            try:
+                return subprocess.run(
+                    [self.path] + args, cwd=tempfile.gettempdir(), env=env,
+                    text=True, encoding="utf-8", errors="replace",
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+                    timeout=timeout, shell=False, check=False)
+            except (OSError, subprocess.TimeoutExpired):
+                raise RunnerError("CLI check unavailable or timed out.") from None
+
+        version_check = inspect(["--version"])
+        match = re.search(r"\b(\d+)\.(\d+)\.(\d+)\b",
+                          version_check.stdout if version_check.returncode == 0 else "")
+        if not match:
+            raise RunnerError("Claude version could not be verified.")
+        version = tuple(int(part) for part in match.groups())
+        if version < self.MINIMUM_VERSION:
+            raise RunnerError("Claude CLI version is too old for restricted mode.")
+
+        help_check = inspect(["--help"])
+        if help_check.returncode != 0:
+            raise RunnerError("Claude CLI flag support could not be verified.")
+        # Official CLI docs note that --help does not display every flag.
+        # Version-gate the required restrictive policy rather than inferring
+        # unsupported flags from incomplete help text.
+
+        auth_check = inspect(["auth", "status"], timeout=20)
+        if auth_check.returncode != 0:
+            raise RunnerError("Claude CLI is not signed in (local status).")
+        try:
+            auth = json.loads(auth_check.stdout)
+        except ValueError:
+            raise RunnerError("Claude auth status is not valid JSON.") from None
+        if not isinstance(auth, dict) or auth.get("loggedIn") is not True:
+            raise RunnerError("Claude CLI is not signed in (local status).")
+        return ".".join(str(part) for part in version)
+
+    def command(self):
+        return ["-p", "--output-format", "json",
+                "--restricted", "--permission-mode", "plan",
+                "--permission-prompts", "none",
+                "--tools", "", "--disallowedTools", "mcp__*",
+                "--strict-mcp-config", "--disable-slash-commands"]
+
+    def output(self, stdout):
+        try:
+            data = json.loads(stdout)
+            if not isinstance(data, dict) or data.get("is_error") or not isinstance(data.get("result"), str):
+                raise ValueError()
+            return data["result"].strip()
+        except ValueError:
+            raise RunnerError("Agent JSON output is invalid.") from None
+
+
+# Add adapters here without modifying MCP transport or Unity Task Coordinator.
+ADAPTERS = {"codex": CodexAdapter, "claude": ClaudeAdapter}
+
+
+def run(options):
+    token = os.environ.get("UNITY_WORKSPACE_MCP_TOKEN", "")
+    adapter = ADAPTERS[options.provider](options.executable)
+    mcp = McpClient(options.endpoint, token)
+    marker = TurnAttemptMarker(Path.cwd() / "claim-attempt.json")
+    if marker.exists():
+        raise RunnerError("Unresolved previous claim. Review the Task in Unity before clearing the marker.")
+    if isinstance(adapter, ClaudeAdapter):
+        adapter.preflight()
+    mcp.connect("Managed " + options.provider + " Agent runner")
+    print("Agent runner ready: " + options.provider + " (local read-only)", flush=True)
+    while True:
+        for item in mcp.pending():
+            ids = {}
+            for field in ("turnId", "taskId", "moduleId"):
+                value = item.get(field) if isinstance(item, dict) else None
+                if not isinstance(value, str) or not value:
+                    raise RunnerError("Pending turn has no valid correlation IDs.")
+                ids[field] = value
+            # Persist BEFORE claiming; any ambiguous network response or crash
+            # requires manual review and never invokes the model twice.
+            marker.write(ids, "claim_attempted")
+            receipt = mcp.claim(item)
+            marker.write(ids, "claimed")
+            try:
+                answer = adapter.invoke(receipt["prompt"])
+                state = "completed"
+            except RunnerError:
+                answer = "Restricted Agent execution failed. Review logs and Task state."
+                state = "failed"
+            marker.write(ids, "completion_attempted")
+            mcp.complete(receipt, state, answer)
+            marker.clear()
+            print("Agent turn returned: " + state, flush=True)
+        time.sleep(options.interval)
+
+
+def main():
+    parser = argparse.ArgumentParser(description="Local MCP Agent runner")
+    parser.add_argument("--provider", default="", choices=[""] + sorted(ADAPTERS))
+    parser.add_argument("--acknowledge-unknown", action="store_true",
+                        help="Clear crash marker only after manual Task review; no replay.")
+    parser.add_argument("--preflight", action="store_true",
+                        help="Check Claude CLI version, flags and local auth without an AI turn.")
+    parser.add_argument("--executable", default="")
+    parser.add_argument("--endpoint", default="http://127.0.0.1:8767/mcp")
+    parser.add_argument("--interval", type=float, default=3)
+    options = parser.parse_args()
+    if options.acknowledge_unknown:
+        marker = TurnAttemptMarker(Path.cwd() / "claim-attempt.json")
+        if marker.exists():
+            marker.clear()
+            print("Unresolved marker cleared after operator review; no replay.")
+        else:
+            print("No unresolved turn marker.")
+        return 0
+    if options.preflight:
+        if options.provider and options.provider != "claude":
+            parser.error("Preflight is only available for Claude CLI.")
+        try:
+            version = ClaudeAdapter(options.executable).preflight()
+            print("Claude CLI preflight: PASS version=" + version +
+                  "; local auth signed in; restricted policy version gate passed.",
+                  flush=True)
+            return 0
+        except RunnerError as exc:
+            print("Claude CLI preflight: FAIL " + str(exc), flush=True)
+            return 2
+    if not options.provider:
+        parser.error("Select --provider to run an Agent.")
+    if options.interval < 1 or options.interval > 30:
+        parser.error("Interval must be between 1 and 30 seconds.")
+    try:
+        run(options)
+    except RunnerError as exc:
+        print("Runner stopped: " + str(exc), file=sys.stderr)
+        return 2
+    except KeyboardInterrupt:
+        return 0
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

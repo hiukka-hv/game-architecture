@@ -1,0 +1,581 @@
+{
+    "utc": "2026-10-26T15:41:06.8844735Z",
+    "requestId": "graph-menu-setting-20261026",
+    "filter": "BtnSetting",
+    "sceneFilter": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+    "playing": true,
+    "hasMore": false,
+    "timeBudgetExceeded": false,
+    "offset": 0,
+    "nextOffset": 1,
+    "visited": 1820,
+    "scope": "Loaded scene objects, including inactive objects. Serialized fields/references only; runtime delegates, DI and code call graph are not inferred. Instance IDs are session-local. Pages are live observations, not an atomic multi-page snapshot.",
+    "nodes": [
+        {
+            "id": "-102518",
+            "parentId": "-102512",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupRight[2]/BtnSetting[0]",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "prefab": "",
+            "activeSelf": true,
+            "activeInHierarchy": true,
+            "componentsTruncated": false,
+            "components": [
+                {
+                    "id": "-102520",
+                    "type": "UnityEngine.RectTransform",
+                    "source": "",
+                    "sourceHash": "",
+                    "error": "",
+                    "fieldsTruncated": false,
+                    "fields": [
+                        {
+                            "property": "m_CorrespondingSourceObject",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_PrefabInstance",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_PrefabAsset",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_GameObject",
+                            "kind": "ObjectReference",
+                            "value": "UnityEngine.GameObject",
+                            "targetId": "-102518",
+                            "targetPath": "Assets/_Root/Game/GameMenu/Scene/menu.unity:Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupRight[2]/BtnSetting[0]"
+                        },
+                        {
+                            "property": "m_ConstrainProportionsScale",
+                            "kind": "Boolean",
+                            "value": "True",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_Father",
+                            "kind": "ObjectReference",
+                            "value": "UnityEngine.RectTransform",
+                            "targetId": "-102514",
+                            "targetPath": "Assets/_Root/Game/GameMenu/Scene/menu.unity:Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupRight[2]"
+                        }
+                    ]
+                },
+                {
+                    "id": "-102522",
+                    "type": "UnityEngine.CanvasRenderer",
+                    "source": "",
+                    "sourceHash": "",
+                    "error": "",
+                    "fieldsTruncated": false,
+                    "fields": [
+                        {
+                            "property": "m_CorrespondingSourceObject",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_PrefabInstance",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_PrefabAsset",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_GameObject",
+                            "kind": "ObjectReference",
+                            "value": "UnityEngine.GameObject",
+                            "targetId": "-102518",
+                            "targetPath": "Assets/_Root/Game/GameMenu/Scene/menu.unity:Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupRight[2]/BtnSetting[0]"
+                        },
+                        {
+                            "property": "m_CullTransparentMesh",
+                            "kind": "Boolean",
+                            "value": "True",
+                            "targetId": "",
+                            "targetPath": ""
+                        }
+                    ]
+                },
+                {
+                    "id": "-102524",
+                    "type": "UnityEngine.UI.Image",
+                    "source": "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                    "sourceHash": "",
+                    "error": "",
+                    "fieldsTruncated": false,
+                    "fields": [
+                        {
+                            "property": "m_CorrespondingSourceObject",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_PrefabInstance",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_PrefabAsset",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_GameObject",
+                            "kind": "ObjectReference",
+                            "value": "UnityEngine.GameObject",
+                            "targetId": "-102518",
+                            "targetPath": "Assets/_Root/Game/GameMenu/Scene/menu.unity:Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupRight[2]/BtnSetting[0]"
+                        },
+                        {
+                            "property": "m_Enabled",
+                            "kind": "Boolean",
+                            "value": "True",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_Script",
+                            "kind": "ObjectReference",
+                            "value": "UnityEditor.MonoScript",
+                            "targetId": "39506",
+                            "targetPath": "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs"
+                        },
+                        {
+                            "property": "m_Material",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_RaycastTarget",
+                            "kind": "Boolean",
+                            "value": "True",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_Maskable",
+                            "kind": "Boolean",
+                            "value": "True",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_Sprite",
+                            "kind": "ObjectReference",
+                            "value": "UnityEngine.Sprite",
+                            "targetId": "63864",
+                            "targetPath": "Assets/_Root/Game/GamePlay/UI/Sprites/btn_setting.png"
+                        },
+                        {
+                            "property": "m_Type",
+                            "kind": "Enum",
+                            "value": "0",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_PreserveAspect",
+                            "kind": "Boolean",
+                            "value": "False",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_FillCenter",
+                            "kind": "Boolean",
+                            "value": "True",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_FillMethod",
+                            "kind": "Enum",
+                            "value": "4",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_FillClockwise",
+                            "kind": "Boolean",
+                            "value": "True",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_UseSpriteMesh",
+                            "kind": "Boolean",
+                            "value": "False",
+                            "targetId": "",
+                            "targetPath": ""
+                        }
+                    ]
+                },
+                {
+                    "id": "-102526",
+                    "type": "ButtonUI",
+                    "source": "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs",
+                    "sourceHash": "d9611d7b381e02a8ac73a47c72b86284951041076b090a14958daa52ee3e80e9",
+                    "error": "",
+                    "fieldsTruncated": false,
+                    "fields": [
+                        {
+                            "property": "m_CorrespondingSourceObject",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_PrefabInstance",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_PrefabAsset",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_GameObject",
+                            "kind": "ObjectReference",
+                            "value": "UnityEngine.GameObject",
+                            "targetId": "-102518",
+                            "targetPath": "Assets/_Root/Game/GameMenu/Scene/menu.unity:Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupRight[2]/BtnSetting[0]"
+                        },
+                        {
+                            "property": "m_Enabled",
+                            "kind": "Boolean",
+                            "value": "True",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_Script",
+                            "kind": "ObjectReference",
+                            "value": "UnityEditor.MonoScript",
+                            "targetId": "52258",
+                            "targetPath": "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+                        },
+                        {
+                            "property": "earlyTick",
+                            "kind": "Boolean",
+                            "value": "False",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "tick",
+                            "kind": "Boolean",
+                            "value": "False",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "lateTick",
+                            "kind": "Boolean",
+                            "value": "False",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "fixedTick",
+                            "kind": "Boolean",
+                            "value": "False",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "initOnStart",
+                            "kind": "Boolean",
+                            "value": "True",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "isDontDestroyOnLoad",
+                            "kind": "Boolean",
+                            "value": "False",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "isAnimation",
+                            "kind": "Boolean",
+                            "value": "True",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "animationAsset",
+                            "kind": "ObjectReference",
+                            "value": "Unity.UI.Buttons.ScaleButtonAnimation",
+                            "targetId": "61098",
+                            "targetPath": "Assets/Core/Foundation/Game/Moduns/UI/Button/Animations/button_scale_animation.asset"
+                        },
+                        {
+                            "property": "target",
+                            "kind": "ObjectReference",
+                            "value": "UnityEngine.GameObject",
+                            "targetId": "-102518",
+                            "targetPath": "Assets/_Root/Game/GameMenu/Scene/menu.unity:Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupRight[2]/BtnSetting[0]"
+                        },
+                        {
+                            "property": "isInteractable",
+                            "kind": "Boolean",
+                            "value": "True",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "visualType",
+                            "kind": "Enum",
+                            "value": "0",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "normalSprite",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "pressedSprite",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "highlightedSprite",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "disabledSprite",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "onClick.m_PersistentCalls.m_Calls.Array.data[0].m_Target",
+                            "kind": "ObjectReference",
+                            "value": "SettingButton",
+                            "targetId": "-102528",
+                            "targetPath": "Assets/_Root/Game/GameMenu/Scene/menu.unity:Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupRight[2]/BtnSetting[0]"
+                        },
+                        {
+                            "property": "onClick.m_PersistentCalls.m_Calls.Array.data[0].m_MethodName",
+                            "kind": "String",
+                            "value": "OnClick",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "onClick.m_PersistentCalls.m_Calls.Array.data[0].m_Mode",
+                            "kind": "Enum",
+                            "value": "1",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "onClick.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgument",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "onClick.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_BoolArgument",
+                            "kind": "Boolean",
+                            "value": "False",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "onClick.m_PersistentCalls.m_Calls.Array.data[0].m_CallState",
+                            "kind": "Enum",
+                            "value": "2",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "isHoldUnsacleTime",
+                            "kind": "Boolean",
+                            "value": "False",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "buttonClickEvent",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "isPlaySound",
+                            "kind": "Boolean",
+                            "value": "True",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "playSoundEvent",
+                            "kind": "ObjectReference",
+                            "value": "PlaySoundEvent",
+                            "targetId": "58172",
+                            "targetPath": "Assets/Core/Foundation/Game/Moduns/Audio/Events/Sfx/play_sfx_event.asset"
+                        },
+                        {
+                            "property": "soundClick",
+                            "kind": "ObjectReference",
+                            "value": "SoundData",
+                            "targetId": "57942",
+                            "targetPath": "Assets/Core/Foundation/Game/Moduns/UI/Button/Sound/sound_click.asset"
+                        }
+                    ]
+                },
+                {
+                    "id": "-102528",
+                    "type": "SettingButton",
+                    "source": "Assets/_Root/Game/Popup/SettingPopup/SettingButton.cs",
+                    "sourceHash": "a5844f264514c8af37a70359ae1a029900b5c4a245ec4de9346824d67bc595b4",
+                    "error": "",
+                    "fieldsTruncated": false,
+                    "fields": [
+                        {
+                            "property": "m_CorrespondingSourceObject",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_PrefabInstance",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_PrefabAsset",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_GameObject",
+                            "kind": "ObjectReference",
+                            "value": "UnityEngine.GameObject",
+                            "targetId": "-102518",
+                            "targetPath": "Assets/_Root/Game/GameMenu/Scene/menu.unity:Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupRight[2]/BtnSetting[0]"
+                        },
+                        {
+                            "property": "m_Enabled",
+                            "kind": "Boolean",
+                            "value": "True",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_Script",
+                            "kind": "ObjectReference",
+                            "value": "UnityEditor.MonoScript",
+                            "targetId": "51608",
+                            "targetPath": "Assets/_Root/Game/Popup/SettingPopup/SettingButton.cs"
+                        },
+                        {
+                            "property": "earlyTick",
+                            "kind": "Boolean",
+                            "value": "False",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "tick",
+                            "kind": "Boolean",
+                            "value": "False",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "lateTick",
+                            "kind": "Boolean",
+                            "value": "False",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "fixedTick",
+                            "kind": "Boolean",
+                            "value": "False",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "initOnStart",
+                            "kind": "Boolean",
+                            "value": "True",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "isDontDestroyOnLoad",
+                            "kind": "Boolean",
+                            "value": "False",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "popupType",
+                            "kind": "Enum",
+                            "value": "1",
+                            "targetId": "",
+                            "targetPath": ""
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

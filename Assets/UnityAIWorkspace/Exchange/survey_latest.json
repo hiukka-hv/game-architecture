@@ -1,0 +1,1464 @@
+{
+    "utc": "2026-10-28T13:59:55.2224839Z",
+    "fingerprint": "593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59",
+    "projectId": "a7752484604f0848343483bd763998dfa3fd136db71efaeb53e6c46b677f1453",
+    "playing": true,
+    "truncated": true,
+    "visited": 1929,
+    "scenes": [
+        "Assets/_Root/Game/Services/Scene/services.unity",
+        "Assets/_Root/Game/GameMenu/Scene/menu.unity"
+    ],
+    "actions": [
+        {
+            "id": "36870e737126d5a398ffb874b99cefea9b2a28872caf7de0af11bb6dea43b386",
+            "objectId": "242874",
+            "scene": "Assets/_Root/Game/Services/Scene/services.unity",
+            "path": "Canvas[13]/Broad[0]/BtnDebug[4]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/36870e737126d5a398ffb874b99cefea9b2a28872caf7de0af11bb6dea43b386.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Debug/DebugButton.cs",
+                "Assets/Core/Foundation/Game/Debug/DebugUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "89b4df450c475c5a7c9ec040b8b8d95743cc3284ee14fddbdb3a17b41d84c231",
+            "objectId": "-37754",
+            "scene": "Assets/_Root/Game/Services/Scene/services.unity",
+            "path": "DebugConsole[20]/IngameDebugConsole[0]/DebugLogWindow[0]/Buttons[0]/ClearButton[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/89b4df450c475c5a7c9ec040b8b8d95743cc3284ee14fddbdb3a17b41d84c231.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Button.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "5fe99759da8d04f35565891d1163185c287341ca92f68c505e5be9f3722b21c4",
+            "objectId": "-37772",
+            "scene": "Assets/_Root/Game/Services/Scene/services.unity",
+            "path": "DebugConsole[20]/IngameDebugConsole[0]/DebugLogWindow[0]/Buttons[0]/CollapseButton[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/5fe99759da8d04f35565891d1163185c287341ca92f68c505e5be9f3722b21c4.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Button.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "136d48c76c08793247895efdaab216ad1f7974c0ac4040232dff4969ad33d29f",
+            "objectId": "-37800",
+            "scene": "Assets/_Root/Game/Services/Scene/services.unity",
+            "path": "DebugConsole[20]/IngameDebugConsole[0]/DebugLogWindow[0]/Buttons[0]/SearchbarSlotTop[2]/Searchbar[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/136d48c76c08793247895efdaab216ad1f7974c0ac4040232dff4969ad33d29f.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Packages/com.unity.ugui/Runtime/TMP/TMP_InputField.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "b5e74af4a28968462b6b2b9230b2d0e9d168f80e45cad58a4eac924858e75123",
+            "objectId": "-37840",
+            "scene": "Assets/_Root/Game/Services/Scene/services.unity",
+            "path": "DebugConsole[20]/IngameDebugConsole[0]/DebugLogWindow[0]/Buttons[0]/FilterLogButton[3]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/b5e74af4a28968462b6b2b9230b2d0e9d168f80e45cad58a4eac924858e75123.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Button.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "6730c7e9148ff92f9c810313adbc82fc61459c818c386029f5b103b76d65aec5",
+            "objectId": "-37866",
+            "scene": "Assets/_Root/Game/Services/Scene/services.unity",
+            "path": "DebugConsole[20]/IngameDebugConsole[0]/DebugLogWindow[0]/Buttons[0]/FilterWarningButton[4]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/6730c7e9148ff92f9c810313adbc82fc61459c818c386029f5b103b76d65aec5.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Button.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "9acc84831cd541a8ef37aeb5d28d6a1c72377fadcf039d56045bd26e20215476",
+            "objectId": "-37892",
+            "scene": "Assets/_Root/Game/Services/Scene/services.unity",
+            "path": "DebugConsole[20]/IngameDebugConsole[0]/DebugLogWindow[0]/Buttons[0]/FilterErrorButton[5]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/9acc84831cd541a8ef37aeb5d28d6a1c72377fadcf039d56045bd26e20215476.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Button.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "713599eac8879c4056c7979f4ae00458cc99036ba9922ddeec937bcca1876c6c",
+            "objectId": "-37918",
+            "scene": "Assets/_Root/Game/Services/Scene/services.unity",
+            "path": "DebugConsole[20]/IngameDebugConsole[0]/DebugLogWindow[0]/Buttons[0]/HideButton[6]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/713599eac8879c4056c7979f4ae00458cc99036ba9922ddeec937bcca1876c6c.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Button.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "ba7d293f3039a48b0a8813a89332aef67ff5e2535fed4091536a77f4daf70bfc",
+            "objectId": "-37944",
+            "scene": "Assets/_Root/Game/Services/Scene/services.unity",
+            "path": "DebugConsole[20]/IngameDebugConsole[0]/DebugLogWindow[0]/Debugs[2]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/ba7d293f3039a48b0a8813a89332aef67ff5e2535fed4091536a77f4daf70bfc.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/ScrollRect.cs",
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Plugins/IngameDebugConsole/Scripts/DebugsOnScrollListener.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "95ba15f3f4533814cf5caf15f573e07bef9b1dfa30d63ed03a6473c9ea755abc",
+            "objectId": "-37968",
+            "scene": "Assets/_Root/Game/Services/Scene/services.unity",
+            "path": "DebugConsole[20]/IngameDebugConsole[0]/DebugLogWindow[0]/Debugs[2]/Viewport[0]/SnapToBottom[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/95ba15f3f4533814cf5caf15f573e07bef9b1dfa30d63ed03a6473c9ea755abc.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Button.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "7fde4e25222d96a2f77e3175d561ba6b49e8c762d75352419c485d5895f06346",
+            "objectId": "-37986",
+            "scene": "Assets/_Root/Game/Services/Scene/services.unity",
+            "path": "DebugConsole[20]/IngameDebugConsole[0]/DebugLogWindow[0]/Debugs[2]/Scrollbar Vertical[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/7fde4e25222d96a2f77e3175d561ba6b49e8c762d75352419c485d5895f06346.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Scrollbar.cs",
+                "Packages/com.unity.ugui/Runtime/UGUI/EventSystem/EventTrigger.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "bf2d51b817f683b4c39165574b97e72f0a052ae3d3f00182cb1cdebaa5400bb5",
+            "objectId": "-38026",
+            "scene": "Assets/_Root/Game/Services/Scene/services.unity",
+            "path": "DebugConsole[20]/IngameDebugConsole[0]/DebugLogWindow[0]/CommandInputField[4]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/bf2d51b817f683b4c39165574b97e72f0a052ae3d3f00182cb1cdebaa5400bb5.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Plugins/IngameDebugConsole/Scripts/CommandInputField.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "fa0ad9c1077fbc9f7751ee643d074959665a9788c3b20680fda6ec09f14a6a06",
+            "objectId": "-38058",
+            "scene": "Assets/_Root/Game/Services/Scene/services.unity",
+            "path": "DebugConsole[20]/IngameDebugConsole[0]/DebugLogWindow[0]/DebugLogWindowResize[5]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/fa0ad9c1077fbc9f7751ee643d074959665a9788c3b20680fda6ec09f14a6a06.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Plugins/IngameDebugConsole/Scripts/DebugLogResizeListener.cs",
+                "Assets/Plugins/IngameDebugConsole/Scripts/CopyLogsOnResizeButtonClick.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "fbf5ad11d7164577ea2ef5ea540f6e7096925ac91517cc63e95c73420dcc123d",
+            "objectId": "-38078",
+            "scene": "Assets/_Root/Game/Services/Scene/services.unity",
+            "path": "DebugConsole[20]/IngameDebugConsole[0]/DebugLogPopup[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/fbf5ad11d7164577ea2ef5ea540f6e7096925ac91517cc63e95c73420dcc123d.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Plugins/IngameDebugConsole/Scripts/DebugLogPopup.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "2df320616728a7bdc360b2e7450507621ca7817ad9c4de333b8b0c6b60b77a9b",
+            "objectId": "-39764",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/2df320616728a7bdc360b2e7450507621ca7817ad9c4de333b8b0c6b60b77a9b.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/ScrollRect.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "ab8456e1a5be3a6609fff384ef858796c6a8b5050012b4df9a035300186bf1f7",
+            "objectId": "-39820",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/BattlePassIAPPackUI[0]/Group[0]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/ab8456e1a5be3a6609fff384ef858796c6a8b5050012b4df9a035300186bf1f7.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "c16fe48dcd4f906bb38b847f0cb3e76a4219192cd7751564e8ec34ade7a1e4ac",
+            "objectId": "-39994",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/IAPRemoveAdPlusUI[1]/Group[2]/GroupBuy[0]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/c16fe48dcd4f906bb38b847f0cb3e76a4219192cd7751564e8ec34ade7a1e4ac.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "19d8533969f29c5d7b7ba9972a853a716c1b87cb60f4ac17c25a36a2eb968589",
+            "objectId": "-40066",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/IAPRemoveAdPlusUI[1]/Group[2]/GroupClaim[2]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/19d8533969f29c5d7b7ba9972a853a716c1b87cb60f4ac17c25a36a2eb968589.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "dd36c86f8ce26799dce9f8d8930fdb263cc35789d0d8ae46ca88d5eb5d1ab7f7",
+            "objectId": "-40148",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/IAPRemoveAdUI[2]/Group[2]/GroupBuy[0]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/dd36c86f8ce26799dce9f8d8930fdb263cc35789d0d8ae46ca88d5eb5d1ab7f7.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "442683bf091454f58b5f6000da7771899aa18b56daf0fd32d1bebd71f204e46c",
+            "objectId": "-40220",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/IAPRemoveAdUI[2]/Group[2]/GroupClaim[2]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/442683bf091454f58b5f6000da7771899aa18b56daf0fd32d1bebd71f204e46c.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "dbc31f10e22ec08924108633403ffed648f3d76102d660c3a2e539e1dbc54a50",
+            "objectId": "-40456",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/IAPSpecialOfferUI[3]/Group[4]/GroupBuy[0]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/dbc31f10e22ec08924108633403ffed648f3d76102d660c3a2e539e1dbc54a50.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "1e69d7abf03cfeec7f2f51c2406bd3dfafe9f7413a0a0960fc963459031573ec",
+            "objectId": "-40528",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/IAPSpecialOfferUI[3]/Group[4]/GroupClaim[2]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/1e69d7abf03cfeec7f2f51c2406bd3dfafe9f7413a0a0960fc963459031573ec.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "87168e03dccb1a839bf471d87edf750581cc01e77084d6a8ab806c8daaf690c4",
+            "objectId": "-40764",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/IAPGreatBundleUI[4]/Group[4]/GroupBuy[0]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/87168e03dccb1a839bf471d87edf750581cc01e77084d6a8ab806c8daaf690c4.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "9299287ac8a09dfdf12673f9c6b66ff1f1387385e91bee8037a277d82fe24f8b",
+            "objectId": "-40836",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/IAPGreatBundleUI[4]/Group[4]/GroupClaim[2]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/9299287ac8a09dfdf12673f9c6b66ff1f1387385e91bee8037a277d82fe24f8b.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "a9a8c83de475fc870982465225ddd801b63a08d28a928083f53b452744579857",
+            "objectId": "-41072",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/IAPEpicBundleUI[5]/Group[4]/GroupBuy[0]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/a9a8c83de475fc870982465225ddd801b63a08d28a928083f53b452744579857.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "01622af9632cdbb4fd89d5203616d99407beca7c134abe11fd211908d0603e4b",
+            "objectId": "-41144",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/IAPEpicBundleUI[5]/Group[4]/GroupClaim[2]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/01622af9632cdbb4fd89d5203616d99407beca7c134abe11fd211908d0603e4b.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "1b9f4e1592fe2df89c1911729c9ee48e84ee3ef6849ecde7f4fbf79a4e344e98",
+            "objectId": "-41398",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/IAPSuperBundleUI[6]/Group[4]/GroupBuy[0]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/1b9f4e1592fe2df89c1911729c9ee48e84ee3ef6849ecde7f4fbf79a4e344e98.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "5fbdde5b8094583ea6e532e9ca092ca1960ba5c3925fb7db734cd60c1a8eb012",
+            "objectId": "-41470",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/IAPSuperBundleUI[6]/Group[4]/GroupClaim[2]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/5fbdde5b8094583ea6e532e9ca092ca1960ba5c3925fb7db734cd60c1a8eb012.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "0ca0d6dd4c744c2658c5696df70b008b4b77a666cbd1b09f659bcdaf1af5385b",
+            "objectId": "-41706",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/IAPUltraBundleUI[7]/Group[4]/GroupBuy[0]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/0ca0d6dd4c744c2658c5696df70b008b4b77a666cbd1b09f659bcdaf1af5385b.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "86f0343e51dc581b3d6f8dc381be960b5106d99ad31f6593172b3c55252db71c",
+            "objectId": "-41778",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/IAPUltraBundleUI[7]/Group[4]/GroupClaim[2]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/86f0343e51dc581b3d6f8dc381be960b5106d99ad31f6593172b3c55252db71c.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "4f27512fd92eca90c3936f6d674edc57765cf4a06bd1bf592702a207848b9941",
+            "objectId": "-41908",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/CoinPack[8]/Content[0]/IAPCoinPack1UI[0]/Group[2]/GroupBuy[0]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/4f27512fd92eca90c3936f6d674edc57765cf4a06bd1bf592702a207848b9941.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "46863b94c5928d11a2ecca0469f1d5d4488d9adef69321728bcf47e93aef5e47",
+            "objectId": "-41980",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/CoinPack[8]/Content[0]/IAPCoinPack1UI[0]/Group[2]/GroupClaim[2]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/46863b94c5928d11a2ecca0469f1d5d4488d9adef69321728bcf47e93aef5e47.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "2601e2f4cccc2eab2869d77e9e47e40b04d8a264f92bf073a34990c14faed485",
+            "objectId": "-42080",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/CoinPack[8]/Content[0]/IAPCoinPack2UI[1]/Group[2]/GroupBuy[0]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/2601e2f4cccc2eab2869d77e9e47e40b04d8a264f92bf073a34990c14faed485.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "10d82f7c6a013602d8890064ffa6208254f75bb8144d096f3073a395ce603410",
+            "objectId": "-42152",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/CoinPack[8]/Content[0]/IAPCoinPack2UI[1]/Group[2]/GroupClaim[2]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/10d82f7c6a013602d8890064ffa6208254f75bb8144d096f3073a395ce603410.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "bc46c57491e71ce44076037f1c5198d1f604777e428409a51376e85d0d96898b",
+            "objectId": "-42252",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/CoinPack[8]/Content[0]/IAPCoinPack3UI[2]/Group[2]/GroupBuy[0]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/bc46c57491e71ce44076037f1c5198d1f604777e428409a51376e85d0d96898b.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "34f5cf5adaf6167e7a6fd1e96b5e9246de731af8e4bb47ac0b96f3efc21bff60",
+            "objectId": "-42324",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/CoinPack[8]/Content[0]/IAPCoinPack3UI[2]/Group[2]/GroupClaim[2]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/34f5cf5adaf6167e7a6fd1e96b5e9246de731af8e4bb47ac0b96f3efc21bff60.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "d252d39aeab3d3aa4f5f0bacb0db6f636cffe733c65b6d1b2456278c57081b9e",
+            "objectId": "-42424",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/CoinPack[8]/Content[0]/IAPCoinPack4UI[3]/Group[2]/GroupBuy[0]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/d252d39aeab3d3aa4f5f0bacb0db6f636cffe733c65b6d1b2456278c57081b9e.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "0aeab355c8c7a95b931faff445d78ba9e8d45a65160a3ff96511a635c6ec19d5",
+            "objectId": "-42496",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/CoinPack[8]/Content[0]/IAPCoinPack4UI[3]/Group[2]/GroupClaim[2]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/0aeab355c8c7a95b931faff445d78ba9e8d45a65160a3ff96511a635c6ec19d5.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "9d8dc0b8e1e8692e783aca5ab9c18b605d11983d0ca58a7b434690473841067a",
+            "objectId": "-42596",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/CoinPack[8]/Content[0]/IAPCoinPack5UI[4]/Group[2]/GroupBuy[0]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/9d8dc0b8e1e8692e783aca5ab9c18b605d11983d0ca58a7b434690473841067a.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "f7256658a5b7cea2fb92aadb384e1e98ee292a84b8beec40fe10819e08912a9c",
+            "objectId": "-42668",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/CoinPack[8]/Content[0]/IAPCoinPack5UI[4]/Group[2]/GroupClaim[2]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/f7256658a5b7cea2fb92aadb384e1e98ee292a84b8beec40fe10819e08912a9c.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "b1d254b1848d08217716ba8a20c81b9e266455e9cdca55c27a5d20f9e3b6e008",
+            "objectId": "-42768",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/CoinPack[8]/Content[0]/IAPCoinPack6UI[5]/Group[2]/GroupBuy[0]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/b1d254b1848d08217716ba8a20c81b9e266455e9cdca55c27a5d20f9e3b6e008.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "c96e16b45e45410ea9fa2ac4b2cf06e01554d7d6bb781c00f497fec6eba9188f",
+            "objectId": "-42840",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/IAPUIGroup[0]/Scroll View[0]/Viewport[0]/Content[0]/CoinPack[8]/Content[0]/IAPCoinPack6UI[5]/Group[2]/GroupClaim[2]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/c96e16b45e45410ea9fa2ac4b2cf06e01554d7d6bb781c00f497fec6eba9188f.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "5bef90fa72c93a7c35e739e91b3c64d71b1f2976225757e4ead4597f90f46d18",
+            "objectId": "-42922",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/IAPShop[0]/Broad[1]/CoinDisplay[2]/Bar[0]/BtnPlus[1]/Btn[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/5bef90fa72c93a7c35e739e91b3c64d71b1f2976225757e4ead4597f90f46d18.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "c9b1b299445465da807c670e161404f0bcf79b024e7efbb15ce300bb01167755",
+            "objectId": "-42988",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/c9b1b299445465da807c670e161404f0bcf79b024e7efbb15ce300bb01167755.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/ScrollRect.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "e376a0de7c0ecc61eca67ea3bf3f6f5cb3d726d6126977da2d6f3ef058289a94",
+            "objectId": "-49266",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[0]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/e376a0de7c0ecc61eca67ea3bf3f6f5cb3d726d6126977da2d6f3ef058289a94.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "4c214e5bd750277b26a8922b4c907392596f3d971c1ed06774e3570b60d4f8b9",
+            "objectId": "-49372",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[1]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/4c214e5bd750277b26a8922b4c907392596f3d971c1ed06774e3570b60d4f8b9.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "4ebf75bed0218fdb7885235505f1963b17c0de5c8a7606d68bd79e6e6c6bd6eb",
+            "objectId": "-49478",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[2]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/4ebf75bed0218fdb7885235505f1963b17c0de5c8a7606d68bd79e6e6c6bd6eb.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "ec03aeabe8c060fc654192372be0ab532cb58c4166bd5c438aabbe39c6fcffe3",
+            "objectId": "-49584",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[3]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/ec03aeabe8c060fc654192372be0ab532cb58c4166bd5c438aabbe39c6fcffe3.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "cfe2fa2c449b8dbd60f8a40fb0ac668cb02f18a6f2a7912b68efef45b2580ad8",
+            "objectId": "-49690",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[4]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/cfe2fa2c449b8dbd60f8a40fb0ac668cb02f18a6f2a7912b68efef45b2580ad8.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "390c41bb6ffe35c16a2bc2f1ce5d78f1e03e6fa2ac62d63ad46b92fc6c99dec9",
+            "objectId": "-49796",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[5]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/390c41bb6ffe35c16a2bc2f1ce5d78f1e03e6fa2ac62d63ad46b92fc6c99dec9.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "4c61ff7b613f7c5b291885e31618fa538d08342d0d58546c9ec25f71ab6ecc60",
+            "objectId": "-49902",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[6]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/4c61ff7b613f7c5b291885e31618fa538d08342d0d58546c9ec25f71ab6ecc60.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "eda9aadfa034387297cd511e29ed0e989784e62e554988e5d6ab1a2c631b7f01",
+            "objectId": "-50008",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[7]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/eda9aadfa034387297cd511e29ed0e989784e62e554988e5d6ab1a2c631b7f01.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "1a410b220d19ab0fc31d22f2499a37836bc384d1fe6c6a7526aece12059bedfd",
+            "objectId": "-50114",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[8]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/1a410b220d19ab0fc31d22f2499a37836bc384d1fe6c6a7526aece12059bedfd.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "9a4ae244c5df461c21f39cba0f0a3db47c7c2e7f54229d868677aeb2174a8d2b",
+            "objectId": "-50220",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[9]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/9a4ae244c5df461c21f39cba0f0a3db47c7c2e7f54229d868677aeb2174a8d2b.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "c2c9465c50b1f6156fb910d6e8703b16926150842fd728423e9301ff83168d8b",
+            "objectId": "-50326",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[10]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/c2c9465c50b1f6156fb910d6e8703b16926150842fd728423e9301ff83168d8b.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "ba5ea7a96f937eb61a69fa3371db9fa9009be471354fea1ccdd62a94f39078e5",
+            "objectId": "-50432",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[11]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/ba5ea7a96f937eb61a69fa3371db9fa9009be471354fea1ccdd62a94f39078e5.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "450999cd55a3b6c001697429d5a44aa15bd91de50bc5884404c64c2d402f077c",
+            "objectId": "-50538",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[12]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/450999cd55a3b6c001697429d5a44aa15bd91de50bc5884404c64c2d402f077c.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "6073b9b59217a082819734a0360532b00e0248612b55c78b64b53cf5e7a35823",
+            "objectId": "-50644",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[13]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/6073b9b59217a082819734a0360532b00e0248612b55c78b64b53cf5e7a35823.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "0dd3be959cf01ba422651bcfd8bb0b6855b8d3d7defc53444435711a79ab044f",
+            "objectId": "-50750",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[14]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/0dd3be959cf01ba422651bcfd8bb0b6855b8d3d7defc53444435711a79ab044f.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "23502c8af9206ca57060fce8f7799ba6dcc16eed661d17828ebf2fe6487baa13",
+            "objectId": "-50856",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[15]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/23502c8af9206ca57060fce8f7799ba6dcc16eed661d17828ebf2fe6487baa13.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "0d552aa9e7857f1db1e0b72993eeb2e90757a20548874c3164383f989000cb7d",
+            "objectId": "-50962",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[16]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/0d552aa9e7857f1db1e0b72993eeb2e90757a20548874c3164383f989000cb7d.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "c70725914e21c272c160471f0d800b6ff6596f1a5be3d26fed8bceb47492a95c",
+            "objectId": "-51068",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[17]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/c70725914e21c272c160471f0d800b6ff6596f1a5be3d26fed8bceb47492a95c.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "0016609e20f5e075fa805acfcb425a8b272921a02a6065083c0d06b841be747a",
+            "objectId": "-51174",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[18]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/0016609e20f5e075fa805acfcb425a8b272921a02a6065083c0d06b841be747a.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "17195a753789f58a8be1bde5c3b99f7fe1f281db2bafcfa0ab489809fd67359c",
+            "objectId": "-51280",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[19]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/17195a753789f58a8be1bde5c3b99f7fe1f281db2bafcfa0ab489809fd67359c.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "bffb35f0b8044ef06d3564e8277f056293627e4ec84157d5089b0ba11066efcb",
+            "objectId": "-51386",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[20]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/bffb35f0b8044ef06d3564e8277f056293627e4ec84157d5089b0ba11066efcb.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "ea61e781806a8222fcc6a36709415495aa8613dccc765cc8529b2f4454b74fd7",
+            "objectId": "-51492",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[21]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/ea61e781806a8222fcc6a36709415495aa8613dccc765cc8529b2f4454b74fd7.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "ca3d950716a67ae8bfe753933e4fa1aea3af96597263f315756822d3a6b01382",
+            "objectId": "-51598",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[22]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/ca3d950716a67ae8bfe753933e4fa1aea3af96597263f315756822d3a6b01382.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "9665cc04df6f63725d0c86165dfdefa746779502464e6302d1aa6eca152d8088",
+            "objectId": "-51704",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[23]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/9665cc04df6f63725d0c86165dfdefa746779502464e6302d1aa6eca152d8088.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "524f4a15c560e8d5e3199074cf007c99b876525f6be88eb0b2d00c9a22de659d",
+            "objectId": "-51810",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[24]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/524f4a15c560e8d5e3199074cf007c99b876525f6be88eb0b2d00c9a22de659d.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "12cc3931a79c42a971d25d5a8057ee6d43e2045d638f2ed647ca20e568c4d4e3",
+            "objectId": "-51916",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[25]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/12cc3931a79c42a971d25d5a8057ee6d43e2045d638f2ed647ca20e568c4d4e3.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "5d258c3cd1fb436f86d1451b96b7c2cbc471becd8a7d531212527aaa09821426",
+            "objectId": "-52022",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[26]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/5d258c3cd1fb436f86d1451b96b7c2cbc471becd8a7d531212527aaa09821426.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "0f2b7131a406539b4f6e4f48974127936ab770a4adc9d6c83b5a4ce8f93e66b6",
+            "objectId": "-52128",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[27]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/0f2b7131a406539b4f6e4f48974127936ab770a4adc9d6c83b5a4ce8f93e66b6.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "6069770490ce65ee84a3d7867cb7d93c13b6f7ea7ec211ca726075d7d19bb282",
+            "objectId": "-52234",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[28]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/6069770490ce65ee84a3d7867cb7d93c13b6f7ea7ec211ca726075d7d19bb282.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "7c806ce26b3298fa6a5f3bd2b4b8e17988a6fd7bc85a4c43598471da1a9c4bab",
+            "objectId": "-52340",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[29]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/7c806ce26b3298fa6a5f3bd2b4b8e17988a6fd7bc85a4c43598471da1a9c4bab.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "03652750a5225c59ad8fb122ee5f52789addd47df3c16e435406236e66f6fa33",
+            "objectId": "-52446",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[30]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/03652750a5225c59ad8fb122ee5f52789addd47df3c16e435406236e66f6fa33.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "e946e9605636a199fa1bc878f3ffacf685caa073f1fbb4597d9ffafe7fe8b824",
+            "objectId": "-52552",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[31]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/e946e9605636a199fa1bc878f3ffacf685caa073f1fbb4597d9ffafe7fe8b824.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "7f74cecba8b57ddebf9a5194d0931017bf4b29e114bcd23039432efc250510d6",
+            "objectId": "-52658",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/BuildUI[1]/Broad[1]/AreaViewUI[1]/Broad[0]/ScrollBoard[0]/Viewport[0]/Content[0]/AreaElementUI(Clone)[32]/Frame[1]/GroupCompleted[2]/Button[1]",
+            "handlerType": "EventSystem",
+            "availability": "inactive_or_disabled",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/7f74cecba8b57ddebf9a5194d0931017bf4b29e114bcd23039432efc250510d6.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "2ce302c29e701f06a1e4466e7c7622f713af7d062eab0d81615db05e2508182d",
+            "objectId": "-43464",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupBottom[0]/StartButtonNormalUI[0]/Deactive[1]/ButtonGroup[0]/BtnStartGame[0]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/2ce302c29e701f06a1e4466e7c7622f713af7d062eab0d81615db05e2508182d.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs",
+                "Assets/_Root/Game/GameMenu/UI/ButtonStart/StartButton.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "93bfc26044654dbb5e9ed8774e7b63a0a67d2b3dd2dc3d52fc5d82d9e93601a4",
+            "objectId": "-43552",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupBottom[0]/StartButtonNormalUI[0]/Deactive[1]/ButtonGroup[0]/StartModeButton[1]/ButtonActive[0]/Deactive[1]/Deactive[0]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/93bfc26044654dbb5e9ed8774e7b63a0a67d2b3dd2dc3d52fc5d82d9e93601a4.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "8df0ae2d40fe57e3bf10615786d67c431b5c89d53ada6023b8847d8f8236038b",
+            "objectId": "-43598",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupLeft[1]/UserProfileClickUI[0]/Frame[0]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/8df0ae2d40fe57e3bf10615786d67c431b5c89d53ada6023b8847d8f8236038b.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "3749bcf2a066e9627c57217d7a9f1a43e08db79dc431bb2935234a7b2330df41",
+            "objectId": "-43614",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupLeft[1]/UserProfileClickUI[0]/AvatarUI[1]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/3749bcf2a066e9627c57217d7a9f1a43e08db79dc431bb2935234a7b2330df41.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "bfbefbc71c2514824318fcf95a7698061202673b97c6867d34f93c721199dd46",
+            "objectId": "-43650",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupLeft[1]/ParentAutoScale[1]/GroupButton[0]/BtnBeginReward[0]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/bfbefbc71c2514824318fcf95a7698061202673b97c6867d34f93c721199dd46.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "95e47908eeeb4d7942f08be958d8269d8b93893b849bdea4bc44c03cde98c549",
+            "objectId": "-43788",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupLeft[1]/ParentAutoScale[1]/GroupButton[0]/DailyMissionButton[1]/ButotnActive[0]/Deactive[1]/Model[0]/Button[2]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/95e47908eeeb4d7942f08be958d8269d8b93893b849bdea4bc44c03cde98c549.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "2e3962c63d0a80d2e96af54257f330830d9e2a4201fe9346ba987a97e4e5df7a",
+            "objectId": "-43966",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupLeft[1]/ParentAutoScale[1]/GroupButton[0]/GlamRushButton[3]/ButtonActive[0]/Deactive[1]/Model[0]/Button[2]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/2e3962c63d0a80d2e96af54257f330830d9e2a4201fe9346ba987a97e4e5df7a.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "1bd176f2738b83071872ef3ac1e2ff5283f635dfb8dcf1798ec4b47f6e494324",
+            "objectId": "-43982",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupLeft[1]/ParentAutoScale[1]/GroupButton[0]/FaceBookButton[4]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/1bd176f2738b83071872ef3ac1e2ff5283f635dfb8dcf1798ec4b47f6e494324.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "f43673d72cf16bc40512cde9e56f000792a4683273892c766b9a04c30295df96",
+            "objectId": "-44210",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupRight[2]/BtnSetting[0]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/f43673d72cf16bc40512cde9e56f000792a4683273892c766b9a04c30295df96.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs",
+                "Assets/_Root/Game/Popup/SettingPopup/SettingButton.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "0eb153b8478f1bc35b04228b413a0facaf82d590041b6479ba272085d691b172",
+            "objectId": "-44244",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupRight[2]/ParentAutoScale[1]/GroupButton[0]/BtnRemoveAd[0]/Button[0]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/0eb153b8478f1bc35b04228b413a0facaf82d590041b6479ba272085d691b172.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "efbb973849dafd945edac1259cc98a175e5b795e0377c9600aafadf6d13c2088",
+            "objectId": "-44476",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupRight[2]/ParentAutoScale[1]/GroupButton[0]/BattlePassButton[2]/ButtonActive[0]/Deactive[1]/Model[0]/Button[2]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/efbb973849dafd945edac1259cc98a175e5b795e0377c9600aafadf6d13c2088.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "498dd137ddee40a5f67007cd1f09287fe44a345d6fd9d4198b4c19f74c4dde24",
+            "objectId": "-44682",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupRight[2]/ParentAutoScale[1]/GroupButton[0]/PiggyBankButton[4]/ButotnActive[0]/Deactive[1]/Model[0]/Button[2]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/498dd137ddee40a5f67007cd1f09287fe44a345d6fd9d4198b4c19f74c4dde24.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "ef709cc0f266b6bc3012d452ee7c363e40701fab7d2d87f10b57fe482f8fd666",
+            "objectId": "-44774",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupRight[2]/BuildingButton[2]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/ef709cc0f266b6bc3012d452ee7c363e40701fab7d2d87f10b57fe482f8fd666.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs",
+                "Assets/_Root/Game/GameMenu/UI/View/Home/Build/Button/BuildingButton.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "9de7459bcadadedc2192749a21b31464bf384a1aee392bbcc617399333b4e07d",
+            "objectId": "-44944",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContainerView[0]/HomeUI[2]/Broad[1]/GroupTop[3]/CoinDisplay[1]/Bar[0]/BtnPlus[1]/Btn[0]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/9de7459bcadadedc2192749a21b31464bf384a1aee392bbcc617399333b4e07d.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "963a72be648dc6b28039f62462d9d8a44b001b76cbacc6708cc48cf773281ad2",
+            "objectId": "-48096",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContianerButton[1]/Group[0]/ContainerButton[0]/IAPSwapButton[0]/Button[2]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/963a72be648dc6b28039f62462d9d8a44b001b76cbacc6708cc48cf773281ad2.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "659c1e8e68dea70db98b50720a0f87133ad435dae3bd25930cf38a93bf8db029",
+            "objectId": "-48178",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContianerButton[1]/Group[0]/ContainerButton[0]/BuildSwapButton[1]/Button[2]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/659c1e8e68dea70db98b50720a0f87133ad435dae3bd25930cf38a93bf8db029.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "cc9fe39aeb4741de1bb25c8399f2467c9f52812b8da3d96d5f7b0c64f08054d1",
+            "objectId": "-48260",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContianerButton[1]/Group[0]/ContainerButton[0]/HomeSwapButton[2]/Button[2]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/cc9fe39aeb4741de1bb25c8399f2467c9f52812b8da3d96d5f7b0c64f08054d1.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "3b5af599df95b7cfd84056aeda8f1868a676347bc64dcd7fd34e686e923a6127",
+            "objectId": "-48342",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContianerButton[1]/Group[0]/ContainerButton[0]/PuzzleSwapButton[3]/Button[2]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/3b5af599df95b7cfd84056aeda8f1868a676347bc64dcd7fd34e686e923a6127.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        },
+        {
+            "id": "0cc55bfd85def6b06be00fde5bbaba05b403991f49bc4f1c7841c51658892a18",
+            "objectId": "-48424",
+            "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+            "path": "Canvas[3]/GameMenuUI[0]/Layout[0]/ContianerButton[1]/Group[0]/ContainerButton[0]/RankSwapButton[4]/Button[2]",
+            "handlerType": "EventSystem",
+            "availability": "candidate_requires_raycast_and_precondition_check",
+            "dossier": "Assets/UnityAIWorkspace/Exchange/Survey/593cba7f35d33404247df22be88c6aef47121385b21fdefbc952efb573051f59/0cc55bfd85def6b06be00fde5bbaba05b403991f49bc4f1c7841c51658892a18.json",
+            "understanding": "requires_agent_analysis",
+            "sourcePaths": [
+                "Packages/com.unity.ugui/Runtime/UGUI/UI/Core/Image.cs",
+                "Assets/Core/Foundation/Game/Moduns/UI/Button/ButtonUI.cs"
+            ],
+            "priorKnowledgeIds": []
+        }
+    ],
+    "nextTask": "Read candidate dossiers, then relevant source and dependencies. Record supported behavior hypotheses, prerequisites and side effects before planning input. Candidate presence never proves availability or correct behavior.",
+    "limitations": "Detects EventSystem pointer/drag and custom pointer-interface candidates in loaded scenes. Dynamic delegate/DI resolution, resources, non-pointer input and full dependency analysis remain incomplete. State fingerprint covers candidate presence/active/enabled/Selectable state, not all gameplay variables."
+}

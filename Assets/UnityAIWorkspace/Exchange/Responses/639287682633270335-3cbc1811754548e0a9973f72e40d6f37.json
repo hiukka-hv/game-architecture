@@ -1,0 +1,14 @@
+{
+    "id": "settings-open-tap-20261028",
+    "status": "error",
+    "message": "Purpose and expected outcome are required for runtime actions.",
+    "utc": "2026-10-28T07:11:03.3270335Z",
+    "scene": "",
+    "archive": "Assets/AIPlaytester/Exchange/Responses/639287682633270335-3cbc1811754548e0a9973f72e40d6f37.json",
+    "evidenceArtifact": "",
+    "revision": 48,
+    "playing": false,
+    "compiling": false,
+    "hierarchyTruncated": false,
+    "objects": []
+}

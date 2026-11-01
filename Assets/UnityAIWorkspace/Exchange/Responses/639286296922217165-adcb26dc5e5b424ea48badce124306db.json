@@ -1,0 +1,14 @@
+{
+    "id": "standalone-mcp-play-check-20261026",
+    "status": "ok",
+    "message": "Local checks started; read Exchange/connection_check.json.",
+    "utc": "2026-10-26T16:41:32.2217165Z",
+    "scene": "",
+    "archive": "Assets/AIPlaytester/Exchange/Responses/639286296922217165-adcb26dc5e5b424ea48badce124306db.json",
+    "evidenceArtifact": "",
+    "revision": 41,
+    "playing": false,
+    "compiling": false,
+    "hierarchyTruncated": false,
+    "objects": []
+}

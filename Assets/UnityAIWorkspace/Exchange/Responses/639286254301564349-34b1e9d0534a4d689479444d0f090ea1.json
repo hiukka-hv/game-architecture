@@ -1,0 +1,14 @@
+{
+    "id": "ui-settings-tap-20261026",
+    "status": "pending",
+    "message": "Intent persisted; await final response. Do not replay this ID.",
+    "utc": "2026-10-26T15:30:30.1564349Z",
+    "scene": "",
+    "archive": "Assets/AIPlaytester/Exchange/Responses/639286254301564349-34b1e9d0534a4d689479444d0f090ea1.json",
+    "evidenceArtifact": "",
+    "revision": 19,
+    "playing": false,
+    "compiling": false,
+    "hierarchyTruncated": false,
+    "objects": []
+}

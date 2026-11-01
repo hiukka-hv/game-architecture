@@ -1,0 +1,3107 @@
+{
+    "id": "settings-open-observe-20261028",
+    "status": "ok",
+    "message": "",
+    "utc": "2026-10-28T07:10:56.8702720Z",
+    "scene": "Assets/_Root/Game/GameMenu/Scene/menu.unity",
+    "archive": "Assets/AIPlaytester/Exchange/Responses/639287682568702720-947017b2517c41568f490cb1e0049bb0.json",
+    "evidenceArtifact": "",
+    "revision": 48,
+    "playing": true,
+    "compiling": false,
+    "hierarchyTruncated": false,
+    "objects": [
+        {
+            "path": "Game",
+            "components": [
+                "UnityEngine.Transform",
+                "Game"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "GameDataService",
+            "components": [
+                "UnityEngine.Transform",
+                "DataManager"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "AudioService",
+            "components": [
+                "UnityEngine.Transform"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "AudioService/Music",
+            "components": [
+                "UnityEngine.Transform",
+                "AudioService"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "AudioService/Music/Audio(Clone)",
+            "components": [
+                "UnityEngine.Transform",
+                "UnityEngine.AudioSource",
+                "AudioComponent"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "AudioService/Music/Audio(Clone)",
+            "components": [
+                "UnityEngine.Transform",
+                "UnityEngine.AudioSource",
+                "AudioComponent"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "AudioService/Sfx",
+            "components": [
+                "UnityEngine.Transform",
+                "AudioService"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "SceneService",
+            "components": [
+                "UnityEngine.Transform",
+                "SceneService"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "AudioListener",
+            "components": [
+                "UnityEngine.Transform",
+                "UnityEngine.AudioListener"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "AdsService",
+            "components": [
+                "UnityEngine.Transform",
+                "AdService"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "AdsService/Max",
+            "components": [
+                "UnityEngine.Transform",
+                "Unity.Advertisements.Max.MaxNetwork"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "AdsService/Admob",
+            "components": [
+                "UnityEngine.Transform",
+                "Unity.Advertisements.Admob.AdmobNetwork"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "AdjustService",
+            "components": [
+                "UnityEngine.Transform",
+                "AdjustManager"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "IAPManger",
+            "components": [
+                "UnityEngine.Transform",
+                "IAPManager"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "UnityAuthentication",
+            "components": [
+                "UnityEngine.Transform",
+                "UnityAuthentication"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "VibrationManager",
+            "components": [
+                "UnityEngine.Transform",
+                "VibrationManager"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "InAppReviewManager",
+            "components": [
+                "UnityEngine.Transform",
+                "InAppReviewManager"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "TimeManager",
+            "components": [
+                "UnityEngine.Transform",
+                "TimeManager",
+                "TimeChecker"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "CameraUI",
+            "components": [
+                "UnityEngine.Transform",
+                "UnityEngine.Camera"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "Canvas",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.Canvas",
+                "UnityEngine.UI.CanvasScaler",
+                "UnityEngine.UI.GraphicRaycaster",
+                "CanvasResizeUI"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/Broad",
+            "components": [
+                "UnityEngine.RectTransform",
+                "SafeArea"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/Broad/CoinGeneration",
+            "components": [
+                "UnityEngine.RectTransform",
+                "CoinGeneration"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/Broad/StarGeneration",
+            "components": [
+                "UnityEngine.RectTransform",
+                "StarGeneration"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/Broad/DiamondGeneration",
+            "components": [
+                "UnityEngine.RectTransform",
+                "DiamondGeneration"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/Broad/RewardCollectGeneration",
+            "components": [
+                "UnityEngine.RectTransform",
+                "RewardCollectGeneration"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "PopupManager",
+            "components": [
+                "UnityEngine.Transform",
+                "PopupManager"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "PopupManager/Canvas",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.Canvas",
+                "UnityEngine.UI.CanvasScaler",
+                "UnityEngine.UI.GraphicRaycaster",
+                "CanvasResizeUI"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "DisplayUIManger",
+            "components": [
+                "UnityEngine.Transform",
+                "DisplayUIManager",
+                "SOA.GameEventListener",
+                "SOA.GameEventListener",
+                "DebugUIShow"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "TrackingSystem",
+            "components": [
+                "UnityEngine.Transform",
+                "TrackingSystem"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "EventSystem",
+            "components": [
+                "UnityEngine.Transform",
+                "UnityEngine.EventSystems.EventSystem",
+                "UnityEngine.InputSystem.UI.InputSystemUIInputModule",
+                "EventSystemHandle"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "LocalizationService",
+            "components": [
+                "UnityEngine.Transform",
+                "LocalizationService"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "SaveGameProgressManager",
+            "components": [
+                "UnityEngine.Transform",
+                "SaveGameProgressManager",
+                "SaveGameProgressHandle"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "DebugConsole",
+            "components": [
+                "UnityEngine.Transform",
+                "DebugUIShow",
+                "UnityEngine.CanvasGroup",
+                "DebugUI"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "ClaimRewardManager",
+            "components": [
+                "UnityEngine.Transform",
+                "ClaimRewardManager"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "New Game Object",
+            "components": [
+                "UnityEngine.Transform",
+                "AdBehaviour"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "GameMenuManger",
+            "components": [
+                "UnityEngine.Transform",
+                "GameMenuManager",
+                "SOA.GameEventListener"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "PopupManager",
+            "components": [
+                "UnityEngine.Transform",
+                "PopupManager"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "PopupManager/Canvas",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.Canvas",
+                "UnityEngine.UI.CanvasScaler",
+                "UnityEngine.UI.GraphicRaycaster",
+                "CanvasResizeUI"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "CameraUI",
+            "components": [
+                "UnityEngine.Transform",
+                "UnityEngine.Camera"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "Canvas",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.Canvas",
+                "UnityEngine.UI.CanvasScaler",
+                "UnityEngine.UI.GraphicRaycaster",
+                "CanvasResizeUI"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI",
+            "components": [
+                "UnityEngine.RectTransform",
+                "GameMenuUI",
+                "SOA.GameEventListener",
+                "SOA.GameEventListener"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout",
+            "components": [
+                "UnityEngine.RectTransform",
+                "SwapLayout"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": -1.500000238418579,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI",
+            "components": [
+                "UnityEngine.RectTransform",
+                "HomeView",
+                "_Root.Game.GamePlay.DailyReward.BeginRewardLauncher"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI",
+            "components": [
+                "UnityEngine.RectTransform",
+                "BuildManagerUI"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)",
+            "components": [
+                "UnityEngine.RectTransform",
+                "BuildUI"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/BG",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item5UI",
+            "components": [
+                "UnityEngine.RectTransform",
+                "BuildItemUI"
+            ],
+            "label": "",
+            "x": 0.31481480598449709,
+            "y": 0.4932291805744171,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item5UI/Fx",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.31481480598449709,
+            "y": 0.4932291805744171,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item5UI/Fx/Complete",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.ParticleSystem",
+                "UnityEngine.ParticleSystemRenderer",
+                "UnityEngine.CanvasRenderer",
+                "Coffee.UIExtensions.UIParticle"
+            ],
+            "label": "",
+            "x": 0.31481480598449709,
+            "y": 0.375,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item5UI/Fx/Complete/glow",
+            "components": [
+                "UnityEngine.Transform",
+                "UnityEngine.ParticleSystem",
+                "UnityEngine.ParticleSystemRenderer"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item5UI/Fx/Complete/[generated] UIParticleRenderer",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Coffee.UIExtensions.UIParticleRenderer"
+            ],
+            "label": "",
+            "x": 0.31481480598449709,
+            "y": 0.375,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item5UI/Fx/Complete/[generated] UIParticleRenderer",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Coffee.UIExtensions.UIParticleRenderer"
+            ],
+            "label": "",
+            "x": 0.31481480598449709,
+            "y": 0.375,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item5UI/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "ButtonUpgrade"
+            ],
+            "label": "",
+            "x": 0.31481480598449709,
+            "y": 0.375,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item4UI",
+            "components": [
+                "UnityEngine.RectTransform",
+                "BuildItemUI"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.3760416805744171,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item4UI/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonGraphic"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.3760416805744171,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item4UI/Model/Renderer0",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonSubmeshGraphic"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.3760416805744171,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item4UI/Model/Renderer0",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonSubmeshGraphic"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.3760416805744171,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item4UI/Fx",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.3760416805744171,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item4UI/Fx/Complete",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.ParticleSystem",
+                "UnityEngine.ParticleSystemRenderer",
+                "UnityEngine.CanvasRenderer",
+                "Coffee.UIExtensions.UIParticle"
+            ],
+            "label": "",
+            "x": 0.5120370388031006,
+            "y": 0.2750000059604645,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item4UI/Fx/Complete/glow",
+            "components": [
+                "UnityEngine.Transform",
+                "UnityEngine.ParticleSystem",
+                "UnityEngine.ParticleSystemRenderer"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item4UI/Fx/Complete/[generated] UIParticleRenderer",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Coffee.UIExtensions.UIParticleRenderer"
+            ],
+            "label": "",
+            "x": 0.5120370388031006,
+            "y": 0.2750000059604645,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item4UI/Fx/Complete/[generated] UIParticleRenderer",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Coffee.UIExtensions.UIParticleRenderer"
+            ],
+            "label": "",
+            "x": 0.5120370388031006,
+            "y": 0.2750000059604645,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item4UI/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "ButtonUpgrade"
+            ],
+            "label": "",
+            "x": 0.5120370388031006,
+            "y": 0.2750000059604645,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item1UI",
+            "components": [
+                "UnityEngine.RectTransform",
+                "BuildItemUI"
+            ],
+            "label": "",
+            "x": 0.8259259462356567,
+            "y": 0.5213541388511658,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item1UI/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonGraphic"
+            ],
+            "label": "",
+            "x": 0.8259259462356567,
+            "y": 0.5213541388511658,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item1UI/Model/Renderer0",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonSubmeshGraphic"
+            ],
+            "label": "",
+            "x": 0.8259259462356567,
+            "y": 0.5213541388511658,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item1UI/Model/Renderer0",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonSubmeshGraphic"
+            ],
+            "label": "",
+            "x": 0.8259259462356567,
+            "y": 0.5213541388511658,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item1UI/Fx",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.8259259462356567,
+            "y": 0.5213541388511658,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item1UI/Fx/Complete",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.ParticleSystem",
+                "UnityEngine.ParticleSystemRenderer",
+                "UnityEngine.CanvasRenderer",
+                "Coffee.UIExtensions.UIParticle"
+            ],
+            "label": "",
+            "x": 0.8425925970077515,
+            "y": 0.5213541388511658,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item1UI/Fx/Complete/glow",
+            "components": [
+                "UnityEngine.Transform",
+                "UnityEngine.ParticleSystem",
+                "UnityEngine.ParticleSystemRenderer"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item1UI/Fx/Complete/[generated] UIParticleRenderer",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Coffee.UIExtensions.UIParticleRenderer"
+            ],
+            "label": "",
+            "x": 0.8425925970077515,
+            "y": 0.5213541388511658,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item1UI/Fx/Complete/[generated] UIParticleRenderer",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Coffee.UIExtensions.UIParticleRenderer"
+            ],
+            "label": "",
+            "x": 0.8425925970077515,
+            "y": 0.5213541388511658,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item1UI/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "ButtonUpgrade"
+            ],
+            "label": "",
+            "x": 0.8425925970077515,
+            "y": 0.5213541388511658,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item2UI",
+            "components": [
+                "UnityEngine.RectTransform",
+                "BuildItemUI"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.7885416746139526,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item2UI/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonGraphic"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.7885416746139526,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item2UI/Model/Renderer0",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonSubmeshGraphic"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.7885416746139526,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item2UI/Model/Renderer0",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonSubmeshGraphic"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.7885416746139526,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item2UI/Fx",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.7885416746139526,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item2UI/Fx/Complete",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.ParticleSystem",
+                "UnityEngine.ParticleSystemRenderer",
+                "UnityEngine.CanvasRenderer",
+                "Coffee.UIExtensions.UIParticle"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.7885416746139526,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item2UI/Fx/Complete/glow",
+            "components": [
+                "UnityEngine.Transform",
+                "UnityEngine.ParticleSystem",
+                "UnityEngine.ParticleSystemRenderer"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item2UI/Fx/Complete/[generated] UIParticleRenderer",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Coffee.UIExtensions.UIParticleRenderer"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.7885416746139526,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item2UI/Fx/Complete/[generated] UIParticleRenderer",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Coffee.UIExtensions.UIParticleRenderer"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.7885416746139526,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item2UI/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "ButtonUpgrade"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.7885416746139526,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item3UI",
+            "components": [
+                "UnityEngine.RectTransform",
+                "BuildItemUI"
+            ],
+            "label": "",
+            "x": 0.19916662573814393,
+            "y": 0.7359896302223206,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item3UI/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonGraphic"
+            ],
+            "label": "",
+            "x": 0.19916662573814393,
+            "y": 0.7359896302223206,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item3UI/Model/Renderer0",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonSubmeshGraphic"
+            ],
+            "label": "",
+            "x": 0.19916662573814393,
+            "y": 0.7359896302223206,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item3UI/Model/Renderer0",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonSubmeshGraphic"
+            ],
+            "label": "",
+            "x": 0.19916662573814393,
+            "y": 0.7359896302223206,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item3UI/Fx",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.19916662573814393,
+            "y": 0.7359896302223206,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item3UI/Fx/Complete",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.ParticleSystem",
+                "UnityEngine.ParticleSystemRenderer",
+                "UnityEngine.CanvasRenderer",
+                "Coffee.UIExtensions.UIParticle"
+            ],
+            "label": "",
+            "x": 0.19916662573814393,
+            "y": 0.7359896302223206,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item3UI/Fx/Complete/glow",
+            "components": [
+                "UnityEngine.Transform",
+                "UnityEngine.ParticleSystem",
+                "UnityEngine.ParticleSystemRenderer"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item3UI/Fx/Complete/[generated] UIParticleRenderer",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Coffee.UIExtensions.UIParticleRenderer"
+            ],
+            "label": "",
+            "x": 0.19916662573814393,
+            "y": 0.7359896302223206,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item3UI/Fx/Complete/[generated] UIParticleRenderer",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Coffee.UIExtensions.UIParticleRenderer"
+            ],
+            "label": "",
+            "x": 0.19916662573814393,
+            "y": 0.7359896302223206,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BuildManagerUI/Container/Build1UI(Clone)/Container/Item3UI/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "ButtonUpgrade"
+            ],
+            "label": "",
+            "x": 0.19916662573814393,
+            "y": 0.7359896302223206,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UIGroupManager",
+                "SafeAreaTopOnly"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupBottom",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UIMove",
+                "UnityEngine.CanvasGroup"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 1.0,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupBottom/StartButtonNormalUI",
+            "components": [
+                "UnityEngine.RectTransform",
+                "ButtonActiveUI",
+                "TileModeRemoteUI"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 1.0,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupBottom/StartButtonNormalUI/Deactive",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 1.0,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupBottom/StartButtonNormalUI/Deactive/ButtonGroup",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.VerticalLayoutGroup",
+                "UnityEngine.UI.ContentSizeFitter"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.7338541746139526,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupBottom/StartButtonNormalUI/Deactive/ButtonGroup/BtnStartGame",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI",
+                "StartButton"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.6856771111488342,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupBottom/StartButtonNormalUI/Deactive/ButtonGroup/BtnStartGame/Normal",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.6856771111488342,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupBottom/StartButtonNormalUI/Deactive/ButtonGroup/BtnStartGame/TxtLevel",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "TMPro.TextMeshProUGUI",
+                "BaseTextMeshPro"
+            ],
+            "label": "Level 1",
+            "x": 0.5,
+            "y": 0.6825520992279053,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupBottom/StartButtonNormalUI/Deactive/ButtonGroup/StartModeButton",
+            "components": [
+                "UnityEngine.RectTransform",
+                "StartModeButton"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.7825521230697632,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupBottom/StartButtonNormalUI/Deactive/ButtonGroup/StartModeButton/ButtonActive",
+            "components": [
+                "UnityEngine.RectTransform",
+                "ButtonActiveUI"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.7825521230697632,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupBottom/StartButtonNormalUI/Deactive/ButtonGroup/StartModeButton/ButtonActive/Deactive",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.7825521230697632,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupBottom/StartButtonNormalUI/Deactive/ButtonGroup/StartModeButton/ButtonActive/Deactive/Deactive",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.7825521230697632,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupBottom/StartButtonNormalUI/Deactive/ButtonGroup/StartModeButton/ButtonActive/Deactive/Deactive/Text",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "TMPro.TextMeshProUGUI",
+                "BaseTextMeshPro"
+            ],
+            "label": "Level 30",
+            "x": 0.5,
+            "y": 0.7903646230697632,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupBottom/StartButtonNormalUI/Deactive/ButtonGroup/StartModeButton/ButtonActive/Deactive/Deactive/Lock",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.7649739980697632,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UIMove",
+                "UnityEngine.CanvasGroup"
+            ],
+            "label": "",
+            "x": -5.960464477539063e-8,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/UserProfileClickUI",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UserProfileClickUI"
+            ],
+            "label": "",
+            "x": 0.09259259700775147,
+            "y": 0.0520833320915699,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/UserProfileClickUI/Frame",
+            "components": [
+                "UnityEngine.RectTransform",
+                "FrameUI"
+            ],
+            "label": "",
+            "x": 0.09259259700775147,
+            "y": 0.0520833320915699,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/UserProfileClickUI/Frame/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI"
+            ],
+            "label": "",
+            "x": 0.09259259700775147,
+            "y": 0.0520833320915699,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/UserProfileClickUI/AvatarUI",
+            "components": [
+                "UnityEngine.RectTransform",
+                "AvatarUI"
+            ],
+            "label": "",
+            "x": 0.09259259700775147,
+            "y": 0.05053386837244034,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/UserProfileClickUI/AvatarUI/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI"
+            ],
+            "label": "",
+            "x": 0.09259259700775147,
+            "y": 0.05053386837244034,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/UserProfileClickUI/FrameEffectRoot",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.09259259700775147,
+            "y": 0.0520833320915699,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale",
+            "components": [
+                "UnityEngine.RectTransform",
+                "RectTransformPositionConfig"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.43645578622817995,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.VerticalLayoutGroup",
+                "UnityEngine.UI.ContentSizeFitter",
+                "UIAutoScaler"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.4296875,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/BtnBeginReward",
+            "components": [
+                "UnityEngine.RectTransform",
+                "BeginRewardButton"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.234375,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/BtnBeginReward/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.234375,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/BtnBeginReward/Button/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonGraphic"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.21979166567325593,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/BtnBeginReward/Button/Noti",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.18518516421318055,
+            "y": 0.20937499403953553,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/BtnBeginReward/Button/Frame",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.2765624225139618,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/BtnBeginReward/Button/Frame/Text",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "TMPro.TextMeshProUGUI"
+            ],
+            "label": "Daily",
+            "x": 0.12378358840942383,
+            "y": 0.27395832538604739,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/DailyMissionButton",
+            "components": [
+                "UnityEngine.RectTransform",
+                "DailyMissionButton"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.3645833432674408,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/DailyMissionButton/ButotnActive",
+            "components": [
+                "UnityEngine.RectTransform",
+                "ButtonActiveUI"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.3645833432674408,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/DailyMissionButton/ButotnActive/Deactive",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.3645833432674408,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/DailyMissionButton/ButotnActive/Deactive/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.3687500059604645,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/DailyMissionButton/ButotnActive/Deactive/Model/TxtUnlock",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "TMPro.TextMeshProUGUI"
+            ],
+            "label": "Level 9",
+            "x": 0.125,
+            "y": 0.40197911858558657,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/DailyMissionButton/ButotnActive/Deactive/Model/Lock",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.3635416626930237,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/DailyMissionButton/ButotnActive/Deactive/Model/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.3687500059604645,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/GlamRushButton",
+            "components": [
+                "UnityEngine.RectTransform",
+                "GlamRushButton"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.4947916865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/GlamRushButton/ButtonActive",
+            "components": [
+                "UnityEngine.RectTransform",
+                "ButtonActiveUI"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.4947916865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/GlamRushButton/ButtonActive/Deactive",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.4947916865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/GlamRushButton/ButtonActive/Deactive/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.5026041865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/GlamRushButton/ButtonActive/Deactive/Model/TxtUnlock",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "TMPro.TextMeshProUGUI"
+            ],
+            "label": "Level 41",
+            "x": 0.125,
+            "y": 0.5338541865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/GlamRushButton/ButtonActive/Deactive/Model/Lock",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.5026041865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/GlamRushButton/ButtonActive/Deactive/Model/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.5026041865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/FaceBookButton",
+            "components": [
+                "UnityEngine.RectTransform",
+                "FaceBookButton"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.625,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/FaceBookButton/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.625,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/FaceBookButton/Button/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonGraphic"
+            ],
+            "label": "",
+            "x": 0.12777775526046754,
+            "y": 0.6354166865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/FaceBookButton/Button/Model/Coin",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.1648148000240326,
+            "y": 0.6270833611488342,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/FaceBookButton/Button/Model/Coin/Icon",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.1648148000240326,
+            "y": 0.6270833611488342,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/FaceBookButton/Button/Model/Coin/Text",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "TMPro.TextMeshProUGUI"
+            ],
+            "label": "+20",
+            "x": 0.1648148000240326,
+            "y": 0.6348958611488342,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/FaceBookButton/Button/Frame",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.12314815074205399,
+            "y": 0.6674479246139526,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupLeft/ParentAutoScale/GroupButton/FaceBookButton/Button/Frame/Text",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "TMPro.TextMeshProUGUI"
+            ],
+            "label": "Join us",
+            "x": 0.12314815074205399,
+            "y": 0.664843738079071,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UIMove",
+                "UnityEngine.CanvasGroup"
+            ],
+            "label": "",
+            "x": 1.0,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/BtnSetting",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI",
+                "SettingButton"
+            ],
+            "label": "",
+            "x": 0.9305555820465088,
+            "y": 0.0520833320915699,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale",
+            "components": [
+                "UnityEngine.RectTransform",
+                "RectTransformPositionConfig"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.4364558458328247,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.VerticalLayoutGroup",
+                "UnityEngine.UI.ContentSizeFitter",
+                "UIAutoScaler"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.3645833432674408,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/BtnRemoveAd",
+            "components": [
+                "UnityEngine.RectTransform",
+                "RemoveAdButton"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.234375,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/BtnRemoveAd/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.234375,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/BtnRemoveAd/Button/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonGraphic"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.22291666269302369,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/BtnRemoveAd/Button/Frame",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.27682292461395266,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/BtnRemoveAd/Button/Frame/Text",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "TMPro.TextMeshProUGUI"
+            ],
+            "label": "No Ads",
+            "x": 0.8768518567085266,
+            "y": 0.2747395932674408,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/BattlePassButton",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "BattlePassButton"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.3645833432674408,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/BattlePassButton/ButtonActive",
+            "components": [
+                "UnityEngine.RectTransform",
+                "ButtonActiveUI"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.3645833432674408,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/BattlePassButton/ButtonActive/Deactive",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.3619791567325592,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/BattlePassButton/ButtonActive/Deactive/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.36979159712791445,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/BattlePassButton/ButtonActive/Deactive/Model/TxtUnlock",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "TMPro.TextMeshProUGUI"
+            ],
+            "label": "Level 22",
+            "x": 0.8768518567085266,
+            "y": 0.4036458432674408,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/BattlePassButton/ButtonActive/Deactive/Model/Lock",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.3635416626930237,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/BattlePassButton/ButtonActive/Deactive/Model/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.36979159712791445,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/BattlePassButton/Pos",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.5990740656852722,
+            "y": 0.4036458432674408,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/PiggyBankButton",
+            "components": [
+                "UnityEngine.RectTransform",
+                "PiggyBankButton"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.4947916865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/PiggyBankButton/ButotnActive",
+            "components": [
+                "UnityEngine.RectTransform",
+                "ButtonActiveUI"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.4947916865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/PiggyBankButton/ButotnActive/Deactive",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.4947916865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/PiggyBankButton/ButotnActive/Deactive/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.5026041865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/PiggyBankButton/ButotnActive/Deactive/Model/TxtUnlock",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "TMPro.TextMeshProUGUI"
+            ],
+            "label": "Level 14",
+            "x": 0.8787037134170532,
+            "y": 0.5338541865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/PiggyBankButton/ButotnActive/Deactive/Model/Lock",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.4937499761581421,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/ParentAutoScale/GroupButton/PiggyBankButton/ButotnActive/Deactive/Model/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI"
+            ],
+            "label": "",
+            "x": 0.8768518567085266,
+            "y": 0.5026041865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/BuildingButton",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI",
+                "BuildingButton"
+            ],
+            "label": "",
+            "x": 0.8611111640930176,
+            "y": 0.7734375596046448,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupRight/BuildingButton/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonGraphic"
+            ],
+            "label": "",
+            "x": 0.8611111640930176,
+            "y": 0.7875000238418579,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UIMove",
+                "UnityEngine.CanvasGroup"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.0,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/EnergyUI",
+            "components": [
+                "UnityEngine.RectTransform",
+                "EnergyUI"
+            ],
+            "label": "",
+            "x": 0.31018519401550295,
+            "y": 0.0520833320915699,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/EnergyUI/Bar",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.31018519401550295,
+            "y": 0.0520833320915699,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/EnergyUI/Bar/Full",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.32870370149612429,
+            "y": 0.050520770251750949,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/EnergyUI/Bar/Full/Text",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "TMPro.TextMeshProUGUI",
+                "BaseTextMeshPro"
+            ],
+            "label": "Full",
+            "x": 0.32164689898490908,
+            "y": 0.05057678371667862,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/EnergyUI/Bar/Icon",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.22175925970077516,
+            "y": 0.0520833320915699,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/EnergyUI/Bar/Icon/TxtCount",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "TMPro.TextMeshProUGUI",
+                "BaseTextMeshPro"
+            ],
+            "label": "10",
+            "x": 0.22175925970077516,
+            "y": 0.049999937415122989,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/CoinDisplay",
+            "components": [
+                "UnityEngine.RectTransform",
+                "CoinDisplay"
+            ],
+            "label": "",
+            "x": 0.5416666865348816,
+            "y": 0.0520833320915699,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/CoinDisplay/Bar",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.5416666865348816,
+            "y": 0.0520833320915699,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/CoinDisplay/Bar/Icon",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.4532407522201538,
+            "y": 0.0520833320915699,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/CoinDisplay/Bar/BtnPlus",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.47175925970077517,
+            "y": 0.06822916865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/CoinDisplay/Bar/BtnPlus/Btn",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI"
+            ],
+            "label": "",
+            "x": 0.4583333432674408,
+            "y": 0.057291604578495029,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/CoinDisplay/Bar/Text",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "TMPro.TextMeshProUGUI",
+                "BaseTextMeshPro"
+            ],
+            "label": "300",
+            "x": 0.5583333373069763,
+            "y": 0.050520770251750949,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/StarDisplay",
+            "components": [
+                "UnityEngine.RectTransform",
+                "StarDisplay"
+            ],
+            "label": "",
+            "x": 0.7731481790542603,
+            "y": 0.0520833320915699,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/StarDisplay/Bar",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.7731481790542603,
+            "y": 0.0520833320915699,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/StarDisplay/Bar/Icon",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.6893518567085266,
+            "y": 0.0520833320915699,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/StarDisplay/Bar/Text",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "TMPro.TextMeshProUGUI",
+                "BaseTextMeshPro"
+            ],
+            "label": "0",
+            "x": 0.789814829826355,
+            "y": 0.050520770251750949,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/DiamondHuntButton",
+            "components": [
+                "UnityEngine.RectTransform",
+                "DiamondHuntButton"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.15625,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/DiamondHuntButton/DiamondHuntProcessUI",
+            "components": [
+                "UnityEngine.RectTransform",
+                "DiamondHuntProcessUI"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.15625,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/DiamondHuntButton/DiamondHuntProcessUI/ButtonActive",
+            "components": [
+                "UnityEngine.RectTransform",
+                "ButtonActiveUI"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.15625,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/DiamondHuntButton/DiamondHuntProcessUI/ButtonActive/Deactive",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.15625,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/DiamondHuntButton/DiamondHuntProcessUI/ButtonActive/Deactive/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.14140619337558747,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/DiamondHuntButton/DiamondHuntProcessUI/ButtonActive/Deactive/Model/Text",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "TMPro.TextMeshProUGUI",
+                "BaseTextMeshPro"
+            ],
+            "label": "Crystal Expedition",
+            "x": 0.6231481432914734,
+            "y": 0.12804685533046723,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/Broad/GroupTop/DiamondHuntButton/DiamondHuntProcessUI/ButtonActive/Deactive/Model/TextUnlock",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "TMPro.TextMeshProUGUI",
+                "BaseTextMeshPro"
+            ],
+            "label": "Unlock at level 6",
+            "x": 0.6231481432914734,
+            "y": 0.14882811903953553,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/RewardCollectManager",
+            "components": [
+                "UnityEngine.RectTransform",
+                "RewardCollectManager"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/VersionUpdateManager",
+            "components": [
+                "UnityEngine.Transform",
+                "VersionUpdateManager"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BattlePassManager",
+            "components": [
+                "UnityEngine.Transform",
+                "BattlePassManager"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/BeginRewardLauncher",
+            "components": [
+                "UnityEngine.Transform",
+                "_Root.Game.GamePlay.DailyReward.BeginRewardLauncher"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/MissionManager",
+            "components": [
+                "UnityEngine.Transform",
+                "MissionManager",
+                "SOA.GameEventListener",
+                "SOA.GameEventListener",
+                "SOA.GameEventListener",
+                "SOA.GameEventListener",
+                "SOA.GameEventListener"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/GlamRushManager",
+            "components": [
+                "UnityEngine.RectTransform",
+                "GlamRushManager"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/HalloweenGemMineManager",
+            "components": [
+                "UnityEngine.Transform",
+                "HalloweenGemMineManager"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/HalloweenGemMineOfferManager",
+            "components": [
+                "UnityEngine.Transform",
+                "HalloweenGemMineOfferManager"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/MessengerButtonUnlockNotiUI",
+            "components": [
+                "UnityEngine.RectTransform",
+                "MessengerNotificationManager"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContainerView/HomeUI/MessengerButtonUnlockNotiUI/Root",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.36979159712791445,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "UIMove",
+                "UnityEngine.CanvasGroup"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.9432291388511658,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.UI.HorizontalLayoutGroup",
+                "UnityEngine.UI.ContentSizeFitter"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.9432291388511658,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/IAPSwapButton",
+            "components": [
+                "UnityEngine.RectTransform",
+                "SwapButton",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.09664350748062134,
+            "y": 0.9479166865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/IAPSwapButton/UnSelect",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.09664350748062134,
+            "y": 0.9479166865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/IAPSwapButton/UnSelect/Icon",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.09664350748062134,
+            "y": 0.9401041865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/IAPSwapButton/UnSelect/Icon/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonGraphic",
+                "TitleUI",
+                "AnimatorSkeletonUI"
+            ],
+            "label": "",
+            "x": 0.09664350748062134,
+            "y": 0.9531250596046448,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/IAPSwapButton/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI"
+            ],
+            "label": "",
+            "x": 0.09664350748062134,
+            "y": 0.9479166865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/BuildSwapButton",
+            "components": [
+                "UnityEngine.RectTransform",
+                "SwapButton",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.289930522441864,
+            "y": 0.9479166865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/BuildSwapButton/UnSelect",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.289930522441864,
+            "y": 0.9479166865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/BuildSwapButton/UnSelect/Icon",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.289930522441864,
+            "y": 0.9401041865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/BuildSwapButton/UnSelect/Icon/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonGraphic",
+                "TitleUI",
+                "AnimatorSkeletonUI"
+            ],
+            "label": "",
+            "x": 0.289930522441864,
+            "y": 0.9703125357627869,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/BuildSwapButton/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI"
+            ],
+            "label": "",
+            "x": 0.289930522441864,
+            "y": 0.9479166865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/HomeSwapButton",
+            "components": [
+                "UnityEngine.RectTransform",
+                "SwapButton",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.9479166865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/HomeSwapButton/Select",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.948437511920929,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/HomeSwapButton/Select/Icon",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.8963541984558106,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/HomeSwapButton/Select/Icon/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonGraphic",
+                "TitleUI",
+                "AnimatorSkeletonUI"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.9223958849906921,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/HomeSwapButton/Select/Text",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "TMPro.TextMeshProUGUI",
+                "BaseTextMeshPro"
+            ],
+            "label": "Home",
+            "x": 0.5,
+            "y": 0.956250011920929,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/HomeSwapButton/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.9479166865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/PuzzleSwapButton",
+            "components": [
+                "UnityEngine.RectTransform",
+                "SwapButton",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.710069477558136,
+            "y": 0.9479166865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/PuzzleSwapButton/UnSelect",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.710069477558136,
+            "y": 0.9479166865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/PuzzleSwapButton/UnSelect/Icon",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.710069477558136,
+            "y": 0.9401041865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/PuzzleSwapButton/UnSelect/Icon/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonGraphic",
+                "TitleUI",
+                "AnimatorSkeletonUI"
+            ],
+            "label": "",
+            "x": 0.710069477558136,
+            "y": 0.9463542103767395,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/PuzzleSwapButton/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI"
+            ],
+            "label": "",
+            "x": 0.710069477558136,
+            "y": 0.9479166865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/RankSwapButton",
+            "components": [
+                "UnityEngine.RectTransform",
+                "SwapButton",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.9033564925193787,
+            "y": 0.9479166865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/RankSwapButton/UnSelect",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.9033564925193787,
+            "y": 0.9479166865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/RankSwapButton/UnSelect/Icon",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image"
+            ],
+            "label": "",
+            "x": 0.9033564925193787,
+            "y": 0.9401041865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/RankSwapButton/UnSelect/Icon/Model",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "Spine.Unity.SkeletonGraphic",
+                "TitleUI",
+                "AnimatorSkeletonUI"
+            ],
+            "label": "",
+            "x": 0.9033564925193787,
+            "y": 0.9791666865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/Layout/ContianerButton/Group/ContainerButton/RankSwapButton/Button",
+            "components": [
+                "UnityEngine.RectTransform",
+                "UnityEngine.CanvasRenderer",
+                "UnityEngine.UI.Image",
+                "ButtonUI"
+            ],
+            "label": "",
+            "x": 0.9033564925193787,
+            "y": 0.9479166865348816,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/DiamondHuntCollectRewardManger",
+            "components": [
+                "UnityEngine.RectTransform",
+                "CollectRewardMoveToUIManger"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/DiamondHuntCollectRewardManger/Root",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/ClaimCollectRewardManger",
+            "components": [
+                "UnityEngine.RectTransform",
+                "CollectRewardMoveToUIManger"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "Canvas/GameMenuUI/ClaimCollectRewardManger/Root",
+            "components": [
+                "UnityEngine.RectTransform"
+            ],
+            "label": "",
+            "x": 0.5,
+            "y": 0.5,
+            "hasScreenPoint": true,
+            "interactable": false
+        },
+        {
+            "path": "DeepLinkManager",
+            "components": [
+                "UnityEngine.Transform"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        },
+        {
+            "path": "BoosterRemoteManager",
+            "components": [
+                "UnityEngine.Transform",
+                "BoosterRemoteManager"
+            ],
+            "label": "",
+            "x": 0.0,
+            "y": 0.0,
+            "hasScreenPoint": false,
+            "interactable": false
+        }
+    ]
+}

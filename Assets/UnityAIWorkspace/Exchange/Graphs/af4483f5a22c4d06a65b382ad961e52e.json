@@ -1,0 +1,131 @@
+{
+    "utc": "2026-10-26T15:38:57.2186692Z",
+    "requestId": "graph-scan-present-20261026",
+    "filter": "",
+    "sceneFilter": "",
+    "playing": false,
+    "hasMore": false,
+    "timeBudgetExceeded": false,
+    "offset": 0,
+    "nextOffset": 1,
+    "visited": 1,
+    "scope": "Loaded scene objects, including inactive objects. Serialized fields/references only; runtime delegates, DI and code call graph are not inferred. Instance IDs are session-local. Pages are live observations, not an atomic multi-page snapshot.",
+    "nodes": [
+        {
+            "id": "-73380",
+            "parentId": "",
+            "path": "AppStart[0]",
+            "scene": "Assets/_Root/Game/Precent/present.unity",
+            "prefab": "Assets/_Root/Game/Precent/AppStart.prefab",
+            "activeSelf": true,
+            "activeInHierarchy": true,
+            "componentsTruncated": false,
+            "components": [
+                {
+                    "id": "-73382",
+                    "type": "UnityEngine.Transform",
+                    "source": "",
+                    "sourceHash": "",
+                    "error": "",
+                    "fieldsTruncated": false,
+                    "fields": [
+                        {
+                            "property": "m_CorrespondingSourceObject",
+                            "kind": "ObjectReference",
+                            "value": "UnityEngine.Transform",
+                            "targetId": "64852",
+                            "targetPath": "Assets/_Root/Game/Precent/AppStart.prefab"
+                        },
+                        {
+                            "property": "m_PrefabInstance",
+                            "kind": "ObjectReference",
+                            "value": "UnityEngine.Object",
+                            "targetId": "267770",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_PrefabAsset",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_GameObject",
+                            "kind": "ObjectReference",
+                            "value": "UnityEngine.GameObject",
+                            "targetId": "-73380",
+                            "targetPath": "Assets/_Root/Game/Precent/present.unity:AppStart[0]"
+                        },
+                        {
+                            "property": "m_ConstrainProportionsScale",
+                            "kind": "Boolean",
+                            "value": "False",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_Father",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        }
+                    ]
+                },
+                {
+                    "id": "-73384",
+                    "type": "AppStart",
+                    "source": "Assets/_Root/Game/Precent/AppStart.cs",
+                    "sourceHash": "3354224c556e7f99a56964c5fa491690b1b6256d0acac6342300ff817ff70be5",
+                    "error": "",
+                    "fieldsTruncated": false,
+                    "fields": [
+                        {
+                            "property": "m_CorrespondingSourceObject",
+                            "kind": "ObjectReference",
+                            "value": "AppStart",
+                            "targetId": "64856",
+                            "targetPath": "Assets/_Root/Game/Precent/AppStart.prefab"
+                        },
+                        {
+                            "property": "m_PrefabInstance",
+                            "kind": "ObjectReference",
+                            "value": "UnityEngine.Object",
+                            "targetId": "267770",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_PrefabAsset",
+                            "kind": "ObjectReference",
+                            "value": "null",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_GameObject",
+                            "kind": "ObjectReference",
+                            "value": "UnityEngine.GameObject",
+                            "targetId": "-73380",
+                            "targetPath": "Assets/_Root/Game/Precent/present.unity:AppStart[0]"
+                        },
+                        {
+                            "property": "m_Enabled",
+                            "kind": "Boolean",
+                            "value": "True",
+                            "targetId": "",
+                            "targetPath": ""
+                        },
+                        {
+                            "property": "m_Script",
+                            "kind": "ObjectReference",
+                            "value": "UnityEditor.MonoScript",
+                            "targetId": "47730",
+                            "targetPath": "Assets/_Root/Game/Precent/AppStart.cs"
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}
