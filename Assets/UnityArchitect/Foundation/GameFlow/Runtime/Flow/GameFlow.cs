@@ -477,25 +477,26 @@ namespace UnityArchitect.GameFlow
 
                     cancellationToken.ThrowIfCancellationRequested();
 
-                    for (int index = 0;
-                         index < failures.Length;
-                         index++)
+                    Exception cancellation = null;
+                    for (int index = 0; index < failures.Length; index++)
                     {
-                        if (failures[index] != null &&
-                            !(failures[index] is OperationCanceledException))
+                        Exception failure = failures[index];
+                        if (failure == null)
                         {
-                            throw failures[index];
+                            continue;
                         }
+
+                        if (!(failure is OperationCanceledException))
+                        {
+                            throw failure;
+                        }
+
+                        cancellation ??= failure;
                     }
 
-                    for (int index = 0;
-                         index < failures.Length;
-                         index++)
+                    if (cancellation != null)
                     {
-                        if (failures[index] != null)
-                        {
-                            throw failures[index];
-                        }
+                        throw cancellation;
                     }
                 }
             }

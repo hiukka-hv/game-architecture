@@ -24,16 +24,6 @@ namespace Game.Flow
         private Task _startupTask;
         private Task _shutdownTask;
 
-        public OptionalServicesStartup(ILogService logging)
-            : this(
-                logging,
-                null,
-                null,
-                null,
-                token => UniTask.NextFrame(token))
-        {
-        }
-
         internal OptionalServicesStartup(
             ILogService logging,
             IAnalyticsService analytics,
@@ -80,8 +70,6 @@ namespace Game.Flow
                     return;
                 }
 
-                // The route has committed, but its first frame must render before
-                // provider initialization can do synchronous main-thread work.
                 _startupTask = RunAsync(_lifetimeSource.Token);
             }
         }
@@ -105,7 +93,6 @@ namespace Game.Flow
 
             if (completion != null)
             {
-                // Owned cleanup is not canceled by an individual caller.
                 _ = CompleteShutdownAsync(completion);
             }
 

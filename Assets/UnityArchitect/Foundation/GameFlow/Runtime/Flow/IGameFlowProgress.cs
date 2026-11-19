@@ -201,6 +201,7 @@ namespace UnityArchitect.GameFlow
             lock (_gate)
             {
                 MutableEntry entry = GetRequiredEntry(id);
+                entry.Progress = 0f;
                 entry.State = GameFlowProgressState.Running;
                 entry.Message = string.Empty;
             }
@@ -218,6 +219,12 @@ namespace UnityArchitect.GameFlow
             lock (_gate)
             {
                 MutableEntry entry = GetRequiredEntry(id);
+
+                if (IsTerminal(entry.State))
+                {
+                    return;
+                }
+
                 float normalized =
                     Math.Max(0f, Math.Min(1f, progress));
 
@@ -375,6 +382,14 @@ namespace UnityArchitect.GameFlow
                     current?.Message,
                     Array.AsReadOnly(entries));
             }
+        }
+
+        private static bool IsTerminal(GameFlowProgressState state)
+        {
+            return state == GameFlowProgressState.Completed ||
+                   state == GameFlowProgressState.Skipped ||
+                   state == GameFlowProgressState.Failed ||
+                   state == GameFlowProgressState.Cancelled;
         }
 
         private static float CalculateOverallProgress(

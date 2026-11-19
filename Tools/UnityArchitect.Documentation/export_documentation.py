@@ -583,25 +583,25 @@ def build_documents(project_root: Path, evidence: Evidence) -> dict[Path, str]:
         sources=[MANIFEST_PATH, INVENTORY_PATH, CANDIDATES_PATH, LEDGER_PATH],
     ) + f"""# Unity Architect Documentation
 
-Đây là workspace tài liệu được sinh xác định từ evidence trong repository. Nó bao phủ kiến trúc project, {len(owner_names)} owner module, {inventory_summary.get('apiEntries', 0)} public API, GameFlow, scene/UI/gameplay flows, công cụ và adoption.
+This documentation workspace is generated deterministically from repository evidence. It covers the project architecture, {len(owner_names)} owner modules, {inventory_summary.get('apiEntries', 0)} public API entries, GameFlow, scene/UI/gameplay flows, tools and adoption.
 
-## Bắt đầu
+## Start here
 
-- {doc_link(path, Path('Project/Overview.md'), 'Tổng quan project')}
-- {doc_link(path, Path('Project/ArchitectureAndDependencies.md'), 'Kiến trúc và dependency')}
-- {doc_link(path, Path('Project/CompositionAndOwnership.md'), 'Composition và ownership')}
-- {doc_link(path, Path('Modules/README.md'), 'Danh mục module')}
+- {doc_link(path, Path('Project/Overview.md'), 'Project overview')}
+- {doc_link(path, Path('Project/ArchitectureAndDependencies.md'), 'Architecture and dependencies')}
+- {doc_link(path, Path('Project/CompositionAndOwnership.md'), 'Composition and ownership')}
+- {doc_link(path, Path('Modules/README.md'), 'Module catalog')}
 - {doc_link(path, Path('Reference/PublicApiIndex.md'), 'Public API index')}
-- {doc_link(path, Path('Flows/StartupAndShutdown.md'), 'Startup và shutdown')}
-- {doc_link(path, Path('Flows/ApplicationRoutingAndScenes.md'), 'Application routing và scene')}
-- {doc_link(path, Path('Flows/PresentationAndUI.md'), 'Presentation và UI')}
+- {doc_link(path, Path('Flows/StartupAndShutdown.md'), 'Startup and shutdown')}
+- {doc_link(path, Path('Flows/ApplicationRoutingAndScenes.md'), 'Application routing and scenes')}
+- {doc_link(path, Path('Flows/PresentationAndUI.md'), 'Presentation and UI')}
 - {doc_link(path, Path('Tools/EditorTools.md'), 'Editor tools')}
-- {doc_link(path, Path('Adoption/NewProjectSetup.md'), 'Setup project mới')}
+- {doc_link(path, Path('Adoption/NewProjectSetup.md'), 'New project setup')}
 - {doc_link(path, Path('Validation/EvidenceStatus.md'), 'Evidence status')}
 
-## Quy tắc đọc
+## Reading rules
 
-`repository-evidence` nghĩa là nội dung được truy ra từ source, asset/config snapshot hoặc tài liệu canonical. Nó không có nghĩa mọi hành vi đã được test. Trạng thái semantic chỉ lấy từ coverage ledger; inventory và candidate map không tự nâng cấp verification.
+`repository-evidence` means the content is traced to source, an asset/config snapshot or a canonical document. It does not mean every behavior has been tested. Semantic status comes only from the coverage ledger; the inventory and candidate map never upgrade verification on their own.
 """
 
     path = Path("Governance/EvidencePolicy.md")
@@ -614,25 +614,25 @@ def build_documents(project_root: Path, evidence: Evidence) -> dict[Path, str]:
         sources=[ROOT_GUIDE_PATH, LEDGER_PATH, INVENTORY_PATH, CANDIDATES_PATH],
     ) + """# Evidence Policy
 
-## Phân loại
+## Classification
 
-- **Verified project fact**: đọc trực tiếp từ source, asset/config, manifest fresh hoặc kết quả validation hiện hành.
-- **Curated behavioral evidence**: coverage ledger đã gắn API/contract với test, consumer, lifecycle, Editor hoặc device evidence cụ thể.
-- **Reference candidate**: compiled test/consumer có tham chiếu API; cần đọc hành vi trước khi coi là proof.
-- **Inferred structure**: quan hệ được suy từ tên/type/path; luôn phải ghi rõ là inference.
-- **Pending**: chưa có evidence đủ thẩm quyền hoặc evidence stale/missing.
+- **Verified project fact**: read directly from source, assets/config, a fresh manifest or a current validation result.
+- **Curated behavioral evidence**: the coverage ledger links the API/contract to a specific test, consumer, lifecycle, Editor or device evidence.
+- **Reference candidate**: a compiled test/consumer references the API; read its behavior before treating it as proof.
+- **Inferred structure**: a relationship inferred from names/types/paths; always label it as inference.
+- **Pending**: no sufficiently authoritative evidence yet, or the evidence is stale or missing.
 
-## Ranh giới
+## Boundaries
 
-Inventory chứng minh identity và drift của public surface. Candidate map hỗ trợ điều hướng. Cả hai không thay thế coverage ledger, runtime evidence hoặc device measurement. Tài liệu generated không sửa trạng thái semantic và không biến kế hoạch thành implementation.
+The inventory proves public-surface identity and drift. The candidate map supports navigation. Neither replaces the coverage ledger, runtime evidence or device measurement. Generated documentation does not change semantic status and does not turn plans into implementation.
 
-## Làm mới
+## Refresh
 
-1. Import source trong đúng Unity project và export manifest.
-2. Yêu cầu Architecture Doctor đạt 9/9.
-3. Regenerate inventory và evidence-candidate map.
-4. Chạy documentation exporter.
-5. Chạy exporter với `--check` và review diff trước khi publish Evidence Pack.
+1. Import source in the correct Unity project and export the manifest.
+2. Require Architecture Doctor to pass 9/9.
+3. Regenerate the inventory and the evidence-candidate map.
+4. Run the documentation exporter.
+5. Run the exporter with `--check` and review the diff before publishing an Evidence Pack.
 """
 
     path = Path("Project/Overview.md")
@@ -652,7 +652,7 @@ Inventory chứng minh identity và drift của public surface. Candidate map h�
         "overview",
         implementation_state="current-manifest-snapshot",
         sources=[MANIFEST_PATH, PROFILE_PATH, ROOT_GUIDE_PATH],
-    ) + "# Project Overview\n\nUnity Architect là reusable, production-oriented Unity architecture. Source được tổ chức theo Core, Systems, Unity platform adapters, GameFlow và Game-owned composition.\n\n## Current snapshot\n\n| Metric | Value |\n|---|---:|\n" + "".join(f"| {label} | {value} |\n" for label, value in counts.items()) + f"""
+    ) + "# Project Overview\n\nUnity Architect is a reusable, production-oriented Unity architecture. Source is organized into Core, Systems, Unity platform adapters, GameFlow and Game-owned composition.\n\n## Current snapshot\n\n| Metric | Value |\n|---|---:|\n" + "".join(f"| {label} | {value} |\n" for label, value in counts.items()) + f"""
 
 - Unity: `{evidence.manifest.get('unityVersion', '')}`
 - Active build target: `{evidence.manifest.get('activeBuildTarget', '')}`

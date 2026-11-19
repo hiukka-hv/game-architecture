@@ -62,6 +62,12 @@ Current dependency graph:
 
 `SaveServiceInstaller -> RemoteConfigServiceInstaller`
 
+`NetworkServiceInstaller + RemoteConfigServiceInstaller -> AnalyticsServiceInstaller`
+(when an operational collection switch is assigned)
+
+`PrivacyServiceInstaller -> AnalyticsServiceInstaller` (when an Analytics Privacy
+purpose is assigned)
+
 `SaveServiceInstaller -> LocalNotificationsServiceInstaller` (mobile assembly)
 
 `LocalizationServiceInstaller + NetworkServiceInstaller + SchedulerServiceInstaller -> ApplicationUiServiceInstaller`
@@ -70,8 +76,10 @@ Current dependency graph:
 adds the Game-owned `IConnectivityGate`. The package reports technical state;
 the gate evaluates a caller-supplied access policy. Startup checks the
 application policy after settings and quality are ready, before remote work.
-`OnlinePreferred` continues in degraded mode, while a future
-`OnlineRequired` route or feature may block within its own flow and UI scope.
+`OnlinePreferred` continues in degraded mode. `OnlineRequired` blocks the
+startup pipeline in `CheckConnectivityGameFlowStep` until connectivity returns,
+through `IApplicationConnectivityRequirement`. Routes or features may still
+declare their own online requirement inside their own flow and UI scope.
 
 `ApplicationUi` is initialized through `ISceneServiceLifetime`, not through
 the active `UnitySceneRoot`. It therefore survives route activation and exit,
@@ -96,9 +104,11 @@ without waiting for the window. A failed save remains dirty for explicit recover
 disposal cancels pending scheduling without treating unsaved data as persisted.
 
 Remote Config loads its cache through Save and keeps local defaults valid when
-no provider is assigned. Fetch ordering, retry, timeout, and continue behavior
-remain explicit in `RefreshRemoteConfigGameFlowStep`; the installer does not start
-network work while the Persistent scene is being composed.
+no provider is assigned. `RefreshRemoteConfigGameFlowStep` only awaits the
+refresh and reports progress; it propagates failures unchanged. Retry, timeout,
+and continue behavior are the failure mode and timeout of that step asset in
+`GameFlowPipelineConfig`. The installer does not start network work while the
+Persistent scene is being composed.
 
 Local Notifications also keeps initialization passive: composing Persistent
 does not request operating-system permission or schedule content. Features own

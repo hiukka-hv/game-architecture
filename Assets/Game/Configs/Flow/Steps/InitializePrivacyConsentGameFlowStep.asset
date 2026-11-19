@@ -12,3 +12,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1211ed8d98ed435a951db2e1fefc9f4f, type: 3}
   m_Name: InitializePrivacyConsentGameFlowStep
   m_EditorClassIdentifier: UnityArchitect.Game::Game.Flow.InitializePrivacyConsentGameFlowStep
+  failureMode: 0
+  maxRetryCount: 0
+  retryDelaySeconds: 0
+  timeoutSeconds: 0
+  progressWeight: 0.02

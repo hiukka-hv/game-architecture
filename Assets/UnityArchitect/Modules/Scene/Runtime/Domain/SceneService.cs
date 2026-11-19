@@ -151,8 +151,6 @@ namespace UnityArchitect.Systems.Scene
                 try
                 {
                     ThrowIfDisposed();
-                    // A semaphore grant can race its cancellation callback.
-                    // Recheck before any cached-scene work or provider call.
                     operationToken.ThrowIfCancellationRequested();
 
                     if (TryGetOperation(
@@ -206,8 +204,6 @@ namespace UnityArchitect.Systems.Scene
 
                     ownsOperationForCleanup = true;
 
-                    // A loader can finish after cancellation; retain ownership
-                    // before throwing so the late result is cleaned up.
                     operationToken.ThrowIfCancellationRequested();
 
                     if (!request.ActivateOnLoad)
@@ -578,7 +574,6 @@ namespace UnityArchitect.Systems.Scene
             }
             catch (Exception exception)
             {
-                // Retain the operation so unloading can be retried later.
                 return exception;
             }
         }
@@ -625,8 +620,6 @@ namespace UnityArchitect.Systems.Scene
             }
             catch (Exception cleanupException)
             {
-                // Invalid identity must not publish a loaded scene, but failed
-                // cleanup still transfers resource ownership to this service.
                 lock (_stateLock)
                 {
                     _rejectedOperations.Add(operation);
@@ -733,8 +726,6 @@ namespace UnityArchitect.Systems.Scene
 
                         lock (_stateLock)
                         {
-                            // The operation gate keeps this snapshot stable;
-                            // remove by index, never by an untrusted scene ID.
                             _rejectedOperations.RemoveAt(index);
                         }
                     }
@@ -785,7 +776,6 @@ namespace UnityArchitect.Systems.Scene
                         }
 
                         exceptions.Add(exception);
-                        // Preserve earlier scene dependencies until this owner releases.
                         break;
                     }
                 }
@@ -832,12 +822,22 @@ namespace UnityArchitect.Systems.Scene
 
                 if (!ReferenceEquals(completed, task))
                 {
+                    ObserveFaultAsync(task);
+
                     throw new OperationCanceledException(
                         cancellationToken);
                 }
             }
 
             await task;
+        }
+
+        private static void ObserveFaultAsync(Task task)
+        {
+            task.ContinueWith(
+                static completed => _ = completed.Exception,
+                TaskContinuationOptions.OnlyOnFaulted |
+                TaskContinuationOptions.ExecuteSynchronously);
         }
 
         private static void ValidateSceneId(

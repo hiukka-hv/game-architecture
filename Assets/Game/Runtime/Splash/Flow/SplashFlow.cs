@@ -102,9 +102,7 @@ namespace Game.Splash
             ThrowIfDisposed();
 
             using (CancellationTokenSource operationSource =
-                   CancellationTokenSource.CreateLinkedTokenSource(
-                       cancellationToken,
-                       _shutdownSource.Token))
+                   CreateOperationSource(cancellationToken))
             {
                 CancellationToken operationToken =
                     operationSource.Token;
@@ -129,6 +127,19 @@ namespace Game.Splash
                 {
                     _gate.Release();
                 }
+            }
+        }
+
+        private CancellationTokenSource CreateOperationSource(
+            CancellationToken cancellationToken)
+        {
+            lock (_stateLock)
+            {
+                ThrowIfDisposed();
+
+                return CancellationTokenSource.CreateLinkedTokenSource(
+                    cancellationToken,
+                    _shutdownSource.Token);
             }
         }
 

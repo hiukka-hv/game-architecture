@@ -133,13 +133,21 @@ namespace UnityArchitect.Core.Application
 
                 if (failure != null)
                 {
-                    _terminalShutdownFailures.Add(failure);
+                    lock (_shutdownLock)
+                    {
+                        _terminalShutdownFailures.Add(failure);
+                    }
                 }
             }
 
-            if (_terminalShutdownFailures.Count > 0 || pendingFailures.Count > 0)
+            List<Exception> exceptions;
+            lock (_shutdownLock)
             {
-                List<Exception> exceptions = new List<Exception>(_terminalShutdownFailures);
+                exceptions = new List<Exception>(_terminalShutdownFailures);
+            }
+
+            if (exceptions.Count > 0 || pendingFailures.Count > 0)
+            {
                 exceptions.AddRange(pendingFailures);
                 throw new AggregateException(
                     "One or more application services failed during shutdown.",
@@ -176,6 +184,16 @@ namespace UnityArchitect.Core.Application
 
                 if (!ReferenceEquals(completed, task))
                 {
+                    // Owner cleanup keeps running after caller cancellation.
+                    // Observe its eventual fault so it is not left unobserved.
+                    _ = task.ContinueWith(
+                        observed =>
+                        {
+                            _ = observed.Exception;
+                        },
+                        TaskContinuationOptions.OnlyOnFaulted |
+                        TaskContinuationOptions.ExecuteSynchronously);
+
                     throw new OperationCanceledException(
                         cancellationToken);
                 }

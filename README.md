@@ -34,10 +34,19 @@ They are not a prerequisite or an active onboarding campaign.
 ## Documentation
 
 - [Architecture and ownership](ARCHITECTURE.md)
+- [Startup flow](Documentation/StartupFlow.md): how the game composes and starts (installer order, GameFlow phases, routing)
 - [Documentation index](Documentation/UnityArchitect/README.md) and [module index](Documentation/UnityArchitect/Modules/README.md)
 - [Running this project and adopting packages](Documentation/UnityArchitect/Adoption/NewProjectSetup.md)
 - [Authentication](Assets/UnityArchitect/Modules/Authentication/README.md), [Player Progress](Assets/UnityArchitect/Modules/PlayerProgress/README.md), and [Optimization](Assets/UnityArchitect/Modules/Optimization/README.md)
 - [Dated project review and its repair status](Documentation/ProjectReview.md)
+
+### Document types
+
+- **Hand-written:** `README.md`, `ARCHITECTURE.md`, `AGENTS.md`, `Documentation/StartupFlow.md`, module READMEs. Edit these directly.
+- **Generated snapshots:** `Documentation/UnityArchitect/**` (headers carry `status: "generated"` and a fingerprint). Do not hand-edit. Regenerate through the [documentation exporter](Tools/UnityArchitect.Documentation/README.md).
+- **Evidence and history:** `Documentation/ProjectReview.md`, `Documentation/PlayerProgressPlan.md`, `.agents/knowledge/**`. These are dated records, not current instructions. Read the dated status before relying on them.
+
+Snapshots carry different dates, so counts such as assemblies or modules differ between documents. Quote a count only with its date.
 
 ## Choose the right guide
 
@@ -47,6 +56,7 @@ They are not a prerequisite or an active onboarding campaign.
 | Use or configure a module | Its README, linked from the module index above |
 | Resume Foundation verification | [Campaign checkpoint](.agents/knowledge/foundation-module-verification-checkpoint.md) |
 | Resume player progress work | [PlayerProgress reading guide](Documentation/PlayerProgressPlan.md) |
+| Resume startup hardening work | [Startup hardening plan](Documentation/StartupHardeningPlan.md) |
 | Export packages or create a starter | [Packaging guide](Tools/UnityArchitect.Packaging/README.md) |
 | Check dated distribution evidence | [Distribution plan](Documentation/FoundationDistributionPlan.md) |
 | Check skills/docs decisions and deferred work | [Skills/docs plan](Documentation/SkillsDocumentationPlan.md) |

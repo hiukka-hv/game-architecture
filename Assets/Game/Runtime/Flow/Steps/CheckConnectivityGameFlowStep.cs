@@ -35,22 +35,29 @@ namespace Game.Flow
 
             IConnectivityGate gate =
                 context.GetRequiredSharedService<IConnectivityGate>();
-            IApplicationConnectivityRequirement blockingRequirement =
-                accessPolicy.Access == ConnectivityAccessPolicy.AccessMode.OnlineRequired
-                    ? context.GetRequiredSharedService<
-                        IApplicationConnectivityRequirement>()
-                    : null;
 
-            IConnectivityGate.AccessResult result = await gate
-                .EvaluateAsync(accessPolicy, cancellationToken)
-                .AsUniTask();
+            bool isOnlineRequired =
+                accessPolicy.Access == ConnectivityAccessPolicy.AccessMode.OnlineRequired;
+
+            if (isOnlineRequired)
+            {
+                context.GetRequiredSharedService<IApplicationConnectivityRequirement>();
+            }
+
+            // Only a blocking policy needs a fresh probe result. Other policies
+            // always continue, so they read the monitor's current state instead
+            // of delaying startup by up to the probe timeout.
+            IConnectivityGate.AccessResult result = isOnlineRequired
+                ? await gate
+                    .EvaluateAsync(accessPolicy, cancellationToken)
+                    .AsUniTask()
+                : gate.Evaluate(accessPolicy, gate.Current);
 
             if (result.Decision ==
                 IConnectivityGate.AccessDecision.Blocked)
             {
-                await (blockingRequirement ??
-                       context.GetRequiredSharedService<
-                           IApplicationConnectivityRequirement>())
+                await context
+                    .GetRequiredSharedService<IApplicationConnectivityRequirement>()
                     .WaitUntilAllowedAsync(
                         accessPolicy,
                         cancellationToken);

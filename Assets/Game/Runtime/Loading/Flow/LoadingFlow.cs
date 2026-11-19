@@ -274,9 +274,14 @@ namespace Game.Loading
         private CancellationTokenSource CreateOperationSource(
             CancellationToken cancellationToken)
         {
-            return CancellationTokenSource.CreateLinkedTokenSource(
-                cancellationToken,
-                _shutdownSource.Token);
+            lock (_stateLock)
+            {
+                ThrowIfDisposed();
+
+                return CancellationTokenSource.CreateLinkedTokenSource(
+                    cancellationToken,
+                    _shutdownSource.Token);
+            }
         }
 
         private UniTask WaitForMinimumDisplayDurationCoreAsync(

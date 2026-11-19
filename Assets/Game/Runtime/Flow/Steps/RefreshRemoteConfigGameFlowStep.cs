@@ -1,5 +1,4 @@
 using System;
-using System.Runtime.ExceptionServices;
 using System.Threading;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
@@ -31,29 +30,9 @@ namespace Game.Flow
                 0f,
                 "Loading Remote Config");
 
-            Exception failure = null;
-
-            try
-            {
-                await remoteConfig
-                    .RefreshAsync(cancellationToken)
-                    .AsUniTask();
-            }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception exception)
-            {
-                failure = exception;
-            }
-
-            if (failure != null)
-            {
-                ExceptionDispatchInfo
-                    .Capture(failure)
-                    .Throw();
-            }
+            await remoteConfig
+                .RefreshAsync(cancellationToken)
+                .AsUniTask();
 
             context.ReportProgress(
                 1f,

@@ -4,13 +4,13 @@ using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
+using UnityEngine;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Authentication;
 using UnityArchitect.Systems.Logging;
 
 namespace Game.Persistent
 {
-    // Owns game policy; the injected authentication authority and startup can be replaced together.
     internal sealed class GamePlayerAccountService : ISceneServiceLifetime
     {
         private readonly IPlayerAuthenticationService _authentication;
@@ -197,6 +197,7 @@ namespace Game.Persistent
             }
             catch (Exception exception)
             {
+                Debug.LogException(exception);
                 _messageKey = "ui.account.unavailable";
                 RecordFailure("Startup", "Initialize", exception, elapsed);
             }
@@ -260,6 +261,7 @@ namespace Game.Persistent
                 }
                 catch (Exception exception)
                 {
+                    Debug.LogException(exception);
                     _requiresSignOut = true;
                     _canRetryRestore = true;
                     _messageKey = "ui.account.restore_unavailable";
@@ -332,6 +334,7 @@ namespace Game.Persistent
                 }
                 catch (Exception exception)
                 {
+                    Debug.LogException(exception);
                     _messageKey = "ui.account.failed";
                     RecordFailure(command, stage, exception, elapsed);
                 }

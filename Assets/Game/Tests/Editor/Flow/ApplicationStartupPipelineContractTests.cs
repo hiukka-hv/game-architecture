@@ -6,6 +6,7 @@ using UnityArchitect.GameFlow;
 
 namespace Game.Flow.Tests
 {
+    [Property("UnityArchitect.NUnitContract", "ContextFree")]
     [TestFixture]
     public sealed class ApplicationStartupPipelineContractTests
     {
@@ -38,6 +39,7 @@ namespace Game.Flow.Tests
                         "Enter Loading",
                         "Initialize Persistent",
                         "Load Local Guest Profile",
+                        "Initialize Player Account",
                         "Load Settings",
                         "Apply Saved Quality",
                         "Check Connectivity",
@@ -49,54 +51,105 @@ namespace Game.Flow.Tests
                         "Start Optional Services"
                     }));
 
-            AssertPhase<LoadSettingsGameFlowStep>(
-                phases[5],
-                GameFlowExecutionMode.Sequential);
-
-            AssertPhase<LoadLocalGuestProfileGameFlowStep>(
-                phases[4],
-                GameFlowExecutionMode.Sequential);
-
             AssertPhase<
                 EnterLoadingGameFlowStep,
                 ReleaseInitialSceneGameFlowStep>(
                 phases[2],
                 GameFlowExecutionMode.Sequential);
 
-            AssertPhase<ApplyQualityGameFlowStep>(
+            AssertPhase<LoadLocalGuestProfileGameFlowStep>(
+                phases[4],
+                GameFlowExecutionMode.Sequential);
+
+            AssertPhase<InitializePlayerAccountGameFlowStep>(
+                phases[5],
+                GameFlowExecutionMode.Sequential);
+
+            AssertPhase<LoadSettingsGameFlowStep>(
                 phases[6],
                 GameFlowExecutionMode.Sequential);
 
-            AssertPhase<CheckConnectivityGameFlowStep>(
+            AssertPhase<ApplyQualityGameFlowStep>(
                 phases[7],
+                GameFlowExecutionMode.Sequential);
+
+            AssertPhase<CheckConnectivityGameFlowStep>(
+                phases[8],
                 GameFlowExecutionMode.Sequential);
 
             AssertPhase<
                 RefreshRemoteConfigGameFlowStep,
                 LoadInitialRouteGameFlowStep>(
-                phases[8],
+                phases[9],
                 GameFlowExecutionMode.Parallel);
 
             AssertPhase<
                 InitializePrivacyConsentGameFlowStep>(
-                phases[9],
-                GameFlowExecutionMode.Sequential);
-
-            AssertPhase<ResolveAnalyticsConsentGameFlowStep>(
                 phases[10],
                 GameFlowExecutionMode.Sequential);
 
-            AssertPhase<PrepareInitialRouteGameFlowStep>(
+            AssertPhase<ResolveAnalyticsConsentGameFlowStep>(
                 phases[11],
                 GameFlowExecutionMode.Sequential);
 
-            AssertPhase<EnterInitialRouteGameFlowStep>(
+            AssertPhase<PrepareInitialRouteGameFlowStep>(
                 phases[12],
                 GameFlowExecutionMode.Sequential);
 
-            AssertPhase<StartOptionalServicesGameFlowStep>(
+            AssertPhase<EnterInitialRouteGameFlowStep>(
                 phases[13],
                 GameFlowExecutionMode.Sequential);
+
+            AssertPhase<StartOptionalServicesGameFlowStep>(
+                phases[14],
+                GameFlowExecutionMode.Sequential);
+        }
+
+        [Test]
+        public void Pipeline_WhenConfigured_GivesInitialRouteLoadTheLargestProgressShare()
+        {
+            GameFlowPipelineConfig pipeline =
+                AssetDatabase.LoadAssetAtPath<GameFlowPipelineConfig>(
+                    PipelinePath);
+
+            Assert.That(pipeline, Is.Not.Null);
+
+            GameFlowStep routeLoad = null;
+            float routeLoadWeight = 0f;
+            float largestOtherWeight = 0f;
+
+            foreach (GameFlowPhase phase in pipeline.Phases)
+            {
+                foreach (GameFlowStep step in phase.Steps)
+                {
+                    float weight = ReadProgressWeight(step);
+
+                    if (step is LoadInitialRouteGameFlowStep)
+                    {
+                        routeLoad = step;
+                        routeLoadWeight = weight;
+                    }
+                    else if (weight > largestOtherWeight)
+                    {
+                        largestOtherWeight = weight;
+                    }
+                }
+            }
+
+            // The loading bar must advance with real work. Steps that usually
+            // finish instantly must not outweigh the initial route load.
+            Assert.That(routeLoad, Is.Not.Null);
+            Assert.That(routeLoadWeight, Is.GreaterThan(largestOtherWeight));
+        }
+
+        private static float ReadProgressWeight(
+            GameFlowStep step)
+        {
+            SerializedProperty property =
+                new SerializedObject(step).FindProperty("progressWeight");
+
+            Assert.That(property, Is.Not.Null);
+            return property.floatValue;
         }
 
         private static string[] PhaseNames(

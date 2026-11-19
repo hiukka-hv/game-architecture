@@ -9,7 +9,6 @@ using UnityArchitect.Systems.Save;
 
 namespace Game.Persistent
 {
-    // Application-thread lifecycle/composition adapter, not a second progress cache or transaction engine.
     internal sealed class GamePlayerProgressService : ISceneServiceLifetime
     {
         private readonly GamePlayerProgressCatalog _catalog;
@@ -46,7 +45,6 @@ namespace Game.Persistent
 
         public event Action Changed;
 
-        // Explicit adapters for applied external state; ordinary DTOs live in the session directly.
         internal event Action<PlayerProgressDraft> CapturingData;
         internal event Action<PlayerProgressSession> RestoringData;
 
@@ -71,7 +69,6 @@ namespace Game.Persistent
 
         private Task RememberSelectionAsync(PlayerProgressProfile profile)
         {
-            // Direct diagnostic/test owners may deliberately open a profile without selecting startup ownership.
             return _startupGuest == null ? Task.CompletedTask :
                 profile.Kind == PlayerProgressProfileKind.QaCopy
                     ? _selection.WriteQaAsync(_startupGuest, profile, _reload.Original.Profile)
@@ -123,7 +120,6 @@ namespace Game.Persistent
                             $"Progress load rejected: {opened.Status}, {opened.LoadStatus}. " +
                             opened.Preparation?.Error);
                     }
-                    // Publish the durable candidate before registering its editors; registration is synchronous.
                     _session = candidate;
                     RegisterEditors(candidate);
                 }
@@ -212,7 +208,6 @@ namespace Game.Persistent
         public async UniTask ShutdownAsync(CancellationToken cancellationToken = default)
         {
             _isStopping = true;
-            // Shutdown owns draining. Caller cancellation cannot abandon a committed profile.
             await _lifecycleGate.WaitAsync();
             try
             {
@@ -282,7 +277,6 @@ namespace Game.Persistent
                     cancellationToken.ThrowIfCancellationRequested();
                     if (targetProfile != null)
                     {
-                        // Staged owner is not registered or exposed until old route consumers leave.
                         reload.TargetSession = new PlayerProgressSession(
                             _catalog.Registry, _save, targetProfile, _catalog.MaximumEnvelopeBytes);
                         PlayerProgressCommitResult opened = await reload.TargetSession.OpenAsync(
@@ -294,7 +288,6 @@ namespace Game.Persistent
                                 opened.Preparation?.Error);
                         }
                     }
-                    // Load the last owned durable checkpoint, not uncommitted QA/runtime edits.
                     reload.Candidate = session.DurableCheckpoint.Snapshot;
                     await UnregisterAsync();
                     await CaptureDataAsync(session, cancellationToken);
@@ -303,7 +296,6 @@ namespace Game.Persistent
                     {
                         throw new InvalidOperationException("Current progress save rejected: " + flushed.Status);
                     }
-                    // Preserve the current runtime data before intentionally replacing it.
                     if (targetProfile == null)
                     {
                         await _save.SaveAsync(session.Profile.StorageKey + "-reload-backup",
@@ -471,7 +463,6 @@ namespace Game.Persistent
                         PlayerProgressCommitResult imported;
                         if (reload.TargetSession.Profile.Kind == PlayerProgressProfileKind.QaCopy)
                         {
-                            // QA is a new local checkpoint, not an authenticated cloud import.
                             PlayerProgressCommitResult opened = await reload.TargetSession.OpenAsync(
                                 initializeIfMissing: true, cancellationToken: cancellationToken);
                             if (!opened.Success)
@@ -507,7 +498,6 @@ namespace Game.Persistent
                 }
                 if (reload.TargetSession != null)
                 {
-                    // Never copy B into A's journal. A is durable before this destructive handoff.
                     await RememberSelectionAsync(reload.TargetSession.Profile);
                     await reload.Original.CloseAsync();
                     reload.IsReplaced = true;
@@ -530,7 +520,6 @@ namespace Game.Persistent
                     }
                     reload.IsReplaced = true;
                 }
-                // Once the replacement is durable, complete the local handoff despite late caller cancellation.
                 await reload.Original.CloseAsync();
                 PlayerProgressSession next = new PlayerProgressSession(_catalog.Registry, _save,
                     reload.Original.Profile, _catalog.MaximumEnvelopeBytes);
@@ -671,7 +660,6 @@ namespace Game.Persistent
             public string Payload;
         }
 
-        // Captured operations drain before the profile closes, without holding the mutation gate during provider I/O.
         internal sealed class Operation : IDisposable
         {
             private GamePlayerProgressService _owner;
@@ -716,8 +704,6 @@ namespace Game.Persistent
 
         private void NotifyChanged()
         {
-            // Draining commits are valid, but old views must not start new reads during reload/shutdown.
-            // Recovery or the completed new session publishes one refresh when access becomes available.
             if (_isStopping || _reload != null)
             {
                 return;
@@ -735,7 +721,7 @@ namespace Game.Persistent
                 }
                 catch (Exception exception)
                 {
-                    System.Diagnostics.Trace.TraceError("Progress observer failed: " + exception);
+                    UnityEngine.Debug.LogException(exception);
                 }
             }
         }

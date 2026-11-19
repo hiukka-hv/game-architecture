@@ -197,7 +197,10 @@ namespace Game.Flow.Tests
         public async Task Start_WhenShutdownAlreadyCompleted_RejectsNewWork()
         {
             OptionalServicesStartup startup = new OptionalServicesStartup(
-                new RecordingLogService());
+                new RecordingLogService(),
+                null,
+                null,
+                null);
             await startup.ShutdownAsync();
 
             Assert.Throws<ObjectDisposedException>(() => startup.Start());

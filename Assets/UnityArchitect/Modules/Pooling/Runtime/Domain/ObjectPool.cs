@@ -281,14 +281,7 @@ namespace UnityArchitect.Systems.Pooling
             lock (_gate)
             {
                 ThrowIfDisposed();
-                items = _inactive.ToArray();
-                _inactive.Clear();
-                _inactiveLookup.Clear();
-                for (int index = 0; index < items.Length; index++)
-                {
-                    _owned.Remove(items[index]);
-                }
-                _countAll -= items.Length;
+                items = TakeInactiveNoLock();
             }
 
             DestroyItems(items);
@@ -306,17 +299,27 @@ namespace UnityArchitect.Systems.Pooling
                 }
 
                 _disposed = true;
-                items = _inactive.ToArray();
-                _inactive.Clear();
-                _inactiveLookup.Clear();
-                for (int index = 0; index < items.Length; index++)
-                {
-                    _owned.Remove(items[index]);
-                }
-                _countAll -= items.Length;
+                items = TakeInactiveNoLock();
             }
 
             DestroyItems(items);
+        }
+
+        // Removes every inactive item from the pool. Caller must hold _gate.
+        // The returned items are destroyed by the caller after the lock is released.
+        private T[] TakeInactiveNoLock()
+        {
+            T[] items = _inactive.ToArray();
+            _inactive.Clear();
+            _inactiveLookup.Clear();
+
+            for (int index = 0; index < items.Length; index++)
+            {
+                _owned.Remove(items[index]);
+            }
+
+            _countAll -= items.Length;
+            return items;
         }
 
         private T CreateItem()

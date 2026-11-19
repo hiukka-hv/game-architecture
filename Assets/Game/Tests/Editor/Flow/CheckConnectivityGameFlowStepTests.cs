@@ -111,6 +111,62 @@ namespace Game.Flow.Tests
             }
         }
 
+        [TestCase(ConnectivityAccessPolicy.AccessMode.OfflineCapable)]
+        [TestCase(ConnectivityAccessPolicy.AccessMode.OnlinePreferred)]
+        public async Task Execute_WhenPolicyCannotBlock_DoesNotAwaitProbe(
+            ConnectivityAccessPolicy.AccessMode accessMode)
+        {
+            CheckConnectivityGameFlowStep step = CreateStepForPolicy(
+                accessMode,
+                out ConnectivityAccessPolicy policy);
+            FixedGate gate = new FixedGate(
+                IConnectivityGate.AccessDecision.Degraded);
+
+            try
+            {
+                using (IApplication application = BuildApplicationWithoutRequirement(gate))
+                {
+                    await step.ExecuteAsync(
+                            CreateContext(application))
+                        .AsTask();
+
+                    Assert.That(gate.AsyncEvaluationCount, Is.Zero);
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(step);
+                UnityEngine.Object.DestroyImmediate(policy);
+            }
+        }
+
+        [Test]
+        public async Task Execute_WhenOnlineRequired_AwaitsProbe()
+        {
+            CheckConnectivityGameFlowStep step = CreateStepForPolicy(
+                ConnectivityAccessPolicy.AccessMode.OnlineRequired,
+                out ConnectivityAccessPolicy policy);
+            FixedGate gate = new FixedGate(
+                IConnectivityGate.AccessDecision.Allowed);
+
+            try
+            {
+                using (IApplication application = BuildApplication(gate))
+                {
+                    await step.ExecuteAsync(
+                            CreateContext(application))
+                        .AsTask();
+
+                    Assert.That(gate.AsyncEvaluationCount, Is.EqualTo(1));
+                }
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(step);
+                UnityEngine.Object.DestroyImmediate(policy);
+            }
+        }
+
         private static CheckConnectivityGameFlowStep LoadStep()
         {
             CheckConnectivityGameFlowStep step = AssetDatabase
@@ -160,10 +216,19 @@ namespace Game.Flow.Tests
             IConnectivityGate.AccessDecision decision,
             IApplicationConnectivityRequirement requirement = null)
         {
+            return BuildApplication(
+                new FixedGate(decision),
+                requirement);
+        }
+
+        private static IApplication BuildApplication(
+            FixedGate gate,
+            IApplicationConnectivityRequirement requirement = null)
+        {
             ApplicationBuilder builder = new ApplicationBuilder();
             builder.Services.AddSingleton<ISharedServiceProvider>(
                 new TestSharedServiceProvider(
-                    new FixedGate(decision),
+                    gate,
                     requirement ?? new RecordingRequirement()));
             return builder.Build();
         }
@@ -227,6 +292,8 @@ namespace Game.Flow.Tests
 
             public int EvaluationCount { get; private set; }
 
+            public int AsyncEvaluationCount { get; private set; }
+
             public ConnectivitySnapshot Current => new ConnectivitySnapshot(
                 _decision == IConnectivityGate.AccessDecision.Allowed
                     ? ConnectivityState.Online
@@ -260,6 +327,7 @@ namespace Game.Flow.Tests
                 CancellationToken cancellationToken = default)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+                AsyncEvaluationCount++;
                 return Task.FromResult(Evaluate(policy, Current));
             }
         }

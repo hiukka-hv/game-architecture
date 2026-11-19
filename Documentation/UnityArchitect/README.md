@@ -5,8 +5,8 @@ document_type: "index"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "generated-from-current-evidence"
-last_verified_at: "2026-10-13T13:53:56.4441101Z"
-project_fingerprint: "a82da5b2fd868f366fcea743e15afbf093f78bbd1f3311f626b5659fc731ba29"
+last_verified_at: "2026-11-19T19:10:24.1227590Z"
+project_fingerprint: "08fae4e4ce4eb21497c9154af602a1e115a09c73a6a05804a98fc61a085f7d47"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/knowledge/foundation-public-api-inventory.json"
@@ -15,22 +15,22 @@ source_scope:
 ---
 # Unity Architect Documentation
 
-Đây là workspace tài liệu được sinh xác định từ evidence trong repository. Nó bao phủ kiến trúc project, 34 owner module, 4951 public API, GameFlow, scene/UI/gameplay flows, công cụ và adoption.
+This documentation workspace is generated deterministically from repository evidence. It covers the project architecture, 34 owner modules, 4951 public API entries, GameFlow, scene/UI/gameplay flows, tools and adoption.
 
-## Bắt đầu
+## Start here
 
-- [Tổng quan project](Project/Overview.md)
-- [Kiến trúc và dependency](Project/ArchitectureAndDependencies.md)
-- [Composition và ownership](Project/CompositionAndOwnership.md)
-- [Danh mục module](Modules/README.md)
+- [Project overview](Project/Overview.md)
+- [Architecture and dependencies](Project/ArchitectureAndDependencies.md)
+- [Composition and ownership](Project/CompositionAndOwnership.md)
+- [Module catalog](Modules/README.md)
 - [Public API index](Reference/PublicApiIndex.md)
-- [Startup và shutdown](Flows/StartupAndShutdown.md)
-- [Application routing và scene](Flows/ApplicationRoutingAndScenes.md)
-- [Presentation và UI](Flows/PresentationAndUI.md)
+- [Startup and shutdown](Flows/StartupAndShutdown.md)
+- [Application routing and scenes](Flows/ApplicationRoutingAndScenes.md)
+- [Presentation and UI](Flows/PresentationAndUI.md)
 - [Editor tools](Tools/EditorTools.md)
-- [Setup project mới](Adoption/NewProjectSetup.md)
+- [New project setup](Adoption/NewProjectSetup.md)
 - [Evidence status](Validation/EvidenceStatus.md)
 
-## Quy tắc đọc
+## Reading rules
 
-`repository-evidence` nghĩa là nội dung được truy ra từ source, asset/config snapshot hoặc tài liệu canonical. Nó không có nghĩa mọi hành vi đã được test. Trạng thái semantic chỉ lấy từ coverage ledger; inventory và candidate map không tự nâng cấp verification.
+`repository-evidence` means the content is traced to source, an asset/config snapshot or a canonical document. It does not mean every behavior has been tested. Semantic status comes only from the coverage ledger; the inventory and candidate map never upgrade verification on their own.

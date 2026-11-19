@@ -186,15 +186,25 @@ namespace UnityArchitect.Core.Diagnostics
             Action<float> setValue)
             : base(label)
         {
-            if (float.IsNaN(minimum) ||
-                float.IsInfinity(minimum) ||
-                float.IsNaN(maximum) ||
-                float.IsInfinity(maximum) ||
-                maximum <= minimum)
+            if (!float.IsFinite(minimum))
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(minimum),
+                    "Slider minimum must be finite.");
+            }
+
+            if (!float.IsFinite(maximum))
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(maximum),
-                    "Slider range must be finite and increasing.");
+                    "Slider maximum must be finite.");
+            }
+
+            if (maximum <= minimum)
+            {
+                throw new ArgumentOutOfRangeException(
+                    nameof(maximum),
+                    "Slider maximum must be greater than minimum.");
             }
 
             Minimum = minimum;

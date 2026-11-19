@@ -5,8 +5,8 @@ document_type: "reference"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-10-13T13:53:56.4441101Z"
-project_fingerprint: "a82da5b2fd868f366fcea743e15afbf093f78bbd1f3311f626b5659fc731ba29"
+last_verified_at: "2026-11-19T19:10:24.1227590Z"
+project_fingerprint: "08fae4e4ce4eb21497c9154af602a1e115a09c73a6a05804a98fc61a085f7d47"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/knowledge/foundation-public-api-inventory.json"
@@ -20,9 +20,9 @@ source_scope:
 | `UnityArchitect.Core.AgentInstructions.Editor` | Core | Editor | 1 | 4 |
 | `UnityArchitect.Core.Tests` | Not in public API scope | Editor | 7 | 5 |
 | `UnityArchitect.Game` | ApplicationShell | Runtime | 267 | 61 |
-| `UnityArchitect.Game.Editor` | ApplicationShell | Editor | 29 | 30 |
+| `UnityArchitect.Game.Editor` | ApplicationShell | Editor | 30 | 30 |
 | `UnityArchitect.Game.Mobile` | ApplicationShell | Runtime | 3 | 9 |
-| `UnityArchitect.Game.Tests` | Not in public API scope | Editor | 100 | 63 |
+| `UnityArchitect.Game.Tests` | Not in public API scope | Editor | 101 | 63 |
 | `UnityArchitect.GameFlow` | GameFlow | Runtime | 15 | 7 |
 | `UnityArchitect.GameFlow.Editor` | GameFlow | Editor | 4 | 6 |
 | `UnityArchitect.GameFlow.Tests` | Not in public API scope | Editor | 10 | 11 |

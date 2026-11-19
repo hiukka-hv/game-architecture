@@ -110,8 +110,12 @@ only after an explicit button press.
    provider. The Firebase adapter is available under
    `Unity Architect/Analytics/Providers/Firebase`.
 3. Add `AnalyticsServiceInstaller` to Persistent.
-4. Add `InitializeAnalyticsGameFlowStep` where the project initializes
-   persistent online services.
+4. Initialize the service from Game-owned startup. The reference Game starts
+   Analytics, Advertising and IAP without blocking entry through
+   `StartOptionalServicesGameFlowStep` after the initial route is entered; a
+   failure is logged as a warning. `InitializeAnalyticsGameFlowStep` remains
+   available for a project that must initialize Analytics inside a pipeline
+   phase.
 5. Use explicit flush for account handoff or another domain boundary; Unity
    pause/focus/low-memory lifecycle flush is automatic.
 

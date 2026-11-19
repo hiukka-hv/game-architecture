@@ -225,7 +225,6 @@ namespace Game.ApplicationRouting
                     _restartRoutes = routes.ToArray();
                     _restartLoadingScene = loadingScene;
                     _replaceSession = replaceSession;
-                    // From here the previous route may be destroyed. Caller cancellation must not reveal it.
                     await ContinueRestartAsync();
                 }
                 catch
@@ -376,7 +375,6 @@ namespace Game.ApplicationRouting
 
                 if (!committed)
                 {
-                    // Scene rollback can fail too; no visual owner is confirmed.
                     CoverImmediateSafely();
                 }
 
@@ -538,7 +536,6 @@ namespace Game.ApplicationRouting
                     }
                     catch (Exception)
                     {
-                        // Instrumentation must not replace navigation failures or interrupt cleanup.
                     }
                 }
             }
@@ -635,7 +632,6 @@ namespace Game.ApplicationRouting
             {
                 string lastStage = _stage;
                 Begin(null);
-                // Recovery may restore visuals immediately; do not report that as measured covered time.
                 long coveredMs = outcome == "completed" ? _coveredMs : -1;
                 return $"[NavigationTiming] {from}->{to} outcome={outcome} " +
                     $"totalMs={_clock.ElapsedMilliseconds} coveredMs={coveredMs} " +
@@ -838,8 +834,6 @@ namespace Game.ApplicationRouting
             List<Exception> exceptions = new List<Exception>();
             if (_states.TryGetValue(route, out RouteState state))
             {
-                // A navigation rollback must not retry a release already attempted
-                // by preparation in the same operation. Shutdown owns continuation.
                 if (state.IsReleasing && !retryPending)
                 {
                     return state.CleanupFailures;
@@ -915,7 +909,6 @@ namespace Game.ApplicationRouting
                     state.PendingCleanupFailure = failure ?? new InvalidOperationException(
                         $"Route lease '{lease.GetType().FullName}' still owns cleanup.");
                     exceptions.Add(state.PendingCleanupFailure);
-                    // Earlier contributors may own resources this lease still needs.
                     break;
                 }
 
@@ -1293,12 +1286,22 @@ namespace Game.ApplicationRouting
 
                 if (!ReferenceEquals(completed, task))
                 {
+                    ObserveFaultAsync(task);
+
                     throw new OperationCanceledException(
                         cancellationToken);
                 }
             }
 
             await task;
+        }
+
+        private static void ObserveFaultAsync(Task task)
+        {
+            task.ContinueWith(
+                static completed => _ = completed.Exception,
+                TaskContinuationOptions.OnlyOnFaulted |
+                TaskContinuationOptions.ExecuteSynchronously);
         }
 
         public void Dispose()

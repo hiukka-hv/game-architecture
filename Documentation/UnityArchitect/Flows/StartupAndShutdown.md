@@ -5,8 +5,8 @@ document_type: "flow"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-10-13T13:53:56.4441101Z"
-project_fingerprint: "a82da5b2fd868f366fcea743e15afbf093f78bbd1f3311f626b5659fc731ba29"
+last_verified_at: "2026-11-19T19:10:24.1227590Z"
+project_fingerprint: "08fae4e4ce4eb21497c9154af602a1e115a09c73a6a05804a98fc61a085f7d47"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - "AGENTS.md"
@@ -104,7 +104,7 @@ Mode: `Parallel` · Weight: `0.7000000476837158`
 
 ### 11. Initialize Privacy
 
-Mode: `Sequential` · Weight: `1.0`
+Mode: `Sequential` · Weight: `0.019999999552965164`
 
 | Step | Type | Failure | Retry | Timeout | Scenes |
 |---:|---|---|---:|---:|---|
@@ -112,7 +112,7 @@ Mode: `Sequential` · Weight: `1.0`
 
 ### 12. Resolve Analytics Consent
 
-Mode: `Sequential` · Weight: `1.0`
+Mode: `Sequential` · Weight: `0.019999999552965164`
 
 | Step | Type | Failure | Retry | Timeout | Scenes |
 |---:|---|---|---:|---:|---|

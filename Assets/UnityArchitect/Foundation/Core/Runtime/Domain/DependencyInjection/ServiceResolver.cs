@@ -4,6 +4,16 @@ using System.Reflection;
 
 namespace UnityArchitect.Core.DependencyInjection
 {
+    /// <summary>
+    /// Resolves services and owns the disposables it creates.
+    /// </summary>
+    /// <remarks>
+    /// All resolution runs under one lock, and factories execute while that lock
+    /// is held. A factory must not block on another thread that resolves services,
+    /// and must not wait for Unity main-thread work. Owned disposables are disposed
+    /// in reverse creation order. Instances registered directly are not owned and
+    /// are not disposed by this resolver.
+    /// </remarks>
     internal sealed class ServiceResolver : IServiceResolver
     {
         private readonly Dictionary<Type, ServiceDescriptor> _descriptors;
@@ -13,6 +23,7 @@ namespace UnityArchitect.Core.DependencyInjection
             _collectionDescriptors;
         private readonly Dictionary<ServiceDescriptor, object> _singletons;
         private readonly List<IDisposable> _ownedDisposables;
+        private readonly List<ServiceDescriptor> _createdSingletons;
         private readonly IServiceProvider _parentProvider;
         private readonly ConstructorCache _constructorCache;
         private readonly ConstructorActivator _constructorActivator;
@@ -34,6 +45,7 @@ namespace UnityArchitect.Core.DependencyInjection
                 CreateCollectionDescriptorMap(descriptors);
             _singletons = CreateSingletonMap(descriptors);
             _ownedDisposables = new List<IDisposable>();
+            _createdSingletons = new List<ServiceDescriptor>();
             _parentProvider = parentProvider;
             _constructorCache = new ConstructorCache();
             _constructorActivator = new ConstructorActivator();
@@ -71,8 +83,7 @@ namespace UnityArchitect.Core.DependencyInjection
                 ThrowIfDisposed();
 
                 int ownershipStartIndex = _ownedDisposables.Count;
-                HashSet<ServiceDescriptor> singletonSnapshot =
-                    new HashSet<ServiceDescriptor>(_singletons.Keys);
+                int singletonStartIndex = _createdSingletons.Count;
 
                 try
                 {
@@ -84,7 +95,7 @@ namespace UnityArchitect.Core.DependencyInjection
                 {
                     RollbackFailedResolution(
                         ownershipStartIndex,
-                        singletonSnapshot,
+                        singletonStartIndex,
                         exception);
                     throw;
                 }
@@ -170,6 +181,7 @@ namespace UnityArchitect.Core.DependencyInjection
                     _singletons.Add(
                         descriptor,
                         instance);
+                    _createdSingletons.Add(descriptor);
                 }
 
                 TrackOwnedDisposable(instance);
@@ -496,23 +508,17 @@ namespace UnityArchitect.Core.DependencyInjection
 
         private void RollbackFailedResolution(
             int ownershipStartIndex,
-            HashSet<ServiceDescriptor> singletonSnapshot,
+            int singletonStartIndex,
             Exception resolutionFailure)
         {
-            List<ServiceDescriptor> addedSingletons =
-                new List<ServiceDescriptor>();
-
-            foreach (ServiceDescriptor descriptor in _singletons.Keys)
+            // Only singletons created after this root call began are removed.
+            // Pre-registered instances are never in this log.
+            for (int index = _createdSingletons.Count - 1;
+                 index >= singletonStartIndex;
+                 index--)
             {
-                if (!singletonSnapshot.Contains(descriptor))
-                {
-                    addedSingletons.Add(descriptor);
-                }
-            }
-
-            foreach (ServiceDescriptor descriptor in addedSingletons)
-            {
-                _singletons.Remove(descriptor);
+                _singletons.Remove(_createdSingletons[index]);
+                _createdSingletons.RemoveAt(index);
             }
 
             List<Exception> cleanupFailures = null;
@@ -589,6 +595,7 @@ namespace UnityArchitect.Core.DependencyInjection
                 ownedDisposables = _ownedDisposables.ToArray();
                 _ownedDisposables.Clear();
                 _singletons.Clear();
+                _createdSingletons.Clear();
                 _descriptors.Clear();
                 _collectionDescriptors.Clear();
             }

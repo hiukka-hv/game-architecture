@@ -7,7 +7,6 @@ using UnityArchitect.Systems.PlayerProgress;
 
 namespace Game.Persistent
 {
-    /// <summary>Application-thread local checkpoint load. Does not own cloud or authentication policy.</summary>
     internal sealed class GamePlayerProgressLoadFlow
     {
         private readonly GamePlayerProgressService _progress;
@@ -28,7 +27,6 @@ namespace Game.Persistent
             return RunAsync(routes, token => _progress.PrepareReloadAsync(token), cancellationToken);
         }
 
-        // Local ownership transition only. The caller must independently establish authenticated identity.
         public Task SwitchProfileAsync(IApplicationRouteRestart routes, PlayerProgressProfile targetProfile,
             CancellationToken cancellationToken = default)
         {
@@ -104,6 +102,15 @@ namespace Game.Persistent
                 await _routes.RetryRestartAsync(cancellationToken);
                 _progress.CompleteReload(_reload);
                 _reload = null;
+            }
+            catch
+            {
+                if (!_routes.IsRestartPending && _reload != null)
+                {
+                    await _progress.CancelReloadAsync(_reload);
+                    _reload = null;
+                }
+                throw;
             }
             finally
             {
