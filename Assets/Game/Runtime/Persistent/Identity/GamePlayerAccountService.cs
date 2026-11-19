@@ -4,7 +4,6 @@ using System.Diagnostics;
 using System.Threading;
 using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
-using UnityEngine;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Authentication;
 using UnityArchitect.Systems.Logging;
@@ -197,7 +196,6 @@ namespace Game.Persistent
             }
             catch (Exception exception)
             {
-                Debug.LogException(exception);
                 _messageKey = "ui.account.unavailable";
                 RecordFailure("Startup", "Initialize", exception, elapsed);
             }
@@ -261,7 +259,6 @@ namespace Game.Persistent
                 }
                 catch (Exception exception)
                 {
-                    Debug.LogException(exception);
                     _requiresSignOut = true;
                     _canRetryRestore = true;
                     _messageKey = "ui.account.restore_unavailable";
@@ -334,7 +331,6 @@ namespace Game.Persistent
                 }
                 catch (Exception exception)
                 {
-                    Debug.LogException(exception);
                     _messageKey = "ui.account.failed";
                     RecordFailure(command, stage, exception, elapsed);
                 }
@@ -357,7 +353,14 @@ namespace Game.Persistent
                     ? LogLevel.Information : LogLevel.Warning;
                 if (_logging != null && _logging.IsEnabled(level))
                 {
-                    _logging.Log(level, LastDiagnostic.ToString());
+                    if (exception is OperationCanceledException)
+                    {
+                        _logging.Log(level, LastDiagnostic.ToString());
+                    }
+                    else
+                    {
+                        _logging.Log(level, LastDiagnostic.ToString(), exception);
+                    }
                 }
             }
             catch (Exception)
