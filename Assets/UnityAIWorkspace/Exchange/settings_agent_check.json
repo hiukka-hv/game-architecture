@@ -1,1 +1,0 @@
-{"utc":"2026-10-28T07:08:20.9750120Z","status":"error","message":"TimeoutException: turn/start exceeded response limit","checks":["app-server initialization","account present","model/list after idle","thread/start"]}
