@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.ApplicationRouting;
 using UnityEngine;
+using UnityArchitect.Core.Application;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Systems.Input;
@@ -321,16 +322,20 @@ namespace Game.Gameplay
         }
 
         private sealed class GameplayRouteLease :
-            IApplicationRouteLease
+            IApplicationRouteLease,
+            IShutdownCleanupState
         {
+            private readonly object _releaseLock = new object();
+            private readonly List<Exception> _terminalFailures =
+                new List<Exception>();
             private IUnityResourceInstanceHandle _level;
             private IUnityResourceInstanceHandle _player;
             private GameplayInputReader _inputReader;
             private GameplayPlayerMotor _playerMotor;
             private MissionSession _missionSession;
             private MissionSessionFactory _missionSessions;
-            private readonly object _releaseLock = new object();
             private Task _releaseTask;
+            private bool _hasPendingCleanup;
 
             public GameplayRouteLease(
                 IUnityResourceInstanceHandle level,
@@ -354,44 +359,117 @@ namespace Game.Gameplay
                     ?? throw new ArgumentNullException(nameof(missionSessions));
             }
 
+            public bool HasPendingCleanup =>
+                Volatile.Read(ref _hasPendingCleanup);
+
             public UniTask ReleaseAsync(
                 CancellationToken cancellationToken = default)
             {
                 // Cleanup owns completion; a caller cannot cancel resource release.
+                // A completed attempt is restarted only for retained retry-safe handles.
                 lock (_releaseLock)
                 {
-                    _releaseTask ??= ReleaseCoreAsync();
+                    if (_releaseTask == null ||
+                        (_releaseTask.IsCompleted && HasPendingCleanup))
+                    {
+                        _releaseTask = ReleaseCoreAsync();
+                    }
+
                     return _releaseTask.AsUniTask();
                 }
             }
 
             private async Task ReleaseCoreAsync()
             {
-                MissionSessionFactory missionSessions = _missionSessions;
-                MissionSession missionSession = _missionSession;
-                GameplayPlayerMotor playerMotor = _playerMotor;
-                GameplayInputReader inputReader = _inputReader;
-                IUnityResourceInstanceHandle player = _player;
-                IUnityResourceInstanceHandle level = _level;
-                _missionSessions = null;
-                _missionSession = null;
-                _playerMotor = null;
-                _inputReader = null;
-                _player = null;
-                _level = null;
-
-                List<Exception> failures = await ReleaseOwnedContentAsync(
-                    missionSessions,
-                    missionSession,
-                    playerMotor,
-                    inputReader,
-                    player,
-                    level,
-                    null);
-                if (failures.Count > 0)
+                // Mission, motor and input cleanup are single-attempt owners.
+                // Their failures are terminal and stay reportable after a retry.
+                if (_missionSessions != null)
                 {
-                    throw new AggregateException("Gameplay content cleanup failed.", failures);
+                    MissionSessionFactory missionSessions = _missionSessions;
+                    MissionSession missionSession = _missionSession;
+                    GameplayPlayerMotor playerMotor = _playerMotor;
+                    GameplayInputReader inputReader = _inputReader;
+                    _missionSessions = null;
+                    _missionSession = null;
+                    _playerMotor = null;
+                    _inputReader = null;
+
+                    _terminalFailures.AddRange(
+                        await ReleaseOwnedContentAsync(
+                            missionSessions,
+                            missionSession,
+                            playerMotor,
+                            inputReader,
+                            null,
+                            null,
+                            null));
                 }
+
+                // Reverse release stops at a pending handle and conservatively retains
+                // earlier content, matching the application shutdown barrier.
+                Exception pendingFailure = null;
+                if (TryReleaseInstance(_player, out pendingFailure))
+                {
+                    _player = null;
+                    if (TryReleaseInstance(_level, out pendingFailure))
+                    {
+                        _level = null;
+                    }
+                }
+
+                Volatile.Write(ref _hasPendingCleanup, pendingFailure != null);
+                if (pendingFailure != null)
+                {
+                    List<Exception> failures =
+                        new List<Exception>(_terminalFailures);
+                    failures.Add(pendingFailure);
+                    throw new AggregateException(
+                        "Gameplay content cleanup remains pending.",
+                        failures);
+                }
+
+                if (_terminalFailures.Count > 0)
+                {
+                    throw new AggregateException(
+                        "Gameplay content cleanup failed.",
+                        _terminalFailures);
+                }
+            }
+
+            private bool TryReleaseInstance(
+                IUnityResourceInstanceHandle handle,
+                out Exception pendingFailure)
+            {
+                pendingFailure = null;
+                if (handle == null)
+                {
+                    return true;
+                }
+
+                try
+                {
+                    handle.Release();
+                }
+                catch (Exception exception)
+                {
+                    if (!handle.IsReleased)
+                    {
+                        pendingFailure = exception;
+                        return false;
+                    }
+
+                    _terminalFailures.Add(exception);
+                    return true;
+                }
+
+                if (!handle.IsReleased)
+                {
+                    pendingFailure = new InvalidOperationException(
+                        $"Gameplay resource instance '{handle.Key}' still owns cleanup.");
+                    return false;
+                }
+
+                return true;
             }
         }
     }

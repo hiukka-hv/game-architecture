@@ -8,6 +8,7 @@ using Game.Gameplay;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityArchitect.Core.Application;
 using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Pooling;
 using UnityArchitect.Platforms.Unity.Resource;
@@ -169,6 +170,104 @@ namespace Game.Tests.Gameplay
             Assert.That(resources.ReleaseCount, Is.EqualTo(2));
             Assert.ThrowsAsync<AggregateException>(async () => await lease.ReleaseAsync());
             Assert.That(resources.ReleaseAttempts[config.PlayerAddress], Is.EqualTo(1));
+            Assert.That(resources.ReleaseAttempts[config.LevelAddress], Is.EqualTo(1));
+        }
+
+        [Test]
+        public async Task ReleaseAsync_WhenPlayerReleaseIsPending_RetainsContentUntilRetry()
+        {
+            GameplayConfig config = LoadConfig();
+            RecordingGameObjectPoolService pool = new RecordingGameObjectPoolService();
+            RecordingUnityResourceService resources = new RecordingUnityResourceService
+            {
+                PendingReleaseKey = config.PlayerAddress,
+                PendingReleaseFailures = 1
+            };
+            GameplayRouteContributor contributor = CreateContributor(
+                config, new RecordingResourceService(), resources, pool);
+            Attach(contributor);
+            IApplicationRouteLease lease = await contributor.PrepareAsync(config.Route);
+            IShutdownCleanupState cleanup = (IShutdownCleanupState)lease;
+
+            Assert.That(cleanup.HasPendingCleanup, Is.False);
+            Assert.ThrowsAsync<AggregateException>(async () => await lease.ReleaseAsync());
+            Assert.That(cleanup.HasPendingCleanup, Is.True);
+            Assert.That(pool.ReturnAttempts, Is.EqualTo(config.MissionConfig.ActiveOrbCount));
+            int returnAttempts = pool.ReturnAttempts;
+            Assert.That(resources.ActiveInstanceCount, Is.EqualTo(2));
+            Assert.That(resources.ReleaseAttempts[config.PlayerAddress], Is.EqualTo(1));
+            Assert.That(resources.ReleaseAttempts.ContainsKey(config.LevelAddress), Is.False);
+
+            await lease.ReleaseAsync();
+            await lease.ReleaseAsync();
+
+            Assert.That(cleanup.HasPendingCleanup, Is.False);
+            Assert.That(resources.ActiveInstanceCount, Is.Zero);
+            Assert.That(resources.ReleaseAttempts[config.PlayerAddress], Is.EqualTo(2));
+            Assert.That(resources.ReleaseAttempts[config.LevelAddress], Is.EqualTo(1));
+            Assert.That(pool.ReturnAttempts, Is.EqualTo(returnAttempts));
+        }
+
+        [Test]
+        public async Task ReleaseAsync_WhenLevelReleaseIsPending_RetriesOnlyLevel()
+        {
+            GameplayConfig config = LoadConfig();
+            RecordingUnityResourceService resources = new RecordingUnityResourceService
+            {
+                PendingReleaseKey = config.LevelAddress,
+                PendingReleaseFailures = 1
+            };
+            GameplayRouteContributor contributor = CreateContributor(
+                config, new RecordingResourceService(), resources);
+            Attach(contributor);
+            IApplicationRouteLease lease = await contributor.PrepareAsync(config.Route);
+            IShutdownCleanupState cleanup = (IShutdownCleanupState)lease;
+
+            Assert.ThrowsAsync<AggregateException>(async () => await lease.ReleaseAsync());
+            Assert.That(cleanup.HasPendingCleanup, Is.True);
+            Assert.That(resources.ActiveInstanceCount, Is.EqualTo(1));
+
+            await lease.ReleaseAsync();
+
+            Assert.That(cleanup.HasPendingCleanup, Is.False);
+            Assert.That(resources.ActiveInstanceCount, Is.Zero);
+            Assert.That(resources.ReleaseAttempts[config.PlayerAddress], Is.EqualTo(1));
+            Assert.That(resources.ReleaseAttempts[config.LevelAddress], Is.EqualTo(2));
+        }
+
+        [Test]
+        public async Task ReleaseAsync_WhenTerminalFailurePrecedesPendingRelease_ReportsItAfterRetry()
+        {
+            GameplayConfig config = LoadConfig();
+            RecordingGameObjectPoolService pool = new RecordingGameObjectPoolService();
+            RecordingUnityResourceService resources = new RecordingUnityResourceService
+            {
+                PendingReleaseKey = config.PlayerAddress,
+                PendingReleaseFailures = 1
+            };
+            GameplayRouteContributor contributor = CreateContributor(
+                config, new RecordingResourceService(), resources, pool);
+            Attach(contributor);
+            IApplicationRouteLease lease = await contributor.PrepareAsync(config.Route);
+            IShutdownCleanupState cleanup = (IShutdownCleanupState)lease;
+            InvalidOperationException returnFailure =
+                new InvalidOperationException("mission pool return failed");
+            pool.ReturnException = returnFailure;
+
+            AggregateException pending = Assert.ThrowsAsync<AggregateException>(
+                async () => await lease.ReleaseAsync());
+            Assert.That(pending.Flatten().InnerExceptions, Does.Contain(returnFailure));
+            Assert.That(cleanup.HasPendingCleanup, Is.True);
+            int returnAttempts = pool.ReturnAttempts;
+
+            AggregateException terminal = Assert.ThrowsAsync<AggregateException>(
+                async () => await lease.ReleaseAsync());
+
+            Assert.That(terminal.Flatten().InnerExceptions, Does.Contain(returnFailure));
+            Assert.That(cleanup.HasPendingCleanup, Is.False);
+            Assert.That(resources.ActiveInstanceCount, Is.Zero);
+            Assert.That(pool.ReturnAttempts, Is.EqualTo(returnAttempts));
+            Assert.That(resources.ReleaseAttempts[config.PlayerAddress], Is.EqualTo(2));
             Assert.That(resources.ReleaseAttempts[config.LevelAddress], Is.EqualTo(1));
         }
 
@@ -390,6 +489,8 @@ namespace Game.Tests.Gameplay
         {
             public Exception InstantiateException { get; set; }
             public string ReleaseFailureKey { get; set; }
+            public string PendingReleaseKey { get; set; }
+            public int PendingReleaseFailures { get; set; }
             public Dictionary<string, int> ReleaseAttempts { get; } = new Dictionary<string, int>();
             public int ActiveInstanceCount { get; private set; }
             public int ReleaseCount { get; private set; }
@@ -481,6 +582,14 @@ namespace Game.Tests.Gameplay
                     if (IsReleased)
                     {
                         return;
+                    }
+
+                    if (Key == _owner.PendingReleaseKey &&
+                        _owner.PendingReleaseFailures > 0)
+                    {
+                        _owner.PendingReleaseFailures--;
+                        throw new InvalidOperationException(
+                            "instance release could not be scheduled");
                     }
 
                     IsReleased = true;

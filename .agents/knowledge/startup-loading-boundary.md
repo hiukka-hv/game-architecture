@@ -21,6 +21,35 @@ progress surface while startup work continues.
 
 ## Verified project facts
 
+### B3 Gameplay route lease continuation (2026-11-20, compiled; Unity tests pending)
+
+The approved three-file slice applies the B1 retention invariant to the
+Gameplay route lease, which B1 left as a legacy one-attempt lease. The lease
+now implements `IShutdownCleanupState`. Mission stop, player motor and input
+reader cleanup still run exactly once; their failures are terminal and are
+included in the lease's final failure after a later successful retry.
+
+Player and level instance handles are released in reverse order. A handle whose
+`Release` fails while `IsReleased` remains false (for example, a failed
+main-thread dispatch) is retained as pending. Release stops there and
+conservatively retains the level as well; no dependency graph was added. A
+later `ReleaseAsync`, through navigator shutdown, retries only retained handles.
+Completed attempts are cached and not repeated. A handle reported released
+after a throw is terminal and not retried.
+
+Preparation-failure cleanup in `PrepareAsync` is unchanged: a pending handle
+there is reported in the aggregate failure but has no retained owner. Closing
+that path needs a separate approved design.
+
+Three regression cases were added to `GameplayRouteContributorTests`: a pending
+player retains both handles until retry, a pending level retries only the level,
+and a terminal mission failure stays reportable after a pending handle is
+retried. `UnityArchitect.Game` and `UnityArchitect.Game.Tests` compiled with
+zero errors and warnings using Unity 6000.3's bundled Roslyn compiler and the
+generated project inputs. No Unity Test Runner execution or Unity import was
+authorized in this slice, so the fixture remains behaviorally unverified until
+a fresh, exact NUnit result exists for this source.
+
 ### B2 Scene ownership continuation (2026-09-23, focused lifecycle verified)
 
 The approved ten-file slice extends B1's dependency-retention invariant through
