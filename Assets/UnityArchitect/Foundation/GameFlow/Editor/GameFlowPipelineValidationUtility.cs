@@ -236,6 +236,7 @@ namespace UnityArchitect.GameFlow.Editor
                     {
                         snapshot = ReadStepSnapshot(step);
                         stepSnapshots.Add(step, snapshot);
+                        AddUntimedWaitWarning(step, messages);
                     }
 
                     float weight = snapshot.ProgressWeight;
@@ -343,6 +344,33 @@ namespace UnityArchitect.GameFlow.Editor
                 phases.Count,
                 stepCount,
                 stepSnapshots);
+        }
+
+        // Application Flow standard: every wait on IO, a provider or the network
+        // is bounded by a timeout or records why it is not.
+        private static void AddUntimedWaitWarning(
+            GameFlowStep step,
+            List<GameFlowValidationMessage> messages)
+        {
+            SerializedObject stepObject = new SerializedObject(step);
+            SerializedProperty timeout =
+                stepObject.FindProperty("timeoutSeconds");
+            SerializedProperty reason =
+                stepObject.FindProperty("untimedReason");
+
+            if (timeout == null ||
+                reason == null ||
+                timeout.floatValue > 0f ||
+                reason.enumValueIndex != (int)GameFlowUntimedReason.None)
+            {
+                return;
+            }
+
+            messages.Add(
+                new GameFlowValidationMessage(
+                    GameFlowValidationSeverity.Warning,
+                    $"Step '{step.name}' has no timeout and no untimed reason. " +
+                    "Set a timeout, or choose why it may run without one."));
         }
 
         private static GameFlowStepValidationSnapshot ReadStepSnapshot(
@@ -470,6 +498,18 @@ namespace UnityArchitect.GameFlow.Editor
             {
                 summary +=
                     $" · {timeout.floatValue:0.##}s";
+            }
+            else
+            {
+                SerializedProperty reason =
+                    stepObject.FindProperty("untimedReason");
+                GameFlowUntimedReason untimedReason = reason == null
+                    ? GameFlowUntimedReason.None
+                    : (GameFlowUntimedReason)reason.enumValueIndex;
+                summary += untimedReason == GameFlowUntimedReason.None
+                    ? " · no timeout"
+                    : " · untimed: " + ObjectNames.NicifyVariableName(
+                        untimedReason.ToString());
             }
 
             return summary;

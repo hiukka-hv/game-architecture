@@ -37,6 +37,28 @@ removes the host or process. Scene load, activation, entry, exit, and unload
 remain explicit steps so a valid visual owner can stay active until the next
 screen commits.
 
+## Failure, timeouts and cancellation
+
+- Each step chooses `Abort`, `Continue`, `RetryThenAbort` or
+  `RetryThenContinue`. Every `IGameFlowFailureHandler` is notified of each
+  failed attempt; a terminal failure throws `GameFlowStepException`.
+- `timeoutSeconds` bounds one attempt. On timeout the attempt is cancelled and
+  given a 2-second grace period to stop, so cleanup finishes before a retry. An
+  attempt that ignores cancellation past the grace period is abandoned: the
+  `GameFlowStepTimeoutException` has `AttemptAbandoned` set, the step is not
+  retried (two attempts must never run at once), and its late result is only
+  logged.
+- A step with timeout `0` records why in `untimedReason`: it completes
+  immediately, is a local operation, waits for the player, or is bounded
+  internally. The pipeline inspector warns when neither is set. The value is
+  documentation and does not change runtime behavior.
+- The cancellation token a step receives belongs to the current run and stops
+  working when the run ends. A step that starts work which outlives it (for
+  example deferred services) must give that work its own lifetime.
+- `IGameFlowDiagnostics` exposes per-step attempts, durations and outcomes, plus
+  frame and GC samples in Editor and Development builds; `IGameFlowProgress`
+  exposes weighted progress for a loading screen.
+
 The Editor inspector validates pipeline structure and disables mutations in
 Play Mode. A newly created pipeline may be inspected before Unity has assigned
 its final asset path; the authoring view tolerates that transient state and

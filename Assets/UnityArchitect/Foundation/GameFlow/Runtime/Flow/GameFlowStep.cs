@@ -14,6 +14,23 @@ namespace UnityArchitect.GameFlow
         RetryThenContinue = 3
     }
 
+    /// <summary>Why a step may run without a timeout.</summary>
+    /// <remarks>
+    /// The application flow standard requires every wait on IO, a provider or the
+    /// network to be bounded by a timeout or to record why it is not. The pipeline
+    /// inspector warns about a step whose timeout is zero and whose reason is
+    /// <see cref="None"/>. The value is documentation only and does not change
+    /// runtime behavior.
+    /// </remarks>
+    public enum GameFlowUntimedReason
+    {
+        None = 0,
+        CompletesImmediately = 1,
+        LocalOperation = 2,
+        WaitsForPlayer = 3,
+        BoundedInternally = 4
+    }
+
     public sealed class GameFlowContext
     {
         private readonly IServiceProvider _serviceProvider;
@@ -111,6 +128,10 @@ namespace UnityArchitect.GameFlow
         [SerializeField]
         private float timeoutSeconds;
 
+        [Tooltip("Why this step may run without a timeout. Required when the timeout is zero; ignored otherwise.")]
+        [SerializeField]
+        private GameFlowUntimedReason untimedReason;
+
         [Header("Progress")]
         [Tooltip("Relative contribution of this step to overall startup progress. Zero excludes it.")]
         [Min(0f)]
@@ -131,6 +152,9 @@ namespace UnityArchitect.GameFlow
 
         internal float ProgressWeight =>
             progressWeight;
+
+        internal GameFlowUntimedReason UntimedReason =>
+            untimedReason;
 
         public virtual void Validate()
         {
@@ -171,6 +195,15 @@ namespace UnityArchitect.GameFlow
                     "and non-negative.");
             }
 
+            if (!Enum.IsDefined(
+                    typeof(GameFlowUntimedReason),
+                    untimedReason))
+            {
+                throw new InvalidOperationException(
+                    $"Game flow step '{name}' has unsupported untimed reason " +
+                    $"'{untimedReason}'.");
+            }
+
             if (float.IsNaN(progressWeight) ||
                 float.IsInfinity(progressWeight) ||
                 progressWeight < 0f)
@@ -194,6 +227,14 @@ namespace UnityArchitect.GameFlow
             Validate();
         }
 
+        /// <summary>Runs one attempt of this step.</summary>
+        /// <remarks>
+        /// Honor <paramref name="cancellationToken"/>: an attempt that keeps running
+        /// after its timeout plus the grace period is abandoned and not retried.
+        /// The token belongs to the current run and stops working when the run
+        /// ends, so work that outlives the step (background services) must use
+        /// its own lifetime instead of keeping this token.
+        /// </remarks>
         public abstract UniTask ExecuteAsync(
             GameFlowContext context,
             CancellationToken cancellationToken = default);

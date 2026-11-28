@@ -236,6 +236,53 @@ namespace UnityArchitect.GameFlow.Tests
             }
         }
 
+        [Test]
+        public async Task RunAsync_WhenAttemptIgnoresCancellation_AbandonsWithoutRetry()
+        {
+            NonCooperativeStep step = CreateAsset<NonCooperativeStep>();
+            step.name = "Stuck";
+            ConfigureFailurePolicy(
+                step,
+                GameFlowFailureMode.RetryThenAbort,
+                maxRetryCount: 1,
+                timeoutSeconds: 0.05f);
+            LogAssert.Expect(
+                LogType.Warning,
+                new Regex("'Stuck' ignored cancellation .* was abandoned"));
+            ExpectFailureWarning("abort", 1, 2, "Stuck");
+
+            using (IApplication application = BuildApplication(step))
+            {
+                IGameFlow flow =
+                    application.Services.GetRequiredService<IGameFlow>();
+                System.Diagnostics.Stopwatch elapsed =
+                    System.Diagnostics.Stopwatch.StartNew();
+                GameFlowStepException actual = null;
+
+                try
+                {
+                    await flow.RunAsync();
+                }
+                catch (GameFlowStepException exception)
+                {
+                    actual = exception;
+                }
+
+                elapsed.Stop();
+                step.Release();
+
+                AssertTimeoutFailure(actual);
+                GameFlowStepTimeoutException timeout =
+                    (GameFlowStepTimeoutException)actual.InnerException;
+                Assert.That(timeout.AttemptAbandoned, Is.True);
+                Assert.That(step.ExecutionCount, Is.EqualTo(1));
+                Assert.That(
+                    elapsed.Elapsed.TotalSeconds,
+                    Is.LessThan(5d)); // timeout + 2 s grace, never the step's own duration
+                AssertFailureEvidence(application, "abort");
+            }
+        }
+
         private IApplication BuildApplication(
             params GameFlowStep[] steps)
         {
@@ -407,6 +454,29 @@ namespace UnityArchitect.GameFlow.Tests
                         CleanupCompleted = true;
                     }
                 }
+            }
+        }
+
+        // Ignores its cancellation token, like a native SDK call that cannot be
+        // interrupted.
+        private sealed class NonCooperativeStep : GameFlowStep
+        {
+            private readonly TaskCompletionSource<bool> _release =
+                CreateCompletionSource();
+
+            public int ExecutionCount { get; private set; }
+
+            public void Release()
+            {
+                _release.TrySetResult(true);
+            }
+
+            public override async UniTask ExecuteAsync(
+                GameFlowContext context,
+                CancellationToken cancellationToken = default)
+            {
+                ExecutionCount++;
+                await _release.Task;
             }
         }
 

@@ -5,8 +5,8 @@ document_type: "overview"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "current-manifest-snapshot"
-last_verified_at: "2026-11-28T03:12:38.4764450Z"
-project_fingerprint: "5582e96a9e74bdc355f210fabe1ac8d0da4f6c5c338eb77762ba4e845d8c0a3a"
+last_verified_at: "2026-11-28T05:33:57.0381910Z"
+project_fingerprint: "a96c4f715cdfffa03dc2d16b5ac9a09448cc9a0470cd5482f8f88aeac1c342b3"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/unity-architecture.json"
@@ -31,7 +31,7 @@ Unity Architect is a reusable, production-oriented Unity architecture. Source is
 
 - Unity: `6000.3.25f1`
 - Active build target: `StandaloneOSX`
-- Manifest fingerprint: `5582e96a9e74bdc355f210fabe1ac8d0da4f6c5c338eb77762ba4e845d8c0a3a`
+- Manifest fingerprint: `a96c4f715cdfffa03dc2d16b5ac9a09448cc9a0470cd5482f8f88aeac1c342b3`
 - API surface fingerprint: `edfe22349bf01eaff955d3142435be994acebfe34ede4ae4dc7a664502c0ffc2`
 
 ## Architectural direction

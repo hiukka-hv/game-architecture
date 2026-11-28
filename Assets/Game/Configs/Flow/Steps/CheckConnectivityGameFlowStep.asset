@@ -16,5 +16,6 @@ MonoBehaviour:
   maxRetryCount: 0
   retryDelaySeconds: 0
   timeoutSeconds: 0
+  untimedReason: 3
   progressWeight: 0.05
   accessPolicy: {fileID: 11400000, guid: 584564d5d9e4411282d20c11624dce36, type: 2}

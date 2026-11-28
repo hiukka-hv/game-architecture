@@ -118,8 +118,13 @@ Engine rules (`GameFlow.cs`):
 - **Sequential** phases run steps one by one. **Parallel** phases run every step
   at once; a terminal failure in one cancels its peers.
 - Each step attempt is bounded by `timeoutSeconds` when it is greater than 0. On
-  timeout the attempt is cancelled and awaited before the engine throws
-  `GameFlowStepTimeoutException`; it does not abandon the running attempt.
+  timeout the attempt is cancelled and awaited for a 2-second grace period, so
+  cooperative cleanup finishes before any retry. An attempt still running after
+  the grace period is abandoned: `GameFlowStepTimeoutException.AttemptAbandoned`
+  is true, the step is not retried, and its late result is only logged.
+- A step with timeout `0` records why in `untimedReason` (completes immediately,
+  local operation, waits for the player, or bounded internally); the pipeline
+  inspector warns when neither is set.
 - Failure modes: `Abort`, `Continue`, `RetryThenAbort`, `RetryThenContinue`.
   Retry modes allow `maxRetryCount + 1` attempts with `retryDelaySeconds`
   between them.
@@ -133,7 +138,8 @@ Engine rules (`GameFlow.cs`):
 
 Values read from `GameFlowPipelineConfig.asset` and each step asset in
 `Game/Configs/Flow/Steps`. Retry shows `maxRetryCount` / delay in seconds.
-Timeout `0` means no timeout.
+Timeout `0` means no timeout; the reason recorded in the step asset follows in
+brackets.
 
 | # | Phase | Mode | Steps | Failure | Retry | Timeout (s) |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -141,20 +147,23 @@ Timeout `0` means no timeout.
 | | | | PlaySplashEnter | Abort | – | 15 |
 | 2 | Prepare Loading | Sequential | LoadLoadingScene | RetryThenAbort | 2 / 1 | 30 |
 | 3 | Enter Loading | Sequential | EnterLoading | Abort | – | 20 |
-| | | | ReleaseInitialScene | Abort | – | 0 |
+| | | | ReleaseInitialScene | Abort | – | 0 (local operation) |
 | 4 | Initialize Persistent | Sequential | LoadPersistentServices | RetryThenAbort | 2 / 1 | 30 |
-| 5 | Load Local Guest Profile | Sequential | LoadLocalGuestProfile | Abort | – | 0 |
-| 6 | Initialize Player Account | Sequential | InitializePlayerAccount | Abort | – | 0 |
+| 5 | Load Local Guest Profile | Sequential | LoadLocalGuestProfile | Abort | – | 0 (local operation) |
+| 6 | Initialize Player Account | Sequential | InitializePlayerAccount | Abort | – | 0 (completes immediately) |
 | 7 | Load Settings | Sequential | LoadSettings | RetryThenContinue | 1 / 0.25 | 5 |
 | 8 | Apply Saved Quality | Sequential | ApplyQuality | Abort | – | 2 |
-| 9 | Check Connectivity | Sequential | CheckConnectivity | Abort | – | 0 |
+| 9 | Check Connectivity | Sequential | CheckConnectivity | Abort | – | 0 (waits for player) |
 | 10 | Refresh Remote Config and Preload Initial Route | **Parallel** | RefreshRemoteConfig | Continue | – | 5 |
 | | | | LoadInitialRoute | RetryThenAbort | 2 / 1 | 30 |
-| 11 | Initialize Privacy | Sequential | InitializePrivacyConsent | Abort (default) | – | 0 |
-| 12 | Resolve Analytics Consent | Sequential | ResolveAnalyticsConsent | Abort | – | 0 |
+| 11 | Initialize Privacy | Sequential | InitializePrivacyConsent | Abort (default) | – | 0 (waits for player) |
+| 12 | Resolve Analytics Consent | Sequential | ResolveAnalyticsConsent | Abort | – | 0 (waits for player) |
 | 13 | Prepare Initial Route (scope: `LoadingGameFlowPhaseScope`) | Sequential | PrepareInitialRoute | RetryThenAbort | 1 / 0.5 | 20 |
 | 14 | Enter Initial Route | Sequential | EnterInitialRoute | Abort | – | 20 |
-| 15 | Start Optional Services | Sequential | StartOptionalServices | Abort | – | 0 |
+| 15 | Start Optional Services | Sequential | StartOptionalServices | Abort | – | 0 (completes immediately) |
+
+Initialize Privacy also waits on the consent platform's network request, which
+has no timeout of its own yet; that gap is tracked for the Privacy module review.
 
 The loading bar shows the weighted average of step progress. The initial route
 load carries the largest weight (0.6). Steps that normally finish at once, such
@@ -306,7 +315,9 @@ that uses a shared service must run after phase 4.
 2. Create its asset and add it to the right phase in `GameFlowPipelineConfig`.
 3. Choose the policy: `Abort`/`RetryThenAbort` for work the next scene requires,
    `Continue`/`RetryThenContinue` only for work whose absence is safe. Set a
-   timeout for any step that waits on external work.
+   timeout for any step that waits on IO, a provider or the network, or record
+   why it needs none in `untimedReason`. Honor the cancellation token, and do
+   not keep it for background work: it stops working when the run ends.
 4. Place it after the phase that provides the services or scenes it needs.
    Work that must not delay entry belongs in a background starter such as
    `OptionalServicesStartup`, not in a blocking phase.

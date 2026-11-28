@@ -440,6 +440,61 @@ namespace UnityArchitect.GameFlow.Tests
                 Is.EqualTo("50% · Optional"));
         }
 
+        [Test]
+        public void ValidationReport_WhenStepHasNoTimeoutAndNoReason_Warns()
+        {
+            GameFlowStep step = CreateStep("Optional", 1f);
+            InvokeStatic(
+                AuthoringUtilityTypeName,
+                "AddPhase",
+                _pipelineObject);
+            InvokeStatic(
+                AuthoringUtilityTypeName,
+                "InsertStep",
+                _pipelineObject,
+                0,
+                0,
+                step);
+
+            Assert.That(
+                GetValidationTexts(),
+                Has.Some.Contains("no untimed reason"));
+
+            SerializedObject stepObject = new SerializedObject(step);
+            stepObject.FindProperty("untimedReason").enumValueIndex =
+                (int)GameFlowUntimedReason.WaitsForPlayer;
+            stepObject.ApplyModifiedPropertiesWithoutUndo();
+
+            Assert.That(
+                GetValidationTexts(),
+                Has.None.Contains("no untimed reason"));
+        }
+
+        private System.Collections.Generic.List<string> GetValidationTexts()
+        {
+            object report =
+                InvokeStatic(
+                    ValidationUtilityTypeName,
+                    "Analyze",
+                    _pipeline);
+            System.Collections.Generic.List<string> texts =
+                new System.Collections.Generic.List<string>();
+            IEnumerable messages =
+                (IEnumerable)report.GetType()
+                    .GetProperty("Messages")
+                    .GetValue(report);
+
+            foreach (object message in messages)
+            {
+                texts.Add(
+                    (string)message.GetType()
+                        .GetProperty("Message")
+                        ?.GetValue(message));
+            }
+
+            return texts;
+        }
+
         private static Type GetEditorType(string typeName)
         {
             Type type = EditorAssembly.GetType(typeName, true);

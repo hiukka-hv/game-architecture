@@ -7,10 +7,21 @@ using UnityArchitect.Core.DependencyInjection;
 
 namespace UnityArchitect.GameFlow
 {
+    /// <summary>Runs a configured pipeline once: phases in order, steps sequentially or in parallel.</summary>
+    /// <remarks>
+    /// Each step attempt is bounded by its timeout. A timed-out attempt is cancelled
+    /// and awaited for <see cref="AbandonGraceSeconds"/> so cooperative cleanup
+    /// finishes before any retry; an attempt that ignores cancellation is then
+    /// abandoned without retry so startup never waits on it without limit.
+    /// The cancellation token a step receives belongs to this run and stops
+    /// working when the run ends; background work must use its own lifetime.
+    /// </remarks>
     internal sealed class GameFlow :
         IGameFlow,
         IDisposable
     {
+        internal const float AbandonGraceSeconds = 2f;
+
         private readonly IReadOnlyList<RuntimePhase> _phases;
         private readonly GameFlowContext _context;
         private readonly GameFlowDiagnostics _diagnostics;
@@ -623,8 +634,15 @@ namespace UnityArchitect.GameFlow
                     }
                     catch (Exception exception)
                     {
+                        // An abandoned attempt may still be running, so a retry would
+                        // run the step twice at once.
+                        bool abandoned =
+                            exception is GameFlowStepTimeoutException timeout &&
+                            timeout.AttemptAbandoned;
+
                         bool willRetry =
                             retries &&
+                            !abandoned &&
                             attempt < maximumAttempts;
 
                         bool willContinue =
@@ -752,15 +770,28 @@ namespace UnityArchitect.GameFlow
                         CancelTimedOutAttempt(
                             attemptSource,
                             step);
+
+                    bool stopped = await WaitForStopAsync(
+                        attemptTask,
+                        step);
                     Exception attemptFailure = null;
 
-                    try
+                    if (stopped)
                     {
-                        await attemptTask.AsUniTask();
+                        try
+                        {
+                            await attemptTask;
+                        }
+                        catch (Exception exception)
+                        {
+                            attemptFailure = exception;
+                        }
                     }
-                    catch (Exception exception)
+                    else
                     {
-                        attemptFailure = exception;
+                        ObserveAbandonedAttempt(
+                            attemptTask,
+                            step.name);
                     }
 
                     cancellationToken.ThrowIfCancellationRequested();
@@ -769,14 +800,86 @@ namespace UnityArchitect.GameFlow
                         attemptFailure ??
                         cancellationFailure ??
                         new OperationCanceledException(
-                            "The game flow step exceeded its timeout.",
+                            stopped
+                                ? "The game flow step exceeded its timeout."
+                                : "The game flow step ignored cancellation " +
+                                  "after its timeout.",
                             attemptSource.Token);
 
                     throw new GameFlowStepTimeoutException(
                         step.name,
                         timeoutSeconds,
-                        timeoutCause);
+                        timeoutCause,
+                        !stopped);
                 }
+            }
+
+            private static async UniTask<bool> WaitForStopAsync(
+                Task attemptTask,
+                GameFlowStep step)
+            {
+                if (attemptTask.IsCompleted)
+                {
+                    return true;
+                }
+
+                using (CancellationTokenSource graceSource =
+                       new CancellationTokenSource())
+                {
+                    Task graceTask = UniTask.Delay(
+                            TimeSpan.FromSeconds(AbandonGraceSeconds),
+                            DelayType.UnscaledDeltaTime,
+                            PlayerLoopTiming.Update,
+                            graceSource.Token)
+                        .AsTask();
+
+                    try
+                    {
+                        Task first = await Task.WhenAny(
+                            attemptTask,
+                            graceTask);
+                        return first == attemptTask;
+                    }
+                    finally
+                    {
+                        StopTimeoutDelay(
+                            graceSource,
+                            step);
+                    }
+                }
+            }
+
+            private static void ObserveAbandonedAttempt(
+                Task attemptTask,
+                string stepName)
+            {
+                UnityEngine.Debug.LogWarning(
+                    $"Game flow step '{stepName}' ignored cancellation for " +
+                    $"{AbandonGraceSeconds:0.#} seconds after its timeout and " +
+                    "was abandoned. Its late result will only be logged.");
+
+                attemptTask.ContinueWith(
+                    completed =>
+                    {
+                        Exception failure = completed.Exception?.GetBaseException();
+                        if (failure != null &&
+                            !(failure is OperationCanceledException))
+                        {
+                            UnityEngine.Debug.LogException(
+                                new InvalidOperationException(
+                                    $"Abandoned game flow step '{stepName}' " +
+                                    "failed after its timeout.",
+                                    failure));
+                            return;
+                        }
+
+                        UnityEngine.Debug.LogWarning(
+                            $"Abandoned game flow step '{stepName}' finished " +
+                            "after its timeout.");
+                    },
+                    CancellationToken.None,
+                    TaskContinuationOptions.ExecuteSynchronously,
+                    TaskScheduler.Default);
             }
 
             private static Exception CancelTimedOutAttempt(

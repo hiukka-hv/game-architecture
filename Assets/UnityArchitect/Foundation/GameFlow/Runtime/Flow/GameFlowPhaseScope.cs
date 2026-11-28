@@ -5,9 +5,6 @@ using UnityEngine;
 
 namespace UnityArchitect.GameFlow
 {
-    [CreateAssetMenu(
-        fileName = "GameFlowPhaseScope",
-        menuName = "Unity Architect/Game Flow/Scope")]
     public abstract class GameFlowPhaseScope :
         ScriptableObject
     {

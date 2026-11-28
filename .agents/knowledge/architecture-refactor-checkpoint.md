@@ -44,7 +44,7 @@ record the change here.
 | Batch | Scope | State |
 | --- | --- | --- |
 | 1 | Core (`Foundation/Core`) | done 2026-11-28 (runtime; `Core/Editor` moved to Batch 3) |
-| 2 | GameFlow (`Foundation/GameFlow`) | pending |
+| 2 | GameFlow (`Foundation/GameFlow`) | done 2026-11-28 (runtime; Editor authoring moved to Batch 3) |
 | 3 | Platforms.Unity foundation (Bootstrap, Automation, EditorUi) | pending |
 | 4 | Runtime infrastructure modules: Logging, Threading, Time, Scheduling, Lifecycle, Events, Diagnostics | pending |
 | 5 | Data and content modules: Resource, Pooling, Save, PlayerProgress, RemoteConfig, Localization | pending |
@@ -54,8 +54,25 @@ record the change here.
 
 ## Current position
 
-- **First incomplete step:** Batch 2 (GameFlow) review, started only when the
-  user asks. `Core/Editor` (package management, agent instructions) is
+- **First incomplete step:** Batch 3 (Platforms.Unity foundation and Editor
+  tooling, including the GameFlow Editor authoring code) review, started only
+  when the user asks.
+- **Batch 2 result (2026-11-28, all approved items implemented):**
+  - G1 (option a): a timed-out attempt gets a 2-second grace period, then is
+    abandoned without retry (`GameFlowStepTimeoutException.AttemptAbandoned`).
+  - G2: `GameFlowStep.untimedReason` plus an inspector warning; the seven
+    untimed Game steps record their reason.
+  - G3: token lifetime documented on `GameFlowStep.ExecuteAsync` and README.
+  - G4: `[CreateAssetMenu]` removed from the abstract `GameFlowPhaseScope`.
+  - G5: no change (observation only). G6 (option a): restart message recorded
+    as the decision in Application Flow.
+  - D2: GameFlow README gained failure, timeout and cancellation contracts;
+    Startup Flow and Application Flow updated.
+  - Verified: Unity bridge `cf1655f9b37341d1b7c158d6c98aa8d6` GameFlow.Tests
+    and Game.Flow.Tests 89/89, 0 compiler diagnostics; governance ok.
+- **Noted for later batches:** unused `Initialize{Analytics,Advertising,IAP}GameFlowStep`
+  in Game (Batch 8); Privacy initialization has no internal network timeout
+  (Batch 7). `Core/Editor` (package management, agent instructions) is
   reviewed in Batch 3 with the other Editor tooling.
 - **Batch 1 result (2026-11-28, all approved items implemented):**
   - F1: public `IServiceScope` and `ServiceCollection.BuildScope(parent)`;

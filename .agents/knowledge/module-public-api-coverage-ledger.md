@@ -631,6 +631,17 @@ not-applicable APIs. No module status changes from this baseline alone.
     package-management tooling, and device performance remain outside this
     Core runtime verification claim.
 - **GameFlow — Integration Complete / Device Pending**
+  - Refactor Batch 2 (2026-11-28), focused verification: added
+    `GameFlowUntimedReason`, `GameFlowStepTimeoutException.AttemptAbandoned`
+    and its four-argument constructor. A timed-out attempt now gets a 2-second
+    grace period and is then abandoned without retry; the cancellation-token
+    lifetime is documented on `GameFlowStep.ExecuteAsync`. The abstract
+    `GameFlowPhaseScope` lost its unusable `[CreateAssetMenu]`. Unity bridge
+    request `cf1655f9b37341d1b7c158d6c98aa8d6` passed GameFlow.Tests and
+    Game.Flow.Tests 89/89 with 0 compiler diagnostics at source hash
+    `fade0f3df63bcca423c1eb9135956c8d74748d80048c37dc98abd76261dfa78c`.
+    The generated public API inventory is not regenerated yet (deferred, needs
+    the .NET 9 SDK).
   - Verified configuration slice: `GameFlowPipelineConfig.Phases` and
     `GameFlowPhase.Steps` preserve authored order through immutable snapshots
     instead of exposing their serialized arrays. Pipeline validation rejects

@@ -25,7 +25,9 @@ Decisions section.
   change.
 - Consent is resolved before any tracking or advertising SDK initializes.
 - Every wait on IO, a provider or the network has a timeout, or a recorded
-  reason why it waits for the player.
+  reason why it needs none (the step's `untimedReason`). A timed-out step that
+  ignores cancellation is abandoned after a short grace period, so a timeout
+  always bounds startup.
 - Startup is called fast only after device measurement on both platforms.
   Compilation and Editor timings are not evidence.
 
@@ -124,6 +126,7 @@ The same order applies on Android and iOS:
 | Decision | Options | Status |
 | --- | --- | --- |
 | Splash | (a) only the game's Splash phase, Unity splash disabled (allowed on Unity 6, including Personal); (b) only the Unity splash, Splash phase off; (c) keep both | Decided 2026-11-28: (a). Not yet applied: today both are on (`m_ShowUnitySplashScreen: 1` and the Splash phase); P6.5 applies it |
+| Startup failure | (a) a terminal startup failure covers the screen and shows a message asking the player to restart; (b) an in-app Retry that tears the application down and runs Bootstrap again | Decided 2026-11-28: (a), already implemented by `UnityBootFailureHandler`. GameFlow runs once per application, so (b) needs a Bootstrap-level restart and stays out of scope |
 
 ## 9. Work items
 
@@ -138,5 +141,7 @@ The same order applies on Android and iOS:
 ## Decisions
 
 - 2026-11-28: splash decision (a): the game's Splash phase is the only splash; the Unity splash is disabled.
+- 2026-11-28: startup failure decision (a): show a restart message; no in-app
+  retry.
 - 2026-11-28: standard flow, targets and consent order approved by the user.
   Gameplay content is excluded until gameplay development resumes.
