@@ -4,6 +4,14 @@ using UnityArchitect.Core.DependencyInjection;
 
 namespace UnityArchitect.Core.Modules
 {
+    /// <summary>
+    /// Modules for one application or child scope. Build orders them by declared dependencies,
+    /// publishes an <see cref="IModuleCatalog"/> and lets each module configure services once.
+    /// </summary>
+    /// <remarks>
+    /// A child scope that builds its own modules registers its own catalog, which hides the
+    /// application catalog for resolutions inside that scope.
+    /// </remarks>
     public sealed class ModuleCollection
     {
         private static readonly ModuleDependencyResolver Resolver =
@@ -43,7 +51,10 @@ namespace UnityArchitect.Core.Modules
             return this;
         }
 
-        internal void Build(
+        /// <summary>
+        /// Resolves module order and configures <paramref name="services"/>. Can run only once.
+        /// </summary>
+        public void Build(
             ServiceCollection services)
         {
             EnsureNotBuilt();

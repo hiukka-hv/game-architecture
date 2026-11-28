@@ -192,6 +192,8 @@ namespace Game.Editor
 
     internal static partial class ArchitectureProjectAnalyzer
     {
+        private const string TestFrameworkAssemblyName = "nunit.framework";
+
         private static ArchitectureAssemblyInfo[] cachedAssemblies;
         private static ArchitectureModuleInfo[] cachedModules;
 
@@ -300,7 +302,9 @@ namespace Game.Editor
             for (int index = 0; index < moduleTypes.Count; index++)
             {
                 Type moduleType = moduleTypes[index];
-                if (moduleType.IsAbstract || moduleType.IsInterface)
+                if (moduleType.IsAbstract ||
+                    moduleType.IsInterface ||
+                    IsTestAssemblyType(moduleType))
                 {
                     continue;
                 }
@@ -387,6 +391,29 @@ namespace Game.Editor
             }
 
             return "Project";
+        }
+
+        // Test assemblies define deliberately invalid modules to exercise Core validation.
+        // They are not part of the application's composition, so they must not reach the
+        // manifest's module list or dependency validation.
+        private static bool IsTestAssemblyType(
+            Type type)
+        {
+            System.Reflection.AssemblyName[] references =
+                type.Assembly.GetReferencedAssemblies();
+
+            for (int index = 0; index < references.Length; index++)
+            {
+                if (string.Equals(
+                        references[index].Name,
+                        TestFrameworkAssemblyName,
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
 
         private static void CollectModuleDependencies(

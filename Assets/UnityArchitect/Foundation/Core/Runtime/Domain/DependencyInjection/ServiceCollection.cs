@@ -3,6 +3,15 @@ using System.Collections.Generic;
 
 namespace UnityArchitect.Core.DependencyInjection
 {
+    /// <summary>
+    /// Mutable registration list for one application or child scope. Registrations are validated
+    /// when added and the collection can be built exactly once.
+    /// </summary>
+    /// <remarks>
+    /// Single and collection registrations of the same service type are mutually exclusive.
+    /// Transient registrations must not be <see cref="IDisposable"/>: transient instances belong to
+    /// their caller, so the container rejects them instead of retaining them until disposal.
+    /// </remarks>
     public sealed class ServiceCollection
     {
         private readonly List<ServiceDescriptor> _descriptors;
@@ -122,9 +131,9 @@ namespace UnityArchitect.Core.DependencyInjection
                     return true;
                 }
 
-                if (existing.Factory != null &&
-                    existing.Factory.Equals(
-                        candidate.Factory))
+                if (existing.FactoryIdentity != null &&
+                    existing.FactoryIdentity.Equals(
+                        candidate.FactoryIdentity))
                 {
                     return true;
                 }
@@ -145,7 +154,25 @@ namespace UnityArchitect.Core.DependencyInjection
                 parentProvider);
         }
 
-        internal bool ContainsCollection<TService>()
+        /// <summary>
+        /// Builds a child scope whose unresolved services fall back to <paramref name="parentProvider"/>.
+        /// </summary>
+        public IServiceScope BuildScope(
+            IServiceProvider parentProvider)
+        {
+            if (parentProvider == null)
+            {
+                throw new ArgumentNullException(nameof(parentProvider));
+            }
+
+            return Build(parentProvider);
+        }
+
+        /// <summary>
+        /// Returns whether at least one collection element is registered for
+        /// <typeparamref name="TService"/>. Valid only before the collection is built.
+        /// </summary>
+        public bool ContainsCollection<TService>()
             where TService : class
         {
             EnsureNotBuilt();

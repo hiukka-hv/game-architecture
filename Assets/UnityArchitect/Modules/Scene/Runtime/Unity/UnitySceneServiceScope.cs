@@ -13,7 +13,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
     public abstract class UnitySceneServiceScope :
         MonoBehaviour
     {
-        private IServiceResolver _resolver;
+        private IServiceScope _resolver;
         private ISceneServiceLifetime[] _lifetimes =
             Array.Empty<ISceneServiceLifetime>();
 
@@ -79,7 +79,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
                 bool hasLocalLifetimes =
                     services.ContainsCollection<ISceneServiceLifetime>();
 
-                _resolver = services.Build(parentProvider);
+                _resolver = services.BuildScope(parentProvider);
                 _hasPendingCleanup = true;
                 _lifetimes = hasLocalLifetimes
                     ? CopyLifetimes(
@@ -253,7 +253,7 @@ namespace UnityArchitect.Platforms.Unity.Scene
             {
                 _initializedLifetimeCount = 0;
                 _lifetimes = Array.Empty<ISceneServiceLifetime>();
-                IServiceResolver resolver = _resolver;
+                IServiceScope resolver = _resolver;
                 _resolver = null;
 
                 try

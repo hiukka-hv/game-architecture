@@ -156,6 +156,25 @@ namespace UnityArchitect.Core.Tests
         }
 
         [Test]
+        public void CollectionRegistration_WhenSameFactoryIsAddedTwice_Rejects()
+        {
+            Func<IServiceProvider, ICollectionService> factory =
+                _ => new CollectionSingleton();
+            ServiceCollection singletons = new ServiceCollection();
+            singletons.AddSingletonToCollection<ICollectionService>(factory);
+            ServiceCollection transients = new ServiceCollection();
+            transients.AddTransientToCollection<ICollectionService>(factory);
+
+            Assert.Throws<InvalidOperationException>(
+                () => singletons.AddSingletonToCollection<ICollectionService>(factory));
+            Assert.Throws<InvalidOperationException>(
+                () => transients.AddTransientToCollection<ICollectionService>(factory));
+            Assert.DoesNotThrow(
+                () => singletons.AddSingletonToCollection<ICollectionService>(
+                    _ => new CollectionSingleton()));
+        }
+
+        [Test]
         public void ProviderExtensions_ValidateArgumentsAndMissingServices()
         {
             IServiceProvider missingProvider = null;

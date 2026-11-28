@@ -139,32 +139,87 @@ namespace UnityArchitect.Core.Tests
         }
 
         [Test]
-        public void Resolution_WhenTransientDependencyIsCreatedForFailedGraph_RollsBackOwnership()
+        public void Registration_WhenTransientImplementationIsDisposable_Rejects()
         {
-            RollbackDisposable dependency = null;
+            ServiceCollection services = new ServiceCollection();
+
+            ArgumentException exception = Assert.Throws<ArgumentException>(
+                () => services.AddTransient<RollbackDisposable>());
+
+            Assert.That(exception.Message, Does.Contain(typeof(RollbackDisposable).FullName));
+            Assert.That(services.ContainsCollection<RollbackDisposable>(), Is.False);
+        }
+
+        [Test]
+        public void Resolution_WhenTransientFactoryReturnsDisposable_RejectsWithoutRetainingInstance()
+        {
+            List<RollbackDisposable> created = new List<RollbackDisposable>();
             ServiceCollection services = new ServiceCollection();
             services.AddTransient<RollbackDisposable>(
                 _ =>
                 {
-                    dependency = new RollbackDisposable();
-                    return dependency;
+                    RollbackDisposable instance = new RollbackDisposable();
+                    created.Add(instance);
+                    return instance;
                 });
-            services.AddTransient<FailingDependentService>();
             IServiceResolver resolver = services.Build();
 
             try
             {
-                Assert.Throws<InvalidOperationException>(
-                    () => resolver.GetRequiredService<FailingDependentService>());
-                Assert.That(dependency, Is.Not.Null);
-                Assert.That(dependency.DisposeCount, Is.EqualTo(1));
+                InvalidOperationException exception = Assert.Throws<InvalidOperationException>(
+                    () => resolver.GetRequiredService<RollbackDisposable>());
+
+                Assert.That(exception.Message, Does.Contain("Transient factory"));
+                Assert.That(created.Count, Is.EqualTo(1));
             }
             finally
             {
                 resolver.Dispose();
             }
 
-            Assert.That(dependency.DisposeCount, Is.EqualTo(1));
+            Assert.That(created[0].DisposeCount, Is.Zero);
+        }
+
+        [Test]
+        public void BuildScope_WhenParentIsProvided_ResolvesOwnServicesFirstAndKeepsParentAlive()
+        {
+            ParentHierarchyService parentService = new ParentHierarchyService();
+            ServiceCollection parentServices = new ServiceCollection();
+            parentServices.AddSingleton<IHierarchyService>(parentService);
+            parentServices.AddSingleton<ParentOwnedDisposable>(
+                _ => new ParentOwnedDisposable());
+            ServiceCollection scopeServices = new ServiceCollection();
+            scopeServices.AddSingleton<ChildOwnedDisposable>(
+                _ => new ChildOwnedDisposable());
+
+            using (IServiceResolver parent = parentServices.Build())
+            {
+                ParentOwnedDisposable parentOwned =
+                    parent.GetRequiredService<ParentOwnedDisposable>();
+                IServiceScope scope = scopeServices.BuildScope(parent);
+                ChildOwnedDisposable scopeOwned =
+                    scope.GetRequiredService<ChildOwnedDisposable>();
+
+                Assert.That(
+                    scope.GetRequiredService<IHierarchyService>(),
+                    Is.SameAs(parentService));
+
+                scope.Dispose();
+
+                Assert.That(scopeOwned.DisposeCount, Is.EqualTo(1));
+                Assert.That(parentOwned.DisposeCount, Is.Zero);
+            }
+        }
+
+        [Test]
+        public void BuildScope_WhenParentIsNull_RejectsBeforeBuilding()
+        {
+            ServiceCollection services = new ServiceCollection();
+
+            Assert.Throws<ArgumentNullException>(() => services.BuildScope(null));
+
+            services.AddSingleton<ParentHierarchyService>();
+            Assert.That(services.ContainsCollection<IHierarchyService>(), Is.False);
         }
 
         [Test]
@@ -217,8 +272,8 @@ namespace UnityArchitect.Core.Tests
                 new RollbackFailureContext(calls);
             ServiceCollection services = new ServiceCollection();
             services.AddSingleton(context);
-            services.AddTransient<FirstRollbackFailingDisposable>();
-            services.AddTransient<SecondRollbackFailingDisposable>();
+            services.AddSingleton<FirstRollbackFailingDisposable>();
+            services.AddSingleton<SecondRollbackFailingDisposable>();
             services.AddTransient<FailingCleanupService>();
             IServiceResolver resolver = services.Build();
 

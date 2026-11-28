@@ -190,18 +190,43 @@ page instead of disabling the whole hub.
 
 ## Core composition
 
-Factory resolution shares a cycle-detection context only while that factory is
-running. If the created service retains its `IServiceProvider`, later calls use
-a fresh resolution context and remain safe across threads. Type- and
-factory-created `IDisposable` services are owned by their resolver and released
-once in reverse creation order; disposal callbacks run after the resolver is
-atomically closed so user cleanup cannot deadlock the DI lock. Instances passed
-directly to `AddSingleton` remain caller-owned.
+Resolution runs under one resolver lock, and factories run inside it. A factory
+shares a cycle-detection context only while it runs; it must not block on
+another thread that resolves services or wait for main-thread work. A service
+that keeps its `IServiceProvider` resolves later through a fresh context and
+stays safe across threads.
 
-Application shutdown starts once and continues through every registered handler
-in reverse order. A caller cancellation token cancels only that caller's wait;
-it cannot leave the shared application teardown partially executed. Dispose
-after starting shutdown is valid only once the shutdown task has completed.
+Ownership:
+
+- Type- and factory-created singletons that implement `IDisposable` are owned by
+  their resolver and released once, in reverse creation order, after the
+  resolver is atomically closed so user cleanup cannot deadlock the DI lock.
+  Instances passed directly to `AddSingleton` remain caller-owned.
+- Transient services must not be disposable. Registering a disposable
+  implementation as transient fails at registration, and a transient factory
+  that returns an `IDisposable` fails at resolution. Use a singleton, or resolve
+  a factory service and dispose the instances you create.
+
+Child scopes: `ServiceCollection.BuildScope(parent)` returns an `IServiceScope`;
+scene service scopes use it. A scope resolves its own single registrations, then
+its own collections, then the parent. Collections are not merged: once a scope
+registers an element of a collection type, the parent's elements of that type
+are hidden. A scope that builds its own `ModuleCollection` registers its own
+`IModuleCatalog`. Disposing a scope disposes only services it created.
+
+Shutdown: `ShutdownAsync` starts one shared attempt and runs
+`IApplicationShutdownHandler`s in reverse registration order. When a handler
+also implements `IShutdownCleanupState` and still reports pending cleanup, the
+attempt stops there and keeps earlier handlers alive, because they may own its
+dependencies; a later `ShutdownAsync` continues only the remaining work. Terminal
+failures stay in the `AggregateException` of later attempts. A caller
+cancellation token cancels only that caller's wait; it cannot leave the shared
+teardown partially executed.
+
+Dispose is rejected while shutdown is running or cleanup is pending. `Dispose`
+without `ShutdownAsync` releases owned services without running shutdown
+handlers; use it only for short-lived validation applications that never
+started.
 
 ## Core systems
 

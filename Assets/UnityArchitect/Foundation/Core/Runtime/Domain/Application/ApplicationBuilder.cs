@@ -4,6 +4,10 @@ using UnityArchitect.Core.Modules;
 
 namespace UnityArchitect.Core.Application
 {
+    /// <summary>
+    /// Collects modules and services, then builds the application exactly once. A failed build
+    /// seals the builder so partial configuration cannot be reused.
+    /// </summary>
     public sealed class ApplicationBuilder
     {
         private bool _buildAttempted;

@@ -63,7 +63,9 @@ namespace UnityArchitect.Core.DependencyInjection
                 services,
                 typeof(TService),
                 provider => factory(provider),
-                ServiceLifetime.Singleton);
+                ServiceLifetime.Singleton,
+                false,
+                factory);
         }
 
         public static ServiceCollection AddTransient<TService, TImplementation>(
@@ -102,7 +104,9 @@ namespace UnityArchitect.Core.DependencyInjection
                 services,
                 typeof(TService),
                 provider => factory(provider),
-                ServiceLifetime.Transient);
+                ServiceLifetime.Transient,
+                false,
+                factory);
         }
 
         public static ServiceCollection AddSingletonToCollection<
@@ -158,7 +162,8 @@ namespace UnityArchitect.Core.DependencyInjection
                 typeof(TService),
                 provider => factory(provider),
                 ServiceLifetime.Singleton,
-                true);
+                true,
+                factory);
         }
 
         public static ServiceCollection AddTransientToCollection<
@@ -190,7 +195,8 @@ namespace UnityArchitect.Core.DependencyInjection
                 typeof(TService),
                 provider => factory(provider),
                 ServiceLifetime.Transient,
-                true);
+                true,
+                factory);
         }
 
         internal static ServiceCollection AddSingleton(
@@ -243,6 +249,16 @@ namespace UnityArchitect.Core.DependencyInjection
                     nameof(implementationType));
             }
 
+            if (lifetime == ServiceLifetime.Transient &&
+                typeof(IDisposable).IsAssignableFrom(implementationType))
+            {
+                throw new ArgumentException(
+                    $"Transient service '{serviceType.FullName}' uses disposable implementation " +
+                    $"'{implementationType.FullName}'. Register it as a singleton, or register a " +
+                    "factory service whose caller creates and disposes instances.",
+                    nameof(implementationType));
+            }
+
             ServiceDescriptor descriptor =
                 new ServiceDescriptor(
                     serviceType,
@@ -267,7 +283,8 @@ namespace UnityArchitect.Core.DependencyInjection
             Type serviceType,
             Func<IServiceProvider, object> factory,
             ServiceLifetime lifetime,
-            bool isCollection = false)
+            bool isCollection = false,
+            Delegate factoryIdentity = null)
         {
             if (services == null)
             {
@@ -289,7 +306,8 @@ namespace UnityArchitect.Core.DependencyInjection
                     serviceType,
                     factory,
                     lifetime,
-                    isCollection);
+                    isCollection,
+                    factoryIdentity);
 
             if (isCollection)
             {

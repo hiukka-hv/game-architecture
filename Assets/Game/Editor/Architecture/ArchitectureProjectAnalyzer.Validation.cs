@@ -155,7 +155,10 @@ namespace Game.Editor
             HashSet<string> discovered = new HashSet<string>();
             foreach (Type type in TypeCache.GetTypesDerivedFrom<IModule>())
             {
-                discovered.Add(type.FullName);
+                if (!IsTestAssemblyType(type))
+                {
+                    discovered.Add(type.FullName);
+                }
             }
 
             for (int index = 0; index < requiredModules.Length; index++)

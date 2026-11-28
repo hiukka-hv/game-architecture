@@ -3,6 +3,10 @@ using System.Collections.Generic;
 
 namespace UnityArchitect.Core.Modules
 {
+    /// <summary>
+    /// Read-only record of the modules a scope was built from, in resolved order, with their
+    /// declared dependencies.
+    /// </summary>
     public interface IModuleCatalog
     {
         IReadOnlyList<ModuleRegistration> Modules { get; }

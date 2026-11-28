@@ -3,8 +3,7 @@ using System;
 namespace UnityArchitect.Core.DependencyInjection
 {
     internal interface IServiceResolver :
-        IServiceProvider,
-        IDisposable
+        IServiceScope
     {
         bool TryGetService(
             Type serviceType,

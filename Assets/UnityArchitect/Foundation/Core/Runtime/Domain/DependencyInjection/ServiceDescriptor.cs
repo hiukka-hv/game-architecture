@@ -10,6 +10,12 @@ namespace UnityArchitect.Core.DependencyInjection
 
         public Func<IServiceProvider, object> Factory { get; }
 
+        /// <summary>
+        /// The caller's original factory delegate, used to detect duplicate collection
+        /// registrations when <see cref="Factory"/> is an adapter around it.
+        /// </summary>
+        public Delegate FactoryIdentity { get; }
+
         public object Instance { get; }
 
         public ServiceLifetime Lifetime { get; }
@@ -36,13 +42,16 @@ namespace UnityArchitect.Core.DependencyInjection
             Type serviceType,
             Func<IServiceProvider, object> factory,
             ServiceLifetime lifetime,
-            bool isCollection = false)
+            bool isCollection = false,
+            Delegate factoryIdentity = null)
         {
             ServiceType = serviceType
                 ?? throw new ArgumentNullException(nameof(serviceType));
 
             Factory = factory
                 ?? throw new ArgumentNullException(nameof(factory));
+
+            FactoryIdentity = factoryIdentity ?? factory;
 
             Lifetime = lifetime;
             IsCollection = isCollection;
