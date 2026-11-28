@@ -26,8 +26,9 @@
 
 Installer and module dependencies determine composition order. Hierarchy order
 and Inspector component order are not dependency contracts. The bootstrap
-initializes `IUnityApplicationConsumer` components, awaits the single startup
-owner, and exposes readiness plus shared shutdown through
+initializes `IUnityApplicationConsumer` components in the initial composition
+(the bootstrap hierarchy and scenes loaded at startup; later scenes use Scene
+module scopes), awaits the single startup owner, and exposes readiness plus shared shutdown through
 `IUnityApplicationLifetime`. A game-owned quit or restart flow should await
 `ShutdownAsync` before removing the host or quitting. `OnDestroy` invokes the
 same cleanup only as a best-effort emergency fallback because Unity cannot

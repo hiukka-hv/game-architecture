@@ -48,9 +48,11 @@ registers GameFlow instead. Do not add both, because each adds `GameFlowModule`.
 3. Build the application: register `IInitialSceneReleaseService` for the
    Bootstrap scene, call each installer, then `Modules.Build` and
    `Services.Build`. A builder can attempt to build only once.
-4. Subscribe to `SceneManager.sceneLoaded`, then call
-   `IUnityApplicationConsumer.Initialize(IServiceProvider)` on every consumer in
-   the loaded scenes. Scenes loaded later are initialized from that callback.
+4. Call `IUnityApplicationConsumer.Initialize(IServiceProvider)` on every
+   consumer in the initial composition: the Bootstrap hierarchy and the scenes
+   loaded at that moment. Scenes loaded later are not scanned (since
+   2026-11-28, to keep route changes free of a full hierarchy scan); they get
+   services through the Scene module's scene scopes.
 5. Require exactly one `IUnityApplicationStartConsumer` and start it with an
    owner cancellation token. In the reference game this is `GameFlowRunner`.
 

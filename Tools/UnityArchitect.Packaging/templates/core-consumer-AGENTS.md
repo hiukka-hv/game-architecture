@@ -1,6 +1,6 @@
 # Unity Architect Consumer Agent Guide
 
-<!-- Managed by com.unityarchitect.core. The package replaces this file after import. -->
+<!-- Managed by com.unityarchitect.core. The package replaces this file after import; local edits are backed up first. Put project rules in nested AGENTS.md files. -->
 
 ## Mission
 

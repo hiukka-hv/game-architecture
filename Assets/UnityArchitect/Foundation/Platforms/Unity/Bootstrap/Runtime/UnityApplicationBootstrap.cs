@@ -11,6 +11,17 @@ using UnityScene = UnityEngine.SceneManagement.Scene;
 
 namespace UnityArchitect.Platforms.Unity.Bootstrap
 {
+    /// <summary>Builds, starts and shuts down the application from the Bootstrap scene.</summary>
+    /// <remarks>
+    /// Awake discovers installers in this hierarchy, builds the application,
+    /// initializes every <see cref="IUnityApplicationConsumer"/> present in the
+    /// initial composition (this hierarchy and the scenes loaded at that moment),
+    /// and starts the single <see cref="IUnityApplicationStartConsumer"/>.
+    /// Scenes loaded later are not scanned: they receive services through the
+    /// Scene module's scene scopes, which keeps route changes free of a full
+    /// hierarchy scan. Shutdown cancels startup, moves to a neutral scene, runs
+    /// application shutdown and disposes once no cleanup is pending.
+    /// </remarks>
     [DefaultExecutionOrder(-10000)]
     [DisallowMultipleComponent]
     public sealed class UnityApplicationBootstrap :
@@ -57,8 +68,6 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
                     _installers);
                 BuildApplication();
 
-                SceneManager.sceneLoaded += OnSceneLoaded;
-
                 IUnityApplicationStartConsumer startupOwner =
                     InitializeLoadedScenes();
 
@@ -75,8 +84,6 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             }
             catch (Exception)
             {
-                SceneManager.sceneLoaded -= OnSceneLoaded;
-
                 if (Application != null)
                 {
                     // A consumer may have acquired services before startup begins.
@@ -96,8 +103,6 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 
         private void OnDestroy()
         {
-            SceneManager.sceneLoaded -= OnSceneLoaded;
-
             if (_instance == this)
             {
                 _instance = null;
@@ -189,8 +194,6 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
 
         private async Task ShutdownOwnedApplicationAsync()
         {
-            SceneManager.sceneLoaded -= OnSceneLoaded;
-
             CancellationTokenSource startupCancellationSource;
             Task startupTask;
 
@@ -615,32 +618,6 @@ namespace UnityArchitect.Platforms.Unity.Bootstrap
             }
 
             return startConsumers;
-        }
-
-        private void OnSceneLoaded(
-            UnityScene scene,
-            LoadSceneMode loadSceneMode)
-        {
-            InitializeSceneConsumers(scene);
-        }
-
-        private void InitializeSceneConsumers(
-            UnityScene scene)
-        {
-            List<IUnityApplicationStartConsumer> startConsumers =
-                new List<IUnityApplicationStartConsumer>();
-
-            InitializeSceneConsumers(
-                scene,
-                startConsumers);
-
-            if (startConsumers.Count > 0)
-            {
-                throw new InvalidOperationException(
-                    $"Loaded scene '{scene.name}' contains an application " +
-                    "startup owner. The startup owner must exist only in the " +
-                    "initial application composition.");
-            }
         }
 
         private void InitializeSceneConsumers(

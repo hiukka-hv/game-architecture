@@ -52,8 +52,10 @@ whose initialization throws, followed by earlier participants in reverse order.
 
 `{{VERSION}}` targets Unity {{UNITY_VERSION}}. After Unity imports the package,
 its Editor assembly synchronizes the package-owned `AGENTS.md` to the consumer
-project root and preserves a one-time `AGENTS.md.pre-unityarchitect` backup when
-replacing different instructions. Package Setup discovers external requirements
+project root. Before replacing a root file with local edits it saves a backup
+(`AGENTS.md.pre-unityarchitect` the first time, then a timestamped
+`AGENTS.md.<UTC>.bak`) and logs a warning. It also creates a root `CLAUDE.md`
+that loads `AGENTS.md` when that file is missing, and never overwrites it. Package Setup discovers external requirements
 published by Unity Architect modules so Git or local dependencies that UPM
 cannot resolve transitively remain actionable after import.
 

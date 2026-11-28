@@ -140,6 +140,9 @@ namespace UnityArchitect.Platforms.Unity.Automation.Editor.Tests
             }
         }
 
+        // Deliberately invalid input for TryValidateFixtureType. Explicit keeps
+        // Unity Test Runner from running it as a real (failing) test.
+        [Explicit("Sample input for contract-runner validation, not a test.")]
         [Property("UnityArchitect.NUnitContract", "ContextFree")]
         private sealed class DeclaredCoroutineFixture
         {

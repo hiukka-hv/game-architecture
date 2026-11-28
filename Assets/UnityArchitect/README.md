@@ -72,8 +72,9 @@ are stable.
 
 The Core package also owns the consumer project's root agent contract. Its
 Editor-only installer synchronizes the package `AGENTS.md` after import, creates
-the file when absent, and replaces different root instructions after preserving
-one `AGENTS.md.pre-unityarchitect` backup. This keeps any future coding agent in
+the file when absent, and backs up local edits before replacing them (first
+`AGENTS.md.pre-unityarchitect`, then timestamped copies). It also creates a
+`CLAUDE.md` that loads `AGENTS.md` when one is missing. This keeps any future coding agent in
 a consumer aligned with the framework's approval gate, dependency direction,
 package ownership, and validation rules. Optional module packages must not
 write competing root instructions; project-specific additions belong in nested

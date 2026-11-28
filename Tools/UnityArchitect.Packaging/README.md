@@ -495,9 +495,13 @@ download SDKs, accept credentials, or install packages silently.
 
 Core beta packages include a canonical `AGENTS.md` and an Editor-only installer.
 After Unity imports and compiles the package, the installer creates or replaces
-the consumer project's root `AGENTS.md`. When different instructions already
-exist, it first preserves them once as `AGENTS.md.pre-unityarchitect`; subsequent
-package upgrades keep that original backup and synchronize the managed file.
+the consumer project's root `AGENTS.md`. When the root file differs from the
+last synchronized copy (local edits), it is backed up first:
+`AGENTS.md.pre-unityarchitect` the first time, then a timestamped
+`AGENTS.md.<UTC>.bak`, with a warning in the Console. The last synchronized hash
+is kept in `Library`, so a fresh clone backs up the existing file once. A root
+`CLAUDE.md` that loads `AGENTS.md` is created when missing and never
+overwritten.
 Only the Core package owns this root instruction contract. Optional module
 packages must not install competing root instructions.
 
