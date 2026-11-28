@@ -85,7 +85,7 @@ Use `--proof` only for an isolated test project. It includes an explicit probe
 package and two Play Mode tests. `verify_consumer_upgrade.py` upgrades that probe
 from beta.1 to beta.2 and checks Game hashes; rerun the same Unity tests afterward.
 Never distribute a proof project as the starter. The campaign evidence and
-remaining mobile/provider gates are in `Documentation/FoundationDistributionPlan.md`.
+remaining mobile/provider gates are in `Documentation/History/FoundationDistributionPlan.md`.
 
 PR source checks run tool tests, catalog, source dependency audit and isolated
 export verification. Unity consumer startup/upgrade tests remain a separate

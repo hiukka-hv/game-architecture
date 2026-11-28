@@ -41,16 +41,20 @@ Status values: `Done`, `Next`, `Planned`, `Deferred`.
 | P1.2 | Steps declare their required scope (S5, B) | P1 | M | Planned |
 | P1.3 | Async loads between route preload and prepare (S6) | P1 | S | Planned |
 | P1.4 | Optional service status is invisible (I) | P1 | S | Planned |
+| P1.5 | iOS tracking prompt order before advertising init (N5) | P1 | S | Planned |
 | P2.1 | Duplicate services across shared scopes (A) | P2 | M | Planned |
 | P2.2 | Feature boundary rule in source checks (D) | P2 | S | Planned |
 | P3.1 | Split `ApplicationRouteNavigator` (E) | P3 | L | Planned |
 | P4.1 | Timeout policy for external waits | P4 | S | Planned |
 | P4.2 | Reconcile changed public APIs with the ledger | P4 | S | Planned |
+| P4.3 | Background, resume and route reveal/leave contract (N3) | P4 | M | Planned |
 | P5.1 | Startup configuration build gate | P5 | S | Planned |
 | P5.2 | Deliberate-violation tests for every new rule | P5 | M | Planned |
 | P6.1 | Device startup baseline (H) | P6 | M | Planned |
 | P6.2 | Initialize Firebase early in the background (S7) | P6 | S | Planned |
 | P6.3 | Parallelize independent startup work (H) | P6 | M | Planned |
+| P6.4 | Report fully drawn when the first route is interactive (N1) | P6 | S | Planned |
+| P6.5 | Show a single splash sequence (N2) | P6 | S | Planned |
 | GP.1–GP.4 | Gameplay lifecycle and reward findings (F, X, Y, Z) | Track | – | Deferred |
 
 ## Done
@@ -144,6 +148,17 @@ it on the existing `ServiceHealthDebugPageProvider`. Do not add a page. Also
 check what Shop does when opened before IAP is ready.
 **Acceptance:** a simulated failure shows `Failed` on the Health page.
 
+### P1.5 – iOS tracking prompt order before advertising init (N5)
+**Problem:** no project code requests App Tracking Transparency directly. The
+prompt may come from the consent platform or from the advertising provider's
+consent flow; which one runs on iOS is unverified.
+**Change:** confirm on an iOS build which component shows the tracking prompt,
+and that it resolves before the advertising SDK initializes, as required by the
+[consent order](ApplicationFlow.md#5-consent-order). Fix the order only if the
+check fails.
+**Acceptance:** an iOS Development Build log or trace shows consent update →
+tracking prompt → advertising initialization, on a fresh install.
+
 ## P2 – Remove scope fallback and harmful edges
 
 ### P2.1 – Duplicate services across shared scopes (A)
@@ -188,6 +203,16 @@ recorded exemption.
 [public API ledger](../.agents/knowledge/module-public-api-coverage-ledger.md).
 **Acceptance:** the ledger matches source for every changed API.
 
+### P4.3 – Background, resume and route reveal/leave contract (N3)
+**Problem:** the startup documents cover launch, navigation and shutdown, but
+not background, resume, interruptions or the moments a route is revealed and
+left. Time-dependent route work has no defined start and stop point.
+**Change:** document and implement the [background and resume](ApplicationFlow.md#7-background-and-resume)
+rules on top of the Lifecycle module, and add route reveal/leave hooks to the
+navigator contract.
+**Acceptance:** focused tests cover pause, resume and route reveal/leave
+ordering; a device check confirms pause and resume on Android and iOS.
+
 ## P5 – Enforcement
 
 ### P5.1 – Startup configuration build gate
@@ -205,8 +230,10 @@ purpose.
 ### P6.1 – Device startup baseline (H)
 **Change:** measure Android and iOS Development Builds per phase, cold and warm,
 online and offline, using `GameFlowRunner` frame samples.
-**Acceptance:** a dated table of phase durations, worst frames and GC exists.
-P6.2 and P6.3 start only after this baseline.
+**Acceptance:** a dated table of phase durations, worst frames and GC exists,
+compared with the [startup targets](ApplicationFlow.md#2-targets): cold start
+under 3 s (limit 5 s) and warm start under 1 s (limit 2 s) to the first
+interactive screen. P6.2 and P6.3 start only after this baseline.
 
 ### P6.2 – Initialize Firebase early (S7)
 **Problem:** on first launch Firebase initialization and the Remote Config fetch
@@ -221,6 +248,24 @@ often, with no added main-thread hitch.
 Guest Profile together and start the initial route preload right after phase 4.
 **Acceptance:** measured startup time improves on the device without new
 hitches.
+
+### P6.4 – Report fully drawn when the first route is interactive (N1)
+**Problem:** the project never calls `DiagnosticsReporting.CallReportFullyDrawn`,
+so Unity reports it when the first scene loads, before the first route exists.
+Android's time-to-full-display then measures the Bootstrap scene.
+**Change:** on Android, call it once after Enter Initial Route reveals the first
+route.
+**Acceptance:** an Android Development Build shows the fully-drawn event after
+the first route is revealed, and the P6.1 baseline uses it.
+
+### P6.5 – Show a single splash sequence (N2)
+**Problem:** the Unity splash (with logo) and the Splash phase both run, so the
+player sees two splash sequences before Loading.
+**Change:** per the [splash decision](ApplicationFlow.md#8-open-decisions)
+(2026-11-28, option a), disable the Unity splash in Player Settings and keep the
+game's Splash phase. Confirm the Unity 6 license allows it before building.
+**Acceptance:** a cold start on both platforms shows one splash sequence, and
+the P6.1 baseline is re-measured.
 
 ## Deferred gameplay track
 

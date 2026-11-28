@@ -98,6 +98,6 @@ configurable provider runner is not a verified replacement for that controller.
 
 - [README](../README.md): project entry points and task-specific skill links.
 - [Architecture](../ARCHITECTURE.md): approved ownership, not completion status.
-- [Skills/docs plan](SkillsDocumentationPlan.md): completed work and deferred proposals.
+- [Skills/docs plan](History/SkillsDocumentationPlan.md): completed work and deferred proposals.
 - [Packaging guide](../Tools/UnityArchitect.Packaging/README.md): consumer creation
   and updates; read it before packaging work, not for every feature request.

@@ -5,6 +5,9 @@ and shuts down. It was reconciled on 2026-11-20 against current source in
 `Assets/UnityArchitect/Foundation`, `Assets/Game/Runtime` and the assets in
 `Assets/Game/Configs/Flow`. It describes source and configuration, not runtime
 measurements: startup time, scene-change hitches and 60 FPS remain unmeasured.
+The approved target it is judged against is the
+[Application Flow](ApplicationFlow.md) standard; gaps between the two are work
+items in the [Startup Hardening Plan](StartupHardeningPlan.md).
 
 Update this document together with the code or assets it describes. The
 generated pages under `Documentation/UnityArchitect/Flows` are dated snapshots;

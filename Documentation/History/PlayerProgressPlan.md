@@ -11,10 +11,10 @@ The current source includes account/provider composition, local progress journal
 whole-game checkpoints (including settings), cloud save/load confirmation and the
 route-init restoration boundary, plus provider-owned QA lookup and Unity Cloud
 Code setup. These implementation facts do not establish every platform/provider
-workflow or device performance. Follow the [PlayerProgress module README](../Assets/UnityArchitect/Modules/PlayerProgress/README.md)
-and [Game guide](../Assets/Game/README.md) for usage; use
+workflow or device performance. Follow the [PlayerProgress module README](../../Assets/UnityArchitect/Modules/PlayerProgress/README.md)
+and [Game guide](../../Assets/Game/README.md) for usage; use
 [ProjectReview](ProjectReview.md) and the
-[API coverage ledger](../.agents/knowledge/module-public-api-coverage-ledger.md)
+[API coverage ledger](../../.agents/knowledge/module-public-api-coverage-ledger.md)
 for the scope and limitations of dated verification. Provider setup remains
 external work; do not infer completion from a phase label.
 

@@ -23,7 +23,7 @@ versions before treating a historical implementation claim as current.
 Vendor versions below are dated observations, not current upgrade advice.
 The Puzzle adoption procedure is historical; do not resume that retired
 consumer workflow without explicit scope. Current distribution work has its
-own [plan](../../Documentation/FoundationDistributionPlan.md).
+own [plan](../../Documentation/History/FoundationDistributionPlan.md).
 
 ## Status and evidence boundary
 

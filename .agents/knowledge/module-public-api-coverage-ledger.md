@@ -567,6 +567,19 @@ not-applicable APIs. No module status changes from this baseline alone.
     automatically to this API. Exact hashes and validation boundaries
     are in `startup-loading-boundary.md`, P0.1B. Earlier evidence remains valid
     only for its original source and contract scope.
+  - Refactor Batch 1 (2026-11-28), focused verification: added
+    `IServiceScope` and `ServiceCollection.BuildScope(IServiceProvider)`;
+    `ServiceCollection.ContainsCollection<TService>()` and
+    `ModuleCollection.Build(ServiceCollection)` became public. Transient
+    registrations whose implementation or factory result is `IDisposable` are
+    now rejected (behavior change); collection duplicate detection compares the
+    caller's factory delegate. Unity bridge request
+    `159dee61a09e4ec8805360c753b3d85f` passed Core.Tests, Scene.Tests and the
+    Game architecture validator fixture 119/119 with 0 compiler diagnostics at
+    source hash
+    `137606f7e738c4dcae8db3eece31a1ca92b609524c550200d8f409f866fa53bb`.
+    The generated public API inventory is not regenerated yet (needs `dotnet`);
+    keep Evidence Mapping until it lists these APIs.
   - Inventory: `ApplicationBuilder`, `IApplication`,
     `IApplicationShutdownHandler`, `IShutdownCleanupState`,
     and `IApplicationCompositionValidator`;
@@ -876,7 +889,7 @@ not-applicable APIs. No module status changes from this baseline alone.
     Undo, changed ownership/catalog membership, stale collection order and atomic
     rejection across targets. Constructor misuse and busy-state permutations are
     not independently mapped; module status is unchanged. Native popup interaction
-    remains pending. See Documentation/ProjectReview.md CF4-CF7 for source identity.
+    remains pending. See Documentation/History/ProjectReview.md CF4-CF7 for source identity.
 
   - Evidence candidate: the Editor-only assembly exposes shared metrics,
     cached styles, content-measured action controls, page/section headers,
@@ -3873,7 +3886,7 @@ unchanged-revision auto-save suppression, newer revisions arriving during cloud 
 unknown-send recovery and full large game/settings restore through simulated Init route
 callbacks. Existing settings application, physical-save serialization, account-switch
 and load-flow fixtures remain in the focused group. Full details and failure history:
-`Documentation/ProjectReview.md`, R7 repair section.
+`Documentation/History/ProjectReview.md`, R7 repair section.
 
 All six affected runtime/Editor/test assemblies compiled. Final Unity request `c3b0b7fa9df34aaf928531410ee5ee93`
 passed 369/369, no skipped/inconclusive cases and zero compiler diagnostics. Source hash:
@@ -3924,7 +3937,7 @@ Request `336277fec153487d86c8260c4213dd49`; source hash
 NUnit: `Library/UnityArchitect/Automation/TestResults/336277fec153487d86c8260c4213dd49.xml`.
 Authoring, GUID/meta, diff, preservation and fresh Architecture Doctor checks passed.
 The superseded first attempt timed out and had a corrected test-input error; it is not
-used as passing evidence. Full history and repair boundaries: Documentation/ProjectReview.md.
+used as passing evidence. Full history and repair boundaries: Documentation/History/ProjectReview.md.
 
 Invalidation: changed coordinator/diagnostic/installer, Logging contract, provider result
 semantics, save/reload ownership, Unity/package version or contrary user workflow evidence.
@@ -3986,7 +3999,7 @@ pending reference changes, invalid/missing capability sources, stable repeated r
 queued-callback disposal. Unknown authored IDs are preserved. Intermediate fixed-frame
 waits were replaced with bounded state/repaint waits; only the final result is passing proof.
 Fresh architecture, authoring, metadata, governance and preservation checks are recorded
-in Documentation/ProjectReview.md. No module ledger status is promoted.
+in Documentation/History/ProjectReview.md. No module ledger status is promoted.
 
 Invalidation: changed catalog/descriptor/installer, cloud/provider validation or Inspector
 source; mapping/support semantics; Unity/package/native Editor event changes; contradictory
@@ -4022,7 +4035,7 @@ Request `f75768b8e28e456e8acb3d5e98240652`; source hash
 NUnit: `Library/UnityArchitect/Automation/TestResults/f75768b8e28e456e8acb3d5e98240652.xml`.
 The initial new UI tests were corrected to await repaint after keyboard input. An unchanged
 cloud platform serialized-edit/Undo case failed once and passed on rerun; its intermittent
-failure remains unexplained and is not claimed fixed. See Documentation/ProjectReview.md.
+failure remains unexplained and is not claimed fixed. See Documentation/History/ProjectReview.md.
 
 Invalidation: changed Inspector, SDK reader/settings destination, provider capabilities,
 platform catalog, Unity Editor lifecycle or contradictory user workflow evidence. No live
@@ -4080,7 +4093,7 @@ Consumer proof executes the production cloud's captured adapter factory against 
 SDK and then the real adapter/exchange, plus the same neutral login against a second cloud.
 Native existing cloud Inspector windows at 340/720 perform reference Delete and Undo/Redo.
 Earlier UI attempts lacked a single-click count; final events exercise native ObjectField
-focus rather than forcing a control ID. See Documentation/ProjectReview.md for setup/evidence.
+focus rather than forcing a control ID. See Documentation/History/ProjectReview.md for setup/evidence.
 
 Invalidation: changed cloud/config/registration or adapter contracts, credential semantics,
 platform catalog, Unity serialization/native Inspector event behavior or contrary user evidence.
@@ -4123,7 +4136,7 @@ service/presenter fixtures. Zero compiler diagnostics/skips/inconclusive cases; 
 Game.Editor and Game.Tests compiled. Request `ee967739630348408d92c0a432a2dbbf`;
 source hash `ac020f0e7e928778940e8e72e1956659da64120537a0ddb817555d7807f09d74`.
 NUnit: `Library/UnityArchitect/Automation/TestResults/ee967739630348408d92c0a432a2dbbf.xml`.
-See Documentation/ProjectReview.md for scope, composition and operational setup.
+See Documentation/History/ProjectReview.md for scope, composition and operational setup.
 
 Invalidation: changed timing config, service constructor/deadline/cancellation, presenter
 callback or visibility lifecycle, binder/installer composition, timer/runtime behavior or
@@ -4158,7 +4171,7 @@ Verification: **46/46** Edit Mode cases, zero compiler diagnostics/skips/inconcl
 Game, Game.Editor and Game.Tests compiled. Request `3520dc60600542da90aa5a2b99ca95cd`;
 source hash `97a3039baf8575f6e262ebba3ebb34a972a3af741ad6cfd8e1b01314b55e190e`.
 NUnit: `Library/UnityArchitect/Automation/TestResults/3520dc60600542da90aa5a2b99ca95cd.xml`.
-See Documentation/ProjectReview.md and Assets/Game/Runtime/Persistent/README.md.
+See Documentation/History/ProjectReview.md and Assets/Game/Runtime/Persistent/README.md.
 
 Invalidation: changed config, installer capture, persistence scheduling/revision/flush logic,
 profile synchronization or UniTask timing behavior; contradictory user workflow evidence.
@@ -4198,7 +4211,7 @@ cases. Request `f5d9e66a33fa496b8029681463a5defe`; source hash
 `b30435d3567929637df6b9621cdb17e12b2c5118ea42ba0fc42105ff315947b6`.
 NUnit: `Library/UnityArchitect/Automation/TestResults/f5d9e66a33fa496b8029681463a5defe.xml`.
 Earlier interrupted/source-mismatched runs are not closure evidence; recovery and fixture
-corrections are recorded in Documentation/ProjectReview.md.
+corrections are recorded in Documentation/History/ProjectReview.md.
 
 Invalidation: changed retry policy/config validation, installer capture, repository drafts,
 reward sequence validation, progress operation ownership or contradictory user evidence.
@@ -4238,7 +4251,7 @@ Game.Tests. Request `70a5d20552a143968d0ee0950e4f0710`; source hash
 `3af90c141805be9b8c45a90dbf10197d1b228244d02d6cb0ba2245f969ea1857`.
 NUnit: `Library/UnityArchitect/Automation/TestResults/70a5d20552a143968d0ee0950e4f0710.xml`.
 The preceding 153/155 result exposed an extra poll after abort and is superseded by the
-unchanged-assertion rerun after the transport fix. See Documentation/ProjectReview.md and
+unchanged-assertion rerun after the transport fix. See Documentation/History/ProjectReview.md and
 Assets/UnityArchitect/Modules/PlayerProgress/README.md for setup and recovery boundaries.
 
 Invalidation: changed timing capture/validation, dispatcher wait/abort/disposal, native HTTP
@@ -5675,7 +5688,7 @@ verified 72 non-Privacy cases; its initial Privacy asset fixture failed because 
 lacked a matching MonoScript. After using the existing AppOwned provider asset,
 request `30d9abe2457d49a6b5ea9846e792e368` verified Privacy 9/9. Both imports had
 zero compiler diagnostics. Source hashes and failure correction are recorded in
-`Documentation/ProjectReview.md`. These are 81 distinct passing cases, not proof
+`Documentation/History/ProjectReview.md`. These are 81 distinct passing cases, not proof
 of full module completion or measured UI performance. Generated API snapshot/export
 refresh and legacy file-splitting diagnostics remain outside the approved slice.
 
@@ -5697,7 +5710,7 @@ final request `01adafbd74694e9daaf9949aaaa1e288` passed 25/25 MVP and UGUI
 Localization cases at source hash `31ba6ddc64218793e7b2df37b47e433dce3baf1d5dcc356ee79dfbec7868bd9c`.
 There are 28 distinct passing cases for the bounded contracts. The initial failures,
 Undo fixture repair and unnotified-edit evidence boundary are retained in
-Documentation/ProjectReview.md. This evidence does not establish zero total IMGUI
+Documentation/History/ProjectReview.md. This evidence does not establish zero total IMGUI
 allocation, measured latency, native layout quality, full domain reload, Play Mode
 transitions or full module completion.
 
@@ -5716,7 +5729,7 @@ confirmed/canceled/stale removal, deletion Undo, catalog replacement and repeate
 disposal. Row warnings reuse runtime entry validation and identify duplicated store
 IDs. Source tests cannot establish native layout, focus/caret, scrolling, modal UI,
 Play/import interaction or measured repaint cost. Evidence tokens/source hashes and
-remaining native acceptance are recorded in Documentation/ProjectReview.md.
+remaining native acceptance are recorded in Documentation/History/ProjectReview.md.
 
 Final request `5dbb647202f640ceb15d823c2d10a214` passed 26/26 at source hash
 `bef4c133340fac9f7651e238adb497fe809bd499fe6e46834e7f479307f4bb3e`,

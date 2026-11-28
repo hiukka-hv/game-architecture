@@ -16,16 +16,9 @@ records. No runtime, assembly, scene or project-setting changes.
 
 ## Ownership map
 
-| Owner | Responsibility | Boundary |
-| --- | --- | --- |
-| AGENTS.md | Mandatory rules, permissions and guidance selection | Do not duplicate detailed procedures |
-| ARCHITECTURE.md | Approved architecture and ownership | Not implementation or test status |
-| Skill entry points | Task selection and essential procedure | Load conditional detail only as needed |
-| Shared references | Authoring, lifecycle, Editor and validation procedures | One canonical owner per rule |
-| Module/tool README | Setup, use, contracts and operational limits | Not a campaign journal |
-| Plan/checkpoint | Scope, last recorded state and next incomplete gate | History does not remain labelled current |
-| Knowledge/history | Bounded lessons and evidence provenance | No automatic promotion of hypotheses |
-| Generated docs | Derived reference and evidence snapshots | Regenerate through the owning tool |
+Moved on 2026-11-28 to the [Documentation Standard](../README.md#where-documents-live),
+which is now the single owner of document placement. The table recorded here on
+2026-10-14 is superseded; its owners were carried over unchanged.
 
 Keep existing script and reference paths stable during extraction unless a
 separately approved move includes caller updates. Do not manufacture a new
@@ -95,7 +88,7 @@ Use these cases before and after skill extraction:
 
 These are evaluation criteria, not recorded successful agent trials.
 Future behavioral changes follow the existing
-[workflow evaluation procedure](../.agents/skills/unity-architecture/references/agent-workflow-evaluation.md).
+[workflow evaluation procedure](../../.agents/skills/unity-architecture/references/agent-workflow-evaluation.md).
 
 ## First-slice verification and resume
 

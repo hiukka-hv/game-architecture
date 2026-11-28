@@ -317,7 +317,7 @@ byte ownership, unchanged saves, revision acknowledgments, reopen, checksum/sche
 rejection and unknown section preservation. It does not certify Unity JsonUtility,
 physical-disk recovery, real process termination, IL2CPP, cloud or device behavior.
 
-See `Documentation/PlayerProgressPlan.md` and the public API ledger for current
+See `Documentation/History/PlayerProgressPlan.md` and the public API ledger for current
 evidence and remaining work.
 
 

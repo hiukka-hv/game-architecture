@@ -16,6 +16,8 @@ without coupling them to one scene, feature, or title.
 - Preserve unrelated user changes in a dirty worktree.
 - Do not edit generated Unity files such as `Library`, `Temp`, `Logs`, IDE
   projects, or solution files.
+- Place and update documents by the
+  [Documentation Standard](Documentation/README.md): one fact, one owner.
 
 ## Codex Orchestration
 
@@ -117,6 +119,11 @@ Apply to all project-owned code; review legacy modules in bounded slices.
   consumer. Follow the existing API verification and genre extension rules.
 
 ## Working Loop
+
+For orientation, read `Documentation/ArchitectureMap.md` first. For the
+user-directed architecture refactor, read
+`.agents/knowledge/architecture-refactor-checkpoint.md` when selecting,
+resuming or reporting a batch.
 
 For the active Foundation verification sequence, read
 `.agents/knowledge/foundation-module-verification-checkpoint.md` when selecting

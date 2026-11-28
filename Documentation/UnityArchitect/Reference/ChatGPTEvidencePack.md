@@ -5,8 +5,8 @@ document_type: "evidence-pack"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-11-19T19:10:24.1227590Z"
-project_fingerprint: "08fae4e4ce4eb21497c9154af602a1e115a09c73a6a05804a98fc61a085f7d47"
+last_verified_at: "2026-11-28T03:12:38.4764450Z"
+project_fingerprint: "5582e96a9e74bdc355f210fabe1ac8d0da4f6c5c338eb77762ba4e845d8c0a3a"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/knowledge/foundation-public-api-inventory.json"
@@ -19,11 +19,11 @@ This bounded pack may be sent to the dedicated ChatGPT project chat. It contains
 
 ## Snapshot identity
 
-- Unity `6000.3.12f1`, build target `Android`.
-- Project fingerprint `08fae4e4ce4eb21497c9154af602a1e115a09c73a6a05804a98fc61a085f7d47`.
+- Unity `6000.3.25f1`, build target `StandaloneOSX`.
+- Project fingerprint `5582e96a9e74bdc355f210fabe1ac8d0da4f6c5c338eb77762ba4e845d8c0a3a`.
 - API surface fingerprint `edfe22349bf01eaff955d3142435be994acebfe34ede4ae4dc7a664502c0ffc2`.
 - Candidate-map fingerprint `16e7ff1c253cb7fbdc1d86b0bb4a8d711cde264468bd31ef881042a707ab6bd4`.
-- Manifest: 138 assemblies, 88 composition modules, 1235 indexed types, 6 scenes, 15 startup phases, 0 manifest validation issues.
+- Manifest: 138 assemblies, 68 composition modules, 1240 indexed types, 6 scenes, 15 startup phases, 0 manifest validation issues.
 - Public API: 4951 entries across 34 owners. API presence and candidate references are not behavioral proof.
 
 ## Architecture invariants

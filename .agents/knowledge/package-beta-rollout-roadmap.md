@@ -16,7 +16,7 @@ invalidatedBy: changed owning source, contracts, versions or contrary observatio
 
 Metadata reconciled on 2026-10-14; the verification date belongs to the
 historical evidence, not a current consumer run. This retired Puzzle plan does
-not govern the separate [Foundation distribution plan](../../Documentation/FoundationDistributionPlan.md).
+not govern the separate [Foundation distribution plan](../../Documentation/History/FoundationDistributionPlan.md).
 
 ## Current status
 

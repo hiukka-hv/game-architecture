@@ -5,8 +5,8 @@ document_type: "architecture"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-11-19T19:10:24.1227590Z"
-project_fingerprint: "08fae4e4ce4eb21497c9154af602a1e115a09c73a6a05804a98fc61a085f7d47"
+last_verified_at: "2026-11-28T03:12:38.4764450Z"
+project_fingerprint: "5582e96a9e74bdc355f210fabe1ac8d0da4f6c5c338eb77762ba4e845d8c0a3a"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - "AGENTS.md"
@@ -38,25 +38,6 @@ Composition order is declared through modules/installers and service dependencie
 | `UnityArchitect.Systems.Time.TimeModule` | `UnityArchitect.Systems.Time` | Engine Independent | — | Captured |
 | `UnityArchitect.Systems.UINavigation.UINavigationModule` | `UnityArchitect.Systems.UINavigation` | Engine Independent | — | Requires runtime composition |
 | `UnityArchitect.GameFlow.GameFlowModule` | `UnityArchitect.GameFlow` | Game Flow | — | Captured |
-| `UnityArchitect.Core.Tests.CoreApplicationContractTests+EmptyModule` | `UnityArchitect.Core.Tests` | Project | — | Captured |
-| `UnityArchitect.Core.Tests.CoreApplicationContractTests+FailingModule` | `UnityArchitect.Core.Tests` | Project | — | Requires runtime composition |
-| `UnityArchitect.Core.Tests.CoreApplicationContractTests+OtherEmptyModule` | `UnityArchitect.Core.Tests` | Project | — | Captured |
-| `UnityArchitect.Core.Tests.CoreModuleContractTests+DuplicateDependencyModule` | `UnityArchitect.Core.Tests` | Project | UnityArchitect.Core.Tests.CoreModuleContractTests+RootModule, UnityArchitect.Core.Tests.CoreModuleContractTests+RootModule | Captured |
-| `UnityArchitect.Core.Tests.CoreModuleContractTests+FirstIndependentModule` | `UnityArchitect.Core.Tests` | Project | — | Captured |
-| `UnityArchitect.Core.Tests.CoreModuleContractTests+NullDependenciesModule` | `UnityArchitect.Core.Tests` | Project | — | Unavailable |
-| `UnityArchitect.Core.Tests.CoreModuleContractTests+NullDependencyEntryModule` | `UnityArchitect.Core.Tests` | Project | &lt;null&gt; | Captured |
-| `UnityArchitect.Core.Tests.CoreModuleContractTests+RootModule` | `UnityArchitect.Core.Tests` | Project | — | Captured |
-| `UnityArchitect.Core.Tests.CoreModuleContractTests+SecondIndependentModule` | `UnityArchitect.Core.Tests` | Project | — | Captured |
-| `UnityArchitect.Core.Tests.CoreModuleContractTests+SelfDependentModule` | `UnityArchitect.Core.Tests` | Project | UnityArchitect.Core.Tests.CoreModuleContractTests+SelfDependentModule | Captured |
-| `UnityArchitect.Core.Tests.CoreModuleContractTests+ThrowingDependenciesModule` | `UnityArchitect.Core.Tests` | Project | — | Requires runtime composition |
-| `UnityArchitect.Core.Tests.ModuleCollectionTests+CatalogRootModule` | `UnityArchitect.Core.Tests` | Project | — | Captured |
-| `UnityArchitect.Core.Tests.ModuleCollectionTests+CircularModuleA` | `UnityArchitect.Core.Tests` | Project | UnityArchitect.Core.Tests.ModuleCollectionTests+CircularModuleB | Captured |
-| `UnityArchitect.Core.Tests.ModuleCollectionTests+CircularModuleB` | `UnityArchitect.Core.Tests` | Project | UnityArchitect.Core.Tests.ModuleCollectionTests+CircularModuleA | Captured |
-| `UnityArchitect.Core.Tests.ModuleCollectionTests+DependentModule` | `UnityArchitect.Core.Tests` | Project | — | Requires runtime composition |
-| `UnityArchitect.Core.Tests.ModuleCollectionTests+MissingDependencyModule` | `UnityArchitect.Core.Tests` | Project | UnityArchitect.Core.Tests.ModuleCollectionTests+UnregisteredModule | Captured |
-| `UnityArchitect.Core.Tests.ModuleCollectionTests+MutableDependenciesModule` | `UnityArchitect.Core.Tests` | Project | UnityArchitect.Core.Tests.ModuleCollectionTests+CatalogRootModule | Captured |
-| `UnityArchitect.Core.Tests.ModuleCollectionTests+RootModule` | `UnityArchitect.Core.Tests` | Project | — | Requires runtime composition |
-| `UnityArchitect.Core.Tests.ModuleCollectionTests+UnregisteredModule` | `UnityArchitect.Core.Tests` | Project | — | Captured |
 | `Game.ApplicationRouting.ApplicationRoutingModule` | `UnityArchitect.Game` | Project | — | Requires runtime composition |
 | `Game.Bootstrap.DebugFeatureInstaller+DebugLifetimeModule` | `UnityArchitect.Game` | Project | — | Requires runtime composition |
 | `Game.Flow.OptionalServicesStartupModule` | `UnityArchitect.Game` | Project | Game.ApplicationRouting.ApplicationRoutingModule, UnityArchitect.Platforms.Unity.Logging.UnityLoggingModule | Captured |
@@ -101,7 +82,6 @@ Composition order is declared through modules/installers and service dependencie
 | `UnityArchitect.Platforms.Unity.Resource.UnityResourceModule` | `UnityArchitect.Platforms.Unity.Resource` | Unity Adapter | UnityArchitect.Platforms.Unity.Threading.UnityMainThreadModule, UnityArchitect.Systems.Resource.ResourceModule | Captured |
 | `UnityArchitect.Platforms.Unity.Save.UnitySaveModule` | `UnityArchitect.Platforms.Unity.Save` | Unity Adapter | — | Requires runtime composition |
 | `UnityArchitect.Platforms.Unity.Scene.UnitySceneModule` | `UnityArchitect.Platforms.Unity.Scene` | Unity Adapter | UnityArchitect.Systems.Scene.SceneModule | Captured |
-| `UnityArchitect.Platforms.Unity.Scene.Tests.UnitySceneServiceScopeTests+TestInstaller` | `UnityArchitect.Platforms.Unity.Scene.Tests` | Unity Adapter | — | Requires scene instance |
 | `UnityArchitect.Platforms.Unity.Timing.UnitySchedulerModule` | `UnityArchitect.Platforms.Unity.Scheduling` | Unity Adapter | UnityArchitect.Platforms.Unity.Lifecycle.UnityLifecycleModule, UnityArchitect.Platforms.Unity.Logging.UnityLoggingModule, UnityArchitect.Platforms.Unity.Timing.UnityTimeModule | Captured |
 | `UnityArchitect.Platforms.Unity.Threading.UnityMainThreadModule` | `UnityArchitect.Platforms.Unity.Threading` | Unity Adapter | UnityArchitect.Platforms.Unity.Logging.UnityLoggingModule | Captured |
 | `UnityArchitect.Platforms.Unity.Timing.UnityTimeModule` | `UnityArchitect.Platforms.Unity.Time` | Unity Adapter | UnityArchitect.Platforms.Unity.Lifecycle.UnityLifecycleModule, UnityArchitect.Systems.Time.TimeModule | Captured |

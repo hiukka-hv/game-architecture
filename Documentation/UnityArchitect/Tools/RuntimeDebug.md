@@ -5,8 +5,8 @@ document_type: "tool-index"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-11-19T19:10:24.1227590Z"
-project_fingerprint: "08fae4e4ce4eb21497c9154af602a1e115a09c73a6a05804a98fc61a085f7d47"
+last_verified_at: "2026-11-28T03:12:38.4764450Z"
+project_fingerprint: "5582e96a9e74bdc355f210fabe1ac8d0da4f6c5c338eb77762ba4e845d8c0a3a"
 source_scope:
   - "Assets/Game/Runtime/Debugging"
 ---

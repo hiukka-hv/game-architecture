@@ -13,8 +13,8 @@ module is broken.
 Current work keeps this repository as Foundation source and retains the reference
 game and regression tests. Production games use exported packages; cleanup does
 not close player-build, provider, interaction or device gates. Use the
-[Foundation checkpoint](../.agents/knowledge/foundation-module-verification-checkpoint.md),
-[API ledger](../.agents/knowledge/module-public-api-coverage-ledger.md),
+[Foundation checkpoint](../../.agents/knowledge/foundation-module-verification-checkpoint.md),
+[API ledger](../../.agents/knowledge/module-public-api-coverage-ledger.md),
 [PlayerProgress reading guide](PlayerProgressPlan.md) and
 [distribution plan](FoundationDistributionPlan.md) for their separate evidence.
 This reconciliation adds no Unity/runtime proof and does not update the original
