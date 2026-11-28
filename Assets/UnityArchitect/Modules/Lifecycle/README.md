@@ -28,6 +28,17 @@ property first and subscribe to the matching event for later transitions.
 other feature-owned resources can release optional memory. It is a transient
 signal and does not represent persistent application state.
 
+## Low-memory responsibility
+
+The [Application Flow](../../../../Documentation/ApplicationFlow.md#7-background-and-resume)
+standard requires every owner of a rebuildable cache to release it on
+`LowMemory`, because mobile operating systems terminate apps that keep memory
+after the warning. Lifecycle only delivers the signal; each owner decides what
+it can drop. As of 2026-11-28 only Analytics subscribes (it flushes). Resource
+(loaded Addressables), Pooling (idle instances) and Audio (cached clips) do not
+yet release anything; their architecture-refactor batches carry this as an
+acceptance criterion.
+
 ## Subscription and delivery
 
 Adding and removing handlers is thread-safe. All callbacks originate from the

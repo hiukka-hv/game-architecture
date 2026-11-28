@@ -822,6 +822,15 @@ not-applicable APIs. No module status changes from this baseline alone.
     remain outstanding and must not be inferred from the verified local
     performance aggregation contract.
 - **Platforms.Unity.Bootstrap — Evidence Mapping**
+  - Refactor Batch 3 (2026-11-28), behavior change, no signature change:
+    `IUnityApplicationConsumer` components are initialized only in the initial
+    composition (bootstrap hierarchy and scenes loaded at startup); the
+    `SceneManager.sceneLoaded` scan of later scenes was removed, so a later
+    scene no longer gets consumer initialization or the duplicate-startup-owner
+    check. Unity bridge request `0a2a8b874d2e4fef90e368fac144c2ba` passed the
+    Bootstrap, EditorUi, Automation and Core tests 171/171 (1 explicit sample
+    skipped) with 0 compiler diagnostics, and `02f612a21bda47c79dfc53983bc85a91`
+    passed Game bootstrap, flow and routing tests 107/107.
   - P0.1B reconciliation (2026-09-23): shutdown now retains the application
     while its opt-in cleanup state remains pending, and permits a subsequent
     shared retry attempt. Non-pending terminal failure still disposes and shares

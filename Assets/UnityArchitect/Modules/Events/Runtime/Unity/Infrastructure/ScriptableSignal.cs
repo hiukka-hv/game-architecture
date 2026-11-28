@@ -45,11 +45,9 @@ namespace UnityArchitect.Platforms.Unity.Events
                 throw new ArgumentNullException(nameof(handler));
             }
 
-            Delegate diagnostic = diagnosticHandler ?? handler;
-            MethodInfo method = diagnostic.Method;
-            Type targetType =
-                diagnostic.Target?.GetType() ?? method.DeclaringType;
-
+            // Diagnostic names are resolved only when an inspector asks, so
+            // subscribing (for example on every pooled-object enable) stays free
+            // of reflection and string building.
             var subscription = new Subscription(
                 this,
                 handler,
@@ -57,8 +55,7 @@ namespace UnityArchitect.Platforms.Unity.Events
                 Interlocked.Increment(ref _nextOrder),
                 owner,
                 NormalizeDescription(description),
-                targetType?.FullName ?? string.Empty,
-                method.Name);
+                diagnosticHandler ?? handler);
 
             lock (_gate)
             {
@@ -215,8 +212,10 @@ namespace UnityArchitect.Platforms.Unity.Events
             public int Priority { get; }
             public long Order { get; }
             public string Description { get; }
-            public string TargetType { get; }
-            public string MethodName { get; }
+
+            private Delegate _diagnostic;
+            private string _targetType;
+            private string _methodName;
 
             public bool IsActive =>
                 Volatile.Read(ref _active) != 0;
@@ -228,8 +227,7 @@ namespace UnityArchitect.Platforms.Unity.Events
                 long order,
                 Object owner,
                 string description,
-                string targetType,
-                string methodName)
+                Delegate diagnostic)
             {
                 _ownerSignal = ownerSignal;
                 _handler = handler;
@@ -237,8 +235,7 @@ namespace UnityArchitect.Platforms.Unity.Events
                 Priority = priority;
                 Order = order;
                 Description = description;
-                TargetType = targetType;
-                MethodName = methodName;
+                _diagnostic = diagnostic;
             }
 
             public void Invoke(T value)
@@ -252,13 +249,30 @@ namespace UnityArchitect.Platforms.Unity.Events
 
             public ScriptableSubscriberInfo CreateInfo()
             {
+                ResolveDiagnosticNames();
+
                 return new ScriptableSubscriberInfo(
                     _owner,
                     Description,
-                    TargetType,
-                    MethodName,
+                    _targetType,
+                    _methodName,
                     Priority,
                     IsActive);
+            }
+
+            private void ResolveDiagnosticNames()
+            {
+                Delegate diagnostic = Volatile.Read(ref _diagnostic);
+                if (_methodName != null || diagnostic == null)
+                {
+                    return;
+                }
+
+                MethodInfo method = diagnostic.Method;
+                Type targetType =
+                    diagnostic.Target?.GetType() ?? method.DeclaringType;
+                _targetType = targetType?.FullName ?? string.Empty;
+                _methodName = method.Name;
             }
 
             public void Dispose()
@@ -291,6 +305,7 @@ namespace UnityArchitect.Platforms.Unity.Events
             private void ReleaseReferences()
             {
                 Interlocked.Exchange(ref _handler, null);
+                Interlocked.Exchange(ref _diagnostic, null);
                 _owner = null;
             }
         }

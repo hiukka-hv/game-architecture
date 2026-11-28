@@ -5,8 +5,8 @@ document_type: "reference"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-11-28T05:33:57.0381910Z"
-project_fingerprint: "a96c4f715cdfffa03dc2d16b5ac9a09448cc9a0470cd5482f8f88aeac1c342b3"
+last_verified_at: "2026-11-28T13:45:03.3712790Z"
+project_fingerprint: "6dc4a987f2a05cdfe995d22985cffc8be7ada379faf1c350529e119a710b26cb"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/knowledge/foundation-public-api-inventory.json"
@@ -18,7 +18,7 @@ source_scope:
 | `UnityArchitect.Authentication.Tests` | Not in public API scope | Editor | 5 | 11 |
 | `UnityArchitect.Core` | Core | Runtime | 30 | 0 |
 | `UnityArchitect.Core.AgentInstructions.Editor` | Core | Editor | 1 | 4 |
-| `UnityArchitect.Core.Tests` | Not in public API scope | Editor | 7 | 5 |
+| `UnityArchitect.Core.Tests` | Not in public API scope | Editor | 8 | 6 |
 | `UnityArchitect.Game` | ApplicationShell | Runtime | 268 | 61 |
 | `UnityArchitect.Game.Editor` | ApplicationShell | Editor | 32 | 30 |
 | `UnityArchitect.Game.Mobile` | ApplicationShell | Runtime | 3 | 9 |

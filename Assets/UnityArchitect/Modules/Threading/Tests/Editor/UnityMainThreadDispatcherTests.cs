@@ -117,37 +117,70 @@ namespace UnityArchitect.Platforms.Unity.Threading.Tests
             Assert.That(_log.ErrorCount, Is.EqualTo(1));
         }
 
+        // The budget applies per PlayerLoop Update pass. In the Editor one
+        // EditorApplication.update can contain more than one pass, so the
+        // observer runs at PostLateUpdate, once after every Update pass.
         [UnityTest]
-        public IEnumerator Post_WhenOperationBudgetIsOne_DispatchesAtMostOnePerEditorUpdate()
+        public IEnumerator Post_WhenOperationBudgetIsOne_DispatchesAtMostOnePerPlayerLoopPass()
         {
             Create(new UnityMainThreadDispatcherOptions(4, 1, 1000));
             int calls = 0;
-            int lastObserved = 0;
-            int maximumObserved = 0;
-            UnityEditor.EditorApplication.CallbackFunction observe = () =>
-            {
-                maximumObserved = Math.Max(maximumObserved, calls - lastObserved);
-                lastObserved = calls;
-            };
-            UnityEditor.EditorApplication.update += observe;
+            PassObserver observer = new PassObserver(() => calls);
+            Cysharp.Threading.Tasks.PlayerLoopHelper.AddAction(
+                Cysharp.Threading.Tasks.PlayerLoopTiming.PostLateUpdate,
+                observer);
             try
             {
                 for (int index = 0; index < 3; index++)
                 {
                     _dispatcher.Post(() => calls++);
                 }
+
                 float deadline = Time.realtimeSinceStartup + 5f;
                 while (calls < 3 && Time.realtimeSinceStartup < deadline)
                 {
                     yield return null;
                 }
+
                 yield return null;
                 Assert.That(calls, Is.EqualTo(3));
-                Assert.That(maximumObserved, Is.EqualTo(1));
+                Assert.That(observer.MaximumPerPass, Is.EqualTo(1));
             }
             finally
             {
-                UnityEditor.EditorApplication.update -= observe;
+                observer.Stop();
+            }
+        }
+
+        private sealed class PassObserver : Cysharp.Threading.Tasks.IPlayerLoopItem
+        {
+            private readonly Func<int> _read;
+            private int _last;
+            private bool _stopped;
+
+            public PassObserver(Func<int> read)
+            {
+                _read = read;
+            }
+
+            public int MaximumPerPass { get; private set; }
+
+            public void Stop()
+            {
+                _stopped = true;
+            }
+
+            public bool MoveNext()
+            {
+                if (_stopped)
+                {
+                    return false;
+                }
+
+                int current = _read();
+                MaximumPerPass = Math.Max(MaximumPerPass, current - _last);
+                _last = current;
+                return true;
             }
         }
 

@@ -45,18 +45,66 @@ record the change here.
 | --- | --- | --- |
 | 1 | Core (`Foundation/Core`) | done 2026-11-28 (runtime; `Core/Editor` moved to Batch 3) |
 | 2 | GameFlow (`Foundation/GameFlow`) | done 2026-11-28 (runtime; Editor authoring moved to Batch 3) |
-| 3 | Platforms.Unity foundation (Bootstrap, Automation, EditorUi) | pending |
-| 4 | Runtime infrastructure modules: Logging, Threading, Time, Scheduling, Lifecycle, Events, Diagnostics | pending |
-| 5 | Data and content modules: Resource, Pooling, Save, PlayerProgress, RemoteConfig, Localization | pending |
+| 3 | Platforms.Unity foundation (Bootstrap, Automation, EditorUi) plus Core and GameFlow Editor tooling | done 2026-11-28 |
+| 4 | Runtime infrastructure modules: Logging, Threading, Time, Scheduling, Lifecycle, Events, Diagnostics | done 2026-11-28 |
+| 5 | Data and content modules: Resource, Pooling, Save, PlayerProgress, RemoteConfig, Localization | review delivered 2026-11-28, awaiting change approval |
 | 6 | Presentation modules: Presentation, MVP, UINavigation, Transition, Audio, Haptics, Quality, Input | pending |
 | 7 | Application flow and services: Scene, Network, Privacy, Analytics, Advertising, IAP, Authentication, LocalNotifications, Optimization | pending |
 | 8 | Game (`Assets/Game`), excluding gameplay test content (`Features/Gameplay`) | pending |
 
 ## Current position
 
-- **First incomplete step:** Batch 3 (Platforms.Unity foundation and Editor
-  tooling, including the GameFlow Editor authoring code) review, started only
-  when the user asks.
+- **First incomplete step:** Batch 5 change approval. Batches 3 and 4 are
+  verified but not yet committed. Review read Resource, Pooling, Save and
+  Localization runtime, RemoteConfig behavior and timeouts, and PlayerProgress
+  for blocking waits, HTTP timeouts and polling; Editor tooling was not read.
+  Baseline: 433/433 Edit Mode tests.
+- **Batch 5 findings:** P1 Pooling keeps idle instances on `LowMemory` although
+  `ClearInactiveAsync` exists (I1 criterion). R1 Resource owns no cache; the
+  I1 criterion needs a decision (unload unused assets on `LowMemory`, or
+  document that handle owners release). C1 the cloud-save HTTP transport polls
+  through the main-thread dispatcher every 10 ms (Game config and default),
+  allocating per poll during uploads. L1 Localization has no direct contract
+  tests. Positive: Save writes off the main thread with temp-and-replace,
+  recovery and checksums; Remote Config fetch timeout 4 s under a 5 s step;
+  no blocking waits; Localization data is small (5 locales x 146 keys).
+- **Acceptance criteria carried forward (I1):** Batch 5 Resource and Pooling,
+  and Batch 6 Audio, must release rebuildable caches on
+  `IUnityLifecycle.LowMemory` (Application Flow §7).
+- **Batch 4 result (2026-11-28):** I2 event subscriptions resolve diagnostic
+  names lazily (only when an inspector asks); T2 the dispatcher budget test
+  counts per PlayerLoop pass (renamed `..._DispatchesAtMostOnePerPlayerLoopPass`);
+  I1 recorded in the Lifecycle README and as criteria above; I3 deferred to
+  Batch 8. Verified: Unity bridge `8b765c70d2cf491abd8b5c27b4edf734` 87/87,
+  Threading and Events rerun plus Analytics 78/78, 0 compiler diagnostics.
+- **Batch 4 findings:** I1 only Analytics listens to `LowMemory`; Resource,
+  Pooling and Audio do not release caches as Application Flow §7 requires
+  (fix belongs to Batches 5 and 6). I2 Events `Subscribe` runs reflection and
+  builds diagnostic strings on every subscription in all builds. I3 the Game
+  `LogConfig` enables every level for every build (low volume today; Batch 8).
+  T2 `Post_WhenOperationBudgetIsOne_DispatchesAtMostOnePerEditorUpdate`
+  measures per `EditorApplication.update` instead of per PlayerLoop update and
+  fails in full runs. Positive: Lifecycle and Scheduler dispatch do not
+  allocate per frame; Scheduler coalesces after resume; Diagnostics is off and
+  not rendering in Production.
+- **Batch 3 result (2026-11-28, all approved items implemented):**
+  - B1 (option a): Bootstrap no longer scans scenes loaded after startup;
+    later scenes use Scene module scopes.
+  - E1: local edits to a consumer's root `AGENTS.md` are backed up (first
+    `.pre-unityarchitect`, then timestamped) with a warning before replacement;
+    the last synchronized hash lives in Library.
+  - E2: the Core package creates a `CLAUDE.md` loading `AGENTS.md` only when
+    missing.
+  - T1: the invalid sample fixture is `[Explicit]`.
+  - D3: Bootstrap README added; Startup Flow, Unity Architect README and the
+    Packaging README and templates updated.
+  - Review depth: Bootstrap runtime in full; Automation, Core/Editor and
+    GameFlow Editor for hooks, file writes and repaint cost; EditorUi helpers
+    and package catalog internals not read line by line.
+  - Verified: Unity bridge `0a2a8b874d2e4fef90e368fac144c2ba` (Foundation
+    tests 171/171, 1 explicit sample skipped) and
+    `02f612a21bda47c79dfc53983bc85a91` (Game bootstrap, flow and routing
+    107/107), 0 compiler diagnostics; Packaging tests 83/83.
 - **Batch 2 result (2026-11-28, all approved items implemented):**
   - G1 (option a): a timed-out attempt gets a 2-second grace period, then is
     abandoned without retry (`GameFlowStepTimeoutException.AttemptAbandoned`).

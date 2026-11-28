@@ -5,8 +5,8 @@ document_type: "overview"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "current-manifest-snapshot"
-last_verified_at: "2026-11-28T05:33:57.0381910Z"
-project_fingerprint: "a96c4f715cdfffa03dc2d16b5ac9a09448cc9a0470cd5482f8f88aeac1c342b3"
+last_verified_at: "2026-11-28T13:45:03.3712790Z"
+project_fingerprint: "6dc4a987f2a05cdfe995d22985cffc8be7ada379faf1c350529e119a710b26cb"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/unity-architecture.json"
@@ -22,7 +22,7 @@ Unity Architect is a reusable, production-oriented Unity architecture. Source is
 |---|---:|
 | Assemblies | 138 |
 | Composition modules | 68 |
-| Indexed types | 1240 |
+| Indexed types | 1241 |
 | Scene catalog entries | 6 |
 | GameFlow phases | 15 |
 | Manifest validation records | 234 |
@@ -31,7 +31,7 @@ Unity Architect is a reusable, production-oriented Unity architecture. Source is
 
 - Unity: `6000.3.25f1`
 - Active build target: `StandaloneOSX`
-- Manifest fingerprint: `a96c4f715cdfffa03dc2d16b5ac9a09448cc9a0470cd5482f8f88aeac1c342b3`
+- Manifest fingerprint: `6dc4a987f2a05cdfe995d22985cffc8be7ada379faf1c350529e119a710b26cb`
 - API surface fingerprint: `edfe22349bf01eaff955d3142435be994acebfe34ede4ae4dc7a664502c0ffc2`
 
 ## Architectural direction
