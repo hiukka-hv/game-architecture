@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Threading;
@@ -27,7 +28,8 @@ namespace UnityArchitect.Platforms.Unity.Pooling
                 provider => new UnityGameObjectPoolService(
                     provider.GetRequiredService<IUnityResourceService>(),
                     provider.GetRequiredService<IMainThreadDispatcher>(),
-                    root));
+                    root,
+                    provider.GetService<IUnityLifecycle>()));
             services.AddSingleton<IUnityGameObjectPoolService>(
                 provider => provider.GetRequiredService<UnityGameObjectPoolService>());
             return services;

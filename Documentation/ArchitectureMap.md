@@ -128,6 +128,7 @@ state, not a quality score.
 | Where each kind of document lives | [Documentation Standard](README.md) |
 | Approved target architecture and migration phases P0–P6 | [`ARCHITECTURE.md`](../ARCHITECTURE.md) |
 | Standard application flow, startup targets and consent order | [Application Flow](ApplicationFlow.md) |
+| How modules cooperate at runtime, and cross-module gaps | [Runtime Flows](RuntimeFlows.md) |
 | Working rules, authoring standard, agent workflow | [`AGENTS.md`](../AGENTS.md) |
 | Current refactor step and decisions | [`architecture-refactor-checkpoint.md`](../.agents/knowledge/architecture-refactor-checkpoint.md) |
 | One module's purpose, setup and API | `Documentation/UnityArchitect/Modules/<Name>.md` |

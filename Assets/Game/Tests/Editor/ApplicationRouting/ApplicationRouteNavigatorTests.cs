@@ -10,6 +10,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Input;
@@ -34,6 +35,7 @@ namespace Game.Tests.ApplicationRouting
         private RecordingLoadingFlow _loadingFlow;
         private RecordingTransitionService _transitionService;
         private RecordingGameClock _gameClock;
+        private RecordingAssetMemory _assetMemory;
 
         [TearDown]
         public async Task TearDown()
@@ -145,8 +147,11 @@ namespace Game.Tests.ApplicationRouting
                 Is.False);
             Assert.That(contributor.PrepareCount, Is.EqualTo(1));
             Assert.That(contributor.LastLease.ReleaseCount, Is.Zero);
+            Assert.That(_assetMemory.UnloadCount, Is.EqualTo(1));
+            Assert.That(_assetMemory.EveryUnloadWasCovered, Is.True);
 
             await _navigator.NavigateAsync(config.InitialRoute);
+            Assert.That(_assetMemory.UnloadCount, Is.EqualTo(2));
 
             Assert.That(
                 _navigator.CurrentRoute,
@@ -416,6 +421,7 @@ namespace Game.Tests.ApplicationRouting
             Assert.That(
                 scenes.IsLoaded(retainedMenu.Scene.Id),
                 Is.True);
+            Assert.That(_assetMemory.UnloadCount, Is.Zero);
         }
 
         [Test]
@@ -995,6 +1001,7 @@ namespace Game.Tests.ApplicationRouting
             _loadingFlow = new RecordingLoadingFlow();
             _transitionService = new RecordingTransitionService();
             _gameClock = new RecordingGameClock();
+            _assetMemory = new RecordingAssetMemory(_transitionService);
 
             if (scenes is RecordingSceneService recordingScenes)
             {
@@ -1010,7 +1017,8 @@ namespace Game.Tests.ApplicationRouting
                 _loadingFlow,
                 contributors,
                 new NoopLogService(),
-                _gameClock);
+                _gameClock,
+                _assetMemory);
         }
 
         private ApplicationRoute CreateRoute(
@@ -1310,6 +1318,27 @@ namespace Game.Tests.ApplicationRouting
                     ActiveSceneId = null;
                 }
 
+                return Task.CompletedTask;
+            }
+        }
+
+        private sealed class RecordingAssetMemory : IUnityAssetMemory
+        {
+            private readonly RecordingTransitionService _transitions;
+
+            public RecordingAssetMemory(RecordingTransitionService transitions)
+            {
+                _transitions = transitions;
+            }
+
+            public int UnloadCount { get; private set; }
+
+            public bool EveryUnloadWasCovered { get; private set; } = true;
+
+            public Task UnloadUnusedAssetsAsync(CancellationToken cancellationToken = default)
+            {
+                UnloadCount++;
+                EveryUnloadWasCovered &= _transitions.IsCovered;
                 return Task.CompletedTask;
             }
         }

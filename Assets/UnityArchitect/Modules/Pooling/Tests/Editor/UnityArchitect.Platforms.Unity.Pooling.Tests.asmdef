@@ -5,6 +5,7 @@
     "UnityArchitect.Core",
     "UnityArchitect.Systems.Pooling",
     "UnityArchitect.Platforms.Unity.Pooling",
+    "UnityArchitect.Platforms.Unity.Lifecycle",
     "UnityArchitect.Platforms.Unity.Resource",
     "UnityArchitect.Platforms.Unity.Scene",
     "UnityArchitect.Systems.Threading",

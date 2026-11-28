@@ -5,6 +5,7 @@ using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
 using UnityArchitect.Platforms.Unity.Pooling;
+using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Platforms.Unity.Timing;
@@ -56,7 +57,8 @@ namespace Game.ApplicationRouting
                     provider.GetRequiredService<ILoadingFlow>(),
                     provider.GetServices<IApplicationRouteContributor>(),
                     provider.GetRequiredService<ILogService>(),
-                    provider.GetRequiredService<IGameClock>()));
+                    provider.GetRequiredService<IGameClock>(),
+                    provider.GetService<IUnityAssetMemory>()));
             services.AddSingleton<IApplicationRouteNavigator>(
                 provider => provider.GetRequiredService<ApplicationRouteNavigator>());
             services.AddSingleton<IApplicationRouteStartup>(

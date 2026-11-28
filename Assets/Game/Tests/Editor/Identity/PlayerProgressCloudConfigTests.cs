@@ -251,7 +251,9 @@ namespace Game.Tests
             UnityCloudSaveTimingOptions defaults = config.CaptureTiming();
             Assert.That(defaults.ReadTimeout, Is.EqualTo(TimeSpan.FromSeconds(30)));
             Assert.That(defaults.UploadTimeout, Is.EqualTo(TimeSpan.FromSeconds(30)));
-            Assert.That(defaults.PollInterval, Is.EqualTo(TimeSpan.FromMilliseconds(10)));
+            Assert.That(
+                defaults.PollInterval,
+                Is.EqualTo(TimeSpan.FromMilliseconds(100)));
             JsonUtility.FromJsonOverwrite(
                 "{\"timing\":{\"readTimeoutSeconds\":90,\"uploadTimeoutSeconds\":120," +
                 "\"pollIntervalMilliseconds\":250}}", config);

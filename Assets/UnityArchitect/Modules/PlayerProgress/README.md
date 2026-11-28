@@ -398,7 +398,10 @@ implementations must supply both read and write lifetimes before exposing saving
 
 `UnityCloudSaveTimingOptions` captures the read deadline, upload deadline and request
 poll interval. Existing session constructors retain defaults of 30 seconds for an
-entire read, 30 seconds for one upload, and 10 milliseconds between observations.
+entire read, 30 seconds for one upload, and 100 milliseconds between observations.
+Each observation is a main-thread dispatch that allocates, so the default stays at
+100 ms (changed from 10 ms on 2026-11-28): the added latency is negligible against
+the deadlines and it avoids steady allocation during uploads in gameplay.
 The session overload accepting capacity and timing options supports explicit composition.
 In Game, edit **Unity Player Progress Cloud Config > Timing**. The config captures
 immutable options when its runtime is created; later edits apply to newly created runtimes.

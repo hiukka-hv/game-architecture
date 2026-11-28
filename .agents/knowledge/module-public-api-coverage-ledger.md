@@ -1870,6 +1870,9 @@ not-applicable APIs. No module status changes from this baseline alone.
     (request `e3a65548da204e649442d5494889125d`), and the wider current-source group
     passed 20/20 as recorded above.
 - **Pooling — Inventory Pending**
+  - Refactor Batch 5 (2026-11-29): `UnityGameObjectPoolService` takes an
+    optional `IUnityLifecycle` and clears idle instances on `LowMemory`; the
+    package depends on Lifecycle. Verified with the same bridge request.
   - September 28 Editor validation cleanup regression: pool-owned root uses
     DestroyImmediate outside Play Mode and Destroy while playing, both through
     main-thread cleanup. Composition request 9a1cb4a52b8642c0b3f11f539db1c0dd
@@ -2629,6 +2632,11 @@ not-applicable APIs. No module status changes from this baseline alone.
     the covered lifecycle, manual Editor UX, fresh-project adoption, real
     Firebase, and target-device checkpoints remain pending.
 - **Resource — Evidence Mapping**
+  - Refactor Batch 5 (2026-11-29): added `IUnityAssetMemory`
+    (`UnloadUnusedAssetsAsync`) and a throttled low-memory unloader; the Game
+    route navigator unloads unused assets in its covered cleanup stage. Unity
+    bridge `55819edc6c7d41758346f0a2afa7d652` passed 377/377 focused tests.
+    Inventory regeneration deferred (needs the .NET 9 SDK).
   - Verified (CF15–CF16 Editor freshness, 2026-10-11): request
     `8291252834a54ee5b02fecf2f59cb8f5`, source hash
     `45d25b145a7789cbf03502023b9124470c53e6ba3ee8c1db4daf967c55d9c5d5`,

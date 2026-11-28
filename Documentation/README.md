@@ -59,6 +59,7 @@ pointer to a moved document in the same change.
 | Ownership and dependency rules | [Architecture](../ARCHITECTURE.md) |
 | How the application should start and navigate | [Application Flow](ApplicationFlow.md) |
 | How it starts today | [Startup Flow](StartupFlow.md) |
+| How modules cooperate at runtime (memory, background, recovery) | [Runtime Flows](RuntimeFlows.md) |
 | Use or configure a module | Its README, from the [module index](UnityArchitect/Modules/README.md) |
 | Run this project or adopt packages | [New project setup](UnityArchitect/Adoption/NewProjectSetup.md) |
 | Export packages or create a starter | [Packaging guide](../Tools/UnityArchitect.Packaging/README.md) |

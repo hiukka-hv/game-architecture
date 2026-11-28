@@ -6,6 +6,7 @@
     "UnityArchitect.Systems.Threading",
     "UnityArchitect.Platforms.Unity.Bootstrap",
     "UnityArchitect.Platforms.Unity.Threading",
+    "UnityArchitect.Platforms.Unity.Lifecycle",
     "UnityArchitect.Platforms.Unity.Resource",
     "UnityArchitect.Platforms.Unity.Scene",
     "UniTask"

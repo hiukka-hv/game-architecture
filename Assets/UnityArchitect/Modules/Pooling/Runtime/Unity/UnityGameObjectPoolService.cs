@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 using UnityArchitect.Core.Application;
+using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Threading;
@@ -31,6 +32,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
         private int _poolCount;
         private int _instanceCount;
         private int _shutdownState;
+        private IUnityLifecycle _lifecycle;
         private int _disposeState;
 
         public int PoolCount =>
@@ -43,6 +45,20 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             IUnityResourceService resources,
             IMainThreadDispatcher dispatcher,
             Transform applicationRoot)
+            : this(resources, dispatcher, applicationRoot, null)
+        {
+        }
+
+        /// <param name="lifecycle">
+        /// Optional. When present, idle instances of every key are released on the
+        /// operating system's low-memory warning (Application Flow §7); rented
+        /// instances are never touched.
+        /// </param>
+        public UnityGameObjectPoolService(
+            IUnityResourceService resources,
+            IMainThreadDispatcher dispatcher,
+            Transform applicationRoot,
+            IUnityLifecycle lifecycle)
         {
             _resources = resources
                 ?? throw new ArgumentNullException(nameof(resources));
@@ -64,6 +80,81 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             root.transform.SetParent(applicationRoot, false);
             root.SetActive(false);
             _poolRoot = root.transform;
+
+            if (lifecycle != null)
+            {
+                _lifecycle = lifecycle;
+                lifecycle.LowMemory += OnLowMemory;
+            }
+        }
+
+        private void OnLowMemory()
+        {
+            if (Volatile.Read(ref _shutdownState) != 0)
+            {
+                return;
+            }
+
+            _ = ReleaseIdleOnLowMemoryAsync();
+        }
+
+        private async Task ReleaseIdleOnLowMemoryAsync()
+        {
+            // Event boundary: every failure is caught here, so the discarded task
+            // never faults unobserved.
+            try
+            {
+                await ClearAllInactiveAsync();
+            }
+            catch (Exception exception)
+            {
+                if (Volatile.Read(ref _shutdownState) != 0)
+                {
+                    return; // Shutdown won the race and releases everything.
+                }
+
+                UnityEngine.Debug.LogException(
+                    new InvalidOperationException(
+                        "GameObject pool failed to release idle instances on a " +
+                        "low-memory warning.",
+                        exception));
+            }
+        }
+
+        /// <summary>Releases the idle instances of every key; rented instances stay with their callers.</summary>
+        internal async Task ClearAllInactiveAsync(
+            CancellationToken cancellationToken = default)
+        {
+            string[] keys;
+
+            await _stateGate.WaitAsync(cancellationToken);
+
+            try
+            {
+                ThrowIfUnavailable();
+                keys = new string[_pools.Count];
+                _pools.Keys.CopyTo(keys, 0);
+            }
+            finally
+            {
+                _stateGate.Release();
+            }
+
+            for (int index = 0; index < keys.Length; index++)
+            {
+                await ClearInactiveAsync(keys[index], cancellationToken);
+            }
+        }
+
+        private void DetachLowMemory()
+        {
+            IUnityLifecycle lifecycle =
+                Interlocked.Exchange(ref _lifecycle, null);
+
+            if (lifecycle != null)
+            {
+                lifecycle.LowMemory -= OnLowMemory;
+            }
         }
 
         public async Task PreloadAsync(
@@ -514,6 +605,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
             }
 
             Interlocked.Exchange(ref _shutdownState, 1);
+            DetachLowMemory();
 
             bool creationEntered = _creationGate.Wait(0);
             if (!creationEntered)
@@ -851,6 +943,7 @@ namespace UnityArchitect.Platforms.Unity.Pooling
         private async Task ShutdownCoreAsync()
         {
             Interlocked.Exchange(ref _shutdownState, 1);
+            DetachLowMemory();
             await ReleaseAllCoreAsync(CancellationToken.None);
         }
 

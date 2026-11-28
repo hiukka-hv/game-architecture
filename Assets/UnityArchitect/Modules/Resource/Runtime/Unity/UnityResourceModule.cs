@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
 using UnityArchitect.Core.Modules;
+using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Threading;
 using UnityArchitect.Systems.Resource;
 
@@ -41,6 +43,13 @@ namespace UnityArchitect.Platforms.Unity.Resource
             services.AddSingleton<
                 IUnityResourceService,
                 UnityResourceService>();
+            services.AddSingleton<IUnityAssetMemory, UnityAssetMemory>();
+            services.AddSingleton(
+                serviceProvider => new UnityLowMemoryAssetUnloader(
+                    serviceProvider.GetService<IUnityLifecycle>()));
+            services.AddSingletonToCollection<
+                IApplicationCompositionValidator,
+                UnityResourceCompositionValidator>();
         }
     }
 }

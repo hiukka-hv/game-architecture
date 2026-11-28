@@ -5,8 +5,8 @@ document_type: "validation"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-11-28T13:45:03.3712790Z"
-project_fingerprint: "6dc4a987f2a05cdfe995d22985cffc8be7ada379faf1c350529e119a710b26cb"
+last_verified_at: "2026-11-28T20:16:01.6641190Z"
+project_fingerprint: "e81cb0772f3a63090b46275f18b715853d72b90687853fef73940ebfdf50b0a2"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/knowledge/foundation-public-api-inventory.json"
@@ -17,7 +17,7 @@ source_scope:
 
 ## Snapshot health
 
-- Architecture manifest: schema `4`, fresh at export, `234` validation records, `0` issues.
+- Architecture manifest: schema `4`, fresh at export, `235` validation records, `0` issues.
 - Public API inventory: `4951` entries, fingerprint `edfe22349bf01eaff955d3142435be994acebfe34ede4ae4dc7a664502c0ffc2`.
 - Candidate map: `2324` fresh, `15` stale, `913` owning-contract review, `86` provider/device pending, `1613` missing.
 - Semantic decisions assigned automatically: `0`. Expected: zero.

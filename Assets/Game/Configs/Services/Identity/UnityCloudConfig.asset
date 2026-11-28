@@ -32,4 +32,4 @@ MonoBehaviour:
   timing:
     readTimeoutSeconds: 30
     uploadTimeoutSeconds: 30
-    pollIntervalMilliseconds: 10
+    pollIntervalMilliseconds: 100

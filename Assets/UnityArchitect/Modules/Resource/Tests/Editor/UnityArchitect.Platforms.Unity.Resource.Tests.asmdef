@@ -7,6 +7,7 @@
     "UnityArchitect.Platforms.Unity.Resource",
     "UnityArchitect.Systems.Threading",
     "UnityArchitect.Platforms.Unity.Threading",
+    "UnityArchitect.Platforms.Unity.Lifecycle",
     "UnityArchitect.Platforms.Unity.EditorUi",
     "UnityArchitect.Platforms.Unity.Resource.Editor"
   ],

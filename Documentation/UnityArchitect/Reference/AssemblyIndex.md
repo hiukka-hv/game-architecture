@@ -5,8 +5,8 @@ document_type: "reference"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-11-28T13:45:03.3712790Z"
-project_fingerprint: "6dc4a987f2a05cdfe995d22985cffc8be7ada379faf1c350529e119a710b26cb"
+last_verified_at: "2026-11-28T20:16:01.6641190Z"
+project_fingerprint: "e81cb0772f3a63090b46275f18b715853d72b90687853fef73940ebfdf50b0a2"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/knowledge/foundation-public-api-inventory.json"
@@ -80,8 +80,8 @@ source_scope:
 | `UnityArchitect.Platforms.Unity.Optimization.Editor` | Optimization | Editor | 27 | 4 |
 | `UnityArchitect.Platforms.Unity.Optimization.Editor.Tests` | Not in public API scope | Editor | 10 | 5 |
 | `UnityArchitect.Platforms.Unity.PlayerProgress` | PlayerProgress | Runtime | 12 | 5 |
-| `UnityArchitect.Platforms.Unity.Pooling` | Pooling | Runtime | 4 | 9 |
-| `UnityArchitect.Platforms.Unity.Pooling.Tests` | Not in public API scope | Editor | 2 | 11 |
+| `UnityArchitect.Platforms.Unity.Pooling` | Pooling | Runtime | 4 | 10 |
+| `UnityArchitect.Platforms.Unity.Pooling.Tests` | Not in public API scope | Editor | 2 | 12 |
 | `UnityArchitect.Platforms.Unity.Presentation` | Presentation | Runtime | 1 | 4 |
 | `UnityArchitect.Platforms.Unity.Presentation.MVP` | Presentation | Runtime | 1 | 5 |
 | `UnityArchitect.Platforms.Unity.Presentation.MVP.Tests` | Not in public API scope | Editor | 1 | 9 |
@@ -96,9 +96,9 @@ source_scope:
 | `UnityArchitect.Platforms.Unity.RemoteConfig.Editor` | RemoteConfig | Editor | 3 | 8 |
 | `UnityArchitect.Platforms.Unity.RemoteConfig.Firebase` | RemoteConfig | Runtime | 2 | 6 |
 | `UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Editor` | RemoteConfig | Editor | 2 | 7 |
-| `UnityArchitect.Platforms.Unity.Resource` | Resource | Runtime | 11 | 10 |
+| `UnityArchitect.Platforms.Unity.Resource` | Resource | Runtime | 15 | 11 |
 | `UnityArchitect.Platforms.Unity.Resource.Editor` | Resource | Editor | 3 | 7 |
-| `UnityArchitect.Platforms.Unity.Resource.Tests` | Not in public API scope | Editor | 3 | 11 |
+| `UnityArchitect.Platforms.Unity.Resource.Tests` | Not in public API scope | Editor | 4 | 12 |
 | `UnityArchitect.Platforms.Unity.Save` | Save | Runtime | 5 | 4 |
 | `UnityArchitect.Platforms.Unity.Save.Editor` | Save | Editor | 5 | 7 |
 | `UnityArchitect.Platforms.Unity.Save.Tests` | Not in public API scope | Editor | 9 | 9 |
@@ -135,6 +135,7 @@ source_scope:
 | `UnityArchitect.Systems.Input` | Input | Runtime | 10 | 1 |
 | `UnityArchitect.Systems.LocalNotifications` | LocalNotifications | Runtime | 11 | 2 |
 | `UnityArchitect.Systems.Localization` | Localization | Runtime | 5 | 1 |
+| `UnityArchitect.Systems.Localization.Tests` | Not in public API scope | Editor | 1 | 6 |
 | `UnityArchitect.Systems.Logging` | Logging | Runtime | 3 | 0 |
 | `UnityArchitect.Systems.Network` | Network | Runtime | 8 | 1 |
 | `UnityArchitect.Systems.Network.Tests` | Not in public API scope | Editor | 2 | 7 |

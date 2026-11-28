@@ -7,7 +7,7 @@ namespace UnityArchitect.Platforms.Unity.PlayerProgress
     {
         public const int DefaultReadTimeoutSeconds = 30;
         public const int DefaultUploadTimeoutSeconds = 30;
-        public const int DefaultPollIntervalMilliseconds = 10;
+        public const int DefaultPollIntervalMilliseconds = 100;
 
         public UnityCloudSaveTimingOptions(
             int readTimeoutSeconds = DefaultReadTimeoutSeconds,

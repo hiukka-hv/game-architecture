@@ -6,6 +6,7 @@
     "UnityArchitect.Systems.Resource",
     "UnityArchitect.Systems.Threading",
     "UnityArchitect.Platforms.Unity.Threading",
+    "UnityArchitect.Platforms.Unity.Lifecycle",
     "UniTask",
     "UniTask.Addressables",
     "Unity.Addressables",

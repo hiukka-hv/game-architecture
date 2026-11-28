@@ -9,6 +9,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityArchitect.Core.Application;
 using UnityArchitect.Core.DependencyInjection;
+using UnityArchitect.Platforms.Unity.Lifecycle;
 using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Systems.Threading;
@@ -253,6 +254,74 @@ namespace UnityArchitect.Platforms.Unity.Pooling.Tests
                 return;
             }
             Assert.Fail("Expected failure: " + typeof(TException).Name);
+        }
+
+        [Test]
+        public async Task LowMemory_WhenRaised_ReleasesIdleInstancesButKeepsRentedOnes()
+        {
+            FakeLifecycle lifecycle = new FakeLifecycle();
+            ApplicationBuilder builder = new ApplicationBuilder();
+            builder.Services.AddSingleton<IUnityResourceService>(_resources);
+            builder.Services.AddSingleton<IMainThreadDispatcher>(_dispatcher);
+            builder.Services.AddSingleton<IUnityLifecycle>(lifecycle);
+            builder.Services.AddUnityGameObjectPooling(_host.transform);
+
+            using (IApplication application = builder.Build())
+            {
+                IUnityGameObjectPoolService pool =
+                    application.Services.GetRequiredService<IUnityGameObjectPoolService>();
+                await pool.PreloadAsync("test/idle", 2, 2);
+                GameObject rented = await pool.RentAsync("test/rented", maximumRetained: 1);
+                Assert.That(pool.InstanceCount, Is.EqualTo(3));
+
+                lifecycle.RaiseLowMemory();
+                await WaitUntilAsync(() => pool.InstanceCount == 1);
+
+                Assert.That(pool.InstanceCount, Is.EqualTo(1));
+                Assert.That(rented != null, Is.True);
+                Assert.That(pool.TryReturn(rented), Is.True);
+                Assert.That(lifecycle.LowMemorySubscribers, Is.EqualTo(1));
+            }
+
+            Assert.That(lifecycle.LowMemorySubscribers, Is.Zero);
+        }
+
+        private static async Task WaitUntilAsync(Func<bool> condition)
+        {
+            DateTime deadline = DateTime.UtcNow.AddSeconds(2);
+            while (!condition() && DateTime.UtcNow < deadline)
+            {
+                await Task.Yield();
+            }
+        }
+
+        private sealed class FakeLifecycle : IUnityLifecycle
+        {
+            private Action _lowMemory;
+
+            public int LowMemorySubscribers =>
+                _lowMemory?.GetInvocationList().Length ?? 0;
+
+            public bool HasFocus => true;
+            public bool IsPaused => false;
+            public bool IsQuitting => false;
+            public event Action Updated { add { } remove { } }
+            public event Action LateUpdated { add { } remove { } }
+            public event Action FixedUpdated { add { } remove { } }
+            public event Action<bool> FocusChanged { add { } remove { } }
+            public event Action<bool> PauseChanged { add { } remove { } }
+            public event Action Quitting { add { } remove { } }
+
+            public event Action LowMemory
+            {
+                add => _lowMemory += value;
+                remove => _lowMemory -= value;
+            }
+
+            public void RaiseLowMemory()
+            {
+                _lowMemory?.Invoke();
+            }
         }
 
         private sealed class RecordingResources : IUnityResourceService

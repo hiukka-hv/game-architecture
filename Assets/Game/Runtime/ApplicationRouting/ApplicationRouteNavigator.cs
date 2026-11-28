@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Cysharp.Threading.Tasks;
 using Game.Loading;
 using UnityArchitect.Core.Application;
+using UnityArchitect.Platforms.Unity.Resource;
 using UnityArchitect.Platforms.Unity.Scene;
 using UnityArchitect.Platforms.Unity.Transition;
 using UnityArchitect.Systems.Input;
@@ -33,6 +34,7 @@ namespace Game.ApplicationRouting
         private readonly ILoadingFlow _loading;
         private readonly ILogService _logging;
         private readonly IApplicationRouteContributor[] _contributors;
+        private readonly IUnityAssetMemory _assetMemory;
         private readonly Dictionary<ApplicationRoute, RouteState> _states =
             new Dictionary<ApplicationRoute, RouteState>();
         private readonly SemaphoreSlim _operationGate =
@@ -71,8 +73,10 @@ namespace Game.ApplicationRouting
             ILoadingFlow loading,
             IReadOnlyList<IApplicationRouteContributor> contributors,
             ILogService logging,
-            IGameClock gameClock)
+            IGameClock gameClock,
+            IUnityAssetMemory assetMemory = null)
         {
+            _assetMemory = assetMemory;
             _config = config
                 ?? throw new ArgumentNullException(nameof(config));
             _scenes = scenes
@@ -772,6 +776,29 @@ namespace Game.ApplicationRouting
             }
 
             await ReleaseRouteStateSafelyAsync(route, true);
+            await UnloadReleasedRouteAssetsAsync();
+        }
+
+        // Runs in the covered cleanup stage, after the exited route scene is
+        // released and before reveal: its assets can stay in memory while their
+        // bundle remains open, and the unload hitch is hidden by the cover.
+        private async UniTask UnloadReleasedRouteAssetsAsync()
+        {
+            if (_assetMemory == null)
+            {
+                return;
+            }
+
+            try
+            {
+                await _assetMemory.UnloadUnusedAssetsAsync(CancellationToken.None);
+            }
+            catch (Exception exception)
+            {
+                _logging.Warning(
+                    "Unloading unused assets after a route exit failed; navigation continues.",
+                    exception);
+            }
         }
 
         private async UniTask RestoreRouteOwnerAsync(

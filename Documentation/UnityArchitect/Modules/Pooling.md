@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Inventory Pending"
-last_verified_at: "2026-11-28T13:45:03.3712790Z"
-project_fingerprint: "6dc4a987f2a05cdfe995d22985cffc8be7ada379faf1c350529e119a710b26cb"
+last_verified_at: "2026-11-28T20:16:01.6641190Z"
+project_fingerprint: "e81cb0772f3a63090b46275f18b715853d72b90687853fef73940ebfdf50b0a2"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -46,6 +46,7 @@ Internal assembly references outside this owner:
 
 - `UnityArchitect.Core`
 - `UnityArchitect.Platforms.Unity.Bootstrap`
+- `UnityArchitect.Platforms.Unity.Lifecycle`
 - `UnityArchitect.Platforms.Unity.Resource`
 - `UnityArchitect.Platforms.Unity.Scene`
 - `UnityArchitect.Platforms.Unity.Threading`
@@ -61,7 +62,7 @@ Package specifications that include this owner's source:
 
 | Package | Version | Description | Dependencies |
 |---|---|---|---|
-| `com.unityarchitect.pooling` | `0.1.0-beta.2` | Engine-independent object pools and ownership-safe Addressables GameObject pooling with explicit scene or application lifecycle integration for Unity Architect projects. | com.unityarchitect.core, com.unityarchitect.platforms.unity.bootstrap, com.unityarchitect.resource, com.unityarchitect.scene, com.unityarchitect.threading |
+| `com.unityarchitect.pooling` | `0.1.0-beta.2` | Engine-independent object pools and ownership-safe Addressables GameObject pooling with explicit scene or application lifecycle integration for Unity Architect projects. | com.unityarchitect.core, com.unityarchitect.lifecycle, com.unityarchitect.platforms.unity.bootstrap, com.unityarchitect.resource, com.unityarchitect.scene, com.unityarchitect.threading |
 
 ## Validation and lifecycle review boundary
 

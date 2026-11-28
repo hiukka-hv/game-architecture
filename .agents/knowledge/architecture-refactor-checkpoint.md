@@ -47,18 +47,31 @@ record the change here.
 | 2 | GameFlow (`Foundation/GameFlow`) | done 2026-11-28 (runtime; Editor authoring moved to Batch 3) |
 | 3 | Platforms.Unity foundation (Bootstrap, Automation, EditorUi) plus Core and GameFlow Editor tooling | done 2026-11-28 |
 | 4 | Runtime infrastructure modules: Logging, Threading, Time, Scheduling, Lifecycle, Events, Diagnostics | done 2026-11-28 |
-| 5 | Data and content modules: Resource, Pooling, Save, PlayerProgress, RemoteConfig, Localization | review delivered 2026-11-28, awaiting change approval |
+| 5 | Data and content modules: Resource, Pooling, Save, PlayerProgress, RemoteConfig, Localization | done 2026-11-29 |
 | 6 | Presentation modules: Presentation, MVP, UINavigation, Transition, Audio, Haptics, Quality, Input | pending |
 | 7 | Application flow and services: Scene, Network, Privacy, Analytics, Advertising, IAP, Authentication, LocalNotifications, Optimization | pending |
 | 8 | Game (`Assets/Game`), excluding gameplay test content (`Features/Gameplay`) | pending |
 
 ## Current position
 
-- **First incomplete step:** Batch 5 change approval. Batches 3 and 4 are
-  verified but not yet committed. Review read Resource, Pooling, Save and
+- **Batch 5 review notes:** Review read Resource, Pooling, Save and
   Localization runtime, RemoteConfig behavior and timeouts, and PlayerProgress
   for blocking waits, HTTP timeouts and polling; Editor tooling was not read.
   Baseline: 433/433 Edit Mode tests.
+- **Batch 5 usage-flow analysis (2026-11-29):** outside gameplay, Addressables
+  memory flows through Scene (route scenes), UINavigation (popup prefabs,
+  KeepAlive cache) and Audio (SFX loaded and released per play, including every
+  UI click). Groups: `Scenes` (6 scenes) and `Default Local Group` (UI click
+  SFX, menu and gameplay popups, gameplay content) both use Pack Together.
+  Because Persistent shares the Scenes bundle, that bundle never unloads, so
+  assets used only by an exited route stay in memory; nothing calls
+  `Resources.UnloadUnusedAssets` except the new low-memory unloader. The route
+  navigator has a covered cleanup stage (after releasing the exited route,
+  before reveal) suitable for unloading. Proposed: M1 split the Scenes group
+  per scene plus a shared dependency group, and unload unused assets in the
+  covered cleanup stage; M2 split Default Local Group by lifetime and keep UI
+  SFX resident (Audio, Batch 6); keep R1 as the last-resort net; UINavigation
+  KeepAlive cache joins the low-memory criteria (Batch 6).
 - **Batch 5 findings:** P1 Pooling keeps idle instances on `LowMemory` although
   `ClearInactiveAsync` exists (I1 criterion). R1 Resource owns no cache; the
   I1 criterion needs a decision (unload unused assets on `LowMemory`, or
@@ -68,6 +81,23 @@ record the change here.
   tests. Positive: Save writes off the main thread with temp-and-replace,
   recovery and checksums; Remote Config fetch timeout 4 s under a 5 s step;
   no blocking waits; Localization data is small (5 locales x 146 keys).
+- **Cross-module gaps (2026-11-29):** traced in
+  [Runtime Flows](../../Documentation/RuntimeFlows.md#gaps) as X1-X9. Each
+  later batch must close the gaps assigned to it there: Batch 6 X2 (UI audio
+  bank), X3, X4 (audio suspension API), X8; Batch 7 X4 (ad guard), X6, X7;
+  Batch 8 X1 (split Scenes group), X2 (groups by lifetime), X5.
+- **Batch 5 result (2026-11-29):** P1 pools clear idle instances on
+  `LowMemory`; R1 (a) throttled low-memory unloader kept as last resort; M1(b)
+  `IUnityAssetMemory` plus unload in the navigator's covered cleanup stage
+  after a released route; C1 cloud-save poll 100 ms; L1 Localization contract
+  tests (8). Verified: Unity bridge `55819edc6c7d41758346f0a2afa7d652` 377/377
+  (Pooling, Resource, Localization, PlayerProgress, Game cloud config,
+  routing, bootstrap, flow), 0 compiler diagnostics; package catalog and
+  boundary audit valid; Packaging tests 83/83. Observation: two gameplay
+  play-mode tests fail only inside a full 2,731-test run and pass alone
+  (out of scope; do not use `Game.Tests` as a filter, it selects everything).
+- **First incomplete step:** Batch 6 (presentation modules) review, which must
+  close X2 (UI audio bank), X3, X4 (audio suspension API) and X8.
 - **Acceptance criteria carried forward (I1):** Batch 5 Resource and Pooling,
   and Batch 6 Audio, must release rebuildable caches on
   `IUnityLifecycle.LowMemory` (Application Flow §7).

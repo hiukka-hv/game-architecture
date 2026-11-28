@@ -5,8 +5,8 @@ document_type: "architecture"
 status: "generated"
 verification_level: "repository-evidence"
 implementation_state: "mixed"
-last_verified_at: "2026-11-28T13:45:03.3712790Z"
-project_fingerprint: "6dc4a987f2a05cdfe995d22985cffc8be7ada379faf1c350529e119a710b26cb"
+last_verified_at: "2026-11-28T20:16:01.6641190Z"
+project_fingerprint: "e81cb0772f3a63090b46275f18b715853d72b90687853fef73940ebfdf50b0a2"
 source_scope:
   - "Library/UnityArchitect/Architecture/manifest.json"
   - ".agents/unity-architecture.json"
@@ -85,8 +85,8 @@ Profile order is the canonical permitted layer order. The fresh manifest proves 
 | `UnityArchitect.Platforms.Unity.Optimization.Editor` | Editor | 27 | — |
 | `UnityArchitect.Platforms.Unity.Optimization.Editor.Tests` | Editor | 10 | UnityArchitect.Platforms.Unity.Optimization.Editor |
 | `UnityArchitect.Platforms.Unity.PlayerProgress` | Runtime | 12 | UnityArchitect.Systems.PlayerProgress, UnityArchitect.Systems.Threading |
-| `UnityArchitect.Platforms.Unity.Pooling` | Runtime | 4 | UnityArchitect.Core, UnityArchitect.Platforms.Unity.Bootstrap, UnityArchitect.Platforms.Unity.Resource, UnityArchitect.Platforms.Unity.Scene, UnityArchitect.Platforms.Unity.Threading, UnityArchitect.Systems.Threading |
-| `UnityArchitect.Platforms.Unity.Pooling.Tests` | Editor | 2 | UnityArchitect.Core, UnityArchitect.Platforms.Unity.Pooling, UnityArchitect.Platforms.Unity.Resource, UnityArchitect.Platforms.Unity.Scene, UnityArchitect.Systems.Pooling, UnityArchitect.Systems.Threading |
+| `UnityArchitect.Platforms.Unity.Pooling` | Runtime | 4 | UnityArchitect.Core, UnityArchitect.Platforms.Unity.Bootstrap, UnityArchitect.Platforms.Unity.Lifecycle, UnityArchitect.Platforms.Unity.Resource, UnityArchitect.Platforms.Unity.Scene, UnityArchitect.Platforms.Unity.Threading, UnityArchitect.Systems.Threading |
+| `UnityArchitect.Platforms.Unity.Pooling.Tests` | Editor | 2 | UnityArchitect.Core, UnityArchitect.Platforms.Unity.Lifecycle, UnityArchitect.Platforms.Unity.Pooling, UnityArchitect.Platforms.Unity.Resource, UnityArchitect.Platforms.Unity.Scene, UnityArchitect.Systems.Pooling, UnityArchitect.Systems.Threading |
 | `UnityArchitect.Platforms.Unity.Presentation` | Runtime | 1 | UnityArchitect.Core, UnityArchitect.Systems.Presentation |
 | `UnityArchitect.Platforms.Unity.Presentation.MVP` | Runtime | 1 | UnityArchitect.Core, UnityArchitect.Platforms.Unity.MVP, UnityArchitect.Systems.Presentation |
 | `UnityArchitect.Platforms.Unity.Presentation.MVP.Tests` | Editor | 1 | UnityArchitect.Core, UnityArchitect.Platforms.Unity.MVP, UnityArchitect.Platforms.Unity.Presentation, UnityArchitect.Platforms.Unity.Presentation.MVP, UnityArchitect.Systems.Presentation |
@@ -101,9 +101,9 @@ Profile order is the canonical permitted layer order. The fresh manifest proves 
 | `UnityArchitect.Platforms.Unity.RemoteConfig.Editor` | Editor | 3 | UnityArchitect.Platforms.Unity.EditorUi, UnityArchitect.Platforms.Unity.Events, UnityArchitect.Platforms.Unity.RemoteConfig, UnityArchitect.Systems.RemoteConfig |
 | `UnityArchitect.Platforms.Unity.RemoteConfig.Firebase` | Runtime | 2 | UnityArchitect.Platforms.Unity.FirebaseIntegration, UnityArchitect.Platforms.Unity.RemoteConfig, UnityArchitect.Systems.RemoteConfig |
 | `UnityArchitect.Platforms.Unity.RemoteConfig.Firebase.Editor` | Editor | 2 | UnityArchitect.Platforms.Unity.EditorUi, UnityArchitect.Platforms.Unity.RemoteConfig, UnityArchitect.Platforms.Unity.RemoteConfig.Firebase |
-| `UnityArchitect.Platforms.Unity.Resource` | Runtime | 11 | UnityArchitect.Core, UnityArchitect.Platforms.Unity.Threading, UnityArchitect.Systems.Resource, UnityArchitect.Systems.Threading |
+| `UnityArchitect.Platforms.Unity.Resource` | Runtime | 15 | UnityArchitect.Core, UnityArchitect.Platforms.Unity.Lifecycle, UnityArchitect.Platforms.Unity.Threading, UnityArchitect.Systems.Resource, UnityArchitect.Systems.Threading |
 | `UnityArchitect.Platforms.Unity.Resource.Editor` | Editor | 3 | UnityArchitect.Platforms.Unity.EditorUi, UnityArchitect.Platforms.Unity.Resource |
-| `UnityArchitect.Platforms.Unity.Resource.Tests` | Editor | 3 | UnityArchitect.Core, UnityArchitect.Platforms.Unity.EditorUi, UnityArchitect.Platforms.Unity.Resource, UnityArchitect.Platforms.Unity.Resource.Editor, UnityArchitect.Platforms.Unity.Threading, UnityArchitect.Systems.Resource, UnityArchitect.Systems.Threading |
+| `UnityArchitect.Platforms.Unity.Resource.Tests` | Editor | 4 | UnityArchitect.Core, UnityArchitect.Platforms.Unity.EditorUi, UnityArchitect.Platforms.Unity.Lifecycle, UnityArchitect.Platforms.Unity.Resource, UnityArchitect.Platforms.Unity.Resource.Editor, UnityArchitect.Platforms.Unity.Threading, UnityArchitect.Systems.Resource, UnityArchitect.Systems.Threading |
 | `UnityArchitect.Platforms.Unity.Save` | Runtime | 5 | UnityArchitect.Core, UnityArchitect.Systems.Save |
 | `UnityArchitect.Platforms.Unity.Save.Editor` | Editor | 5 | UnityArchitect.Platforms.Unity.EditorUi, UnityArchitect.Platforms.Unity.Save, UnityArchitect.Systems.Save |
 | `UnityArchitect.Platforms.Unity.Save.Tests` | Editor | 9 | UnityArchitect.Core, UnityArchitect.Platforms.Unity.EditorUi, UnityArchitect.Platforms.Unity.Save, UnityArchitect.Platforms.Unity.Save.Editor, UnityArchitect.Systems.Save |
@@ -140,6 +140,7 @@ Profile order is the canonical permitted layer order. The fresh manifest proves 
 | `UnityArchitect.Systems.Input` | Runtime | 10 | UnityArchitect.Core |
 | `UnityArchitect.Systems.LocalNotifications` | Runtime | 11 | UnityArchitect.Core, UnityArchitect.Systems.Save |
 | `UnityArchitect.Systems.Localization` | Runtime | 5 | UnityArchitect.Core |
+| `UnityArchitect.Systems.Localization.Tests` | Editor | 1 | UnityArchitect.Core, UnityArchitect.Systems.Localization |
 | `UnityArchitect.Systems.Logging` | Runtime | 3 | — |
 | `UnityArchitect.Systems.Network` | Runtime | 8 | UnityArchitect.Core |
 | `UnityArchitect.Systems.Network.Tests` | Editor | 2 | UnityArchitect.Core, UnityArchitect.Platforms.Unity.Network, UnityArchitect.Systems.Network |

@@ -5,8 +5,8 @@ document_type: "module"
 status: "generated-current"
 verification_level: "mixed-curated-and-inventory"
 implementation_state: "Evidence Mapping"
-last_verified_at: "2026-11-28T13:45:03.3712790Z"
-project_fingerprint: "6dc4a987f2a05cdfe995d22985cffc8be7ada379faf1c350529e119a710b26cb"
+last_verified_at: "2026-11-28T20:16:01.6641190Z"
+project_fingerprint: "e81cb0772f3a63090b46275f18b715853d72b90687853fef73940ebfdf50b0a2"
 source_scope:
   - ".agents/knowledge/foundation-public-api-inventory.json"
   - ".agents/knowledge/foundation-public-api-evidence-candidates.json"
@@ -47,6 +47,7 @@ Internal assembly references outside this owner:
 
 - `UnityArchitect.Core`
 - `UnityArchitect.Platforms.Unity.EditorUi`
+- `UnityArchitect.Platforms.Unity.Lifecycle`
 - `UnityArchitect.Platforms.Unity.Threading`
 - `UnityArchitect.Systems.Threading`
 
@@ -61,7 +62,7 @@ Package specifications that include this owner's source:
 
 | Package | Version | Description | Dependencies |
 |---|---|---|---|
-| `com.unityarchitect.resource` | `0.1.0-beta.3` | Engine-independent resource ownership contracts, Addressables-backed Unity loading and instantiation, explicit handle cleanup, and leak diagnostics for Unity Architect projects. | com.unity.addressables, com.unityarchitect.core, com.unityarchitect.editor-ui, com.unityarchitect.threading |
+| `com.unityarchitect.resource` | `0.1.0-beta.3` | Engine-independent resource ownership contracts, Addressables-backed Unity loading and instantiation, explicit handle cleanup, and leak diagnostics for Unity Architect projects. | com.unity.addressables, com.unityarchitect.core, com.unityarchitect.editor-ui, com.unityarchitect.lifecycle, com.unityarchitect.threading |
 
 ## Validation and lifecycle review boundary
 

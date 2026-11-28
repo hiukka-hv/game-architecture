@@ -49,6 +49,26 @@ by project and Addressables modification events rather than repeated on repaint.
 older consumers. New code should use the owned handle API so an instance cannot
 be separated from the operation that must release it.
 
+## Releasing memory
+
+Releasing handles is the primary way memory returns. Addressables unloads an
+AssetBundle, and every asset it holds, only when nothing in that bundle is
+still referenced. A released asset in a bundle that stays open (for example a
+route scene's assets while the Persistent scene shares their bundle) remains in
+memory until the bundle unloads or Unity unloads unused assets. Group layout
+therefore matters: keep content with different lifetimes in different bundles.
+
+- `IUnityAssetMemory.UnloadUnusedAssetsAsync()` asks Unity to unload
+  unreferenced assets. Call it only while the screen is covered, because it can
+  take a noticeable frame. The Game route navigator calls it in the covered
+  cleanup stage after releasing an exited route.
+- `UnityLowMemoryAssetUnloader` does the same on the operating system's
+  low-memory warning, at most once every 30 seconds, as a last resort.
+
+Neither replaces releasing handles. Unity documents that this unload is not
+tracked by Addressables, and an asset still referenced through an Addressables
+handle is not unloaded.
+
 ## Cancellation and threading
 
 Starting an Addressables operation does not make the underlying provider
